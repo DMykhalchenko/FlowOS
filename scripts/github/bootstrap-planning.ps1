@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
-    [string]$Repo
+    [string]$Repo,
+    [switch]$CreateProject
 )
 
 Set-StrictMode -Version Latest
@@ -10,6 +11,7 @@ function Ensure-Gh {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         throw "GitHub CLI (gh) is not installed. Install gh and run again."
     }
+    gh auth status | Out-Null
 }
 
 function Ensure-Label {
@@ -19,12 +21,10 @@ function Ensure-Label {
         [string]$Description
     )
 
-    $exists = gh label list --repo $Repo --limit 200 --search $Name | Select-String -SimpleMatch $Name
-    if ($exists) {
-        return
+    $exists = gh label list --repo $Repo --limit 500 --search $Name | Select-String -SimpleMatch $Name
+    if (-not $exists) {
+        gh label create $Name --repo $Repo --color $Color --description $Description | Out-Null
     }
-
-    gh label create $Name --repo $Repo --color $Color --description $Description | Out-Null
 }
 
 function Ensure-Milestone {
@@ -35,39 +35,274 @@ function Ensure-Milestone {
     )
 
     $existing = gh api "repos/$Repo/milestones?state=all&per_page=100" | ConvertFrom-Json
-    if ($existing.title -contains $Title) {
-        return
-    }
+    $match = $existing | Where-Object { $_.title -eq $Title } | Select-Object -First 1
+    if ($match) { return [int]$match.number }
 
-    gh api "repos/$Repo/milestones" `
+    $created = gh api "repos/$Repo/milestones" `
         --method POST `
         --field title="$Title" `
         --field due_on="$DueDate" `
-        --field description="$Description" | Out-Null
+        --field description="$Description" | ConvertFrom-Json
+    return [int]$created.number
+}
+
+function Get-IssueNumberByTitle {
+    param([string]$Title)
+
+    $json = gh issue list --repo $Repo --state all --limit 200 --search "`"$Title`" in:title" --json number,title | ConvertFrom-Json
+    $match = $json | Where-Object { $_.title -eq $Title } | Select-Object -First 1
+    if ($match) { return [int]$match.number }
+    return $null
+}
+
+function Ensure-Issue {
+    param(
+        [string]$Title,
+        [string]$Body,
+        [string[]]$Labels,
+        [int]$MilestoneNumber
+    )
+
+    $existingNumber = Get-IssueNumberByTitle -Title $Title
+    if ($existingNumber) {
+        gh issue edit $existingNumber --repo $Repo --body "$Body" --add-label ($Labels -join ",") --milestone "$MilestoneNumber" | Out-Null
+        return $existingNumber
+    }
+
+    $created = gh issue create --repo $Repo --title "$Title" --body "$Body" --label ($Labels -join ",") --milestone "$MilestoneNumber"
+    $createdNumber = [int](($created -split "/" | Select-Object -Last 1))
+    return $createdNumber
+}
+
+function Ensure-ProjectV2 {
+    param([string]$ProjectTitle)
+
+    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return }
+
+    $owner = ($Repo -split "/")[0]
+    $hasProjectCmd = (gh project --help 2>$null) -ne $null
+    if (-not $hasProjectCmd) {
+        Write-Warning "gh project command is unavailable in this gh installation. Skipping Project v2 creation."
+        return
+    }
+
+    $list = gh project list --owner $owner --format json | ConvertFrom-Json
+    $exists = $list.projects | Where-Object { $_.title -eq $ProjectTitle } | Select-Object -First 1
+    if ($exists) {
+        Write-Host "Project already exists: $ProjectTitle"
+        return
+    }
+
+    gh project create --owner $owner --title "$ProjectTitle" | Out-Null
+    Write-Host "Created project: $ProjectTitle"
 }
 
 Ensure-Gh
 
-# Milestones from docs/process/project-management/milestones-roadmap.md
-Ensure-Milestone -Title "M0 - Foundation & Pre-MVP Setup" -DueDate "2026-06-30T23:59:59Z" -Description "Foundation and pre-MVP setup."
-Ensure-Milestone -Title "M1 - Core Operations MVP" -DueDate "2026-08-31T23:59:59Z" -Description "Core operations MVP and first vertical slice."
-Ensure-Milestone -Title "M2 - Payments & Memberships" -DueDate "2026-10-31T23:59:59Z" -Description "Memberships and payments baseline."
-Ensure-Milestone -Title "M3 - Engagement, Shop, Analytics" -DueDate "2026-12-15T23:59:59Z" -Description "Engagement, mini shop, analytics."
-Ensure-Milestone -Title "M4 - SaaS Hardening" -DueDate "2027-02-28T23:59:59Z" -Description "SaaS hardening and operational readiness."
+# Milestones
+$m0 = Ensure-Milestone -Title "M0 - Foundation & Pre-MVP Setup" -DueDate "2026-06-30T23:59:59Z" -Description "Foundation and pre-MVP setup."
+$m1 = Ensure-Milestone -Title "M1 - Core Operations MVP" -DueDate "2026-08-31T23:59:59Z" -Description "Core operations MVP and first vertical slice."
+$null = Ensure-Milestone -Title "M2 - Payments & Memberships" -DueDate "2026-10-31T23:59:59Z" -Description "Memberships and payments baseline."
+$null = Ensure-Milestone -Title "M3 - Engagement, Shop, Analytics" -DueDate "2026-12-15T23:59:59Z" -Description "Engagement, mini shop, analytics."
+$null = Ensure-Milestone -Title "M4 - SaaS Hardening" -DueDate "2027-02-28T23:59:59Z" -Description "SaaS hardening and operational readiness."
 
-# Core labels from docs/process/project-management/label-taxonomy.md
-Ensure-Label -Name "type:epic" -Color "6f42c1" -Description "Cross-issue business objective."
-Ensure-Label -Name "type:feature" -Color "1d76db" -Description "Deliverable functional increment."
-Ensure-Label -Name "type:task" -Color "0e8a16" -Description "Implementation task."
-Ensure-Label -Name "type:bug" -Color "d73a4a" -Description "Defect issue."
-Ensure-Label -Name "type:chore" -Color "5319e7" -Description "Maintenance and housekeeping."
-Ensure-Label -Name "priority:P0" -Color "b60205" -Description "Highest priority."
-Ensure-Label -Name "priority:P1" -Color "d93f0b" -Description "High priority."
-Ensure-Label -Name "priority:P2" -Color "fbca04" -Description "Normal priority."
-Ensure-Label -Name "priority:P3" -Color "0e8a16" -Description "Lower priority."
-Ensure-Label -Name "tenant" -Color "0366d6" -Description "Tenant isolation or tenant context impact."
-Ensure-Label -Name "security" -Color "b60205" -Description "Security-sensitive change."
-Ensure-Label -Name "gdpr" -Color "5319e7" -Description "Privacy/GDPR impact."
-Ensure-Label -Name "audit" -Color "0052cc" -Description "Audit trail/compliance impact."
+# Labels (docs/process/project-management/label-taxonomy.md)
+$labels = @(
+    @("type:epic","6f42c1","Cross-issue business objective."),
+    @("type:feature","1d76db","Deliverable functional increment."),
+    @("type:task","0e8a16","Implementation task."),
+    @("type:bug","d73a4a","Defect issue."),
+    @("type:chore","5319e7","Maintenance and housekeeping."),
+    @("priority:P0","b60205","Highest priority."),
+    @("priority:P1","d93f0b","High priority."),
+    @("priority:P2","fbca04","Normal priority."),
+    @("priority:P3","0e8a16","Lower priority."),
+    @("severity:S1","b60205","Critical bug severity."),
+    @("severity:S2","d93f0b","High bug severity."),
+    @("severity:S3","fbca04","Medium bug severity."),
+    @("severity:S4","0e8a16","Low bug severity."),
+    @("domain:platform","0052cc","Platform domain."),
+    @("domain:crm","0052cc","CRM domain."),
+    @("domain:scheduling","0052cc","Scheduling domain."),
+    @("domain:booking","0052cc","Booking domain."),
+    @("domain:attendance","0052cc","Attendance domain."),
+    @("domain:memberships","0052cc","Memberships domain."),
+    @("domain:payments","0052cc","Payments domain."),
+    @("domain:notifications","0052cc","Notifications domain."),
+    @("domain:gamification","0052cc","Gamification domain."),
+    @("domain:shop","0052cc","Shop domain."),
+    @("domain:analytics","0052cc","Analytics domain."),
+    @("domain:auth","0052cc","Auth domain."),
+    @("domain:ui","0052cc","UI domain."),
+    @("domain:integrations","0052cc","Integrations domain."),
+    @("tenant","0366d6","Tenant isolation or tenant context impact."),
+    @("security","b60205","Security-sensitive change."),
+    @("gdpr","5319e7","Privacy/GDPR impact."),
+    @("audit","0052cc","Audit trail/compliance impact."),
+    @("tech-debt","c2e0c6","Technical debt."),
+    @("good-first-issue","7057ff","Suitable for first contribution."),
+    @("needs-decision","fef2c0","Requires explicit decision."),
+    @("size:XS","bfd4f2","Very small effort."),
+    @("size:S","bfd4f2","Small effort."),
+    @("size:M","bfd4f2","Medium effort."),
+    @("size:L","bfd4f2","Large effort."),
+    @("size:XL","bfd4f2","Very large effort.")
+)
 
-Write-Host "Bootstrap complete for repo $Repo"
+foreach ($entry in $labels) {
+    Ensure-Label -Name $entry[0] -Color $entry[1] -Description $entry[2]
+}
+
+# Epics (M0)
+$epic1Body = @"
+## Business outcome
+Create tenant-aware platform foundation with enforceable module boundaries and baseline architecture constraints.
+
+## Scope
+In scope: solution skeleton, module boundaries, tenant context and query scoping.
+Out of scope: business module implementation details.
+
+## Epic acceptance criteria
+- tenant-aware foundation with TenantId enforcement
+- module boundaries align with docs/architecture/module-boundaries.md
+- baseline tests cover tenant-scope safety
+
+Trace Scope: TRC-001
+Coverage Goal: tenant-safe base platform ready for module rollout.
+"@
+$epic1 = Ensure-Issue -Title "[Epic] Platform Foundation" -Body $epic1Body -Labels @("type:epic","domain:platform","priority:P0","tenant") -MilestoneNumber $m0
+
+$epic2Body = @"
+## Business outcome
+Establish secure authentication and authorization baseline for tenant-scoped operations.
+
+## Scope
+In scope: local auth baseline, social auth placeholders, authorization baseline.
+Out of scope: enterprise IAM extensions.
+
+## Epic acceptance criteria
+- auth/security baseline aligns with docs/architecture/security.md
+- authorization model aligns with docs/architecture/authorization-model.md
+- security/audit-sensitive paths documented
+
+Trace Scope: TRC-001
+Coverage Goal: secure onboarding and tenant-scoped authenticated access.
+"@
+$epic2 = Ensure-Issue -Title "[Epic] Auth and Security Baseline" -Body $epic2Body -Labels @("type:epic","domain:auth","priority:P0","security","audit") -MilestoneNumber $m0
+
+$epic3Body = @"
+## Business outcome
+Set up repeatable delivery quality gates with tenant-sensitive testing and governance.
+
+## Scope
+In scope: CI baseline, testing conventions, process checks.
+Out of scope: advanced performance benchmarking.
+
+## Epic acceptance criteria
+- CI baseline runs build/test
+- tenant isolation checks included for critical flows
+- process governance requirements enforced
+
+Trace Scope: TRC-001
+Coverage Goal: prevent foundational regressions in tenancy and architecture constraints.
+"@
+$epic3 = Ensure-Issue -Title "[Epic] Delivery and Quality Baseline" -Body $epic3Body -Labels @("type:epic","domain:platform","priority:P1") -MilestoneNumber $m0
+
+# Epics (M1)
+$epic4Body = @"
+## Business outcome
+Deliver end-to-end scheduling, booking, and attendance core flow for MVP.
+
+## Scope
+In scope: schedule/classes, booking lifecycle, attendance baseline.
+Out of scope: deep memberships/payments integration.
+
+## Epic acceptance criteria
+- first vertical slice works end-to-end
+- tenant isolation validated for read/write paths
+- events and tests cover critical scenarios
+
+Trace Scope: TRC-004, TRC-005, TRC-006
+Coverage Goal: validate central operational flow before payments/memberships expansion.
+"@
+$epic4 = Ensure-Issue -Title "[Epic] Core Scheduling and Booking Slice" -Body $epic4Body -Labels @("type:epic","domain:scheduling","domain:booking","priority:P0","tenant") -MilestoneNumber $m1
+
+$epic5Body = @"
+## Business outcome
+Provide event-driven notification/reminder baseline for core operations.
+
+## Scope
+In scope: request/sent/failure flow and retry safety baseline.
+Out of scope: advanced campaign automation.
+
+## Epic acceptance criteria
+- notifications are triggered from core domain events
+- retry/failure visibility baseline available
+- payload conventions remain localization-ready
+
+Trace Scope: TRC-009
+Coverage Goal: reliable reminder and follow-up flow for M1.
+"@
+$epic5 = Ensure-Issue -Title "[Epic] Notifications and Reminders Baseline" -Body $epic5Body -Labels @("type:epic","domain:notifications","priority:P1","tenant") -MilestoneNumber $m1
+
+# Seed feature/task issues
+Ensure-Issue -Title "[Feature] Solution skeleton and module boundaries" -MilestoneNumber $m0 -Labels @("type:feature","domain:platform","priority:P0","size:M") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic1
+Trace IDs: TRC-001
+Invariants Covered: INV-TEN-001, INV-TEN-002, INV-X-001
+Events Affected: TenantCreated
+"@ | Out-Null
+
+Ensure-Issue -Title "[Task] Implement tenant context abstraction and scoped query policy" -MilestoneNumber $m0 -Labels @("type:task","domain:platform","priority:P0","tenant","size:M") -Body @"
+Parent issue link: https://github.com/$Repo/issues/$epic1
+Trace IDs: TRC-001
+Command/Query Scope: CreateTenant, GetTenantSettings
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] OpenIddict baseline with local and social auth placeholders" -MilestoneNumber $m0 -Labels @("type:feature","domain:auth","priority:P0","security","size:M") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic2
+Trace IDs: TRC-001
+Invariants Covered: INV-TEN-003, INV-X-001
+Events Affected: TenantActivated
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] CI baseline with tenant isolation test gate" -MilestoneNumber $m0 -Labels @("type:feature","domain:platform","priority:P1","size:S") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic3
+Trace IDs: TRC-001
+Invariants Covered: INV-X-001
+Events Affected: TenantCreated
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] Scheduling aggregate and class availability flow" -MilestoneNumber $m1 -Labels @("type:feature","domain:scheduling","priority:P0","tenant","size:L") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic4
+Trace IDs: TRC-004
+Invariants Covered: INV-SCH-001, INV-SCH-002, INV-X-001
+Events Affected: ScheduleCreated, BookingOpened
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] Booking lifecycle with capacity and cancellation rules" -MilestoneNumber $m1 -Labels @("type:feature","domain:booking","priority:P0","tenant","size:L") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic4
+Trace IDs: TRC-005
+Invariants Covered: INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-X-001
+Events Affected: BookingCreated, BookingConfirmed, BookingCancelled
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] Attendance marking with idempotency checks" -MilestoneNumber $m1 -Labels @("type:feature","domain:attendance","priority:P1","tenant","size:M") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic4
+Trace IDs: TRC-006
+Invariants Covered: INV-ATT-001, INV-ATT-002, INV-X-001
+Events Affected: AttendanceMarked
+"@ | Out-Null
+
+Ensure-Issue -Title "[Feature] Notification request/sent/failure pipeline baseline" -MilestoneNumber $m1 -Labels @("type:feature","domain:notifications","priority:P1","tenant","size:M") -Body @"
+Parent Epic link: https://github.com/$Repo/issues/$epic5
+Trace IDs: TRC-009
+Invariants Covered: INV-NTF-001, INV-NTF-002, INV-X-002
+Events Affected: NotificationRequested, NotificationSent, NotificationFailed
+"@ | Out-Null
+
+if ($CreateProject) {
+    Ensure-ProjectV2 -ProjectTitle "FlowOS Delivery"
+}
+
+Write-Host "GitHub planning bootstrap completed for $Repo"
