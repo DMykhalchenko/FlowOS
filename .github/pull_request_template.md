@@ -18,6 +18,13 @@
 - [ ] Integration tests
 - [ ] Manual verification
 
+## Traceability
+
+- Trace IDs:
+- Invariants:
+- Events:
+- Tests added/updated:
+
 ## Notes
 
 <!-- Risks, migrations, rollout notes -->
