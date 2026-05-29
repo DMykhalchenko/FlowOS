@@ -38,6 +38,9 @@ function Ensure-Label {
     $exists = Invoke-Gh -Args @("label","list","--repo",$Repo,"--limit","500","--search",$Name) | Select-String -SimpleMatch $Name
     if (-not $exists) {
         Invoke-Gh -Args @("label","create",$Name,"--repo",$Repo,"--color",$Color,"--description",$Description) | Out-Null
+        Write-Host "[created] label: $Name"
+    } else {
+        Write-Host "[exists]  label: $Name"
     }
 }
 
@@ -58,7 +61,10 @@ function Ensure-Milestone {
     $match = $existing |
         Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
         Select-Object -First 1
-    if ($match) { return $match.title }
+    if ($match) {
+        Write-Host "[exists]  milestone: $Title"
+        return $match.title
+    }
 
     $created = Invoke-Gh -Args @(
         "api",
@@ -68,6 +74,7 @@ function Ensure-Milestone {
         "--field","due_on=$DueDate",
         "--field","description=$Description"
     ) | ConvertFrom-Json
+    Write-Host "[created] milestone: $Title"
     return $created.title
 }
 
@@ -93,11 +100,13 @@ function Ensure-Issue {
     $existingNumber = Get-IssueNumberByTitle -Title $Title
     if ($existingNumber) {
         Invoke-Gh -Args @("issue","edit","$existingNumber","--repo",$Repo,"--body",$Body,"--add-label",($Labels -join ","),"--milestone",$MilestoneTitle) | Out-Null
+        Write-Host "[updated] issue #$existingNumber: $Title"
         return $existingNumber
     }
 
     $created = Invoke-Gh -Args @("issue","create","--repo",$Repo,"--title",$Title,"--body",$Body,"--label",($Labels -join ","),"--milestone",$MilestoneTitle)
     $createdNumber = [int](($created -split "/" | Select-Object -Last 1))
+    Write-Host "[created] issue #$createdNumber: $Title"
     return $createdNumber
 }
 
@@ -122,12 +131,12 @@ function Ensure-ProjectV2 {
         Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $ProjectTitle } |
         Select-Object -First 1
     if ($exists) {
-        Write-Host "Project already exists: $ProjectTitle"
+        Write-Host "[exists]  project: $ProjectTitle"
         return
     }
 
     Invoke-Gh -Args @("project","create","--owner",$owner,"--title",$ProjectTitle) | Out-Null
-    Write-Host "Created project: $ProjectTitle"
+    Write-Host "[created] project: $ProjectTitle"
 }
 
 Ensure-Gh
@@ -336,6 +345,8 @@ Events Affected: NotificationRequested, NotificationSent, NotificationFailed
 
 if ($CreateProject) {
     Ensure-ProjectV2 -ProjectTitle "FlowOS Delivery"
+} else {
+    Write-Host "[skipped] project creation (use -CreateProject to enable)"
 }
 
 Write-Host "GitHub planning bootstrap completed for $Repo"
