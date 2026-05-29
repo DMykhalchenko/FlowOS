@@ -144,6 +144,21 @@ Use `docs/process/project-management/label-taxonomy.md` as source of truth.
 - Events Affected: `NotificationRequested, NotificationSent, NotificationFailed`
 - Labels: `type:feature`, `domain:notifications`, `priority:P1`, `tenant`, `size:M`
 
+### M1 gap to add: [Feature] Client profile baseline for booking operations
+- Parent Epic: Core Scheduling and Booking Slice
+- Trace IDs: `TRC-003`
+- Invariants Covered: `INV-CRM-002, INV-X-001`
+- Events Affected: `ClientCreated`
+- Labels: `type:feature`, `domain:crm`, `domain:booking`, `priority:P1`, `tenant`, `size:M`
+- Milestone: `M1 - Core Operations MVP`
+- Scope:
+  - minimal tenant-scoped Client identity/profile needed for booking ownership
+  - full lead lifecycle remains out of scope unless separately planned
+- Reason:
+  - M1 roadmap includes CRM basics
+  - first vertical slice includes Client
+  - booking requires a stable tenant-scoped client reference
+
 ## Project Board Setup
 
 Create one GitHub Project with status values:
