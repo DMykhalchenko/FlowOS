@@ -9,6 +9,19 @@ Provide a ready-to-execute GitHub planning bootstrap aligned with:
 - `docs/process/project-management/issue-traceability-rules.md`
 - `docs/process/project-management/milestones-roadmap.md`
 
+## Current Bootstrap Status (2026-05-29)
+
+- Milestones `M0`..`M4` are created with target due dates from this plan.
+- Labels from baseline taxonomy for bootstrap work are present (`type:*`, `priority:*`, `domain:*`, `tenant`, `security`, `audit`, `size:*`).
+- Project workflow and required fields are configured across FlowOS projects.
+- Canonical bootstrap issue set is `#14`..`#26`.
+- Duplicate bootstrap issue set `#1`..`#13` is closed with label `duplicate` and cross-links.
+
+### Canonical M0/M1 Issues
+
+- Epics: `#14`, `#15`, `#16`, `#17`, `#18`
+- Features/Tasks: `#19`, `#20`, `#21`, `#22`, `#23`, `#24`, `#25`, `#26`
+
 ## Milestones to Create
 
 1. `M0 - Foundation & Pre-MVP Setup` (due: `2026-06-30`)
