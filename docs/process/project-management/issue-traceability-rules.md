@@ -57,7 +57,7 @@ PR cannot be considered complete if trace linkage is missing for non-trivial cha
 
 Use labels together with Trace IDs:
 - `type:*`
-- `area:*`
+- `domain:*`
 - `priority:*`
 - `tenant`/`security`/`audit` when relevant
 

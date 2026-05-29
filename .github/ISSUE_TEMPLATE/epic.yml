@@ -34,17 +34,11 @@ body:
       label: Target milestone
       description: Select release milestone (use no-milestone only with explicit justification)
       options:
-        - M0 Foundation
-        - M1 Core Domain Slice
-        - M2 Memberships
-        - M3 Payments
-        - M4 CRM
-        - M5 Website
-        - M6 Multi-Tenancy / SaaS Readiness
-        - M7 Automation
-        - M8 Commerce / Mini Shop
-        - M9 Gamification
-        - M10 Mobile / PWA
+        - M0 - Foundation & Pre-MVP Setup
+        - M1 - Core Operations MVP
+        - M2 - Payments & Memberships
+        - M3 - Engagement, Shop, Analytics
+        - M4 - SaaS Hardening
         - no-milestone
     validations:
       required: true

@@ -8,7 +8,7 @@ FlowOS delivery is organized by vertical slices and business capabilities, not t
 
 ## Milestones Overview
 
-- M0 Foundation & Pre-MVP Setup
+- M0 - Foundation & Pre-MVP Setup
 - M1 Core Operations MVP
 - M2 Payments & Memberships
 - M3 Engagement, Shop, Analytics
