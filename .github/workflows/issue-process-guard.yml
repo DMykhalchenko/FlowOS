@@ -1,0 +1,69 @@
+name: Issue Process Guard
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  validate-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate issue process requirements
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const title = issue?.title || "";
+            const body = issue?.body || "";
+            const labels = (issue?.labels || []).map(l => l.name);
+            const milestone = issue?.milestone;
+
+            const missing = [];
+
+            const hasTypeLabel = labels.some(l => l.startsWith("type:"));
+            const hasPriorityLabel = labels.some(l => l.startsWith("priority:"));
+            if (!hasTypeLabel) missing.push("type:* label");
+            if (!hasPriorityLabel) missing.push("priority:* label");
+
+            if (!milestone && !/no-milestone/i.test(body)) {
+              missing.push("Milestone (or explicit no-milestone justification)");
+            }
+
+            const isEpic = title.startsWith("[Epic]");
+            const isFeature = title.startsWith("[Feature]");
+            const isTask = title.startsWith("[Task]");
+            const isBug = title.startsWith("[Bug]");
+
+            if (isEpic) {
+              if (!/Trace Scope:/i.test(body)) missing.push("Epic Trace Scope");
+              if (!/Coverage Goal:/i.test(body)) missing.push("Epic Coverage Goal");
+            }
+
+            if (isFeature) {
+              if (!/Parent Epic link/i.test(body)) missing.push("Feature Parent Epic link");
+              if (!/Trace IDs:/i.test(body)) missing.push("Feature Trace IDs");
+              if (!/Invariants Covered:/i.test(body)) missing.push("Feature Invariants Covered");
+              if (!/Events Affected:/i.test(body)) missing.push("Feature Events Affected");
+            }
+
+            if (isTask) {
+              if (!/Parent issue link/i.test(body)) missing.push("Task Parent issue link");
+              if (!/Trace IDs:/i.test(body)) missing.push("Task Trace IDs");
+              if (!/Command\/Query Scope:/i.test(body)) missing.push("Task Command/Query Scope");
+            }
+
+            if (isBug) {
+              const hasSeverity = labels.some(l => /^severity:S[1-4]$/i.test(l)) || /Severity[\s\S]*S[1-4]/i.test(body);
+              if (!hasSeverity) missing.push("Bug severity (label or form field S1-S4)");
+              if (!/Regression Test Needed/i.test(body)) missing.push("Bug Regression Test Needed");
+            }
+
+            if (missing.length > 0) {
+              core.setFailed(
+                "Issue does not satisfy FlowOS process requirements. Missing: " + missing.join(", ")
+              );
+            }
