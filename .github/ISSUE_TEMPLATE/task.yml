@@ -1,5 +1,5 @@
-﻿name: Task
-about: Technical implementation task linked to feature/epic
+name: Task
+description: Technical implementation task linked to feature/epic
 title: "[Task] "
 labels: ["type:task"]
 body:
@@ -23,6 +23,26 @@ body:
       description: Concrete checklist
     validations:
       required: true
+  - type: dropdown
+    id: target_milestone
+    attributes:
+      label: Target milestone
+      description: Select release milestone (use no-milestone only with explicit justification)
+      options:
+        - M0 Foundation
+        - M1 Core Domain Slice
+        - M2 Memberships
+        - M3 Payments
+        - M4 CRM
+        - M5 Website
+        - M6 Multi-Tenancy / SaaS Readiness
+        - M7 Automation
+        - M8 Commerce / Mini Shop
+        - M9 Gamification
+        - M10 Mobile / PWA
+        - no-milestone
+    validations:
+      required: true
   - type: input
     id: trace_ids
     attributes:
@@ -39,3 +59,4 @@ body:
       description: Reference docs/domain/commands-and-queries.md
     validations:
       required: true
+

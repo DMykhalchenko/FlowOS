@@ -1,5 +1,5 @@
-﻿name: Feature
-about: Deliver a functional increment linked to an Epic
+name: Feature
+description: Deliver a functional increment linked to an Epic
 title: "[Feature] "
 labels: ["type:feature"]
 body:
@@ -37,6 +37,34 @@ body:
       description: Unit/integration/component tests expected
     validations:
       required: true
+  - type: dropdown
+    id: target_milestone
+    attributes:
+      label: Target milestone
+      description: Select release milestone (use no-milestone only with explicit justification)
+      options:
+        - M0 Foundation
+        - M1 Core Domain Slice
+        - M2 Memberships
+        - M3 Payments
+        - M4 CRM
+        - M5 Website
+        - M6 Multi-Tenancy / SaaS Readiness
+        - M7 Automation
+        - M8 Commerce / Mini Shop
+        - M9 Gamification
+        - M10 Mobile / PWA
+        - no-milestone
+    validations:
+      required: true
+  - type: checkboxes
+    id: governance_checks
+    attributes:
+      label: Governance checks
+      options:
+        - label: Security/privacy impact reviewed
+        - label: Audit impact reviewed
+        - label: Docs update required identified
   - type: input
     id: trace_ids
     attributes:
@@ -61,3 +89,4 @@ body:
       description: Reference docs/domain/events.md
     validations:
       required: true
+

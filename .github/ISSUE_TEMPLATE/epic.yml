@@ -1,5 +1,5 @@
-﻿name: Epic
-about: Track a cross-issue business objective
+name: Epic
+description: Track a cross-issue business objective
 title: "[Epic] "
 labels: ["type:epic"]
 body:
@@ -28,6 +28,26 @@ body:
     attributes:
       label: Planned child issues
       description: List features/tasks that will implement this epic
+  - type: dropdown
+    id: target_milestone
+    attributes:
+      label: Target milestone
+      description: Select release milestone (use no-milestone only with explicit justification)
+      options:
+        - M0 Foundation
+        - M1 Core Domain Slice
+        - M2 Memberships
+        - M3 Payments
+        - M4 CRM
+        - M5 Website
+        - M6 Multi-Tenancy / SaaS Readiness
+        - M7 Automation
+        - M8 Commerce / Mini Shop
+        - M9 Gamification
+        - M10 Mobile / PWA
+        - no-milestone
+    validations:
+      required: true
   - type: input
     id: trace_scope
     attributes:
@@ -71,3 +91,4 @@ body:
         - label: Tenant impact reviewed
         - label: Security/privacy impact reviewed
         - label: Test strategy identified
+

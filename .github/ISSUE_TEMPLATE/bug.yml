@@ -1,5 +1,5 @@
-﻿name: Bug
-about: Report a defect
+name: Bug
+description: Report a defect
 title: "[Bug] "
 labels: ["type:bug"]
 body:
@@ -45,6 +45,26 @@ body:
       label: Actual behavior
     validations:
       required: true
+  - type: dropdown
+    id: target_milestone
+    attributes:
+      label: Target milestone
+      description: Select release milestone (use no-milestone only with explicit justification)
+      options:
+        - M0 Foundation
+        - M1 Core Domain Slice
+        - M2 Memberships
+        - M3 Payments
+        - M4 CRM
+        - M5 Website
+        - M6 Multi-Tenancy / SaaS Readiness
+        - M7 Automation
+        - M8 Commerce / Mini Shop
+        - M9 Gamification
+        - M10 Mobile / PWA
+        - no-milestone
+    validations:
+      required: true
   - type: input
     id: tenant
     attributes:
@@ -55,6 +75,12 @@ body:
       label: Trace IDs
       placeholder: TRC-005
       description: Required when mapped to existing domain workflow trace
+  - type: input
+    id: broken_invariant
+    attributes:
+      label: Broken Invariant
+      placeholder: INV-... (if known)
+      description: Required by issue traceability rules when known
   - type: dropdown
     id: regression_test
     attributes:
@@ -69,3 +95,4 @@ body:
     attributes:
       label: Attachments
       description: screenshots/videos/log snippets
+

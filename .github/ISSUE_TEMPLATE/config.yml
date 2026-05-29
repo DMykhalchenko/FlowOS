@@ -1,5 +1,6 @@
-﻿blank_issues_enabled: false
+blank_issues_enabled: false
 contact_links:
   - name: FlowOS Process Docs
-    url: ../docs/process/project-management/github-project-management.md
+    url: https://github.com/DMykhalchenko/FlowOS/blob/main/docs/process/project-management/github-project-management.md
     about: Read planning and issue workflow before creating issues.
+
