@@ -35,7 +35,15 @@ function Ensure-Milestone {
     )
 
     $existing = gh api "repos/$Repo/milestones?state=all&per_page=100" | ConvertFrom-Json
-    $match = $existing | Where-Object { $_.title -eq $Title } | Select-Object -First 1
+
+    if ($existing -isnot [System.Array]) {
+        $apiMessage = if ($existing.PSObject.Properties["message"]) { $existing.message } else { "Unexpected response type." }
+        throw "Failed to read milestones for '$Repo'. GitHub API response: $apiMessage"
+    }
+
+    $match = $existing |
+        Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
+        Select-Object -First 1
     if ($match) { return [int]$match.number }
 
     $created = gh api "repos/$Repo/milestones" `
@@ -50,7 +58,9 @@ function Get-IssueNumberByTitle {
     param([string]$Title)
 
     $json = gh issue list --repo $Repo --state all --limit 200 --search "`"$Title`" in:title" --json number,title | ConvertFrom-Json
-    $match = $json | Where-Object { $_.title -eq $Title } | Select-Object -First 1
+    $match = $json |
+        Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
+        Select-Object -First 1
     if ($match) { return [int]$match.number }
     return $null
 }
@@ -87,7 +97,13 @@ function Ensure-ProjectV2 {
     }
 
     $list = gh project list --owner $owner --format json | ConvertFrom-Json
-    $exists = $list.projects | Where-Object { $_.title -eq $ProjectTitle } | Select-Object -First 1
+    if (-not $list.PSObject.Properties["projects"]) {
+        Write-Warning "Unexpected gh project list response. Skipping Project v2 creation."
+        return
+    }
+    $exists = $list.projects |
+        Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $ProjectTitle } |
+        Select-Object -First 1
     if ($exists) {
         Write-Host "Project already exists: $ProjectTitle"
         return
