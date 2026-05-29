@@ -4,17 +4,11 @@
 
 Use milestones as release containers aligned to roadmap:
 
-- M0 Foundation
-- M1 Core Domain Slice
-- M2 Memberships
-- M3 Payments
-- M4 CRM
-- M5 Website
-- M6 Multi-Tenancy / SaaS Readiness
-- M7 Automation
-- M8 Commerce / Mini Shop
-- M9 Gamification
-- M10 Mobile / PWA
+- M0 - Foundation & Pre-MVP Setup
+- M1 - Core Operations MVP
+- M2 - Payments & Memberships
+- M3 - Engagement, Shop, Analytics
+- M4 - SaaS Hardening
 
 Each issue should be assigned to a milestone unless explicitly excluded.
 
@@ -37,15 +31,16 @@ Project columns/status:
 - Backlog
 - Ready
 - In Progress
-- Review
+- In Review
+- Blocked
 - Done
 
 Recommended board fields:
-- Priority (`p1`, `p2`, `p3`)
-- Area label
-- Milestone
-- Risk
-- Size
+- Priority (`P0`, `P1`, `P2`, `P3`)
+- Domain
+- Target Milestone
+- Risk (`Low`, `Medium`, `High`)
+- Size (`XS`, `S`, `M`, `L`, `XL`)
 
 ## GitHub Releases
 
@@ -59,36 +54,34 @@ Release content:
 
 ## Labels
 
-### Area labels
-- `area:platform`
-- `area:tenant`
-- `area:crm`
-- `area:scheduling`
-- `area:booking`
-- `area:attendance`
-- `area:membership`
-- `area:payments`
-- `area:notifications`
-- `area:automation`
-- `area:shop`
-- `area:gamification`
-- `area:mobile`
-- `area:infrastructure`
-- `area:docs`
+### Domain labels
+- `domain:platform`
+- `domain:crm`
+- `domain:scheduling`
+- `domain:booking`
+- `domain:attendance`
+- `domain:memberships`
+- `domain:payments`
+- `domain:notifications`
+- `domain:gamification`
+- `domain:shop`
+- `domain:analytics`
+- `domain:auth`
+- `domain:ui`
+- `domain:integrations`
 
 ### Type labels
+- `type:epic`
 - `type:feature`
+- `type:task`
 - `type:bug`
-- `type:architecture`
-- `type:documentation`
-- `type:refactor`
-- `type:test`
-- `type:security`
+- `type:chore`
 
 ### Priority labels
-- `priority:p1`
-- `priority:p2`
-- `priority:p3`
+- `priority:P0`
+- `priority:P1`
+- `priority:P2`
+- `priority:P3`
 
 ## Issue templates
 

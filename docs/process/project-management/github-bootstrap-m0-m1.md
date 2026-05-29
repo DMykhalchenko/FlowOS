@@ -17,6 +17,21 @@ Provide a ready-to-execute GitHub planning bootstrap aligned with:
 - Canonical bootstrap issue set is `#14`..`#26`.
 - Duplicate bootstrap issue set `#1`..`#13` was removed after canonicalization of `#14`..`#26`.
 
+## Current Planning Snapshot (2026-05-29)
+
+Roadmap Project `#7` execution split:
+
+- `Ready` (M0 execution wave):
+  - Epics: `#14`, `#15`, `#16`
+  - Features/Task: `#19`, `#20`, `#21`, `#22`
+- `Backlog` (M1 after M0 gates):
+  - Epics: `#17`, `#18`
+  - Features: `#23`, `#24`, `#25`, `#26`
+
+Rationale:
+- M0 items are unblocked and satisfy DoR baseline for foundation work.
+- M1 slice remains in backlog until M0 architecture and quality gates are in place.
+
 ### Canonical M0/M1 Issues
 
 - Epics: `#14`, `#15`, `#16`, `#17`, `#18`
@@ -128,6 +143,21 @@ Use `docs/process/project-management/label-taxonomy.md` as source of truth.
 - Invariants Covered: `INV-NTF-001, INV-NTF-002, INV-X-002`
 - Events Affected: `NotificationRequested, NotificationSent, NotificationFailed`
 - Labels: `type:feature`, `domain:notifications`, `priority:P1`, `tenant`, `size:M`
+
+### M1 gap to add: [Feature] Client profile baseline for booking operations
+- Parent Epic: Core Scheduling and Booking Slice
+- Trace IDs: `TRC-003`
+- Invariants Covered: `INV-CRM-002, INV-X-001`
+- Events Affected: `ClientCreated`
+- Labels: `type:feature`, `domain:crm`, `domain:booking`, `priority:P1`, `tenant`, `size:M`
+- Milestone: `M1 - Core Operations MVP`
+- Scope:
+  - minimal tenant-scoped Client identity/profile needed for booking ownership
+  - full lead lifecycle remains out of scope unless separately planned
+- Reason:
+  - M1 roadmap includes CRM basics
+  - first vertical slice includes Client
+  - booking requires a stable tenant-scoped client reference
 
 ## Project Board Setup
 

@@ -17,6 +17,7 @@
 - [ ] Unit tests
 - [ ] Integration tests
 - [ ] Manual verification
+- Commands run / reason not run:
 
 ## Traceability
 
@@ -25,6 +26,11 @@
 - Events:
 - Tests added/updated:
 
-## Notes
+## Documentation Updates
 
-<!-- Risks, migrations, rollout notes -->
+- [ ] Docs updated
+- [ ] Docs not required (reason):
+
+## Risk / Rollback Notes
+
+<!-- Risks, rollback plan, migrations, rollout notes -->
