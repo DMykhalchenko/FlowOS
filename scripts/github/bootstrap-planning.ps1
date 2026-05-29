@@ -7,11 +7,25 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+function Invoke-Gh {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$Args
+    )
+
+    $output = & gh @Args 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $text = if ($output) { ($output | Out-String).Trim() } else { "Unknown gh error." }
+        throw "gh command failed: gh $($Args -join ' ')`n$text"
+    }
+    return $output
+}
+
 function Ensure-Gh {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
         throw "GitHub CLI (gh) is not installed. Install gh and run again."
     }
-    gh auth status | Out-Null
+    Invoke-Gh -Args @("auth","status") | Out-Null
 }
 
 function Ensure-Label {
@@ -21,9 +35,9 @@ function Ensure-Label {
         [string]$Description
     )
 
-    $exists = gh label list --repo $Repo --limit 500 --search $Name | Select-String -SimpleMatch $Name
+    $exists = Invoke-Gh -Args @("label","list","--repo",$Repo,"--limit","500","--search",$Name) | Select-String -SimpleMatch $Name
     if (-not $exists) {
-        gh label create $Name --repo $Repo --color $Color --description $Description | Out-Null
+        Invoke-Gh -Args @("label","create",$Name,"--repo",$Repo,"--color",$Color,"--description",$Description) | Out-Null
     }
 }
 
@@ -34,7 +48,7 @@ function Ensure-Milestone {
         [string]$Description
     )
 
-    $existing = gh api "repos/$Repo/milestones?state=all&per_page=100" | ConvertFrom-Json
+    $existing = Invoke-Gh -Args @("api","repos/$Repo/milestones?state=all&per_page=100") | ConvertFrom-Json
 
     if ($existing -isnot [System.Array]) {
         $apiMessage = if ($existing.PSObject.Properties["message"]) { $existing.message } else { "Unexpected response type." }
@@ -46,19 +60,21 @@ function Ensure-Milestone {
         Select-Object -First 1
     if ($match) { return $match.title }
 
-    $created = gh api "repos/$Repo/milestones" `
-        --method POST `
-        --field title="$Title" `
-        --field due_on="$DueDate" `
-        --field description="$Description" | ConvertFrom-Json
+    $created = Invoke-Gh -Args @(
+        "api",
+        "repos/$Repo/milestones",
+        "--method","POST",
+        "--field","title=$Title",
+        "--field","due_on=$DueDate",
+        "--field","description=$Description"
+    ) | ConvertFrom-Json
     return $created.title
 }
 
 function Get-IssueNumberByTitle {
     param([string]$Title)
 
-    $query = '"' + $Title + '" in:title'
-    $json = gh issue list --repo $Repo --state all --limit 200 --search $query --json number,title | ConvertFrom-Json
+    $json = Invoke-Gh -Args @("issue","list","--repo",$Repo,"--state","all","--limit","500","--json","number,title") | ConvertFrom-Json
     $match = $json |
         Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
         Select-Object -First 1
@@ -76,11 +92,11 @@ function Ensure-Issue {
 
     $existingNumber = Get-IssueNumberByTitle -Title $Title
     if ($existingNumber) {
-        gh issue edit $existingNumber --repo $Repo --body "$Body" --add-label ($Labels -join ",") --milestone "$MilestoneTitle" | Out-Null
+        Invoke-Gh -Args @("issue","edit","$existingNumber","--repo",$Repo,"--body",$Body,"--add-label",($Labels -join ","),"--milestone",$MilestoneTitle) | Out-Null
         return $existingNumber
     }
 
-    $created = gh issue create --repo $Repo --title "$Title" --body "$Body" --label ($Labels -join ",") --milestone "$MilestoneTitle"
+    $created = Invoke-Gh -Args @("issue","create","--repo",$Repo,"--title",$Title,"--body",$Body,"--label",($Labels -join ","),"--milestone",$MilestoneTitle)
     $createdNumber = [int](($created -split "/" | Select-Object -Last 1))
     return $createdNumber
 }
@@ -91,13 +107,13 @@ function Ensure-ProjectV2 {
     if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return }
 
     $owner = ($Repo -split "/")[0]
-    $hasProjectCmd = (gh project --help 2>$null) -ne $null
+    $hasProjectCmd = ((& gh project --help 2>$null) -ne $null)
     if (-not $hasProjectCmd) {
         Write-Warning "gh project command is unavailable in this gh installation. Skipping Project v2 creation."
         return
     }
 
-    $list = gh project list --owner $owner --format json | ConvertFrom-Json
+    $list = Invoke-Gh -Args @("project","list","--owner",$owner,"--format","json") | ConvertFrom-Json
     if (-not $list.PSObject.Properties["projects"]) {
         Write-Warning "Unexpected gh project list response. Skipping Project v2 creation."
         return
@@ -110,7 +126,7 @@ function Ensure-ProjectV2 {
         return
     }
 
-    gh project create --owner $owner --title "$ProjectTitle" | Out-Null
+    Invoke-Gh -Args @("project","create","--owner",$owner,"--title",$ProjectTitle) | Out-Null
     Write-Host "Created project: $ProjectTitle"
 }
 
