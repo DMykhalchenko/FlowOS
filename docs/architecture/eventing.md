@@ -112,6 +112,8 @@ Example flow:
 
 This flow demonstrates domain fact emission, contract-based cross-module reaction, and read-model updates without direct aggregate sharing.
 
+Outbox/inbox implementation details are documented separately in `docs/architecture/integration-guidelines.md` and expanded in a dedicated follow-up design document when the first durable cross-module flows are implemented.
+
 ## Cross-Module Communication Rules
 
 Required rules:
@@ -159,7 +161,8 @@ FlowOS uses retry behavior for transient failures in message handling.
 Policy baseline:
 
 - transient errors are retried automatically
-- retry configuration should be explicit per critical flow when needed
+- platform-level retry defaults are defined centrally
+- each module may override retry behavior for its own handlers where business risk or side effects require it
 - non-transient failures should surface to dead-letter handling for inspection and recovery
 
 Dead-letter handling concept:
@@ -197,6 +200,18 @@ Examples:
 - scheduled or retried processing rehydrates original tenant context before executing handler logic
 
 Tenant context must never be inferred from unsafe defaults when processing tenant-owned events.
+
+## Event Metadata (Minimum Required)
+
+All event contracts must include the minimal required metadata:
+
+- `EventId` (unique message/event identifier for deduplication and traceability)
+- `OccurredAtUtc` (fact timestamp in UTC)
+- `TenantId` (required for tenant-owned events)
+- `CorrelationId` (cross-handler/request trace linkage)
+- `EventType` (stable contract/event name)
+
+Optional metadata such as `CausationId`, `SchemaVersion`, and `SourceModule` should be added when needed by workflow complexity, diagnostics, or contract evolution.
 
 ## Event Versioning
 
