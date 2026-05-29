@@ -44,20 +44,21 @@ function Ensure-Milestone {
     $match = $existing |
         Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
         Select-Object -First 1
-    if ($match) { return [int]$match.number }
+    if ($match) { return $match.title }
 
     $created = gh api "repos/$Repo/milestones" `
         --method POST `
         --field title="$Title" `
         --field due_on="$DueDate" `
         --field description="$Description" | ConvertFrom-Json
-    return [int]$created.number
+    return $created.title
 }
 
 function Get-IssueNumberByTitle {
     param([string]$Title)
 
-    $json = gh issue list --repo $Repo --state all --limit 200 --search "`"$Title`" in:title" --json number,title | ConvertFrom-Json
+    $query = '"' + $Title + '" in:title'
+    $json = gh issue list --repo $Repo --state all --limit 200 --search $query --json number,title | ConvertFrom-Json
     $match = $json |
         Where-Object { $_.PSObject.Properties["title"] -and $_.title -eq $Title } |
         Select-Object -First 1
@@ -70,16 +71,16 @@ function Ensure-Issue {
         [string]$Title,
         [string]$Body,
         [string[]]$Labels,
-        [int]$MilestoneNumber
+        [string]$MilestoneTitle
     )
 
     $existingNumber = Get-IssueNumberByTitle -Title $Title
     if ($existingNumber) {
-        gh issue edit $existingNumber --repo $Repo --body "$Body" --add-label ($Labels -join ",") --milestone "$MilestoneNumber" | Out-Null
+        gh issue edit $existingNumber --repo $Repo --body "$Body" --add-label ($Labels -join ",") --milestone "$MilestoneTitle" | Out-Null
         return $existingNumber
     }
 
-    $created = gh issue create --repo $Repo --title "$Title" --body "$Body" --label ($Labels -join ",") --milestone "$MilestoneNumber"
+    $created = gh issue create --repo $Repo --title "$Title" --body "$Body" --label ($Labels -join ",") --milestone "$MilestoneTitle"
     $createdNumber = [int](($created -split "/" | Select-Object -Last 1))
     return $createdNumber
 }
@@ -186,7 +187,7 @@ Out of scope: business module implementation details.
 Trace Scope: TRC-001
 Coverage Goal: tenant-safe base platform ready for module rollout.
 "@
-$epic1 = Ensure-Issue -Title "[Epic] Platform Foundation" -Body $epic1Body -Labels @("type:epic","domain:platform","priority:P0","tenant") -MilestoneNumber $m0
+$epic1 = Ensure-Issue -Title "[Epic] Platform Foundation" -Body $epic1Body -Labels @("type:epic","domain:platform","priority:P0","tenant") -MilestoneTitle $m0
 
 $epic2Body = @"
 ## Business outcome
@@ -204,7 +205,7 @@ Out of scope: enterprise IAM extensions.
 Trace Scope: TRC-001
 Coverage Goal: secure onboarding and tenant-scoped authenticated access.
 "@
-$epic2 = Ensure-Issue -Title "[Epic] Auth and Security Baseline" -Body $epic2Body -Labels @("type:epic","domain:auth","priority:P0","security","audit") -MilestoneNumber $m0
+$epic2 = Ensure-Issue -Title "[Epic] Auth and Security Baseline" -Body $epic2Body -Labels @("type:epic","domain:auth","priority:P0","security","audit") -MilestoneTitle $m0
 
 $epic3Body = @"
 ## Business outcome
@@ -222,7 +223,7 @@ Out of scope: advanced performance benchmarking.
 Trace Scope: TRC-001
 Coverage Goal: prevent foundational regressions in tenancy and architecture constraints.
 "@
-$epic3 = Ensure-Issue -Title "[Epic] Delivery and Quality Baseline" -Body $epic3Body -Labels @("type:epic","domain:platform","priority:P1") -MilestoneNumber $m0
+$epic3 = Ensure-Issue -Title "[Epic] Delivery and Quality Baseline" -Body $epic3Body -Labels @("type:epic","domain:platform","priority:P1") -MilestoneTitle $m0
 
 # Epics (M1)
 $epic4Body = @"
@@ -241,7 +242,7 @@ Out of scope: deep memberships/payments integration.
 Trace Scope: TRC-004, TRC-005, TRC-006
 Coverage Goal: validate central operational flow before payments/memberships expansion.
 "@
-$epic4 = Ensure-Issue -Title "[Epic] Core Scheduling and Booking Slice" -Body $epic4Body -Labels @("type:epic","domain:scheduling","domain:booking","priority:P0","tenant") -MilestoneNumber $m1
+$epic4 = Ensure-Issue -Title "[Epic] Core Scheduling and Booking Slice" -Body $epic4Body -Labels @("type:epic","domain:scheduling","domain:booking","priority:P0","tenant") -MilestoneTitle $m1
 
 $epic5Body = @"
 ## Business outcome
@@ -259,58 +260,58 @@ Out of scope: advanced campaign automation.
 Trace Scope: TRC-009
 Coverage Goal: reliable reminder and follow-up flow for M1.
 "@
-$epic5 = Ensure-Issue -Title "[Epic] Notifications and Reminders Baseline" -Body $epic5Body -Labels @("type:epic","domain:notifications","priority:P1","tenant") -MilestoneNumber $m1
+$epic5 = Ensure-Issue -Title "[Epic] Notifications and Reminders Baseline" -Body $epic5Body -Labels @("type:epic","domain:notifications","priority:P1","tenant") -MilestoneTitle $m1
 
 # Seed feature/task issues
-Ensure-Issue -Title "[Feature] Solution skeleton and module boundaries" -MilestoneNumber $m0 -Labels @("type:feature","domain:platform","priority:P0","size:M") -Body @"
+Ensure-Issue -Title "[Feature] Solution skeleton and module boundaries" -MilestoneTitle $m0 -Labels @("type:feature","domain:platform","priority:P0","size:M") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic1
 Trace IDs: TRC-001
 Invariants Covered: INV-TEN-001, INV-TEN-002, INV-X-001
 Events Affected: TenantCreated
 "@ | Out-Null
 
-Ensure-Issue -Title "[Task] Implement tenant context abstraction and scoped query policy" -MilestoneNumber $m0 -Labels @("type:task","domain:platform","priority:P0","tenant","size:M") -Body @"
+Ensure-Issue -Title "[Task] Implement tenant context abstraction and scoped query policy" -MilestoneTitle $m0 -Labels @("type:task","domain:platform","priority:P0","tenant","size:M") -Body @"
 Parent issue link: https://github.com/$Repo/issues/$epic1
 Trace IDs: TRC-001
 Command/Query Scope: CreateTenant, GetTenantSettings
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] OpenIddict baseline with local and social auth placeholders" -MilestoneNumber $m0 -Labels @("type:feature","domain:auth","priority:P0","security","size:M") -Body @"
+Ensure-Issue -Title "[Feature] OpenIddict baseline with local and social auth placeholders" -MilestoneTitle $m0 -Labels @("type:feature","domain:auth","priority:P0","security","size:M") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic2
 Trace IDs: TRC-001
 Invariants Covered: INV-TEN-003, INV-X-001
 Events Affected: TenantActivated
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] CI baseline with tenant isolation test gate" -MilestoneNumber $m0 -Labels @("type:feature","domain:platform","priority:P1","size:S") -Body @"
+Ensure-Issue -Title "[Feature] CI baseline with tenant isolation test gate" -MilestoneTitle $m0 -Labels @("type:feature","domain:platform","priority:P1","size:S") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic3
 Trace IDs: TRC-001
 Invariants Covered: INV-X-001
 Events Affected: TenantCreated
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] Scheduling aggregate and class availability flow" -MilestoneNumber $m1 -Labels @("type:feature","domain:scheduling","priority:P0","tenant","size:L") -Body @"
+Ensure-Issue -Title "[Feature] Scheduling aggregate and class availability flow" -MilestoneTitle $m1 -Labels @("type:feature","domain:scheduling","priority:P0","tenant","size:L") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic4
 Trace IDs: TRC-004
 Invariants Covered: INV-SCH-001, INV-SCH-002, INV-X-001
 Events Affected: ScheduleCreated, BookingOpened
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] Booking lifecycle with capacity and cancellation rules" -MilestoneNumber $m1 -Labels @("type:feature","domain:booking","priority:P0","tenant","size:L") -Body @"
+Ensure-Issue -Title "[Feature] Booking lifecycle with capacity and cancellation rules" -MilestoneTitle $m1 -Labels @("type:feature","domain:booking","priority:P0","tenant","size:L") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic4
 Trace IDs: TRC-005
 Invariants Covered: INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-X-001
 Events Affected: BookingCreated, BookingConfirmed, BookingCancelled
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] Attendance marking with idempotency checks" -MilestoneNumber $m1 -Labels @("type:feature","domain:attendance","priority:P1","tenant","size:M") -Body @"
+Ensure-Issue -Title "[Feature] Attendance marking with idempotency checks" -MilestoneTitle $m1 -Labels @("type:feature","domain:attendance","priority:P1","tenant","size:M") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic4
 Trace IDs: TRC-006
 Invariants Covered: INV-ATT-001, INV-ATT-002, INV-X-001
 Events Affected: AttendanceMarked
 "@ | Out-Null
 
-Ensure-Issue -Title "[Feature] Notification request/sent/failure pipeline baseline" -MilestoneNumber $m1 -Labels @("type:feature","domain:notifications","priority:P1","tenant","size:M") -Body @"
+Ensure-Issue -Title "[Feature] Notification request/sent/failure pipeline baseline" -MilestoneTitle $m1 -Labels @("type:feature","domain:notifications","priority:P1","tenant","size:M") -Body @"
 Parent Epic link: https://github.com/$Repo/issues/$epic5
 Trace IDs: TRC-009
 Invariants Covered: INV-NTF-001, INV-NTF-002, INV-X-002
