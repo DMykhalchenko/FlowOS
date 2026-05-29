@@ -1,0 +1,285 @@
+# Persistence Strategy
+
+## Purpose
+
+This document defines how FlowOS persists data while preserving modular boundaries, tenant isolation, auditability, maintainability, and SaaS readiness.
+
+## Persistence Principles
+
+FlowOS persistence follows these principles:
+
+- domain-first design
+- persistence follows domain behavior and invariants
+- module-owned data and clear ownership boundaries
+- tenant-aware storage and processing by default
+- auditability by default for critical operations
+
+Database schema is a consequence of domain design.
+
+## Database Platform
+
+FlowOS persistence uses:
+
+- PostgreSQL
+- EF Core
+- Npgsql
+
+This aligns with the canonical stack and accepted architecture decisions:
+
+- `docs/architecture/stack.md`
+- `docs/adr/0002-use-shared-postgresql-with-tenantid-isolation.md`
+- `docs/adr/0004-define-module-boundary-and-contract-model.md`
+
+## Shared Database Strategy
+
+FlowOS uses a single shared PostgreSQL database with logical tenant isolation by `TenantId`.
+
+Rules:
+
+- no database-per-tenant in the initial architecture
+- tenant-owned reads/writes are tenant-scoped by default
+- tenant context is required in jobs and events
+- enterprise-grade stronger isolation models are possible only via a new ADR
+
+Rationale:
+
+- lower operational complexity and cost for current product stage
+- faster delivery in a modular monolith
+- preserves a controlled evolution path for future enterprise requirements
+
+## Module Data Ownership
+
+Each module owns its persistence model and tables.
+
+Examples:
+
+- CRM owns `Leads`, `Clients`
+- Booking owns `Bookings`, `Waitlists`
+- Memberships owns `Memberships`, `MembershipUsage`
+- Payments owns `Payments`, `Refunds`
+
+Ownership rules:
+
+- no foreign module writes into another module's owned tables
+- no direct table ownership overlap between modules
+- no shared mutable entities across module boundaries
+
+Cross-module workflows must use contracts/events rather than direct data writes.
+
+## DbContext Strategy
+
+### Option A: Single DbContext
+
+Pros:
+
+- one model snapshot
+- one migrations pipeline
+
+Cons:
+
+- weaker module isolation
+- higher coupling across modules
+- greater migration conflict risk
+- harder module-level testing and ownership clarity
+
+### Option B: DbContext per module
+
+Pros:
+
+- stronger module isolation
+- clearer migrations ownership
+- higher module autonomy
+- easier focused testing
+
+Cons:
+
+- more DbContext registrations and migration sets to manage
+
+### Decision
+
+Prefer DbContext per module.
+
+Modules interact through contracts/events and application boundaries, not shared EF entities.
+
+## Database Schema Strategy
+
+Preferred approach: schema per module.
+
+Examples:
+
+- `crm.*`
+- `booking.*`
+- `attendance.*`
+- `memberships.*`
+- `payments.*`
+- `notifications.*`
+- `analytics.*`
+
+Advantages:
+
+- explicit ownership and separation
+- easier permission and review boundaries
+- lower accidental coupling risk
+- clearer migration and troubleshooting scope
+
+## Tenant Enforcement
+
+Mandatory rules:
+
+- every tenant-owned entity contains `TenantId`
+- queries are tenant-scoped by default
+- background jobs run with explicit tenant context
+- events preserve tenant context and include `TenantId` when tenant-owned
+
+Examples:
+
+- `booking.Booking` stores `TenantId` and is always queried by tenant scope
+- membership expiration job executes with explicit `TenantId`
+- `PaymentSucceeded` event includes `TenantId` for tenant-safe consumers
+
+## Audit Fields
+
+Standard audit fields for persisted entities:
+
+- `CreatedAtUtc`
+- `CreatedBy`
+- `ModifiedAtUtc`
+- `ModifiedBy`
+
+Additional fields for critical entities/workflows:
+
+- `CorrelationId`
+- `TenantId`
+
+Usage expectations:
+
+- support traceability across request, command, event, and job paths
+- preserve actor and time provenance for security and compliance review
+
+## Soft Delete Strategy
+
+Evaluated:
+
+- hard delete
+- soft delete
+
+Decision:
+
+Use soft delete for business entities where recovery and audit history matter.
+
+Examples:
+
+- `Client`
+- `Booking`
+- `Membership`
+
+Exceptions:
+
+- technical transient records and append-only audit/event logs may use lifecycle-specific retention or hard-delete policies where business recovery is not required and policy allows it
+
+## Concurrency Strategy
+
+FlowOS uses optimistic concurrency.
+
+Use one of:
+
+- `RowVersion`
+- EF Core concurrency tokens
+
+Conflict handling:
+
+- detect write conflicts at save time
+- return stable domain/application error codes
+- require client/application retry or explicit conflict resolution flow
+
+## Transactions
+
+Use database transactions around aggregate modifications to keep local invariants consistent.
+
+For cross-module workflows:
+
+- use event-driven coordination
+- accept eventual consistency where appropriate
+
+Do not introduce distributed transactions.
+
+## Read Models
+
+FlowOS distinguishes write and read concerns:
+
+- write model: domain aggregates and transactional state
+- read model: query-optimized projections for reporting/search/dashboard
+
+Analytics may build projections from module events while preserving module ownership of source transactional state.
+
+## Search Strategy
+
+Initial strategy: PostgreSQL Full Text Search.
+
+Explicitly not adopted initially:
+
+- Elasticsearch
+- OpenSearch
+- Meilisearch
+
+## Migrations Strategy
+
+Migration ownership is module-local.
+
+Rules:
+
+- migrations are owned by the module that owns the data
+- migrations are reviewed before merge
+- destructive migrations require rollback plan
+
+Expected structure example:
+
+```text
+Modules/
+  Booking/
+    Infrastructure/
+      Persistence/
+        Migrations/
+```
+
+## Media Storage
+
+Relational database stores metadata only.
+
+Binary media is stored via `IMediaStorage` abstraction.
+
+Implementations:
+
+- `LocalStorage` (initial)
+- future S3-compatible storage
+- future Cloudflare R2
+
+## Security Considerations
+
+Persistence security baseline:
+
+- avoid storing secrets in database rows where possible
+- encrypt credentials/sensitive integration values where applicable
+- verify tenant isolation behavior in code and tests
+- protect audit trails from unauthorized mutation/access
+
+This complements platform security controls in `docs/architecture/security.md`.
+
+## Testing Expectations
+
+Required persistence-focused tests include:
+
+- tenant isolation tests
+- persistence mapping tests
+- migration validation tests
+- concurrency behavior tests
+- audit field population tests
+
+## Non-Goals
+
+This strategy does not introduce:
+
+- event sourcing
+- database-per-tenant
+- distributed transactions
+- microservice persistence split
