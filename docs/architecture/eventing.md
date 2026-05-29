@@ -1,50 +1,309 @@
-﻿# Eventing
+# Eventing Architecture
+
+## Purpose
+
+FlowOS uses event-driven communication between modules to preserve strict modular boundaries inside a modular monolith while still enabling end-to-end workflows.
+
+This approach supports:
+
+- low coupling between bounded contexts
+- explicit business facts as integration surface
+- tenant-safe cross-module behavior
+- resilient internal workflows with retries and isolation
+- SaaS-ready evolution without introducing microservices
+
+Eventing in FlowOS is internal-first and modular-monolith-first. It does not assume a distributed service mesh or an external broker in the initial architecture.
 
 ## Event Types
 
-- Domain Events: within context business facts.
-- Integration Events: cross-context communication facts.
-- Platform Events: tenant/platform lifecycle facts.
+### Domain Events
 
-## Naming and Payload Rules
+Domain events represent business facts that already happened inside a bounded context.
 
-- Past tense fact names (`BookingCreated`, `PaymentSucceeded`).
-- Immutable payloads.
-- No localized text.
-- Include `TenantId` for tenant-owned facts.
-- Include correlation/causation identifiers.
+Examples:
 
-## Versioning
+- `BookingCreated`
+- `BookingCancelled`
+- `MembershipActivated`
+- `AttendanceMarked`
+- `PaymentSucceeded`
 
-- Semantic event schema version field (or contract version).
-- Backward-compatible additions preferred.
-- Breaking event changes require migration plan.
+Rules:
 
-## Idempotency and Retries
+- immutable
+- past tense naming
+- business facts only
+- emitted by aggregates
+- contain `TenantId` when tenant-owned
 
-- Consumers must be idempotent.
-- Retries bounded with backoff.
-- Duplicate and out-of-order delivery must be safe.
+Domain events are raised by aggregate behavior and become the canonical way to trigger reactions in other modules without direct domain coupling.
 
-## Failure Handling
+### Integration Events
 
-- Poison event handling route.
-- Dead-letter strategy for repeated failures.
-- Operational alerts on persistent consumer errors.
+Integration events are contracts used for module-to-module workflows and external-facing integration boundaries.
 
-## Outbox Strategy
+Primary purposes:
 
-- Use outbox pattern for reliable event publication tied to transaction boundary.
-- Inbox/idempotency tracking for consumer-side safety where needed.
+- external integrations
+- notifications
+- automation
+- analytics projections
 
-## Wolverine
+Examples:
 
-- Primary in-process/message-bus mechanism for command handling and event dispatch.
+- `NotificationRequested`
+- `ExternalLeadReceived`
+- `PaymentWebhookReceived`
 
-## Hangfire Relationship
+Difference from domain events:
 
-- Hangfire handles scheduled/retry background jobs and can trigger event-driven follow-ups.
+- Domain events capture internal business facts from aggregates.
+- Integration events are workflow-facing contracts used to coordinate reactions across module/application boundaries and external systems.
 
-## n8n Relationship
+In FlowOS, a domain event may lead to one or more integration events, but they are not interchangeable by default.
 
-- n8n is external orchestration/integration layer; it should consume/publish integration-safe contracts, not own core invariants.
+## Commands vs Events
+
+Commands:
+
+- request an action
+- have a single handler
+- represent intent to change state
+
+Examples:
+
+- `CreateBookingCommand`
+- `CancelBookingCommand`
+- `MarkAttendanceCommand`
+
+Events:
+
+- describe a fact that already happened
+- can have multiple consumers
+- are not imperative requests
+
+Commands are directional and owned by the target module. Events are observational and allow decoupled reactions.
+
+## Wolverine Usage
+
+Wolverine is the canonical application messaging mechanism in FlowOS for command handling and event-driven workflows.
+
+Baseline usage:
+
+- command handlers execute state-changing use cases
+- event handlers react to domain/integration events
+- durable messaging is used when reliability requirements justify persistence/retry guarantees
+- transactional boundaries keep aggregate state changes and event publication consistent
+
+Implementation expectations:
+
+- handler logic stays in application layer, not UI/controllers
+- business invariants remain in aggregates
+- cross-module behavior is triggered through events/contracts
+- handlers are tenant-aware and idempotent
+
+Example flow:
+
+`CreateBookingCommand`
+-> Booking aggregate
+-> `BookingCreated`
+-> `NotificationRequested`
+-> Analytics projection update
+
+This flow demonstrates domain fact emission, contract-based cross-module reaction, and read-model updates without direct aggregate sharing.
+
+## Cross-Module Communication Rules
+
+Required rules:
+
+- no direct module domain references
+- prefer events/contracts
+- modules own their data
+- handlers may react but not mutate foreign aggregates directly
+
+Guidance:
+
+- a consuming module may issue its own command/behavior based on an event
+- a consumer must not bypass owner-module invariants
+- shared primitives belong in `BuildingBlocks`, not in another module's domain model
+
+Examples:
+
+- Booking -> Notifications (`BookingCreated` -> `NotificationRequested`)
+- Booking -> Analytics (`BookingCreated` projected into tenant KPIs)
+- Attendance -> Gamification (`AttendanceMarked` contributes progress)
+- Payments -> Memberships (`PaymentSucceeded` enables membership activation/use)
+
+## Reliability
+
+### Idempotency
+
+Handlers must be safe to retry.
+
+Requirements:
+
+- handler side effects are idempotent where duplicates are possible
+- payment and webhook processing must be idempotent
+- duplicate event delivery must not corrupt state
+
+Typical safeguards:
+
+- deduplication keys/message IDs
+- idempotent upsert/projection patterns
+- state transition guards (ignore already-applied transitions)
+
+### Retry Policy
+
+FlowOS uses retry behavior for transient failures in message handling.
+
+Policy baseline:
+
+- transient errors are retried automatically
+- retry configuration should be explicit per critical flow when needed
+- non-transient failures should surface to dead-letter handling for inspection and recovery
+
+Dead-letter handling concept:
+
+- failed messages that exceed retry policy are quarantined
+- operational workflows inspect, correct root cause, and replay when safe
+- audit and correlation data must be preserved
+
+### Failure Isolation
+
+A failing consumer must not break unrelated processing.
+
+Requirements:
+
+- independent handlers process independently
+- one handler failure should not invalidate already-successful handlers
+- operational visibility must allow per-handler diagnosis
+
+This preserves resilience in modular workflows and prevents cascading failures across bounded contexts.
+
+## Tenant Awareness
+
+Tenant safety is mandatory for eventing.
+
+Requirements:
+
+- tenant-owned events include `TenantId`
+- handlers validate tenant context
+- background processing preserves tenant context
+
+Examples:
+
+- `BookingCreated` contains `TenantId` and is handled only within matching tenant scope
+- webhook-derived events map to tenant integration configuration before state mutation
+- scheduled or retried processing rehydrates original tenant context before executing handler logic
+
+Tenant context must never be inferred from unsafe defaults when processing tenant-owned events.
+
+## Event Versioning
+
+Initial strategy:
+
+- additive evolution preferred
+- avoid breaking existing consumers
+- version only when necessary
+
+Rules:
+
+- preserve backward compatibility for existing contracts whenever possible
+- add optional fields before introducing breaking shape changes
+- if breaking change is unavoidable, introduce explicit new version/event contract and migration window
+
+Versioning discipline is required because event contracts are module integration surfaces.
+
+## Event Catalog (Initial)
+
+### Platform
+
+- `TenantCreated`
+- `TenantActivated`
+- `TenantSuspended`
+
+### CRM
+
+- `LeadCreated`
+- `LeadConverted`
+- `ClientCreated`
+
+### Scheduling
+
+- `ScheduleCreated`
+- `ScheduleUpdated`
+
+### Booking
+
+- `BookingCreated`
+- `BookingConfirmed`
+- `BookingCancelled`
+
+### Attendance
+
+- `AttendanceMarked`
+- `NoShowRecorded`
+
+### Memberships
+
+- `MembershipActivated`
+- `MembershipExpired`
+- `VisitConsumed`
+
+### Payments
+
+- `PaymentCreated`
+- `PaymentSucceeded`
+- `PaymentFailed`
+- `PaymentRefunded`
+
+### Notifications
+
+- `NotificationRequested`
+- `NotificationSent`
+- `NotificationFailed`
+
+### Gamification
+
+- `AchievementUnlocked`
+- `RewardGranted`
+
+### Commerce
+
+- `OrderCreated`
+- `OrderPaid`
+- `OrderFulfilled`
+
+### Integrations
+
+- `ExternalLeadReceived`
+- `IntegrationSyncFailed`
+
+### Automation
+
+- `WorkflowTriggered`
+- `WorkflowCompleted`
+- `WorkflowFailed`
+
+## Testing Expectations
+
+Event-driven flows must include tests for:
+
+- aggregate emits correct event
+- handler reacts correctly
+- tenant isolation
+- idempotency
+- retry behavior
+
+Testing expectations align with modular ownership and tenant-safety quality gates.
+
+## Non-Goals
+
+This baseline explicitly does not assume:
+
+- microservices
+- distributed event bus requirement
+- event sourcing requirement
+- external broker requirement for initial architecture
+
+Specifically, this baseline does not introduce Kafka, RabbitMQ, Azure Service Bus, NServiceBus, MassTransit, or service-distributed topology assumptions.
