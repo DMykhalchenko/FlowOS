@@ -53,7 +53,7 @@ Canonical GitHub issues:
 
 ---
 
-## M1 Core Domain Slice
+## M1 Core Operations MVP
 
 ### Goal
 Deliver first real business slice end-to-end.
@@ -90,12 +90,13 @@ Canonical GitHub issues:
 ## M2 Payments & Memberships
 
 ### Goal
-Add memberships lifecycle and visit usage logic.
+Deliver production-safe memberships and payments baseline.
 
 ### Scope
-- membership plans
-- activation/freeze/expiration
-- visit consumption and constraints
+- memberships lifecycle
+- LiqPay checkout/callback/reconciliation
+- payment audit and failure handling
+- internal credits baseline
 
 ### Main epics
 - Membership Lifecycle
@@ -105,12 +106,13 @@ Add memberships lifecycle and visit usage logic.
 ### Example GitHub issues
 - Add membership aggregate and invariants
 - Integrate membership validation in booking flow
-- Add expiration reminder jobs
+- Implement LiqPay callback signature validation
+- Add payment reconciliation and idempotency checks
 
 ### Acceptance criteria
 - membership rules enforced in booking/attendance
-- clear error semantics and localization
-- tenant-aware membership queries tested
+- payment status transitions are auditable
+- callback security and reconciliation behavior validated
 
 ### Release output
 - `v0.3.0-payments-memberships`
@@ -120,27 +122,29 @@ Add memberships lifecycle and visit usage logic.
 ## M3 Engagement, Shop, Analytics
 
 ### Goal
-Deliver engagement and commerce expansion after core payments/memberships baseline.
+Deliver engagement, commerce, and analytics expansion.
 
 ### Scope
+- gamification baseline
 - mini shop baseline
-- CRM/engagement and analytics progression
-- event-driven gamification baseline
+- analytics dashboards v1
+- SEO/GEO public site readiness
 
 ### Main epics
 - Shop Core
 - Engagement and Analytics Baseline
+- Gamification Baseline
 
 ### Example GitHub issues
-- Implement LiqPay checkout command and state model
-- Implement callback signature validation
-- Implement reconciliation job and idempotency checks
-- Add payment audit trail and failure scenarios
+- Implement product/category/variant baseline
+- Add cart/order flow with tenant isolation
+- Add achievement unlock handlers from booking/attendance events
+- Add analytics dashboard baseline and KPI definitions
 
 ### Acceptance criteria
-- payment status transitions auditable
-- callback security validated
-- retry/reconciliation behavior tested
+- end-to-end shop flow is functional
+- gamification remains event-driven and auditable
+- analytics baseline provides actionable operational KPIs
 
 ### Release output
 - `v0.4.0-engagement-shop-analytics`
@@ -163,17 +167,18 @@ Harden tenant model and operational readiness for multi-studio growth.
 - SaaS Plan Readiness
 
 ### Example GitHub issues
-- Create lead intake workflow
-- Build client profile and status model
-- Add CRM list/search views with tenant scoping
+- Harden tenant-admin privileged operations
+- Add GDPR operational playbook checks
+- Expand observability/audit coverage for critical paths
 
 ### Acceptance criteria
-- CRM flows are tenant-safe
-- search/filter use cases are functional
-- audit for key CRM state changes exists
+- no critical cross-tenant leakage paths
+- security/GDPR operational readiness is verified
+- reliability and observability SLO baseline is established
 
 ### Release output
 - `v0.5.0-saas-hardening`
+
 ## Next Milestones
 
 Detailed planning for milestones after `M4` is tracked in:
