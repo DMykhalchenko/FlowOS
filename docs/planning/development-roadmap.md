@@ -8,17 +8,11 @@ FlowOS delivery is organized by vertical slices and business capabilities, not t
 
 ## Milestones Overview
 
-- M0 Foundation
-- M1 Core Domain Slice
-- M2 Memberships
-- M3 Payments
-- M4 CRM
-- M5 Website
-- M6 Multi-Tenancy / SaaS Readiness
-- M7 Automation
-- M8 Commerce / Mini Shop
-- M9 Gamification
-- M10 Mobile / PWA
+- M0 Foundation & Pre-MVP Setup
+- M1 Core Operations MVP
+- M2 Payments & Memberships
+- M3 Engagement, Shop, Analytics
+- M4 SaaS Hardening
 
 ---
 
@@ -38,6 +32,10 @@ Establish architecture, standards, and delivery tooling baseline.
 - Platform Foundation
 - Auth and Security Baseline
 - Delivery and Quality Baseline
+
+Canonical GitHub issues:
+- Epics: `#14`, `#15`, `#16`
+- Features/Tasks: `#19`, `#20`, `#21`, `#22`
 
 ### Example GitHub issues
 - Create solution and module skeleton according to architecture
@@ -67,6 +65,10 @@ Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Core Scheduling and Booking Slice
 - Notifications/Reminders Baseline
 
+Canonical GitHub issues:
+- Epics: `#17`, `#18`
+- Features: `#23`, `#24`, `#25`, `#26`
+
 ### Example GitHub issues
 - Define booking aggregate and command/query flow
 - Implement attendance marking and event publication
@@ -85,7 +87,7 @@ Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 
 ---
 
-## M2 Memberships
+## M2 Payments & Memberships
 
 ### Goal
 Add memberships lifecycle and visit usage logic.
@@ -98,6 +100,7 @@ Add memberships lifecycle and visit usage logic.
 ### Main epics
 - Membership Lifecycle
 - Membership and Booking Integration
+- LiqPay Integration
 
 ### Example GitHub issues
 - Add membership aggregate and invariants
@@ -110,25 +113,23 @@ Add memberships lifecycle and visit usage logic.
 - tenant-aware membership queries tested
 
 ### Release output
-- `v0.3.0-memberships`
+- `v0.3.0-payments-memberships`
 
 ---
 
-## M3 Payments
+## M3 Engagement, Shop, Analytics
 
 ### Goal
-Deliver production-safe payments baseline with LiqPay.
+Deliver engagement and commerce expansion after core payments/memberships baseline.
 
 ### Scope
-- checkout creation
-- callback/webhook validation
-- reconciliation
-- failure/cancel/refund states
-- internal credits separation rule
+- mini shop baseline
+- CRM/engagement and analytics progression
+- event-driven gamification baseline
 
 ### Main epics
-- LiqPay Integration
-- Payment Reliability and Audit
+- Shop Core
+- Engagement and Analytics Baseline
 
 ### Example GitHub issues
 - Implement LiqPay checkout command and state model
@@ -142,73 +143,14 @@ Deliver production-safe payments baseline with LiqPay.
 - retry/reconciliation behavior tested
 
 ### Release output
-- `v0.4.0-payments`
+- `v0.4.0-engagement-shop-analytics`
 
 ---
 
-## M4 CRM
+## M4 SaaS Hardening
 
 ### Goal
-Establish CRM baseline for lead/client operations.
-
-### Scope
-- lead capture
-- client profile and segmentation baseline
-- interaction notes/activity timeline baseline
-
-### Main epics
-- Lead and Client Management
-- CRM Search and Filtering
-
-### Example GitHub issues
-- Create lead intake workflow
-- Build client profile and status model
-- Add CRM list/search views with tenant scoping
-
-### Acceptance criteria
-- CRM flows are tenant-safe
-- search/filter use cases are functional
-- audit for key CRM state changes exists
-
-### Release output
-- `v0.5.0-crm`
-
----
-
-## M5 Website
-
-### Goal
-Deliver branded public website with booking entry points.
-
-### Scope
-- landing/about/classes/schedule/instructors/prices/contact/faq
-- gallery (photo/video)
-- SEO/GEO baseline
-- responsive + light/dark theme
-
-### Main epics
-- Public Website Experience
-- SEO/GEO Discoverability
-
-### Example GitHub issues
-- Implement public page IA and routing
-- Add structured metadata/sitemap/robots/canonical baseline
-- Add gallery management integration in admin
-
-### Acceptance criteria
-- public pages complete and branded
-- SEO/GEO baseline implemented
-- responsive behavior and theme support validated
-
-### Release output
-- `v0.6.0-website`
-
----
-
-## M6 Multi-Tenancy / SaaS Readiness
-
-### Goal
-Harden tenant model for multi-studio growth.
+Harden tenant model and operational readiness for multi-studio growth.
 
 ### Scope
 - tenant settings boundaries
@@ -221,132 +163,19 @@ Harden tenant model for multi-studio growth.
 - SaaS Plan Readiness
 
 ### Example GitHub issues
-- Review and harden all critical tenant-scoped queries
-- Add tenant-level feature configuration model
-- Add support/admin safeguards for elevated operations
+- Create lead intake workflow
+- Build client profile and status model
+- Add CRM list/search views with tenant scoping
 
 ### Acceptance criteria
-- no critical cross-tenant leakage paths
-- role boundaries validated
-- tenant-level configuration patterns stable
+- CRM flows are tenant-safe
+- search/filter use cases are functional
+- audit for key CRM state changes exists
 
 ### Release output
-- `v0.7.0-saas-readiness`
+- `v0.5.0-saas-hardening`
+## Next Milestones
 
----
-
-## M7 Automation
-
-### Goal
-Scale operational workflows and engagement automation.
-
-### Scope
-- Hangfire reliability maturity
-- n8n orchestration workflows
-- advanced reminders and communication cadence
-
-### Main epics
-- Internal Job Reliability
-- External Workflow Automation
-
-### Example GitHub issues
-- Implement queue strategy for Hangfire jobs
-- Add n8n workflow set for lead routing and alerts
-- Add retry/alert policy for failed workflow executions
-
-### Acceptance criteria
-- automation flows observable and reliable
-- no core invariants depend solely on n8n
-
-### Release output
-- `v0.8.0-automation`
-
----
-
-## M8 Commerce / Mini Shop
-
-### Goal
-Deliver mini-shop baseline integrated with core flows.
-
-### Scope
-- product catalog
-- cart/order
-- LiqPay checkout for orders
-- optional internal credits payment path
-
-### Main epics
-- Shop Core
-- Order and Payment Integration
-
-### Example GitHub issues
-- Implement product/category/variant baseline
-- Add cart and order creation flow
-- Integrate order payment and status propagation
-
-### Acceptance criteria
-- end-to-end order flow works
-- payment and order states are auditable
-- tenant boundaries preserved
-
-### Release output
-- `v0.9.0-shop`
-
----
-
-## M9 Gamification
-
-### Goal
-Enable engagement loops through event-driven gamification.
-
-### Scope
-- achievements/rewards/challenges baseline
-- points/credits transaction logic
-- streak and loyalty rules
-
-### Main epics
-- Achievement Engine
-- Rewards and Loyalty
-
-### Example GitHub issues
-- Add achievement unlock handlers from attendance/booking events
-- Add reward issuance flow with audit
-- Add streak calculation baseline
-
-### Acceptance criteria
-- gamification remains event-driven
-- no direct coupling inside booking core logic
-- reward state and credits changes audited
-
-### Release output
-- `v0.10.0-gamification`
-
----
-
-## M10 Mobile / PWA
-
-### Goal
-Prepare and deliver mobile-ready experience.
-
-### Scope
-- PWA enablement baseline
-- API hardening for mobile clients
-- notification/deep-link readiness
-
-### Main epics
-- PWA Readiness
-- Mobile API Experience
-
-### Example GitHub issues
-- Add PWA manifest/service worker baseline
-- Review token/refresh and session flows for mobile
-- Implement deep-link routing strategy
-
-### Acceptance criteria
-- core user journeys usable on mobile/PWA
-- APIs and auth model are mobile-safe
-
-### Release output
-- `v1.0.0-mobile-pwa`
-
----
-
+Detailed planning for milestones after `M4` is tracked in:
+- `docs/process/project-management/milestones-roadmap.md`
+- `docs/process/project-management/github-bootstrap-m0-m1.md`

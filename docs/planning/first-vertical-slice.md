@@ -8,6 +8,13 @@ Tenant -> Client -> Class / Schedule -> Booking -> Attendance -> Notification
 
 Validate core architecture with a real end-to-end domain flow before broad feature expansion.
 
+## Canonical GitHub Scope (M1)
+
+- Epic: `#17` Core Scheduling and Booking Slice
+- Epic: `#18` Notifications and Reminders Baseline
+- Features: `#23`, `#24`, `#25`, `#26`
+- Milestone: `M1 - Core Operations MVP`
+
 ## Bounded contexts involved
 
 - Platform / Tenancy
@@ -122,3 +129,8 @@ Validate core architecture with a real end-to-end domain flow before broad featu
 ## Completion signal
 
 Slice is complete when all architectural validation goals are proven with tests and usable UI/API flow.
+
+Process gates:
+- issue traceability fields are complete (`Trace IDs`, invariants/events, tests)
+- tenant isolation checks are green for critical flows
+- impacted documentation is updated in the same PR
