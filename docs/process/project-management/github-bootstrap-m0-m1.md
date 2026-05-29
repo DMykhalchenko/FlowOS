@@ -15,7 +15,7 @@ Provide a ready-to-execute GitHub planning bootstrap aligned with:
 - Labels from baseline taxonomy for bootstrap work are present (`type:*`, `priority:*`, `domain:*`, `tenant`, `security`, `audit`, `size:*`).
 - Project workflow and required fields are configured across FlowOS projects.
 - Canonical bootstrap issue set is `#14`..`#26`.
-- Duplicate bootstrap issue set `#1`..`#13` is closed with label `duplicate` and cross-links.
+- Duplicate bootstrap issue set `#1`..`#13` was removed after canonicalization of `#14`..`#26`.
 
 ### Canonical M0/M1 Issues
 
