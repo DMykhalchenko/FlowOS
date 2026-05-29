@@ -6,7 +6,10 @@ param(
     [string]$Repo,
 
     [Parameter(Mandatory = $false)]
-    [string]$ProjectTitle = "FlowOS Roadmap"
+    [string]$ProjectTitle = "FlowOS Roadmap",
+
+    [Parameter(Mandatory = $false)]
+    [switch]$RunBootstrap
 )
 
 Set-StrictMode -Version Latest
@@ -110,10 +113,14 @@ function Get-RoadmapIssues {
     $repoFull = "$Owner/$Repo"
     $json = Invoke-Gh -Args @("issue","list","--repo",$repoFull,"--state","open","--limit","500","--json","number,title,labels,url") | ConvertFrom-Json
 
-    # Roadmap seed: epics/features/tasks created by bootstrap (titles with known prefixes).
-    return $json | Where-Object {
-        $_.title -like "[Epic]*" -or $_.title -like "[Feature]*" -or $_.title -like "[Task]*"
+    # Prefer type labels (robust), then fallback to title prefixes.
+    $typed = $json | Where-Object {
+        $names = @($_.labels | ForEach-Object { $_.name })
+        $names -contains "type:epic" -or $names -contains "type:feature" -or $names -contains "type:task"
     }
+    if ($typed.Count -gt 0) { return $typed }
+
+    return $json | Where-Object { $_.title -match '^\[(Epic|Feature|Task)\]' }
 }
 
 function Add-IssuesToProject {
@@ -142,6 +149,19 @@ function Add-IssuesToProject {
 }
 
 Ensure-Gh
+
+if ($RunBootstrap) {
+    $bootstrapPath = Join-Path $PSScriptRoot "bootstrap-planning.ps1"
+    if (Test-Path $bootstrapPath) {
+        Write-Host "Running bootstrap: $bootstrapPath"
+        & $bootstrapPath -Repo "$Owner/$Repo"
+        if ($LASTEXITCODE -ne 0) {
+            throw "bootstrap-planning.ps1 failed."
+        }
+    } else {
+        Write-Warning "bootstrap-planning.ps1 not found at $bootstrapPath. Continuing without bootstrap."
+    }
+}
 
 $project = Get-Project
 $projectNumber = [int]$project.number
