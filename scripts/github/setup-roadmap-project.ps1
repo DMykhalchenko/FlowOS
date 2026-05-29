@@ -15,26 +15,11 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-function Invoke-Gh {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string[]]$Args
-    )
-
-    $output = & gh @Args 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $text = if ($output) { ($output | Out-String).Trim() } else { "Unknown gh error." }
-        throw "gh command failed: gh $($Args -join ' ')`n$text"
-    }
-    return $output
+$commonPath = Join-Path $PSScriptRoot "lib/github-common.ps1"
+if (-not (Test-Path $commonPath)) {
+    throw "Common script not found: $commonPath"
 }
-
-function Ensure-Gh {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-        throw "GitHub CLI (gh) is not installed."
-    }
-    Invoke-Gh -Args @("auth","status") | Out-Null
-}
+. $commonPath
 
 function Get-Project {
     $payload = Invoke-Gh -Args @("project","list","--owner",$Owner,"--format","json") | ConvertFrom-Json

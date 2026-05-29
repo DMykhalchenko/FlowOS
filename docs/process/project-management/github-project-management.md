@@ -87,5 +87,6 @@ Rules:
 - `docs/process/project-management/label-taxonomy.md`
 - `docs/process/project-management/issue-traceability-rules.md`
 - `docs/process/project-management/github-bootstrap-m0-m1.md`
+- `scripts/github/README.md`
 - `.github/ISSUE_TEMPLATE/*`
 - `.github/pull_request_template.md`
