@@ -1,0 +1,105 @@
+# FlowOS Collaboration Workflow
+
+## Purpose
+
+Define how collaborators move work from planning to delivery in GitHub with predictable ownership and minimal ambiguity.
+
+## Source Alignment
+
+- `docs/process/project-management/github-project-management.md`
+- `docs/process/project-management/issue-traceability-rules.md`
+- `docs/process/definition-of-done.md`
+- `docs/process/change-rules.md`
+
+## Roles and Ownership
+
+- Product/Architecture Owner:
+  - validates scope and architecture boundaries
+  - approves milestone and epic intent
+- Delivery Owner:
+  - drives issue progression across project statuses
+  - ensures DoR/DoD checks are completed
+- Implementer:
+  - executes tasks/features inside module boundaries
+  - updates traceability/test/doc sections in issue + PR
+- Reviewer:
+  - verifies architecture, tenant safety, tests, and docs currency
+
+## Required Collaboration Artifacts Per Issue
+
+- Parent link (Epic for Feature/Task)
+- Milestone (or explicit `no-milestone` justification)
+- Labels: `type:*`, `priority:*`, domain label(s), cross-cutting labels when relevant
+- Traceability fields:
+  - Trace IDs
+  - Invariants / command-query scope / events (by issue type)
+- Test expectations
+- Tenant/security/privacy impact statement when relevant
+
+## Status Transition Policy
+
+Target project statuses:
+- Backlog
+- Ready
+- In Progress
+- In Review
+- Blocked
+- Done
+
+Transition guards:
+- `Backlog -> Ready`: DoR satisfied.
+- `Ready -> In Progress`: assignee + milestone + labels present.
+- `In Progress -> In Review`: implementation + tests + docs updates complete.
+- `In Review -> Done`: review approved, CI green, DoD satisfied.
+- `Any -> Blocked`: explicit blocker and owner/time-to-unblock recorded.
+
+## Weekly Collaboration Cadence
+
+- Backlog grooming:
+  - remove duplicates/stale issues
+  - ensure parent links and milestones
+- Sprint planning:
+  - pick `Ready` issues by priority/risk/capacity
+- Mid-sprint review:
+  - inspect `Blocked` and high-risk items
+- Release readiness:
+  - verify milestone burnup
+  - confirm traceability and docs currency before closure
+
+## PR Collaboration Rules
+
+- PR body must include:
+  - linked issue(s)
+  - traceability block
+  - tests run
+  - tenant/security impact summary
+- Review cannot be approved when:
+  - traceability section is incomplete
+  - required tests are missing without justification
+  - architecture/process docs are stale for changed behavior
+
+## Escalation Rules
+
+- Architecture boundary conflict:
+  - pause implementation
+  - add `needs-decision`
+  - open/attach decision item in docs
+- Tenant or security risk:
+  - add `security` and/or `tenant`
+  - require explicit reviewer acknowledgement before `Done`
+
+## Definition of Ready Quick Checklist
+
+- Clear business outcome
+- Explicit acceptance criteria
+- Dependencies identified
+- Tenant impact identified
+- Test expectations identified
+- Traceability fields completed
+
+## Definition of Done Quick Checklist
+
+- Build and relevant tests pass (or explicit reason documented)
+- Tenant/module boundaries respected
+- Security-sensitive behavior not weakened
+- Docs updated for changed behavior/contracts/policies

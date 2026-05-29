@@ -134,3 +134,7 @@ Process gates:
 - issue traceability fields are complete (`Trace IDs`, invariants/events, tests)
 - tenant isolation checks are green for critical flows
 - impacted documentation is updated in the same PR
+
+See also:
+- `docs/domain/commands-and-queries.md` (command/query contracts)
+- `docs/process/project-management/collaboration-workflow.md` (status + ownership flow)

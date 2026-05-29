@@ -15,6 +15,37 @@ This document bridges domain design to implementation planning without introduci
 - Tenant-owned command/query flows require tenant scope.
 - Commands should emit domain/integration events through aggregate/application flow.
 
+## Command Contract Template
+
+Use this template when defining or refining any command:
+
+- Command Name
+- Owning Bounded Context
+- Aggregate Root
+- Purpose (business intent)
+- Input Contract (required fields, optional fields)
+- Preconditions (domain + authorization + tenant scope)
+- Idempotency Rule (idempotency key and duplicate behavior)
+- State Transition
+- Events Produced
+- Error Codes (stable, non-localized)
+- Side Effects / Integrations
+- Observability (correlation id, audit signal, metrics/logging)
+
+## Query Contract Template
+
+Use this template when defining or refining any query:
+
+- Query Name
+- Owning Bounded Context
+- Purpose
+- Input Contract (filters, paging, sorting)
+- Tenant Scope Rule
+- Authorization Rule
+- Read Model Shape (high-level)
+- Error Codes
+- Performance Expectations (latency/page size baseline)
+
 ---
 
 ## Platform / Tenancy
@@ -371,3 +402,85 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - booking capacity
 - membership validity checks
 - stable error codes + localization at API/UI layer
+
+## First Vertical Slice Command Contracts (Baseline)
+
+### CreateTenant
+- Owning Context: Platform / Tenancy
+- Aggregate: Tenant
+- Purpose: create tenant boundary with initial operational metadata.
+- Preconditions: caller has platform onboarding permission; tenant slug/key is unique.
+- State Transition: `Tenant: Draft (created)` and onboarding lifecycle started.
+- Events Produced: `TenantCreated`
+- Error Codes: `tenant.already_exists`, `tenant.settings_invalid`
+
+### CreateClient
+- Owning Context: CRM
+- Aggregate: Client
+- Purpose: create tenant-scoped client profile from lead or direct registration.
+- Preconditions: tenant is active; caller has CRM write permission.
+- State Transition: `Client: Created`
+- Events Produced: `ClientCreated`
+- Error Codes: `crm.client_not_found` (related lookup), `auth.forbidden`
+
+### CreateScheduleSlot
+- Owning Context: Scheduling
+- Aggregate: ClassSchedule / Slot
+- Purpose: create class slot with capacity/time/instructor constraints.
+- Preconditions: instructor and schedule rules allow slot placement.
+- State Transition: `ScheduleSlot: Draft -> Published` (when opened)
+- Events Produced: `ScheduleCreated`, `BookingOpened` (if immediately open)
+- Error Codes: `schedule.slot_conflict`, `schedule.instructor_unavailable`
+
+### RequestBooking
+- Owning Context: Booking
+- Aggregate: Booking
+- Purpose: request reservation for class slot.
+- Preconditions: tenant active; slot open; client eligible.
+- State Transition: `Booking: Requested` (or waitlisted alternative)
+- Events Produced: `BookingCreated` or `BookingWaitlisted`
+- Error Codes: `booking.class_is_full`, `booking.membership_invalid`, `tenant.suspended`
+
+### ConfirmBooking
+- Owning Context: Booking
+- Aggregate: Booking
+- Purpose: confirm reservation after eligibility/constraints pass.
+- Preconditions: booking exists in confirmable state.
+- State Transition: `Booking: Requested -> Confirmed`
+- Events Produced: `BookingConfirmed`
+- Error Codes: `booking.invalid_transition`, `booking.class_is_full`
+
+### MarkAttendance
+- Owning Context: Attendance
+- Aggregate: AttendanceRecord
+- Purpose: mark class attendance outcome for booked client.
+- Preconditions: class session exists; booking is valid for attendance.
+- State Transition: `Attendance: Pending -> Present` (or no-show via alternate command)
+- Events Produced: `AttendanceMarked`, `VisitConsumed` (integration effect where applicable)
+- Error Codes: `attendance.already_marked`, `attendance.invalid_transition`
+
+### RequestNotification
+- Owning Context: Notifications
+- Aggregate: NotificationRequest
+- Purpose: register delivery intent from business event trigger.
+- Preconditions: channel configured; recipient policy allows delivery.
+- State Transition: `Notification: Requested -> Prepared -> Sent/Failed`
+- Events Produced: `NotificationRequested`, `NotificationSent`, `NotificationFailed`
+- Error Codes: `notification.channel_not_configured`, `notification.template_not_found`
+
+### Core Slice Queries
+
+#### GetTenantSchedule
+- Purpose: tenant-scoped schedule visibility for selected period.
+- Tenant Rule: must always filter by `TenantId`.
+- Errors: `auth.forbidden`, `public.content_not_found` (public mode)
+
+#### GetClientBookings
+- Purpose: return client booking timeline and active reservations.
+- Tenant Rule: client and booking must belong to request tenant.
+- Errors: `crm.client_not_found`, `auth.forbidden`
+
+#### GetAttendanceByClass
+- Purpose: list attendance outcomes for a class slot/session.
+- Tenant Rule: class and attendance rows scoped by tenant.
+- Errors: `schedule.slot_not_found`, `auth.forbidden`
