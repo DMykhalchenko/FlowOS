@@ -78,6 +78,16 @@ Transition guards:
   - required tests are missing without justification
   - architecture/process docs are stale for changed behavior
 
+## Repository Enforcement
+
+- Branch protection on `main` requires:
+  - `validate-pr-body` status check
+  - at least 1 approving review
+  - resolved review conversations
+- Issue automation:
+  - `issue-process-feedback` adds `status:needs-info` when required issue fields are missing
+  - automation updates/clears feedback when issue data becomes complete
+
 ## Escalation Rules
 
 - Architecture boundary conflict:

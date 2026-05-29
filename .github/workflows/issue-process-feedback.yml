@@ -1,0 +1,122 @@
+name: Issue Process Feedback
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate issue process completeness
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const number = issue.number;
+            const title = issue.title || "";
+            const body = issue.body || "";
+            const labels = (issue.labels || []).map(l => l.name);
+            const milestone = issue.milestone;
+
+            const missing = [];
+            const hasTypeLabel = labels.some(l => l.startsWith("type:"));
+            const hasPriorityLabel = labels.some(l => l.startsWith("priority:"));
+
+            if (!hasTypeLabel) missing.push("`type:*` label");
+            if (!hasPriorityLabel) missing.push("`priority:*` label");
+            if (!milestone && !/no-milestone/i.test(body)) {
+              missing.push("milestone (or explicit `no-milestone` justification)");
+            }
+
+            const isEpic = title.startsWith("[Epic]");
+            const isFeature = title.startsWith("[Feature]");
+            const isTask = title.startsWith("[Task]");
+            const isBug = title.startsWith("[Bug]");
+
+            if (isEpic) {
+              if (!/Trace Scope:/i.test(body)) missing.push("`Trace Scope`");
+              if (!/Coverage Goal:/i.test(body)) missing.push("`Coverage Goal`");
+            }
+            if (isFeature) {
+              if (!/Parent Epic link/i.test(body)) missing.push("`Parent Epic link`");
+              if (!/Trace IDs:/i.test(body)) missing.push("`Trace IDs`");
+              if (!/Invariants Covered:/i.test(body)) missing.push("`Invariants Covered`");
+              if (!/Events Affected:/i.test(body)) missing.push("`Events Affected`");
+            }
+            if (isTask) {
+              if (!/Parent issue link/i.test(body)) missing.push("`Parent issue link`");
+              if (!/Trace IDs:/i.test(body)) missing.push("`Trace IDs`");
+              if (!/Command\/Query Scope:/i.test(body)) missing.push("`Command/Query Scope`");
+            }
+            if (isBug) {
+              const hasSeverity = labels.some(l => /^severity:S[1-4]$/i.test(l)) || /Severity[\s\S]*S[1-4]/i.test(body);
+              if (!hasSeverity) missing.push("bug severity (`S1..S4`)");
+              if (!/Regression Test Needed/i.test(body)) missing.push("`Regression Test Needed`");
+            }
+
+            const marker = "<!-- flowos-issue-process-feedback -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: number,
+              per_page: 100
+            });
+
+            const previous = comments.find(c => c.body && c.body.includes(marker));
+
+            if (missing.length === 0) {
+              if (labels.includes("status:needs-info")) {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: number,
+                  name: "status:needs-info"
+                }).catch(() => {});
+              }
+              if (previous) {
+                await github.rest.issues.updateComment({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  comment_id: previous.id,
+                  body: `${marker}\nFlowOS process check: all required issue fields are complete.`
+                });
+              }
+              return;
+            }
+
+            if (!labels.includes("status:needs-info")) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: number,
+                labels: ["status:needs-info"]
+              });
+            }
+
+            const bodyMsg = `${marker}
+            FlowOS process check found missing items:
+            ${missing.map(m => `- ${m}`).join("\n")}
+
+            Please update this issue to move it toward \`Ready\` status.
+            Reference: \`docs/process/project-management/collaboration-workflow.md\``;
+
+            if (previous) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: previous.id,
+                body: bodyMsg
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: number,
+                body: bodyMsg
+              });
+            }
