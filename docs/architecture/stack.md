@@ -80,6 +80,7 @@ Guidelines:
 * use PostgreSQL-native features where useful
 * prefer PostgreSQL full-text search before adding external search engines
 * every tenant-owned entity must include `TenantId`
+* for canonical persistence governance (module-owned persistence, `DbContext` per module, schema per module, module-local migrations, tenant-scoped queries, tenant context in jobs/events, audit fields, optimistic concurrency), see `docs/architecture/persistence-strategy.md`
 
 ---
 

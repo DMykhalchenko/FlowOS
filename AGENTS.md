@@ -19,6 +19,8 @@ Build for a single studio now, but keep architecture SaaS-ready from day one.
 ## Required Stack and Boundaries
 
 - Canonical stack: `docs/architecture/stack.md`
+- Persistence strategy (required for persistence/EF Core/migrations/tenant context/module boundary/data model changes):  
+  `docs/architecture/persistence-strategy.md`
 - Solution and module boundaries:  
   `docs/architecture/solution-structure.md`  
   `docs/architecture/module-boundaries.md`

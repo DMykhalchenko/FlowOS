@@ -414,6 +414,24 @@ Document important schema choices in:
 docs/architecture/data-model.md
 ```
 
+Persistence implementation and governance details must follow:
+
+```text
+docs/architecture/persistence-strategy.md
+```
+
+Persistence decisions must remain downstream of:
+
+```text
+workflows
+aggregates
+invariants
+commands/queries
+events
+```
+
+Do not start with database tables, EF Core migrations, CRUD pages, or direct table-style APIs.
+
 ---
 
 # 10.1 Auditability by Design
