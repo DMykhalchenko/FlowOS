@@ -100,13 +100,13 @@ function Ensure-Issue {
     $existingNumber = Get-IssueNumberByTitle -Title $Title
     if ($existingNumber) {
         Invoke-Gh -Args @("issue","edit","$existingNumber","--repo",$Repo,"--body",$Body,"--add-label",($Labels -join ","),"--milestone",$MilestoneTitle) | Out-Null
-        Write-Host "[updated] issue #$existingNumber: $Title"
+        Write-Host "[updated] issue #${existingNumber}: $Title"
         return $existingNumber
     }
 
     $created = Invoke-Gh -Args @("issue","create","--repo",$Repo,"--title",$Title,"--body",$Body,"--label",($Labels -join ","),"--milestone",$MilestoneTitle)
     $createdNumber = [int](($created -split "/" | Select-Object -Last 1))
-    Write-Host "[created] issue #$createdNumber: $Title"
+    Write-Host "[created] issue #${createdNumber}: $Title"
     return $createdNumber
 }
 
