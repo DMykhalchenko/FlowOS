@@ -1,0 +1,49 @@
+﻿# Build
+bin/
+obj/
+out/
+
+# User-specific
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS / Rider / VSCode
+.vs/
+.idea/
+.vscode/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+
+# Test artifacts
+TestResults/
+*.trx
+coverage/
+coverage-report/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets and env
+.env
+.env.*
+secrets/
+
+# Node (if tooling used)
+node_modules/
+
+# Containers
+*.pid
+podman-compose.override.yml
+
+# Generated docs artifacts (if any)
+*.tmp

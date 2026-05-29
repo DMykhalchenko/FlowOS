@@ -1,0 +1,25 @@
+﻿name: Task
+about: Technical implementation task linked to feature/epic
+title: "[Task] "
+labels: ["type:task"]
+body:
+  - type: input
+    id: parent
+    attributes:
+      label: Parent issue link
+      placeholder: https://github.com/.../issues/123
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Task objective
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done for this task
+      description: Concrete checklist
+    validations:
+      required: true

@@ -1,0 +1,698 @@
+# FlowOS Technology Stack
+
+# Purpose
+
+This document defines the preferred technology stack for FlowOS.
+
+FlowOS is a modular .NET-based platform for yoga studios, wellness studios, and similar service businesses.
+
+The stack should support:
+
+* custom website UI
+* CRM
+* booking
+* memberships
+* payments
+* automation
+* gamification
+* mini shop
+* analytics
+* SaaS readiness
+* future PWA/native mobile expansion
+
+---
+
+# Core Platform
+
+## Runtime
+
+Use:
+
+```text
+.NET 10 LTS
+```
+
+Reason:
+
+* long-term support
+* modern ASP.NET Core stack
+* suitable for long-lived SaaS/product development
+
+## Web Framework
+
+Use:
+
+```text
+ASP.NET Core
+Blazor Web App
+```
+
+Reason:
+
+* strong .NET integration
+* shared domain/application contracts
+* efficient internal/admin UI development
+* good fit for custom branded website + admin platform
+
+---
+
+# Database
+
+Use:
+
+```text
+PostgreSQL
+EF Core
+Npgsql
+```
+
+Reason:
+
+* reliable relational database
+* strong JSONB support
+* full-text search support
+* good SaaS/multi-tenant fit
+* excellent .NET support through Npgsql
+
+Guidelines:
+
+* use EF Core migrations
+* use PostgreSQL-native features where useful
+* prefer PostgreSQL full-text search before adding external search engines
+* every tenant-owned entity must include `TenantId`
+
+---
+
+# Architecture Style
+
+Use:
+
+```text
+Modular Monolith
+```
+
+Do not start with microservices.
+
+Reason:
+
+* simpler deployment
+* easier debugging
+* lower operational cost
+* better fit for early product stage
+* still allows modular boundaries
+
+Preferred structure:
+
+```text
+src/
+  BuildingBlocks/
+  Modules/
+    CRM/
+    Scheduling/
+    Memberships/
+    Booking/
+    Attendance/
+    Payments/
+    Notifications/
+    Gamification/
+    Shop/
+    Analytics/
+  Infrastructure/
+  Web/
+```
+
+---
+
+# Messaging and Application Workflows
+
+## Preferred
+
+Use:
+
+```text
+Wolverine
+```
+
+For:
+
+* mediator-style request handling
+* messaging
+* event-driven workflows
+* durable message processing where appropriate
+
+Reason:
+
+* combines mediator and messaging concepts
+* better fit than plain mediator for event-driven modular system
+* useful for future workflow expansion
+
+## Supporting
+
+Use:
+
+```text
+Hangfire
+```
+
+For:
+
+* recurring jobs
+* delayed jobs
+* background job dashboard
+* reliable scheduled work
+
+Examples:
+
+* class reminders
+* membership expiration
+* payment reconciliation
+* waitlist promotion
+* retention messages
+
+---
+
+# Authentication and Authorization
+
+Use:
+
+```text
+ASP.NET Core Identity
+OpenIddict
+```
+
+Reason:
+
+* native ASP.NET Core compatibility
+* OAuth2/OpenID Connect support
+* suitable for future API/mobile clients
+* supports SaaS-ready identity model
+
+Authentication baseline:
+
+* support user registration and login with local credentials
+* support user registration and login via social providers
+* keep social auth provider configuration externalized (settings/options), not hardcoded
+
+Role separation:
+
+Platform roles:
+
+```text
+PlatformOwner
+PlatformAdmin
+BillingAdmin
+SupportAdmin
+```
+
+Studio roles:
+
+```text
+StudioOwner
+StudioAdmin
+Instructor
+Receptionist
+Client
+```
+
+---
+
+# Validation
+
+Use:
+
+```text
+FluentValidation
+```
+
+Reason:
+
+* mature .NET validation library
+* clean separation from UI and domain logic
+* suitable for application-level commands and forms
+
+---
+
+# Mapping
+
+Preferred:
+
+```text
+Manual mapping
+Mapster where useful
+```
+
+Guideline:
+
+* use manual mapping for important domain/application boundaries
+* use Mapster for repetitive DTO mapping when it improves clarity
+* do not hide complex business transformations inside mapping profiles
+
+---
+
+# API Documentation
+
+Use:
+
+```text
+OpenAPI
+Scalar
+```
+
+Reason:
+
+* OpenAPI keeps backend mobile/API-ready
+* Scalar can provide a modern API documentation UI
+* useful for future external integrations and mobile clients
+
+---
+
+# Search Discoverability (SEO/GEO)
+
+Baseline requirements:
+
+* support technical SEO fundamentals (metadata, sitemap, canonical URLs, robots policy)
+* support structured data for key public entities
+* support local discoverability (location-aware content and profile consistency)
+* keep content suitable for modern AI-driven discovery surfaces (GEO readiness)
+
+---
+
+# Observability
+
+Use:
+
+```text
+.NET Aspire
+OpenTelemetry
+Grafana
+Loki
+Prometheus
+```
+
+Reason:
+
+* Aspire improves local developer experience and service composition
+* OpenTelemetry provides standard traces, metrics, and logs
+* Grafana/Loki/Prometheus provide self-hosted observability
+
+Use observability for:
+
+* request tracing
+* background jobs
+* payment callbacks
+* booking flows
+* notification delivery
+* integration failures
+
+Health checks baseline:
+
+* implement `liveness`, `readiness`, and dependency/deep checks
+* verify critical dependencies (database, messaging, and enabled integrations)
+* keep detailed dependency diagnostics on internal endpoints only
+
+---
+
+# Logging
+
+Use:
+
+```text
+Serilog
+```
+
+Guidelines:
+
+* structured logs only
+* include tenant context where applicable
+* include correlation/request IDs
+* never log secrets, raw payment credentials, or sensitive tokens
+
+---
+
+# Deployment and Containers
+
+Preferred:
+
+```text
+Podman
+Podman Compose
+```
+
+Compatible:
+
+```text
+Docker
+Docker Compose
+```
+
+Reason:
+
+* daemonless
+* rootless support
+* OCI-compatible
+* strong Linux/systemd integration
+* suitable for self-hosted infrastructure
+
+Guidelines:
+
+* avoid Docker-only assumptions
+* produce OCI-compatible images
+* support Linux-first deployment
+* consider systemd/Quadlet later for production hosting
+
+---
+
+# Edge and Security Layer
+
+Use:
+
+```text
+Cloudflare
+```
+
+For:
+
+* DNS
+* SSL/TLS
+* CDN
+* WAF
+* DDoS protection
+* rate limiting
+* bot protection
+* analytics
+
+Optional later:
+
+```text
+Cloudflare Tunnel
+Cloudflare Turnstile
+Cloudflare R2
+Cloudflare Workers
+```
+
+Guideline:
+
+* design deployment so public exposure can be minimized
+* protect admin, auth, booking, webhook, and payment endpoints
+
+---
+
+# Automation
+
+Use:
+
+```text
+n8n
+```
+
+For external/low-code workflows:
+
+* marketing automation
+* social workflows
+* lead routing
+* admin alerts
+* AI automations
+* integration glue
+
+Guideline:
+
+* do not put core transactional domain logic only in n8n
+* use n8n as orchestration/integration layer, not as source of truth
+
+---
+
+# Payments
+
+Primary provider:
+
+```text
+LiqPay
+```
+
+Reason:
+
+* Ukrainian market fit
+* PrivatBank ecosystem
+* supports card/payment flows relevant to local users
+
+Payment domains must stay separate:
+
+```text
+Client -> Studio payments
+Studio -> Platform billing
+```
+
+Initial payment scope:
+
+* checkout
+* callback/webhook validation
+* reconciliation
+* payment status tracking
+* refunds later
+
+---
+
+# Social and Messaging Integrations
+
+Supported channels:
+
+```text
+Website
+Instagram
+Facebook
+Messenger
+Telegram
+Google Business Profile
+```
+
+Important:
+
+* Telegram is not the primary UX architecture
+* the main UX is custom website UI + social-platform-native engagement
+
+Telegram use cases:
+
+* reminders
+* support
+* booking links
+* payment links
+* client identity binding
+
+Meta use cases:
+
+* pixel
+* lead forms
+* campaign attribution
+* conversion tracking
+
+Google use cases:
+
+* Analytics
+* Tag Manager
+* Calendar sync
+* Business Profile
+* OAuth optional
+
+---
+
+# Feature Flags
+
+Use:
+
+```text
+Microsoft.FeatureManagement
+```
+
+For:
+
+* gamification
+* shop
+* AI assistant
+* Google integration
+* Meta integration
+* advanced analytics
+* beta tenant features
+
+Reason:
+
+* SaaS plans
+* gradual rollout
+* safer experimentation
+* per-tenant feature control
+
+---
+
+# Audit
+
+Audit should be a first-class technical concern.
+
+Track:
+
+* who
+* what
+* when
+* before
+* after
+* tenant context
+
+Important audited actions:
+
+* booking changes
+* membership changes
+* payment state changes
+* role changes
+* integration settings changes
+* tenant settings changes
+
+---
+
+# Media Storage
+
+Use an abstraction:
+
+```text
+IMediaStorage
+```
+
+Initial implementation:
+
+```text
+LocalStorage
+```
+
+Future implementations:
+
+```text
+S3-compatible storage
+Cloudflare R2
+```
+
+Use for:
+
+* product images
+* tenant logos
+* instructor photos
+* content images
+* gallery photos/videos
+* generated PDFs
+
+---
+
+# PDF / Documents
+
+Use:
+
+```text
+QuestPDF
+```
+
+For:
+
+* invoices
+* gift certificates
+* reports
+* membership confirmations
+* printable documents
+
+---
+
+# Search
+
+Initial:
+
+```text
+PostgreSQL Full Text Search
+```
+
+Avoid initially:
+
+```text
+Elasticsearch
+OpenSearch
+Meilisearch
+```
+
+Reason:
+
+* PostgreSQL is enough for early CRM/search needs
+* fewer moving parts
+* simpler deployment
+
+---
+
+# Mobile Readiness
+
+Design API-first.
+
+Support future:
+
+```text
+Responsive Web
+PWA
+Native App
+```
+
+Native candidates:
+
+```text
+.NET MAUI
+Flutter
+```
+
+Backend requirements:
+
+* REST/JSON APIs
+* OpenAPI documentation
+* token authentication
+* refresh tokens
+* deep links
+* push notification abstraction later
+
+---
+
+# Not Approved By Default
+
+Do not introduce without explicit approval:
+
+* ABP
+* Kubernetes
+* microservices
+* database-per-tenant
+* Docker-only deployment
+* Elasticsearch/OpenSearch
+* full marketplace architecture
+* native mobile app
+* heavy enterprise framework
+
+---
+
+# Current Stack Summary
+
+```text
+.NET 10
+ASP.NET Core
+Blazor Web App
+PostgreSQL
+EF Core
+Npgsql
+Wolverine
+Hangfire
+OpenIddict
+ASP.NET Core Identity
+FluentValidation
+Mapster
+OpenAPI
+Scalar
+.NET Aspire
+OpenTelemetry
+Serilog
+Grafana
+Loki
+Prometheus
+Microsoft.FeatureManagement
+QuestPDF
+Podman
+Cloudflare
+n8n
+LiqPay
+```

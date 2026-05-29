@@ -1,0 +1,58 @@
+﻿name: Epic
+about: Track a cross-issue business objective
+title: "[Epic] "
+labels: ["type:epic"]
+body:
+  - type: input
+    id: outcome
+    attributes:
+      label: Business outcome
+      placeholder: What user/business outcome does this epic achieve?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: In scope / out of scope
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Epic acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: child_issues
+    attributes:
+      label: Planned child issues
+      description: List features/tasks that will implement this epic
+  - type: dropdown
+    id: domains
+    attributes:
+      label: Domains
+      options:
+        - platform
+        - crm
+        - scheduling
+        - booking
+        - attendance
+        - memberships
+        - payments
+        - notifications
+        - gamification
+        - shop
+        - analytics
+        - auth
+        - ui
+        - integrations
+      multiple: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Required checks
+      options:
+        - label: Tenant impact reviewed
+        - label: Security/privacy impact reviewed
+        - label: Test strategy identified

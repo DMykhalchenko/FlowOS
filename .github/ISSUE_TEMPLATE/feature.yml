@@ -1,0 +1,39 @@
+﻿name: Feature
+about: Deliver a functional increment linked to an Epic
+title: "[Feature] "
+labels: ["type:feature"]
+body:
+  - type: input
+    id: epic
+    attributes:
+      label: Parent Epic link
+      placeholder: https://github.com/.../issues/123
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature summary
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: Use checklist format
+    validations:
+      required: true
+  - type: textarea
+    id: tenant
+    attributes:
+      label: Tenant and role impact
+      description: What tenant boundaries/roles are affected?
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test plan
+      description: Unit/integration/component tests expected
+    validations:
+      required: true

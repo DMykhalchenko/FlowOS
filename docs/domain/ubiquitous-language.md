@@ -1,0 +1,210 @@
+﻿# Ubiquitous Language
+
+Purpose: define shared terminology for FlowOS and avoid semantic drift between modules.
+
+## Platform
+- Meaning: the FlowOS product as a whole (software, operational policies, billing model).
+- Context: Platform / Tenancy.
+- Related terms: Tenant, Platform Billing, Identity & Access.
+- Must not be confused with: Studio (customer business).
+- Example: "Platform applies feature flags per tenant plan."
+
+## Tenant
+- Meaning: logical business account boundary in shared infrastructure.
+- Context: Platform / Tenancy.
+- Related terms: Studio, TenantId, Tenant Settings.
+- Must not be confused with: User, Client.
+- Example: "All tenant-owned records are scoped by TenantId."
+
+## Studio
+- Meaning: yoga/wellness business operating inside one tenant.
+- Context: Platform / Tenancy, CRM, Scheduling.
+- Related terms: Tenant, Client, Instructor.
+- Must not be confused with: Platform.
+- Example: "Studio configures its schedule and pricing."
+
+## User
+- Meaning: authenticated identity (person/system account) with roles/permissions.
+- Context: Identity & Access.
+- Related terms: Role, Claims, Authentication.
+- Must not be confused with: Client.
+- Example: "User with Instructor role can mark attendance."
+
+## Client
+- Meaning: studio customer consuming services (classes, memberships, shop).
+- Context: CRM, Booking, Memberships, Commerce.
+- Related terms: Booking, Membership, Order.
+- Must not be confused with: User (identity principal).
+- Example: "Client booked evening yoga class."
+
+## Lead
+- Meaning: potential customer not yet fully converted to active client.
+- Context: CRM.
+- Related terms: Client, Source, Funnel Stage.
+- Must not be confused with: Client.
+- Example: "Lead converted to client after trial session."
+
+## Instructor
+- Meaning: staff role delivering classes.
+- Context: Scheduling, Attendance, Identity & Access.
+- Related terms: Class, Attendance, User.
+- Must not be confused with: Receptionist.
+- Example: "Instructor marked attendance for slot #A12."
+
+## Receptionist
+- Meaning: staff role managing front-desk operations.
+- Context: CRM, Booking, Payments.
+- Related terms: User, Booking, Client.
+- Must not be confused with: Instructor.
+- Example: "Receptionist created walk-in booking."
+
+## Class
+- Meaning: concrete class session intent (what happens in a scheduled session).
+- Context: Scheduling, Booking.
+- Related terms: Class Type, Schedule Slot.
+- Must not be confused with: Class Type (template), Schedule Slot (time allocation).
+- Example: "Class 'Morning Flow' is open for booking."
+
+## Class Type
+- Meaning: reusable definition/category of class (e.g., Vinyasa, Pilates).
+- Context: Scheduling.
+- Related terms: Class, Duration, Capacity Defaults.
+- Must not be confused with: Class (instance delivered at time).
+- Example: "Class Type Vinyasa defaults to 60 minutes."
+
+## Schedule
+- Meaning: planning structure containing class slots for a studio.
+- Context: Scheduling.
+- Related terms: Schedule Slot, Class.
+- Must not be confused with: single Schedule Slot.
+- Example: "Weekly schedule published for next month."
+
+## Schedule Slot
+- Meaning: specific time-bound slot assigned to a class/instructor.
+- Context: Scheduling, Booking.
+- Related terms: Class, Instructor, Capacity.
+- Must not be confused with: Class Type.
+- Example: "Slot Tuesday 18:00 has capacity 20."
+
+## Booking
+- Meaning: reservation by client for a specific schedule slot.
+- Context: Booking.
+- Related terms: Client, Schedule Slot, Attendance.
+- Must not be confused with: Attendance (actual presence).
+- Example: "Booking confirmed for Client C-102."
+
+## Attendance
+- Meaning: actual participation record for booked or admitted client.
+- Context: Attendance.
+- Related terms: Booking, Instructor, Reward.
+- Must not be confused with: Booking.
+- Example: "Attendance marked as Present."
+
+## Membership
+- Meaning: entitlement product governing access/usage over time or visits.
+- Context: Memberships.
+- Related terms: Membership Type, Visit Package, Payment.
+- Must not be confused with: Payment.
+- Example: "Membership allows 8 visits per month."
+
+## Membership Type
+- Meaning: template defining membership rules (duration, limits, freeze policy).
+- Context: Memberships.
+- Related terms: Membership, Visit Package.
+- Must not be confused with: active Membership instance.
+- Example: "Membership Type 'Unlimited Monthly'."
+
+## Visit Package
+- Meaning: bundle of prepaid visits/credits usable for class access.
+- Context: Memberships.
+- Related terms: Membership, Booking.
+- Must not be confused with: Payment transaction.
+- Example: "Visit Package with 10 visits purchased."
+
+## Payment
+- Meaning: financial transaction state and lifecycle event.
+- Context: Payments.
+- Related terms: Invoice, Order, Membership.
+- Must not be confused with: Membership entitlement or Order domain state.
+- Example: "Payment status changed to Succeeded."
+
+## Invoice
+- Meaning: billable financial document/record associated with chargeable action.
+- Context: Payments, Commerce.
+- Related terms: Payment, Order.
+- Must not be confused with: Payment status event.
+- Example: "Invoice generated for membership renewal."
+
+## Notification
+- Meaning: system-triggered communication intent/delivery artifact.
+- Context: Notifications.
+- Related terms: Reminder, Channel, Template.
+- Must not be confused with: generic Message content managed by external platforms.
+- Example: "NotificationRequested for class reminder T-24h."
+
+## Reward
+- Meaning: granted benefit to client (discount, bonus, credit, perk).
+- Context: Gamification.
+- Related terms: Achievement, Challenge.
+- Must not be confused with: Achievement.
+- Example: "Reward granted after 5 attended classes."
+
+## Achievement
+- Meaning: milestone recognition based on behavior/events.
+- Context: Gamification.
+- Related terms: Reward, Challenge, Streak.
+- Must not be confused with: Reward (benefit payload).
+- Example: "Achievement 'First Class' unlocked."
+
+## Challenge
+- Meaning: time-bound or rule-bound objective for engagement.
+- Context: Gamification.
+- Related terms: Achievement, Reward.
+- Must not be confused with: one-time Achievement milestone.
+- Example: "Challenge: 8 visits in 30 days."
+
+## Product
+- Meaning: sellable item in mini shop catalog.
+- Context: Commerce.
+- Related terms: Order, Gift Certificate.
+- Must not be confused with: Membership unless explicitly modeled as product class.
+- Example: "Product Yoga Mat listed in catalog."
+
+## Order
+- Meaning: commerce transaction aggregate for purchased items.
+- Context: Commerce.
+- Related terms: OrderItem, Payment.
+- Must not be confused with: Payment state machine.
+- Example: "Order moved to Paid after payment confirmation."
+
+## Gift Certificate
+- Meaning: prepaid redeemable value instrument.
+- Context: Commerce, Payments.
+- Related terms: Product, Order, Internal Credits.
+- Must not be confused with: Reward.
+- Example: "Gift Certificate redeemed for class package."
+
+## Integration
+- Meaning: configured external system connection (provider + credentials + mapping rules).
+- Context: Integrations.
+- Related terms: Automation Workflow, Webhook.
+- Must not be confused with: internal module contract.
+- Example: "Integration with Meta webhooks enabled."
+
+## Automation Workflow
+- Meaning: orchestrated automation process (internal jobs or external n8n flow).
+- Context: Automation.
+- Related terms: Notification, Integration, Analytics.
+- Must not be confused with: core transactional domain logic.
+- Example: "Automation workflow sends re-engagement sequence."
+
+## Critical Distinctions
+- User vs Client: `User` is authenticated actor; `Client` is business customer profile.
+- Tenant vs Studio: `Tenant` is isolation boundary; `Studio` is business operating within tenant.
+- Class vs Class Type vs Schedule Slot: `Class Type` is template, `Class` is session intent, `Schedule Slot` is specific time allocation.
+- Booking vs Attendance: `Booking` is reservation, `Attendance` is actual participation.
+- Membership vs Payment: `Membership` is entitlement, `Payment` is financial settlement.
+- Order vs Payment: `Order` is commerce aggregate, `Payment` is transaction lifecycle.
+- Reward vs Achievement: `Achievement` is milestone; `Reward` is granted benefit.
+- Notification vs Message: `Notification` is system intent/delivery model; `Message` is channel content artifact.
+- Platform billing vs studio client payments: platform billing concerns Studio->Platform obligations; client payments concern Client->Studio purchases.

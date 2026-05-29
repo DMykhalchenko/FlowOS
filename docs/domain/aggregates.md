@@ -1,0 +1,330 @@
+﻿# Aggregates
+
+## Purpose
+
+Define aggregate boundaries and business invariants for FlowOS before implementation.
+
+Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
+
+## Global Aggregate Rules
+
+- Aggregate protects business invariants.
+- Aggregate boundaries stay small and transaction-safe.
+- Cross-aggregate coordination uses events, not direct state mutation.
+- Tenant-owned aggregates require `TenantId`.
+- Domain events are immutable facts in past tense.
+- Expected business failures return typed errors.
+- User-facing localization is not done in domain layer.
+
+---
+
+## Platform / Tenancy
+
+### Aggregate: Tenant
+- Purpose: represent tenant lifecycle and operational state.
+- Invariants:
+  - tenant identity is unique
+  - tenant status transition is valid (`Draft -> Active -> Suspended/Archived`)
+  - tenant activation requires minimal required settings
+- Typical behaviors:
+  - create tenant
+  - activate tenant
+  - suspend tenant
+  - configure tenant settings scope
+- Domain events:
+  - TenantCreated
+  - TenantActivated
+  - TenantSettingsConfigured
+  - TenantSuspended
+
+---
+
+## CRM
+
+### Aggregate: Lead
+- Purpose: manage lead progression until conversion/archive.
+- Invariants:
+  - lead can be converted once
+  - invalid stage transitions are rejected
+- Behaviors:
+  - qualify lead
+  - convert lead
+  - archive lead
+- Events:
+  - LeadCreated
+  - LeadQualified
+  - LeadConverted
+
+### Aggregate: Client
+- Purpose: manage customer identity/profile in tenant context.
+- Invariants:
+  - client identity is unique within tenant rules
+  - inactive/blocked status rules are enforced
+- Behaviors:
+  - create/update client
+  - set activity status
+- Events:
+  - ClientCreated
+  - ClientUpdated
+  - ClientInactivated
+
+---
+
+## Scheduling
+
+### Aggregate: Schedule
+- Purpose: own schedule slots and publication lifecycle.
+- Invariants:
+  - schedule slots do not violate tenant scheduling constraints
+  - slot status transitions are valid
+- Behaviors:
+  - add/update/cancel slot
+  - assign instructor
+  - open booking for slot
+- Events:
+  - ScheduleCreated
+  - ScheduleUpdated
+  - InstructorAssigned
+  - BookingOpened
+  - ClassCancelled
+
+---
+
+## Booking
+
+### Aggregate: Booking
+- Purpose: reservation lifecycle for class slot.
+- Invariants:
+  - class capacity cannot be exceeded at confirmation point
+  - booking for suspended tenant is forbidden
+  - cancellation rules are enforced
+- Behaviors:
+  - request booking
+  - confirm booking
+  - cancel booking
+  - complete booking
+- Events:
+  - BookingCreated
+  - BookingConfirmed
+  - BookingCancelled
+  - BookingCompleted
+
+### Aggregate: WaitlistEntry (or Waitlist)
+- Purpose: queue overflow demand safely.
+- Invariants:
+  - one active waitlist entry per client-slot policy
+  - promotion order follows configured rule
+- Behaviors:
+  - add to waitlist
+  - promote from waitlist
+  - remove waitlist entry
+- Events:
+  - BookingWaitlisted
+  - WaitlistPromoted
+
+---
+
+## Attendance
+
+### Aggregate: AttendanceRecord
+- Purpose: actual participation outcome tracking.
+- Invariants:
+  - attendance cannot be marked inconsistently for same session policy
+  - no-show and present states are mutually exclusive terminal outcomes by policy
+- Behaviors:
+  - mark attendance
+  - record no-show
+  - correct/remove attendance
+- Events:
+  - AttendanceMarked
+  - NoShowRecorded
+  - AttendanceRemoved
+
+---
+
+## Memberships
+
+### Aggregate: Membership
+- Purpose: entitlement lifecycle and usage constraints.
+- Invariants:
+  - membership cannot be used outside validity window
+  - consumed visits cannot exceed allowance
+  - freeze/cancel transitions follow policy
+- Behaviors:
+  - activate membership
+  - freeze/unfreeze membership
+  - consume visit
+  - expire/cancel membership
+- Events:
+  - MembershipCreated
+  - MembershipActivated
+  - MembershipFrozen
+  - VisitConsumed
+  - MembershipExpired
+  - MembershipCancelled
+
+### Aggregate: MembershipType
+- Purpose: define policy template for memberships.
+- Invariants:
+  - policy completeness (duration/limits/freeze rules)
+- Behaviors:
+  - create/update/deprecate type
+- Events:
+  - MembershipTypeCreated
+  - MembershipTypeUpdated
+
+---
+
+## Payments
+
+### Aggregate: Payment
+- Purpose: financial state machine for transaction lifecycle.
+- Invariants:
+  - invalid state transitions rejected
+  - duplicate webhook processing is idempotent
+  - payment domain type is explicit (Client->Studio vs Studio->Platform)
+- Behaviors:
+  - create payment intent
+  - mark pending/succeeded/failed/refunded
+  - reconcile state
+- Events:
+  - PaymentCreated
+  - PaymentSucceeded
+  - PaymentFailed
+  - PaymentRefunded
+
+### Aggregate: Invoice
+- Purpose: billing document state for payable obligations.
+- Invariants:
+  - invoice consistency with payable reference
+- Behaviors:
+  - issue invoice
+  - mark settled/voided
+- Events:
+  - InvoiceIssued
+  - InvoiceSettled
+
+---
+
+## Notifications
+
+### Aggregate: NotificationRequest
+- Purpose: track delivery intent and result safely.
+- Invariants:
+  - same business event should not produce unintended duplicate delivery
+  - valid channel/template selection required
+- Behaviors:
+  - request notification
+  - prepare payload
+  - mark sent/failed/retried
+- Events:
+  - NotificationRequested
+  - NotificationSent
+  - NotificationFailed
+
+---
+
+## Commerce
+
+### Aggregate: Order
+- Purpose: commerce purchase lifecycle.
+- Invariants:
+  - order totals and state transitions remain consistent
+  - paid state only after valid payment confirmation
+- Behaviors:
+  - create order
+  - mark paid
+  - cancel order
+  - fulfill order
+- Events:
+  - OrderCreated
+  - OrderPaid
+  - OrderCancelled
+  - OrderFulfilled
+
+### Aggregate: GiftCertificate
+- Purpose: issue/redeem/expire value certificate.
+- Invariants:
+  - certificate cannot be redeemed after expiry
+  - double redemption prevented
+- Behaviors:
+  - issue certificate
+  - redeem certificate
+  - expire certificate
+- Events:
+  - GiftCertificateIssued
+  - GiftCertificateRedeemed
+  - GiftCertificateExpired
+
+---
+
+## Gamification
+
+### Aggregate: ChallengeProgress
+- Purpose: track challenge completion progress.
+- Invariants:
+  - progress cannot exceed defined completion logic without transition
+- Behaviors:
+  - update progress
+  - complete challenge
+- Events:
+  - ChallengeCompleted
+
+### Aggregate: ClientAchievement
+- Purpose: achievement unlock lifecycle.
+- Invariants:
+  - achievement unlock is unique per client-achievement key
+- Behaviors:
+  - unlock achievement
+- Events:
+  - AchievementUnlocked
+
+### Aggregate: RewardGrant
+- Purpose: grant benefits tied to achievement/challenge logic.
+- Invariants:
+  - reward grant is idempotent per qualifying business fact
+- Behaviors:
+  - grant reward
+- Events:
+  - RewardGranted
+
+---
+
+## Automation
+
+### Aggregate: WorkflowExecution
+- Purpose: track automation execution outcome.
+- Invariants:
+  - workflow execution state machine is consistent
+  - retried execution retains correlation identity
+- Behaviors:
+  - trigger workflow
+  - complete workflow
+  - fail workflow
+- Events:
+  - WorkflowTriggered
+  - WorkflowCompleted
+  - WorkflowFailed
+
+---
+
+## Cross-Aggregate Policies
+
+- Do not share internal entity state directly across contexts.
+- Use published events/contracts for cross-context reactions.
+- Keep payment aggregates separate from membership entitlement aggregates.
+- Keep booking and attendance aggregates separate.
+- Keep commerce order aggregate separate from payment processor logic.
+
+## Tenant and Audit Requirements
+
+- Tenant-owned aggregates must include tenant context in events.
+- Critical transitions should be auditable with actor/time/correlation context.
+
+## Open Questions for Refinement
+
+- Booking capacity invariant ownership split: Scheduling vs Booking final authority.
+- Waitlist promotion rule standardization per tenant.
+- Membership freeze/cancel and refund coupling policy.
+- Gift certificate partial redemption behavior model.
+- WorkflowExecution granularity across Hangfire vs n8n orchestration.

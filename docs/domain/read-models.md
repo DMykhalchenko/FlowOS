@@ -1,0 +1,228 @@
+﻿# Read Models
+
+## Purpose
+
+Define query-side read models (projections/view models) needed for UI, dashboards, and reporting.
+
+This document does not define table schemas or API implementation.
+
+## Read Model Principles
+
+- Optimized for reads and UX workflows.
+- May combine data from multiple internal sources through safe contracts.
+- Must remain tenant-scoped for tenant-owned views.
+- Must not leak internal aggregate internals unnecessarily.
+- Can be eventually consistent where business-acceptable.
+
+---
+
+## Platform / Tenancy
+
+### TenantOverviewView
+- Purpose: platform/admin tenant summary.
+- Key fields: TenantId, Name, Status, Plan, CreatedAt, ActivatedAt.
+
+### TenantSettingsView
+- Purpose: settings management UI.
+- Key fields: TenantId, BrandingSummary, LocaleDefaults, FeatureFlagsSummary, IntegrationStatusSummary.
+
+---
+
+## Identity & Access
+
+### UserAccessView
+- Purpose: user/role management.
+- Key fields: UserId, TenantId, Roles, AuthProviders, Status.
+
+### TenantUsersListView
+- Purpose: staff list in tenant admin.
+- Key fields: UserId, DisplayName, PrimaryRole, LastLoginAt, IsLocked.
+
+---
+
+## CRM
+
+### LeadListView
+- Purpose: lead pipeline list.
+- Key fields: LeadId, TenantId, Name, Source, Stage, Owner, CreatedAt.
+
+### ClientProfileView
+- Purpose: client details page.
+- Key fields: ClientId, TenantId, Contacts, Status, Tags, PreferredLanguage.
+
+### ClientTimelineView
+- Purpose: activity timeline.
+- Key fields: Timestamp, EventType, Actor, Summary, CorrelationId.
+
+---
+
+## Scheduling
+
+### PublicScheduleView
+- Purpose: website schedule browsing.
+- Key fields: SlotId, DateTime, ClassName, InstructorName, Capacity, AvailableSpots.
+
+### AdminScheduleView
+- Purpose: operations scheduling board.
+- Key fields: SlotId, ScheduleId, ClassType, Instructor, Status, Capacity, BookedCount.
+
+### InstructorScheduleView
+- Purpose: instructor-specific agenda.
+- Key fields: InstructorId, SlotId, DateTime, ClassName, AttendanceSummary.
+
+---
+
+## Booking
+
+### BookingListView
+- Purpose: admin booking list.
+- Key fields: BookingId, TenantId, ClientName, SlotId, Status, CreatedAt.
+
+### ClientBookingsView
+- Purpose: client area bookings page.
+- Key fields: BookingId, SlotDateTime, ClassName, Status, CancellationPolicyHint.
+
+### WaitlistView
+- Purpose: waitlist operations.
+- Key fields: WaitlistEntryId, SlotId, ClientName, QueuePosition, RequestedAt.
+
+---
+
+## Attendance
+
+### AttendanceRegisterView
+- Purpose: attendance marking UI.
+- Key fields: SlotId, ClientId, ClientName, BookingStatus, AttendanceStatus.
+
+### AttendanceHistoryView
+- Purpose: client attendance history.
+- Key fields: AttendanceId, SlotDateTime, ClassName, Status, MarkedAt.
+
+---
+
+## Memberships
+
+### MembershipStatusView
+- Purpose: client membership visibility.
+- Key fields: MembershipId, TypeName, State, ValidFrom, ValidTo, RemainingVisits.
+
+### MembershipUsageView
+- Purpose: usage analytics and client detail.
+- Key fields: MembershipId, TotalVisits, ConsumedVisits, RemainingVisits, LastConsumedAt.
+
+---
+
+## Payments
+
+### PaymentHistoryView
+- Purpose: payment list for client/admin.
+- Key fields: PaymentId, DomainType, Amount, Currency, Status, CreatedAt, SettledAt.
+
+### PaymentReconciliationView
+- Purpose: finance operations.
+- Key fields: PaymentId, ProviderReference, InternalStatus, ProviderStatus, LastReconciledAt.
+
+### PlatformBillingView
+- Purpose: platform-side subscription oversight.
+- Key fields: TenantId, BillingStatus, CurrentPeriod, LastPaymentStatus.
+
+---
+
+## Notifications
+
+### NotificationQueueView
+- Purpose: pending/failed delivery operations.
+- Key fields: NotificationId, RecipientRef, Channel, Status, RetryCount, NextAttemptAt.
+
+### NotificationHistoryView
+- Purpose: communication history.
+- Key fields: NotificationId, EventSource, Channel, Status, SentAt, FailureCode.
+
+---
+
+## Commerce
+
+### ProductCatalogView
+- Purpose: shop browsing.
+- Key fields: ProductId, Name, Category, Price, Availability, MediaPreview.
+
+### OrderSummaryView
+- Purpose: order detail/list pages.
+- Key fields: OrderId, ClientId, Total, Status, PaymentStatus, FulfillmentStatus, CreatedAt.
+
+### GiftCertificateView
+- Purpose: certificate lookup and management.
+- Key fields: GiftCertificateId, CodeMasked, Value, RemainingValue, Status, ExpiryDate.
+
+---
+
+## Gamification
+
+### ClientAchievementsView
+- Purpose: client achievements page.
+- Key fields: AchievementId, Name, UnlockedAt, Badge, ProgressHint.
+
+### ClientRewardsView
+- Purpose: reward inventory.
+- Key fields: RewardId, Type, Value, State, GrantedAt, ExpiresAt.
+
+### ChallengeProgressView
+- Purpose: challenge tracking.
+- Key fields: ChallengeId, Name, Progress, Target, State, CompletedAt.
+
+---
+
+## Automation
+
+### WorkflowExecutionView
+- Purpose: workflow run monitoring.
+- Key fields: ExecutionId, WorkflowName, TriggerSource, State, StartedAt, CompletedAt, FailureCode.
+
+---
+
+## Analytics
+
+### TenantDashboardView
+- Purpose: unified KPI dashboard.
+- Key fields: ActiveClients, BookingsCount, AttendanceRate, RevenueSummary, RetentionIndicator.
+
+### RevenueTrendView
+- Purpose: financial trends.
+- Key fields: Period, ClientPaymentsTotal, PlatformBillingTotal, RefundTotal.
+
+### EngagementTrendView
+- Purpose: engagement trends.
+- Key fields: Period, ClassesAttended, RewardsGranted, ChallengeCompletionRate.
+
+---
+
+## Website / Public Experience
+
+### PublicLandingView
+- Purpose: composed landing content.
+- Key fields: HeroContent, Sections, CTAConfig, SEOFields.
+
+### PublicPricingView
+- Purpose: public pricing display.
+- Key fields: MembershipOffers, IntroPackages, Notes, Currency.
+
+---
+
+## First Vertical Slice: Required Read Models
+
+For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification` prioritize:
+
+- TenantOverviewView
+- ClientProfileView
+- PublicScheduleView / AdminScheduleView
+- ClientBookingsView
+- AttendanceRegisterView
+- NotificationQueueView
+
+## Cross-Cutting Requirements
+
+- Tenant scoping required for tenant-owned views.
+- Role-aware field visibility (platform vs studio roles).
+- Stable error code mapping for query failures.
+- Localization applied at presentation layer.
+- Observability: correlation identifiers available in operational views where needed.

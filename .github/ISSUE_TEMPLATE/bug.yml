@@ -1,0 +1,60 @@
+﻿name: Bug
+about: Report a defect
+title: "[Bug] "
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - S1
+        - S2
+        - S3
+        - S4
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: dev / stage / prod
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Module/feature
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: input
+    id: tenant
+    attributes:
+      label: Tenant context (if applicable)
+  - type: input
+    id: trace
+    attributes:
+      label: Trace/Correlation ID (if available)
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Attachments
+      description: screenshots/videos/log snippets

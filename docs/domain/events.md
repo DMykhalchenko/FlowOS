@@ -1,0 +1,446 @@
+﻿# Domain Events Catalog
+
+Purpose: classify and document key events by bounded context.
+
+Event rules:
+- Facts in past tense.
+- Immutable.
+- Include `TenantId` where applicable.
+- No localized text payloads.
+- No unnecessary internal aggregate state leakage.
+
+## Platform
+
+### TenantCreated
+- Classification: Platform Event
+- Description: New tenant boundary established.
+- Producer Context: Platform / Tenancy
+- Consumer Contexts: Identity & Access, CRM, Scheduling, Payments, others
+- Required Data: TenantId, TenantKey/Slug, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: deduplicate by TenantId + creation sequence
+
+### TenantActivated
+- Classification: Platform Event
+- Description: Tenant moved to active operational state.
+- Producer Context: Platform / Tenancy
+- Consumer Contexts: Identity & Access, Scheduling, Payments, Notifications
+- Required Data: TenantId, ActivatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: ignore repeated activation with same effective state
+
+### TenantSettingsConfigured
+- Classification: Platform Event
+- Description: Required tenant configuration set updated.
+- Producer Context: Platform / Tenancy
+- Consumer Contexts: Payments, Notifications, Integrations
+- Required Data: TenantId, SettingsScope, ChangedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: versioned settings change token
+
+## CRM
+
+### LeadCreated
+- Classification: Domain Event
+- Description: New lead entered CRM.
+- Producer Context: CRM
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, LeadId, Source, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by external source id or LeadId
+
+### LeadQualified
+- Classification: Domain Event
+- Description: Lead moved to qualified status.
+- Producer Context: CRM
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, LeadId, QualifiedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: apply once per qualification transition
+
+### LeadConverted
+- Classification: Integration Event
+- Description: Lead conversion completed and linked to client.
+- Producer Context: CRM
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, LeadId, ClientId, ConvertedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: one conversion per lead identity
+
+### ClientCreated
+- Classification: Domain Event
+- Description: Client profile established.
+- Producer Context: CRM
+- Consumer Contexts: Booking, Memberships, Notifications, Analytics
+- Required Data: TenantId, ClientId, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by canonical client key
+
+## Scheduling
+
+### ScheduleCreated
+- Classification: Domain Event
+- Description: New schedule or schedule scope created.
+- Producer Context: Scheduling
+- Consumer Contexts: Booking, Analytics
+- Required Data: TenantId, ScheduleId, EffectiveRange
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: idempotent by ScheduleId/version
+
+### ScheduleUpdated
+- Classification: Domain Event
+- Description: Existing schedule changed.
+- Producer Context: Scheduling
+- Consumer Contexts: Booking, Notifications, Analytics
+- Required Data: TenantId, ScheduleId, ChangeSetVersion, UpdatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: use monotonic version
+
+### InstructorAssigned
+- Classification: Integration Event
+- Description: Instructor assigned to schedule slot.
+- Producer Context: Scheduling
+- Consumer Contexts: Booking, Notifications
+- Required Data: TenantId, SlotId, InstructorId, AssignedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: last-write-wins by slot version
+
+### BookingOpened
+- Classification: Integration Event
+- Description: Slot opened for reservations.
+- Producer Context: Scheduling
+- Consumer Contexts: Booking, Website/Public Experience
+- Required Data: TenantId, SlotId, OpenAtUtc, Capacity
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeat open events safe if state unchanged
+
+### ClassCancelled
+- Classification: Domain Event
+- Description: Scheduled class cancelled.
+- Producer Context: Scheduling
+- Consumer Contexts: Booking, Notifications, Analytics
+- Required Data: TenantId, SlotId, CancelledAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: cancellation processed once per slot version
+
+## Booking
+
+### BookingCreated
+- Classification: Domain Event
+- Description: Reservation record created.
+- Producer Context: Booking
+- Consumer Contexts: Attendance, Notifications, Analytics
+- Required Data: TenantId, BookingId, ClientId, SlotId, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by BookingId or unique booking key
+
+### BookingConfirmed
+- Classification: Integration Event
+- Description: Booking confirmed and active.
+- Producer Context: Booking
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, BookingId, ConfirmedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: confirm transition applied once
+
+### BookingCancelled
+- Classification: Domain Event
+- Description: Reservation cancelled.
+- Producer Context: Booking
+- Consumer Contexts: Attendance, Notifications, Analytics
+- Required Data: TenantId, BookingId, CancelledAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: cancellation idempotent per booking
+
+### BookingWaitlisted
+- Classification: Integration Event
+- Description: Booking request moved to waitlist.
+- Producer Context: Booking
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, WaitlistEntryId, ClientId, SlotId, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by WaitlistEntryId
+
+### BookingCompleted
+- Classification: Domain Event
+- Description: Booking lifecycle completed after attendance outcome.
+- Producer Context: Booking
+- Consumer Contexts: Analytics, Gamification
+- Required Data: TenantId, BookingId, CompletedAtUtc, Outcome
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: complete once per booking lifecycle
+
+## Attendance
+
+### AttendanceMarked
+- Classification: Domain Event
+- Description: Presence recorded for client.
+- Producer Context: Attendance
+- Consumer Contexts: Memberships, Gamification, Notifications, Analytics
+- Required Data: TenantId, AttendanceId, ClientId, SlotId, MarkedAtUtc, Status
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by AttendanceId + status revision
+
+### AttendanceRemoved
+- Classification: Integration Event
+- Description: Previously marked attendance reversed/removed.
+- Producer Context: Attendance
+- Consumer Contexts: Memberships, Gamification, Analytics
+- Required Data: TenantId, AttendanceId, RemovedAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: one active removal per attendance revision
+
+### VisitConsumed
+- Classification: Integration Event
+- Description: Entitlement usage consumed due to attendance.
+- Producer Context: Memberships (or Attendance->Memberships command result)
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, MembershipId, ClientId, VisitCountDelta, ConsumedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: consumption tied to attendance correlation id
+
+### NoShowRecorded
+- Classification: Domain Event
+- Description: Expected attendance marked as no-show.
+- Producer Context: Attendance
+- Consumer Contexts: Notifications, Analytics, Gamification
+- Required Data: TenantId, AttendanceId, ClientId, SlotId, RecordedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: one no-show finalization per attendance record
+
+## Memberships
+
+### MembershipCreated
+- Classification: Domain Event
+- Description: Membership record created.
+- Producer Context: Memberships
+- Consumer Contexts: Payments, Analytics
+- Required Data: TenantId, MembershipId, ClientId, MembershipTypeId, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: unique membership identity
+
+### MembershipActivated
+- Classification: Domain Event
+- Description: Membership entitlement activated.
+- Producer Context: Memberships
+- Consumer Contexts: Booking, Notifications, Analytics
+- Required Data: TenantId, MembershipId, ActivatedAtUtc, ValidUntilUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: activation transition processed once per version
+
+### MembershipFrozen
+- Classification: Domain Event
+- Description: Membership temporarily paused.
+- Producer Context: Memberships
+- Consumer Contexts: Booking, Notifications, Analytics
+- Required Data: TenantId, MembershipId, FrozenAtUtc, FreezeUntilUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: freeze operation keyed by freeze interval id
+
+### MembershipExpired
+- Classification: Domain Event
+- Description: Membership validity ended.
+- Producer Context: Memberships
+- Consumer Contexts: Booking, Notifications, Analytics
+- Required Data: TenantId, MembershipId, ExpiredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: expiry emitted once per lifecycle
+
+### MembershipCancelled
+- Classification: Domain Event
+- Description: Membership cancelled before natural expiry.
+- Producer Context: Memberships
+- Consumer Contexts: Booking, Payments, Notifications, Analytics
+- Required Data: TenantId, MembershipId, CancelledAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: cancellation idempotent per membership
+
+## Payments
+
+### PaymentCreated
+- Classification: Domain Event
+- Description: Payment intent initiated.
+- Producer Context: Payments
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, PaymentId, PaymentDomainType, Amount, Currency, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by payment reference
+
+### PaymentSucceeded
+- Classification: Integration Event
+- Description: Payment settled successfully.
+- Producer Context: Payments
+- Consumer Contexts: Memberships, Commerce, Analytics, Notifications
+- Required Data: TenantId, PaymentId, PaymentDomainType, RelatedBusinessId, SucceededAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: exactly-once effect via payment status versioning
+
+### PaymentFailed
+- Classification: Integration Event
+- Description: Payment attempt failed.
+- Producer Context: Payments
+- Consumer Contexts: Memberships, Commerce, Notifications, Analytics
+- Required Data: TenantId, PaymentId, FailureCode, FailedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by provider event id + payment id
+
+### PaymentRefunded
+- Classification: Integration Event
+- Description: Successful payment refunded fully or partially.
+- Producer Context: Payments
+- Consumer Contexts: Memberships, Commerce, Analytics, Notifications
+- Required Data: TenantId, PaymentId, RefundId, RefundAmount, RefundedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by RefundId
+
+## Notifications
+
+### NotificationRequested
+- Classification: Domain Event
+- Description: Notification intent created from business trigger.
+- Producer Context: Notifications
+- Consumer Contexts: Automation, Integrations, Analytics
+- Required Data: TenantId, NotificationId, Channel, TemplateKey, RecipientRef, RequestedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by business correlation id + channel
+
+### NotificationSent
+- Classification: Integration Event
+- Description: Notification delivered successfully.
+- Producer Context: Notifications
+- Consumer Contexts: Analytics, CRM (timeline)
+- Required Data: TenantId, NotificationId, Channel, DeliveredAtUtc, ProviderMessageId
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: provider delivery receipt dedupe
+
+### NotificationFailed
+- Classification: Integration Event
+- Description: Notification delivery failed.
+- Producer Context: Notifications
+- Consumer Contexts: Automation, Analytics, CRM (timeline)
+- Required Data: TenantId, NotificationId, Channel, FailureCode, FailedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by attempt id
+
+## Commerce
+
+### OrderCreated
+- Classification: Domain Event
+- Description: Commerce order created.
+- Producer Context: Commerce
+- Consumer Contexts: Payments, Analytics, Notifications
+- Required Data: TenantId, OrderId, ClientId, TotalAmount, Currency, CreatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by order id/client cart snapshot key
+
+### OrderPaid
+- Classification: Integration Event
+- Description: Order marked paid after settlement.
+- Producer Context: Commerce (triggered by Payments)
+- Consumer Contexts: Notifications, Analytics, Fulfillment processes
+- Required Data: TenantId, OrderId, PaymentId, PaidAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: paid transition once per order version
+
+### OrderCancelled
+- Classification: Domain Event
+- Description: Order cancelled.
+- Producer Context: Commerce
+- Consumer Contexts: Payments, Notifications, Analytics
+- Required Data: TenantId, OrderId, CancelledAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: cancellation idempotent per order
+
+### OrderFulfilled
+- Classification: Integration Event
+- Description: Order fulfillment completed.
+- Producer Context: Commerce
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, OrderId, FulfilledAtUtc, FulfillmentType
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by fulfillment reference
+
+### GiftCertificateIssued
+- Classification: Domain Event
+- Description: Gift certificate created and issued.
+- Producer Context: Commerce
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, GiftCertificateId, Value, Currency, IssuedAtUtc, ExpiryUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by gift certificate code/reference
+
+### GiftCertificateRedeemed
+- Classification: Integration Event
+- Description: Gift certificate redeemed in business flow.
+- Producer Context: Commerce
+- Consumer Contexts: Payments, Analytics, Notifications
+- Required Data: TenantId, GiftCertificateId, RedeemedAtUtc, RedeemedAmount, RelatedBusinessId
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: redemption operation with monotonic remaining balance version
+
+### GiftCertificateExpired
+- Classification: Domain Event
+- Description: Gift certificate expired unused/partially used.
+- Producer Context: Commerce
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, GiftCertificateId, ExpiredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: expiry emitted once per certificate lifecycle
+
+## Gamification
+
+### AchievementUnlocked
+- Classification: Domain Event
+- Description: Client reached achievement criteria.
+- Producer Context: Gamification
+- Consumer Contexts: Notifications, Analytics, CRM timeline
+- Required Data: TenantId, ClientId, AchievementId, UnlockedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by client-achievement unique key
+
+### RewardGranted
+- Classification: Integration Event
+- Description: Reward allocated to client.
+- Producer Context: Gamification
+- Consumer Contexts: Notifications, Analytics, Commerce/Memberships (if applicable)
+- Required Data: TenantId, ClientId, RewardId, GrantedAtUtc, RewardType, RewardValue
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by reward grant id
+
+### ChallengeCompleted
+- Classification: Domain Event
+- Description: Client completed challenge conditions.
+- Producer Context: Gamification
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, ClientId, ChallengeId, CompletedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by client-challenge key
+
+## Automation
+
+### WorkflowTriggered
+- Classification: Integration Event
+- Description: Automation workflow execution started from trigger.
+- Producer Context: Automation
+- Consumer Contexts: Notifications, CRM, Analytics, Integrations
+- Required Data: TenantId, WorkflowExecutionId, WorkflowId, TriggerSource, TriggeredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: trigger correlation id dedupe
+
+### WorkflowCompleted
+- Classification: Integration Event
+- Description: Automation workflow execution finished successfully.
+- Producer Context: Automation
+- Consumer Contexts: Analytics, CRM/Notifications (for status traceability)
+- Required Data: TenantId, WorkflowExecutionId, CompletedAtUtc, OutcomeCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: completion emitted once per execution id
+
+### WorkflowFailed
+- Classification: Integration Event
+- Description: Automation workflow execution failed.
+- Producer Context: Automation
+- Consumer Contexts: Analytics, Notifications (internal alerts), Operations
+- Required Data: TenantId, WorkflowExecutionId, FailedAtUtc, FailureCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by execution id + failure stage

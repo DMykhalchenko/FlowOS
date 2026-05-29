@@ -1,0 +1,344 @@
+﻿# Invariants
+
+## Purpose
+
+Define business invariants that must always hold across FlowOS domain behavior.
+
+This is a source of truth for:
+- domain rules
+- command validation expectations
+- automated test design
+
+## Severity Levels
+
+- `Critical`: violation can cause financial/security/tenant-boundary damage.
+- `High`: violation causes major business inconsistency.
+- `Medium`: violation degrades business quality or UX.
+
+## Invariant Format
+
+- ID
+- Context
+- Aggregate
+- Rule
+- Severity
+- Error Code (when violated)
+
+---
+
+## Platform / Tenancy
+
+### INV-TEN-001
+- Context: Platform / Tenancy
+- Aggregate: Tenant
+- Rule: Tenant identity must be globally unique within platform constraints.
+- Severity: Critical
+- Error Code: `tenant.already_exists`
+
+### INV-TEN-002
+- Context: Platform / Tenancy
+- Aggregate: Tenant
+- Rule: Suspended tenant cannot execute tenant-owned transactional flows.
+- Severity: Critical
+- Error Code: `tenant.suspended`
+
+### INV-TEN-003
+- Context: Platform / Tenancy
+- Aggregate: Tenant
+- Rule: Tenant activation requires minimum required settings configured.
+- Severity: High
+- Error Code: `tenant.settings_incomplete`
+
+---
+
+## Identity & Access
+
+### INV-AUTH-001
+- Context: Identity & Access
+- Aggregate: UserAccount
+- Rule: Role assignments must respect platform-role vs tenant-role separation.
+- Severity: Critical
+- Error Code: `auth.role_scope_invalid`
+
+### INV-AUTH-002
+- Context: Identity & Access
+- Aggregate: ExternalLoginBinding
+- Rule: External identity cannot be auto-linked by unverified email.
+- Severity: High
+- Error Code: `auth.external_link_unverified`
+
+---
+
+## CRM
+
+### INV-CRM-001
+- Context: CRM
+- Aggregate: Lead
+- Rule: Lead conversion can occur once per lead lifecycle.
+- Severity: High
+- Error Code: `crm.lead_already_converted`
+
+### INV-CRM-002
+- Context: CRM
+- Aggregate: Client
+- Rule: Client profile identity keys must be unique per tenant policy.
+- Severity: High
+- Error Code: `crm.client_duplicate`
+
+---
+
+## Scheduling
+
+### INV-SCH-001
+- Context: Scheduling
+- Aggregate: Schedule
+- Rule: Schedule slot time windows must be valid and non-corrupt.
+- Severity: High
+- Error Code: `schedule.slot_invalid_time_range`
+
+### INV-SCH-002
+- Context: Scheduling
+- Aggregate: Schedule
+- Rule: Cancelled class/slot cannot be opened for booking.
+- Severity: High
+- Error Code: `schedule.class_cancelled`
+
+---
+
+## Booking
+
+### INV-BKG-001
+- Context: Booking
+- Aggregate: Booking
+- Rule: Confirmed bookings cannot exceed slot capacity.
+- Severity: Critical
+- Error Code: `booking.class_is_full`
+
+### INV-BKG-002
+- Context: Booking
+- Aggregate: Booking
+- Rule: Booking cannot be created for suspended tenant.
+- Severity: Critical
+- Error Code: `tenant.suspended`
+
+### INV-BKG-003
+- Context: Booking
+- Aggregate: Booking
+- Rule: One active booking per client-slot according to policy.
+- Severity: High
+- Error Code: `booking.duplicate_active_booking`
+
+### INV-BKG-004
+- Context: Booking
+- Aggregate: Booking
+- Rule: Cancellation must respect cancellation window policy.
+- Severity: High
+- Error Code: `booking.cancellation_window_expired`
+
+### INV-BKG-005
+- Context: Booking
+- Aggregate: Waitlist
+- Rule: Waitlist promotion follows configured priority/order rules.
+- Severity: Medium
+- Error Code: `booking.waitlist_promotion_invalid`
+
+---
+
+## Attendance
+
+### INV-ATT-001
+- Context: Attendance
+- Aggregate: AttendanceRecord
+- Rule: Attendance cannot be marked inconsistently for same booking/session policy.
+- Severity: High
+- Error Code: `attendance.already_marked`
+
+### INV-ATT-002
+- Context: Attendance
+- Aggregate: AttendanceRecord
+- Rule: `Present` and `NoShow` cannot be simultaneously final outcomes.
+- Severity: High
+- Error Code: `attendance.invalid_state_transition`
+
+---
+
+## Memberships
+
+### INV-MEM-001
+- Context: Memberships
+- Aggregate: Membership
+- Rule: Expired membership cannot be used for booking/visit consumption.
+- Severity: Critical
+- Error Code: `membership.expired`
+
+### INV-MEM-002
+- Context: Memberships
+- Aggregate: Membership
+- Rule: Frozen membership cannot consume visits until unfrozen.
+- Severity: High
+- Error Code: `membership.frozen`
+
+### INV-MEM-003
+- Context: Memberships
+- Aggregate: Membership
+- Rule: Consumed visits cannot exceed allowed entitlement.
+- Severity: Critical
+- Error Code: `membership.visits_exhausted`
+
+---
+
+## Payments
+
+### INV-PAY-001
+- Context: Payments
+- Aggregate: Payment
+- Rule: Payment state transitions must follow valid state machine.
+- Severity: Critical
+- Error Code: `payment.invalid_transition`
+
+### INV-PAY-002
+- Context: Payments
+- Aggregate: Payment
+- Rule: Callback/webhook must pass signature validation before state mutation.
+- Severity: Critical
+- Error Code: `integration.liqpay.signature_invalid`
+
+### INV-PAY-003
+- Context: Payments
+- Aggregate: Payment
+- Rule: Duplicate webhook processing must be idempotent.
+- Severity: Critical
+- Error Code: `payment.already_processed`
+
+### INV-PAY-004
+- Context: Payments
+- Aggregate: Payment
+- Rule: Client->Studio payments must remain separated from Studio->Platform billing.
+- Severity: Critical
+- Error Code: `payment.domain_separation_violation`
+
+---
+
+## Notifications
+
+### INV-NTF-001
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: Duplicate delivery for same idempotency key/event-channel must be prevented.
+- Severity: High
+- Error Code: `notification.duplicate_request`
+
+### INV-NTF-002
+- Context: Notifications
+- Aggregate: NotificationRequest
+- Rule: Notification must use valid configured channel and template.
+- Severity: High
+- Error Code: `notification.channel_not_configured`
+
+---
+
+## Commerce
+
+### INV-COM-001
+- Context: Commerce
+- Aggregate: Order
+- Rule: Order can be marked paid only after valid payment confirmation.
+- Severity: Critical
+- Error Code: `order.payment_not_confirmed`
+
+### INV-COM-002
+- Context: Commerce
+- Aggregate: Order
+- Rule: Cancelled order cannot be fulfilled.
+- Severity: High
+- Error Code: `order.invalid_transition`
+
+### INV-COM-003
+- Context: Commerce
+- Aggregate: GiftCertificate
+- Rule: Expired certificate cannot be redeemed.
+- Severity: High
+- Error Code: `gift_certificate.expired`
+
+### INV-COM-004
+- Context: Commerce
+- Aggregate: GiftCertificate
+- Rule: Redemption must be idempotent and prevent double-spend.
+- Severity: Critical
+- Error Code: `gift_certificate.already_redeemed`
+
+---
+
+## Gamification
+
+### INV-GAM-001
+- Context: Gamification
+- Aggregate: ClientAchievement
+- Rule: Same achievement cannot be unlocked twice for same client unless explicitly repeatable.
+- Severity: High
+- Error Code: `gamification.achievement_already_unlocked`
+
+### INV-GAM-002
+- Context: Gamification
+- Aggregate: RewardGrant
+- Rule: Reward grant must be idempotent per qualifying business fact.
+- Severity: Critical
+- Error Code: `gamification.reward_already_granted`
+
+---
+
+## Automation
+
+### INV-AUTO-001
+- Context: Automation
+- Aggregate: WorkflowExecution
+- Rule: Execution transition must follow valid lifecycle (`Triggered -> Running -> Completed/Failed`).
+- Severity: High
+- Error Code: `automation.execution_invalid_state`
+
+### INV-AUTO-002
+- Context: Automation
+- Aggregate: WorkflowExecution
+- Rule: Retry must preserve correlation identity and avoid duplicate side effects.
+- Severity: Critical
+- Error Code: `automation.retry_idempotency_violation`
+
+---
+
+## Cross-Cutting Invariants
+
+### INV-X-001 (Tenant Isolation)
+- Context: Cross-cutting
+- Aggregate: All tenant-owned aggregates
+- Rule: Tenant A must never read/mutate tenant B data via normal tenant-scoped flows.
+- Severity: Critical
+- Error Code: `tenant.isolation_violation`
+
+### INV-X-002 (Localization Boundary)
+- Context: Cross-cutting
+- Aggregate: All domain/application error producers
+- Rule: Domain layer returns stable codes only; no localized user text.
+- Severity: High
+- Error Code: `error.localization_boundary_violation`
+
+### INV-X-003 (Event Tenant Context)
+- Context: Cross-cutting
+- Aggregate: Tenant-owned event producers
+- Rule: Tenant-owned events must include `TenantId`.
+- Severity: Critical
+- Error Code: `event.tenant_id_missing`
+
+### INV-X-004 (Auditability)
+- Context: Cross-cutting
+- Aggregate: Critical state-transition aggregates
+- Rule: Critical transitions must be auditable with actor/time/correlation context.
+- Severity: Critical
+- Error Code: `audit.required_event_missing`
+
+---
+
+## Usage Guidance
+
+- Link invariants to command handler acceptance criteria.
+- Build domain and application tests directly from invariant IDs.
+- Track invariant changes through ADRs when rules materially change behavior.

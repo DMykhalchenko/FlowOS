@@ -1,0 +1,160 @@
+﻿# Bounded Contexts
+
+## Platform / Tenancy
+- Purpose: tenant lifecycle, tenant isolation, tenant configuration.
+- Core responsibilities: TenantId boundaries, tenant status/settings, plan and feature toggles.
+- Main concepts: Platform, Tenant, Studio, TenantSettings.
+- Owned entities: Tenant, TenantSettings, TenantFeatureState.
+- External dependencies: Identity & Access, Analytics.
+- Events published: TenantCreated, TenantUpdated, TenantSuspended.
+- Events consumed: PlatformBillingStatusChanged (if introduced).
+- Must not own: CRM leads/clients, booking/attendance logic.
+
+## Identity & Access
+- Purpose: authentication, authorization, role/claim boundaries.
+- Core responsibilities: local/social auth, role policies, token flows.
+- Main concepts: User, Role, Permission, Session.
+- Owned entities: UserAccount, RoleAssignment, ExternalLoginBinding.
+- External dependencies: OpenIddict, social auth providers.
+- Events published: UserRegistered, UserRoleChanged, UserLocked.
+- Events consumed: TenantCreated (provision default roles).
+- Must not own: client profile lifecycle, bookings, payments.
+
+## CRM
+- Purpose: client/lead relationship management.
+- Core responsibilities: lead funnel, client profile, engagement notes.
+- Main concepts: Lead, Client, Segment, ContactPreference.
+- Owned entities: Lead, ClientProfile, ClientTag.
+- External dependencies: Integrations, Notifications.
+- Events published: LeadCreated, LeadConvertedToClient, ClientUpdated.
+- Events consumed: BookingCreated, PaymentSucceeded (for timeline enrichment).
+- Must not own: tenant management, auth credentials.
+
+## Scheduling
+- Purpose: class planning and schedule publication.
+- Core responsibilities: class types, schedules, slot capacity setup.
+- Main concepts: Class Type, Class, Schedule, Schedule Slot.
+- Owned entities: ClassType, Schedule, ScheduleSlot.
+- External dependencies: none mandatory.
+- Events published: ClassScheduled, ScheduleSlotUpdated, SlotCapacityChanged.
+- Events consumed: InstructorAvailabilityUpdated (if introduced).
+- Must not own: booking reservations or attendance states.
+
+## Booking
+- Purpose: reservation lifecycle for schedule slots.
+- Core responsibilities: create/cancel booking, booking constraints.
+- Main concepts: Booking, BookingPolicy, WaitlistEntry.
+- Owned entities: Booking, WaitlistEntry.
+- External dependencies: Scheduling, Memberships.
+- Events published: BookingCreated, BookingCancelled, WaitlistPromoted.
+- Events consumed: ClassScheduled, SlotCapacityChanged, MembershipValidated.
+- Must not own: attendance marking.
+
+## Attendance
+- Purpose: actual participation tracking.
+- Core responsibilities: mark/check attendance, attendance status corrections.
+- Main concepts: Attendance, AttendanceStatus.
+- Owned entities: AttendanceRecord.
+- External dependencies: Booking, Scheduling.
+- Events published: AttendanceMarked, AttendanceCorrected.
+- Events consumed: BookingCreated, BookingCancelled.
+- Must not own: booking reservation rules.
+
+## Memberships
+- Purpose: entitlement and usage rules.
+- Core responsibilities: membership activation/expiration/freeze, visit usage.
+- Main concepts: Membership, Membership Type, Visit Package.
+- Owned entities: Membership, MembershipType, VisitPackage, MembershipUsage.
+- External dependencies: Payments.
+- Events published: MembershipActivated, MembershipExpired, MembershipUsageDebited.
+- Events consumed: PaymentSucceeded (membership purchase/renewal).
+- Must not own: payment transaction state machine.
+
+## Payments
+- Purpose: financial transaction lifecycle.
+- Core responsibilities: checkout, webhook validation, reconciliation, refunds.
+- Main concepts: Payment, Invoice, PaymentAttempt, Refund.
+- Owned entities: PaymentTransaction, Invoice, RefundRecord.
+- External dependencies: LiqPay.
+- Events published: PaymentSucceeded, PaymentFailed, RefundCompleted.
+- Events consumed: MembershipPurchaseRequested, OrderPaymentRequested.
+- Must not own: membership entitlement logic or commerce order fulfillment.
+
+## Notifications
+- Purpose: communication intent and delivery orchestration.
+- Core responsibilities: reminder scheduling, templating, delivery tracking.
+- Main concepts: Notification, NotificationTemplate, DeliveryChannel.
+- Owned entities: NotificationRequest, NotificationDelivery.
+- External dependencies: Integrations, Automation.
+- Events published: NotificationRequested, NotificationSent, NotificationFailed.
+- Events consumed: BookingCreated, AttendanceMarked, MembershipExpired, CRM events.
+- Must not own: source business rules for booking/membership/payment.
+
+## Gamification
+- Purpose: engagement rules and recognition.
+- Core responsibilities: achievement detection, reward grants, challenge progress.
+- Main concepts: Achievement, Reward, Challenge.
+- Owned entities: AchievementDefinition, ClientAchievement, RewardGrant, ChallengeProgress.
+- External dependencies: Attendance, Booking.
+- Events published: AchievementUnlocked, RewardGranted, ChallengeCompleted.
+- Events consumed: AttendanceMarked, BookingCreated, ReferralRegistered (if added).
+- Must not own: booking or attendance transaction logic.
+
+## Commerce
+- Purpose: mini shop catalog and order lifecycle.
+- Core responsibilities: products, cart, orders, fulfillment status.
+- Main concepts: Product, Order, Gift Certificate.
+- Owned entities: Product, ProductVariant, Cart, Order, OrderItem, GiftCertificate.
+- External dependencies: Payments.
+- Events published: OrderCreated, OrderPaid, GiftCertificateRedeemed.
+- Events consumed: PaymentSucceeded, PaymentFailed.
+- Must not own: payment processor logic.
+
+## Integrations
+- Purpose: external platform connectivity.
+- Core responsibilities: provider connectors, webhook normalization, mapping policies.
+- Main concepts: Integration, WebhookSubscription, ProviderMapping.
+- Owned entities: IntegrationConfig, WebhookEndpoint, ProviderMappingRule.
+- External dependencies: Meta, Telegram, Google, others.
+- Events published: ExternalLeadReceived, IntegrationSyncCompleted, IntegrationSyncFailed.
+- Events consumed: CRM/Notifications domain events needing external propagation.
+- Must not own: CRM core model or notification business policies.
+
+## Automation
+- Purpose: orchestrated workflows across contexts.
+- Core responsibilities: workflow execution, automation triggers, retries/escalation.
+- Main concepts: Automation Workflow, Trigger, Action.
+- Owned entities: WorkflowDefinition, WorkflowExecution.
+- External dependencies: Hangfire, n8n.
+- Events published: WorkflowStarted, WorkflowCompleted, WorkflowFailed.
+- Events consumed: Notifications/CRM/Analytics triggers.
+- Must not own: core transactional invariants.
+
+## Analytics
+- Purpose: reporting and insights.
+- Core responsibilities: KPI aggregation, dashboards, trend views.
+- Main concepts: Metric, KPI, ReportSnapshot.
+- Owned entities: AnalyticsSnapshot, MetricDefinition.
+- External dependencies: optional BI stack.
+- Events published: none required initially (read model focused).
+- Events consumed: booking/payment/attendance/crm events.
+- Must not own: source transactional entities.
+
+## Website / Public Experience
+- Purpose: public-facing branded experience and conversion entry points.
+- Core responsibilities: content presentation, SEO/GEO, public flows to commands.
+- Main concepts: PublicPage, LandingSection, CTA.
+- Owned entities: WebsiteContent blocks (if CMS-style is introduced).
+- External dependencies: Booking, Memberships, Commerce APIs.
+- Events published: PublicLeadSubmitted (if form capture), CTAInteractionTracked.
+- Events consumed: none mandatory.
+- Must not own: booking/membership/commerce business logic.
+
+## Boundary Rules
+- Do not merge Payments with Memberships.
+- Do not merge Commerce with Payments.
+- Do not merge Booking with Attendance.
+- Do not treat Telegram as the main UX context.
+- Do not treat Website as the owner of business logic.
+- Do not put tenant management inside CRM.
+- Do not expose internal entities across contexts directly.
