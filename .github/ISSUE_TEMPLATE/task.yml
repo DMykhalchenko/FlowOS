@@ -23,3 +23,19 @@ body:
       description: Concrete checklist
     validations:
       required: true
+  - type: input
+    id: trace_ids
+    attributes:
+      label: Trace IDs
+      placeholder: TRC-004
+      description: Required by docs/process/project-management/issue-traceability-rules.md
+    validations:
+      required: true
+  - type: input
+    id: command_query_scope
+    attributes:
+      label: Command/Query Scope
+      placeholder: CreateSchedule, GetSchedule
+      description: Reference docs/domain/commands-and-queries.md
+    validations:
+      required: true

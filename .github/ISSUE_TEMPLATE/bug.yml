@@ -50,9 +50,20 @@ body:
     attributes:
       label: Tenant context (if applicable)
   - type: input
-    id: trace
+    id: trace_ids
     attributes:
-      label: Trace/Correlation ID (if available)
+      label: Trace IDs
+      placeholder: TRC-005
+      description: Required when mapped to existing domain workflow trace
+  - type: dropdown
+    id: regression_test
+    attributes:
+      label: Regression Test Needed
+      options:
+        - "yes"
+        - "no"
+    validations:
+      required: true
   - type: textarea
     id: attachments
     attributes:

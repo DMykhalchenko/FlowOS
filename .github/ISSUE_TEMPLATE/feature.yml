@@ -37,3 +37,27 @@ body:
       description: Unit/integration/component tests expected
     validations:
       required: true
+  - type: input
+    id: trace_ids
+    attributes:
+      label: Trace IDs
+      placeholder: TRC-005
+      description: Required by docs/process/project-management/issue-traceability-rules.md
+    validations:
+      required: true
+  - type: input
+    id: invariants
+    attributes:
+      label: Invariants Covered
+      placeholder: INV-BKG-001, INV-X-001
+      description: Reference docs/domain/invariants.md
+    validations:
+      required: true
+  - type: input
+    id: events
+    attributes:
+      label: Events Affected
+      placeholder: BookingCreated, BookingCancelled
+      description: Reference docs/domain/events.md
+    validations:
+      required: true

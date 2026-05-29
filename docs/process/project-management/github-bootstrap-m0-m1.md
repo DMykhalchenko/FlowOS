@@ -1,0 +1,144 @@
+# GitHub Bootstrap Plan (M0-M1)
+
+## Purpose
+
+Provide a ready-to-execute GitHub planning bootstrap aligned with:
+
+- `docs/process/project-management/github-project-management.md`
+- `docs/process/project-management/label-taxonomy.md`
+- `docs/process/project-management/issue-traceability-rules.md`
+- `docs/process/project-management/milestones-roadmap.md`
+
+## Milestones to Create
+
+1. `M0 - Foundation & Pre-MVP Setup` (due: `2026-06-30`)
+2. `M1 - Core Operations MVP` (due: `2026-08-31`)
+3. `M2 - Payments & Memberships` (due: `2026-10-31`)
+4. `M3 - Engagement, Shop, Analytics` (due: `2026-12-15`)
+5. `M4 - SaaS Hardening` (due: `2027-02-28`)
+
+## Labels to Ensure
+
+Use `docs/process/project-management/label-taxonomy.md` as source of truth.
+
+## M0 Epics
+
+### [Epic] Platform Foundation
+- Labels: `type:epic`, `domain:platform`, `priority:P0`, `tenant`
+- Milestone: `M0 - Foundation & Pre-MVP Setup`
+- Trace Scope: `TRC-001`
+- Coverage Goal: tenant-aware base platform with enforced module boundaries.
+
+### [Epic] Auth and Security Baseline
+- Labels: `type:epic`, `domain:auth`, `priority:P0`, `security`, `audit`
+- Milestone: `M0 - Foundation & Pre-MVP Setup`
+- Trace Scope: `TRC-001`
+- Coverage Goal: secure authentication and authorization baseline for tenant-scoped operations.
+
+### [Epic] Delivery and Quality Baseline
+- Labels: `type:epic`, `domain:platform`, `priority:P1`
+- Milestone: `M0 - Foundation & Pre-MVP Setup`
+- Trace Scope: `TRC-001`
+- Coverage Goal: CI, tests, and governance checks for repeatable delivery.
+
+## M1 Epics (First Vertical Slice)
+
+### [Epic] Core Scheduling and Booking Slice
+- Labels: `type:epic`, `domain:scheduling`, `domain:booking`, `priority:P0`, `tenant`
+- Milestone: `M1 - Core Operations MVP`
+- Trace Scope: `TRC-004, TRC-005, TRC-006`
+- Coverage Goal: end-to-end schedule->booking->attendance flow with tenant isolation.
+
+### [Epic] Notifications and Reminders Baseline
+- Labels: `type:epic`, `domain:notifications`, `priority:P1`, `tenant`
+- Milestone: `M1 - Core Operations MVP`
+- Trace Scope: `TRC-009`
+- Coverage Goal: event-driven notifications and retry-safe reminder baseline.
+
+## Initial Feature/Task Backlog Seed
+
+## M0
+
+### [Feature] Solution skeleton and module boundaries
+- Parent Epic: Platform Foundation
+- Trace IDs: `TRC-001`
+- Invariants Covered: `INV-TEN-001, INV-TEN-002, INV-X-001`
+- Events Affected: `TenantCreated`
+- Labels: `type:feature`, `domain:platform`, `priority:P0`, `size:M`
+
+### [Task] Implement tenant context abstraction and scoped query policy
+- Parent: Solution skeleton and module boundaries
+- Trace IDs: `TRC-001`
+- Command/Query Scope: `CreateTenant, GetTenantSettings`
+- Labels: `type:task`, `domain:platform`, `priority:P0`, `tenant`, `size:M`
+
+### [Feature] OpenIddict baseline with local and social placeholders
+- Parent Epic: Auth and Security Baseline
+- Trace IDs: `TRC-001`
+- Invariants Covered: `INV-TEN-003, INV-X-001`
+- Events Affected: `TenantActivated`
+- Labels: `type:feature`, `domain:auth`, `priority:P0`, `security`, `size:M`
+
+### [Feature] CI baseline with tenant isolation test gate
+- Parent Epic: Delivery and Quality Baseline
+- Trace IDs: `TRC-001`
+- Invariants Covered: `INV-X-001`
+- Events Affected: `TenantCreated`
+- Labels: `type:feature`, `domain:platform`, `priority:P1`, `size:S`
+
+## M1
+
+### [Feature] Scheduling aggregate and class availability flow
+- Parent Epic: Core Scheduling and Booking Slice
+- Trace IDs: `TRC-004`
+- Invariants Covered: `INV-SCH-001, INV-SCH-002, INV-X-001`
+- Events Affected: `ScheduleCreated, BookingOpened`
+- Labels: `type:feature`, `domain:scheduling`, `priority:P0`, `tenant`, `size:L`
+
+### [Feature] Booking lifecycle with capacity and cancellation rules
+- Parent Epic: Core Scheduling and Booking Slice
+- Trace IDs: `TRC-005`
+- Invariants Covered: `INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-X-001`
+- Events Affected: `BookingCreated, BookingConfirmed, BookingCancelled`
+- Labels: `type:feature`, `domain:booking`, `priority:P0`, `tenant`, `size:L`
+
+### [Feature] Attendance marking with idempotency checks
+- Parent Epic: Core Scheduling and Booking Slice
+- Trace IDs: `TRC-006`
+- Invariants Covered: `INV-ATT-001, INV-ATT-002, INV-X-001`
+- Events Affected: `AttendanceMarked`
+- Labels: `type:feature`, `domain:attendance`, `priority:P1`, `tenant`, `size:M`
+
+### [Feature] Notification request/sent/failure pipeline baseline
+- Parent Epic: Notifications and Reminders Baseline
+- Trace IDs: `TRC-009`
+- Invariants Covered: `INV-NTF-001, INV-NTF-002, INV-X-002`
+- Events Affected: `NotificationRequested, NotificationSent, NotificationFailed`
+- Labels: `type:feature`, `domain:notifications`, `priority:P1`, `tenant`, `size:M`
+
+## Project Board Setup
+
+Create one GitHub Project with status values:
+
+- Backlog
+- Ready
+- In Progress
+- In Review
+- Blocked
+- Done
+
+Project fields:
+
+- Priority: `P0`, `P1`, `P2`, `P3`
+- Size: `XS`, `S`, `M`, `L`, `XL`
+- Domain: from label taxonomy
+- Target Milestone
+- Risk: `Low`, `Medium`, `High`
+
+## Execution Order
+
+1. Create milestones with exact due dates.
+2. Ensure labels exist.
+3. Create epics for M0, then M1.
+4. Create features/tasks and link to parent epics.
+5. Assign milestone, labels, and initial Project status `Backlog`.

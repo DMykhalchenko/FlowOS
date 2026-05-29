@@ -28,6 +28,21 @@ body:
     attributes:
       label: Planned child issues
       description: List features/tasks that will implement this epic
+  - type: input
+    id: trace_scope
+    attributes:
+      label: Trace Scope
+      placeholder: TRC-001, TRC-004, TRC-005
+      description: Required by docs/process/project-management/issue-traceability-rules.md
+    validations:
+      required: true
+  - type: textarea
+    id: coverage_goal
+    attributes:
+      label: Coverage Goal
+      description: What business chain and milestone coverage this epic must prove
+    validations:
+      required: true
   - type: dropdown
     id: domains
     attributes:
