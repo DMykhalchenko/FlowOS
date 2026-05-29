@@ -9,7 +9,10 @@ param(
     [string]$ProjectTitle = "FlowOS Roadmap",
 
     [Parameter(Mandatory = $false)]
-    [switch]$RunBootstrap
+    [switch]$RunBootstrap,
+
+    [Parameter(Mandatory = $false)]
+    [switch]$SyncFieldValues
 )
 
 Set-StrictMode -Version Latest
@@ -133,6 +136,142 @@ function Add-IssuesToProject {
     Write-Host "Items added: $added; already linked: $skipped"
 }
 
+function Get-ProjectItems {
+    param([int]$ProjectNumber)
+    $items = Invoke-Gh -Args @("project","item-list","$ProjectNumber","--owner",$Owner,"--format","json") | ConvertFrom-Json
+    return @($items.items)
+}
+
+function Get-FieldOptionId {
+    param(
+        [int]$ProjectNumber,
+        [string]$FieldName,
+        [string]$OptionName
+    )
+
+    $fields = Invoke-Gh -Args @("project","field-list","$ProjectNumber","--owner",$Owner,"--format","json") | ConvertFrom-Json
+    $field = $fields.fields | Where-Object { $_.name -eq $FieldName } | Select-Object -First 1
+    if (-not $field) { return $null }
+    if (-not $field.options) { return $null }
+    $opt = $field.options | Where-Object { $_.name -eq $OptionName } | Select-Object -First 1
+    if ($opt) { return $opt.id }
+    return $null
+}
+
+function Get-FieldId {
+    param(
+        [int]$ProjectNumber,
+        [string]$FieldName
+    )
+
+    $fields = Invoke-Gh -Args @("project","field-list","$ProjectNumber","--owner",$Owner,"--format","json") | ConvertFrom-Json
+    $field = $fields.fields | Where-Object { $_.name -eq $FieldName } | Select-Object -First 1
+    if ($field) { return $field.id }
+    return $null
+}
+
+function Set-ItemSingleSelect {
+    param(
+        [string]$ProjectId,
+        [string]$ItemId,
+        [string]$FieldId,
+        [string]$OptionId
+    )
+    if (-not $FieldId -or -not $OptionId) { return }
+    Invoke-Gh -Args @(
+        "project","item-edit",
+        "--id",$ItemId,
+        "--project-id",$ProjectId,
+        "--field-id",$FieldId,
+        "--single-select-option-id",$OptionId
+    ) | Out-Null
+}
+
+function Set-ItemText {
+    param(
+        [string]$ProjectId,
+        [string]$ItemId,
+        [string]$FieldId,
+        [string]$Text
+    )
+    if (-not $FieldId) { return }
+    Invoke-Gh -Args @(
+        "project","item-edit",
+        "--id",$ItemId,
+        "--project-id",$ProjectId,
+        "--field-id",$FieldId,
+        "--text",$Text
+    ) | Out-Null
+}
+
+function Select-FirstMatchingLabelValue {
+    param(
+        [string[]]$Labels,
+        [string]$Prefix
+    )
+    $match = $Labels | Where-Object { $_ -like "$Prefix*" } | Select-Object -First 1
+    if (-not $match) { return $null }
+    return $match.Substring($Prefix.Length)
+}
+
+function Sync-RoadmapFieldValues {
+    param([int]$ProjectNumber, [string]$ProjectId)
+
+    $repoFull = "$Owner/$Repo"
+    $issues = Invoke-Gh -Args @("issue","list","--repo",$repoFull,"--state","open","--limit","500","--json","number,title,labels,milestone,url") | ConvertFrom-Json
+    $issueByUrl = @{}
+    foreach ($i in $issues) {
+        $issueByUrl[$i.url] = $i
+    }
+
+    $priorityFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Priority"
+    $sizeFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Size"
+    $domainFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Domain"
+    $riskFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Risk"
+    $targetMsFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Target Milestone"
+    $statusFieldId = Get-FieldId -ProjectNumber $ProjectNumber -FieldName "Status"
+
+    $statusBacklogId = Get-FieldOptionId -ProjectNumber $ProjectNumber -FieldName "Status" -OptionName "Backlog"
+    $riskLowId = Get-FieldOptionId -ProjectNumber $ProjectNumber -FieldName "Risk" -OptionName "Low"
+
+    $items = Get-ProjectItems -ProjectNumber $ProjectNumber
+    foreach ($item in $items) {
+        if (-not $item.content -or -not $item.content.url) { continue }
+        if (-not $issueByUrl.ContainsKey($item.content.url)) { continue }
+
+        $issue = $issueByUrl[$item.content.url]
+        $labelNames = @($issue.labels | ForEach-Object { $_.name })
+
+        $priority = Select-FirstMatchingLabelValue -Labels $labelNames -Prefix "priority:"
+        if ($priority) {
+            $priorityOptionId = Get-FieldOptionId -ProjectNumber $ProjectNumber -FieldName "Priority" -OptionName $priority
+            Set-ItemSingleSelect -ProjectId $ProjectId -ItemId $item.id -FieldId $priorityFieldId -OptionId $priorityOptionId
+        }
+
+        $size = Select-FirstMatchingLabelValue -Labels $labelNames -Prefix "size:"
+        if ($size) {
+            $sizeOptionId = Get-FieldOptionId -ProjectNumber $ProjectNumber -FieldName "Size" -OptionName $size
+            Set-ItemSingleSelect -ProjectId $ProjectId -ItemId $item.id -FieldId $sizeFieldId -OptionId $sizeOptionId
+        }
+
+        $domain = Select-FirstMatchingLabelValue -Labels $labelNames -Prefix "domain:"
+        if ($domain) {
+            $domainOptionId = Get-FieldOptionId -ProjectNumber $ProjectNumber -FieldName "Domain" -OptionName $domain
+            Set-ItemSingleSelect -ProjectId $ProjectId -ItemId $item.id -FieldId $domainFieldId -OptionId $domainOptionId
+        }
+
+        if ($issue.milestone -and $issue.milestone.title) {
+            Set-ItemText -ProjectId $ProjectId -ItemId $item.id -FieldId $targetMsFieldId -Text $issue.milestone.title
+        }
+
+        # Default risk/status baseline for new planning import.
+        Set-ItemSingleSelect -ProjectId $ProjectId -ItemId $item.id -FieldId $riskFieldId -OptionId $riskLowId
+        Set-ItemSingleSelect -ProjectId $ProjectId -ItemId $item.id -FieldId $statusFieldId -OptionId $statusBacklogId
+
+        Write-Host "[synced]  project-item: #$($issue.number) $($issue.title)"
+    }
+}
+
 Ensure-Gh
 
 if ($RunBootstrap) {
@@ -162,5 +301,11 @@ Ensure-SingleSelectField -ProjectNumber $projectNumber -Name "Risk" -Options @("
 
 $existingUrls = Get-ExistingProjectItemUrls -ProjectNumber $projectNumber
 Add-IssuesToProject -ProjectNumber $projectNumber -ExistingUrls $existingUrls
+
+if ($SyncFieldValues) {
+    Sync-RoadmapFieldValues -ProjectNumber $projectNumber -ProjectId $project.id
+} else {
+    Write-Host "[skipped] field value sync (use -SyncFieldValues to enable)"
+}
 
 Write-Host "Roadmap setup complete."

@@ -7,7 +7,7 @@ Reusable automation scripts for FlowOS GitHub planning and roadmap setup.
 ## Files
 
 - `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
-- `setup-roadmap-project.ps1` - prepares a roadmap project (fields) and links planning issues.
+- `setup-roadmap-project.ps1` - prepares a roadmap project (fields), links planning issues, and can sync field values.
 - `lib/github-common.ps1` - shared `gh` helpers used by both scripts.
 
 ## Prerequisites
@@ -53,6 +53,18 @@ Run roadmap setup and force bootstrap first:
 pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -RunBootstrap
 ```
 
+Run roadmap setup + sync project field values from issue labels/milestone:
+
+```powershell
+pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -SyncFieldValues
+```
+
+One-shot full flow (bootstrap + roadmap + field sync):
+
+```powershell
+pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -RunBootstrap -SyncFieldValues
+```
+
 ## Expected Output
 
 Scripts print explicit statuses:
@@ -61,6 +73,7 @@ Scripts print explicit statuses:
 - `[updated] ...`
 - `[exists] ...`
 - `[skipped] ...`
+- `[synced] ...`
 
 This is the source of truth for what changed.
 
