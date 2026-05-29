@@ -122,7 +122,16 @@ function Ensure-ProjectV2 {
         return
     }
 
-    $list = Invoke-Gh -Args @("project","list","--owner",$owner,"--format","json") | ConvertFrom-Json
+    try {
+        $list = Invoke-Gh -Args @("project","list","--owner",$owner,"--format","json") | ConvertFrom-Json
+    } catch {
+        $msg = $_.Exception.Message
+        if ($msg -match "missing required scopes \[read:project\]" -or $msg -match "missing required scopes \[project\]") {
+            Write-Warning "Skipping project creation: GitHub token lacks project scopes. Run 'gh auth refresh -s read:project,project' and rerun with -CreateProject."
+            return
+        }
+        throw
+    }
     if (-not $list.PSObject.Properties["projects"]) {
         Write-Warning "Unexpected gh project list response. Skipping Project v2 creation."
         return
@@ -135,8 +144,17 @@ function Ensure-ProjectV2 {
         return
     }
 
-    Invoke-Gh -Args @("project","create","--owner",$owner,"--title",$ProjectTitle) | Out-Null
-    Write-Host "[created] project: $ProjectTitle"
+    try {
+        Invoke-Gh -Args @("project","create","--owner",$owner,"--title",$ProjectTitle) | Out-Null
+        Write-Host "[created] project: $ProjectTitle"
+    } catch {
+        $msg = $_.Exception.Message
+        if ($msg -match "missing required scopes \[project\]") {
+            Write-Warning "Skipping project creation: token lacks 'project' scope. Run 'gh auth refresh -s read:project,project'."
+            return
+        }
+        throw
+    }
 }
 
 Ensure-Gh
