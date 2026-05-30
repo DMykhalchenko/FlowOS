@@ -1,0 +1,65 @@
+# GitHub Projects Governance
+
+## Purpose
+
+Define enforceable governance for using GitHub Projects as FlowOS execution control.
+
+## Core Governance Rules
+
+- GitHub Projects are authoritative execution views.
+- Issues alone are not enough.
+- Labels alone are not enough.
+- Milestones answer "which release".
+- Iterations answer "when we work on it".
+- Readiness answers "is it prepared".
+- Status answers "where it is in execution".
+- Relations answer "how work is structured".
+- Dependencies answer "what blocks what".
+
+## Required Project Fields
+
+Every active implementation issue in Project scope must carry:
+
+- Status
+- Priority
+- Size
+- Domain
+- Target Milestone
+- Risk
+- Work Type
+- Trace IDs
+- Readiness
+- Iteration
+- Owner Role
+
+## Minimum Execution Policy
+
+- Non-trivial implementation starts only when required fields and relations are complete.
+- Feature/Task hierarchy must use GitHub Relations/Sub-issues as canonical source.
+- Dependency state must be represented with GitHub dependency relations, not only text.
+- Missing required field(s) move issue to planning correction, not implementation.
+
+## Relation and Dependency Governance
+
+- Parent relation is required for Feature and Task issues.
+- Dependency review is mandatory before moving to In Progress.
+- Blocked issues must include explicit unblock condition and owner.
+
+## Milestone, Iteration, and Readiness Semantics
+
+- Milestone selects the release bucket.
+- Iteration selects the active 2-week delivery window.
+- Readiness confirms planning completeness.
+- Status reflects current execution state.
+
+## PR Governance Link
+
+- PR must close exact implementation issue(s).
+- Parent epic is closed only when all required child issues are complete.
+
+## References
+
+- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/github-project-management.md`
+- `docs/process/project-management/delivery-planning.md`
+- `docs/process/project-management/project-health-dashboard.md`
