@@ -413,6 +413,82 @@ function Test-FlowOSIssueReadiness {
     }
 }
 
+function Test-FlowOSIssueProcessGuardParity {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [psobject]$Issue
+    )
+
+    $missing = New-Object System.Collections.Generic.List[string]
+    $warnings = New-Object System.Collections.Generic.List[string]
+
+    if (-not $Issue -or -not $Issue.number) {
+        $missing.Add("Issue not found.")
+    }
+
+    $title = if ($Issue.title) { $Issue.title } else { "" }
+    $body = if ($Issue.body) { $Issue.body } else { "" }
+    $labels = @()
+    if ($Issue.labels) { $labels = @($Issue.labels | ForEach-Object { $_.name }) }
+
+    $hasTypeLabel = $labels | Where-Object { $_ -like "type:*" } | Select-Object -First 1
+    $hasPriorityLabel = $labels | Where-Object { $_ -like "priority:*" } | Select-Object -First 1
+    if (-not $hasTypeLabel) { $missing.Add("type:* label") }
+    if (-not $hasPriorityLabel) { $missing.Add("priority:* label") }
+
+    if (-not $Issue.milestone -and $body -notmatch "(?i)no-milestone") {
+        $missing.Add("Milestone (or explicit no-milestone justification)")
+    }
+
+    $isEpic = $title.StartsWith("[Epic]")
+    $isFeature = $title.StartsWith("[Feature]")
+    $isTask = $title.StartsWith("[Task]")
+    $isBug = $title.StartsWith("[Bug]")
+
+    if ($isEpic) {
+        if ($body -notmatch "(?i)Trace Scope:") { $missing.Add("Epic Trace Scope") }
+        if ($body -notmatch "(?i)Coverage Goal:") { $missing.Add("Epic Coverage Goal") }
+    }
+
+    if ($isFeature) {
+        if ($body -notmatch "(?i)(Parent relation|Parent Epic link)") { $missing.Add("Feature Parent relation") }
+        if ($body -notmatch "(?i)Trace IDs:") { $missing.Add("Feature Trace IDs") }
+        if ($body -notmatch "(?i)Invariants Covered:") { $missing.Add("Feature Invariants Covered") }
+        if ($body -notmatch "(?i)Events Affected:") { $missing.Add("Feature Events Affected") }
+    }
+
+    if ($isTask) {
+        if ($body -notmatch "(?i)(Parent relation|Parent issue link)") { $missing.Add("Task Parent relation") }
+        if ($body -notmatch "(?i)Trace IDs:") { $missing.Add("Task Trace IDs") }
+        if ($body -notmatch "(?i)Command/Query Scope:") { $missing.Add("Task Command/Query Scope") }
+    }
+
+    if ($isBug) {
+        $severityLabel = $labels | Where-Object { $_ -match "(?i)^severity:S[1-4]$" } | Select-Object -First 1
+        $severityBody = $body -match "(?is)Severity[\s\S]*S[1-4]"
+        if (-not $severityLabel -and -not $severityBody) { $missing.Add("Bug severity (label or form field S1-S4)") }
+        if ($body -notmatch "(?i)Regression Test Needed") { $missing.Add("Bug Regression Test Needed") }
+    }
+
+    if (-not $isEpic -and -not $isFeature -and -not $isTask -and -not $isBug) {
+        $warnings.Add("Issue title prefix is not one of [Epic]/[Feature]/[Task]/[Bug]; type-specific guard checks were not applied.")
+    }
+
+    $state = "PASS"
+    if ($missing.Count -gt 0) {
+        $state = "BLOCKED"
+    } elseif ($warnings.Count -gt 0) {
+        $state = "WARN"
+    }
+
+    return [pscustomobject]@{
+        State = $state
+        Missing = @($missing)
+        Warnings = @($warnings)
+    }
+}
+
 Export-ModuleMember -Function @(
     "Import-FlowOSEnv",
     "Test-FlowOSGhAuth",
@@ -424,6 +500,7 @@ Export-ModuleMember -Function @(
     "New-FlowOSFeatureIssueBody",
     "New-FlowOSTaskIssueBody",
     "New-FlowOSBugIssueBody",
+    "Test-FlowOSIssueProcessGuardParity",
     "Test-FlowOSIssueReadiness",
     "Write-FlowOSManualStep"
 )

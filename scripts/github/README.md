@@ -43,6 +43,7 @@ Current defaults include repository identity, milestone/project names, readiness
 ```powershell
 pwsh -NoProfile -Command "Import-Module ./scripts/github/FlowOS.GitHub.psm1 -Force"
 pwsh -NoProfile ./scripts/github/Test-IssueReadiness.ps1 -Issue 44
+pwsh -NoProfile ./scripts/github/Test-IssueReadiness.ps1 -Issue 44 -Preset ProcessGuardParity
 pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate -WhatIf
 pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate
 pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65" -OutFile .tmp/issue-task.md -WhatIf
@@ -78,6 +79,9 @@ pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https
 
 # Read-only output check in console
 pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65"
+
+# Local parity check mirroring .github/workflows/issue-process-guard.yml
+pwsh -NoProfile ./scripts/github/Test-IssueReadiness.ps1 -Issue 72 -Preset ProcessGuardParity
 ```
 
 ## Limitations and Manual Fallback
