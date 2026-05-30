@@ -10,6 +10,10 @@ Delivery planning happens after PM normalization.
 
 PM normalization means required Project fields, readiness, iteration, relations, dependencies, traceability, acceptance criteria, and test expectations are complete.
 
+Lifecycle reference:
+- `docs/process/project-management/delivery-lifecycle.md`
+- `docs/process/project-management/planning-cadence.md`
+
 ## Gate Rules
 
 - M0 implementation may continue only for `Ready`/`In Progress` items.
@@ -30,6 +34,14 @@ Default iteration fallback:
 - This fallback does not replace milestone, relation, traceability, acceptance-criteria, or test-expectation requirements.
 
 M1 implementation remains blocked until `#44`, `#45`, `#46`, and `#22` quality gates are complete or explicitly waived by owner decision.
+
+## Phase Policy
+
+- Quarterly Planning produces candidate milestone scope.
+- Monthly Refinement converts candidate scope into Ready candidates.
+- Iteration Planning is the only phase that moves work into active iteration.
+- Design Ready and Implementation Ready are distinct states.
+- M1 implementation must not start until design/refinement gates for the selected vertical slice are complete or explicitly waived.
 
 ## Initial Planning Guidance (Not Commitment)
 

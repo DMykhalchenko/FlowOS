@@ -20,6 +20,7 @@ Define enforceable governance for using GitHub Projects as FlowOS execution cont
 
 Every active implementation issue in Project scope must carry:
 
+- Project
 - Status
 - Priority
 - Size
@@ -31,6 +32,13 @@ Every active implementation issue in Project scope must carry:
 - Readiness
 - Iteration
 - Owner Role
+
+Recommended lifecycle values:
+
+- Status: `Backlog`, `Ready`, `In Progress`, `In Review`, `Blocked`, `Done`
+- Readiness: `Needs Refinement`, `Design Needed`, `Design Ready`, `Ready`, `Blocked`
+- Work Type: `Discovery`, `Design`, `Implementation`, `Testing`, `Documentation`, `Process/Automation`
+- Risk: `Low`, `Medium`, `High`
 
 ## Minimum Execution Policy
 
@@ -44,6 +52,9 @@ Every active implementation issue in Project scope must carry:
 - Parent relation is required for Feature and Task issues.
 - Dependency review is mandatory before moving to In Progress.
 - Blocked issues must include explicit unblock condition and owner.
+- Relations/Sub-issues are canonical hierarchy.
+- Issue body links are mirrors only.
+- If relation mutation is blocked by tooling, automation must report `Manual Verification Required`.
 
 ## Milestone, Iteration, and Readiness Semantics
 

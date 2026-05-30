@@ -489,6 +489,177 @@ function Test-FlowOSIssueProcessGuardParity {
     }
 }
 
+function Get-FlowOSDeliveryDefaults {
+    [CmdletBinding()]
+    param()
+
+    Import-FlowOSEnv
+    return [pscustomobject]@{
+        Quarter = if ($env:FLOWOS_DEFAULT_QUARTER) { $env:FLOWOS_DEFAULT_QUARTER } else { "2026-Q2" }
+        MonthlyRefinement = if ($env:FLOWOS_DEFAULT_MONTHLY_REFINEMENT) { $env:FLOWOS_DEFAULT_MONTHLY_REFINEMENT } else { "2026-06" }
+        IterationCurrent = if ($env:FLOWOS_DEFAULT_ITERATION_CURRENT) { $env:FLOWOS_DEFAULT_ITERATION_CURRENT } else { "M0 Quality Gates" }
+        ReadinessNeedsRefinement = if ($env:FLOWOS_DEFAULT_READINESS_NEEDS_REFINEMENT) { $env:FLOWOS_DEFAULT_READINESS_NEEDS_REFINEMENT } else { "Needs Refinement" }
+        ReadinessDesignNeeded = if ($env:FLOWOS_DEFAULT_READINESS_DESIGN_NEEDED) { $env:FLOWOS_DEFAULT_READINESS_DESIGN_NEEDED } else { "Design Needed" }
+        ReadinessDesignReady = if ($env:FLOWOS_DEFAULT_READINESS_DESIGN_READY) { $env:FLOWOS_DEFAULT_READINESS_DESIGN_READY } else { "Design Ready" }
+        ReadinessReady = if ($env:FLOWOS_DEFAULT_READINESS_READY) { $env:FLOWOS_DEFAULT_READINESS_READY } else { "Ready" }
+        WorkTypeDesign = if ($env:FLOWOS_DEFAULT_WORK_TYPE_DESIGN) { $env:FLOWOS_DEFAULT_WORK_TYPE_DESIGN } else { "Design" }
+        WorkTypeImplementation = if ($env:FLOWOS_DEFAULT_WORK_TYPE_IMPLEMENTATION) { $env:FLOWOS_DEFAULT_WORK_TYPE_IMPLEMENTATION } else { "Implementation" }
+        WorkTypeProcess = if ($env:FLOWOS_DEFAULT_WORK_TYPE_PROCESS) { $env:FLOWOS_DEFAULT_WORK_TYPE_PROCESS } else { "Process/Automation" }
+        Risk = if ($env:FLOWOS_DEFAULT_RISK) { $env:FLOWOS_DEFAULT_RISK } else { "Medium" }
+    }
+}
+
+function Write-FlowOSPhaseManualSteps {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateSet("QuarterPlan", "MonthlyRefinement", "IterationPlanning", "Design", "Implementation", "PRReview", "Closeout")]
+        [string]$Phase,
+        [int]$Issue,
+        [string]$Milestone,
+        [string]$Iteration
+    )
+
+    $steps = New-Object System.Collections.Generic.List[string]
+    switch ($Phase) {
+        "QuarterPlan" {
+            $steps.Add("Open GitHub Project Roadmap and verify milestone outcome rows for '$Milestone'.")
+            $steps.Add("Verify each quarter outcome has at least one mapped Epic relation.")
+        }
+        "MonthlyRefinement" {
+            $steps.Add("Review refined backlog and ensure each Feature/Task has canonical parent relation.")
+            $steps.Add("Fill missing Trace IDs, milestone, owner role, and dependency links.")
+        }
+        "IterationPlanning" {
+            $steps.Add("Assign Iteration '$Iteration' only to Ready implementation candidates.")
+            $steps.Add("Set Status/Readiness/Priority/Size/Risk/Owner Role and verify dependencies.")
+        }
+        "Design" {
+            $steps.Add("Confirm bounded context, workflow, aggregate, entities/value objects, events, commands/queries, typed errors, and tenant rules are documented.")
+            $steps.Add("Do not start implementation before Design Ready or owner-approved waiver.")
+        }
+        "Implementation" {
+            $steps.Add("Verify issue #$Issue is Ready/In Progress and linked to exact PR closing reference.")
+            $steps.Add("Verify tests, traceability, and docs impact before merging.")
+        }
+        "PRReview" {
+            $steps.Add("Confirm PR closes exact implementation issue and not parent epic unless epic is complete.")
+            $steps.Add("Verify tenant/security/privacy impact and project health checks.")
+        }
+        "Closeout" {
+            $steps.Add("Record done/carry-over/deferred decision for all unfinished iteration work.")
+            $steps.Add("Update project health dashboard inputs for next refinement cycle.")
+        }
+    }
+    return @($steps)
+}
+
+function Test-FlowOSDeliveryLifecycleReadiness {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateSet("QuarterPlan", "MonthlyRefinement", "IterationPlanning", "Design", "Implementation", "PRReview", "Closeout")]
+        [string]$Phase,
+        [psobject]$Issue,
+        [string]$Milestone,
+        [string]$Iteration,
+        [switch]$Strict
+    )
+
+    $blockers = New-Object System.Collections.Generic.List[string]
+    $warnings = New-Object System.Collections.Generic.List[string]
+    $manual = New-Object System.Collections.Generic.List[string]
+    $defaults = Get-FlowOSDeliveryDefaults
+
+    if (($Phase -in @("Implementation", "PRReview", "Design")) -and -not $Issue) {
+        $blockers.Add("Issue is required for phase $Phase.")
+    }
+
+    if (($Phase -in @("QuarterPlan", "MonthlyRefinement")) -and [string]::IsNullOrWhiteSpace($Milestone)) {
+        $warnings.Add("Milestone not provided; using manual verification only.")
+    }
+    if ($Phase -eq "IterationPlanning" -and [string]::IsNullOrWhiteSpace($Iteration)) {
+        $warnings.Add("Iteration not provided; expected iteration like '$($defaults.IterationCurrent)'.")
+    }
+
+    if ($Issue) {
+        $base = Test-FlowOSIssueReadiness -Issue $Issue -Strict:$Strict
+        foreach ($b in $base.Blockers) { $blockers.Add($b) }
+        foreach ($w in $base.Warnings) { $warnings.Add($w) }
+        foreach ($m in $base.ManualSteps) { $manual.Add($m) }
+    } else {
+        $warnings.Add("Issue-level checks skipped for phase-level report.")
+    }
+
+    if ($Phase -eq "Implementation" -and $Issue) {
+        $body = if ($Issue.body) { $Issue.body } else { "" }
+        if ($body -notmatch "(?im)Design Ready|Implementation readiness") {
+            $warnings.Add("Issue body does not explicitly capture design/implementation readiness markers.")
+        }
+    }
+
+    $issueNumber = $null
+    if ($Issue) { $issueNumber = $Issue.number }
+    foreach ($step in (Write-FlowOSPhaseManualSteps -Phase $Phase -Issue $issueNumber -Milestone $Milestone -Iteration $Iteration)) {
+        $manual.Add($step)
+    }
+
+    $state = "PASS"
+    if ($blockers.Count -gt 0) {
+        $state = "BLOCKED"
+    } elseif ($warnings.Count -gt 0 -or $manual.Count -gt 0) {
+        $state = "WARN"
+    }
+
+    return [pscustomobject]@{
+        State = $state
+        Phase = $Phase
+        Blockers = @($blockers | Select-Object -Unique)
+        Warnings = @($warnings | Select-Object -Unique)
+        ManualSteps = @($manual | Select-Object -Unique)
+        RecommendedNextAction = if ($state -eq "BLOCKED") { "Resolve blockers before execution." } elseif ($state -eq "WARN") { "Complete manual verification steps and proceed deliberately." } else { "Proceed with current phase." }
+    }
+}
+
+function New-FlowOSPlanningReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [ValidateSet("QuarterPlan", "MonthlyRefinement", "IterationPlanning", "Design", "Implementation", "PRReview", "Closeout")]
+        [string]$Phase,
+        [psobject]$Issue,
+        [string]$Milestone,
+        [string]$Iteration,
+        [switch]$Strict
+    )
+
+    $result = Test-FlowOSDeliveryLifecycleReadiness -Phase $Phase -Issue $Issue -Milestone $Milestone -Iteration $Iteration -Strict:$Strict
+
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add("# FlowOS Planning Report")
+    $lines.Add("")
+    $lines.Add("- Phase: $Phase")
+    if ($Milestone) { $lines.Add("- Milestone: $Milestone") }
+    if ($Iteration) { $lines.Add("- Iteration: $Iteration") }
+    if ($Issue) { $lines.Add("- Issue: #$($Issue.number)") }
+    $lines.Add("- State: $($result.State)")
+    $lines.Add("")
+    $lines.Add("## Blockers")
+    if ($result.Blockers.Count -eq 0) { $lines.Add("- none") } else { foreach ($b in $result.Blockers) { $lines.Add("- $b") } }
+    $lines.Add("")
+    $lines.Add("## Warnings")
+    if ($result.Warnings.Count -eq 0) { $lines.Add("- none") } else { foreach ($w in $result.Warnings) { $lines.Add("- $w") } }
+    $lines.Add("")
+    $lines.Add("## Manual Steps")
+    if ($result.ManualSteps.Count -eq 0) { $lines.Add("- none") } else { foreach ($m in $result.ManualSteps) { $lines.Add("- $m") } }
+    $lines.Add("")
+    $lines.Add("## Candidate Actions")
+    $lines.Add("- $($result.RecommendedNextAction)")
+    $lines.Add("- If mutation tooling is unavailable, use repository scripts and follow manual verification checklist.")
+
+    return ($lines -join [Environment]::NewLine)
+}
+
 Export-ModuleMember -Function @(
     "Import-FlowOSEnv",
     "Test-FlowOSGhAuth",
@@ -502,5 +673,9 @@ Export-ModuleMember -Function @(
     "New-FlowOSBugIssueBody",
     "Test-FlowOSIssueProcessGuardParity",
     "Test-FlowOSIssueReadiness",
-    "Write-FlowOSManualStep"
+    "Write-FlowOSManualStep",
+    "Get-FlowOSDeliveryDefaults",
+    "Test-FlowOSDeliveryLifecycleReadiness",
+    "New-FlowOSPlanningReport",
+    "Write-FlowOSPhaseManualSteps"
 )
