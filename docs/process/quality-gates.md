@@ -34,6 +34,17 @@ Default rollout:
 
 When blocking thresholds are not active, PRs still must provide test evidence.
 
+Coverage workflow baseline:
+
+- Local: `./dev.ps1 coverage` (build + tests + coverage collection).
+- CI: `dotnet test` with `XPlat Code Coverage` and `trx` logs.
+- Artifacts: coverage/test results uploaded from `artifacts/coverage`.
+- Retention: 14 days by default for CI coverage artifacts.
+- Visibility:
+  - solution-level summary in CI job summary;
+  - per-test-project cobertura files retained as artifacts;
+  - architecture and tenant-isolation test visibility included via their test projects.
+
 ## Local vs CI
 
 - Local gate is fast feedback and pre-push safety.

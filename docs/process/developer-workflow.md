@@ -31,6 +31,7 @@ Before push, run local CI entrypoint and confirm:
 
 - build succeeds;
 - relevant tests pass;
+- coverage collection runs for non-trivial changes (`./dev.ps1 coverage`);
 - warnings/errors are reviewed;
 - no documentation drift for changed behavior/policy.
 
