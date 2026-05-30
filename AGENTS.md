@@ -88,6 +88,27 @@ Reusable prompts are located in:
 - Tooling/runtime execution limitations and fallbacks:  
   `docs/process/tooling-limitations.md`
 
+## GitHub PM / Delivery Planning Rules for Codex
+
+- Before implementation, inspect the linked GitHub issue and repository PM docs.
+- Do not start non-trivial development unless the issue:
+  - exists
+  - is assigned to the correct GitHub Project
+  - has a milestone or explicit `no-milestone` justification
+  - has `Status = Ready` or `Status = In Progress`
+  - has `Readiness = Ready`
+  - has `Iteration` assigned for active delivery
+  - has parent/sub-issue relation when `Feature`/`Task`
+  - has dependencies reviewed
+  - has Trace IDs or explicit `N/A`
+  - has acceptance criteria
+  - has test expectations
+  - has tenant/security/privacy impact stated
+- If any required PM field is missing, stop and report the gap instead of implementing.
+- For M1 work, verify M0 gates first.
+- Issue body links are not canonical hierarchy; GitHub Relations/Sub-issues are canonical.
+- PRs must close the exact implementation issue, not parent epics unless the epic is complete.
+
 ## Product/UX Scope Guardrails
 
 - Custom branded website UI; admin UI consistent and efficient.

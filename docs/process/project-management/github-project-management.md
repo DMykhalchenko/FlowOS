@@ -104,6 +104,10 @@ Rules:
 - `docs/process/project-management/collaboration-workflow.md`
 - `docs/process/project-management/github-bootstrap-m0-m1.md`
 - `docs/process/project-management/github-relations-setup.md`
+- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/github-projects-governance.md`
+- `docs/process/project-management/delivery-planning.md`
+- `docs/process/project-management/project-health-dashboard.md`
 - `scripts/github/README.md`
 - `.github/ISSUE_TEMPLATE/*`
 - `.github/pull_request_template.md`

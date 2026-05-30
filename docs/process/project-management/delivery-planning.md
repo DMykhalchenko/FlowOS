@@ -1,0 +1,46 @@
+# Delivery Planning
+
+## Purpose
+
+Define FlowOS delivery-planning rules tied to GitHub PM normalization and milestone gates.
+
+## Planning Sequence
+
+Delivery planning happens after PM normalization.
+
+PM normalization means required Project fields, readiness, iteration, relations, dependencies, traceability, acceptance criteria, and test expectations are complete.
+
+## Gate Rules
+
+- M0 implementation may continue only for `Ready`/`In Progress` items.
+- M1 implementation must remain blocked until M0 gates are complete.
+- Iterations are 2-week planning buckets.
+- Iteration is required for active implementation issues.
+
+## Initial Planning Guidance (Not Commitment)
+
+This allocation is planning guidance, not commitment.
+
+### M0
+
+- I1 Tenant Foundation: `#20`, `#22`, `#37`, `#38`
+- I2 Auth and CI Baseline: `#21`, `#39`, `#40`, `#41`
+- I3 Quality Gates: `#42`, `#43`, `#44`, `#45`, `#46`, `#47`, `#48`, `#49`, `#53`, `#54`
+
+### M1
+
+- I4 Scheduling Foundation: `#23`
+- I5 Booking Lifecycle: `#24`
+- I6 Attendance and Notifications: `#25`, `#26`, Client profile baseline issue
+
+## Execution Constraints
+
+- No non-trivial implementation for issues missing required PM metadata.
+- Planning updates must preserve canonical GitHub Relations/Sub-issues hierarchy.
+- Dependency-driven blockers must be explicit before execution starts.
+
+## References
+
+- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/github-projects-governance.md`
+- `docs/process/project-management/project-health-dashboard.md`
