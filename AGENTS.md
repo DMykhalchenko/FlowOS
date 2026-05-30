@@ -7,6 +7,18 @@ Working title: `FlowOS`.
 FlowOS is a modular .NET platform for yoga studios and wellness businesses.  
 Build for a single studio now, but keep architecture SaaS-ready from day one.
 
+## AI / Codex Guidance
+
+For non-trivial AI-assisted work:
+
+1. Read this file.
+2. Read required architecture/process documentation for the task.
+3. Select the appropriate specialization from:
+   `docs/ai/codex-specializations.md`
+
+Reusable prompts are located in:
+`docs/ai/prompts/`
+
 ## Non-Negotiable Architecture Rules
 
 1. Prefer modular monolith, not microservices.
