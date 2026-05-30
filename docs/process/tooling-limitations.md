@@ -72,3 +72,11 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: extract scalar values explicitly before mutation calls.
 7. Some mutation scripts emitted stderr while command exit code remained `0`.
    - Mitigation: treat post-condition verification as mandatory; do not trust exit code alone for relation/field mutations.
+8. GitHub Actions can validate PR body text but cannot fully prove GitHub Project v2 field correctness without GraphQL/API checks.
+   - Mitigation: combine PR checks with explicit project metadata verification (automation where possible, manual fallback where needed).
+9. Local git hooks are advisory and can be bypassed.
+   - Mitigation: keep CI as the authoritative quality gate.
+10. Codex/manual verification statements may lack objective evidence unless metadata and commands are explicit.
+   - Mitigation: PR guard and review require concrete metadata values or explicit owner-approved manual verification notes.
+11. Project/relations data may be temporarily unavailable in a given runtime session.
+   - Mitigation: remain in Planning-Only mode unless owner explicitly waives the verification gap.

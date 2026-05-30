@@ -90,6 +90,32 @@ Transition guards:
   - required tests are missing without justification
   - architecture/process docs are stale for changed behavior
 
+## Early Feedback Guardrail Chain
+
+Use existing quality-gate issues only; do not create overlapping implementation work.
+
+1. Local fast check
+   - Owning issue: `#44` (under `#38`)
+   - Command: `./dev.ps1 fast`
+   - Purpose: fast local validation before deeper work
+2. Local pre-push check
+   - Owning issue: `#45` (under `#39`)
+   - Command: `./dev.ps1 ci`
+   - Purpose: catch build/test failures before PR
+3. PR process guard
+   - Owning issue: `#46` (under `#40`)
+   - Workflow: `.github/workflows/pr-process-guard.yml`
+   - Purpose: reject incomplete PR body and missing process metadata
+4. Authoritative CI
+   - Owning issue: `#46` (under `#40`)
+   - Purpose: enforce restore/build/test/lint/analyzer quality gate
+5. Issue process feedback
+   - Existing workflow: `.github/workflows/issue-process-feedback.yml`
+   - Purpose: early issue-readiness feedback before implementation begins
+6. Project health audit extension
+   - Current state: documentation/planned only
+   - Scope: future extension under `#37` or `#40` unless already covered by an existing issue
+
 ## Repository Enforcement
 
 - Branch protection on `main` requires:
