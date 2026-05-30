@@ -4,13 +4,14 @@
 
 ## Related Issues
 
-<!-- Link issues: Closes #123 -->
+<!-- Use Closes #123 for the exact completed issue. Use Related: #456 for parent Epic/Feature context. Do not close an Epic unless all child issues are complete. -->
 
 ## Scope
 
 - [ ] Tenant boundaries reviewed
 - [ ] Security/privacy impact reviewed
 - [ ] Audit impact reviewed
+- [ ] GitHub issue relations/sub-issues/dependencies reviewed
 
 ## Testing
 

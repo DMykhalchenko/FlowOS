@@ -27,7 +27,7 @@ body:
     id: child_issues
     attributes:
       label: Planned child issues
-      description: List features/tasks that will implement this epic
+      description: List planned features/tasks. Create first-class GitHub sub-issue relationships for canonical hierarchy; this list is a planning mirror only.
   - type: dropdown
     id: target_milestone
     attributes:

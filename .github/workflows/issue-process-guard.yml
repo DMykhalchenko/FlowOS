@@ -44,14 +44,14 @@ jobs:
             }
 
             if (isFeature) {
-              if (!/Parent Epic link/i.test(body)) missing.push("Feature Parent Epic link");
+              if (!/(Parent relation|Parent Epic link)/i.test(body)) missing.push("Feature Parent relation");
               if (!/Trace IDs:/i.test(body)) missing.push("Feature Trace IDs");
               if (!/Invariants Covered:/i.test(body)) missing.push("Feature Invariants Covered");
               if (!/Events Affected:/i.test(body)) missing.push("Feature Events Affected");
             }
 
             if (isTask) {
-              if (!/Parent issue link/i.test(body)) missing.push("Task Parent issue link");
+              if (!/(Parent relation|Parent issue link)/i.test(body)) missing.push("Task Parent relation");
               if (!/Trace IDs:/i.test(body)) missing.push("Task Trace IDs");
               if (!/Command\/Query Scope:/i.test(body)) missing.push("Task Command/Query Scope");
             }

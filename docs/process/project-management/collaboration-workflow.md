@@ -28,7 +28,7 @@ Define how collaborators move work from planning to delivery in GitHub with pred
 
 ## Required Collaboration Artifacts Per Issue
 
-- Parent link (Epic for Feature/Task)
+- Parent relation in GitHub Relations/Sub-issues (Epic for Feature, normally Feature for Task)
 - Milestone (or explicit `no-milestone` justification)
 - Labels: `type:*`, `priority:*`, domain label(s), cross-cutting labels when relevant
 - Traceability fields:
@@ -36,6 +36,8 @@ Define how collaborators move work from planning to delivery in GitHub with pred
   - Invariants / command-query scope / events (by issue type)
 - Test expectations
 - Tenant/security/privacy impact statement when relevant
+
+Description links are allowed only as fallback/human-readable mirrors and are not the canonical hierarchy source.
 
 ## Status Transition Policy
 
@@ -48,8 +50,8 @@ Target project statuses:
 - Done
 
 Transition guards:
-- `Backlog -> Ready`: DoR satisfied.
-- `Ready -> In Progress`: assignee + milestone + labels present.
+- `Backlog -> Ready`: DoR satisfied and parent relation is set for Feature/Task.
+- `Ready -> In Progress`: assignee + milestone + labels present and blockers/dependencies reviewed.
 - `In Progress -> In Review`: implementation + tests + docs updates complete.
 - `In Review -> Done`: review approved, CI green, DoD satisfied.
 - `Any -> Blocked`: explicit blocker and owner/time-to-unblock recorded.
@@ -58,7 +60,7 @@ Transition guards:
 
 - Backlog grooming:
   - remove duplicates/stale issues
-  - ensure parent links and milestones
+  - ensure parent relations and milestones
 - Sprint planning:
   - pick `Ready` issues by priority/risk/capacity
 - Mid-sprint review:
@@ -94,7 +96,8 @@ Transition guards:
 - If plugin/MCP mutation support is unavailable for GitHub planning tasks, use `gh` CLI.
 - If network/sandbox constraints block required commands, use explicit escalation/approval flow.
 - Prefer small idempotent command batches to reduce timeout risk.
-- After automated updates, verify resulting milestone/labels/parent links/project fields explicitly.
+- After automated updates, verify resulting milestone/labels/parent relations/project fields explicitly.
+- Dependencies must be set via GitHub `blocked by` / `blocking` relationships, not only by text in issue body.
 - When limitations materially affect execution, note them in the issue/PR and update `docs/process/tooling-limitations.md` if recurring.
 
 ## Escalation Rules

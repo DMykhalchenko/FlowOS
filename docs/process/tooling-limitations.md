@@ -26,6 +26,12 @@ When a preferred automation path is unavailable:
 4. Verify post-conditions explicitly (labels, milestones, links, project fields).
 5. Record limitations and workaround in PR/issue notes when they affected execution.
 
+Relation-specific fallback rules:
+
+1. Preferred relation mutation paths are GitHub UI, `gh` CLI, or GitHub API.
+2. If relation mutation is unavailable in the current MCP/plugin session, record the limitation and provide exact manual UI or CLI steps to execute later.
+3. Do not treat issue body links as canonical hierarchy when relation mutation is blocked; defer relation mutation and track it explicitly.
+
 ## Verification Expectations
 
 For GitHub planning updates, verify at minimum:
@@ -33,8 +39,14 @@ For GitHub planning updates, verify at minimum:
 - issue exists with expected title/type
 - expected labels are present
 - milestone is assigned
-- parent/child links are present
+- parent/sub-issue relations are present
 - project status/priority/size/domain/risk fields match plan
+
+For relationship updates, additionally verify:
+
+- sub-issue appears under expected parent issue
+- project parent/sub-issue fields reflect intended hierarchy
+- dependency indicators appear on blocked items (`blocked by` / `blocking`)
 
 ## Documentation Rule
 

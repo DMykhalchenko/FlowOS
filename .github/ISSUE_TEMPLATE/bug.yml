@@ -27,6 +27,12 @@ body:
       label: Module/feature
     validations:
       required: true
+  - type: input
+    id: affected_issue
+    attributes:
+      label: Affected issue / relation (optional)
+      placeholder: https://github.com/.../issues/123
+      description: Link affected Feature/Task for context. If this bug blocks delivery, set GitHub Relationships `blocked by`/`blocking`; use this field only as fallback or a human-readable mirror.
   - type: textarea
     id: steps
     attributes:

@@ -1,13 +1,14 @@
 name: Task
-description: Technical implementation task linked to feature/epic
+description: Technical implementation task linked through GitHub Relations/Sub-issues
 title: "[Task] "
 labels: ["type:task"]
 body:
   - type: input
     id: parent
     attributes:
-      label: Parent issue link
+      label: Parent relation
       placeholder: https://github.com/.../issues/123
+      description: Set this issue as a sub-issue of its parent in GitHub Relations/Sub-issues. Parent should normally be the Feature issue, not the Epic. Use this field only as fallback or a human-readable mirror.
     validations:
       required: true
   - type: textarea

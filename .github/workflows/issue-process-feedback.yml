@@ -43,13 +43,13 @@ jobs:
               if (!/Coverage Goal:/i.test(body)) missing.push("`Coverage Goal`");
             }
             if (isFeature) {
-              if (!/Parent Epic link/i.test(body)) missing.push("`Parent Epic link`");
+              if (!/(Parent relation|Parent Epic link)/i.test(body)) missing.push("`Parent relation`");
               if (!/Trace IDs:/i.test(body)) missing.push("`Trace IDs`");
               if (!/Invariants Covered:/i.test(body)) missing.push("`Invariants Covered`");
               if (!/Events Affected:/i.test(body)) missing.push("`Events Affected`");
             }
             if (isTask) {
-              if (!/Parent issue link/i.test(body)) missing.push("`Parent issue link`");
+              if (!/(Parent relation|Parent issue link)/i.test(body)) missing.push("`Parent relation`");
               if (!/Trace IDs:/i.test(body)) missing.push("`Trace IDs`");
               if (!/Command\/Query Scope:/i.test(body)) missing.push("`Command/Query Scope`");
             }
