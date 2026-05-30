@@ -40,33 +40,33 @@ jobs:
           echo "## Coverage Summary" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           python3 - << 'PY' >> "$GITHUB_STEP_SUMMARY"
-import os
-import xml.etree.ElementTree as ET
+          import os
+          import xml.etree.ElementTree as ET
 
-files = []
-for root, _, names in os.walk("artifacts/coverage"):
-    for name in names:
-        if name == "coverage.cobertura.xml":
-            files.append(os.path.join(root, name))
+          files = []
+          for root, _, names in os.walk("artifacts/coverage"):
+              for name in names:
+                  if name == "coverage.cobertura.xml":
+                      files.append(os.path.join(root, name))
 
-if not files:
-    print("- Coverage report: not found")
-    raise SystemExit(0)
+          if not files:
+              print("- Coverage report: not found")
+              raise SystemExit(0)
 
-total_lines = 0
-covered_lines = 0
-for path in files:
-    tree = ET.parse(path)
-    cov = tree.getroot()
-    valid = int(float(cov.attrib.get("lines-valid", "0")))
-    covered = int(float(cov.attrib.get("lines-covered", "0")))
-    total_lines += valid
-    covered_lines += covered
+          total_lines = 0
+          covered_lines = 0
+          for path in files:
+              tree = ET.parse(path)
+              cov = tree.getroot()
+              valid = int(float(cov.attrib.get("lines-valid", "0")))
+              covered = int(float(cov.attrib.get("lines-covered", "0")))
+              total_lines += valid
+              covered_lines += covered
 
-pct = 0.0 if total_lines == 0 else (covered_lines / total_lines) * 100.0
-print(f"- Line coverage: {pct:.2f}% ({covered_lines}/{total_lines})")
-print(f"- Report files: {len(files)}")
-PY
+          pct = 0.0 if total_lines == 0 else (covered_lines / total_lines) * 100.0
+          print(f"- Line coverage: {pct:.2f}% ({covered_lines}/{total_lines})")
+          print(f"- Report files: {len(files)}")
+          PY
 
       - name: Upload Coverage Artifacts
         if: always()
