@@ -12,7 +12,6 @@ Minimum required gates:
 2. build
 3. tests (relevant automated suites)
 4. process guard checks for issue/PR metadata
-5. container build smoke for containerized delivery paths
 
 ## Developer Tooling Policy (M0)
 
@@ -91,7 +90,6 @@ Coverage workflow baseline:
 - Local gate is fast feedback and pre-push safety.
 - CI gate is the authoritative merge gate.
 - Local bypass cannot override CI failures.
-- Container smoke workflow (`container-smoke`) validates `Containerfile` and `compose.yaml` build integrity in CI.
 
 ## M0 Blocking vs Advisory
 
@@ -131,7 +129,6 @@ Rules:
 - `#40`: CI baseline as authoritative gate.
 - `#41`: lint/analyzer baseline feature scope.
 - `#47`: analyzer/lint baseline configuration follow-up.
-- `#48`: container build/compose smoke baseline.
 
 This policy document is the governance layer across those implementation tasks.
 
