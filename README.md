@@ -22,6 +22,20 @@ This repository is currently in pre-scaffold architecture phase: documentation-f
 - Keep module boundaries explicit and tenant-aware by default.
 - Prefer event-driven module interaction over direct coupling.
 
+## Local Quality Gates (M0 Baseline)
+
+Use the stage-based local CI entrypoint:
+
+- `./dev.ps1 fast` - restore + build for fast local validation before deep work.
+- `./dev.ps1 build` - explicit build stage.
+- `./dev.ps1 test` - build + test stage.
+- `./dev.ps1 ci` - local pre-push style check (restore + build + test).
+- `./dev.ps1 setup` - configures `core.hooksPath` to `.githooks`.
+
+Notes:
+- M0 integration tests may be optional in local fast loops.
+- Hook scripts are owned by issue `#45`; `setup` prepares repository config only.
+
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
