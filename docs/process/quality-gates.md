@@ -59,6 +59,12 @@ Repository baseline defaults:
 - Critical tenant-scoped changes require tenant isolation test evidence.
 - Invariant/event/command-query-sensitive changes require targeted tests.
 - Regression-sensitive fixes require regression test decision/evidence.
+- Tenant isolation enforcement gate (`#98`) must be visible in local/CI runs:
+  - architecture tenancy tests execute via solution test runs;
+  - architecture tenancy tests currently include:
+    - `TenantScopeGuardTests`
+    - `TenantIsolationEnforcementTests`
+  - `./dev.ps1 test` and `./dev.ps1 ci` are required evidence commands for tenant-safety changes.
 
 ## Coverage Governance
 

@@ -109,3 +109,7 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: Codex must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
 14. Local quality-gate runs can fail due to inaccessible user-profile NuGet config/lock state.
    - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution.
+15. In sandboxed sessions, `gh` API calls may fail with socket permission errors even when a token is present.
+   - Mitigation: rerun required read-only PM commands with escalation approval, then record both sandbox failure and escalated result as command evidence.
+16. `Test-IssueReadiness.ps1` returns non-zero (`1`) for `WARN` states by design, which can look like a command failure in automation logs.
+   - Mitigation: treat exit code `1` as warning-state evidence, not execution failure; use command output state (`PASS/WARN/BLOCKED`) as readiness source of truth.
