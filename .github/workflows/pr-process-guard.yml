@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate PR process requirements
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const body = context.payload.pull_request?.body || "";
@@ -21,12 +21,19 @@ jobs:
               "## Summary",
               "## Related Issues",
               "## Scope",
+              "## GitHub Metadata",
               "## Testing",
               "## Traceability",
               "Trace IDs:",
               "Invariants:",
               "Events:",
-              "Tests added/updated:"
+              "Tests added/updated:",
+              "Project assigned (name/status):",
+              "Labels set (`type:*`, `priority:*`, `domain:*`, others if needed):",
+              "Milestone set (or explicit no-milestone reason):",
+              "Development links present (PR linked to issue; issue references PR):",
+              "Parent/sub-issue and dependency relations verified (if applicable):",
+              "Commands run / reason not run:"
             ];
 
             const missing = requiredSnippets.filter(x => !body.includes(x));

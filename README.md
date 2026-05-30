@@ -38,6 +38,10 @@ Notes:
   - pre-commit -> `./dev.ps1 fast`
   - pre-push -> `./dev.ps1 ci`
 
+GitHub CI baseline:
+- `.github/workflows/ci-baseline.yml` runs restore/build/test/format checks.
+- `.github/workflows/pr-process-guard.yml` validates required PR process metadata.
+
 ## License
 
 Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
