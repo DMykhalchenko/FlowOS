@@ -14,3 +14,9 @@ Documentation currency is mandatory:
 
 - all affected docs must be updated in the same change, not postponed
 - stale or contradictory documentation means the task is not done
+
+Testing and quality-gate governance references:
+
+- `docs/architecture/testing-strategy.md`
+- `docs/process/quality-gates.md`
+- `docs/process/developer-workflow.md`

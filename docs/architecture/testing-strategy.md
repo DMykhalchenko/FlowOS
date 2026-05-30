@@ -1,75 +1,122 @@
-﻿# Testing Strategy
+# Testing Strategy
 
-## Philosophy
+## Purpose
 
-Without manual QA, quality depends on:
-- automation-first tests
-- CI gates
-- small vertical slices
-- explicit acceptance criteria
-- observability and dogfooding
-- safe rollout controls
+Define the canonical FlowOS testing architecture, ownership model, and coverage expectations for M0+ delivery.
 
-Every non-trivial feature must include tests.
+## Canonical Test Solution Structure
 
-## Test Pyramid
+Use this structure as the target layout:
 
-- Unit tests
-- Domain tests
-- Application tests
-- Integration tests
-- API tests
-- Blazor component tests
-- Contract tests
-- E2E smoke tests
-- Regression tests
+- `tests/Architecture/*` for architecture and boundary tests.
+- `tests/Domain/*` for aggregate/invariant/domain-policy tests.
+- `tests/Application/*` for command/query handlers, orchestration, and event emission contracts.
+- `tests/Infrastructure/*` for persistence/messaging/integration adapter behavior.
+- `tests/Integration/*` for module and cross-cutting integration flows with real dependencies where practical.
+- `tests/Contract/*` for API/event contract compatibility tests.
+- `tests/UI/*` for Blazor/component-level behavior tests.
+- `tests/Smoke/*` for deployment/runtime smoke checks.
+- `tests/Regression/*` for fixed-defect regression protection.
 
-Not every feature needs full E2E coverage.
+## Test Types and Intent
 
-## Domain Tests
+### Unit and Domain
 
-Validate business rules without DB.
+- Validate pure business logic and aggregate invariants.
+- Enforce explicit positive/negative invariant scenarios.
+- No network or external services.
 
-## Application Tests
+### Application
 
-Validate command/query behavior, emitted events, tenant rules.
+- Validate command/query behavior at application boundary.
+- Verify emitted domain/integration events where applicable.
+- Verify tenant scope guard behavior for tenant-owned flows.
 
-## Integration Tests
+### Infrastructure and Integration
 
-Use real PostgreSQL (containerized preferred):
-- EF mappings
-- migrations
-- tenant filters
-- transactions
-- idempotency
+- Validate EF mappings, migrations, tenant filters, transaction boundaries, idempotency.
+- Validate integration adapter behavior (messaging, auth, external gateways).
+- Prefer deterministic and repeatable setup/teardown.
 
-## Tenant Isolation Tests
+### Contract
 
-- no cross-tenant read/write
-- jobs and events keep `TenantId`
-- tenant-scoped reports
+- Validate stable API/event contracts and compatibility rules.
+- Cover contract changes with explicit versioning expectations when needed.
 
-## Payment and Webhook Tests
+### UI, Smoke, Regression
 
-- signature validation
-- duplicate/out-of-order webhook handling
-- reconciliation
-- idempotency
+- UI/component tests cover critical interaction logic.
+- Smoke tests validate runtime baseline after build/deploy steps.
+- Regression tests are required for production-impacting defects and high-risk changes.
 
-## Localization Tests
+## Ownership Rules
 
-- typed errors + stable codes
-- localization in API/UI only
-- missing keys detectable
+- Module owners own tests for their module behavior.
+- Shared platform/building-block owners own cross-cutting guard and foundation tests.
+- A change that introduces behavior must include or update tests in the owning layer.
+- Reviewer enforces ownership alignment during PR review.
 
-## Quality Gates
+## Naming Conventions
 
-CI must run:
-- build
-- analyzers/format checks
-- unit/domain/application tests
-- integration tests where feasible
-- migration validation
-- security-sensitive tests
+- Test projects: `FlowOS.Tests.<Layer>[.<Module>]`.
+- Test classes: `<UnitUnderTest>Tests`.
+- Test methods: `Should_<ExpectedBehavior>_When_<Condition>`.
+- Regression tests: include issue ID in test name or class comment when practical.
 
-No merge when critical tests fail.
+## Tenant Isolation Expectations
+
+Critical tenant-scoped flows must test:
+
+- no cross-tenant read leakage;
+- no cross-tenant write leakage;
+- tenant context propagation through command/query and event paths;
+- tenant-safe background/async behavior where applicable.
+
+## Invariant / Event / Command-Query Expectations
+
+- Invariant tests must cover both valid and rejected transitions.
+- Event tests must validate expected event emission (or intentional absence).
+- Command/query tests must validate input-to-outcome behavior and error-code stability.
+
+## Coverage Collection Strategy
+
+- Collect coverage in local CI entrypoint and GitHub CI where feasible.
+- Use consistent tooling and formats suitable for CI artifacts and summary reporting.
+- Coverage is a governance signal, not a substitute for scenario quality.
+
+## Coverage Reporting Strategy
+
+- Report at least:
+  - total line coverage trend;
+  - changed-files coverage (when available);
+  - critical test-suite pass/fail status.
+- Surface coverage summary in CI logs and/or PR checks.
+
+## Coverage Threshold Policy
+
+Use two threshold classes:
+
+- Advisory thresholds: warning-level guidance to drive improvement.
+- Blocking thresholds: enforced minimums for protected branches.
+
+Initial M0 policy:
+
+- advisory thresholds enabled first;
+- blocking thresholds introduced only after baseline stability is proven;
+- owner may temporarily waive blocking threshold with documented rationale.
+
+## PR Expectations
+
+Every non-trivial PR must include:
+
+- tests added/updated or explicit reason not required;
+- commands run and evidence of results;
+- traceability alignment (`Trace IDs`, invariants/events where applicable);
+- documentation updates when testing policy/behavior changed.
+
+## References
+
+- `docs/process/definition-of-done.md`
+- `docs/process/quality-gates.md`
+- `docs/process/developer-workflow.md`
+- `docs/process/project-management/issue-traceability-rules.md`
