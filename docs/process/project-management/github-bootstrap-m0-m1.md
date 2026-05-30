@@ -191,3 +191,37 @@ Project fields:
 3. Create epics for M0, then M1.
 4. Create features/tasks and link to parent epics.
 5. Assign milestone, labels, and initial Project status `Backlog`.
+
+## Recommended GitHub Relations Setup
+
+Use GitHub first-class sub-issue and dependency relationships as the canonical hierarchy source.
+
+### Parent/Child hierarchy
+
+- `#14` parent of `#19`
+- `#19` parent of `#20` (or document justified exception if `#20` remains directly under `#14`)
+- `#15` parent of `#21`
+- `#16` parent of `#22`
+- `#17` parent of `#23`, `#24`, `#25`, and future Client profile baseline issue
+- `#18` parent of `#26`
+- `#37` parent of `#38`, `#39`, `#40`, `#41`, `#42`, `#43`
+- `#38` parent of `#44`
+- `#39` parent of `#45`
+- `#40` parent of `#46`
+- `#41` parent of `#47`
+- `#42` parent of `#48`
+- `#43` parent of `#49`
+
+### Dependencies (`blocked by` / `blocking`)
+
+- `#20` blocked by `#19` only if `#19` is not complete
+- `#23` blocked by `#20`
+- `#24` blocked by `#23`
+- `#25` blocked by `#24`
+- `#26` blocked by `#23`, `#24`, `#25` as event sources mature
+- `#21` blocked by `#20` if tenant context is required for auth baseline
+- `#22` should block M1 work until CI quality gates are active
+
+### Governance note
+
+- Body links may remain as human-readable mirrors, but GitHub Relations/Sub-issues and dependency relationships are authoritative.

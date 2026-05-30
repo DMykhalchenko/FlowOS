@@ -18,12 +18,25 @@ This document defines the default GitHub planning structure for FlowOS:
 4. Task (implementation unit)
 5. Bug (defect tracked independently)
 
+## Issue Relationship Model
+
+- Milestone is the release planning bucket, not a hierarchy relation.
+- Epic is a top-level issue and parent for related Features/Stories.
+- Feature/Story is a sub-issue of an Epic.
+- Task is a sub-issue of a Feature when possible; if no Feature exists yet, Task may be a direct sub-issue of an Epic with justification in the issue body.
+- Bug is linked to affected Feature/Task and uses dependency relations when it blocks or is blocked.
+- Use GitHub first-class relationships as canonical:
+  - sub-issues for parent/child hierarchy (Epic -> Feature/Story -> Task)
+  - issue dependencies for `blocked by` / `blocking`
+  - PR Development links for implementation tracking
+- Issue body links are fallback/context only. Issue bodies may mirror parent/related links for readability, but GitHub Relations/Sub-issues and Project relations are authoritative.
+
 ## GitHub entities mapping
 
 - Milestone -> GitHub Milestone
 - Epic -> GitHub Issue using `Epic` template + `type:epic`
-- Feature/Story -> GitHub Issue using `Feature` template + linked epic
-- Task -> GitHub Issue using `Task` template + linked parent issue
+- Feature/Story -> GitHub Issue using `Feature` template + sub-issue relation to parent Epic
+- Task -> GitHub Issue using `Task` template + sub-issue relation to parent Feature (or Epic with justification)
 - Bug -> GitHub Issue using `Bug` template + severity labels
 
 ## Project board columns
@@ -45,11 +58,13 @@ Use a GitHub Project with status values:
 - Target Milestone (text/select)
 - Risk (`Low`, `Medium`, `High`)
 
-## Mandatory issue links
+## Mandatory issue relationships
 
-- Every Feature/Task must link to an Epic.
+- Every Feature/Task must have a GitHub parent relation (sub-issue hierarchy).
+- Dependencies must be represented with GitHub `blocked by` / `blocking` relations.
 - Every issue must belong to a Milestone unless explicitly marked `no-milestone`.
 - Bugs caused by recent changes should link to the originating issue/PR.
+- Description links are optional human-readable mirrors and do not replace GitHub Relations/Sub-issues.
 
 ## Delivery cadence
 
@@ -88,6 +103,7 @@ Rules:
 - `docs/process/project-management/issue-traceability-rules.md`
 - `docs/process/project-management/collaboration-workflow.md`
 - `docs/process/project-management/github-bootstrap-m0-m1.md`
+- `docs/process/project-management/github-relations-setup.md`
 - `scripts/github/README.md`
 - `.github/ISSUE_TEMPLATE/*`
 - `.github/pull_request_template.md`
