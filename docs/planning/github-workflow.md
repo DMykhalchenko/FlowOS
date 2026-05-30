@@ -97,10 +97,15 @@ All templates should enforce clear acceptance criteria and linkage to milestone/
 
 Each PR should include:
 - purpose and scope
-- related issue links
+- related issue links with explicit reference syntax (`Closes #...` and/or `Related: #...`)
 - tenant/security/audit impact check
 - tests run
 - risks/rollout notes
+
+PR body format is mandatory:
+- use the exact headings in `.github/pull_request_template.md`
+- include `## Related Issues`, `## Testing`, and `## Traceability`
+- in `## Traceability`, include `Trace IDs:`, `Invariants:`, `Events:`, and `Tests added/updated:`
 
 PR should remain vertical and focused; avoid unrelated refactoring.
 
