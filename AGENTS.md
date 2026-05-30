@@ -2,132 +2,146 @@
 
 ## Project
 
-Working title: `FlowOS`.
+FlowOS is a modular .NET platform for yoga studios and wellness businesses.
 
-FlowOS is a modular .NET platform for yoga studios and wellness businesses.  
-Build for a single studio now, but keep architecture SaaS-ready from day one.
+Build for a single studio first, but keep the architecture SaaS-ready from day one.
 
-## AI / Codex Guidance
+## AI / Codex Operating Rule
 
-For non-trivial AI-assisted work:
+For any non-trivial AI-assisted work:
 
 1. Read this file.
-2. Read required architecture/process documentation for the task.
-3. Select the appropriate specialization from:
-   `docs/ai/codex-specializations.md`
+2. Read only the repository documentation relevant to the requested task.
+3. Inspect the current implementation and repository format before proposing changes.
+4. Select the appropriate specialization from `docs/ai/codex-specializations.md` when applicable.
+5. Use reusable prompts from `docs/ai/prompts/` when they fit the task.
 
-Reusable prompts are located in:
-`docs/ai/prompts/`
+Repository documentation and current repository templates override memory, assumptions, or older instructions.
 
-## Non-Negotiable Architecture Rules
+## Primary Reference Docs
 
-1. Prefer modular monolith, not microservices.
-2. Tenant-owned data must be tenant-aware (`TenantId`) and tenant-scoped by default.
-3. Cross-module business communication should prefer events, not direct coupling.
-4. Keep business logic out of controllers/pages/UI components.
-5. Keep platform billing separate from studio client payments.
-6. Do not introduce forbidden stack changes without explicit approval.
+Use these as routing references, not as mandatory reading for every task:
 
-## Required Stack and Boundaries
+* Architecture process: `docs/architecture/domain-design-process.md`
+* Stack: `docs/architecture/stack.md`
+* Solution/module structure:
 
-- Canonical stack: `docs/architecture/stack.md`
-- Persistence strategy (required for persistence/EF Core/migrations/tenant context/module boundary/data model changes):  
-  `docs/architecture/persistence-strategy.md`
-- Solution and module boundaries:  
-  `docs/architecture/solution-structure.md`  
-  `docs/architecture/module-boundaries.md`
-- Domain-first process (before implementation):  
-  `docs/architecture/domain-design-process.md`
+  * `docs/architecture/solution-structure.md`
+  * `docs/architecture/module-boundaries.md`
+* Persistence/EF Core/data model:
 
-## Security, Compliance, Tenancy
+  * `docs/architecture/persistence-strategy.md`
+  * `docs/architecture/data-model.md`
+* Security/auth/privacy/tenancy:
 
-- Security baseline and auth model:  
-  `docs/architecture/security.md`  
-  `docs/architecture/authorization-model.md`
-- GDPR/privacy requirements:  
-  `docs/architecture/privacy-and-compliance.md`
-- Tenant strategy and isolation rules:  
-  `docs/architecture/tenant-strategy.md`
+  * `docs/architecture/security.md`
+  * `docs/architecture/authorization-model.md`
+  * `docs/architecture/privacy-and-compliance.md`
+  * `docs/architecture/tenant-strategy.md`
+* Error handling/localization:
 
-## Error Handling and Localization
+  * `docs/architecture/error-handling.md`
+  * `docs/architecture/localization.md`
+* Testing:
 
-- Domain returns stable error codes, never localized domain text.
-- Localization is applied at API/UI/notification layers.
-- Ukrainian is default UI/error language.
-- Details:  
-  `docs/architecture/error-handling.md`  
-  `docs/architecture/localization.md`
+  * `docs/architecture/testing-strategy.md`
+* SDLC and delivery:
+
+  * `docs/architecture/sdlc.md`
+  * `docs/process/definition-of-done.md`
+  * `docs/process/change-rules.md`
+* GitHub PM and workflow:
+
+  * `docs/process/project-management/github-project-management.md`
+  * `docs/process/project-management/issue-traceability-rules.md`
+  * `docs/process/project-management/collaboration-workflow.md`
+  * `docs/process/project-management/codex-pm-operating-instructions.md`
+
+## GitHub Work Item Rule
+
+Before creating, updating, reviewing, or planning any Epic, Feature, Task, Bug, or PR:
+
+* inspect `.github/ISSUE_TEMPLATE/*`
+* inspect `.github/pull_request_template.md`
+* inspect recent issues or PRs of the same type/category
+* follow the current repository format exactly
+
+Issue body links are not canonical hierarchy. GitHub Relations/Sub-issues are canonical.
+
+PRs must close the exact implementation issue, not parent epics unless the epic is complete.
+
+## Architecture Rules
+
+For non-trivial domain work, start with:
+
+1. Bounded context
+2. Business workflow
+3. Aggregate root
+4. Entities and value objects
+5. Domain events
+6. Commands and queries
+7. Typed errors
+8. Tenant rules
+
+Only then consider persistence, API, and UI.
+
+Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 
 ## Development Rules
 
-1. Inspect current structure and identify owning module first.
-2. Make small, vertical, bounded changes.
-3. Avoid cross-module shortcuts and hidden architectural shifts.
-4. Update documentation in the same change when behavior/contracts/policies change.
-5. Prefer constants over repeated literals and enums for bounded state sets.
-6. Prefer centralized dependency/build config via `.props` / `.targets`.
-7. Prefer PowerShell for automation scripts unless a strong reason exists.
-8. For runtime settings use typed options and reload support where appropriate.
+* Prefer modular monolith, not microservices.
+* Tenant-owned data must include `TenantId` and be tenant-scoped by default.
+* Cross-module business communication should prefer events, not direct coupling.
+* Keep business logic out of controllers/pages/UI components.
+* Keep platform billing separate from studio client payments.
+* Make small, vertical, bounded changes.
+* Update documentation in the same change when behavior, contracts, policies, or architecture change.
+* Prefer constants over repeated literals.
+* Prefer enums for bounded state sets.
+* Prefer centralized dependency/build config via `.props` / `.targets`.
+* Prefer PowerShell for automation scripts unless there is a strong reason not to.
 
 ## Testing and Quality
 
-- All code must be testable in isolated environments.
-- Cover tenant isolation for critical tenant-scoped flows.
-- Use `NSubstitute` for doubles; do not use `Moq`.
-- Testing strategy and quality gates:  
-  `docs/architecture/testing-strategy.md`
+* Code must be testable in isolated environments.
+* Cover tenant isolation for critical tenant-scoped flows.
+* Use `NSubstitute` for doubles; do not use `Moq`.
+* Run relevant tests or state explicitly why they were not run.
 
-## Delivery and Governance
+## Product / UX Guardrails
 
-- SDLC, release model, versioning, governance:  
-  `docs/architecture/sdlc.md`
-- GitHub planning/workflow/process:  
-  `docs/planning/development-roadmap.md`  
-  `docs/planning/github-workflow.md`  
-  `docs/process/project-management/github-project-management.md`
-- Tooling/runtime execution limitations and fallbacks:  
-  `docs/process/tooling-limitations.md`
+* Custom branded website UI.
+* Efficient admin UI.
+* Mobile/responsive support.
+* Light/dark themes.
+* Avoid modal-first and dropdown-heavy UX when better alternatives exist.
+* Follow:
 
-## GitHub PM / Delivery Planning Rules for Codex
-
-- Before implementation, inspect the linked GitHub issue and repository PM docs.
-- Apply hard blocker vs soft warning rules from `docs/process/project-management/codex-pm-operating-instructions.md`.
-- Do not start non-trivial development when any hard blocker is present.
-- Soft warnings must be reported, but do not automatically block execution when documented fallback rules apply.
-- For M1 work, verify M0 gates first.
-- Issue body links are not canonical hierarchy; GitHub Relations/Sub-issues are canonical.
-- PRs must close the exact implementation issue, not parent epics unless the epic is complete.
-
-## Product/UX Scope Guardrails
-
-- Custom branded website UI; admin UI consistent and efficient.
-- Mobile/responsive + light/dark themes are mandatory.
-- Avoid modal-first UX and dropdown-heavy UX where better alternatives exist.
-- SEO/local discoverability and social integrations are part of product direction.
-- References:  
-  `docs/product/ux-ia.md`  
-  `docs/product/search-discovery.md`  
-  `docs/ui/design-system.md`
+  * `docs/product/ux-ia.md`
+  * `docs/product/search-discovery.md`
+  * `docs/ui/design-system.md`
 
 ## Forbidden Without Explicit Approval
 
 Do not add:
 
-- ABP
-- Kubernetes
-- microservices
-- database-per-tenant
-- full marketplace e-commerce scope
-- native mobile app
-- heavy enterprise framework
-- Docker-only deployment assumptions
+* ABP
+* Kubernetes
+* microservices
+* database-per-tenant
+* full marketplace e-commerce scope
+* native mobile app
+* heavy enterprise framework
+* Docker-only deployment assumptions
 
-## Definition of Done (Minimum)
+## Definition of Done
 
-A task is done only when:
+Use `docs/process/definition-of-done.md` as the source of truth.
 
-1. Build passes (or reason is explicitly stated).
-2. Relevant tests are added/updated and run (or reason is stated).
+Minimum completion gate:
+
+1. Build passes, or reason is explicitly stated.
+2. Relevant tests are added/updated and run, or reason is stated.
 3. Tenant/module boundaries are respected.
 4. Security-sensitive behavior is not weakened.
-5. Related docs are updated when architecture/behavior/contracts changed.
+5. Related docs are updated when architecture, behavior, contracts, or policies change.
