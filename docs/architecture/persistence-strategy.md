@@ -130,6 +130,7 @@ Mandatory rules:
 - queries are tenant-scoped by default
 - background jobs run with explicit tenant context
 - events preserve tenant context and include `TenantId` when tenant-owned
+- tenant context enforcement starts from shared application contracts/guards (`docs/architecture/tenant-context.md`) and is then enforced in persistence adapters
 
 Examples:
 
