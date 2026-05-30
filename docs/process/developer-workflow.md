@@ -35,6 +35,11 @@ Before push, run local CI entrypoint and confirm:
 - warnings/errors are reviewed;
 - no documentation drift for changed behavior/policy.
 
+For container-related changes, run Podman smoke checks when Podman is available:
+
+- `podman build --file Containerfile --tag flowos-web:local-smoke .`
+- `podman-compose -f compose.yaml config`
+
 ## Pull Request Expectations
 
 Use `.github/pull_request_template.md` and include:

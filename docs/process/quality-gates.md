@@ -135,6 +135,7 @@ Rules:
 - `#40`: CI baseline as authoritative gate.
 - `#41`: lint/analyzer baseline feature scope.
 - `#47`: analyzer/lint baseline configuration follow-up.
+- `#48`: Podman-compatible container smoke baseline.
 
 This policy document is the governance layer across those implementation tasks.
 

@@ -1,0 +1,45 @@
+name: podman-smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Containerfile"
+      - "compose.yaml"
+      - ".containerignore"
+      - ".github/workflows/podman-smoke.yml"
+      - "src/**"
+      - "Directory.Build.props"
+      - "FlowOS.sln"
+  push:
+    branches: [main]
+    paths:
+      - "Containerfile"
+      - "compose.yaml"
+      - ".containerignore"
+      - ".github/workflows/podman-smoke.yml"
+      - "src/**"
+      - "Directory.Build.props"
+      - "FlowOS.sln"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman podman-compose
+
+      - name: Build image with Podman
+        run: podman build --file Containerfile --tag flowos-web:ci-smoke .
+
+      - name: Validate compose config with Podman Compose
+        run: podman-compose -f compose.yaml config
+
+      - name: Compose build smoke with Podman Compose
+        run: podman-compose -f compose.yaml build
