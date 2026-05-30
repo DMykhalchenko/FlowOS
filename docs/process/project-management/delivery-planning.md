@@ -16,6 +16,16 @@ PM normalization means required Project fields, readiness, iteration, relations,
 - M1 implementation must remain blocked until M0 gates are complete.
 - Iterations are 2-week planning buckets.
 - Iteration is required for active implementation issues.
+- Early feedback guardrails are part of M0 quality-gate delivery.
+
+## Early Feedback Guardrail Implementation Order
+
+1. `#44` dev.ps1 staged local checks
+2. `#45` git hooks
+3. `#46` CI baseline and PR Process Guard hardening
+4. analyzer/lint follow-up tasks
+
+M1 implementation remains blocked until `#44`, `#45`, `#46`, and `#22` quality gates are complete or explicitly waived by owner decision.
 
 ## Initial Planning Guidance (Not Commitment)
 

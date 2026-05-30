@@ -17,6 +17,11 @@ Define repository-level health checks for GitHub PM quality and delivery readine
 - M1 work started before M0 gates
 - PR without exact closing issue
 - Parent epic closed while required children remain open
+- Missing local quality gate evidence in PR
+- PR Process Guard passed but GitHub Metadata fields are empty
+- Implementation PR opened before issue passes Project/Iteration/Readiness checks
+- PR claims tests ran but command evidence is missing
+- PR closes parent Epic instead of exact implementation issue
 
 ## Target State
 
