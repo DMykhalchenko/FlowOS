@@ -22,6 +22,14 @@ Define repository-level health checks for GitHub PM quality and delivery readine
 - Implementation PR opened before issue passes Project/Iteration/Readiness checks
 - PR claims tests ran but command evidence is missing
 - PR closes parent Epic instead of exact implementation issue
+- Epic has implementation issues but no design/refinement issue when design is unstable
+- Active iteration contains Backlog or Needs Refinement items
+- Implementation issue is In Progress without Design Ready or Ready
+- PR opened for an issue still marked Design Needed
+- Closed issue has open required children
+- Iteration closeout has unfinished items without carry-over/defer/close decision
+- Monthly refinement backlog has items missing parent relation, traceability, milestone, or owner role
+- Quarter plan contains milestone outcomes with no mapped epics
 
 ## Target State
 

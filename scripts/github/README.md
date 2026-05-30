@@ -29,6 +29,10 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `New-IssueBody.ps1` - generates process-guard-compliant issue body presets for Epic/Feature/Task/Bug.
 - `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
 - `setup-roadmap-project.ps1` - prepares roadmap Project fields, links planning issues, and can sync selected field values.
+- `Test-DeliveryPhase.ps1` - lifecycle phase readiness check (read-only).
+- `New-PlanningReport.ps1` - generates markdown planning/refinement/iteration reports (read-only) with optional `-Issue` context.
+- `Set-IterationCandidate.ps1` - checks iteration candidate readiness, applies only safe metadata updates, then prints post-condition state.
+- `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug (`ProcessAutomation` input maps to `Process/Automation` output).
 
 ## `.env` Usage
 
@@ -48,6 +52,62 @@ pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityG
 pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate
 pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65" -OutFile .tmp/issue-task.md -WhatIf
 pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Feature -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/38"
+```
+
+## Delivery Lifecycle Automation
+
+Quarter planning:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "M1 - Core Operations MVP"
+```
+
+Quarter/design report using issue context:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Design -Issue 68
+```
+
+Monthly refinement:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "M1 - Core Operations MVP"
+```
+
+Iteration planning:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates"
+```
+
+Iteration planning with warning-as-fail behavior:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates" -FailOnWarning
+```
+
+Design readiness:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Design -Issue 68
+```
+
+Implementation readiness:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue 44
+```
+
+Issue body generation:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-DeliveryIssueBody.ps1 -Type Task -WorkType Design -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/68"
+```
+
+Iteration candidate dry-run with post-condition output:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue 68 -Iteration "M0 Quality Gates" -WhatIf
 ```
 
 ## Process-Guard Awareness

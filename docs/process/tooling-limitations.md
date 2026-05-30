@@ -43,6 +43,10 @@ Rules:
 5. `.env.example` is the source for local defaults.
 6. Codex must prefer wrapper scripts over one-off `gh` / GraphQL commands.
 7. If Project v2 or relation mutation is unavailable, scripts must print manual steps.
+8. Every planning phase must provide a read-only audit command and a manual fallback checklist.
+9. Prefer repository scripts over ad-hoc GitHub manipulation.
+10. Repeated planning operations must be implemented as script/module functions.
+11. If automation cannot mutate Project fields, return exact manual steps and `manual-verification-required` status.
 
 ## Verification Expectations
 
