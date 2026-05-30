@@ -105,6 +105,7 @@ Rules:
 - `docs/process/project-management/github-bootstrap-m0-m1.md`
 - `docs/process/project-management/github-relations-setup.md`
 - `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/issue-type-selection-guidelines.md`
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/delivery-planning.md`
 - `docs/process/project-management/project-health-dashboard.md`

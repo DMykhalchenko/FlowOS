@@ -4,6 +4,9 @@
 
 Define mandatory GitHub PM checks and execution modes that Codex must follow before any non-trivial implementation work.
 
+Issue type selection guidance reference:
+- `docs/process/project-management/issue-type-selection-guidelines.md`
+
 ## When Codex Must Use This Instruction
 
 Use this instruction for any non-trivial work that changes product behavior, architecture, contracts, tests, delivery flow, or module interactions.
@@ -23,6 +26,7 @@ Implementation is blocked unless corrected or explicitly waived by owner decisio
 - missing acceptance criteria
 - missing test expectations
 - `Status` is not `Ready` or `In Progress` (unless owner explicitly authorizes a planning-to-execution transition)
+- issue type/body metadata does not satisfy `.github/workflows/issue-process-guard.yml`
 
 ### Soft Warnings
 
