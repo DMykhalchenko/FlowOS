@@ -48,6 +48,14 @@ public sealed class ProjectDependencyRulesTests
         }
     }
 
+    [Fact]
+    public void Web_DoesNotReferenceDomainProjects_Directly()
+    {
+        var references = ReadProjectReferences("src/Web/FlowOS.Web/FlowOS.Web.csproj");
+
+        Assert.DoesNotContain(references, r => r.EndsWith(".Domain.csproj", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static IReadOnlyList<string> ReadProjectReferences(string relativePath)
     {
         var path = Path.Combine(RepoRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
