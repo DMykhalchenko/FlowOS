@@ -1,0 +1,40 @@
+name: container-smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "Containerfile"
+      - "compose.yaml"
+      - ".dockerignore"
+      - ".github/workflows/container-smoke.yml"
+      - "src/**"
+      - "Directory.Build.props"
+      - "FlowOS.sln"
+  push:
+    branches: [main]
+    paths:
+      - "Containerfile"
+      - "compose.yaml"
+      - ".dockerignore"
+      - ".github/workflows/container-smoke.yml"
+      - "src/**"
+      - "Directory.Build.props"
+      - "FlowOS.sln"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -f Containerfile -t flowos-web:ci-smoke .
+
+      - name: Validate compose config
+        run: docker compose -f compose.yaml config
+
+      - name: Compose build smoke
+        run: docker compose -f compose.yaml build

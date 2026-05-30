@@ -35,6 +35,11 @@ Before push, run local CI entrypoint and confirm:
 - warnings/errors are reviewed;
 - no documentation drift for changed behavior/policy.
 
+For container-related changes, also run smoke checks when Docker is available:
+
+- `docker build -f Containerfile -t flowos-web:local-smoke .`
+- `docker compose -f compose.yaml config`
+
 ## Pull Request Expectations
 
 Use `.github/pull_request_template.md` and include:
