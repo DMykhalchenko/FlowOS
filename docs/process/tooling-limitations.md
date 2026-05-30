@@ -51,3 +51,24 @@ For relationship updates, additionally verify:
 ## Documentation Rule
 
 If recurring tooling limitations materially affect flow, update this file in the same change as the affected automation/process updates.
+
+## Session Notes
+
+### 2026-05-30 - GitHub Project normalization (FlowOS)
+
+Observed limitations and mitigations from live Project normalization:
+
+1. Sandbox/network restriction blocked some `gh` GraphQL calls with socket access errors.
+   - Mitigation: rerun required commands with explicit escalation/approval.
+2. Large batched `gh` reads timed out.
+   - Mitigation: split execution into smaller idempotent batches and retry targeted subsets.
+3. GitHub GraphQL connection limit rejected oversized `first` requests.
+   - Mitigation: keep `first` within API limits and recompute aggregates from returned pages.
+4. Assumed GraphQL issue dependency fields were incorrect for current schema (`blockingIssues`/`blockedByIssues` unavailable).
+   - Mitigation: run schema introspection and use canonical fields (`blocking`, `blockedBy`) for this environment.
+5. PowerShell here-string formatting errors can break inline GraphQL query execution.
+   - Mitigation: enforce strict here-string formatting (`@'` and `'@` on dedicated lines).
+6. PowerShell object interpolation mistakes produced invalid GraphQL IDs during relation mutation loops.
+   - Mitigation: extract scalar values explicitly before mutation calls.
+7. Some mutation scripts emitted stderr while command exit code remained `0`.
+   - Mitigation: treat post-condition verification as mandatory; do not trust exit code alone for relation/field mutations.
