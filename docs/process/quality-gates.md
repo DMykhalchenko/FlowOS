@@ -65,6 +65,10 @@ Repository baseline defaults:
     - `TenantScopeGuardTests`
     - `TenantIsolationEnforcementTests`
   - `./dev.ps1 test` and `./dev.ps1 ci` are required evidence commands for tenant-safety changes.
+- Architecture dependency enforcement gate (`#101`) must be visible in local/CI runs:
+  - architecture dependency tests execute via solution test runs;
+  - current baseline: `ProjectDependencyRulesTests`;
+  - `./dev.ps1 test` and `./dev.ps1 ci` are required evidence commands for module-boundary-sensitive changes.
 
 ## Coverage Governance
 

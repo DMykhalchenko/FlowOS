@@ -79,6 +79,32 @@ Tenant-isolation enforcement gate baseline (M0 #98):
 - run them in default local/CI test flows (`dotnet test`, `./dev.ps1 test`, `./dev.ps1 ci`);
 - treat missing tenant-isolation evidence for critical tenant-owned changes as a quality-gate failure.
 
+## Architecture Dependency Enforcement Baseline (M0 #101)
+
+FlowOS enforces documented dependency boundaries with executable architecture tests in `tests/Architecture/*`.
+
+Current baseline checks:
+
+- BuildingBlocks projects do not reference module projects.
+- Platform Domain does not reference Infrastructure projects.
+- Platform module projects do not reference foreign module internals.
+- Web project does not reference domain-layer projects directly.
+
+Traceability mapping:
+
+- `docs/architecture/module-boundaries.md` -> `ProjectDependencyRulesTests.BuildingBlocks_DoesNotReferenceModules`
+- `docs/architecture/module-boundaries.md` -> `ProjectDependencyRulesTests.PlatformDomain_DoesNotReferenceInfrastructure`
+- `docs/architecture/module-boundaries.md` -> `ProjectDependencyRulesTests.PlatformModule_DoesNotReferenceOtherModuleProjects`
+- `docs/architecture/module-boundaries.md` and `docs/architecture/solution-structure.md` -> `ProjectDependencyRulesTests.Web_DoesNotReferenceDomainProjects_Directly`
+
+Quality-gate integration:
+
+- Architecture dependency tests run in default test flows:
+  - `dotnet test`
+  - `./dev.ps1 test`
+  - `./dev.ps1 ci`
+- Dependency-boundary regressions are treated as quality-gate failures for M0 platform foundation work.
+
 ## Invariant / Event / Command-Query Expectations
 
 - Invariant tests must cover both valid and rejected transitions.
