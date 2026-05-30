@@ -1,7 +1,12 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
+set -eu
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+case "$0" in
+  */*) hook_path="$0" ;;
+  *) hook_path="./$0" ;;
+esac
+hook_dir="${hook_path%/*}"
+repo_root="$(cd "$hook_dir/.." && pwd)"
 script_ps1="$repo_root/.githooks/pre-push.ps1"
 
 if command -v pwsh >/dev/null 2>&1; then
