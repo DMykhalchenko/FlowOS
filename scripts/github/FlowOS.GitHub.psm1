@@ -199,6 +199,125 @@ function Write-FlowOSManualStep {
     Write-Host "[MANUAL] $Message" -ForegroundColor Yellow
 }
 
+function New-FlowOSEpicIssueBody {
+    [CmdletBinding()]
+    param(
+        [string]$TraceScope = "TRC-TBD-PROCESS-GOVERNANCE",
+        [string]$CoverageGoal = "Define required business-chain coverage for this epic.",
+        [string]$BusinessOutcome = "Describe the business outcome.",
+        [string]$Scope = "In scope / out of scope.",
+        [string]$AcceptanceCriteria = "- [ ] Define epic acceptance criteria."
+    )
+
+    return @"
+## Business outcome
+$BusinessOutcome
+
+## Scope
+$Scope
+
+## Epic acceptance criteria
+$AcceptanceCriteria
+
+Trace Scope: $TraceScope
+Coverage Goal: $CoverageGoal
+"@
+}
+
+function New-FlowOSFeatureIssueBody {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ParentLink,
+        [string]$TraceIds = "TRC-TBD-PROCESS-GOVERNANCE",
+        [string]$InvariantsCovered = "INV-X-001",
+        [string]$EventsAffected = "None",
+        [string]$FeatureSummary = "Describe the feature scope.",
+        [string]$AcceptanceCriteria = "- [ ] Add acceptance criteria.",
+        [string]$TenantRoleImpact = "Describe tenant/role impact.",
+        [string]$TestPlan = "- [ ] Unit/integration/manual checks."
+    )
+
+    return @"
+Parent relation: $ParentLink
+
+## Feature summary
+$FeatureSummary
+
+## Acceptance criteria
+$AcceptanceCriteria
+
+## Tenant and role impact
+$TenantRoleImpact
+
+## Test plan
+$TestPlan
+
+Trace IDs: $TraceIds
+Invariants Covered: $InvariantsCovered
+Events Affected: $EventsAffected
+"@
+}
+
+function New-FlowOSTaskIssueBody {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$ParentLink,
+        [string]$TraceIds = "TRC-TBD-PROCESS-GOVERNANCE",
+        [string]$CommandQueryScope = "N/A (process automation)",
+        [string]$TaskObjective = "Describe the task objective.",
+        [string]$DefinitionOfDone = "- [ ] Define concrete done criteria."
+    )
+
+    return @"
+Parent issue link: $ParentLink
+
+## Task objective
+$TaskObjective
+
+## Definition of done for this task
+$DefinitionOfDone
+
+Trace IDs: $TraceIds
+Command/Query Scope: $CommandQueryScope
+"@
+}
+
+function New-FlowOSBugIssueBody {
+    [CmdletBinding()]
+    param(
+        [ValidateSet("S1","S2","S3","S4")]
+        [string]$Severity = "S3",
+        [ValidateSet("yes","no")]
+        [string]$RegressionTestNeeded = "yes",
+        [string]$Environment = "dev",
+        [string]$Module = "platform",
+        [string]$StepsToReproduce = "1. ...`n2. ...",
+        [string]$ExpectedBehavior = "Describe expected behavior.",
+        [string]$ActualBehavior = "Describe actual behavior.",
+        [string]$TraceIds = "TRC-TBD-PROCESS-GOVERNANCE"
+    )
+
+    return @"
+Severity: $Severity
+Environment: $Environment
+Module/feature: $Module
+
+## Steps to reproduce
+$StepsToReproduce
+
+## Expected behavior
+$ExpectedBehavior
+
+## Actual behavior
+$ActualBehavior
+
+Regression Test Needed: $RegressionTestNeeded
+Trace IDs: $TraceIds
+"@
+}
+
 function Test-FlowOSIssueReadiness {
     [CmdletBinding()]
     param(
@@ -301,6 +420,10 @@ Export-ModuleMember -Function @(
     "Invoke-FlowOSGhGraphQL",
     "Get-FlowOSRepository",
     "Get-FlowOSIssue",
+    "New-FlowOSEpicIssueBody",
+    "New-FlowOSFeatureIssueBody",
+    "New-FlowOSTaskIssueBody",
+    "New-FlowOSBugIssueBody",
     "Test-FlowOSIssueReadiness",
     "Write-FlowOSManualStep"
 )

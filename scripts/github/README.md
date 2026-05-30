@@ -26,6 +26,7 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `FlowOS.GitHub.psm1` - reusable helpers for env loading, auth checks, JSON/GraphQL wrappers, issue reads, readiness checks, and manual fallback messages.
 - `Test-IssueReadiness.ps1` - read-only readiness checker. Outputs `PASS`, `WARN`, or `BLOCKED`.
 - `Set-IssueReady.ps1` - safe readiness preset runner with `-WhatIf` support and post-condition verification.
+- `New-IssueBody.ps1` - generates process-guard-compliant issue body presets for Epic/Feature/Task/Bug.
 - `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
 - `setup-roadmap-project.ps1` - prepares roadmap Project fields, links planning issues, and can sync selected field values.
 
@@ -44,6 +45,8 @@ pwsh -NoProfile -Command "Import-Module ./scripts/github/FlowOS.GitHub.psm1 -For
 pwsh -NoProfile ./scripts/github/Test-IssueReadiness.ps1 -Issue 44
 pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate -WhatIf
 pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate
+pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65" -OutFile .tmp/issue-task.md -WhatIf
+pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Feature -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/38"
 ```
 
 ## Process-Guard Awareness
@@ -54,6 +57,28 @@ Current issue body requirements include:
 - Bug issues: `Severity` (S1-S4 or severity label), `Regression Test Needed`
 - Feature issues: `Parent relation` or `Parent Epic link`, `Trace IDs:`, `Invariants Covered:`, `Events Affected:`
 - Epic issues: `Trace Scope:`, `Coverage Goal:`
+
+Preset functions in `FlowOS.GitHub.psm1`:
+- `New-FlowOSEpicIssueBody`
+- `New-FlowOSFeatureIssueBody`
+- `New-FlowOSTaskIssueBody`
+- `New-FlowOSBugIssueBody`
+
+Issue type guidance:
+- Use `Task` presets for engineering/tooling/process work that implements a bounded technical change.
+- Use `Feature` presets for user-facing/domain increments.
+- Use `Epic` presets for cross-issue objectives.
+- Use `Bug` presets for defects with severity + regression expectation.
+
+Dry-run/read-only validation example:
+
+```powershell
+# Dry-run file write (no mutation)
+pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65" -OutFile .tmp/issue-task.md -WhatIf
+
+# Read-only output check in console
+pwsh -NoProfile ./scripts/github/New-IssueBody.ps1 -Type Task -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/65"
+```
 
 ## Limitations and Manual Fallback
 
