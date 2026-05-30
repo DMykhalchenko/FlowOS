@@ -100,6 +100,7 @@ Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 * Prefer enums for bounded state sets.
 * Prefer centralized dependency/build config via `.props` / `.targets`.
 * Prefer PowerShell for automation scripts unless there is a strong reason not to.
+* For PM/planning/task-management work, use `scripts/github` commands when available and report command evidence.
 
 ## Testing and Quality
 

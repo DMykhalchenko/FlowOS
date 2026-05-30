@@ -85,6 +85,57 @@ Purpose:
 - update project health dashboard
 - prepare next refinement input
 
+## Required Automation Per Phase
+
+### Quarterly Planning
+
+- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "<milestone>"`
+- expected output: quarter planning report with milestone scope, risks, and candidate refinement backlog
+- mutation: read-only
+- fallback: if GitHub Project/Relations access is unavailable, follow `docs/process/tooling-limitations.md`, record failure reason, and mark output `Manual Verification Required`
+
+### Monthly Refinement
+
+- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "<milestone>"`
+- expected output: monthly refinement report with decomposition, readiness gaps, and dependency notes
+- mutation: read-only
+- fallback: if GitHub Project/Relations access is unavailable, use manual checklist fallback and mark result `Manual Verification Required`
+
+### Iteration Planning
+
+- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "<iteration>"`
+- expected output: PASS/WARN/BLOCKED iteration readiness summary and blockers
+- mutation: read-only
+- fallback: if project data is unavailable, apply the tooling limitation fallback and explicitly list manual checks still required
+
+### Design
+
+- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Design -Issue <issue>`
+- expected output: PASS/WARN/BLOCKED design readiness result for the issue
+- mutation: read-only
+- fallback: use manual readiness verification steps and mark as `Manual Verification Required` when automation cannot complete
+
+### Implementation
+
+- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue <issue>`
+- expected output: PASS/WARN/BLOCKED implementation readiness result including missing PM metadata
+- mutation: read-only
+- fallback: follow tooling fallback steps; for eligible M0 cases, treat warnings as non-blocking unless hard blockers are present
+
+### PR Review
+
+- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase PRReview -Issue <issue>`
+- expected output: PASS/WARN/BLOCKED PR review readiness with exact issue-traceability checks
+- mutation: read-only
+- fallback: record command failure and execute documented manual verification checks before merge
+
+### Iteration Closeout
+
+- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Closeout -Iteration "<iteration>"`
+- expected output: closeout report listing completed items, carry-over, blockers, and follow-up actions
+- mutation: read-only
+- fallback: produce manual closeout evidence and mark report `Manual Verification Required` when automation is unavailable
+
 ## Tooling Limitation Rule
 
 If Project v2 or Relations mutation is unavailable, run read-only audit scripts, then follow manual fallback steps from automation output. Do not claim mutation success without post-condition verification.

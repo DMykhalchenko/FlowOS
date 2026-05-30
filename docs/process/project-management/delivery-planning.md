@@ -42,6 +42,9 @@ M1 implementation remains blocked until `#44`, `#45`, `#46`, and `#22` quality g
 - Iteration Planning is the only phase that moves work into active iteration.
 - Design Ready and Implementation Ready are distinct states.
 - M1 implementation must not start until design/refinement gates for the selected vertical slice are complete or explicitly waived.
+- Active iteration planning must be backed by `Test-DeliveryPhase.ps1` or `New-PlanningReport.ps1`.
+- No issue may be moved into active implementation based only on manual inspection unless script execution is unavailable and owner explicitly accepts `Manual Verification Required`.
+- Run `pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue <issue> -Iteration "<iteration>" -WhatIf` before setting iteration/project fields manually.
 
 ## Initial Planning Guidance (Not Commitment)
 
