@@ -1,6 +1,22 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+function Format-FlowOSSafeAuthOutput {
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        [object]$Output
+    )
+
+    $text = if ($null -eq $Output) { "" } else { ($Output | Out-String) }
+    if ([string]::IsNullOrWhiteSpace($text)) { return "" }
+
+    # Redact common GitHub token formats if they appear in output.
+    $text = [Regex]::Replace($text, "gh[pousr]_[A-Za-z0-9_]{20,}", "[REDACTED_TOKEN]")
+    $text = [Regex]::Replace($text, "(?i)(authorization:\s*bearer\s+)[^\s]+", '$1[REDACTED_TOKEN]')
+    return $text.Trim()
+}
+
 function Import-FlowOSEnv {
     [CmdletBinding()]
     param(
@@ -23,6 +39,44 @@ function Import-FlowOSEnv {
             [Environment]::SetEnvironmentVariable($name, $value, "Process")
         }
     }
+
+    # Token compatibility aliases:
+    # - GH_TOKEN/GITHUB_TOKEN are used by gh CLI for non-interactive auth.
+    # - GITHUB_PAT_TOKEN is kept for local .env naming convenience.
+    if (-not $env:GH_TOKEN -and $env:GITHUB_PAT_TOKEN) {
+        [Environment]::SetEnvironmentVariable("GH_TOKEN", $env:GITHUB_PAT_TOKEN, "Process")
+    }
+    if (-not $env:GITHUB_TOKEN -and $env:GITHUB_PAT_TOKEN) {
+        [Environment]::SetEnvironmentVariable("GITHUB_TOKEN", $env:GITHUB_PAT_TOKEN, "Process")
+    }
+}
+
+function Get-FlowOSGhAuthDiagnostics {
+    [CmdletBinding()]
+    param()
+
+    $lines = New-Object System.Collections.Generic.List[string]
+    $hasPat = -not [string]::IsNullOrWhiteSpace($env:GITHUB_PAT_TOKEN)
+    $hasGhToken = -not [string]::IsNullOrWhiteSpace($env:GH_TOKEN)
+    $hasGithubToken = -not [string]::IsNullOrWhiteSpace($env:GITHUB_TOKEN)
+    $patLen = if ($hasPat) { $env:GITHUB_PAT_TOKEN.Length } else { 0 }
+    $ghLen = if ($hasGhToken) { $env:GH_TOKEN.Length } else { 0 }
+    $githubLen = if ($hasGithubToken) { $env:GITHUB_TOKEN.Length } else { 0 }
+
+    $lines.Add("Auth env summary:")
+    $lines.Add("- GITHUB_PAT_TOKEN present: $hasPat (len=$patLen)")
+    $lines.Add("- GH_TOKEN present: $hasGhToken (len=$ghLen)")
+    $lines.Add("- GITHUB_TOKEN present: $hasGithubToken (len=$githubLen)")
+    $lines.Add("")
+    $lines.Add("gh auth status:")
+    $statusOutput = & gh auth status 2>&1
+    $lines.Add((Format-FlowOSSafeAuthOutput -Output $statusOutput))
+    $lines.Add("")
+    $lines.Add("gh api rate_limit:")
+    $rateOutput = & gh api rate_limit 2>&1
+    $lines.Add((Format-FlowOSSafeAuthOutput -Output $rateOutput))
+
+    return ($lines -join [Environment]::NewLine)
 }
 
 function Test-FlowOSGhAuth {
@@ -33,10 +87,21 @@ function Test-FlowOSGhAuth {
         throw "GitHub CLI (gh) is not installed. Install gh and rerun."
     }
 
+    Import-FlowOSEnv
+
+    # If token-based auth is available from env, validate through API first.
+    if ($env:GH_TOKEN -or $env:GITHUB_TOKEN) {
+        $probe = & gh api rate_limit 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            return
+        }
+    }
+
     $statusOutput = & gh auth status 2>&1
     if ($LASTEXITCODE -ne 0) {
-        $text = if ($statusOutput) { ($statusOutput | Out-String).Trim() } else { "Unknown auth error." }
-        throw "gh is not authenticated. Run: gh auth login`n$text"
+        $text = if ($statusOutput) { (Format-FlowOSSafeAuthOutput -Output $statusOutput) } else { "Unknown auth error." }
+        $diag = Get-FlowOSGhAuthDiagnostics
+        throw "gh is not authenticated. Run: gh auth login`n$text`n`nDiagnostics:`n$diag"
     }
 
     $statusText = $statusOutput | Out-String
@@ -385,7 +450,12 @@ function Test-FlowOSIssueReadiness {
             foreach ($field in @($item.status, $item.PSObject.Properties["status"])) {
                 if ($field) { $hasStatus = $true; break }
             }
-            foreach ($f in @($item.fieldValues)) {
+            $fieldValuesProp = $item.PSObject.Properties["fieldValues"]
+            $fieldValues = @()
+            if ($fieldValuesProp -and $null -ne $fieldValuesProp.Value) {
+                $fieldValues = @($fieldValuesProp.Value)
+            }
+            foreach ($f in $fieldValues) {
                 if ($f.name -eq "Readiness") { $hasReadiness = $true }
                 if ($f.name -eq "Iteration") { $hasIteration = $true }
             }
