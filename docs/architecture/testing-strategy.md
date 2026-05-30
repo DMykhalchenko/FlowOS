@@ -71,6 +71,13 @@ Critical tenant-scoped flows must test:
 - no cross-tenant write leakage;
 - tenant context propagation through command/query and event paths;
 - tenant-safe background/async behavior where applicable.
+- tenant-scope guard behavior (`RequireTenant`, `EnsureTenantAccess`, and explicit global scope checks).
+
+Tenant-isolation enforcement gate baseline (M0 #98):
+
+- keep architecture-level tenancy tests in `tests/Architecture/*`;
+- run them in default local/CI test flows (`dotnet test`, `./dev.ps1 test`, `./dev.ps1 ci`);
+- treat missing tenant-isolation evidence for critical tenant-owned changes as a quality-gate failure.
 
 ## Invariant / Event / Command-Query Expectations
 
