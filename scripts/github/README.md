@@ -178,6 +178,7 @@ Guidance:
 
 Current issue body requirements include:
 
+- All issue types: `Project`
 - Task issues: `Parent issue link`, `Trace IDs:`, `Command/Query Scope:`
 - Bug issues: `Severity` (S1-S4 or severity label), `Regression Test Needed`
 - Feature issues: `Parent relation` or `Parent Epic link`, `Trace IDs:`, `Invariants Covered:`, `Events Affected:`
