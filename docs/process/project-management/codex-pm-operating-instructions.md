@@ -8,29 +8,34 @@ Define mandatory GitHub PM checks and execution modes that Codex must follow bef
 
 Use this instruction for any non-trivial work that changes product behavior, architecture, contracts, tests, delivery flow, or module interactions.
 
-## Pre-Implementation Checklist
+## Pre-Implementation Checks
 
-Before coding, verify all items:
+Before coding, evaluate checks as hard blockers vs soft warnings.
 
-- [ ] Issue exists
-- [ ] Correct Project
-- [ ] Milestone
-- [ ] Iteration
-- [ ] Status
-- [ ] Readiness
-- [ ] Parent relation
-- [ ] Dependencies reviewed
-- [ ] Trace IDs
-- [ ] Acceptance criteria
-- [ ] Test expectations
-- [ ] Tenant/security/privacy impact
-- [ ] Documentation impact
+### Hard Blockers
 
-If any checkbox fails, implementation is blocked until corrected or explicitly waived by owner decision.
+Implementation is blocked unless corrected or explicitly waived by owner decision:
+
+- issue does not exist
+- missing milestone and no explicit `no-milestone` justification
+- missing parent/sub-issue relation for `Feature`/`Task`
+- missing Trace IDs and no explicit `N/A`
+- missing acceptance criteria
+- missing test expectations
+- `Status` is not `Ready` or `In Progress` (unless owner explicitly authorizes a planning-to-execution transition)
+
+### Soft Warnings
+
+Report as warnings; do not auto-block implementation when hard blockers are satisfied:
+
+- missing assignee
+- missing explicit `Readiness` when readiness can be inferred from complete issue body and labels
+- missing explicit `Iteration` for documented M0 quality-gate tasks under `#37`
+- GitHub Project field unavailable due to tooling/network/runtime limitation
 
 ## Planning-Only Mode
 
-Use Planning-Only mode when PM metadata is incomplete, work is still being decomposed, or readiness is not met.
+Use Planning-Only mode when hard blockers are present, PM metadata is incomplete for safe execution, or work is still being decomposed.
 
 Rules:
 - do not change product code
@@ -40,12 +45,26 @@ Rules:
 
 ## Implementation Mode
 
-Use Implementation mode only when checklist is fully satisfied and issue is in active execution (`Ready` or `In Progress`) with `Readiness = Ready` and assigned `Iteration`.
+Use Implementation mode when hard blockers are satisfied and the issue is in active execution (`Ready` or `In Progress`) unless an owner-approved transition exception applies.
 
 Rules:
 - keep changes inside module/tenant/security boundaries
 - keep traceability, tests, and documentation aligned
-- do not bypass missing PM metadata
+- do not bypass hard blockers
+- report soft warnings in implementation notes
+
+## Execution Fallback for M0 Quality-Gate Tasks
+
+For M0 quality-gate tasks under `#37`, Codex may proceed when all conditions below are true:
+
+- issue is in the documented M0 quality-gate plan
+- parent issue is known
+- milestone exists
+- traceability exists
+- acceptance criteria and test expectations exist
+- owner explicitly requested implementation
+
+When this fallback is used, unresolved Project-field gaps are warnings, not blockers, and must be reported explicitly.
 
 ## PR Preparation Mode
 
@@ -58,8 +77,10 @@ Before PR creation/merge:
 ## What To Do When GitHub Project Data Is Unavailable
 
 When project field data cannot be read due to tooling/network/runtime limitations:
-- do not assume readiness
-- switch to Planning-Only mode
+- do not invent or fabricate metadata values
+- apply the M0 quality-gate fallback when eligible
+- treat unresolved project-field gaps as soft warnings when fallback applies
+- otherwise switch to Planning-Only mode
 - report missing verifications and why they matter
 - provide manual GitHub checks required to unblock
 - reference `docs/process/tooling-limitations.md`

@@ -80,3 +80,7 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: PR guard and review require concrete metadata values or explicit owner-approved manual verification notes.
 11. Project/relations data may be temporarily unavailable in a given runtime session.
    - Mitigation: remain in Planning-Only mode unless owner explicitly waives the verification gap.
+12. GitHub Project v2 field unavailability cannot always be resolved during small M0 tooling tasks.
+   - Mitigation: when documented M0 fallback applies, do not auto-block execution solely on unavailable Project fields.
+13. Missing Project v2 fields can represent warning-level risk rather than blocker-level risk for eligible M0 quality-gate tasks.
+   - Mitigation: Codex must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
