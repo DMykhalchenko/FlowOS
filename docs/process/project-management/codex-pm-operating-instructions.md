@@ -11,6 +11,32 @@ Issue type selection guidance reference:
 
 Use this instruction for any non-trivial work that changes product behavior, architecture, contracts, tests, delivery flow, or module interactions.
 
+## Tool-First PM Rule
+
+Codex must use FlowOS repository scripts before making PM readiness, planning, or implementation-blocker conclusions.
+
+Rules:
+- do not rely only on natural-language interpretation of issue bodies when a script exists
+- run the mapped command for the current lifecycle/PM action before concluding readiness
+- for M0 fallback cases, script warnings do not automatically block implementation unless hard blockers are reported
+
+If a script cannot run due to environment, auth, network, or plugin limitation, Codex must:
+- state the failed command
+- state the failure reason
+- use the fallback path from `docs/process/tooling-limitations.md`
+- mark the result as `Manual Verification Required` instead of claiming automation success
+
+Required command mapping:
+- Quarterly planning: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "<milestone>"`
+- Monthly refinement: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "<milestone>"`
+- Iteration planning: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "<iteration>"`
+- Design readiness: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Design -Issue <issue>`
+- Implementation readiness: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue <issue>`
+- PR review: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase PRReview -Issue <issue>`
+- Closeout: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Closeout -Iteration "<iteration>"`
+- Issue body generation: `pwsh -NoProfile ./scripts/github/New-DeliveryIssueBody.ps1 -Type <Epic|Feature|Task|Bug> -WorkType <...> -ParentLink "<url>"`
+- Iteration candidate activation: `pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue <issue> -Iteration "<iteration>" -WhatIf`
+
 ## Pre-Implementation Checks
 
 Before coding, evaluate checks as hard blockers vs soft warnings.

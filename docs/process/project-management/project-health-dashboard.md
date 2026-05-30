@@ -49,6 +49,13 @@ When health checks fail, report for each failure:
 - Recommended correction
 - Whether implementation is blocked
 
+## Script-backed Health Checks
+
+- Missing Project / Iteration / Readiness: `Test-DeliveryPhase.ps1`
+- Missing Trace IDs / milestone / parent relation: `Test-IssueReadiness.ps1`
+- Phase reports: `New-PlanningReport.ps1`
+- Issue body consistency: `New-DeliveryIssueBody.ps1`
+
 ## References
 
 - `docs/process/project-management/codex-pm-operating-instructions.md`

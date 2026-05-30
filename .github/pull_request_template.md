@@ -21,6 +21,21 @@
 - [ ] Development links present (PR linked to issue; issue references PR):
 - [ ] Parent/sub-issue and dependency relations verified (if applicable):
 
+## FlowOS Automation Evidence
+
+- [ ] Issue readiness checked
+  - Command:
+  - Result:
+- [ ] Delivery phase checked
+  - Command:
+  - Result:
+- [ ] Planning report generated when applicable
+  - Command:
+  - Result:
+- [ ] Manual verification required
+  - Reason:
+  - Owner/Reviewer verification:
+
 ## Testing
 
 - [ ] Unit tests

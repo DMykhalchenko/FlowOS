@@ -110,6 +110,70 @@ Iteration candidate dry-run with post-condition output:
 pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue 68 -Iteration "M0 Quality Gates" -WhatIf
 ```
 
+## Standard PM Workflow Commands
+
+Quarterly planning:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "M1 - Core Operations MVP"
+```
+
+Monthly refinement:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "M1 - Core Operations MVP"
+```
+
+Iteration planning:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates"
+```
+
+Design readiness:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Design -Issue 68
+```
+
+Implementation readiness:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue 44
+```
+
+PR review:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase PRReview -Issue 44
+```
+
+Closeout:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Closeout -Iteration "M0 Quality Gates"
+```
+
+Issue body creation:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-DeliveryIssueBody.ps1 -Type Task -WorkType Design -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/68"
+```
+
+Candidate activation:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue 68 -Iteration "M0 Quality Gates" -WhatIf
+```
+
+Guidance:
+
+1. Start with read-only commands.
+2. Use `-WhatIf` before any mutation-capable script.
+3. Treat `BLOCKED` as stop.
+4. Treat `WARN` as proceed only with explicit manual verification or documented M0 fallback.
+5. Attach command outputs to PR body under `FlowOS Automation Evidence`.
+
 ## Process-Guard Awareness
 
 Current issue body requirements include:
