@@ -42,6 +42,18 @@ public sealed class TenantScopeGuardTests
     }
 
     [Fact]
+    public void EnsureTenantAccess_Allows_WhenTenantOwnedResourceBelongsToCurrentTenant()
+    {
+        var accessor = new ScopedTenantContextAccessor();
+        var tenantId = TenantId.New();
+        var resource = new TenantOwnedStub(tenantId);
+
+        using var _ = accessor.BeginScope(TenantScope.ForTenant(tenantId));
+
+        TenantScopeGuard.EnsureTenantAccess(accessor, resource);
+    }
+
+    [Fact]
     public void GlobalScope_IsExplicit_AndDistinguishableFromMissingScope()
     {
         var accessor = new ScopedTenantContextAccessor();
@@ -78,6 +90,17 @@ public sealed class TenantScopeGuardTests
         }
 
         Assert.Equal(TenantScopeKind.None, accessor.Current.Scope.Kind);
+    }
+
+    [Fact]
+    public void RequireGlobal_Throws_WhenTenantScopeIsSet()
+    {
+        var accessor = new ScopedTenantContextAccessor();
+        using var _ = accessor.BeginScope(TenantScope.ForTenant(TenantId.New()));
+
+        var exception = Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.RequireGlobal(accessor));
+
+        Assert.Equal("tenant.global_scope_required", exception.ErrorCode);
     }
 
     private sealed record TenantOwnedStub(TenantId TenantId) : ITenantOwned;
