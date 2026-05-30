@@ -17,6 +17,8 @@ $ErrorActionPreference = "Stop"
 $modulePath = Join-Path $PSScriptRoot "FlowOS.GitHub.psm1"
 Import-Module $modulePath -Force
 
+$workTypeDisplay = if ($WorkType -eq "ProcessAutomation") { "Process/Automation" } else { $WorkType }
+
 $baseBody = switch ($Type) {
     "Epic" { New-FlowOSEpicIssueBody -TraceScope $TraceIds }
     "Feature" {
@@ -34,7 +36,7 @@ $lifecycle = @"
 
 ## Delivery lifecycle metadata
 Planning phase: TBD (Quarterly Planning / Monthly Refinement / Iteration Planning)
-Work type: $WorkType
+Work type: $workTypeDisplay
 Design status: TBD (`Design Needed` / `Design Ready`)
 Implementation readiness: TBD (`Needs Refinement` / `Ready`)
 

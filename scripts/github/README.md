@@ -30,9 +30,9 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
 - `setup-roadmap-project.ps1` - prepares roadmap Project fields, links planning issues, and can sync selected field values.
 - `Test-DeliveryPhase.ps1` - lifecycle phase readiness check (read-only).
-- `New-PlanningReport.ps1` - generates markdown planning/refinement/iteration reports (read-only).
-- `Set-IterationCandidate.ps1` - checks iteration candidate readiness and applies only safe metadata updates.
-- `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug.
+- `New-PlanningReport.ps1` - generates markdown planning/refinement/iteration reports (read-only) with optional `-Issue` context.
+- `Set-IterationCandidate.ps1` - checks iteration candidate readiness, applies only safe metadata updates, then prints post-condition state.
+- `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug (`ProcessAutomation` input maps to `Process/Automation` output).
 
 ## `.env` Usage
 
@@ -62,6 +62,12 @@ Quarter planning:
 pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "M1 - Core Operations MVP"
 ```
 
+Quarter/design report using issue context:
+
+```powershell
+pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Design -Issue 68
+```
+
 Monthly refinement:
 
 ```powershell
@@ -72,6 +78,12 @@ Iteration planning:
 
 ```powershell
 pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates"
+```
+
+Iteration planning with warning-as-fail behavior:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates" -FailOnWarning
 ```
 
 Design readiness:
@@ -90,6 +102,12 @@ Issue body generation:
 
 ```powershell
 pwsh -NoProfile ./scripts/github/New-DeliveryIssueBody.ps1 -Type Task -WorkType Design -ParentLink "https://github.com/DMykhalchenko/FlowOS/issues/68"
+```
+
+Iteration candidate dry-run with post-condition output:
+
+```powershell
+pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue 68 -Iteration "M0 Quality Gates" -WhatIf
 ```
 
 ## Process-Guard Awareness

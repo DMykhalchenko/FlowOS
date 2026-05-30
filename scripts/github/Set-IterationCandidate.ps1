@@ -34,6 +34,16 @@ if (-not $issueData.milestone -and $env:FLOWOS_DEFAULT_MILESTONE) {
     }
 }
 
+ $postIssue = Get-FlowOSIssue -Issue $Issue
+ $postPhaseCheck = Test-FlowOSDeliveryLifecycleReadiness -Phase IterationPlanning -Issue $postIssue -Iteration $Iteration
+ Write-Host "Post-condition phase state: $($postPhaseCheck.State)"
+ Write-Host "Remaining blockers:"
+ if ($postPhaseCheck.Blockers.Count -eq 0) { Write-Host "  - none" } else { foreach ($b in $postPhaseCheck.Blockers) { Write-Host "  - $b" } }
+ Write-Host "Warnings:"
+ if ($postPhaseCheck.Warnings.Count -eq 0) { Write-Host "  - none" } else { foreach ($w in $postPhaseCheck.Warnings) { Write-Host "  - $w" } }
+ Write-Host "Manual verification steps:"
+ if ($postPhaseCheck.ManualSteps.Count -eq 0) { Write-Host "  - none" } else { foreach ($m in $postPhaseCheck.ManualSteps) { Write-Host "  - $m" } }
+
 Write-Host "Manual Verification Required"
 foreach ($step in (Write-FlowOSPhaseManualSteps -Phase IterationPlanning -Issue $Issue -Iteration $Iteration)) {
     Write-FlowOSManualStep -Message $step

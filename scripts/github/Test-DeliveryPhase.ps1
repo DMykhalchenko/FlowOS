@@ -6,7 +6,8 @@ param(
     [int]$Issue,
     [string]$Milestone,
     [string]$Iteration,
-    [switch]$Strict
+    [switch]$Strict,
+    [switch]$FailOnWarning
 )
 
 Set-StrictMode -Version Latest
@@ -43,5 +44,5 @@ Write-Host "Recommended next action:"
 Write-Host "  - $($result.RecommendedNextAction)"
 
 if ($result.State -eq "BLOCKED") { exit 2 }
-if ($result.State -eq "WARN") { exit 1 }
+if ($result.State -eq "WARN" -and $FailOnWarning) { exit 1 }
 exit 0

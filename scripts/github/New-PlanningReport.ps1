@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidateSet("QuarterPlan", "MonthlyRefinement", "IterationPlanning", "Design", "Implementation", "PRReview", "Closeout")]
     [string]$Phase,
+    [int]$Issue,
     [string]$Milestone,
     [string]$Iteration,
     [string]$OutFile,
@@ -16,7 +17,13 @@ $modulePath = Join-Path $PSScriptRoot "FlowOS.GitHub.psm1"
 Import-Module $modulePath -Force
 Import-FlowOSEnv
 
-$report = New-FlowOSPlanningReport -Phase $Phase -Milestone $Milestone -Iteration $Iteration -Strict:$Strict
+$issueData = $null
+if ($Issue) {
+    Test-FlowOSGhAuth
+    $issueData = Get-FlowOSIssue -Issue $Issue
+}
+
+$report = New-FlowOSPlanningReport -Phase $Phase -Issue $issueData -Milestone $Milestone -Iteration $Iteration -Strict:$Strict
 
 if ($OutFile) {
     if ($PSCmdlet.ShouldProcess($OutFile, "Write planning report")) {
