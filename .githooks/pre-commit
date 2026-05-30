@@ -1,13 +1,21 @@
-#!/usr/bin/env pwsh
-$ErrorActionPreference = "Stop"
+#!/bin/sh
+set -eu
 
-$hookDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$scriptPath = Join-Path $hookDir "pre-commit.ps1"
+case "$0" in
+  */*) hook_path="$0" ;;
+  *) hook_path="./$0" ;;
+esac
+hook_dir="${hook_path%/*}"
+repo_root="$(cd "$hook_dir/.." && pwd)"
+script_ps1="$repo_root/.githooks/pre-commit.ps1"
 
-if (-not (Test-Path -LiteralPath $scriptPath)) {
-  Write-Error "FlowOS pre-commit hook error: pre-commit.ps1 not found at $scriptPath"
-  exit 1
-}
+if command -v pwsh >/dev/null 2>&1; then
+  exec pwsh -NoProfile -ExecutionPolicy Bypass -File "$script_ps1"
+fi
 
-& $scriptPath
-exit $LASTEXITCODE
+if command -v powershell >/dev/null 2>&1; then
+  exec powershell -NoProfile -ExecutionPolicy Bypass -File "$script_ps1"
+fi
+
+echo "FlowOS pre-commit hook error: PowerShell runtime not found." >&2
+exit 1
