@@ -5,12 +5,15 @@
 ```text
 FlowOS.sln
 src/
-  FlowOS.AppHost/
-  FlowOS.ServiceDefaults/
-  FlowOS.Web/
-  FlowOS.Infrastructure/
-  FlowOS.BuildingBlocks/
+  BuildingBlocks/
+    FlowOS.BuildingBlocks.Domain/
+    FlowOS.BuildingBlocks.Application/
+    FlowOS.BuildingBlocks.Infrastructure/
   Modules/
+    Platform/
+      FlowOS.Modules.Platform.Domain/
+      FlowOS.Modules.Platform.Application/
+      FlowOS.Modules.Platform.Infrastructure/
     CRM/
     Scheduling/
     Booking/
@@ -18,14 +21,11 @@ src/
     Memberships/
     Payments/
     Notifications/
-    Gamification/
-    Commerce/
-    Integrations/
-    Analytics/
+  Web/
+    FlowOS.Web/
 tests/
+  Architecture/
 docs/
-deploy/
-tools/
 ```
 
 ## Project Naming Conventions
@@ -36,11 +36,10 @@ tools/
 
 ## Boundaries
 
-- `BuildingBlocks`: shared primitives (tenant, result/error, ids, events contracts).
-- `Modules/*`: domain/application/infrastructure/contracts/web by module.
-- `FlowOS.Web`: composition root + web host + UI routing.
-- `FlowOS.Infrastructure`: cross-module technical infrastructure.
-- `FlowOS.AppHost` and `FlowOS.ServiceDefaults`: Aspire orchestration defaults.
+- `BuildingBlocks`: shared primitives only (tenant abstractions, result/error, ids, contracts).
+- `Modules/*`: module-owned domain/application/infrastructure, with internal ownership per module.
+- `FlowOS.Web`: composition root + web host. No business rules in controllers/pages/components.
+- Non-Platform modules may remain placeholder folders in M0 until their owning slices are scheduled.
 
 ## Allowed Dependencies
 
@@ -54,6 +53,14 @@ tools/
 - Module-to-module direct domain coupling.
 - UI/Web project holding business rules.
 - Domain referencing infrastructure packages.
+- No direct writes to foreign module tables.
+- No shared mutable entities across module boundaries.
+
+## Tenant-Aware Foundation
+
+- Tenant-owned data must remain tenant-scoped by design (`TenantId`) in downstream module implementations.
+- Persistence implementation must follow `docs/architecture/persistence-strategy.md`.
+- Tenant resolution/middleware/global filters are intentionally out of M0 issue #19 scope and are handled in later issues.
 
 ## Tests Placement
 
