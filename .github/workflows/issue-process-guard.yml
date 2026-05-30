@@ -32,6 +32,9 @@ jobs:
             if (!milestone && !/no-milestone/i.test(body)) {
               missing.push("Milestone (or explicit no-milestone justification)");
             }
+            if (!/(^|\n)###\s*Project\s*\n/i.test(body)) {
+              missing.push("Project");
+            }
 
             const isEpic = title.startsWith("[Epic]");
             const isFeature = title.startsWith("[Feature]");
