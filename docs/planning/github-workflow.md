@@ -15,7 +15,7 @@ Each issue should be assigned to a milestone unless explicitly excluded.
 ## GitHub Issues
 
 Issue hierarchy:
-- Epic issue (`type:feature` + epic naming convention or dedicated epic template)
+- Epic issue (`type:epic` + epic naming convention or dedicated epic template)
 - Feature issue
 - Task issue
 - Bug issue
@@ -24,6 +24,7 @@ Rules:
 - every feature/task links to parent epic
 - every bug includes severity and reproducible steps
 - tenant/security/audit impact must be stated for relevant issues
+- issue-type selection must follow `docs/process/project-management/issue-type-selection-guidelines.md`
 
 ## GitHub Projects board
 
