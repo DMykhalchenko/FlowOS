@@ -71,13 +71,13 @@ function Invoke-Build {
         [switch]$NoRestore
     )
 
-    $args = @("build", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
+    $dotnetArgs = @("build", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
     if ($NoRestore) {
-        $args += "--no-restore"
+        $dotnetArgs += "--no-restore"
     }
 
     Invoke-Step -Name "Build ($Configuration)" -Action {
-        Invoke-DotNet -Arguments $args
+        Invoke-DotNet -Arguments $dotnetArgs
     }
 }
 
@@ -86,13 +86,13 @@ function Invoke-Test {
         [switch]$NoBuild
     )
 
-    $args = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
+    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
     if ($NoBuild) {
-        $args += "--no-build"
+        $dotnetArgs += "--no-build"
     }
 
     Invoke-Step -Name "Test ($Configuration)" -Action {
-        Invoke-DotNet -Arguments $args
+        Invoke-DotNet -Arguments $dotnetArgs
     }
 }
 
