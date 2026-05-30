@@ -13,6 +13,35 @@ Minimum required gates:
 3. tests (relevant automated suites)
 4. process guard checks for issue/PR metadata
 
+## Developer Tooling Policy (M0)
+
+FlowOS quality-tool chain roles:
+
+- `.editorconfig`
+  - canonical code-style and formatting baseline.
+  - applies to local editors and CI checks.
+- .NET SDK analyzers
+  - baseline static analysis from SDK defaults.
+  - enables low-noise quality feedback without heavy package rollout.
+- `dotnet format --verify-no-changes`
+  - formatting enforcement gate in CI.
+  - catches drift before merge.
+- optional StyleCop/Roslyn analyzer packages
+  - not mandatory in M0 by default.
+  - must be introduced in dedicated task/PR with noise/risk rationale.
+- PSScriptAnalyzer
+  - PowerShell script quality checks where adopted.
+  - advisory by default unless explicitly promoted.
+- markdown/yaml/workflow linting
+  - enforce syntax/consistency for documentation and workflow files.
+  - advisory-to-blocking rollout based on stability.
+- local `dev.ps1` stages
+  - developer-facing entrypoints for restore/build/test/coverage.
+- git hooks
+  - fast local feedback (pre-commit/pre-push) with same environment model as `dev.ps1`.
+- GitHub Actions
+  - authoritative merge gate and reporting surface.
+
 ## Testing Gate Expectations
 
 - Testing policy source: `docs/architecture/testing-strategy.md`.
@@ -50,6 +79,43 @@ Coverage workflow baseline:
 - Local gate is fast feedback and pre-push safety.
 - CI gate is the authoritative merge gate.
 - Local bypass cannot override CI failures.
+
+## M0 Blocking vs Advisory
+
+Blocking in M0:
+
+- restore/build/test failures in CI;
+- required process-guard failures (`issue-process-guard`, `pr-process-guard`);
+- formatting gate failures when enabled in CI baseline.
+
+Advisory in M0 (until explicitly promoted):
+
+- coverage thresholds (report and trend first);
+- optional analyzer/linter signals not yet stabilized;
+- non-critical script/document lint checks where false-positive risk remains.
+
+## Suppression and Exclusion Policy
+
+Rules:
+
+1. No silent suppression.
+2. Every suppression/exclusion needs:
+   - scope (file/rule/project),
+   - reason,
+   - expiry/revisit condition when practical.
+3. Prefer narrow suppression over global disable.
+4. Suppressions must be reviewed in PR and tracked in docs/comments.
+5. If a suppression protects noisy tooling debt, open a follow-up issue.
+
+## Relationship to M0 Quality Issues
+
+- `#38`: local CI entrypoint (`dev.ps1`) foundation.
+- `#39`: hook integration for fast local checks.
+- `#40`: CI baseline as authoritative gate.
+- `#41`: lint/analyzer baseline feature scope.
+- `#47`: analyzer/lint baseline configuration follow-up.
+
+This policy document is the governance layer across those implementation tasks.
 
 ## PR Requirements
 
