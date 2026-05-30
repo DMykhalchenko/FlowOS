@@ -264,6 +264,17 @@ function Write-FlowOSManualStep {
     Write-Host "[MANUAL] $Message" -ForegroundColor Yellow
 }
 
+function Test-FlowOSLiteralNewlineMarkers {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Text
+    )
+
+    # Detect escaped newline literals (\n) and standalone slash-n markers (/n).
+    return ($Text -match '\\n|(^|\s)/n(\s|$)')
+}
+
 function New-FlowOSEpicIssueBody {
     [CmdletBinding()]
     param(
@@ -744,6 +755,7 @@ Export-ModuleMember -Function @(
     "Test-FlowOSIssueProcessGuardParity",
     "Test-FlowOSIssueReadiness",
     "Write-FlowOSManualStep",
+    "Test-FlowOSLiteralNewlineMarkers",
     "Get-FlowOSDeliveryDefaults",
     "Test-FlowOSDeliveryLifecycleReadiness",
     "New-FlowOSPlanningReport",
