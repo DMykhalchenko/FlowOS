@@ -34,7 +34,9 @@ Use the stage-based local CI entrypoint:
 
 Notes:
 - M0 integration tests may be optional in local fast loops.
-- Hook scripts are owned by issue `#45`; `setup` prepares repository config only.
+- Hook scripts in `.githooks` run:
+  - pre-commit -> `./dev.ps1 fast`
+  - pre-push -> `./dev.ps1 ci`
 
 ## License
 
