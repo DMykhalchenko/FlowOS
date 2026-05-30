@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "ci", "setup")]
+    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -11,6 +11,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $solutionPath = "FlowOS.sln"
+$coverageResultsDir = Join-Path "artifacts" "coverage"
 
 function Invoke-Step {
     param(
@@ -83,15 +84,27 @@ function Invoke-Build {
 
 function Invoke-Test {
     param(
-        [switch]$NoBuild
+        [switch]$NoBuild,
+        [switch]$CollectCoverage
     )
 
     $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
     if ($NoBuild) {
         $dotnetArgs += "--no-build"
     }
+    if ($CollectCoverage) {
+        if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
+            New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
+        }
+        $dotnetArgs += @(
+            "--collect:XPlat Code Coverage",
+            "--logger:trx",
+            "--results-directory", $coverageResultsDir
+        )
+    }
 
-    Invoke-Step -Name "Test ($Configuration)" -Action {
+    $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
+    Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
     }
 }
@@ -130,7 +143,12 @@ switch ($Stage) {
     "ci" {
         Invoke-Restore
         Invoke-Build -NoRestore
-        Invoke-Test -NoBuild
+        Invoke-Test -NoBuild -CollectCoverage
+    }
+    "coverage" {
+        Invoke-Restore
+        Invoke-Build -NoRestore
+        Invoke-Test -NoBuild -CollectCoverage
     }
     "setup" {
         Invoke-Setup

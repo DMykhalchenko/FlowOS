@@ -84,13 +84,20 @@ Critical tenant-scoped flows must test:
 - Use consistent tooling and formats suitable for CI artifacts and summary reporting.
 - Coverage is a governance signal, not a substitute for scenario quality.
 
+Selected tooling:
+- `coverlet.collector` via `dotnet test --collect:"XPlat Code Coverage"`.
+- Test result format: `trx`.
+- Coverage format: `cobertura` XML (`coverage.cobertura.xml`).
+
 ## Coverage Reporting Strategy
 
 - Report at least:
   - total line coverage trend;
+  - module/test-project level report files;
   - changed-files coverage (when available);
   - critical test-suite pass/fail status.
 - Surface coverage summary in CI logs and/or PR checks.
+- Preserve CI coverage artifacts for follow-up inspection and audit.
 
 ## Coverage Threshold Policy
 
@@ -104,6 +111,7 @@ Initial M0 policy:
 - advisory thresholds enabled first;
 - blocking thresholds introduced only after baseline stability is proven;
 - owner may temporarily waive blocking threshold with documented rationale.
+- Do not introduce arbitrary blocking thresholds before baseline measurement is established.
 
 ## PR Expectations
 
