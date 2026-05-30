@@ -28,6 +28,7 @@
 - Publishes: TenantCreated, TenantActivated, TenantSuspended.
 - Consumes: platform billing status events.
 - Must not own: CRM/booking/payments business logic.
+- Uses shared tenant foundation contracts from BuildingBlocks (`TenantId`, tenant scope/context contracts, and guard patterns).
 
 ## Identity & Access
 - Owns: User identity, roles, auth policies.

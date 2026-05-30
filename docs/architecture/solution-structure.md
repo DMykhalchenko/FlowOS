@@ -61,6 +61,7 @@ docs/
 - Tenant-owned data must remain tenant-scoped by design (`TenantId`) in downstream module implementations.
 - Persistence implementation must follow `docs/architecture/persistence-strategy.md`.
 - Tenant resolution/middleware/global filters are intentionally out of M0 issue #19 scope and are handled in later issues.
+- Tenant context abstractions and scoped guards are defined in `docs/architecture/tenant-context.md` (M0 issue #20).
 
 ## Tests Placement
 
