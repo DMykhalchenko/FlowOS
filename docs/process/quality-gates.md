@@ -91,6 +91,12 @@ Coverage workflow baseline:
 - CI gate is the authoritative merge gate.
 - Local bypass cannot override CI failures.
 
+## Container Tooling Policy
+
+- Container baseline for FlowOS is Podman/Podman Compose (see `docs/architecture/deployment.md` and `docs/architecture/stack.md`).
+- Docker compatibility is allowed where needed, but quality gates and docs must avoid Docker-only assumptions.
+- Container-related smoke checks must be runnable with Podman-compatible commands/configuration.
+
 ## M0 Blocking vs Advisory
 
 Blocking in M0:
