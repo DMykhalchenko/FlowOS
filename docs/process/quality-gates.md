@@ -42,6 +42,17 @@ FlowOS quality-tool chain roles:
 - GitHub Actions
   - authoritative merge gate and reporting surface.
 
+Repository baseline defaults:
+
+- `Directory.Build.props` centralizes:
+  - `<Nullable>enable</Nullable>`
+  - `<EnableNETAnalyzers>true</EnableNETAnalyzers>`
+  - `<AnalysisLevel>latest</AnalysisLevel>`
+  - `<LangVersion>latest</LangVersion>`
+  - `<TreatWarningsAsErrors>false</TreatWarningsAsErrors>` during M0 stabilization.
+- `.editorconfig` centralizes style/analyzer severity defaults and keeps M0 low-noise without hiding correctness-risk warnings.
+  - Line-ending/final-newline normalization is deferred to dedicated cleanup work to avoid noisy repository-wide churn in M0.
+
 ## Testing Gate Expectations
 
 - Testing policy source: `docs/architecture/testing-strategy.md`.
@@ -87,12 +98,14 @@ Blocking in M0:
 - restore/build/test failures in CI;
 - required process-guard failures (`issue-process-guard`, `pr-process-guard`);
 - formatting gate failures when enabled in CI baseline.
+- correctness-risk analyzer/nullable warnings when explicitly promoted to blocking in specific gate stages.
 
 Advisory in M0 (until explicitly promoted):
 
 - coverage thresholds (report and trend first);
 - optional analyzer/linter signals not yet stabilized;
 - non-critical script/document lint checks where false-positive risk remains.
+- style-only and documentation-only analyzer signals.
 
 ## Suppression and Exclusion Policy
 
@@ -106,6 +119,8 @@ Rules:
 3. Prefer narrow suppression over global disable.
 4. Suppressions must be reviewed in PR and tracked in docs/comments.
 5. If a suppression protects noisy tooling debt, open a follow-up issue.
+6. `#nullable disable` is not allowed without documented rationale and review.
+7. Null-forgiving operator (`!`) must be intentional and reviewable in changed code.
 
 ## Relationship to M0 Quality Issues
 

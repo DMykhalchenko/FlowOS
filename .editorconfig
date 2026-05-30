@@ -1,0 +1,23 @@
+root = true
+
+[*.{cs,csx}]
+charset = utf-8
+
+# Nullable and analyzer governance.
+dotnet_analyzer_diagnostic.category-Style.severity = suggestion
+dotnet_analyzer_diagnostic.category-Design.severity = warning
+dotnet_analyzer_diagnostic.category-Reliability.severity = warning
+dotnet_analyzer_diagnostic.category-Security.severity = warning
+
+# Keep M0 low-noise while still surfacing correctness risk.
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CS8618.severity = warning
+dotnet_diagnostic.CS8602.severity = warning
+dotnet_diagnostic.CS8604.severity = warning
+dotnet_diagnostic.CS8625.severity = warning
+
+[*.{ps1,psm1,psd1}]
+charset = utf-8
+
+[*.{yml,yaml,md}]
+charset = utf-8
