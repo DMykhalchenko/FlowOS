@@ -33,6 +33,7 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `New-PlanningReport.ps1` - generates markdown planning/refinement/iteration reports (read-only) with optional `-Issue` context.
 - `Set-IterationCandidate.ps1` - checks iteration candidate readiness, applies only safe metadata updates, then prints post-condition state.
 - `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug (`ProcessAutomation` input maps to `Process/Automation` output).
+- `Publish-ReadinessSummary.ps1` - posts readiness summary comments with guaranteed real newlines and rejects malformed literal newline markers (`\n`, `/n`).
 
 ## `.env` Usage
 
@@ -108,6 +109,7 @@ Iteration candidate dry-run with post-condition output:
 
 ```powershell
 pwsh -NoProfile ./scripts/github/Set-IterationCandidate.ps1 -Issue 68 -Iteration "M0 Quality Gates" -WhatIf
+pwsh -NoProfile ./scripts/github/Publish-ReadinessSummary.ps1 -Issue 146 -Phase Implementation -State WARN -Command "pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue 146" -Warnings @("Readiness field not verifiable from current issue payload.") -Checklist @("Verify Project/Status/Readiness/Iteration fields")
 ```
 
 ## Standard PM Workflow Commands
