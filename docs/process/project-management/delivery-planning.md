@@ -25,6 +25,10 @@ PM normalization means required Project fields, readiness, iteration, relations,
 3. `#46` CI baseline and PR Process Guard hardening
 4. analyzer/lint follow-up tasks
 
+Default iteration fallback:
+- `#44`, `#45`, and `#46` may use `M0 Quality Gates` as the default planning iteration when GitHub Project Iteration cannot be verified due to tooling limitations.
+- This fallback does not replace milestone, relation, traceability, acceptance-criteria, or test-expectation requirements.
+
 M1 implementation remains blocked until `#44`, `#45`, `#46`, and `#22` quality gates are complete or explicitly waived by owner decision.
 
 ## Initial Planning Guidance (Not Commitment)
