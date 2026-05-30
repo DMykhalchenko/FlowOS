@@ -32,6 +32,18 @@ Relation-specific fallback rules:
 2. If relation mutation is unavailable in the current MCP/plugin session, record the limitation and provide exact manual UI or CLI steps to execute later.
 3. Do not treat issue body links as canonical hierarchy when relation mutation is blocked; defer relation mutation and track it explicitly.
 
+## Required Automation Response
+
+Rules:
+
+1. Repeated GitHub operations must be wrapped in scripts/modules.
+2. Scripts must support dry-run / `-WhatIf` where mutation is possible.
+3. Scripts must verify post-conditions after mutation.
+4. Scripts must not trust exit code alone for GraphQL / Project relation operations.
+5. `.env.example` is the source for local defaults.
+6. Codex must prefer wrapper scripts over one-off `gh` / GraphQL commands.
+7. If Project v2 or relation mutation is unavailable, scripts must print manual steps.
+
 ## Verification Expectations
 
 For GitHub planning updates, verify at minimum:

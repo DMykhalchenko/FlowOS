@@ -2,24 +2,18 @@
 
 ## Purpose
 
-Reusable automation scripts for FlowOS GitHub planning and roadmap setup.
+Reusable and safe GitHub PM automation for FlowOS. Prefer these wrappers over one-off `gh` and GraphQL commands.
 
-## Files
+## Setup
 
-- `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
-- `setup-roadmap-project.ps1` - prepares a roadmap project (fields), links planning issues, and can sync field values.
-- `lib/github-common.ps1` - shared `gh` helpers used by both scripts.
-
-## Prerequisites
-
-1. GitHub CLI installed (`gh --version`).
-2. Authenticated session:
-   - `gh auth status`
-3. Required token scopes:
+1. Install GitHub CLI (`gh --version`).
+2. Authenticate (`gh auth status`).
+3. Ensure required scopes:
    - `repo`
    - `read:org`
    - `project`
    - `read:project`
+4. Create optional local `.env` (do not commit it). Defaults are in repository-root `.env.example`.
 
 If scopes are missing:
 
@@ -27,72 +21,50 @@ If scopes are missing:
 gh auth refresh -h github.com -s repo,read:org,read:project,project
 ```
 
-## Usage
+## Files
 
-Bootstrap planning artifacts:
+- `FlowOS.GitHub.psm1` - reusable helpers for env loading, auth checks, JSON/GraphQL wrappers, issue reads, readiness checks, and manual fallback messages.
+- `Test-IssueReadiness.ps1` - read-only readiness checker. Outputs `PASS`, `WARN`, or `BLOCKED`.
+- `Set-IssueReady.ps1` - safe readiness preset runner with `-WhatIf` support and post-condition verification.
+- `bootstrap-planning.ps1` - creates/updates milestones, labels, and seed planning issues.
+- `setup-roadmap-project.ps1` - prepares roadmap Project fields, links planning issues, and can sync selected field values.
 
-```powershell
-pwsh ./scripts/github/bootstrap-planning.ps1 -Repo DMykhalchenko/FlowOS
-```
+## `.env` Usage
 
-Bootstrap + create delivery project (if needed):
+- `.env.example` contains non-secret defaults used by automation.
+- `.env` can override defaults locally.
+- Do not commit `.env`.
 
-```powershell
-pwsh ./scripts/github/bootstrap-planning.ps1 -Repo DMykhalchenko/FlowOS -CreateProject
-```
+Current defaults include repository identity, milestone/project names, readiness/status labels, and trace fallback values.
 
-Setup roadmap project and link issues:
-
-```powershell
-pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap"
-```
-
-Run roadmap setup and force bootstrap first:
+## Common Commands
 
 ```powershell
-pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -RunBootstrap
+pwsh -NoProfile -Command "Import-Module ./scripts/github/FlowOS.GitHub.psm1 -Force"
+pwsh -NoProfile ./scripts/github/Test-IssueReadiness.ps1 -Issue 44
+pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate -WhatIf
+pwsh -NoProfile ./scripts/github/Set-IssueReady.ps1 -Issue 44 -Preset M0QualityGate
 ```
 
-Run roadmap setup + sync project field values from issue labels/milestone:
+## Process-Guard Awareness
 
-```powershell
-pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -SyncFieldValues
-```
+Current issue body requirements include:
 
-One-shot full flow (bootstrap + roadmap + field sync):
+- Task issues: `Parent issue link`, `Trace IDs:`, `Command/Query Scope:`
+- Bug issues: `Severity` (S1-S4 or severity label), `Regression Test Needed`
+- Feature issues: `Parent relation` or `Parent Epic link`, `Trace IDs:`, `Invariants Covered:`, `Events Affected:`
+- Epic issues: `Trace Scope:`, `Coverage Goal:`
 
-```powershell
-pwsh ./scripts/github/setup-roadmap-project.ps1 -Owner DMykhalchenko -Repo FlowOS -ProjectTitle "FlowOS Roadmap" -RunBootstrap -SyncFieldValues
-```
+## Limitations and Manual Fallback
 
-## Expected Output
+- Project v2/relation mutation is not auto-applied by `Set-IssueReady.ps1` yet.
+- Script prints exact manual steps and does not claim success for fields it did not mutate.
+- If GraphQL/Project operations are unavailable, follow printed manual steps and rerun readiness check.
 
-Scripts print explicit statuses:
+## Safe Automation Principles
 
-- `[created] ...`
-- `[updated] ...`
-- `[exists] ...`
-- `[skipped] ...`
-- `[synced] ...`
-
-This is the source of truth for what changed.
-
-## Troubleshooting
-
-`missing required scopes [read:project]`:
-- run `gh auth refresh -h github.com -s repo,read:org,read:project,project`
-
-`gh: The term 'gh' is not recognized`:
-- install GitHub CLI and restart shell.
-
-Project not visible in repository `Projects` tab:
-- user-level project may need to be linked via `Link a project`.
-
-No items linked to roadmap:
-- ensure issues exist and have `type:epic|type:feature|type:task` labels.
-
-## Maintenance Notes
-
-- Keep field names aligned with `docs/process/project-management/github-project-management.md`.
-- Keep labels aligned with `docs/process/project-management/label-taxonomy.md`.
-- Prefer extending `lib/github-common.ps1` instead of duplicating `gh` command wrappers.
+1. Use wrappers/modules for repeated operations.
+2. Use `-WhatIf` before mutation runs.
+3. Verify post-conditions after every mutation attempt.
+4. Do not trust exit code alone for GraphQL/Project operations.
+5. If mutation is unavailable, print manual fallback and return warnings.
