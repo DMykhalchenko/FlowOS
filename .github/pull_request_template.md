@@ -13,6 +13,14 @@
 - [ ] Audit impact reviewed
 - [ ] GitHub issue relations/sub-issues/dependencies reviewed
 
+## GitHub Metadata
+
+- [ ] Project assigned (name/status): 
+- [ ] Labels set (`type:*`, `priority:*`, `domain:*`, others if needed):
+- [ ] Milestone set (or explicit no-milestone reason):
+- [ ] Development links present (PR linked to issue; issue references PR):
+- [ ] Parent/sub-issue and dependency relations verified (if applicable):
+
 ## Testing
 
 - [ ] Unit tests

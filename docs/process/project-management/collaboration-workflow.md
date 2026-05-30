@@ -74,12 +74,14 @@ Transition guards:
 - PR body must include:
   - exact headings from `.github/pull_request_template.md` (do not rename/remove)
   - `## Related Issues` with at least one linked issue reference (for example `Closes #123` or `Related: #456`)
+  - `## GitHub Metadata` with project assignment, labels, milestone, and development-link checks
   - `## Testing` including `Tests added/updated:` and commands run (or explicit reason not run)
   - `## Traceability` including `Trace IDs:`, `Invariants:`, and `Events:`
   - tenant/security impact summary in the relevant template sections
 - Review cannot be approved when:
   - required PR template headings are missing or renamed
   - linked issue reference is missing
+  - GitHub metadata section is incomplete
   - traceability section is incomplete
   - required tests are missing without justification
   - architecture/process docs are stale for changed behavior

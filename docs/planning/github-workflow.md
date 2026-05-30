@@ -104,7 +104,8 @@ Each PR should include:
 
 PR body format is mandatory:
 - use the exact headings in `.github/pull_request_template.md`
-- include `## Related Issues`, `## Testing`, and `## Traceability`
+- include `## Related Issues`, `## GitHub Metadata`, `## Testing`, and `## Traceability`
+- in `## GitHub Metadata`, complete project, labels, milestone, and development-link checks
 - in `## Traceability`, include `Trace IDs:`, `Invariants:`, `Events:`, and `Tests added/updated:`
 
 PR should remain vertical and focused; avoid unrelated refactoring.
