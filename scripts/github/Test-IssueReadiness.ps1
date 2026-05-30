@@ -14,6 +14,34 @@ Import-Module $modulePath -Force
 
 Test-FlowOSGhAuth
 $issueData = Get-FlowOSIssue -Issue $Issue
+
+if ($Preset -eq "ProcessGuardParity") {
+    $result = Test-FlowOSIssueProcessGuardParity -Issue $issueData
+    Write-Host "Issue #$Issue readiness: $($result.State)"
+    Write-Host "Preset: ProcessGuardParity"
+
+    Write-Host "Missing hard blockers:"
+    if ($result.Missing.Count -eq 0) {
+        Write-Host "  - none"
+    } else {
+        foreach ($b in $result.Missing) { Write-Host "  - $b" }
+    }
+
+    Write-Host "Soft warnings:"
+    if ($result.Warnings.Count -eq 0) {
+        Write-Host "  - none"
+    } else {
+        foreach ($w in $result.Warnings) { Write-Host "  - $w" }
+    }
+
+    Write-Host "Manual verification required:"
+    Write-Host "  - none"
+
+    if ($result.State -eq "BLOCKED") { exit 2 }
+    if ($result.State -eq "WARN") { exit 1 }
+    exit 0
+}
+
 $result = Test-FlowOSIssueReadiness -Issue $issueData -Strict:$Strict
 
 Write-Host "Issue #$Issue readiness: $($result.State)"
