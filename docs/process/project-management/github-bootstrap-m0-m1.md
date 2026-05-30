@@ -98,6 +98,12 @@ Use `docs/process/project-management/label-taxonomy.md` as source of truth.
 - Parent: Solution skeleton and module boundaries
 - Trace IDs: `TRC-001`
 - Command/Query Scope: `CreateTenant, GetTenantSettings`
+- Architecture Reference: `docs/architecture/persistence-strategy.md`
+- Acceptance Expectations:
+  - tenant-owned entities include `TenantId`
+  - tenant-owned queries are tenant-scoped by default
+  - background jobs/events preserve explicit tenant context
+  - tests cover tenant isolation
 - Labels: `type:task`, `domain:platform`, `priority:P0`, `tenant`, `size:M`
 
 ### [Feature] OpenIddict baseline with local and social placeholders

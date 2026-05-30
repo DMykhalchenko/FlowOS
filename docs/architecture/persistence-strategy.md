@@ -275,6 +275,39 @@ Required persistence-focused tests include:
 - concurrency behavior tests
 - audit field population tests
 
+## Architecture Governance Mapping
+
+This section aligns persistence architecture concerns to existing canonical domain traceability and invariant IDs.
+
+Architecture governance references (for PR/ADR discussion):
+
+- `TRC-ARCH-PERSISTENCE`: architecture-level reference for persistence strategy decisions in this document.
+- `INV-TENANCY-001`: architecture-level reference for tenant isolation enforcement in persistence.
+- `INV-MODBOUND-001`: architecture-level reference for module-owned persistence boundaries.
+- `INV-AUDIT-001`: architecture-level reference for persistence auditability expectations.
+
+These are architecture governance references, not domain workflow Trace IDs and not domain invariant IDs.
+
+Canonical mapping for implementation traceability:
+
+- persistence tenant isolation and tenant-scoped data access:
+  - `TRC-001`
+  - `INV-X-001`
+  - `INV-X-003`
+  - `INV-X-004`
+- tenant lifecycle and tenant-owned data scope:
+  - `TRC-001`
+  - `INV-TEN-001`
+  - `INV-TEN-002`
+  - `INV-TEN-003`
+- module-owned persistence boundaries:
+  - `docs/architecture/module-boundaries.md`
+  - `docs/adr/0004-define-module-boundary-and-contract-model.md`
+- auditability requirements for critical persistence transitions:
+  - `INV-X-004`
+- event tenant context in persistence-adjacent workflows:
+  - `INV-X-003`
+
 ## Non-Goals
 
 This strategy does not introduce:
