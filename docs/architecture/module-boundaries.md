@@ -5,6 +5,23 @@
 - Each module owns its data and domain behavior.
 - Cross-module interaction via contracts/events.
 - No direct internal entity sharing.
+- No direct foreign-module table writes.
+- No shared mutable entities across modules.
+- Tenant-owned data is tenant-scoped by default and must carry `TenantId`.
+- Persistence boundaries follow `docs/architecture/persistence-strategy.md`.
+
+## Dependency Rules
+
+- Allowed:
+- Module Domain -> BuildingBlocks Domain
+- Module Application -> Module Domain + BuildingBlocks
+- Module Infrastructure -> Module Application/Domain + BuildingBlocks Infrastructure
+- Web -> module application/composition endpoints
+
+- Forbidden:
+- Any module project -> other module internal projects
+- Domain -> infrastructure libraries or infrastructure projects
+- Web/UI -> domain business rules
 
 ## Platform / Tenancy
 - Owns: Tenant lifecycle, tenant settings, feature states.

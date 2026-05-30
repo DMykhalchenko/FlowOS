@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\FlowOS.Modules.Platform.Application\FlowOS.Modules.Platform.Application.csproj" />
+    <ProjectReference Include="..\FlowOS.Modules.Platform.Domain\FlowOS.Modules.Platform.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
