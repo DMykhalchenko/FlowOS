@@ -69,5 +69,6 @@ PR must include:
 ## References
 
 - `docs/architecture/testing-strategy.md`
+- `docs/process/local-tooling-environment.md`
 - `docs/process/definition-of-done.md`
 - `docs/process/project-management/project-health-dashboard.md`

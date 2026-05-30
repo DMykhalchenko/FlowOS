@@ -49,3 +49,6 @@ podman-compose.override.yml
 
 # Generated docs artifacts (if any)
 *.tmp
+
+# Local tooling environment isolation cache
+.flowos-tooling/

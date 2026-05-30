@@ -96,3 +96,5 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: when documented M0 fallback applies, do not auto-block execution solely on unavailable Project fields.
 13. Missing Project v2 fields can represent warning-level risk rather than blocker-level risk for eligible M0 quality-gate tasks.
    - Mitigation: Codex must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
+14. Local quality-gate runs can fail due to inaccessible user-profile NuGet config/lock state.
+   - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution.
