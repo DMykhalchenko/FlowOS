@@ -64,6 +64,13 @@ For relationship updates, additionally verify:
 
 If recurring tooling limitations materially affect flow, update this file in the same change as the affected automation/process updates.
 
+## Container Runtime Baseline
+
+1. FlowOS container baseline is Podman and Podman Compose.
+2. Docker may be used only as a compatibility path when Podman is unavailable in a specific environment.
+3. New automation/workflows must not require Docker-only behavior or Docker-specific assumptions.
+4. When container tooling is unavailable locally, document the limitation and rely on CI/manual verification steps.
+
 ## Session Notes
 
 ### 2026-05-30 - GitHub Project normalization (FlowOS)
