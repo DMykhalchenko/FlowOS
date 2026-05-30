@@ -73,6 +73,8 @@ Build for a single studio now, but keep architecture SaaS-ready from day one.
   `docs/planning/development-roadmap.md`  
   `docs/planning/github-workflow.md`  
   `docs/process/project-management/github-project-management.md`
+- Tooling/runtime execution limitations and fallbacks:  
+  `docs/process/tooling-limitations.md`
 
 ## Product/UX Scope Guardrails
 

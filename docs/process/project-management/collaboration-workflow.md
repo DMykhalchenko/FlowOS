@@ -10,6 +10,7 @@ Define how collaborators move work from planning to delivery in GitHub with pred
 - `docs/process/project-management/issue-traceability-rules.md`
 - `docs/process/definition-of-done.md`
 - `docs/process/change-rules.md`
+- `docs/process/tooling-limitations.md`
 
 ## Roles and Ownership
 
@@ -87,6 +88,14 @@ Transition guards:
 - Issue automation:
   - `issue-process-feedback` adds `status:needs-info` when required issue fields are missing
   - automation updates/clears feedback when issue data becomes complete
+
+## Tooling Constraints and Fallbacks
+
+- If plugin/MCP mutation support is unavailable for GitHub planning tasks, use `gh` CLI.
+- If network/sandbox constraints block required commands, use explicit escalation/approval flow.
+- Prefer small idempotent command batches to reduce timeout risk.
+- After automated updates, verify resulting milestone/labels/parent links/project fields explicitly.
+- When limitations materially affect execution, note them in the issue/PR and update `docs/process/tooling-limitations.md` if recurring.
 
 ## Escalation Rules
 
