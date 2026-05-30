@@ -12,6 +12,9 @@ $ProgressPreference = "SilentlyContinue"
 
 $solutionPath = "FlowOS.sln"
 $coverageResultsDir = Join-Path "artifacts" "coverage"
+$repoRoot = (Resolve-Path $PSScriptRoot).Path
+$toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
+$nugetConfigPath = Join-Path $repoRoot ".nuget\NuGet.Config"
 
 function Invoke-Step {
     param(
@@ -43,6 +46,20 @@ function Ensure-Solution {
     }
 }
 
+function Initialize-Environment {
+    if (-not (Test-Path -LiteralPath $toolingEnvScript)) {
+        throw "Local tooling environment script not found: $toolingEnvScript"
+    }
+
+    . $toolingEnvScript
+    $info = Initialize-FlowOSLocalToolingEnvironment -RepositoryRoot $repoRoot
+    Write-Host "Tooling environment root: $($info.ToolingRoot)" -ForegroundColor DarkGray
+
+    if (-not (Test-Path -LiteralPath $nugetConfigPath)) {
+        throw "Repo-local NuGet config not found: $nugetConfigPath"
+    }
+}
+
 function Invoke-Restore {
     $maxAttempts = 3
     $attempt = 0
@@ -50,7 +67,7 @@ function Invoke-Restore {
     Invoke-Step -Name "Restore" -Action {
         while ($attempt -lt $maxAttempts) {
             $attempt++
-            & dotnet restore $solutionPath
+            & dotnet restore $solutionPath --configfile $nugetConfigPath
 
             if ($LASTEXITCODE -eq 0) {
                 return
@@ -125,6 +142,7 @@ function Invoke-Setup {
 }
 
 Ensure-Solution
+Initialize-Environment
 
 switch ($Stage) {
     "fast" {
