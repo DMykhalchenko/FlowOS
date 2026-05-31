@@ -55,6 +55,7 @@ public enum FlowOSDriftCategory
     UnknownIssueType,
     MissingPriorityLabel,
     MissingTypeLabel,
+    LabelTaxonomyConflict,
     MissingProjectFieldConfiguration,
 }
 

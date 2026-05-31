@@ -24,21 +24,18 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Restore
-        run: dotnet restore FlowOS.sln
+      - name: Restore FlowOS GitHub CLI
+        run: dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
 
-      - name: Build FlowOS.Tools.GitHub
-        run: dotnet build tools/FlowOS.Tools.GitHub --configuration Release --no-restore --nologo -v minimal
+      - name: Publish FlowOS GitHub CLI
+        run: dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj --configuration Release --no-restore --output .flowos-tooling/bin
 
       - name: Run governance audit (report-only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          dotnet run \
-            --project tools/FlowOS.Tools.GitHub \
-            --configuration Release \
-            --no-build \
-            -- flowos-github backlog normalize
+          mkdir -p .flowos-tooling/bin
+          ./.flowos-tooling/bin/flowos-github backlog normalize
 
       - name: Audit summary
         if: always()

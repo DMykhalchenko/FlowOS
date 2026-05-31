@@ -148,6 +148,61 @@ public sealed class DetectBacklogDriftOperation
                 };
             }
         }
+
+        foreach (var finding in DetectLegacyLabelTaxonomyConflicts(state.Labels))
+        {
+            yield return finding;
+        }
+    }
+
+    private static IEnumerable<FlowOSDriftFinding> DetectLegacyLabelTaxonomyConflicts(IReadOnlyList<FlowOSGitHubLabelSnapshot> labels)
+    {
+        var labelNames = labels.Select(l => l.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var typeLabelPairs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["type:feature"] = "type: feature",
+            ["type:task"] = "type: task",
+            ["type:bug"] = "type: bug",
+            ["type:epic"] = "type: epic",
+        };
+
+        foreach (var pair in typeLabelPairs)
+        {
+            if (labelNames.Contains(pair.Key) && labelNames.Contains(pair.Value))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelTaxonomyConflict,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Mixed label taxonomy style detected: both '{pair.Key}' and '{pair.Value}' are present.",
+                    RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                    Evidence = new FlowOSDriftEvidence
+                    {
+                        ExpectedValue = pair.Key,
+                        ActualValue = pair.Value,
+                        SourceFile = "scripts/github/label-taxonomy.flowos.json",
+                    },
+                };
+            }
+        }
+
+        var legacyPriorityLabels = new HashSet<string>(new[] { "priority:P0", "priority:P1", "priority:P2", "priority:P3" }, StringComparer.OrdinalIgnoreCase);
+        var modernPriorityLabels = new HashSet<string>(new[] { "priority:critical", "priority:high", "priority:medium", "priority:low" }, StringComparer.OrdinalIgnoreCase);
+
+        if (labelNames.Overlaps(legacyPriorityLabels) && labelNames.Overlaps(modernPriorityLabels))
+        {
+            yield return new FlowOSDriftFinding
+            {
+                Category = FlowOSDriftCategory.LabelTaxonomyConflict,
+                Severity = FlowOSDriftSeverity.Warning,
+                Message = "Mixed priority label taxonomy detected: both 'priority:P*' and human-readable priority labels are present.",
+                RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                Evidence = new FlowOSDriftEvidence
+                {
+                    SourceFile = "scripts/github/label-taxonomy.flowos.json",
+                },
+            };
+        }
     }
 
     private static IEnumerable<FlowOSDriftFinding> DetectMilestoneDrift(
@@ -207,8 +262,9 @@ public sealed class DetectBacklogDriftOperation
         foreach (var issue in state.Issues)
         {
             var labelSet = new HashSet<string>(issue.Labels, StringComparer.OrdinalIgnoreCase);
+            var hasTypeLabel = labelSet.Any(l => typeLabels.Contains(l));
 
-            if (!labelSet.Any(l => typeLabels.Contains(l)))
+            if (!hasTypeLabel)
             {
                 yield return new FlowOSDriftFinding
                 {
@@ -232,7 +288,7 @@ public sealed class DetectBacklogDriftOperation
                 };
             }
 
-            if (!issue.HasProjectAssignment)
+            if (hasTypeLabel && !issue.HasProjectAssignment)
             {
                 yield return new FlowOSDriftFinding
                 {
