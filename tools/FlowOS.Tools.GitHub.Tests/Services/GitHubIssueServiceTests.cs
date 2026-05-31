@@ -29,8 +29,7 @@ public sealed class GitHubIssueServiceTests
       ""milestone"": {milestoneJson},
       ""labels"": {{""nodes"": {labelsJson}}},
       ""assignees"": {{""nodes"": []}},
-      ""projectItems"": {{""nodes"": []}},
-      ""closingIssuesReferences"": {{""nodes"": []}}
+      ""projectItems"": {{""nodes"": []}}
     }}
   }}
 }}";

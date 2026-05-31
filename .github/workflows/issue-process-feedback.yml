@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Evaluate issue process completeness
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const issue = context.payload.issue;
@@ -101,12 +101,15 @@ jobs:
               });
             }
 
-            const bodyMsg = `${marker}
-            FlowOS process check found missing items:
-            ${missing.map(m => `- ${m}`).join("\n")}
-
-            Please update this issue to move it toward \`Ready\` status.
-            Reference: \`docs/process/project-management/collaboration-workflow.md\``;
+            const missingList = missing.map(m => `- ${m}`).join("\n");
+            const bodyMsg = [
+              marker,
+              "FlowOS process check found missing items:",
+              missingList,
+              "",
+              "Please update this issue to move it toward `Ready` status.",
+              "Reference: `docs/process/project-management/collaboration-workflow.md`"
+            ].join("\n");
 
             if (previous) {
               await github.rest.issues.updateComment({

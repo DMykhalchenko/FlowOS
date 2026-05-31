@@ -357,7 +357,7 @@ PowerShell scripts with business logic are tracked in [`github-script-migration.
 - 4 scripts are kept temporarily (bootstrap / environment validation).
 - 5 scripts need migration to CLI commands.
 - 6 scripts deleted this iteration (replaced by CLI).
-- 1 script (`Export-BacklogState.ps1`) is superseded and pending deletion.
+- 1 script (`Export-BacklogState.ps1`) deleted (2026-05-31) — superseded by `flowos-github state export`.
 
 **Do not add new PowerShell scripts with business logic.**  
 All new automation use cases must start as CLI commands.

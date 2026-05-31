@@ -1,0 +1,40 @@
+{
+  "ProjectTitle": "FlowOS Roadmap",
+  "Fields": [
+    {
+      "Name": "Priority",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["P0", "P1", "P2", "P3"]
+    },
+    {
+      "Name": "Size",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["XS", "S", "M", "L", "XL"]
+    },
+    {
+      "Name": "Domain",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": [
+        "Platform", "CRM", "Scheduling", "Booking", "Attendance",
+        "Memberships", "Payments", "Notifications", "Gamification",
+        "Shop", "Analytics", "Auth", "UI", "Integrations",
+        "Architecture", "Documentation", "Quality", "Security"
+      ]
+    },
+    {
+      "Name": "Risk",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["Low", "Medium", "High"]
+    },
+    {
+      "Name": "Target Milestone",
+      "FieldType": "Text",
+      "Required": false,
+      "AllowedValues": []
+    }
+  ]
+}

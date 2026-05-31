@@ -56,26 +56,6 @@ services.AddSingleton<MilestoneNormalizeOperation>();
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
 
-static string? ResolveToken(string[] args)
-{
-    for (var index = 0; index < args.Length; index++)
-    {
-        if (args[index] == "--token" && index + 1 < args.Length)
-        {
-            return args[index + 1];
-        }
-    }
-
-    var env = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
-    if (!string.IsNullOrWhiteSpace(env))
-    {
-        return env;
-    }
-
-    env = Environment.GetEnvironmentVariable("GH_TOKEN");
-    return string.IsNullOrWhiteSpace(env) ? null : env;
-}
-
 static class CommandDispatcher
 {
     public static async Task<int> ExecuteAsync(string[] args, IServiceProvider provider)
@@ -86,7 +66,9 @@ static class CommandDispatcher
             return 1;
         }
 
-        var command = string.Join(' ', args.Take(3)).ToLowerInvariant();
+        // All commands are exactly two words (e.g. "label sync", "drift detect").
+        // Taking 3 tokens would incorrectly absorb the first flag into the command key.
+        var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
         switch (command)
         {
             case "auth check":

@@ -30,6 +30,9 @@ jobs:
       - name: Publish FlowOS GitHub CLI
         run: dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj --configuration Release --no-restore --output .flowos-tooling/bin
 
+      - name: Test FlowOS GitHub CLI
+        run: dotnet test tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj --configuration Release --nologo -v minimal
+
       - name: Run governance audit (report-only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

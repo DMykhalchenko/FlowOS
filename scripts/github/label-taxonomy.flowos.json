@@ -1,0 +1,61 @@
+{
+  "type": [
+    { "name": "type:epic",    "color": "ededed", "description": "Epic issue spanning multiple features." },
+    { "name": "type:feature", "color": "ededed", "description": "Feature or user story." },
+    { "name": "type:task",    "color": "ededed", "description": "Implementation task." },
+    { "name": "type:bug",     "color": "d73a4a", "description": "Bug or defect." },
+    { "name": "type:chore",   "color": "ededed", "description": "Chore, maintenance, or tooling." }
+  ],
+  "priority": [
+    { "name": "priority:P0", "color": "b60205", "description": "Critical — blocks release." },
+    { "name": "priority:P1", "color": "e11d48", "description": "High — must complete this milestone." },
+    { "name": "priority:P2", "color": "f97316", "description": "Medium — complete if capacity allows." },
+    { "name": "priority:P3", "color": "fbbf24", "description": "Low — nice to have." }
+  ],
+  "severity": [
+    { "name": "severity:S1", "color": "b60205", "description": "Critical — data loss or security breach." },
+    { "name": "severity:S2", "color": "e11d48", "description": "High — major feature broken." },
+    { "name": "severity:S3", "color": "f97316", "description": "Medium — partial functionality broken." },
+    { "name": "severity:S4", "color": "fbbf24", "description": "Low — minor or cosmetic issue." }
+  ],
+  "status": [
+    { "name": "status:blocked",    "color": "b60205", "description": "Blocked by external dependency." },
+    { "name": "status:needs-info", "color": "5319e7", "description": "Needs clarification before progress." }
+  ],
+  "domain": [
+    { "name": "domain:platform",      "color": "ededed", "description": "Platform/infrastructure domain." },
+    { "name": "domain:crm",           "color": "ededed", "description": "CRM domain." },
+    { "name": "domain:scheduling",    "color": "ededed", "description": "Scheduling domain." },
+    { "name": "domain:booking",       "color": "ededed", "description": "Booking domain." },
+    { "name": "domain:attendance",    "color": "ededed", "description": "Attendance domain." },
+    { "name": "domain:memberships",   "color": "ededed", "description": "Memberships domain." },
+    { "name": "domain:payments",      "color": "ededed", "description": "Payments domain." },
+    { "name": "domain:notifications", "color": "ededed", "description": "Notifications domain." },
+    { "name": "domain:gamification",  "color": "ededed", "description": "Gamification domain." },
+    { "name": "domain:shop",          "color": "ededed", "description": "Shop domain." },
+    { "name": "domain:analytics",     "color": "ededed", "description": "Analytics domain." },
+    { "name": "domain:auth",          "color": "ededed", "description": "Auth domain." },
+    { "name": "domain:ui",            "color": "ededed", "description": "UI/frontend domain." },
+    { "name": "domain:integrations",  "color": "ededed", "description": "External integrations domain." },
+    { "name": "domain:architecture",  "color": "ededed", "description": "Architecture governance." },
+    { "name": "domain:documentation", "color": "ededed", "description": "Documentation domain." },
+    { "name": "domain:quality",       "color": "ededed", "description": "Quality and testing domain." },
+    { "name": "domain:security",      "color": "ededed", "description": "Security domain." }
+  ],
+  "cross-cutting": [
+    { "name": "tenant",           "color": "ededed", "description": "Multi-tenant impact." },
+    { "name": "security",         "color": "b60205", "description": "Security impact." },
+    { "name": "gdpr",             "color": "ededed", "description": "GDPR/privacy impact." },
+    { "name": "audit",            "color": "ededed", "description": "Audit trail or compliance." },
+    { "name": "tech-debt",        "color": "ededed", "description": "Technical debt." },
+    { "name": "good-first-issue", "color": "7057ff", "description": "Good for newcomers." },
+    { "name": "needs-decision",   "color": "0075ca", "description": "Requires architectural or process decision." }
+  ],
+  "size": [
+    { "name": "size:XS", "color": "ededed", "description": "Extra small — less than 2 hours." },
+    { "name": "size:S",  "color": "ededed", "description": "Small — less than 1 day." },
+    { "name": "size:M",  "color": "ededed", "description": "Medium — 1 to 3 days." },
+    { "name": "size:L",  "color": "ededed", "description": "Large — 3 to 5 days." },
+    { "name": "size:XL", "color": "ededed", "description": "Extra large — more than 5 days." }
+  ]
+}
