@@ -17,6 +17,16 @@ internal static class BacklogNormalizeCommand
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
+    // Exit code semantics:
+    //   0  = success (report generated, no drift errors — or --report-only mode)
+    //   1  = tool/runtime failure (missing args, operation error)
+    //   2  = drift errors or manual-only relations found (default and --strict modes only)
+    //
+    // --report-only : always exit 0 when report generation succeeds; drift findings are informational.
+    //                 Intended for scheduled/report workflows where failing on drift is wrong.
+    // --strict      : explicit name for the default behaviour (exit 2 on drift errors).
+    //                 Intended for blocking validation workflows.
+    // (no flag)     : same as --strict for backwards compatibility.
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
@@ -28,13 +38,17 @@ internal static class BacklogNormalizeCommand
         var issueTemplates = CommandHelper.Resolve(args, "--issue-templates", config.Paths.IssueTemplates, ".github/ISSUE_TEMPLATE");
         var outDir = CommandHelper.Resolve(args, "--out", config.Paths.NormalizeOutput, ".tmp/flowos/backlog-normalization");
 
+        var reportOnly = CommandHelper.HasFlag(args, "--report-only");
+        var strict = CommandHelper.HasFlag(args, "--strict");
+
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner and --repo. Provide via args or scripts/github/flowos-github.config.json.");
             return 1;
         }
 
-        Console.WriteLine($"Backlog normalization (report-only): {owner}/{repo}");
+        var modeLabel = reportOnly ? "report-only (--report-only)" : strict ? "strict (--strict)" : "default";
+        Console.WriteLine($"Backlog normalization [{modeLabel}]: {owner}/{repo}");
 
         var operation = provider.GetRequiredService<BacklogNormalizeOperation>();
         var result = await operation.ExecuteAsync(
@@ -79,7 +93,14 @@ internal static class BacklogNormalizeCommand
         Console.WriteLine("This was a report-only run. No GitHub mutations were performed.");
         Console.WriteLine("To apply safe relation repairs: flowos-github relation repair --apply --confirm");
 
-        return report.TotalDriftErrors > 0 || report.RelationManualOnly > 0 ? 2 : 0;
+        return ComputeExitCode(report.TotalDriftErrors, report.RelationManualOnly, reportOnly);
+    }
+
+    // Internal for unit testing.
+    internal static int ComputeExitCode(int totalDriftErrors, int relationManualOnly, bool reportOnly)
+    {
+        if (reportOnly) return 0;
+        return totalDriftErrors > 0 || relationManualOnly > 0 ? 2 : 0;
     }
 
     private static string RenderMarkdown(BacklogNormalizeReport report)
