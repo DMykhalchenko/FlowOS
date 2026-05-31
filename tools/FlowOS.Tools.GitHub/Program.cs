@@ -130,7 +130,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github drift plan [--drift <json-path>] [--out <path>]");
         Console.WriteLine("  flowos-github relation repair [--owner <o>] [--repo <r>] [--backlog-map <path>] [--out <json>] [--apply --confirm]");
         Console.WriteLine("  flowos-github relation apply  [--owner <o>] [--repo <r>] [--plan <json>] [--confirm]");
-        Console.WriteLine("  flowos-github backlog normalize [--owner <o>] [--repo <r>] [--out <dir>]");
+        Console.WriteLine("  flowos-github backlog normalize [--owner <o>] [--repo <r>] [--out <dir>] [--report-only|--strict]");
         Console.WriteLine("  flowos-github milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
     }
 }

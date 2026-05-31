@@ -38,7 +38,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p .flowos-tooling/bin
-          ./.flowos-tooling/bin/flowos-github backlog normalize
+          ./.flowos-tooling/bin/flowos-github backlog normalize --report-only
 
       - name: Audit summary
         if: always()
