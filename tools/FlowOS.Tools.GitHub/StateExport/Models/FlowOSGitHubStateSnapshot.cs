@@ -20,6 +20,7 @@ public sealed record FlowOSGitHubIssueSnapshot
     public int Number { get; init; }
     public string Title { get; init; } = string.Empty;
     public string State { get; init; } = string.Empty;
+    public string Body { get; init; } = string.Empty;
     public IReadOnlyList<string> Labels { get; init; } = Array.Empty<string>();
     public string? Milestone { get; init; }
     public bool HasProjectAssignment { get; init; }

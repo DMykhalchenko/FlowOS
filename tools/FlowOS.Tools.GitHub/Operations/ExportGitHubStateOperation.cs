@@ -2,6 +2,7 @@ using System.Text.Json;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Services;
 using FlowOS.Tools.GitHub.StateExport.Models;
 
 namespace FlowOS.Tools.GitHub.Operations;
@@ -38,7 +39,7 @@ public sealed class ExportGitHubStateOperation
 
         warnings.Add("Project item snapshots are not exported in state snapshots. Project assignments are captured only via issue-level HasProjectAssignment.");
         warnings.Add("Pull request snapshots are not exported in state snapshots.");
-        warnings.Add("Relation snapshots are not exported in state snapshots. Relation drift uses backlog map and issue body parsing instead.");
+        warnings.Add("Native sub-issue relation snapshots are not exported. Body-mirror parent relations are parsed from issue bodies and used as a fallback for drift detection.");
 
         var snapshot = new FlowOSGitHubStateSnapshot
         {
@@ -107,11 +108,16 @@ public sealed class ExportGitHubStateOperation
                                  pi.ValueKind != JsonValueKind.Null &&
                                  pi.GetProperty("nodes").GetArrayLength() > 0;
 
+                var body = node.TryGetProperty("body", out var bodyEl) && bodyEl.ValueKind == JsonValueKind.String
+                    ? bodyEl.GetString() ?? string.Empty
+                    : string.Empty;
+
                 issues.Add(new FlowOSGitHubIssueSnapshot
                 {
                     Number = number,
                     Title = title,
                     State = state,
+                    Body = body,
                     Labels = labelNames,
                     Milestone = milestone,
                     HasProjectAssignment = hasProject,
@@ -163,9 +169,31 @@ public sealed class ExportGitHubStateOperation
 
     private static List<FlowOSGitHubRelationSnapshot> ExtractRelationsFromIssues(List<FlowOSGitHubIssueSnapshot> issues)
     {
-        // Relations are extracted separately via body mirror parsing in a real scenario.
-        // Here we return an empty list; body mirror parsing is handled by the relation service.
-        return new List<FlowOSGitHubRelationSnapshot>();
+        var relations = new List<FlowOSGitHubRelationSnapshot>();
+
+        foreach (var issue in issues)
+        {
+            if (string.IsNullOrWhiteSpace(issue.Body))
+            {
+                continue;
+            }
+
+            // Resolve short-form #N references against the snapshot's owner/repo (set later via repository context).
+            // We use placeholders here; DetectRelationDrift re-validates ownership when comparing against backlog map.
+            var parsed = RelationBodyMirrorParser.Parse(issue.Body, string.Empty, string.Empty);
+            foreach (var (parentNumber, _, _) in parsed)
+            {
+                relations.Add(new FlowOSGitHubRelationSnapshot
+                {
+                    ParentIssueNumber = parentNumber,
+                    ChildIssueNumber = issue.Number,
+                    RelationType = "parent",
+                    Source = "BodyMirror",
+                });
+            }
+        }
+
+        return relations;
     }
 
     private const string OpenIssuesQuery = @"query OpenIssues($owner: String!, $name: String!, $after: String) {
@@ -176,6 +204,7 @@ public sealed class ExportGitHubStateOperation
         id
         number
         title
+        body
         state
         milestone { title }
         labels(first: 20) { nodes { name } }

@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Models;
@@ -118,41 +117,14 @@ internal sealed class GitHubRelationService : IGitHubRelationService
         return Result<FlowOSRelationAuditReport>.Success(new FlowOSRelationAuditReport(defaultRepository, relations, warnings, manualReview));
     }
 
-    // Parses "Parent relation: #<number>" and "Parent relation: https://github.com/owner/repo/issues/<number>" from issue body.
-    // Short form (#number) is resolved relative to childRepository.
     private static IReadOnlyList<GitHubIssueRelationInfo> ParseParentRelations(string body, GitHubRepositoryRef childRepository)
     {
-        var results = new List<GitHubIssueRelationInfo>();
-        foreach (var line in body.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+        var parsed = RelationBodyMirrorParser.Parse(body, childRepository.Owner, childRepository.Name);
+        return parsed.Select(p =>
         {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith("Parent relation:", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var parts = trimmed.Substring("Parent relation:".Length).Trim();
-
-            // Try full GitHub URL first: https://github.com/owner/repo/issues/123
-            var urlMatch = Regex.Match(parts, @"https://github\.com/([^/]+)/([^/]+)/issues/(\d+)", RegexOptions.IgnoreCase);
-            if (urlMatch.Success)
-            {
-                var owner = urlMatch.Groups[1].Value;
-                var repo = urlMatch.Groups[2].Value;
-                var number = int.Parse(urlMatch.Groups[3].Value);
-                var parentRepo = new GitHubRepositoryRef(owner, repo);
-                results.Add(new GitHubIssueRelationInfo(number, 0, trimmed, parentRepo, childRepository, RelationStatus.Present, RelationEvidenceSource.BodyMirror));
-                continue;
-            }
-
-            // Short form: #123 — resolved against child's repository
-            if (parts.StartsWith("#") && int.TryParse(parts.Substring(1), out var shortNumber))
-            {
-                results.Add(new GitHubIssueRelationInfo(shortNumber, 0, trimmed, childRepository, childRepository, RelationStatus.Present, RelationEvidenceSource.BodyMirror));
-            }
-        }
-
-        return results;
+            var parentRepo = new GitHubRepositoryRef(p.Owner, p.Repo);
+            return new GitHubIssueRelationInfo(p.ParentNumber, 0, $"Parent relation: #{p.ParentNumber}", parentRepo, childRepository, RelationStatus.Present, RelationEvidenceSource.BodyMirror);
+        }).ToArray();
     }
 
     private static string BuildParentRelationLine(int parentIssueNumber) => $"Parent relation: #{parentIssueNumber}";
