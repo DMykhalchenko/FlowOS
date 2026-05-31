@@ -32,6 +32,8 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `Test-DeliveryPhase.ps1` - lifecycle phase readiness check (read-only).
 - `New-PlanningReport.ps1` - generates markdown planning/refinement/iteration reports (read-only) with optional `-Issue` context.
 - `Export-RefinementReports.ps1` - generates repository-persisted monthly refinement reports (`docs/reports/m0-refinement.md` and `docs/reports/m1-refinement.md`).
+- `Export-ProjectHealthReports.ps1` - generates repository-persisted project-health and current-iteration reports (`docs/reports/project-health.md` and `docs/reports/current-iteration.md`).
+- `Export-ReleaseReadinessReport.ps1` - generates repository-persisted release-readiness report with deterministic scoring (`docs/reports/release-readiness.md`).
 - `Set-IterationCandidate.ps1` - checks iteration candidate readiness, applies only safe metadata updates, then prints post-condition state.
 - `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug (`ProcessAutomation` input maps to `Process/Automation` output).
 - `Publish-ReadinessSummary.ps1` - posts readiness summary comments with guaranteed real newlines and rejects malformed literal newline markers (`\n`, `/n`).
@@ -75,6 +77,8 @@ Monthly refinement:
 ```powershell
 pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "M1 - Core Operations MVP"
 pwsh -NoProfile ./scripts/github/Export-RefinementReports.ps1
+pwsh -NoProfile ./scripts/github/Export-ProjectHealthReports.ps1 -Milestone "M0 - Foundation & Pre-MVP Setup" -Iteration "M0 Quality Gates"
+pwsh -NoProfile ./scripts/github/Export-ReleaseReadinessReport.ps1 -Milestone "M0 - Foundation & Pre-MVP Setup"
 ```
 
 Iteration planning:
