@@ -138,26 +138,60 @@ Body mirrors are the current fallback and are already in place.
 
 ---
 
-## Classification Summary
+## Classification Summary (updated 2026-05-31)
 
-| Category | Count | Classification | Requires |
-| -------- | ----- | -------------- | -------- |
-| A — Label color mismatch | 25 errors | Needs Policy Decision | Owner approval + `label sync` |
-| B — Mixed taxonomy | 5 errors | Needs Policy Decision | Owner approval + label migration plan |
-| C — Missing canonical priority | 16 errors | Safe Changes | Owner confirmation (OD-2) |
-| D — Missing Project assignment | 4+ errors | Needs Tool Fix | Future `project assign` command or UI |
-| W-A — Label description mismatch | 37 warnings | Needs Policy Decision | Part of label sync pass |
-| W-B — Native sub-issue hierarchy | 24 warnings | Needs Policy Decision | GitHub UI or future CLI command |
+| Category | Count | Status | Requires |
+| -------- | ----- | ------ | -------- |
+| A — Label color mismatch | 25 errors | **Resolved** (PR #185) | — |
+| B — Mixed taxonomy | 5 errors | Open | Per-issue label removal (see next steps) |
+| C — Missing canonical priority | 16 errors | **Resolved** (OD-2) | — |
+| D — Missing Project assignment | 2 errors | Open | Future `project assign` command or UI |
+| W-A — Label description mismatch | 37 warnings | **Resolved** (PR #185) | — |
+| W-B — Native sub-issue hierarchy | 50 warnings | Open / Deferred | Body mirrors already present |
 
 ---
 
-## Recommended Apply Sequence
+## Next Steps (post PR #185)
 
-1. **OD-2 confirmed** → Apply Category C (16 priority label additions via `gh issue edit`)
-2. **Owner approves label color/description policy** → Run `flowos-github label sync --dry-run`, review, then apply
-3. **Mixed taxonomy cleanup** → After label sync pass, remove legacy labels from specific issues (not delete the labels globally)
-4. **Native sub-issue hierarchy** → Defer to a future pass with GitHub UI or a new CLI command
-5. **Project assignment** → Defer until `flowos-github project assign` exists
+### 1 — Mixed taxonomy cleanup (5 errors, recommended next PR)
+
+Issues that have BOTH a canonical label (e.g., `type:feature`) AND a legacy label (e.g., `type: feature` with space) coexisting. The canonical label is already present; the legacy label needs to be removed from the issue.
+
+Approach:
+
+- Identify affected issues: `gh issue list --label "type: feature"` (and other legacy labels).
+- Dry-run: list issues and proposed removals before applying.
+- Apply per issue: `gh issue edit <n> --remove-label "type: feature"`.
+- Do not delete the legacy labels from the repository — only remove from specific issues.
+- No `flowos-github` command exists for this yet; `gh issue edit --remove-label` is sufficient for one-off cleanup.
+
+Recommended issue: `[Task] Remove legacy labels from issues after canonical taxonomy sync`
+
+Scope:
+
+- remove legacy labels only where the canonical equivalent already exists on the same issue;
+- dry-run first;
+- no label deletion from repository;
+- no Project mutation;
+- no relation mutation.
+
+Potential command shape (if repeated cleanup is expected in future):
+
+- `gh issue edit --remove-label` for one-off cleanup;
+- `flowos-github label normalize-issues --dry-run` only if this pattern recurs across milestones.
+
+### 2 — Project assignment (2 errors, deferred)
+
+Two issues are not assigned to the FlowOS Roadmap project. Requires `flowos-github project assign` (not yet implemented) or manual GitHub UI assignment. Defer until the command exists or the next Project field cleanup pass.
+
+### 3 — Native sub-issue hierarchy (50 warnings, deferred)
+
+Body-mirror parent relations are confirmed present for all 58 pairs. Native GitHub sub-issue links (the first-class `Sub-issues` relation) may be absent. Creating native sub-issue links requires either:
+
+- GitHub UI (manual)
+- A future `flowos-github relation apply --native` command
+
+Deferred. The 50 warnings are structural/advisory — they do not block delivery. Body mirrors serve as the fallback until native relations are managed.
 
 ---
 
