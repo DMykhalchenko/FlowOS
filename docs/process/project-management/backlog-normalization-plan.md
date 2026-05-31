@@ -2,23 +2,24 @@
 
 **Date:** 2026-05-31
 **Related:** #180, #181, #182
-**Status:** Analysis complete — pending owner approval for any changes
-**Commands run:** `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github relation repair`
+**Status:** Label sync applied (PR #185). Remaining: mixed taxonomy, Project assignment, sub-issue hierarchy.
+**Commands run:** `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github relation repair`, `flowos-github label sync`
 
 ---
 
-## Current Drift State (2026-05-31 — post OD-2)
+## Current Drift State (2026-05-31 — post label sync)
 
-| Metric | Before | After OD-2 |
-| ------ | ------ | ---------- |
-| Drift errors | 50 | 50 |
-| Drift warnings | 61 | **30** |
-| Relation safe-to-apply | 0 | 0 |
-| Relation already-present | 58 | 58 |
+| Metric | Baseline | After OD-2 | After label sync |
+| ------ | -------- | ---------- | ---------------- |
+| Drift errors | 50 | 50 | **7** |
+| Drift warnings | 61 | 30 | **50** |
+| Relation safe-to-apply | 0 | 0 | 0 |
+| Relation already-present | 58 | 58 | 58 |
 
-OD-2 (16 canonical priority label additions) reduced warnings by 31.
-Remaining 50 errors are all label taxonomy color mismatches — resolved by `label sync` after owner approval.
-All body-mirror parent relations confirmed present; no relation repair needed.
+Label sync resolved all 25 color-mismatch errors and all 37 description-mismatch warnings.
+Remaining 7 errors: 5 mixed taxonomy coexistence + 2 missing Project assignment.
+Remaining 50 warnings: all native sub-issue hierarchy gaps — body mirrors confirmed present for all 58 pairs.
+All label sync verified idempotent: post-sync dry-run shows "Nothing to do."
 
 ---
 
