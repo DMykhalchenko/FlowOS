@@ -1,0 +1,59 @@
+using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.Models;
+
+namespace FlowOS.Tools.GitHub.Tests.Fakes;
+
+internal sealed class FakeRestClient : IGitHubRestClient
+{
+    private readonly Dictionary<string, GitHubNodeId> _issueNodeIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _issueBodies = new(StringComparer.OrdinalIgnoreCase);
+    public List<(GitHubRepositoryRef Repository, int IssueNumber, string Body)> UpdatedBodies { get; } = new();
+    public List<(GitHubRepositoryRef Repository, GitHubLabelInfo Label)> EnsuredLabels { get; } = new();
+
+    public void SetupIssueNodeId(GitHubRepositoryRef repository, int issueNumber, string nodeId)
+        => _issueNodeIds[$"{repository.FullName}#{issueNumber}"] = new GitHubNodeId(nodeId);
+
+    public void SetupIssueBody(GitHubRepositoryRef repository, int issueNumber, string body)
+        => _issueBodies[$"{repository.FullName}#{issueNumber}"] = body;
+
+    public Task<Result<GitHubNodeId>> ResolveIssueNodeIdAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+    {
+        var key = $"{repository.FullName}#{issueNumber}";
+        return _issueNodeIds.TryGetValue(key, out var nodeId)
+            ? Task.FromResult(Result<GitHubNodeId>.Success(nodeId))
+            : Task.FromResult(Result<GitHubNodeId>.Failure($"Issue node ID not found for {key}."));
+    }
+
+    public Task<Result<string>> ReadIssueBodyAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+    {
+        var key = $"{repository.FullName}#{issueNumber}";
+        return _issueBodies.TryGetValue(key, out var body)
+            ? Task.FromResult(Result<string>.Success(body))
+            : Task.FromResult(Result<string>.Failure($"Issue body not found for {key}."));
+    }
+
+    public Task<Result> UpdateIssueBodyAsync(GitHubRepositoryRef repository, int issueNumber, string body, bool dryRun, CancellationToken cancellationToken)
+    {
+        if (!dryRun) UpdatedBodies.Add((repository, issueNumber, body));
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result<GitHubLabelInfo>> EnsureLabelMetadataAsync(GitHubRepositoryRef repository, GitHubLabelInfo label, CancellationToken cancellationToken)
+    {
+        EnsuredLabels.Add((repository, label));
+        return Task.FromResult(Result<GitHubLabelInfo>.Success(label));
+    }
+
+    public Task<Result<bool>> CheckRepositoryReadAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
+        => Task.FromResult(Result<bool>.Success(true));
+
+    public Task<Result<IReadOnlyList<GitHubRestMilestoneInfo>>> ListMilestonesRestAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<GitHubRestMilestoneInfo>>.Success(Array.Empty<GitHubRestMilestoneInfo>()));
+
+    public Task<Result<GitHubRestMilestoneInfo>> CreateMilestoneAsync(GitHubRepositoryRef repository, string title, string? description, string? dueOn, CancellationToken cancellationToken)
+        => Task.FromResult(Result<GitHubRestMilestoneInfo>.Success(new GitHubRestMilestoneInfo(1, title, description, "open", null)));
+
+    public Task<Result<GitHubRestMilestoneInfo>> UpdateMilestoneAsync(GitHubRepositoryRef repository, int milestoneNumber, string? description, string? dueOn, string? state, CancellationToken cancellationToken)
+        => Task.FromResult(Result<GitHubRestMilestoneInfo>.Success(new GitHubRestMilestoneInfo(milestoneNumber, string.Empty, description, state ?? "open", null)));
+}

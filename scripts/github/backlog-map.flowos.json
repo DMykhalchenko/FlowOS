@@ -1,0 +1,72 @@
+{
+  "Generated": "2026-05-31",
+  "Repository": "DMykhalchenko/FlowOS",
+  "Groups": [
+    {
+      "Name": "M0 Quality Gates",
+      "Description": "Core M0 quality-gate backlog hierarchy.",
+      "RecommendedMilestone": "M0 - Foundation & Pre-MVP Setup",
+      "RecommendedWorkType": "Process/Automation",
+      "Relations": [
+        { "Parent": 37, "Children": [38, 39, 40, 41, 42, 43], "Notes": "Quality Gates root issues." },
+        { "Parent": 38, "Children": [44], "Notes": "Extend tenant foundation quality gate." },
+        { "Parent": 39, "Children": [45], "Notes": "Auth and CI baseline quality gate." },
+        { "Parent": 40, "Children": [46], "Notes": "Git hooks and PR automation quality gate." },
+        { "Parent": 41, "Children": [47, 53, 54], "Notes": "Readiness and documentation quality gate." },
+        { "Parent": 42, "Children": [48], "Notes": "Developer tooling quality gate." },
+        { "Parent": 43, "Children": [49], "Notes": "Risk and compliance quality gate." }
+      ]
+    },
+    {
+      "Name": "Governance",
+      "Description": "Governance backlog and delivery automation initiatives.",
+      "RecommendedMilestone": "M0 - Foundation & Pre-MVP Setup",
+      "RecommendedWorkType": "Process/Automation",
+      "Relations": [
+        { "Parent": 119, "Children": [109, 114, 121, 128, 129, 130, 131, 132], "Notes": "Governance portfolio root." },
+        { "Parent": 109, "Children": [112, 113], "Notes": "Project governance and health dashboard." },
+        { "Parent": 114, "Children": [115, 116, 117], "Notes": "Delivery automation and readiness." },
+        { "Parent": 128, "Children": [133, 139], "Notes": "Governance parallel work stream 1." },
+        { "Parent": 129, "Children": [134, 140], "Notes": "Governance parallel work stream 2." },
+        { "Parent": 130, "Children": [136], "Notes": "Governance related platform service." },
+        { "Parent": 131, "Children": [137, 141, 142], "Notes": "Governance related tooling and docs." },
+        { "Parent": 132, "Children": [138, 143, 144], "Notes": "Governance related QA and validation." }
+      ]
+    },
+    {
+      "Name": "M1 First Slice",
+      "Description": "First M1 feature slice hierarchy.",
+      "RecommendedMilestone": "M1 - Core Operations MVP",
+      "RecommendedWorkType": "Implementation",
+      "Relations": [
+        { "Parent": 68, "Children": [70, 71, 73, 74, 75, 84, 87, 89], "Notes": "First M1 slice parent issue." },
+        { "Parent": 71, "Children": [85, 86], "Notes": "Child feature breakdown for issue 71." }
+      ]
+    },
+    {
+      "Name": "External Integrations",
+      "Description": "External integration backlog hierarchy.",
+      "RecommendedMilestone": "M1 - Core Operations MVP",
+      "RecommendedWorkType": "Implementation",
+      "Relations": [
+        { "Parent": 165, "Children": [166, 167, 168, 169, 170, 171], "Notes": "External integrations root." }
+      ]
+    },
+    {
+      "Name": "Telegram",
+      "Description": "Telegram integration backlog hierarchy.",
+      "RecommendedMilestone": "M1 - Core Operations MVP",
+      "RecommendedWorkType": "Implementation",
+      "Relations": [
+        { "Parent": 154, "Children": [155, 157, 158, 159], "Notes": "Telegram feature slice." }
+      ]
+    }
+  ],
+  "OpenDecisions": [
+    { "Issue": 99, "Notes": "Overlaps with #68." },
+    { "Issue": 31, "Notes": "Needs parent assigned." },
+    { "Issue": 56, "Notes": "May overlap with #44/#45/#46." },
+    { "Issue": 124, "Notes": "Potential overlap still under review." },
+    { "Issue": 126, "Notes": "Potential overlap still under review." }
+  ]
+}

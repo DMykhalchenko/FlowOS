@@ -21,6 +21,26 @@ If scopes are missing:
 gh auth refresh -h github.com -s repo,read:org,read:project,project
 ```
 
+## Quick Start: Backlog Normalization
+
+Use the CLI to audit, plan, and apply backlog normalization.
+
+```sh
+# Read-only report (drift + relations)
+flowos-github backlog normalize
+
+# Relation repair plan (dry-run)
+flowos-github relation repair
+
+# Apply safe relation repairs
+flowos-github relation repair --apply --confirm
+```
+
+Start with `backlog normalize` to see the full drift + relation picture.
+Use `relation repair` before any apply step.
+Treat `ManualOnly` items as stop; `RequiresConfirmation` items require human review.
+Reports are written to `.tmp/flowos/backlog-normalization/`.
+
 ## Files
 
 - `FlowOS.GitHub.psm1` - reusable helpers for env loading, auth checks, JSON/GraphQL wrappers, issue reads, readiness checks, and manual fallback messages.
@@ -37,6 +57,8 @@ gh auth refresh -h github.com -s repo,read:org,read:project,project
 - `Set-IterationCandidate.ps1` - checks iteration candidate readiness, applies only safe metadata updates, then prints post-condition state.
 - `New-DeliveryIssueBody.ps1` - lifecycle-aware issue body generator for Epic/Feature/Task/Bug (`ProcessAutomation` input maps to `Process/Automation` output).
 - `Publish-ReadinessSummary.ps1` - posts readiness summary comments with guaranteed real newlines and rejects malformed literal newline markers (`\n`, `/n`).
+- `Test-FlowOSAutomationEnvironment.ps1` - validates local GitHub automation prerequisites and prints PASS/WARN/BLOCKED diagnostics.
+- `New-BacklogNormalizationReport.ps1` - generates a backlog normalization evidence report (legacy PS; will migrate to CLI).
 
 ## `.env` Usage
 
@@ -91,6 +113,50 @@ Iteration planning with warning-as-fail behavior:
 
 ```powershell
 pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "M0 Quality Gates" -FailOnWarning
+```
+
+## Backlog Normalization Automation
+
+1. Capability check
+
+```sh
+flowos-github auth check --capabilities
+```
+
+2. Export state
+
+```sh
+flowos-github state export
+```
+
+3. Backlog normalize report (drift + relation audit, read-only)
+
+```sh
+flowos-github backlog normalize
+```
+
+4. Relation repair — dry-run plan
+
+```sh
+flowos-github relation repair
+```
+
+5. Apply safe relation repairs
+
+```sh
+flowos-github relation repair --apply --confirm
+```
+
+6. Apply a previously generated repair plan
+
+```sh
+flowos-github relation apply --plan .tmp/flowos/relations/relation-repair-plan.json --confirm
+```
+
+7. Optional milestone normalization
+
+```sh
+flowos-github milestone normalize --apply --confirm
 ```
 
 Design readiness:
