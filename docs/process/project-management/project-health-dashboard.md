@@ -53,6 +53,7 @@ When health checks fail, report for each failure:
 
 - Missing Project / Iteration / Readiness: `Test-DeliveryPhase.ps1`
 - Missing Trace IDs / milestone / parent relation: `Test-IssueReadiness.ps1`
+- Backlog normalization and relation audit: `flowos-github backlog normalize` / `flowos-github relation repair`
 - Phase reports: `New-PlanningReport.ps1`
 - Issue body consistency: `New-DeliveryIssueBody.ps1`
 

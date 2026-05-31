@@ -66,6 +66,7 @@ This allocation is planning guidance, not commitment.
 
 - No non-trivial implementation for issues missing required PM metadata.
 - Planning updates must preserve canonical GitHub Relations/Sub-issues hierarchy.
+- Backlog normalization and relation updates must be performed with repository scripts, not ad-hoc GitHub commands.
 - Dependency-driven blockers must be explicit before execution starts.
 
 ## References

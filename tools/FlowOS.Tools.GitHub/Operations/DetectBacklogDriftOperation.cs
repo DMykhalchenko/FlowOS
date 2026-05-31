@@ -1,0 +1,302 @@
+using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.Drift.Models;
+using FlowOS.Tools.GitHub.LocalRules;
+using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.StateExport.Models;
+
+namespace FlowOS.Tools.GitHub.Operations;
+
+public sealed record DetectBacklogDriftCommand(
+    GitHubRepositoryRef Repository,
+    LocalRulesReaderOptions LocalRulesOptions,
+    string? ProjectTitle,
+    string? MarkdownOutputPath,
+    string? JsonOutputPath);
+
+public sealed class DetectBacklogDriftOperation
+{
+    private readonly IFlowOSLocalRulesReader _localRulesReader;
+    private readonly ExportGitHubStateOperation _stateExport;
+
+    public DetectBacklogDriftOperation(
+        IFlowOSLocalRulesReader localRulesReader,
+        ExportGitHubStateOperation stateExport)
+    {
+        _localRulesReader = localRulesReader;
+        _stateExport = stateExport;
+    }
+
+    public async Task<Result<FlowOSDriftReport>> ExecuteAsync(DetectBacklogDriftCommand command, CancellationToken cancellationToken)
+    {
+        var rulesResult = await _localRulesReader.ReadAsync(command.LocalRulesOptions, cancellationToken).ConfigureAwait(false);
+        if (rulesResult.IsFailure)
+        {
+            return Result<FlowOSDriftReport>.Failure(rulesResult.Errors);
+        }
+
+        var rules = rulesResult.Value!;
+
+        var stateResult = await _stateExport.ExecuteAsync(
+            new ExportGitHubStateCommand(command.Repository, command.ProjectTitle, string.Empty),
+            cancellationToken).ConfigureAwait(false);
+
+        if (stateResult.IsFailure)
+        {
+            return Result<FlowOSDriftReport>.Failure(stateResult.Errors);
+        }
+
+        var state = stateResult.Value!;
+        var allWarnings = new List<string>(rules.Warnings);
+        allWarnings.AddRange(state.Warnings);
+
+        var findings = new List<FlowOSDriftFinding>();
+
+        findings.AddRange(DetectLabelDrift(rules, state));
+        findings.AddRange(DetectMilestoneDrift(rules, state));
+        findings.AddRange(DetectIssueDrift(rules, state));
+        findings.AddRange(DetectRelationDrift(rules, state));
+
+        var report = new FlowOSDriftReport
+        {
+            GeneratedAt = DateTime.UtcNow.ToString("o"),
+            Owner = command.Repository.Owner,
+            Repository = command.Repository.Name,
+            Findings = findings.OrderBy(f => f.Severity).ThenBy(f => f.IssueNumber).ToArray(),
+            Warnings = allWarnings,
+        };
+
+        return Result<FlowOSDriftReport>.Success(report);
+    }
+
+    private static IEnumerable<FlowOSDriftFinding> DetectLabelDrift(
+        LocalRules.Models.FlowOSLocalRulesSource rules, FlowOSGitHubStateSnapshot state)
+    {
+        if (rules.LabelTaxonomy is null)
+        {
+            yield return new FlowOSDriftFinding
+            {
+                Category = FlowOSDriftCategory.MissingProjectFieldConfiguration,
+                Severity = FlowOSDriftSeverity.Warning,
+                Message = "No label taxonomy file configured. Label drift cannot be detected.",
+                RecommendedAction = FlowOSDriftRecommendedAction.None,
+                Evidence = new FlowOSDriftEvidence { SourceFile = "scripts/github/label-taxonomy.flowos.json" },
+            };
+
+            yield break;
+        }
+
+        var githubLabelNames = state.Labels.Select(l => l.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var expected in rules.LabelTaxonomy.Labels)
+        {
+            if (!githubLabelNames.Contains(expected.Name))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelMissing,
+                    Severity = FlowOSDriftSeverity.Error,
+                    Message = $"Label '{expected.Name}' is defined in taxonomy but missing from GitHub.",
+                    Field = expected.Name,
+                    RecommendedAction = FlowOSDriftRecommendedAction.CreateLabel,
+                    Evidence = new FlowOSDriftEvidence
+                    {
+                        ExpectedValue = expected.Name,
+                        ActualValue = null,
+                        SourceFile = "scripts/github/label-taxonomy.flowos.json",
+                    },
+                };
+
+                continue;
+            }
+
+            var actual = state.Labels.First(l => string.Equals(l.Name, expected.Name, StringComparison.OrdinalIgnoreCase));
+
+            if (!string.Equals(actual.Color, expected.Color, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelColorMismatch,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Label '{expected.Name}' color mismatch: expected '{expected.Color}', got '{actual.Color}'.",
+                    Field = expected.Name,
+                    RecommendedAction = FlowOSDriftRecommendedAction.UpdateLabelColor,
+                    Evidence = new FlowOSDriftEvidence
+                    {
+                        ExpectedValue = expected.Color,
+                        ActualValue = actual.Color,
+                        SourceFile = "scripts/github/label-taxonomy.flowos.json",
+                    },
+                };
+            }
+
+            if (expected.Description is not null &&
+                !string.Equals(actual.Description, expected.Description, StringComparison.Ordinal))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelDescriptionMismatch,
+                    Severity = FlowOSDriftSeverity.Info,
+                    Message = $"Label '{expected.Name}' description differs from taxonomy.",
+                    Field = expected.Name,
+                    RecommendedAction = FlowOSDriftRecommendedAction.UpdateLabelDescription,
+                    Evidence = new FlowOSDriftEvidence
+                    {
+                        ExpectedValue = expected.Description,
+                        ActualValue = actual.Description,
+                        SourceFile = "scripts/github/label-taxonomy.flowos.json",
+                    },
+                };
+            }
+        }
+    }
+
+    private static IEnumerable<FlowOSDriftFinding> DetectMilestoneDrift(
+        LocalRules.Models.FlowOSLocalRulesSource rules, FlowOSGitHubStateSnapshot state)
+    {
+        if (rules.MilestoneRoadmap is null)
+        {
+            yield return new FlowOSDriftFinding
+            {
+                Category = FlowOSDriftCategory.MissingProjectFieldConfiguration,
+                Severity = FlowOSDriftSeverity.Warning,
+                Message = "No milestone roadmap file configured. Milestone drift cannot be detected.",
+                RecommendedAction = FlowOSDriftRecommendedAction.None,
+                Evidence = new FlowOSDriftEvidence { SourceFile = "scripts/github/milestones.flowos.json" },
+            };
+
+            yield break;
+        }
+
+        var githubMilestoneTitles = state.Milestones.Select(m => m.Title).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var expected in rules.MilestoneRoadmap.Milestones)
+        {
+            if (!githubMilestoneTitles.Contains(expected.Title))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.MilestoneMissing,
+                    Severity = FlowOSDriftSeverity.Error,
+                    Message = $"Milestone '{expected.Title}' is in roadmap but missing from GitHub.",
+                    Field = expected.Title,
+                    RecommendedAction = FlowOSDriftRecommendedAction.CreateMilestone,
+                    Evidence = new FlowOSDriftEvidence
+                    {
+                        ExpectedValue = expected.Title,
+                        ActualValue = null,
+                        SourceFile = "scripts/github/milestones.flowos.json",
+                    },
+                };
+            }
+        }
+    }
+
+    private static IEnumerable<FlowOSDriftFinding> DetectIssueDrift(
+        LocalRules.Models.FlowOSLocalRulesSource rules, FlowOSGitHubStateSnapshot state)
+    {
+        var typeLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "type:epic", "type:feature", "type:task", "type:bug", "type:chore",
+        };
+
+        var priorityLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "priority:P0", "priority:P1", "priority:P2", "priority:P3",
+        };
+
+        foreach (var issue in state.Issues)
+        {
+            var labelSet = new HashSet<string>(issue.Labels, StringComparer.OrdinalIgnoreCase);
+
+            if (!labelSet.Any(l => typeLabels.Contains(l)))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.MissingTypeLabel,
+                    Severity = FlowOSDriftSeverity.Error,
+                    Message = $"Issue #{issue.Number} '{issue.Title}' has no type label (type:*).",
+                    IssueNumber = issue.Number,
+                    RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                };
+            }
+
+            if (!labelSet.Any(l => priorityLabels.Contains(l)))
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.MissingPriorityLabel,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Issue #{issue.Number} '{issue.Title}' has no priority label (priority:*).",
+                    IssueNumber = issue.Number,
+                    RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                };
+            }
+
+            if (!issue.HasProjectAssignment)
+            {
+                yield return new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.IssueMissingProject,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Issue #{issue.Number} '{issue.Title}' is not assigned to a GitHub Project.",
+                    IssueNumber = issue.Number,
+                    RecommendedAction = FlowOSDriftRecommendedAction.AddIssueToProject,
+                };
+            }
+        }
+    }
+
+    private static IEnumerable<FlowOSDriftFinding> DetectRelationDrift(
+        LocalRules.Models.FlowOSLocalRulesSource rules, FlowOSGitHubStateSnapshot state)
+    {
+        if (rules.BacklogMap is null)
+        {
+            yield break;
+        }
+
+        var existingRelations = state.Relations
+            .ToLookup(r => r.ParentIssueNumber, r => r.ChildIssueNumber);
+
+        var openIssueNumbers = state.Issues.Select(i => i.Number).ToHashSet();
+
+        foreach (var group in rules.BacklogMap.Groups)
+        {
+            foreach (var relation in group.Relations)
+            {
+                if (!openIssueNumbers.Contains(relation.Parent))
+                {
+                    continue;
+                }
+
+                var existingChildren = existingRelations[relation.Parent].ToHashSet();
+
+                foreach (var child in relation.Children)
+                {
+                    if (!openIssueNumbers.Contains(child))
+                    {
+                        continue;
+                    }
+
+                    if (!existingChildren.Contains(child))
+                    {
+                        yield return new FlowOSDriftFinding
+                        {
+                            Category = FlowOSDriftCategory.ParentRelationMissing,
+                            Severity = FlowOSDriftSeverity.Error,
+                            Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}), but relation is missing.",
+                            IssueNumber = child,
+                            Field = $"parent:{relation.Parent}",
+                            RecommendedAction = FlowOSDriftRecommendedAction.AddParentRelation,
+                            Evidence = new FlowOSDriftEvidence
+                            {
+                                ExpectedValue = $"parent:{relation.Parent}",
+                                ActualValue = null,
+                                SourceFile = "scripts/github/backlog-map.flowos.json",
+                            },
+                        };
+                    }
+                }
+            }
+        }
+    }
+}

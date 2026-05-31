@@ -52,3 +52,5 @@ podman-compose.override.yml
 
 # Local tooling environment isolation cache
 .flowos-tooling/
+
+.claude

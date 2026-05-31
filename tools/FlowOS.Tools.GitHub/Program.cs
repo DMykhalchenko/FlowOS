@@ -1,0 +1,146 @@
+using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Auth;
+using FlowOS.Tools.GitHub.Config;
+using FlowOS.Tools.GitHub.GraphQL;
+using FlowOS.Tools.GitHub.Milestone;
+using FlowOS.Tools.GitHub.Services;
+using FlowOS.Tools.GitHub.Rest;
+using FlowOS.Tools.GitHub.Operations;
+using FlowOS.Tools.GitHub.LocalRules;
+using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Tools.GitHub.Cli.Commands;
+
+var config = FlowOSGitHubConfigLoader.Load(args);
+var services = new ServiceCollection();
+
+var token = ResolveToken(args);
+if (string.IsNullOrWhiteSpace(token))
+{
+    Console.Error.WriteLine("GitHub token is required. Provide --token or GITHUB_TOKEN / GH_TOKEN.");
+    return 1;
+}
+
+services.AddSingleton(config);
+services.AddSingleton<IGitHubGraphQlClient>(_ => new GitHubGraphQlClient(new HttpClient(), token));
+services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient(), token));
+services.AddSingleton<IGitHubProcessGuardService, GitHubProcessGuardService>();
+services.AddSingleton<IGitHubNodeIdResolver, GitHubNodeIdResolver>();
+services.AddSingleton<IGitHubIssueService, GitHubIssueService>();
+services.AddSingleton<IGitHubProjectService, GitHubProjectService>();
+services.AddSingleton<IGitHubLabelService, GitHubLabelService>();
+services.AddSingleton<IGitHubMilestoneService, GitHubMilestoneService>();
+services.AddSingleton<IGitHubRelationService, GitHubRelationService>();
+services.AddSingleton<IGitHubPullRequestService, GitHubPullRequestService>();
+services.AddSingleton<IFlowOSBacklogMapReader, FlowOSBacklogMapReader>();
+services.AddSingleton<IFlowOSLabelTaxonomyReader, FlowOSLabelTaxonomyReader>();
+services.AddSingleton<IFlowOSMilestoneRoadmapReader, FlowOSMilestoneRoadmapReader>();
+services.AddSingleton<IFlowOSProjectFieldMapReader, FlowOSProjectFieldMapReader>();
+services.AddSingleton<IFlowOSLocalRulesReader, FlowOSLocalRulesReader>();
+services.AddSingleton<ExportGitHubStateOperation>();
+services.AddSingleton<DetectBacklogDriftOperation>();
+services.AddSingleton<PlanDriftApplyOperation>();
+services.AddSingleton<RepairRelationPlanOperation>();
+services.AddSingleton<ApplyRelationRepairOperation>();
+services.AddSingleton<BacklogNormalizeOperation>();
+services.AddSingleton<AuthCapabilityCheckOperation>();
+services.AddSingleton<MilestoneNormalizeOperation>();
+
+var provider = services.BuildServiceProvider();
+return await CommandDispatcher.ExecuteAsync(args, provider);
+
+static string? ResolveToken(string[] args)
+{
+    for (var index = 0; index < args.Length; index++)
+    {
+        if (args[index] == "--token" && index + 1 < args.Length)
+        {
+            return args[index + 1];
+        }
+    }
+
+    var env = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+    if (!string.IsNullOrWhiteSpace(env))
+    {
+        return env;
+    }
+
+    env = Environment.GetEnvironmentVariable("GH_TOKEN");
+    return string.IsNullOrWhiteSpace(env) ? null : env;
+}
+
+static class CommandDispatcher
+{
+    public static async Task<int> ExecuteAsync(string[] args, IServiceProvider provider)
+    {
+        if (args.Length == 0)
+        {
+            PrintHelp();
+            return 1;
+        }
+
+        var command = string.Join(' ', args.Take(3)).ToLowerInvariant();
+        switch (command)
+        {
+            case "flowos-github auth check":
+                return await AuthCheckCommand.ExecuteAsync(provider, args);
+            case "flowos-github issue audit":
+                return await IssueAuditCommand.ExecuteAsync(provider, args);
+            case "flowos-github issue normalize":
+                return await IssueNormalizeCommand.ExecuteAsync(provider, args);
+            case "flowos-github issue export":
+                return await IssueExportCommand.ExecuteAsync(provider, args);
+            case "flowos-github relation ensure":
+                return await RelationEnsureCommand.ExecuteAsync(provider, args);
+            case "flowos-github relation audit":
+                return await RelationAuditCommand.ExecuteAsync(provider, args);
+            case "flowos-github label sync":
+                return await LabelSyncCommand.ExecuteAsync(provider, args);
+            case "flowos-github project sync":
+                return await ProjectSyncCommand.ExecuteAsync(provider, args);
+            case "flowos-github pr evidence":
+                return await PullRequestEvidenceCommand.ExecuteAsync(provider, args);
+            case "flowos-github state export":
+                return await StateExportCommand.ExecuteAsync(provider, args);
+            case "flowos-github drift detect":
+                return await DriftDetectCommand.ExecuteAsync(provider, args);
+            case "flowos-github drift plan":
+                return await DriftPlanCommand.ExecuteAsync(provider, args);
+            case "flowos-github relation repair":
+                return await RelationRepairCommand.ExecuteAsync(provider, args);
+            case "flowos-github relation apply":
+                return await RelationApplyCommand.ExecuteAsync(provider, args);
+            case "flowos-github backlog normalize":
+                return await BacklogNormalizeCommand.ExecuteAsync(provider, args);
+            case "flowos-github milestone normalize":
+                return await MilestoneNormalizeCommand.ExecuteAsync(provider, args);
+            default:
+                PrintHelp();
+                return 1;
+        }
+    }
+
+    private static void PrintHelp()
+    {
+        Console.WriteLine("Usage: flowos-github <command> [options]");
+        Console.WriteLine("  Config defaults are loaded from scripts/github/flowos-github.config.json (or --config <path>).");
+        Console.WriteLine("  Explicit args always override config defaults.");
+        Console.WriteLine();
+        Console.WriteLine("Commands:");
+        Console.WriteLine("  flowos-github auth check [--capabilities] [--owner <o>] [--repo <r>] [--project <title>] [--out <dir>]");
+        Console.WriteLine("  flowos-github issue export --owner <owner> --repo <repo> --issue <number> --out <path>");
+        Console.WriteLine("  flowos-github issue audit --owner <owner> --repo <repo> --issue <number>");
+        Console.WriteLine("  flowos-github issue normalize --owner <owner> --repo <repo> --issue <number> [--dry-run]");
+        Console.WriteLine("  flowos-github relation ensure --owner <owner> --repo <repo> --parent <number> --child <number> [--relation-mode BodyMirrorOnly] [--dry-run]");
+        Console.WriteLine("  flowos-github relation audit --owner <owner> --repo <repo> --map <path> --out <path>");
+        Console.WriteLine("  flowos-github label sync --owner <owner> --repo <repo> --taxonomy <path> [--dry-run]");
+        Console.WriteLine("  flowos-github project sync --owner <owner> --repo <repo> --project <title> [--dry-run]");
+        Console.WriteLine("  flowos-github pr evidence --owner <owner> --repo <repo> --pr <number> --out <path>");
+        Console.WriteLine("  flowos-github state export [--owner <owner>] [--repo <repo>] [--out <path>] [--project <title>]");
+        Console.WriteLine("  flowos-github drift detect [--owner <owner>] [--repo <repo>] [--backlog-map <path>] [--project <title>] [--out <path>] [--json-out <path>]");
+        Console.WriteLine("  flowos-github drift plan [--drift <json-path>] [--out <path>]");
+        Console.WriteLine("  flowos-github relation repair [--owner <o>] [--repo <r>] [--backlog-map <path>] [--out <json>] [--apply --confirm]");
+        Console.WriteLine("  flowos-github relation apply  [--owner <o>] [--repo <r>] [--plan <json>] [--confirm]");
+        Console.WriteLine("  flowos-github backlog normalize [--owner <o>] [--repo <r>] [--out <dir>]");
+        Console.WriteLine("  flowos-github milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
+    }
+}
