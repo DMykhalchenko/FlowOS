@@ -138,32 +138,37 @@ Body mirrors are the current fallback and are already in place.
 
 ---
 
-## Classification Summary (updated 2026-05-31)
+## Classification Summary (updated 2026-06-01)
 
 | Category | Count | Status | Requires |
 | -------- | ----- | ------ | -------- |
 | A — Label color mismatch | 25 errors | **Resolved** (PR #185) | — |
-| B — Mixed taxonomy | 5 errors | Open | Per-issue label removal (see next steps) |
+| B — Mixed taxonomy (repo-level) | 5 errors | Partially addressed — see note | Repository label deletion (deferred) |
 | C — Missing canonical priority | 16 errors | **Resolved** (OD-2) | — |
-| D — Missing Project assignment | 2 errors | Open | Future `project assign` command or UI |
+| D — Missing Project assignment | 2 errors | Open (#174, #175) | Future `project assign` command or UI |
 | W-A — Label description mismatch | 37 warnings | **Resolved** (PR #185) | — |
 | W-B — Native sub-issue hierarchy | 50 warnings | Open / Deferred | Body mirrors already present |
 
+**Note on Category B:** The 5 mixed taxonomy errors are repository-level — the drift checker detects that both canonical labels (`type:feature`) and legacy labels (`type: feature`) exist in the repository label list, regardless of issue usage. The issue-level cleanup (PR #186) removed `priority:high` / `priority:medium` from 16 issues where canonical equivalents were present. However, the legacy labels still exist in the repository. These 5 errors will remain until the legacy labels are deleted from the repository. No issue carries dual priority labels any longer; the `type: *` legacy labels are on no open issues.
+
 ---
 
-## Next Steps (post PR #185)
+## Next Steps (post PR #186)
 
-### 1 — Mixed taxonomy cleanup (5 errors, recommended next PR)
+### 1 — Mixed taxonomy (5 errors) — repository label deletion (deferred)
 
-Issues that have BOTH a canonical label (e.g., `type:feature`) AND a legacy label (e.g., `type: feature` with space) coexisting. The canonical label is already present; the legacy label needs to be removed from the issue.
+Issue-level cleanup is complete. The 5 remaining errors require deleting legacy repository labels:
 
-Approach:
+- `type: feature`, `type: task`, `type: bug`, `type: epic` (with space)
+- `priority:high`, `priority:medium` (human-readable priority labels)
 
-- Identify affected issues: `gh issue list --label "type: feature"` (and other legacy labels).
-- Dry-run: list issues and proposed removals before applying.
-- Apply per issue: `gh issue edit <n> --remove-label "type: feature"`.
-- Do not delete the legacy labels from the repository — only remove from specific issues.
-- No `flowos-github` command exists for this yet; `gh issue edit --remove-label` is sufficient for one-off cleanup.
+These are safe to delete only after confirming no issue (open or closed) carries them. Since `type: *` labels with spaces returned zero results even with `--state all`, they are safe to delete. `priority:high` and `priority:medium` have been removed from all issues in this pass.
+
+Deferred to a dedicated cleanup PR. No automation needed — `gh label delete` is sufficient.
+
+**Risk:** Deleting repository labels is irreversible. Must confirm zero usage first.
+
+### Superseded: per-issue label removal (completed in PR #186)
 
 Recommended issue: `[Task] Remove legacy labels from issues after canonical taxonomy sync`
 
