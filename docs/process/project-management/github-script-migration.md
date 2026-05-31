@@ -65,7 +65,7 @@ Scripts that contain business logic, report generation, GitHub API calls, or Flo
 | `Apply-BacklogRelationsGh.ps1` | ~~Generated GH CLI apply script~~ | — | — | `Deleted` | Fallback superseded by `flowos-github relation apply`. Deleted 2026-05-31. |
 | `Test-BacklogRelations.ps1` | ~~Audited backlog hierarchy relations~~ | — | — | `Deleted` | Replaced by `flowos-github relation repair` (dry-run). Deleted 2026-05-31. |
 | `New-BacklogNormalizationReport.ps1` | Generates normalization evidence report | YES | YES | `ReplaceWithCli` | `flowos-github backlog normalize` | Script command evidence updated to reference CLI. Migrate when `backlog normalize` embeds evidence block. |
-| `Export-BacklogState.ps1` | Exports open issues/milestones/labels as JSON | NO | YES | `ReplaceWithCli` | `flowos-github state export` | **Already superseded.** CLI `state export` command provides equivalent. Retire this script. |
+| `Export-BacklogState.ps1` | ~~Exports open issues/milestones/labels as JSON~~ | — | — | `Deleted` | `flowos-github state export` | Replaced by CLI. Deleted 2026-05-31. |
 
 ---
 
@@ -117,7 +117,7 @@ Scripts that contain business logic, report generation, GitHub API calls, or Flo
 
 | Script | Status | CLI Command |
 |--------|--------|-------------|
-| `Export-BacklogState.ps1` | Superseded (not yet deleted) | `flowos-github state export` |
+| `Export-BacklogState.ps1` | **Deleted** (2026-05-31) | `flowos-github state export` |
 | `Export-FlowOSGitHubState.ps1` | Reduced to thin launcher | `flowos-github state export` |
 | `Test-FlowOSBacklogDrift.ps1` | Reduced to thin launcher | `flowos-github drift detect` |
 | `New-FlowOSDriftApplyPlan.ps1` | Reduced to thin launcher | `flowos-github drift plan` |

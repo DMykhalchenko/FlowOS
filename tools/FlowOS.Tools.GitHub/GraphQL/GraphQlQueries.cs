@@ -19,9 +19,11 @@ public static class GraphQlQueries
       labels(first: 50) { nodes { name color description } }
       assignees(first: 20) { nodes { login } }
       projectItems(first: 20) {
-        nodes { id project { title } fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { field { name } text } ... on ProjectV2ItemFieldSingleSelectValue { field { name } name } } } }
+        nodes { id project { title } fieldValues(first: 20) { nodes {
+          ... on ProjectV2ItemFieldTextValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } text }
+          ... on ProjectV2ItemFieldSingleSelectValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } name }
+        } } }
       }
-      closingIssuesReferences(first: 20) { nodes { number title } }
     }
   }
 }";
@@ -79,10 +81,9 @@ public static class GraphQlQueries
         id
         fields(first: 50) {
           nodes {
-            id name dataType
-            ... on ProjectV2SingleSelectField {
-              options { id name }
-            }
+            ... on ProjectV2Field { id name dataType }
+            ... on ProjectV2IterationField { id name dataType }
+            ... on ProjectV2SingleSelectField { id name dataType options { id name } }
           }
         }
       }

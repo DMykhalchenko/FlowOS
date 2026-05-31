@@ -228,14 +228,21 @@ internal sealed class GitHubIssueService : IGitHubIssueService
             {
                 var itemId = node.GetProperty("id").GetString() ?? string.Empty;
                 var projectTitle = node.GetProperty("project").GetProperty("title").GetString() ?? string.Empty;
+                // fieldValues nodes that did not match a known typed fragment come back as empty objects;
+                // filter them out before accessing `field` to avoid KeyNotFoundException.
                 var fieldValues = node.GetProperty("fieldValues").GetProperty("nodes").EnumerateArray()
+                    .Where(fieldNode => fieldNode.TryGetProperty("field", out var fieldEl) && fieldEl.ValueKind == JsonValueKind.Object)
                     .Select(fieldNode =>
                     {
-                        var fieldName = fieldNode.GetProperty("field").GetProperty("name").GetString() ?? string.Empty;
+                        var fieldName = fieldNode.GetProperty("field").TryGetProperty("name", out var nameEl)
+                            ? nameEl.GetString() ?? string.Empty
+                            : string.Empty;
                         var value = fieldNode.TryGetProperty("text", out var textElement) ? textElement.GetString() : fieldNode.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : string.Empty;
                         return KeyValuePair.Create(fieldName, value ?? string.Empty);
                     })
-                    .ToDictionary(k => k.Key, v => v.Value, StringComparer.OrdinalIgnoreCase);
+                    .Where(kv => !string.IsNullOrEmpty(kv.Key))
+                    .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.OrdinalIgnoreCase);
                 return new GitHubProjectItemInfo(itemId, projectTitle, fieldValues);
             }).ToArray();
 
