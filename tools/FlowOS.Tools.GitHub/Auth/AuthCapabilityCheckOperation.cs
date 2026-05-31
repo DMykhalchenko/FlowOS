@@ -26,7 +26,7 @@ public sealed class AuthCapabilityCheckOperation
         capabilities.Add(new CapabilityResult(
             "TokenPresent",
             tokenPresent ? CapabilityStatus.Available : CapabilityStatus.Unavailable,
-            tokenPresent ? null : "No token found in --token, GITHUB_TOKEN, or GH_TOKEN."
+            tokenPresent ? null : "No token found in --token, GITHUB_TOKEN, GH_TOKEN, FLOWOS_GITHUB_TOKEN, or GITHUB_PAT."
         ));
 
         var graphQlResult = await CheckGraphQlAsync(cancellationToken).ConfigureAwait(false);

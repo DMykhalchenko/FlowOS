@@ -52,6 +52,59 @@ public sealed class DriftDetectionTests
     }
 
     [Fact]
+    public void DetectBacklogDrift_FindsMissingProjectAssignment_WhenIssueHasTypeLabelAndNoProjectAssignment()
+    {
+        var issue = new FlowOSGitHubIssueSnapshot
+        {
+            Number = 3,
+            Title = "Projectless issue",
+            State = "OPEN",
+            Labels = new[] { "type:feature" },
+            HasProjectAssignment = false,
+        };
+
+        var state = EmptyState() with { Issues = new[] { issue } };
+
+        var findings = RunLabelDetection(state);
+
+        Assert.Contains(findings, f => f.Category == FlowOSDriftCategory.IssueMissingProject && f.IssueNumber == 3);
+    }
+
+    [Fact]
+    public void DetectBacklogDrift_FindsMixedLabelTaxonomy_WhenLegacyAndModernPriorityLabelsExist()
+    {
+        var state = EmptyState() with
+        {
+            Labels = new[]
+            {
+                new FlowOSGitHubLabelSnapshot { Name = "priority:P1", Color = "ffffff" },
+                new FlowOSGitHubLabelSnapshot { Name = "priority:high", Color = "000000" },
+            },
+        };
+
+        var findings = RunLabelTaxonomyConflictDetection(state);
+
+        Assert.Contains(findings, f => f.Category == FlowOSDriftCategory.LabelTaxonomyConflict && f.Message.Contains("Mixed priority label taxonomy detected"));
+    }
+
+    [Fact]
+    public void DetectBacklogDrift_FindsMixedLabelTaxonomy_WhenLegacyAndModernTypeLabelsExist()
+    {
+        var state = EmptyState() with
+        {
+            Labels = new[]
+            {
+                new FlowOSGitHubLabelSnapshot { Name = "type:feature", Color = "ffffff" },
+                new FlowOSGitHubLabelSnapshot { Name = "type: feature", Color = "000000" },
+            },
+        };
+
+        var findings = RunLabelTaxonomyConflictDetection(state);
+
+        Assert.Contains(findings, f => f.Category == FlowOSDriftCategory.LabelTaxonomyConflict && f.Message.Contains("Mixed label taxonomy style detected"));
+    }
+
+    [Fact]
     public void DetectBacklogDrift_FindsMissingParentRelation_WhenBacklogMapChildHasNoRelation()
     {
         var backlogMap = new FlowOSBacklogMap
@@ -152,8 +205,9 @@ public sealed class DriftDetectionTests
             };
 
             var labelSet = new HashSet<string>(issue.Labels, StringComparer.OrdinalIgnoreCase);
+            var hasTypeLabel = labelSet.Any(l => typeLabels.Contains(l));
 
-            if (!labelSet.Any(l => typeLabels.Contains(l)))
+            if (!hasTypeLabel)
             {
                 findings.Add(new FlowOSDriftFinding
                 {
@@ -174,6 +228,18 @@ public sealed class DriftDetectionTests
                     Message = $"Issue #{issue.Number} has no priority label.",
                     IssueNumber = issue.Number,
                     RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                });
+            }
+
+            if (hasTypeLabel && !issue.HasProjectAssignment)
+            {
+                findings.Add(new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.IssueMissingProject,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Issue #{issue.Number} is not assigned to a GitHub Project.",
+                    IssueNumber = issue.Number,
+                    RecommendedAction = FlowOSDriftRecommendedAction.AddIssueToProject,
                 });
             }
         }
@@ -218,6 +284,50 @@ public sealed class DriftDetectionTests
                     }
                 }
             }
+        }
+
+        return findings;
+    }
+
+    private static IReadOnlyList<FlowOSDriftFinding> RunLabelTaxonomyConflictDetection(FlowOSGitHubStateSnapshot state)
+    {
+        var findings = new List<FlowOSDriftFinding>();
+        var labelNames = state.Labels.Select(l => l.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var typeLabelPairs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["type:feature"] = "type: feature",
+            ["type:task"] = "type: task",
+            ["type:bug"] = "type: bug",
+            ["type:epic"] = "type: epic",
+        };
+
+        foreach (var pair in typeLabelPairs)
+        {
+            if (labelNames.Contains(pair.Key) && labelNames.Contains(pair.Value))
+            {
+                findings.Add(new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelTaxonomyConflict,
+                    Severity = FlowOSDriftSeverity.Warning,
+                    Message = $"Mixed label taxonomy style detected: both '{pair.Key}' and '{pair.Value}' are present.",
+                    RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+                });
+            }
+        }
+
+        var legacyPriorityLabels = new HashSet<string>(new[] { "priority:P0", "priority:P1", "priority:P2", "priority:P3" }, StringComparer.OrdinalIgnoreCase);
+        var modernPriorityLabels = new HashSet<string>(new[] { "priority:critical", "priority:high", "priority:medium", "priority:low" }, StringComparer.OrdinalIgnoreCase);
+
+        if (labelNames.Overlaps(legacyPriorityLabels) && labelNames.Overlaps(modernPriorityLabels))
+        {
+            findings.Add(new FlowOSDriftFinding
+            {
+                Category = FlowOSDriftCategory.LabelTaxonomyConflict,
+                Severity = FlowOSDriftSeverity.Warning,
+                Message = "Mixed priority label taxonomy detected: both 'priority:P*' and human-readable priority labels are present.",
+                RecommendedAction = FlowOSDriftRecommendedAction.ManualReview,
+            });
         }
 
         return findings;

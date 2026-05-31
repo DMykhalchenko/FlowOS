@@ -36,6 +36,10 @@ public sealed class ExportGitHubStateOperation
         var milestones = await FetchMilestonesAsync(command.Repository, warnings, cancellationToken).ConfigureAwait(false);
         var relations = ExtractRelationsFromIssues(issues);
 
+        warnings.Add("Project item snapshots are not exported in state snapshots. Project assignments are captured only via issue-level HasProjectAssignment.");
+        warnings.Add("Pull request snapshots are not exported in state snapshots.");
+        warnings.Add("Relation snapshots are not exported in state snapshots. Relation drift uses backlog map and issue body parsing instead.");
+
         var snapshot = new FlowOSGitHubStateSnapshot
         {
             ExportedAt = DateTime.UtcNow.ToString("o"),

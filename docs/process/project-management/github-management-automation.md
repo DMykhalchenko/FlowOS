@@ -33,7 +33,8 @@ gh api graphql -f query='mutation AddSubIssue...'
 
 A PowerShell script is allowed only if it is a **thin launcher**. A thin launcher may:
 - Locate the repository root.
-- Call `flowos-github` or `dotnet run --project tools/FlowOS.Tools.GitHub`.
+- Call `flowos-github` after installing the CLI. Use `dotnet run --project tools/FlowOS.Tools.GitHub` only as a development fallback.
+- Install locally with `pwsh -NoProfile ./scripts/github/Install-FlowOSGitHubCli.ps1`.
 - Forward arguments and exit codes.
 - Set a default `--token` from an environment variable.
 

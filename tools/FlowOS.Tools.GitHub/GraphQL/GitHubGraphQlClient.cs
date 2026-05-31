@@ -45,7 +45,7 @@ public sealed class GitHubGraphQlClient : IGitHubGraphQlClient
         {
             using var document = JsonDocument.Parse(responseBody);
             var root = document.RootElement;
-            var data = root.TryGetProperty("data", out var dataElement) ? dataElement : default;
+            var data = root.TryGetProperty("data", out var dataElement) ? dataElement.Clone() : default;
             var errors = root.TryGetProperty("errors", out var errorElement)
                 ? DeserializeErrors(errorElement)
                 : Array.Empty<GraphQlError>();

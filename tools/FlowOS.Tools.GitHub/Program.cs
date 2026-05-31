@@ -8,18 +8,26 @@ using FlowOS.Tools.GitHub.Rest;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.LocalRules;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Tools.GitHub.Cli;
 using FlowOS.Tools.GitHub.Cli.Commands;
 
 var config = FlowOSGitHubConfigLoader.Load(args);
-var services = new ServiceCollection();
+var normalizedArgs = FlowOSGitHubProgram.NormalizeArgs(args);
 
-var token = ResolveToken(args);
+if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
+{
+    FlowOSGitHubProgram.PrintHelp();
+    return 0;
+}
+
+var token = FlowOSGitHubProgram.ResolveToken(normalizedArgs);
 if (string.IsNullOrWhiteSpace(token))
 {
-    Console.Error.WriteLine("GitHub token is required. Provide --token or GITHUB_TOKEN / GH_TOKEN.");
+    Console.Error.WriteLine("GitHub token is required. Provide --token or set one of: GITHUB_TOKEN, GH_TOKEN, FLOWOS_GITHUB_TOKEN, GITHUB_PAT.");
     return 1;
 }
 
+var services = new ServiceCollection();
 services.AddSingleton(config);
 services.AddSingleton<IGitHubGraphQlClient>(_ => new GitHubGraphQlClient(new HttpClient(), token));
 services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient(), token));
@@ -46,7 +54,7 @@ services.AddSingleton<AuthCapabilityCheckOperation>();
 services.AddSingleton<MilestoneNormalizeOperation>();
 
 var provider = services.BuildServiceProvider();
-return await CommandDispatcher.ExecuteAsync(args, provider);
+return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
 
 static string? ResolveToken(string[] args)
 {
@@ -81,37 +89,37 @@ static class CommandDispatcher
         var command = string.Join(' ', args.Take(3)).ToLowerInvariant();
         switch (command)
         {
-            case "flowos-github auth check":
+            case "auth check":
                 return await AuthCheckCommand.ExecuteAsync(provider, args);
-            case "flowos-github issue audit":
+            case "issue audit":
                 return await IssueAuditCommand.ExecuteAsync(provider, args);
-            case "flowos-github issue normalize":
+            case "issue normalize":
                 return await IssueNormalizeCommand.ExecuteAsync(provider, args);
-            case "flowos-github issue export":
+            case "issue export":
                 return await IssueExportCommand.ExecuteAsync(provider, args);
-            case "flowos-github relation ensure":
+            case "relation ensure":
                 return await RelationEnsureCommand.ExecuteAsync(provider, args);
-            case "flowos-github relation audit":
+            case "relation audit":
                 return await RelationAuditCommand.ExecuteAsync(provider, args);
-            case "flowos-github label sync":
+            case "label sync":
                 return await LabelSyncCommand.ExecuteAsync(provider, args);
-            case "flowos-github project sync":
+            case "project sync":
                 return await ProjectSyncCommand.ExecuteAsync(provider, args);
-            case "flowos-github pr evidence":
+            case "pr evidence":
                 return await PullRequestEvidenceCommand.ExecuteAsync(provider, args);
-            case "flowos-github state export":
+            case "state export":
                 return await StateExportCommand.ExecuteAsync(provider, args);
-            case "flowos-github drift detect":
+            case "drift detect":
                 return await DriftDetectCommand.ExecuteAsync(provider, args);
-            case "flowos-github drift plan":
+            case "drift plan":
                 return await DriftPlanCommand.ExecuteAsync(provider, args);
-            case "flowos-github relation repair":
+            case "relation repair":
                 return await RelationRepairCommand.ExecuteAsync(provider, args);
-            case "flowos-github relation apply":
+            case "relation apply":
                 return await RelationApplyCommand.ExecuteAsync(provider, args);
-            case "flowos-github backlog normalize":
+            case "backlog normalize":
                 return await BacklogNormalizeCommand.ExecuteAsync(provider, args);
-            case "flowos-github milestone normalize":
+            case "milestone normalize":
                 return await MilestoneNormalizeCommand.ExecuteAsync(provider, args);
             default:
                 PrintHelp();

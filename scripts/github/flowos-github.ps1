@@ -1,23 +1,45 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Generic launcher — calls flowos-github CLI with all forwarded arguments.
+    Thin launcher for FlowOS GitHub tooling that forwards arguments unchanged.
+.DESCRIPTION
+    This launcher prefers a published flowos-github binary when available.
+    If the binary is missing, it falls back to dotnet run against the tool project.
 .EXAMPLE
-    .\scripts\github\flowos-github.ps1 backlog normalize
-    .\scripts\github\flowos-github.ps1 relation repair
     .\scripts\github\flowos-github.ps1 auth check --capabilities
+    .\scripts\github\flowos-github.ps1 backlog normalize
 .NOTES
-    This launcher contains no business logic.
-    All behavior lives in tools/FlowOS.Tools.GitHub.
+    This script contains no GitHub API logic or FlowOS business logic.
 #>
 [CmdletBinding()]
-param()
+param(
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]] $Arguments
+)
 
-Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$project  = Join-Path $repoRoot 'tools' 'FlowOS.Tools.GitHub'
+$scriptDir = Split-Path -Parent $PSCommandPath
+$repoRoot = Resolve-Path (Join-Path $scriptDir '../..')
+$toolBinPath = Join-Path $repoRoot '.flowos-tooling/bin'
+$publishedBinary = Join-Path $toolBinPath 'flowos-github'
+$projectPath = Join-Path $repoRoot 'tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj'
 
-& dotnet run --project $project -- flowos-github @args
-exit $LASTEXITCODE
+Push-Location $repoRoot
+try {
+    if (Test-Path $publishedBinary) {
+        & $publishedBinary @Arguments
+        exit $LASTEXITCODE
+    }
+
+    if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+        Write-Error 'dotnet is not available on PATH and the published flowos-github binary was not found. Run ./scripts/github/Install-FlowOSGitHubCli.ps1 first.'
+        exit 1
+    }
+
+    dotnet run --project $projectPath -- @Arguments
+    exit $LASTEXITCODE
+}
+finally {
+    Pop-Location
+}
