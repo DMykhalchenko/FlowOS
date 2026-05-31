@@ -53,7 +53,7 @@ public sealed class StateExportCommandTests
                 Assert.Contains("[WARN]", output);
                 Assert.Contains("Project item snapshots are not exported", output);
                 Assert.Contains("Pull request snapshots are not exported", output);
-                Assert.Contains("Relation snapshots are not exported", output);
+                Assert.Contains("Native sub-issue relation snapshots are not exported", output);
                 Assert.True(File.Exists(outPath));
 
                 var savedJson = File.ReadAllText(outPath, Encoding.UTF8);

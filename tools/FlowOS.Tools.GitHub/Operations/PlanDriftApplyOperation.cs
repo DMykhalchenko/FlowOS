@@ -66,6 +66,9 @@ public sealed class PlanDriftApplyOperation
             FlowOSDriftCategory.ParentRelationConflict =>
                 (FlowOSDriftApplyClassification.ManualOnly, "Conflicting parent relation requires manual resolution to avoid overwriting existing hierarchy."),
 
+            FlowOSDriftCategory.ParentRelationCoveredByBodyMirror =>
+                (FlowOSDriftApplyClassification.Unsupported, "Body-mirror relation is already present and covers the expected parent. No action required; native relation export is not available."),
+
             FlowOSDriftCategory.TraceabilityIncomplete =>
                 (FlowOSDriftApplyClassification.ManualOnly, "Trace IDs must be assigned by a human who understands the traceability matrix."),
 

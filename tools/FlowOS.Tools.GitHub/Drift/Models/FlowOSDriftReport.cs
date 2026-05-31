@@ -49,6 +49,7 @@ public enum FlowOSDriftCategory
     ProjectFieldMismatch,
     ParentRelationMissing,
     ParentRelationConflict,
+    ParentRelationCoveredByBodyMirror,
     TemplateFieldMissing,
     TraceabilityIncomplete,
     NoMilestoneJustificationStale,

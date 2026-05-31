@@ -3,6 +3,7 @@ using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.StateExport.Models;
 using Xunit;
+using FlowOS.Tools.GitHub.Tests.Fakes;
 
 namespace FlowOS.Tools.GitHub.Tests.Drift;
 
@@ -178,6 +179,151 @@ public sealed class DriftDetectionTests
     }
 
     [Fact]
+    public void DetectBacklogDrift_EmitsBodyMirrorCoveredInfo_WhenBodyMirrorMatchesExpectedParent()
+    {
+        var backlogMap = new FlowOSBacklogMap
+        {
+            Groups = new[]
+            {
+                new FlowOSBacklogGroup
+                {
+                    Name = "Test Group",
+                    Relations = new[]
+                    {
+                        new FlowOSBacklogRelation { Parent = 30, Children = new[] { 31 } },
+                    },
+                },
+            },
+        };
+
+        var rules = new FlowOSLocalRulesSource { BacklogMap = backlogMap };
+
+        var issues = new[]
+        {
+            new FlowOSGitHubIssueSnapshot { Number = 30, Title = "Parent", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+            new FlowOSGitHubIssueSnapshot { Number = 31, Title = "Child", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+        };
+
+        // Body mirror in state.Relations (populated by ExportGitHubStateOperation from issue body)
+        var relations = new[]
+        {
+            new FlowOSGitHubRelationSnapshot { ParentIssueNumber = 30, ChildIssueNumber = 31, RelationType = "parent", Source = "BodyMirror" },
+        };
+
+        var state = EmptyState() with { Issues = issues, Relations = relations };
+
+        var findings = RunRelationDetection(rules, state);
+
+        // Must NOT emit ParentRelationMissing — body mirror covers the expected parent
+        Assert.DoesNotContain(findings, f => f.Category == FlowOSDriftCategory.ParentRelationMissing && f.IssueNumber == 31);
+
+        // Must emit ParentRelationCoveredByBodyMirror as Info
+        Assert.Contains(findings, f =>
+            f.Category == FlowOSDriftCategory.ParentRelationCoveredByBodyMirror &&
+            f.IssueNumber == 31 &&
+            f.Severity == FlowOSDriftSeverity.Info);
+    }
+
+    [Fact]
+    public void DetectBacklogDrift_EmitsParentRelationMissing_WhenNoNativeAndNoBodyMirror()
+    {
+        var backlogMap = new FlowOSBacklogMap
+        {
+            Groups = new[]
+            {
+                new FlowOSBacklogGroup
+                {
+                    Name = "Test Group",
+                    Relations = new[]
+                    {
+                        new FlowOSBacklogRelation { Parent = 40, Children = new[] { 41 } },
+                    },
+                },
+            },
+        };
+
+        var rules = new FlowOSLocalRulesSource { BacklogMap = backlogMap };
+
+        var issues = new[]
+        {
+            new FlowOSGitHubIssueSnapshot { Number = 40, Title = "Parent", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+            new FlowOSGitHubIssueSnapshot { Number = 41, Title = "Child", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+        };
+
+        var state = EmptyState() with { Issues = issues }; // no relations
+
+        var findings = RunRelationDetection(rules, state);
+
+        Assert.Contains(findings, f =>
+            f.Category == FlowOSDriftCategory.ParentRelationMissing &&
+            f.IssueNumber == 41 &&
+            f.Severity == FlowOSDriftSeverity.Error);
+    }
+
+    [Fact]
+    public void DetectBacklogDrift_DoesNotEmitAnyParentFinding_WhenNativeRelationPresent()
+    {
+        var backlogMap = new FlowOSBacklogMap
+        {
+            Groups = new[]
+            {
+                new FlowOSBacklogGroup
+                {
+                    Name = "Test Group",
+                    Relations = new[]
+                    {
+                        new FlowOSBacklogRelation { Parent = 50, Children = new[] { 51 } },
+                    },
+                },
+            },
+        };
+
+        var rules = new FlowOSLocalRulesSource { BacklogMap = backlogMap };
+
+        var issues = new[]
+        {
+            new FlowOSGitHubIssueSnapshot { Number = 50, Title = "Parent", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+            new FlowOSGitHubIssueSnapshot { Number = 51, Title = "Child", State = "OPEN", Labels = Array.Empty<string>(), HasProjectAssignment = true },
+        };
+
+        // Native relation (no BodyMirror source)
+        var relations = new[]
+        {
+            new FlowOSGitHubRelationSnapshot { ParentIssueNumber = 50, ChildIssueNumber = 51, RelationType = "parent", Source = "Native" },
+        };
+
+        var state = EmptyState() with { Issues = issues, Relations = relations };
+
+        var findings = RunRelationDetection(rules, state);
+
+        Assert.DoesNotContain(findings, f =>
+            (f.Category == FlowOSDriftCategory.ParentRelationMissing ||
+             f.Category == FlowOSDriftCategory.ParentRelationCoveredByBodyMirror) &&
+            f.IssueNumber == 51);
+    }
+
+    [Fact]
+    public async Task DriftPlan_BodyMirrorCovered_IsClassifiedAsUnsupported_NotSafeToApply()
+    {
+        var finding = new FlowOSDriftFinding
+        {
+            Category = FlowOSDriftCategory.ParentRelationCoveredByBodyMirror,
+            Severity = FlowOSDriftSeverity.Info,
+            Message = "Body mirror present.",
+            IssueNumber = 31,
+            RecommendedAction = FlowOSDriftRecommendedAction.None,
+        };
+
+        var report = new FlowOSDriftReport { Findings = new[] { finding } };
+        var plan = new PlanDriftApplyOperation();
+        var result = await plan.ExecuteAsync(new PlanDriftApplyCommand(report, null), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var action = Assert.Single(result.Value!.Actions);
+        Assert.Equal(FlowOSDriftApplyClassification.Unsupported, action.Classification);
+    }
+
+    [Fact]
     public void DetectBacklogDrift_FindsMissingProjectFieldConfig_WhenNoLabelTaxonomy()
     {
         var state = EmptyState();
@@ -255,7 +401,15 @@ public sealed class DriftDetectionTests
         }
 
         var findings = new List<FlowOSDriftFinding>();
-        var existingRelations = state.Relations.ToLookup(r => r.ParentIssueNumber, r => r.ChildIssueNumber);
+
+        var bodyMirrorParents = state.Relations
+            .Where(r => string.Equals(r.Source, "BodyMirror", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(r => r.ChildIssueNumber, r => r.ParentIssueNumber);
+
+        var nativeParents = state.Relations
+            .Where(r => !string.Equals(r.Source, "BodyMirror", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(r => r.ChildIssueNumber, r => r.ParentIssueNumber);
+
         var openIssues = state.Issues.Select(i => i.Number).ToHashSet();
 
         foreach (var group in rules.BacklogMap.Groups)
@@ -267,21 +421,39 @@ public sealed class DriftDetectionTests
                     continue;
                 }
 
-                var existingChildren = existingRelations[relation.Parent].ToHashSet();
-
                 foreach (var child in relation.Children)
                 {
-                    if (openIssues.Contains(child) && !existingChildren.Contains(child))
+                    if (!openIssues.Contains(child))
+                    {
+                        continue;
+                    }
+
+                    if (nativeParents[child].Contains(relation.Parent))
+                    {
+                        continue; // native relation present — fully correct
+                    }
+
+                    if (bodyMirrorParents[child].Contains(relation.Parent))
                     {
                         findings.Add(new FlowOSDriftFinding
                         {
-                            Category = FlowOSDriftCategory.ParentRelationMissing,
-                            Severity = FlowOSDriftSeverity.Error,
-                            Message = $"Issue #{child} missing parent relation to #{relation.Parent}.",
+                            Category = FlowOSDriftCategory.ParentRelationCoveredByBodyMirror,
+                            Severity = FlowOSDriftSeverity.Info,
+                            Message = $"Issue #{child}: body mirror covers parent #{relation.Parent}.",
                             IssueNumber = child,
-                            RecommendedAction = FlowOSDriftRecommendedAction.AddParentRelation,
+                            RecommendedAction = FlowOSDriftRecommendedAction.None,
                         });
+                        continue;
                     }
+
+                    findings.Add(new FlowOSDriftFinding
+                    {
+                        Category = FlowOSDriftCategory.ParentRelationMissing,
+                        Severity = FlowOSDriftSeverity.Error,
+                        Message = $"Issue #{child} missing parent relation to #{relation.Parent}.",
+                        IssueNumber = child,
+                        RecommendedAction = FlowOSDriftRecommendedAction.AddParentRelation,
+                    });
                 }
             }
         }

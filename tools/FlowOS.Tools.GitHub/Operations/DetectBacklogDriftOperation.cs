@@ -310,8 +310,15 @@ public sealed class DetectBacklogDriftOperation
             yield break;
         }
 
-        var existingRelations = state.Relations
-            .ToLookup(r => r.ParentIssueNumber, r => r.ChildIssueNumber);
+        // Build a lookup: child → set of parent issue numbers covered by any relation (native or body-mirror).
+        // state.Relations is populated from body-mirror parsing in ExportGitHubStateOperation.
+        var bodyMirrorParentsByChild = state.Relations
+            .Where(r => string.Equals(r.Source, "BodyMirror", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(r => r.ChildIssueNumber, r => r.ParentIssueNumber);
+
+        var nativeParentsByChild = state.Relations
+            .Where(r => !string.Equals(r.Source, "BodyMirror", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(r => r.ChildIssueNumber, r => r.ParentIssueNumber);
 
         var openIssueNumbers = state.Issues.Select(i => i.Number).ToHashSet();
 
@@ -324,8 +331,6 @@ public sealed class DetectBacklogDriftOperation
                     continue;
                 }
 
-                var existingChildren = existingRelations[relation.Parent].ToHashSet();
-
                 foreach (var child in relation.Children)
                 {
                     if (!openIssueNumbers.Contains(child))
@@ -333,24 +338,52 @@ public sealed class DetectBacklogDriftOperation
                         continue;
                     }
 
-                    if (!existingChildren.Contains(child))
+                    var hasNative = nativeParentsByChild[child].Contains(relation.Parent);
+                    if (hasNative)
                     {
+                        // Native relation present — fully correct, no finding.
+                        continue;
+                    }
+
+                    var hasBodyMirror = bodyMirrorParentsByChild[child].Contains(relation.Parent);
+                    if (hasBodyMirror)
+                    {
+                        // Body mirror covers the expected parent. Not an error — native export is unavailable,
+                        // body mirror is the accepted fallback per current policy.
                         yield return new FlowOSDriftFinding
                         {
-                            Category = FlowOSDriftCategory.ParentRelationMissing,
-                            Severity = FlowOSDriftSeverity.Error,
-                            Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}), but relation is missing.",
+                            Category = FlowOSDriftCategory.ParentRelationCoveredByBodyMirror,
+                            Severity = FlowOSDriftSeverity.Info,
+                            Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}). Native relation export is unavailable; body-mirror relation is present and covers the expected parent.",
                             IssueNumber = child,
                             Field = $"parent:{relation.Parent}",
-                            RecommendedAction = FlowOSDriftRecommendedAction.AddParentRelation,
+                            RecommendedAction = FlowOSDriftRecommendedAction.None,
                             Evidence = new FlowOSDriftEvidence
                             {
                                 ExpectedValue = $"parent:{relation.Parent}",
-                                ActualValue = null,
+                                ActualValue = "BodyMirror",
                                 SourceFile = "scripts/github/backlog-map.flowos.json",
                             },
                         };
+                        continue;
                     }
+
+                    // No native relation and no body mirror — the relation is genuinely missing.
+                    yield return new FlowOSDriftFinding
+                    {
+                        Category = FlowOSDriftCategory.ParentRelationMissing,
+                        Severity = FlowOSDriftSeverity.Error,
+                        Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}), but no relation or body-mirror is present.",
+                        IssueNumber = child,
+                        Field = $"parent:{relation.Parent}",
+                        RecommendedAction = FlowOSDriftRecommendedAction.AddParentRelation,
+                        Evidence = new FlowOSDriftEvidence
+                        {
+                            ExpectedValue = $"parent:{relation.Parent}",
+                            ActualValue = null,
+                            SourceFile = "scripts/github/backlog-map.flowos.json",
+                        },
+                    };
                 }
             }
         }
