@@ -74,13 +74,13 @@ public sealed class ApplyProjectFieldDriftOperation
         // --- Partition actions ---
         var candidates = plan.Actions
             .Where(a => a.Classification == ProjectFieldActionClassification.SafeToApply
-                     && PlanProjectFieldDriftOperation.Phase2AAllowList.Contains(a.FieldName)
+                     && PlanProjectFieldDriftOperation.IsApprovedForApply(a.FieldName)
                      && !string.IsNullOrWhiteSpace(a.ExpectedValue))
             .ToArray();
 
         var policySkipped = plan.Actions
             .Where(a => !(a.Classification == ProjectFieldActionClassification.SafeToApply
-                       && PlanProjectFieldDriftOperation.Phase2AAllowList.Contains(a.FieldName)))
+                       && PlanProjectFieldDriftOperation.IsApprovedForApply(a.FieldName)))
             .ToArray();
 
         var results = new List<ProjectFieldApplyResult>();

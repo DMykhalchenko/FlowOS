@@ -31,11 +31,114 @@ public static class IssueFieldValueInferrer
         if (!string.IsNullOrWhiteSpace(milestone))
             result["Target Milestone"] = milestone;
 
+        // Phase 2B: Risk from priority label (elevated by cross-cutting labels)
+        var riskValue = InferRisk(labels);
+        if (riskValue is not null)
+            result["Risk"] = riskValue;
+
+        // Phase 2B: Readiness from status labels
+        var readinessValue = InferReadiness(labels);
+        if (readinessValue is not null)
+            result["Readiness"] = readinessValue;
+
+        // Phase 2B: Owner Role from domain label
+        var ownerRole = InferOwnerRole(labels);
+        if (ownerRole is not null)
+            result["Owner Role"] = ownerRole;
+
+        // Phase 2B: Team from domain label
+        var team = InferTeam(labels);
+        if (team is not null)
+            result["Team"] = team;
+
         var traceIds = ExtractTraceIds(body);
         if (traceIds is not null)
             result["Trace IDs"] = traceIds;
 
         return result;
+    }
+
+    private static readonly HashSet<string> HighRiskCrossCutting =
+        new(StringComparer.OrdinalIgnoreCase) { "security", "gdpr", "tenant" };
+
+    private static string? InferRisk(IReadOnlyList<string> labels)
+    {
+        var priorityLabel = labels.FirstOrDefault(l => l.StartsWith("priority:P", StringComparison.OrdinalIgnoreCase));
+
+        // Cross-cutting labels elevate risk to at least Medium.
+        bool hasHighRiskCrossCutting = labels.Any(l => HighRiskCrossCutting.Contains(l));
+
+        string? baseRisk = priorityLabel switch
+        {
+            not null when priorityLabel.EndsWith("P0", StringComparison.OrdinalIgnoreCase) => "High",
+            not null when priorityLabel.EndsWith("P1", StringComparison.OrdinalIgnoreCase) => "Medium",
+            not null => "Low",
+            _ => null,
+        };
+
+        if (baseRisk is null && !hasHighRiskCrossCutting)
+            return null;
+
+        if (hasHighRiskCrossCutting)
+        {
+            return baseRisk switch
+            {
+                "Low" or null => "Medium",
+                _ => baseRisk,
+            };
+        }
+
+        return baseRisk;
+    }
+
+    private static string? InferReadiness(IReadOnlyList<string> labels)
+    {
+        if (labels.Any(l => l.Equals("status:blocked", StringComparison.OrdinalIgnoreCase)))
+            return "Blocked";
+        if (labels.Any(l => l.Equals("status:ready", StringComparison.OrdinalIgnoreCase)))
+            return "Ready";
+        if (labels.Any(l => l.Equals("status:needs-info", StringComparison.OrdinalIgnoreCase)))
+            return "Needs Info";
+        return null;
+    }
+
+    private static string? InferOwnerRole(IReadOnlyList<string> labels)
+    {
+        var domainLabel = labels.FirstOrDefault(l => l.StartsWith("domain:", StringComparison.OrdinalIgnoreCase));
+        if (domainLabel is null)
+            return null;
+
+        var domain = domainLabel["domain:".Length..];
+        return domain.ToLowerInvariant() switch
+        {
+            "platform" or "auth" or "security" => "Platform Engineer",
+            "architecture"                      => "Architect",
+            "quality"                           => "QA / Test Engineer",
+            "documentation"                     => "Technical Writer",
+            "scheduling" or "booking" or "attendance" or "memberships" or "crm"
+                or "payments" or "notifications" or "gamification" or "shop"
+                or "analytics" or "ui" or "integrations"             => "Domain Engineer",
+            _ => null,
+        };
+    }
+
+    private static string? InferTeam(IReadOnlyList<string> labels)
+    {
+        var domainLabel = labels.FirstOrDefault(l => l.StartsWith("domain:", StringComparison.OrdinalIgnoreCase));
+        if (domainLabel is null)
+            return null;
+
+        var domain = domainLabel["domain:".Length..];
+        return domain.ToLowerInvariant() switch
+        {
+            "platform" or "architecture" or "auth" or "security" => "Platform",
+            "quality"                                             => "Quality",
+            "documentation"                                       => "Documentation",
+            "scheduling" or "booking" or "attendance" or "memberships" or "crm"
+                or "payments" or "notifications" or "gamification" or "shop"
+                or "analytics" or "ui" or "integrations"           => "Product",
+            _ => null,
+        };
     }
 
     public static string? ExtractTraceIds(string? body)

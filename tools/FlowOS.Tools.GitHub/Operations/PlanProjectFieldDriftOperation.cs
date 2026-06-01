@@ -13,16 +13,20 @@ public sealed class PlanProjectFieldDriftOperation
         "Work Type", "Priority", "Domain", "Size",
     };
 
+    // Fields approved for automatic apply in Phase 2B (planning fields, label-derived).
+    internal static readonly HashSet<string> Phase2BAllowList = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Target Milestone", "Readiness", "Risk", "Owner Role", "Team",
+    };
+
+    internal static bool IsApprovedForApply(string fieldName) =>
+        Phase2AAllowList.Contains(fieldName) || Phase2BAllowList.Contains(fieldName);
+
     private static readonly Dictionary<string, string> DeferralReasons = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Target Milestone"] = "Target Milestone strategy is pending (Text mirror vs SingleSelect). Deferred from Phase 2A.",
-        ["Trace IDs"]        = "Trace IDs field is deferred from Phase 2A. Resolve placeholder values and await explicit approval.",
-        ["Readiness"]        = "Readiness field is deferred from Phase 2A. Inference rule not yet defined.",
-        ["Risk"]             = "Risk field is deferred from Phase 2A. Inference rule not yet defined.",
-        ["Owner Role"]       = "Owner Role field is deferred from Phase 2A. Requires human assignment confirmation.",
-        ["Team"]             = "Team field is deferred from Phase 2A. Inference rule not yet defined.",
-        ["Iteration"]        = "Iteration field is deferred from Phase 2A. Sprint assignment must not be automated.",
-        ["Quarter"]          = "Quarter field is deferred from Phase 2A. Derives from roadmap decisions, not labels.",
+        ["Trace IDs"] = "Trace IDs field is deferred from all automated phases. Formats are inconsistent (TRC-TBD-*, TRC-NNN, TRC-INT-*, FLOWOS-*). Resolve manually.",
+        ["Iteration"] = "Iteration field is deferred. Sprint assignment must not be automated.",
+        ["Quarter"]   = "Quarter field is deferred. Derives from roadmap decisions, not labels.",
     };
 
     public Task<Result<ProjectFieldDriftPlan>> ExecuteAsync(
@@ -72,8 +76,8 @@ public sealed class PlanProjectFieldDriftOperation
             return (ProjectFieldActionClassification.ManualOnly,
                     "Field type is not supported in Phase 1. Set manually in GitHub UI.");
 
-        // Mismatch on a Phase 2A field requires confirmation before overwriting.
-        if (finding.FindingType == ProjectFieldFindingType.Mismatch && Phase2AAllowList.Contains(finding.FieldName))
+        // Mismatch on an approved field requires confirmation before overwriting.
+        if (finding.FindingType == ProjectFieldFindingType.Mismatch && IsApprovedForApply(finding.FieldName))
             return (ProjectFieldActionClassification.RequiresConfirmation,
                     "Field has an existing value that differs from the inferred value — human review required before overwriting.");
 
@@ -81,6 +85,11 @@ public sealed class PlanProjectFieldDriftOperation
         if (finding.FindingType == ProjectFieldFindingType.Missing && Phase2AAllowList.Contains(finding.FieldName))
             return (ProjectFieldActionClassification.SafeToApply,
                     "Field is empty and expected value can be inferred from a label. Approved for Phase 2A apply.");
+
+        // Phase 2B approved fields with a missing value are safe to apply.
+        if (finding.FindingType == ProjectFieldFindingType.Missing && Phase2BAllowList.Contains(finding.FieldName))
+            return (ProjectFieldActionClassification.SafeToApply,
+                    "Field is empty and expected value can be inferred from issue metadata. Approved for Phase 2B apply.");
 
         // Trace IDs: placeholder suppression.
         if (string.Equals(finding.FieldName, "Trace IDs", StringComparison.OrdinalIgnoreCase))
@@ -92,7 +101,7 @@ public sealed class PlanProjectFieldDriftOperation
 
         // Any other field not in the allowlist is deferred.
         return (ProjectFieldActionClassification.ManualOnly,
-                $"Field '{finding.FieldName}' is not in the Phase 2A approved list. Set manually or await explicit approval.");
+                $"Field '{finding.FieldName}' is not in the Phase 2A or 2B approved list. Set manually or await explicit approval.");
     }
 
     private static (ProjectFieldActionClassification, string) ClassifyTraceIds(string? expectedValue)
