@@ -1,138 +1,93 @@
 # GitHub Workflow Simplification Roadmap
 
-**Date:** 2026-05-31
-**Related:** #183, #180
+**Date:** 2026-06-01  
+**Related:** #183, #182, #181, #180  
 **Based on:** `github-workflow-policy-audit.md`
-**Status:** Wave 1 complete (2026-05-31). Wave 2 blocked on OD-4.
 
----
-
-## Operating Model (reminder)
+## Operating Model
 
 ```text
-Workflow  →  collects state / publishes report / artifact
-Human/AI  →  reviews report / plans changes
-flowos-github  →  applies explicitly approved changes only
+Workflow  -> collect state, validate, publish reports/artifacts
+Human/AI  -> review results and decide
+flowos-github -> apply approved mutations explicitly
 ```
 
-Scheduled workflows: report-only.
-Mutations: `workflow_dispatch` only, with explicit `--apply --confirm`.
-Blocking checks: build / test / security / process guard only.
+- Scheduled workflows: report-only.
+- Blocking workflows: build/test/security/runtime guardrails only.
+- Mutation workflows: manual only (`workflow_dispatch` or local CLI with explicit apply confirmation).
 
----
+## Current Workflow Set
 
-## Wave 1 — Low-Risk Improvements ✅ Complete (2026-05-31)
+| Workflow | Role | Policy Class |
+| --- | --- | --- |
+| `pr-ci.yml` | PR contract + build/test/format + coverage artifacts | KEEP AS BLOCKING |
+| `podman-smoke.yml` | Container/runtime smoke gate | KEEP AS BLOCKING |
+| `flowos-governance-audit.yml` | Scheduled governance reporting | KEEP AS REPORT-ONLY |
+| `issue-process.yml` | Issue validation + feedback + label mutation | NEEDS OWNER DECISION |
 
-### W1-1: Pin `actions/github-script` SHA in `issue-process-guard.yml` ✅
+## Wave 1 — Policy Alignment (no risky mutations)
 
-- Pinned to `ed597411d8f924073f98dfc5c65a23a2325f34cd # v8`.
-- Also pinned `issue-process-feedback.yml` (same action, same risk, same PR).
+### W1-1: Confirm canonical classes per workflow
 
-### W1-2: Pin `actions/checkout@v4` SHA in `podman-smoke.yml` ✅
+- Record current classification in `github-workflow-policy-audit.md`.
+- Ensure no stale references to removed/renamed workflows remain in process docs.
 
-- Pinned to `34e114876b0b11c390a56381ad16ebd13914f8d5 # v4`.
+### W1-2: Keep scheduled audit report-only
 
-### W1-3: Fix `issue-process-feedback.yml` comment indentation ✅
+- Preserve `flowos-governance-audit.yml` as non-mutating.
+- Keep artifact publishing (`.tmp/flowos/**`) for reviewer evidence.
 
-- Replaced template literal with array join — eliminates leading whitespace in posted comments.
+### W1-3: Preserve blocking safety gates
 
-### W1-4: Add `dotnet test` step to `flowos-governance-audit.yml` ✅
+- Keep `pr-ci.yml` and `podman-smoke.yml` as required checks.
+- Do not add governance mutation logic to these workflows.
 
-- Added `dotnet test tools/FlowOS.Tools.GitHub.Tests/... --configuration Release --nologo -v minimal`.
-- Step placed between Publish and Run governance audit.
-- Fails fast if tool tests regress before audit runs.
+## Wave 2 — Resolve `issue-process.yml` behavior (owner decision required)
 
----
+### W2-1: Decide mutation model for issue workflow
 
-## Wave 2 — Scope Adjustments (minor behavior change, low risk)
+Decision:
+- Option A: keep current event-driven mutation (label/comment updates on issue events).
+- Option B (recommended): split into report-first path:
+  - keep issue-event validation/guidance as read-only or advisory behavior;
+  - move all mutation-capable operations to explicit manual apply path.
 
-**Target:** After Wave 1 is merged. Requires owner decision on one item.
+Recommendation: **Option B** to align with report-first governance and reduce background automation side effects.
 
-### W2-1: Scope `### Project` requirement in `issue-process-feedback.yml`
+### W2-2: If Option B is chosen, implement split
 
-**Decision OD-4 required first.**
+- Adjust `issue-process.yml` to avoid automatic mutation on event triggers.
+- Add clear summary output for missing fields/policy breaches.
+- Keep failure mode only where blocking behavior is intentionally required.
 
-- Current: The workflow requires `### Project` section in all issue types, triggering `status:needs-info` on governance/epic issues that don't use the full process template.
-- Options:
-  - A: Exclude `[Epic]` issues from `### Project` requirement (narrowest change)
-  - B: Require `### Project` only when issue was opened via an ISSUE_TEMPLATE with a `project` field
-  - C: Keep current behavior and update all governance issue templates to include `### Project`
-- Recommendation: **Option A** — minimum change, fixes false positives on existing governance issues.
-- Risk: Low — reduces noise without weakening process enforcement.
+## Wave 3 — Manual apply workflow entry point (optional)
 
-### W2-2: Apply-only on `opened` in `issue-process-feedback.yml`
+### W3-1: Add `workflow_dispatch`-only governance apply workflow
 
-- Current: Adds `status:needs-info` on `opened`, `edited`, and `reopened`.
-- Fix: Add `status:needs-info` only on `opened`; keep removal on any event.
-- Why: Adding the label on every `edited` event creates noise when owners are actively improving an issue.
-- Risk: Low — label is still removed when the issue becomes complete.
+- Explicitly manual workflow with guarded inputs (`operation`, `confirm`).
+- Allowed operations only:
+  - relation repair apply;
+  - label sync;
+  - milestone normalization apply.
+- Require explicit confirmation token before mutation step.
 
----
+This wave is optional; local CLI invocation remains valid and preferred for minimal automation surface.
 
-## Wave 3 — Optional: Apply Workflow Entry Points
+## Wave 4 — CLI-First Consolidation (deferred)
 
-**Target:** After policy is stable and `flowos-github` apply commands are tested locally.
+### W4-1: Reduce inline workflow logic
 
-### W3-1: Create `workflow_dispatch`-only apply workflow
+- Evaluate moving issue policy checks from inline `github-script` to `FlowOS.Tools.GitHub`.
+- Keep workflows as thin runners/orchestrators.
 
-A new workflow `flowos-apply.yml` with `workflow_dispatch` trigger and explicit inputs:
+### W4-2: Add workflow inventory audit command (optional)
 
-```yaml
-on:
-  workflow_dispatch:
-    inputs:
-      operation:
-        description: 'Apply operation'
-        required: true
-        type: choice
-        options:
-          - relation-repair
-          - label-sync
-          - milestone-normalize
-      confirm:
-        description: 'Type CONFIRM to proceed'
-        required: true
-        type: string
-```
+- Consider `flowos-github workflow audit` for reproducible classification reports.
+- Use only if it reduces drift and maintenance cost.
 
-The workflow validates `confirm == "CONFIRM"` before running the apply command.
+## Guardrails
 
-- Why: Provides a safe, auditable entry point for mutation commands without requiring local CLI setup.
-- Risk: Medium — adds mutation capability to GitHub Actions. Requires `issues: write` and careful permission scoping.
-- **OD-5 required before implementation.**
-
----
-
-## Wave 4 — Retirement (deferred)
-
-These are not planned for the current pass. Document for future reference.
-
-### W4-1: Retire `issue-process-guard.yml` when feedback workflow is sufficient
-
-- The guard (`issue-process-guard.yml`) fails the check but never posts a comment; the feedback workflow (`issue-process-feedback.yml`) posts a comment but doesn't fail the check.
-- These two workflows serve overlapping purposes with different output modes.
-- Long-term: merge into a single workflow that both fails the check AND posts a comment.
-- **Prerequisite:** Both workflows behave correctly and consistently after Wave 2 changes.
-
-### W4-2: Retire PowerShell thin launchers when CLI is the default entry point
-
-- Once `flowos-github` is available as a system-installed tool via `Install-FlowOSGitHubCli.ps1`, the thin launcher scripts (`Export-FlowOSGitHubState.ps1`, `Test-FlowOSBacklogDrift.ps1`, etc.) become redundant.
-- Retire after all workflow and doc references are updated to use `flowos-github` directly.
-
----
-
-## Implementation Order
-
-| Wave | Items | Effort | Risk | Prerequisite |
-| ---- | ----- | ------ | ---- | ------------ |
-| 1 | W1-1, W1-2, W1-3, W1-4 | Low | None | None |
-| 2 | W2-1 (OD-4), W2-2 | Low | Low | OD-4 decision |
-| 3 | W3-1 | Medium | Medium | OD-5 decision + stable apply commands |
-| 4 | W4-1, W4-2 | Low | Low | Wave 2 stable + script migration complete |
-
----
-
-## No Workflow Deletions in This Pass
-
-No workflows are deleted or disabled in this roadmap pass.
-Wave 4 retirements require explicit owner review and a separate PR.
+- No workflow deletions without explicit review.
+- No automatic mutation in scheduled workflows.
+- No Project v2 mutation in unattended runs.
+- Any new mutation path must be auditable and approval-gated.

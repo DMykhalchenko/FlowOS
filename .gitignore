@@ -54,3 +54,4 @@ podman-compose.override.yml
 .flowos-tooling/
 
 .claude
+docs/.tmp.driveupload/
