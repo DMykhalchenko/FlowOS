@@ -84,13 +84,13 @@ Primary chain:
 - Notes: drives gamification and retention analytics
 
 ### TRC-007
-- Workflow: Membership Lifecycle
-- Invariants: INV-MEM-001..003, INV-PAY-001, INV-X-001
+- Workflow: Membership Usage (Attendance-Driven Visit Consumption)
+- Invariants: INV-MEM-001..003, INV-PAY-001, INV-X-001, INV-X-003
 - Commands / Queries: ConsumeVisit, GetActiveMembershipForClient, GetMembershipUsage
-- Events: VisitConsumed
-- Test Focus: membership usage idempotency, attendance correlation, tenant ownership scope
+- Events: AttendanceMarked → VisitConsumed (chain trigger), VisitConsumed → NotificationRequested (downstream signal)
+- Test Focus: consumption idempotency per attendance, negative-balance prevention, tenant isolation, `AttendanceMarked → VisitConsumed → NotificationRequested` event chain
 - Milestone: M1 Core Domain Slice (membership usage subset), M2 Memberships
-- Notes: first-slice operational contract for attendance-driven visit usage
+- Notes: Membership usage sits between Attendance and Notification in the first vertical slice chain. `AttendanceMarked` is the trigger; `VisitConsumed` is the signal downstream consumers (Notifications, Gamification, Analytics) react to.
 
 ### TRC-008
 - Workflow: Payment Lifecycle
@@ -150,15 +150,24 @@ Primary chain:
 
 ## First Vertical Slice Trace Set
 
-For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification`, minimum mandatory rows:
-- TRC-001
-- TRC-004
-- TRC-005
-- TRC-006
-- TRC-009
+Full chain: `Tenant → Client → Class/Schedule → Booking → Attendance → Membership usage → Notification`
 
-Release gate recommendation:
-- these rows must have command/event/test coverage before closing M1 scope.
+Mandatory rows for M1 closure:
+
+| Trace ID | Chain segment | Status |
+| --- | --- | --- |
+| TRC-001 | Tenant onboarding and activation | Required |
+| TRC-003 | Client lifecycle (create, query, tenant-scoped identity) | Required |
+| TRC-004 | Scheduling (slots, availability, booking-open state) | Required |
+| TRC-005 | Booking lifecycle (create, confirm, cancel, capacity) | Required |
+| TRC-006 | Attendance marking (present/no-show, idempotency) | Required |
+| TRC-007 | Membership usage (AttendanceMarked → VisitConsumed chain) | Required |
+| TRC-009 | Notification pipeline (VisitConsumed → NotificationRequested) | Required |
+
+Release gate:
+- All seven rows must have command/event/test coverage before closing M1 scope.
+- Cross-row event chain `BookingCreated → BookingConfirmed → AttendanceMarked → VisitConsumed → NotificationRequested` must be covered by at least one integration test.
+- Tenant isolation must be verified for every chain segment.
 
 ---
 
