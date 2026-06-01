@@ -4,6 +4,7 @@ A task is done only when:
 
 - code builds
 - tests pass, or reason for not running tests is stated
+- test evidence is provided (commands run, results summarized) for non-trivial changes; coverage statement included when coverage tooling is active
 - tenant boundaries are respected
 - module boundaries are respected
 - no unrelated refactoring is included
