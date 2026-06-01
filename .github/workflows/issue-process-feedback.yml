@@ -29,11 +29,8 @@ jobs:
 
             if (!hasTypeLabel) missing.push("`type:*` label");
             if (!hasPriorityLabel) missing.push("`priority:*` label");
-            if (!milestone && !/no-milestone/i.test(body)) {
-              missing.push("milestone (or explicit `no-milestone` justification)");
-            }
-            if (!/(^|\n)###\s*Project\s*\n/i.test(body)) {
-              missing.push("`Project`");
+            if (!milestone) {
+              missing.push("milestone");
             }
 
             const isEpic = title.startsWith("[Epic]");
@@ -57,8 +54,8 @@ jobs:
               if (!/Command\/Query Scope:/i.test(body)) missing.push("`Command/Query Scope`");
             }
             if (isBug) {
-              const hasSeverity = labels.some(l => /^severity:S[1-4]$/i.test(l)) || /Severity[\s\S]*S[1-4]/i.test(body);
-              if (!hasSeverity) missing.push("bug severity (`S1..S4`)");
+              const hasSeverity = labels.some(l => /^severity:S[1-4]$/i.test(l));
+              if (!hasSeverity) missing.push("bug `severity:S*` label");
               if (!/Regression Test Needed/i.test(body)) missing.push("`Regression Test Needed`");
             }
 
@@ -92,7 +89,7 @@ jobs:
               return;
             }
 
-            if (!labels.includes("status:needs-info")) {
+            if (!labels.includes("status:needs-info") && context.payload.action === "opened") {
               await github.rest.issues.addLabels({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
