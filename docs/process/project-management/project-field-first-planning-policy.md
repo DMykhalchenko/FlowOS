@@ -186,6 +186,8 @@ If a Project field is empty while a fallback label or body section for the same 
 - Empty Priority field when `priority:*` label is present → drift.
 - Empty Domain field when `domain:*` label is present → drift.
 - Empty Size field when `size:*` label is present → drift.
+- Empty Owner Role field when `domain:*` label is present and domain maps to a role → drift.
+- Empty Team field when `domain:*` label is present and domain maps to a team → drift.
 
 Planning must use Project fields first. Body parsing for planning metadata is only appropriate during drift detect/plan to identify gaps.
 
@@ -275,13 +277,41 @@ Recommendation: **Option A** is now correct given Phase 2A completion. The body 
 
 ---
 
-## 6. What This Policy Does NOT Change
+## 6. Canonical Owner Role and Team Taxonomy (Phase 2B)
 
-- Project field mutation. Phase 2A is complete; Phase 2B requires a separate scoped PR.
+Defined in `scripts/github/project-fields.flowos.json`. Inferred automatically from `domain:*` labels by the CLI. Manually assignable options are noted.
+
+### Owner Role
+
+| Value | Inferred from | Notes |
+|---|---|---|
+| `Architect` | `domain:architecture` | |
+| `Platform Engineer` | `domain:platform`, `domain:auth`, `domain:security` | |
+| `Domain Engineer` | All product domain labels | scheduling, booking, crm, payments, ui, etc. |
+| `QA/Test Engineer` | `domain:quality` | |
+| `Technical Writer` | `domain:documentation` | |
+| `Delivery Owner` | — | Manual only — delivery management |
+| `Reviewer` | — | Manual only — review assignments |
+
+### Team
+
+| Value | Inferred from | Notes |
+|---|---|---|
+| `Platform` | `domain:platform`, `domain:architecture`, `domain:auth`, `domain:security` | |
+| `Product` | All product domain labels | |
+| `Quality` | `domain:quality` | |
+| `Documentation` | `domain:documentation` | |
+| `Governance` | — | Manual only — governance/process issues |
+
+For the manual GitHub Project option configuration steps, see [`project-field-taxonomy-setup.md`](./project-field-taxonomy-setup.md).
+
+---
+
+## 7. What This Policy Does NOT Change
+
 - Issue body mutation. No body rewriting in this pass.
 - Label taxonomy or label application.
 - Trace ID policy or TRC-TBD resolution.
-- Target Milestone Project field type decision (Text vs SingleSelect).
 - Native sub-issue hierarchy (body mirrors remain the fallback).
 - Scheduled workflow behavior.
 
@@ -294,6 +324,8 @@ Recommendation: **Option A** is now correct given Phase 2A completion. The body 
 - `github-workflow-simplification-roadmap.md` — Wave 1–4 roadmap; Wave 2 items W2-1 and W2-2 are prerequisites
 - `governance-documentation-review.md` — Cross-doc findings, including F-10 (TRC-TBD policy)
 - `scripts/github/project-fields.flowos.json` — Canonical Project field definitions
+- `project-field-taxonomy-setup.md` — Manual GitHub Project option configuration steps
+- Issue #197 — Phase 2B taxonomy alignment
 - Issue #194 — parent task
 - Issue #183 — workflow/process policy parent
 - Issue #192 — Phase 2A apply implementation

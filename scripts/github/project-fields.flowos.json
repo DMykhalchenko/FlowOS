@@ -43,6 +43,32 @@
       "AllowedValues": []
     },
     {
+      "Name": "Readiness",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["Ready", "Blocked", "Needs Info", "Needs Refinement", "Triage"]
+    },
+    {
+      "Name": "Owner Role",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": [
+        "Architect",
+        "Platform Engineer",
+        "Domain Engineer",
+        "QA/Test Engineer",
+        "Technical Writer",
+        "Delivery Owner",
+        "Reviewer"
+      ]
+    },
+    {
+      "Name": "Team",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["Platform", "Product", "Quality", "Documentation", "Governance"]
+    },
+    {
       "Name": "Trace IDs",
       "FieldType": "Text",
       "Required": false,
