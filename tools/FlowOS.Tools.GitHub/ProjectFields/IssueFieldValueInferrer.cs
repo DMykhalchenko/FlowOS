@@ -113,7 +113,7 @@ public static class IssueFieldValueInferrer
         {
             "platform" or "auth" or "security" => "Platform Engineer",
             "architecture"                      => "Architect",
-            "quality"                           => "QA / Test Engineer",
+            "quality"                           => "QA/Test Engineer",
             "documentation"                     => "Technical Writer",
             "scheduling" or "booking" or "attendance" or "memberships" or "crm"
                 or "payments" or "notifications" or "gamification" or "shop"

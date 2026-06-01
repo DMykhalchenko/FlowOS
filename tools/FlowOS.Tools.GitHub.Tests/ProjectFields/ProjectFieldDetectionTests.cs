@@ -85,6 +85,27 @@ public sealed class ProjectFieldDetectionTests
         Assert.Null(IssueFieldValueInferrer.ExtractTraceIds(string.Empty));
     }
 
+    [Theory]
+    [InlineData("domain:platform",      "Platform Engineer", "Platform")]
+    [InlineData("domain:architecture",  "Architect",         "Platform")]
+    [InlineData("domain:auth",          "Platform Engineer", "Platform")]
+    [InlineData("domain:security",      "Platform Engineer", "Platform")]
+    [InlineData("domain:quality",       "QA/Test Engineer",  "Quality")]
+    [InlineData("domain:documentation", "Technical Writer",  "Documentation")]
+    [InlineData("domain:scheduling",    "Domain Engineer",   "Product")]
+    [InlineData("domain:ui",            "Domain Engineer",   "Product")]
+    [InlineData("domain:crm",           "Domain Engineer",   "Product")]
+    public void Infer_MapsOwnerRoleAndTeam_FromDomainLabel(string label, string expectedRole, string expectedTeam)
+    {
+        var result = IssueFieldValueInferrer.Infer([label], null, null);
+
+        Assert.True(result.TryGetValue("Owner Role", out var role));
+        Assert.Equal(expectedRole, role);
+
+        Assert.True(result.TryGetValue("Team", out var team));
+        Assert.Equal(expectedTeam, team);
+    }
+
     [Fact]
     public void Infer_ProducesNoEntry_WhenNoRelevantLabels()
     {
@@ -205,7 +226,7 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Fact]
-    public async Task Plan_ClassifiesTargetMilestone_AsManualOnly()
+    public async Task Plan_ClassifiesTargetMilestone_AsSafeToApply()
     {
         var report = MakeReport("Target Milestone", ProjectFieldFindingType.Missing, "M0 - Foundation");
 
@@ -214,8 +235,7 @@ public sealed class ProjectFieldDetectionTests
 
         Assert.True(result.IsSuccess);
         var action = result.Value!.Actions.Single();
-        Assert.Equal(ProjectFieldActionClassification.ManualOnly, action.Classification);
-        Assert.Contains("strategy", action.ClassificationReason, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ProjectFieldActionClassification.SafeToApply, action.Classification);
     }
 
     [Fact]
@@ -271,10 +291,23 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Theory]
-    [InlineData("Readiness")]
-    [InlineData("Risk")]
-    [InlineData("Owner Role")]
-    [InlineData("Team")]
+    [InlineData("Target Milestone", "Ready")]
+    [InlineData("Readiness",        "Ready")]
+    [InlineData("Risk",             "Medium")]
+    [InlineData("Owner Role",       "Platform Engineer")]
+    [InlineData("Team",             "Platform")]
+    public async Task Plan_ClassifiesPhase2BFieldMissing_AsSafeToApply(string fieldName, string value)
+    {
+        var report = MakeReport(fieldName, ProjectFieldFindingType.Missing, value);
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ProjectFieldActionClassification.SafeToApply, result.Value!.Actions.Single().Classification);
+    }
+
+    [Theory]
     [InlineData("Iteration")]
     [InlineData("Quarter")]
     public async Task Plan_ClassifiesKnownDeferredField_AsManualOnly(string fieldName)
