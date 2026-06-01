@@ -27,7 +27,7 @@ flowos-github
 | --- | --- | --- | --- | --- |
 | `pr-ci.yml` | `pull_request`, `push main` | PR body validation, restore/build/test/format, coverage artifacts | No | KEEP AS BLOCKING VALIDATION |
 | `podman-smoke.yml` | `pull_request`/`push main` (path-filtered), `workflow_dispatch` | Container build/config smoke checks | No | KEEP AS BLOCKING VALIDATION |
-| `flowos-governance-audit.yml` | `schedule` (daily), `workflow_dispatch` | Builds/tests `FlowOS.Tools.GitHub`, runs `flowos-github process audit`, uploads artifacts | No | KEEP AS REPORT-ONLY |
+| `flowos-governance-audit.yml` | `schedule` (daily), `workflow_dispatch` | Builds/tests `FlowOS.Tools.GitHub`, runs `flowos-github process audit` + `process re-evaluate --apply --confirm`, uploads artifacts | Yes (`issues: write` for label removal) | KEEP — SAFE MUTATION (stale label removal only) |
 | `issue-process.yml` | `issues` opened/edited/reopened | Validates issue body/labels/milestone, comments feedback, applies/removes `status:needs-info`, fails check | Yes (`issues: write`) | NEEDS OWNER DECISION (mutation on event-driven trigger) |
 
 ## Per-Workflow Recommendations
@@ -46,9 +46,10 @@ flowos-github
 
 ### `flowos-governance-audit.yml`
 
-- Keep as report-only.
-- Rationale: Scheduled workflow produces evidence only (`.tmp/flowos/**` artifacts and summary) and does not mutate GitHub state.
-- Follow-up: keep scheduled workflows in this model only.
+- Keep with safe mutation (stale label removal only).
+- Rationale: `process audit` remains report-only. `process re-evaluate --apply --confirm` removes `status:needs-info` from issues that now pass all body-field checks — this is non-destructive and idempotent. Issues with genuine gaps are left unchanged; the run reports them.
+- Mutation scope: `issues: write` permission for label removal only. No issue body or content is mutated.
+- Follow-up: none required.
 
 ### `issue-process.yml`
 
