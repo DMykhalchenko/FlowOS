@@ -321,7 +321,7 @@ public sealed class ProjectFieldDetectionTests
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
             ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1"), ("PVTSO_P2", "P2")])));
-        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectItem":{"id":"PVTI_1"}}}}""");
+        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_1"}}}}""");
 
         var plan = MakePlan(new ProjectFieldDriftAction
         {
@@ -349,7 +349,7 @@ public sealed class ProjectFieldDetectionTests
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
             ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1")])));
-        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectItem":{"id":"PVTI_1"}}}}""");
+        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_1"}}}}""");
 
         var plan = MakePlan(
             new[]
