@@ -86,11 +86,11 @@ Primary chain:
 ### TRC-007
 - Workflow: Membership Lifecycle
 - Invariants: INV-MEM-001..003, INV-PAY-001, INV-X-001
-- Commands / Queries: CreateMembership, ActivateMembership, FreezeMembership, ConsumeVisit, ExpireMembership
-- Events: MembershipCreated, MembershipActivated, MembershipFrozen, MembershipExpired, MembershipCancelled
-- Test Focus: state transitions, usage limits, payment-activation coupling
-- Milestone: M2 Memberships
-- Notes: coupling with Payments must remain event-driven
+- Commands / Queries: ConsumeVisit, GetActiveMembershipForClient, GetMembershipUsage
+- Events: VisitConsumed
+- Test Focus: membership usage idempotency, attendance correlation, tenant ownership scope
+- Milestone: M1 Core Domain Slice (membership usage subset), M2 Memberships
+- Notes: first-slice operational contract for attendance-driven visit usage
 
 ### TRC-008
 - Workflow: Payment Lifecycle
