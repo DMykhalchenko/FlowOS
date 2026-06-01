@@ -1,6 +1,14 @@
-# Attendance Module Placeholder
+# Attendance Module
 
-This folder is reserved for the $m module implementation.
+Initial first-slice baseline added for issue #25:
 
-M0 scope for issue #19 keeps non-Platform modules as placeholders only.
-Add concrete projects in later issues when the owning slice is scheduled.
+- `FlowOS.Modules.Attendance.Domain`
+  - tenant-scoped `AttendanceRecord` aggregate baseline
+  - idempotent repeated mark behavior (`MarkPresent`, `MarkNoShow`)
+  - transition guard for invalid final-state changes
+  - event: `AttendanceMarked`
+
+Tests:
+
+- `tests/Unit/FlowOS.Tests.Unit.Attendance.Domain`
+- `tests/Integration/FlowOS.Tests.Integration.Attendance.Domain`
