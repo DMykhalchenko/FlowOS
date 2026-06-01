@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: read
-  issues: read
+  issues: write
   pull-requests: read
 
 jobs:
@@ -38,12 +38,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./.flowos-tooling/bin/flowos-github process audit
 
+      - name: Re-evaluate status:needs-info labels (apply)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./.flowos-tooling/bin/flowos-github process re-evaluate --apply --confirm
+
       - name: Audit summary
         if: always()
         run: |
           echo "## FlowOS Process Audit" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Mode: **report-only** — no GitHub mutations performed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Mode: **report-only** for backlog drift; **apply** for status:needs-info re-evaluation." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           if [ -f ".tmp/flowos/process-audit-summary.md" ]; then
             cat ".tmp/flowos/process-audit-summary.md" >> "$GITHUB_STEP_SUMMARY"

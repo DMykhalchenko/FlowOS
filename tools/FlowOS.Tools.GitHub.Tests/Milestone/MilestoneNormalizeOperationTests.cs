@@ -221,5 +221,11 @@ public sealed class MilestoneNormalizeOperationTests
             UpdateCallCount++;
             return Task.FromResult(FlowOS.Tools.GitHub.Common.Result<GitHubRestMilestoneInfo>.Success(new GitHubRestMilestoneInfo(milestoneNumber, "title", description, state ?? "open", null)));
         }
+
+        public Task<FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef repository, string label, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<GitHubIssueDetails>>.Success(Array.Empty<GitHubIssueDetails>()));
+
+        public Task<FlowOS.Tools.GitHub.Common.Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result.Success());
     }
 }

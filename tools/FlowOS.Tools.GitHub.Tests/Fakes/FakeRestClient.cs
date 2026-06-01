@@ -56,4 +56,20 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     public Task<Result<GitHubRestMilestoneInfo>> UpdateMilestoneAsync(GitHubRepositoryRef repository, int milestoneNumber, string? description, string? dueOn, string? state, CancellationToken cancellationToken)
         => Task.FromResult(Result<GitHubRestMilestoneInfo>.Success(new GitHubRestMilestoneInfo(milestoneNumber, string.Empty, description, state ?? "open", null)));
+
+    private readonly Dictionary<string, List<GitHubIssueDetails>> _issuesByLabel = new(StringComparer.OrdinalIgnoreCase);
+    public List<(GitHubRepositoryRef Repository, int IssueNumber, string LabelName)> RemovedLabels { get; } = new();
+
+    public void SetupIssuesByLabel(string label, IEnumerable<GitHubIssueDetails> issues)
+        => _issuesByLabel[label] = issues.ToList();
+
+    public Task<Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef repository, string label, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<GitHubIssueDetails>>.Success(
+            _issuesByLabel.TryGetValue(label, out var list) ? (IReadOnlyList<GitHubIssueDetails>)list : Array.Empty<GitHubIssueDetails>()));
+
+    public Task<Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
+    {
+        RemovedLabels.Add((repository, issueNumber, labelName));
+        return Task.FromResult(Result.Success());
+    }
 }
