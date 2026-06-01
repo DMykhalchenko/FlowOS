@@ -1,0 +1,160 @@
+# Context Routing and Knowledge Ownership Model
+
+Trace ID: TRC-KNOWLEDGE-ROUTING
+
+## Purpose
+
+Define one authoritative source of truth for each knowledge category, and route AI/contributor context loading by command, role, and team — without creating competing sources of truth.
+
+`docs/README.md` is the primary documentation discovery map. This document defines *when* to consult which documentation.
+
+---
+
+## Knowledge Ownership Model
+
+| Knowledge Area | Source of Truth |
+| --- | --- |
+| Architecture decisions | `docs/architecture/*` |
+| Domain design | `docs/domain/*` |
+| Bounded contexts | `docs/domain/bounded-contexts.md` |
+| Domain workflows | `docs/domain/workflows.md` |
+| Ubiquitous language | `docs/domain/ubiquitous-language.md` |
+| Aggregates and invariants | `docs/domain/aggregates.md`, `docs/domain/invariants.md` |
+| Events catalog | `docs/domain/events.md` |
+| Commands and queries | `docs/domain/commands-and-queries.md` |
+| Stack and technology | `docs/architecture/stack.md` |
+| Module and solution structure | `docs/architecture/solution-structure.md`, `docs/architecture/module-boundaries.md` |
+| Persistence and data model | `docs/architecture/persistence-strategy.md`, `docs/architecture/data-model.md` |
+| Security and authorization | `docs/architecture/security.md`, `docs/architecture/authorization-model.md` |
+| Tenant strategy | `docs/architecture/tenant-strategy.md` |
+| Privacy and compliance | `docs/architecture/privacy-and-compliance.md` |
+| Error handling | `docs/architecture/error-handling.md` |
+| Localization | `docs/architecture/localization.md` |
+| Testing strategy | `docs/architecture/testing-strategy.md` |
+| SDLC and release | `docs/architecture/sdlc.md` |
+| Completion criteria | `docs/process/definition-of-done.md` |
+| Change policy | `docs/process/change-rules.md` |
+| Planning metadata | GitHub Project fields |
+| Issue format | `.github/ISSUE_TEMPLATE/*` |
+| PR format | `.github/pull_request_template.md` |
+| Traceability | `.github/ISSUE_TEMPLATE/*`, `docs/process/project-management/issue-traceability-rules.md` |
+| GitHub PM workflow | `docs/process/project-management/github-project-management.md` |
+| PM automation | `docs/process/project-management/codex-pm-operating-instructions.md` |
+| Documentation discovery | `docs/README.md` |
+| AI specializations | `docs/ai/codex-specializations.md` |
+| UX and information architecture | `docs/product/ux-ia.md` |
+| UI design system | `docs/ui/design-system.md` |
+| MVP scope | `docs/product/mvp-scope.md` |
+
+No knowledge category has multiple authoritative locations. Cross-references are allowed; duplicated definitions are not.
+
+---
+
+## Command / Task Routing
+
+Load only the context relevant to the task at hand.
+
+| Command / Task | Primary context to load |
+| --- | --- |
+| `design` | `docs/domain/bounded-contexts.md`, `docs/domain/workflows.md`, `docs/domain/aggregates.md`, `docs/architecture/tenant-strategy.md`, `docs/architecture/module-boundaries.md` |
+| `plan` | GitHub Project fields, `docs/process/project-management/github-project-management.md`, `docs/planning/development-roadmap.md` |
+| `create issue` | `.github/ISSUE_TEMPLATE/*`, `docs/process/project-management/issue-traceability-rules.md`, GitHub Project fields |
+| `review pr` | `.github/pull_request_template.md`, linked issue, `docs/process/definition-of-done.md`, `docs/architecture/testing-strategy.md` |
+| `implement` | Linked issue, `docs/architecture/*` (relevant subset), `docs/process/definition-of-done.md`, `docs/architecture/testing-strategy.md` |
+| `test` | `docs/architecture/testing-strategy.md`, `docs/process/definition-of-done.md`, acceptance criteria on linked issue |
+| `document` | `docs/README.md`, changed behavior/policy/architecture doc, `docs/domain/ubiquitous-language.md` if terms change |
+| `triage / bug` | `.github/ISSUE_TEMPLATE/*`, `docs/process/bug-reporting.md`, `docs/process/change-rules.md` |
+| `architecture decision` | `docs/architecture/domain-design-process.md`, `docs/domain/decision-log.md`, `docs/architecture/module-boundaries.md` |
+
+---
+
+## Role Routing
+
+Context priorities by Owner Role. Load only what the role needs for the current task.
+
+### Architect
+
+- Read: `docs/architecture/*`, `docs/domain/bounded-contexts.md`, `docs/domain/context-map.md`, `docs/domain/decision-log.md`
+- Prioritize: module boundaries, tenant rules, event contracts, invariants
+- Expected outputs: ADRs, module boundary updates, design reviews, sequence/flow decisions
+
+### Platform Engineer
+
+- Read: `docs/architecture/stack.md`, `docs/architecture/solution-structure.md`, `docs/architecture/persistence-strategy.md`, `docs/architecture/deployment.md`, `docs/patterns/efcore-patterns.md`
+- Prioritize: infrastructure correctness, tenant data isolation, build pipeline
+- Expected outputs: infrastructure PRs, EF migrations, CI/CD changes, tooling improvements
+
+### Product Engineer
+
+- Read: Linked issue, `docs/domain/workflows.md`, `docs/domain/commands-and-queries.md`, `docs/architecture/testing-strategy.md`, `docs/process/definition-of-done.md`
+- Prioritize: vertical slice delivery, domain rule compliance, tenant boundaries
+- Expected outputs: feature implementation PRs with tests and doc updates
+
+### Domain Engineer
+
+- Read: `docs/domain/*`, `docs/architecture/eventing.md`, `docs/architecture/authorization-model.md`, `docs/domain/ubiquitous-language.md`
+- Prioritize: aggregate invariants, event contracts, bounded context boundaries, domain glossary integrity
+- Expected outputs: domain model changes, event catalog updates, invariant/policy definitions
+
+### QA / Test Engineer
+
+- Read: `docs/architecture/testing-strategy.md`, `docs/process/definition-of-done.md`, `docs/quality/testing-strategy.md`, acceptance criteria on linked issue
+- Prioritize: coverage gaps, tenant isolation tests, regression risk
+- Expected outputs: test cases, quality gate checks, coverage reports
+
+### Technical Writer
+
+- Read: `docs/README.md`, changed behavior/architecture doc, `docs/domain/ubiquitous-language.md`, `docs/domain/domain-glossary-status.md`
+- Prioritize: doc accuracy, term consistency, discovery map alignment
+- Expected outputs: doc updates, README updates, glossary corrections
+
+### Delivery Owner
+
+- Read: GitHub Project fields, `docs/planning/development-roadmap.md`, `docs/process/project-management/milestones-roadmap.md`, `docs/process/project-management/planning-cadence.md`
+- Prioritize: milestone health, readiness gaps, iteration status
+- Expected outputs: planning reports, readiness flags, iteration plans
+
+### Reviewer
+
+- Read: `.github/pull_request_template.md`, linked issue, `docs/process/definition-of-done.md`, `docs/architecture/testing-strategy.md`, `docs/process/change-rules.md`
+- Prioritize: DoD compliance, test evidence, traceability, risk/rollback
+- Expected outputs: PR review comments, approval/block decisions
+
+---
+
+## Team Routing
+
+Team context influences priority but does not create alternative sources of truth.
+
+### Platform
+
+- Priority context: `docs/architecture/*`, `docs/patterns/efcore-patterns.md`, `docs/patterns/tenant-patterns.md`, `docs/patterns/event-patterns.md`
+- Focus: infrastructure, data isolation, persistence, CI/CD
+
+### Product
+
+- Priority context: `docs/domain/*`, `docs/product/*`, `docs/architecture/testing-strategy.md`
+- Focus: feature delivery, domain modeling, acceptance criteria
+
+### Quality
+
+- Priority context: `docs/architecture/testing-strategy.md`, `docs/quality/testing-strategy.md`, `docs/process/definition-of-done.md`
+- Focus: test coverage, quality gates, CI health
+
+### Documentation
+
+- Priority context: `docs/README.md`, `docs/domain/ubiquitous-language.md`, `docs/domain/domain-glossary-status.md`, changed architecture docs
+- Focus: doc accuracy, discovery map, term consistency
+
+### Governance
+
+- Priority context: `docs/process/project-management/*`, `.github/ISSUE_TEMPLATE/*`, `docs/process/change-rules.md`
+- Focus: PM compliance, traceability, workflow adherence — must not block delivery
+
+---
+
+## Governance Boundary
+
+Governance work (process compliance, traceability checks, planning metadata) supports delivery and must not block it unnecessarily.
+
+Delivery takes priority over governance completeness when hard blockers from `docs/process/project-management/codex-pm-operating-instructions.md` are not present.
