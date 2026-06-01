@@ -1,0 +1,120 @@
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Infrastructure.Auth;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Platform.Infrastructure;
+
+public static class PlatformInfrastructureExtensions
+{
+    public static IServiceCollection AddPlatformInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Platform' is required but not configured.");
+
+        services.AddDbContext<PlatformDbContext>(options =>
+        {
+            options.UseNpgsql(connectionString);
+            options.UseOpenIddict();
+        });
+
+        services.AddIdentity<FlowOSUser, FlowOSRole>(options =>
+        {
+            options.Password.RequireDigit = true;
+            options.Password.RequiredLength = 10;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireNonAlphanumeric = true;
+            options.User.RequireUniqueEmail = true;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            options.Lockout.MaxFailedAccessAttempts = 5;
+        })
+        .AddEntityFrameworkStores<PlatformDbContext>()
+        .AddDefaultTokenProviders();
+
+        services.AddOpenIddict()
+            .AddCore(options =>
+            {
+                options.UseEntityFrameworkCore()
+                       .UseDbContext<PlatformDbContext>();
+            })
+            .AddServer(options =>
+            {
+                options.SetTokenEndpointUris("/connect/token")
+                       .SetAuthorizationEndpointUris("/connect/authorize")
+                       .SetIntrospectionEndpointUris("/connect/introspect");
+
+                // Authorization code + PKCE is the required flow for all public clients.
+                options.AllowAuthorizationCodeFlow()
+                       .RequireProofKeyForCodeExchange();
+
+                options.AllowRefreshTokenFlow();
+
+                // Ephemeral keys for development; replace with persistent keys before production.
+                options.AddEphemeralEncryptionKey()
+                       .AddEphemeralSigningKey();
+
+                options.UseAspNetCore()
+                       .EnableTokenEndpointPassthrough()
+                       .EnableAuthorizationEndpointPassthrough();
+            })
+            .AddValidation(options =>
+            {
+                options.UseLocalServer();
+                options.UseAspNetCore();
+            });
+
+        AddSocialProviders(services, configuration);
+
+        return services;
+    }
+
+    private static void AddSocialProviders(IServiceCollection services, IConfiguration configuration)
+    {
+        var social = configuration.GetSection("Auth:Social").Get<SocialAuthOptions>() ?? new();
+
+        // Social providers are registered only when credentials are configured.
+        // Set Auth:Social:Google:ClientId and Auth:Social:Google:ClientSecret via
+        // environment variables or secrets to enable Google login.
+        if (!string.IsNullOrWhiteSpace(social.Google?.ClientId))
+        {
+            services.AddAuthentication()
+                .AddGoogle(options =>
+                {
+                    options.ClientId = social.Google.ClientId;
+                    options.ClientSecret = social.Google.ClientSecret ?? string.Empty;
+
+                    // Claim only the minimum profile data required (GDPR data minimization).
+                    options.Scope.Clear();
+                    options.Scope.Add("openid");
+                    options.Scope.Add("email");
+                    options.Scope.Add("profile");
+
+                    // External identities must be confirmed before account linking.
+                    options.SaveTokens = false;
+                });
+        }
+
+        if (!string.IsNullOrWhiteSpace(social.Facebook?.AppId))
+        {
+            services.AddAuthentication()
+                .AddFacebook(options =>
+                {
+                    options.AppId = social.Facebook.AppId;
+                    options.AppSecret = social.Facebook.AppSecret ?? string.Empty;
+
+                    options.Fields.Clear();
+                    options.Fields.Add("email");
+                    options.Fields.Add("name");
+
+                    options.SaveTokens = false;
+                });
+        }
+    }
+}
