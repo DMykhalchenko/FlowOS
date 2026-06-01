@@ -1,25 +1,28 @@
 # Backlog Normalization Plan
 
-**Date:** 2026-05-31
-**Related:** #180, #181, #182
-**Status:** Label sync applied (PR #185). Remaining: mixed taxonomy, Project assignment, sub-issue hierarchy.
+**Date:** 2026-06-01 (updated)
+**Related:** #180, #181, #182, #174
+**Status:** Normalization nearly complete. Current: 0 errors, 2 warnings (project assignment), 50 Info (body-mirror, deferred). Next: #174 Phase 1 — Project field detect/report.
 **Commands run:** `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github relation repair`, `flowos-github label sync`
 
 ---
 
-## Current Drift State (2026-05-31 — post label sync)
+## Current Drift State (2026-06-01 — final label cleanup pass)
 
-| Metric | Baseline | After OD-2 | After label sync |
-| ------ | -------- | ---------- | ---------------- |
-| Drift errors | 50 | 50 | **7** |
-| Drift warnings | 61 | 30 | **50** |
-| Relation safe-to-apply | 0 | 0 | 0 |
-| Relation already-present | 58 | 58 | 58 |
+| Metric | Baseline | After OD-2 | After label sync | After PR #188 | Final |
+| ------ | -------- | ---------- | ---------------- | ------------- | ----- |
+| Drift errors (sev=2) | 50 | 50 | 7 | **0** | **0** |
+| Drift warnings (sev=1) | 61 | 30 | 50 | 2 | **2** |
+| Drift info (sev=0) | — | — | — | 50 | **50** |
+| Plan SafeToApply (relation) | 58 | 58 | 52 | **0** | **0** |
+| Relation safe-to-apply | 0 | 0 | 0 | 0 | 0 |
+| Relation already-present | 58 | 58 | 58 | 58 | 58 |
 
-Label sync resolved all 25 color-mismatch errors and all 37 description-mismatch warnings.
-Remaining 7 errors: 5 mixed taxonomy coexistence + 2 missing Project assignment.
-Remaining 50 warnings: all native sub-issue hierarchy gaps — body mirrors confirmed present for all 58 pairs.
-All label sync verified idempotent: post-sync dry-run shows "Nothing to do."
+**Legacy label deletion (2026-06-01):** All 6 targeted legacy labels (`priority:high`, `priority:medium`, `type: feature`, `type: task`, `type: bug`, `type: epic`) were verified at 0 usage across all issues. All were already absent from the repository — they were removed in an earlier pass. The 5 mixed taxonomy errors have been fully resolved.
+
+**Remaining 2 warnings:** #174 and #175 not assigned to the FlowOS Roadmap project.
+
+**50 Info findings:** `ParentRelationCoveredByBodyMirror` — body-mirror relations are present for all 58 backlog-map pairs but native GitHub sub-issue links are absent. These are informational; body mirrors serve as the accepted fallback. Deferred to a future native-relation pass.
 
 ---
 
@@ -197,6 +200,192 @@ Body-mirror parent relations are confirmed present for all 58 pairs. Native GitH
 - A future `flowos-github relation apply --native` command
 
 Deferred. The 50 warnings are structural/advisory — they do not block delivery. Body mirrors serve as the fallback until native relations are managed.
+
+### 4 — Project field synchronization (new finding, deferred to #174)
+
+**Observation (2026-06-01):** GitHub Project items are assigned (issues appear in FlowOS Roadmap) but all Project fields are empty for most items. Empty fields observed:
+
+- Team, Iteration, Quarter
+- Priority, Size, Domain
+- Target Milestone, Risk
+- Work Type, Trace IDs
+- Readiness, Owner Role
+
+**Policy (source of truth is local):**
+
+Project fields are operational projections, not the source of truth. The canonical data lives in:
+
+- `priority:*` labels → Priority field
+- `size:*` labels → Size field
+- `domain:*` labels → Domain field
+- `milestone.title` → Target Milestone field
+- Issue body `Trace IDs:` section → Trace IDs field
+
+Project field sync must be report-first: detect drift, plan changes, apply only with explicit confirmation. No scheduled mutation. Field sync is never automatic.
+
+**Tool gap:** `FlowOS.Tools.GitHub` has no project field detection or sync commands. The existing `flowos-github project sync` command exists but does not cover individual field values. Required commands:
+
+| Command | Description |
+| ------- | ----------- |
+| `flowos-github project fields detect` | Read current Project field values and compare against issue metadata; generate drift report |
+| `flowos-github project fields plan` | Classify each detected drift as SafeToApply, RequiresConfirmation, or ManualOnly |
+| `flowos-github project fields apply --confirm` | Apply SafeToApply changes from a plan; requires explicit flag |
+
+Supported field types required: SingleSelect, Text. No iteration or date fields in this pass.
+
+**Implementation deferred to #174.** Do not implement in the current normalization pass.
+
+---
+
+## Project Fields as Operational Metadata
+
+**Updated principle (2026-06-01):**
+
+Reports are diagnostic outputs, not the source of truth. The primary goal is structured metadata — not body regex validation and not report perfection.
+
+### Current problem
+
+Issues have become overloaded with large, regex-validated body sections to carry structured metadata (priority, size, domain, trace IDs, readiness). At the same time, GitHub Project fields for all of these dimensions are empty. This is backwards.
+
+### Correct model
+
+| Layer | Role |
+| ----- | ---- |
+| Local docs/config | Source of truth for rules and policy |
+| Labels, milestone | Canonical tagging and release assignment |
+| GitHub Project fields | Operational structured metadata projection |
+| Issue body | Context, acceptance criteria, domain notes, risks, implementation guidance |
+| Body `Parent relation:` | Fallback body mirror — temporary until native relations are managed |
+| Reports | Diagnostic — explain drift, not authoritative |
+
+Issue body should NOT duplicate all structured metadata when Project fields exist. Body regex validation should become a fallback, not the primary structured metadata mechanism.
+
+### Canonical field mapping
+
+| Local source | Project field | Example |
+| ------------ | ------------- | ------- |
+| `priority:P1` label | Priority | P1 |
+| `size:M` label | Size | M |
+| `domain:platform` label | Domain | Platform |
+| `type:feature` label | Work Type | Feature |
+| Milestone `M0 - Foundation & Pre-MVP Setup` | Target Milestone | M0 |
+| Issue body `Trace IDs:` section | Trace IDs | TRC-... |
+| `risk:*` label or body Risk section | Risk | Medium |
+| Status label or Readiness body section | Readiness | Ready |
+| Assignee / team config | Owner Role / Team | Delivery Owner |
+
+### Transition policy
+
+**Phase 1 — Current (detect, report-only):**
+
+- Continue using labels and body as the fallback source.
+- Detect missing Project fields via `flowos-github project fields detect`.
+- Report field gaps as drift findings.
+- Do not apply any field values automatically.
+
+**Phase 2 — Apply field values (requires #174, explicit confirmation):**
+
+- Apply Project field values from labels/milestone/body using `flowos-github project fields apply --confirm`.
+- Canonical mapping table (above) defines the apply logic.
+- No scheduled mutation. Apply only after human review of the plan.
+
+**Phase 3 — Simplify issue templates and guards (deferred, requires Wave 2 workflows to be stable):**
+
+- Reduce required body sections as Project fields take over structured metadata.
+- Guards should validate Project fields OR fallback body metadata, not require both.
+- Blocking checks limited to truly required minimums.
+- Report-only workflows can explain missing fields without blocking.
+
+### Guard simplification (conceptual, deferred to Wave 2/3)
+
+The current `issue-process-guard.yml` and `issue-process-feedback.yml` validate body sections that duplicate Project field intent (e.g., `Trace IDs:` in body, `Command/Query Scope:` in body). Over time:
+
+- Body regex checks should be reduced.
+- Structured metadata should live in Project fields.
+- Guards should validate Project fields where available and fall back to body parsing only when fields are absent.
+
+Do not change workflows in this pass. This is a design note for Wave 2 planning.
+
+---
+
+## #174 Phase 1 — Project Field Detect/Report (implementation plan, not yet implemented)
+
+### Goal
+
+Detect empty or mismatched GitHub Project field values by comparing against issue metadata (labels, milestone, body). Generate a report classifying each gap. No mutations.
+
+### Scope
+
+- Read all Project items for the configured project (`FlowOS Roadmap`).
+- For each item, read the current field values.
+- Infer the expected field values from:
+  - `priority:P*` label → Priority field
+  - `size:*` label → Size field
+  - `domain:*` label → Domain field
+  - `type:*` label → Work Type field
+  - Issue milestone title → Target Milestone field
+  - Issue body `Trace IDs:` section → Trace IDs text field
+- Compare expected vs actual for each field.
+- Emit `ProjectFieldMissing` (field is empty, expected value can be inferred) or `ProjectFieldMismatch` (field set but differs from inferred value).
+- Write markdown + JSON report.
+- Exit 0 on success; exit 1 on tool failure; exit 2 only if `--strict`.
+
+### Command shape
+
+```sh
+# Detect: read Project field values and compare against issue metadata
+flowos-github project fields detect \
+  [--owner DMykhalchenko] [--repo FlowOS] \
+  [--project "FlowOS Roadmap"] \
+  [--out .tmp/flowos/project-fields]
+
+# Plan: classify each finding
+flowos-github project fields plan \
+  [--drift .tmp/flowos/project-fields/project-fields-drift.json] \
+  [--out .tmp/flowos/project-fields/project-fields-plan.md]
+```
+
+### Required field type support
+
+- `SingleSelect` — Priority, Size, Domain, Work Type, Risk, Readiness, Team, Owner Role
+- `Text` — Trace IDs, Target Milestone (if stored as text)
+
+### Out of scope for Phase 1
+
+- Iteration fields (date-based, not label-derivable)
+- Date fields
+- Number fields
+- Any mutation (Phase 2 only)
+- Scheduled workflow (Phase 2 only)
+
+### Local config dependency
+
+`scripts/github/project-fields.flowos.json` already defines the field definitions. Phase 1 uses this file to know which fields exist and what values are valid for each SingleSelect field.
+
+### GraphQL dependencies
+
+Fetching Project item field values requires:
+
+- `node(id: $projectId) { ... on ProjectV2 { items { ... { fieldValues { ... } } } } }` — or paginate over `items` with field value subselection.
+- Existing `ProjectItemDetails` query already fetches field values for a single item. Phase 1 will need a paginated version for all project items.
+
+### Data flow
+
+```text
+state export (labels, milestone, body)
+  ↓
+project fields detect (read Project item fieldValues)
+  ↓
+compare: inferred expected vs actual per field
+  ↓
+project-fields-drift.json + .md report
+  ↓
+project fields plan (classify: SafeToApply / RequiresConfirmation / ManualOnly)
+  ↓
+project-fields-plan.md
+```
+
+### Not implemented in this pass — implement when explicitly scoped
 
 ---
 
