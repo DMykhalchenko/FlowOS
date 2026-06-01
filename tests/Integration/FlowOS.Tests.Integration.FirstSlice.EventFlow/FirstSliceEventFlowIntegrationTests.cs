@@ -31,7 +31,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
         TenantScopeGuard.EnsureTenantAccess(tenantContext, attendance);
         attendance.MarkPresent();
 
-        // Membership flow is represented as a first-slice consumption signal until Memberships aggregate is implemented.
+        // Membership consumption signal in the chain — full domain harness is in MembershipConsumptionIntegrationTests.
         var consumed = VisitConsumedSignal.FromAttendance(tenantId, booking.Id, attendance.Id);
 
         var notification = NotificationRequest.Create(
