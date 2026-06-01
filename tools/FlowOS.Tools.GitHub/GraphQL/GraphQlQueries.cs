@@ -131,4 +131,22 @@ public static class GraphQlQueries
     }
   }
 }";
+
+    /// <summary>
+    /// Fetches all field definitions with single-select options from a project in one query.
+    /// Used by the apply operation to resolve field IDs and option IDs once before mutations.
+    /// </summary>
+    public static string ProjectFieldsWithOptions => @"query ProjectFieldsWithOptions($projectId: ID!) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      fields(first: 50) {
+        nodes {
+          ... on ProjectV2Field { id name dataType }
+          ... on ProjectV2IterationField { id name dataType }
+          ... on ProjectV2SingleSelectField { id name dataType options { id name } }
+        }
+      }
+    }
+  }
+}";
 }

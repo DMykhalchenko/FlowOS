@@ -1,9 +1,9 @@
 # Backlog Normalization Plan
 
 **Date:** 2026-06-01 (updated)
-**Related:** #180, #181, #182, #174
-**Status:** Normalization nearly complete. Current: 0 errors, 2 warnings (project assignment), 50 Info (body-mirror, deferred). Next: #174 Phase 1 — Project field detect/report.
-**Commands run:** `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github relation repair`, `flowos-github label sync`
+**Related:** #180, #181, #182, #174, #191, #192
+**Status:** Phase 2A Project field apply complete. Work Type, Priority, Domain, Size populated for all inferable issues. Remaining 142 missing values are explicitly deferred fields.
+**Commands run:** `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github relation repair`, `flowos-github label sync`, `flowos-github project fields detect`, `flowos-github project fields plan`, `flowos-github project fields apply --confirm`
 
 ---
 
@@ -389,7 +389,82 @@ project-fields-plan.md
 
 ---
 
+## Phase 2A Project Field Apply — Complete (2026-06-01)
+
+**Reference:** #192 (implementation), #191 (baseline review)
+
+### Applied fields
+
+These fields are now populated for all issues where a value can be inferred from labels:
+
+| Field | Source | Issues Updated |
+|---|---|---|
+| Work Type | `type:*` label | ~79 |
+| Priority | `priority:P*` label | ~85 |
+| Domain | `domain:*` label | ~76 |
+| Size | `size:*` label | ~43 |
+
+**Total applied: 286** across all Phase 2A fields.
+
+### Deferred fields (ManualOnly — 142 remaining missing)
+
+These fields remain empty and must not be populated automatically:
+
+| Field | Reason |
+|---|---|
+| Target Milestone | Text vs SingleSelect format decision pending |
+| Trace IDs | TRC-TBD-* placeholders require resolution; real IDs deferred pending explicit approval |
+| Readiness | Inference rule not defined |
+| Risk | Inference rule not defined |
+| Owner Role | Requires human assignment confirmation |
+| Team | Inference rule not defined |
+| Iteration | Sprint assignment must not be automated |
+| Quarter | Derives from roadmap decisions, not labels |
+
+### Project schema alignment rule
+
+GitHub Project SingleSelect fields must contain options that match the values in `scripts/github/project-fields.flowos.json`. Option lookup is case-insensitive, but a missing option blocks apply with an `Unresolvable` status.
+
+**Domain field options added in this pass** (were missing from the live project):
+- Architecture
+- Documentation
+- Quality
+- Security
+
+These were added via the `updateProjectV2Field` mutation while preserving existing option IDs.
+
+### Operating model
+
+1. Executor receives issue number.
+2. Project fields are the primary planning metadata (Work Type, Priority, Domain, Size, Target Milestone, Trace IDs, etc.).
+3. Issue body is context and acceptance criteria only — not a planning metadata source.
+4. An empty Project field when a label fallback exists is drift, not an acceptable state.
+5. Planning tooling must query Project fields first; body parsing is only used during detect/plan to identify drift.
+
+### Post-apply state (2026-06-01)
+
+```
+flowos-github project fields detect  →  142 missing, 0 mismatch, 0 unsupported
+flowos-github project fields plan    →  0 safe, 0 confirm, 142 manual
+```
+
+All 142 remaining missing values are explicitly deferred fields. Phase 2A fields (Work Type, Priority, Domain, Size) show 0 remaining drift.
+
+### Next step
+
+Phase 2B scope (when explicitly opened):
+- Decide Target Milestone field type (Text mirror vs SingleSelect M0–M4)
+- Resolve TRC-TBD-* placeholder Trace IDs
+- Define inference rules for Readiness, Risk, Owner Role, Team
+
+---
+
 ## No Automatic Mutations
 
-This document is a planning input. Nothing is applied automatically.
-All changes require explicit owner review and confirmation before execution.
+Project field values for Phase 2A were applied with explicit `--confirm` after dry-run validation.
+All future mutations require the same explicit confirmation sequence:
+1. `flowos-github project fields detect`
+2. `flowos-github project fields plan`
+3. `flowos-github project fields apply --plan ... --out ...` (dry-run)
+4. Review output; resolve any schema gaps
+5. `flowos-github project fields apply --plan ... --confirm --out ...`

@@ -23,7 +23,7 @@ public static class GraphQlMutations
 }";
 
     public static string UpdateProjectFieldValue => @"mutation UpdateProjectFieldValue($projectId: ID!, $itemId: ID!, $fieldId: ID!, $value: ProjectV2FieldValue!) {
-  updateProjectV2ItemFieldValue(input: {projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value}) { projectItem { id } }
+  updateProjectV2ItemFieldValue(input: {projectId: $projectId, itemId: $itemId, fieldId: $fieldId, value: $value}) { projectV2Item { id } }
 }";
 
     public static string CreateLabel => @"mutation CreateLabel($repositoryId: ID!, $name: String!, $color: String!, $description: String) {
