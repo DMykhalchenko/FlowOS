@@ -403,7 +403,7 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Fact]
-    public async Task Apply_WithConfirm_FailsWithReason_WhenOptionNotFound()
+    public async Task Apply_WithConfirm_ReportsUnresolvable_WhenOptionNotFound()
     {
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
@@ -421,7 +421,9 @@ public sealed class ProjectFieldDetectionTests
 
         Assert.True(result.IsSuccess);
         Assert.Empty(graphQl.MutationCalls);
-        Assert.Equal(1, result.Value!.Failed);
+        Assert.Equal(0, result.Value!.Failed);        // no runtime error
+        Assert.Equal(1, result.Value!.Unresolvable);  // schema gap
+        Assert.Equal("Unresolvable", result.Value!.Results.First().Status);
         Assert.Contains("P1", result.Value!.Results.First().Reason, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -443,7 +445,7 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Fact]
-    public async Task Apply_DryRun_ReportsUnresolvableOptionAsFailure()
+    public async Task Apply_DryRun_ReportsUnresolvable_WhenOptionNotFound()
     {
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
@@ -459,10 +461,82 @@ public sealed class ProjectFieldDetectionTests
         var op = new ApplyProjectFieldDriftOperation(graphQl);
         var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: false), CancellationToken.None);
 
-        // Dry-run still validates resolvability: unresolvable option → Failed, not DryRun
+        // Dry-run still validates resolvability: unresolvable option → Unresolvable status (not DryRun)
         Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.Value!.Failed);
+        Assert.Equal(0, result.Value!.Failed);
+        Assert.Equal(1, result.Value!.Unresolvable);
         Assert.Empty(graphQl.MutationCalls);
+    }
+
+    [Fact]
+    public async Task Apply_OptionLookup_IsCaseInsensitive()
+    {
+        var graphQl = new FakeGraphQlClient();
+        // Project stores option as lowercase "platform"; inferrer produces "Platform"
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_D", "Domain", "SINGLE_SELECT", [("PVTSO_P", "platform")])));
+        graphQl.SetupMutation("UpdateProjectFieldValue",
+            "{\"data\":{\"updateProjectV2ItemFieldValue\":{\"projectV2Item\":{\"id\":\"PVTI_1\"}}}}");
+
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1, ProjectItemId = "PVTI_1",
+            FieldName = "Domain", FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply, ExpectedValue = "Platform",
+        }, projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(graphQl.MutationCalls); // resolved despite case mismatch
+        Assert.Equal(1, result.Value!.Applied);
+        Assert.Equal(0, result.Value!.Unresolvable);
+    }
+
+    [Fact]
+    public async Task Apply_SummaryCountsAreCorrect_MixedResults()
+    {
+        var graphQl = new FakeGraphQlClient();
+        // Domain has "platform" but not "architecture"
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority",  "SINGLE_SELECT", [("PVTSO_P1", "P1")]),
+            ("PVTSSF_D", "Domain",    "SINGLE_SELECT", [("PVTSO_PL", "platform")])));
+        graphQl.SetupMutation("UpdateProjectFieldValue",
+            "{\"data\":{\"updateProjectV2ItemFieldValue\":{\"projectV2Item\":{\"id\":\"PVTI_1\"}}}}");
+
+        var plan = MakePlan(
+            new[]
+            {
+                new ProjectFieldDriftAction
+                {
+                    IssueNumber = 1, ProjectItemId = "PVTI_1",
+                    FieldName = "Priority", Classification = ProjectFieldActionClassification.SafeToApply,
+                    ExpectedValue = "P1",
+                },
+                new ProjectFieldDriftAction
+                {
+                    IssueNumber = 2, ProjectItemId = "PVTI_2",
+                    FieldName = "Domain", Classification = ProjectFieldActionClassification.SafeToApply,
+                    ExpectedValue = "Architecture", // missing option
+                },
+                new ProjectFieldDriftAction
+                {
+                    IssueNumber = 3, ProjectItemId = "PVTI_3",
+                    FieldName = "Target Milestone", Classification = ProjectFieldActionClassification.ManualOnly,
+                    ExpectedValue = "M0", ClassificationReason = "Deferred.",
+                },
+            },
+            projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value!.Applied);       // Priority
+        Assert.Equal(1, result.Value!.Unresolvable);  // Domain Architecture missing
+        Assert.Equal(1, result.Value!.Skipped);       // Target Milestone ManualOnly
+        Assert.Equal(0, result.Value!.Failed);        // no runtime error
     }
 
     // ---- DetectProjectFieldDriftOperation (GraphQL fake) ----

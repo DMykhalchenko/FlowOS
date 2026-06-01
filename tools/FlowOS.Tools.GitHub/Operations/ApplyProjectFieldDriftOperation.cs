@@ -25,6 +25,16 @@ public sealed record ProjectFieldApplySummary
     public bool DryRun { get; init; }
     public int Applied { get; init; }
     public int Skipped { get; init; }
+    /// <summary>
+    /// Pre-flight failures: option not found, field not found.
+    /// These are expected schema-gap conditions, not runtime errors.
+    /// Exit code is NOT affected by this count.
+    /// </summary>
+    public int Unresolvable { get; init; }
+    /// <summary>
+    /// Runtime mutation errors (GraphQL failure, network, etc).
+    /// Exit code is non-zero when this count is greater than zero.
+    /// </summary>
     public int Failed { get; init; }
     public IReadOnlyList<ProjectFieldApplyResult> Results { get; init; } = Array.Empty<ProjectFieldApplyResult>();
 }
@@ -113,8 +123,8 @@ public sealed class ApplyProjectFieldDriftOperation
                     IssueNumber = action.IssueNumber,
                     FieldName = action.FieldName,
                     Value = action.ExpectedValue,
-                    Status = "Failed",
-                    Reason = $"Field '{action.FieldName}' not found in project fields. Verify project-fields.flowos.json matches actual project.",
+                    Status = "Unresolvable",
+                    Reason = $"Field '{action.FieldName}' not found in project. Add it in GitHub Project settings.",
                 });
                 continue;
             }
@@ -131,8 +141,8 @@ public sealed class ApplyProjectFieldDriftOperation
                         IssueNumber = action.IssueNumber,
                         FieldName = action.FieldName,
                         Value = action.ExpectedValue,
-                        Status = "Failed",
-                        Reason = $"Option '{action.ExpectedValue}' not found in '{action.FieldName}'. Available: {available}",
+                        Status = "Unresolvable",
+                        Reason = $"Option '{action.ExpectedValue}' not in project field '{action.FieldName}'. Add this option in GitHub Project settings. Available: {available}",
                     });
                     continue;
                 }
@@ -189,9 +199,10 @@ public sealed class ApplyProjectFieldDriftOperation
         {
             GeneratedAt = DateTime.UtcNow.ToString("o"),
             DryRun = !command.Confirm,
-            Applied = results.Count(r => r.Status == "Applied"),
-            Skipped = results.Count(r => r.Status is "Skipped" or "DryRun"),
-            Failed = results.Count(r => r.Status == "Failed"),
+            Applied      = results.Count(r => r.Status == "Applied"),
+            Skipped      = results.Count(r => r.Status is "Skipped" or "DryRun"),
+            Unresolvable = results.Count(r => r.Status == "Unresolvable"),
+            Failed       = results.Count(r => r.Status == "Failed"),
             Results = results.OrderBy(r => r.IssueNumber).ThenBy(r => r.FieldName).ToArray(),
         };
 

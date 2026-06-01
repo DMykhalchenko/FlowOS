@@ -221,9 +221,10 @@ internal static class ProjectFieldsCommand
     {
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
 
-        var planPath = CommandHelper.Resolve(args, "--plan", config.Paths.ProjectFieldsPlanJsonOutput);
-        var confirm  = args.Contains("--confirm", StringComparer.OrdinalIgnoreCase);
-        var outPath  = CommandHelper.Resolve(args, "--out", null as string);
+        var planPath    = CommandHelper.Resolve(args, "--plan",     config.Paths.ProjectFieldsPlanJsonOutput);
+        var confirm     = args.Contains("--confirm", StringComparer.OrdinalIgnoreCase);
+        var outPath     = CommandHelper.Resolve(args, "--out",      config.Paths.ProjectFieldsApplyMdOutput);
+        var outJsonPath = CommandHelper.Resolve(args, "--out-json", config.Paths.ProjectFieldsApplyJsonOutput);
 
         if (planPath is null || !File.Exists(planPath))
         {
@@ -260,20 +261,24 @@ internal static class ProjectFieldsCommand
 
         var summary = result.Value!;
 
-        // Print per-action failures and dry-run details to console
+        // Print unresolvable (schema gaps) — these are expected pre-flight failures
+        foreach (var r in summary.Results.Where(r => r.Status == "Unresolvable"))
+            Console.Error.WriteLine($"  [UNRESOLVABLE] #{r.IssueNumber} {r.FieldName}={r.Value}: {r.Reason}");
+
+        // Print runtime failures (unexpected)
         foreach (var r in summary.Results.Where(r => r.Status == "Failed"))
             Console.Error.WriteLine($"  [FAILED] #{r.IssueNumber} {r.FieldName}={r.Value}: {r.Reason}");
 
         if (!confirm)
         {
-            var wouldApply   = summary.Results.Count(r => r.Status == "DryRun");
-            var wouldSkip    = summary.Results.Count(r => r.Status == "Skipped");
-            var wouldFail    = summary.Results.Count(r => r.Status == "Failed");
-            Console.WriteLine($"Dry run: {wouldApply} would apply, {wouldSkip} skipped by policy, {wouldFail} unresolvable.");
+            var wouldApply       = summary.Results.Count(r => r.Status == "DryRun");
+            var wouldSkip        = summary.Results.Count(r => r.Status == "Skipped");
+            var wouldUnresolvable = summary.Unresolvable;
+            Console.WriteLine($"Dry run: {wouldApply} would apply, {wouldSkip} skipped by policy, {wouldUnresolvable} unresolvable.");
         }
         else
         {
-            Console.WriteLine($"Apply complete: {summary.Applied} applied, {summary.Skipped} skipped, {summary.Failed} failed.");
+            Console.WriteLine($"Apply complete: {summary.Applied} applied, {summary.Skipped} skipped, {summary.Unresolvable} unresolvable, {summary.Failed} failed.");
         }
 
         if (outPath is not null)
@@ -283,6 +288,14 @@ internal static class ProjectFieldsCommand
             Console.WriteLine($"Apply summary written to: {outPath}");
         }
 
+        if (outJsonPath is not null)
+        {
+            EnsureDirectory(outJsonPath);
+            await File.WriteAllTextAsync(outJsonPath, JsonSerializer.Serialize(summary, JsonOptions)).ConfigureAwait(false);
+            Console.WriteLine($"Apply JSON written to: {outJsonPath}");
+        }
+
+        // Exit non-zero only for runtime failures, not for expected unresolvable/skipped
         return summary.Failed > 0 ? 1 : 0;
     }
 
@@ -296,16 +309,47 @@ internal static class ProjectFieldsCommand
         sb.AppendLine();
         sb.AppendLine("## Summary");
         sb.AppendLine();
-        sb.AppendLine("| Status | Count |");
-        sb.AppendLine("|--------|-------|");
-        sb.AppendLine($"| Applied | {summary.Applied} |");
-        sb.AppendLine($"| Skipped | {summary.Skipped} |");
-        sb.AppendLine($"| Failed | {summary.Failed} |");
+        sb.AppendLine("| Status | Count | Notes |");
+        sb.AppendLine("|--------|-------|-------|");
+        sb.AppendLine($"| Applied | {summary.Applied} | Project field value set |");
+        sb.AppendLine($"| Skipped | {summary.Skipped} | ManualOnly / deferred policy / dry-run |");
+        sb.AppendLine($"| Unresolvable | {summary.Unresolvable} | Project schema gap — option not in field |");
+        sb.AppendLine($"| Failed | {summary.Failed} | Runtime/mutation error |");
         sb.AppendLine();
 
-        foreach (var group in summary.Results.GroupBy(r => r.Status).OrderBy(g => g.Key))
+        // Schema gap diagnostic — surface prominently when unresolvable actions exist
+        var unresolvable = summary.Results.Where(r => r.Status == "Unresolvable").ToArray();
+        if (unresolvable.Length > 0)
         {
-            sb.AppendLine($"## {group.Key}");
+            sb.AppendLine("## ⚠ Schema Gap — Action Required");
+            sb.AppendLine();
+            sb.AppendLine("The following actions cannot be applied because the expected option does not exist in the GitHub Project field.");
+            sb.AppendLine("Add the missing options in **GitHub Project settings → Fields → [field name] → Options** and re-run apply.");
+            sb.AppendLine();
+            sb.AppendLine("Reference: `scripts/github/project-fields.flowos.json` defines the canonical allowed values.");
+            sb.AppendLine();
+
+            foreach (var g in unresolvable.GroupBy(r => r.FieldName).OrderBy(g => g.Key))
+            {
+                var missingOptions = g.Select(r => r.Value).Distinct().OrderBy(v => v).ToArray();
+                sb.AppendLine($"**{g.Key}** — missing option(s): `{string.Join("`, `", missingOptions)}`");
+                sb.AppendLine();
+                sb.AppendLine("| Issue | Expected value | Reason |");
+                sb.AppendLine("|-------|---------------|--------|");
+                foreach (var r in g.OrderBy(r => r.IssueNumber))
+                    sb.AppendLine($"| #{r.IssueNumber} | `{r.Value}` | {r.Reason} |");
+                sb.AppendLine();
+            }
+        }
+
+        // Group remaining statuses
+        var statusOrder = new[] { "Applied", "Failed", "DryRun", "Skipped" };
+        foreach (var status in statusOrder)
+        {
+            var group = summary.Results.Where(r => r.Status == status).ToArray();
+            if (group.Length == 0) continue;
+
+            sb.AppendLine($"## {status}");
             sb.AppendLine();
             foreach (var r in group.OrderBy(x => x.IssueNumber).ThenBy(x => x.FieldName))
             {
@@ -317,9 +361,17 @@ internal static class ProjectFieldsCommand
         }
 
         if (summary.DryRun)
-            sb.AppendLine("> **Note:** Dry run. Re-run with `--confirm` to apply.");
+        {
+            sb.AppendLine("> **Note:** Dry run — no mutations were performed.");
+            if (summary.Unresolvable > 0)
+                sb.AppendLine("> Resolve schema gaps above, then re-run dry-run until Unresolvable = 0, then run with `--confirm`.");
+            else
+                sb.AppendLine("> Re-run with `--confirm` to apply.");
+        }
         else
-            sb.AppendLine("> Re-run `project fields detect` then `project fields plan` to verify no remaining drift.");
+        {
+            sb.AppendLine("> Re-run `project fields detect` and `project fields plan` to verify no remaining drift on applied fields.");
+        }
 
         return sb.ToString();
     }
@@ -375,7 +427,7 @@ internal static class ProjectFieldsCommand
         Console.WriteLine("  plan    Classify drift findings from a detect report.");
         Console.WriteLine("          Options: --drift <json-path> --out <md-path> --out-json <json-path>");
         Console.WriteLine("  apply   Apply SafeToApply Phase 2A actions from a plan (dry-run by default).");
-        Console.WriteLine("          Options: --plan <json-path> --confirm --out <md-path>");
+        Console.WriteLine("          Options: --plan <json-path> --confirm --out <md-path> --out-json <json-path>");
         return 1;
     }
 

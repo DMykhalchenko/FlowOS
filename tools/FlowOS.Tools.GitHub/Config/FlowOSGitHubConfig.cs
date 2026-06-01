@@ -39,4 +39,6 @@ public sealed class PathsConfig
     public string ProjectFieldsDriftMdOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-drift.md";
     public string ProjectFieldsPlanOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-plan.md";
     public string ProjectFieldsPlanJsonOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-plan.json";
+    public string ProjectFieldsApplyMdOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-apply.md";
+    public string ProjectFieldsApplyJsonOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-apply.json";
 }
