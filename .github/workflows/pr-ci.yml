@@ -1,4 +1,4 @@
-name: CI Baseline
+name: PR / CI
 
 on:
   pull_request:
@@ -8,9 +8,56 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  validate:
+    name: Validate PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate PR body
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const body = context.payload.pull_request?.body || "";
+
+            // Required: human-review evidence and traceability only.
+            // Planning metadata (labels, milestone, project fields) belongs in
+            // GitHub Project fields and is validated by the governance audit, not here.
+            const requiredSnippets = [
+              "## Summary",
+              "## Related Issues",
+              "## Scope",
+              "## Testing",
+              "## Traceability",
+              "Trace IDs:",
+              "Invariants:",
+              "Events:",
+              "Tests added/updated:",
+              "Commands run / reason not run:"
+            ];
+
+            const missing = requiredSnippets.filter(x => !body.includes(x));
+
+            const hasIssueLink = /(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+/i.test(body)
+              || /related:\s*#\d+/i.test(body)
+              || /https:\/\/github\.com\/[^\s]+\/issues\/\d+/i.test(body);
+
+            if (!hasIssueLink) {
+              missing.push("Linked issue reference (e.g. Closes #123 or Related: #123)");
+            }
+
+            if (missing.length > 0) {
+              core.setFailed("PR body is missing required sections. Missing: " + missing.join(", "));
+            }
+
   build-test-lint:
+    name: Build / Test / Lint
+    needs: [validate]
+    if: >
+      always() &&
+      (needs.validate.result == 'success' || needs.validate.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -89,9 +136,9 @@ jobs:
           TEST_OUTCOME: ${{ steps.test.outcome }}
           FORMAT_OUTCOME: ${{ steps.format.outcome }}
         run: |
-          echo "## FlowOS CI Baseline" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- Restore: $RESTORE_OUTCOME" >> $GITHUB_STEP_SUMMARY
-          echo "- Build: $BUILD_OUTCOME" >> $GITHUB_STEP_SUMMARY
-          echo "- Test: $TEST_OUTCOME" >> $GITHUB_STEP_SUMMARY
-          echo "- Format: $FORMAT_OUTCOME" >> $GITHUB_STEP_SUMMARY
+          echo "## FlowOS CI" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Restore: $RESTORE_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build: $BUILD_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test: $TEST_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Format: $FORMAT_OUTCOME" >> "$GITHUB_STEP_SUMMARY"

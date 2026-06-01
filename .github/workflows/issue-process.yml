@@ -1,4 +1,4 @@
-name: Issue Process Feedback
+name: Issue Process
 
 on:
   issues:
@@ -9,10 +9,11 @@ permissions:
   issues: write
 
 jobs:
-  feedback:
+  process:
+    name: Validate and Notify
     runs-on: ubuntu-latest
     steps:
-      - name: Evaluate issue process completeness
+      - name: Validate issue and post feedback
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
@@ -29,9 +30,7 @@ jobs:
 
             if (!hasTypeLabel) missing.push("`type:*` label");
             if (!hasPriorityLabel) missing.push("`priority:*` label");
-            if (!milestone) {
-              missing.push("milestone");
-            }
+            if (!milestone) missing.push("milestone");
 
             const isEpic = title.startsWith("[Epic]");
             const isFeature = title.startsWith("[Feature]");
@@ -66,7 +65,6 @@ jobs:
               issue_number: number,
               per_page: 100
             });
-
             const previous = comments.find(c => c.body && c.body.includes(marker));
 
             if (missing.length === 0) {
@@ -89,6 +87,7 @@ jobs:
               return;
             }
 
+            // Post or update feedback comment before failing the job.
             if (!labels.includes("status:needs-info") && context.payload.action === "opened") {
               await github.rest.issues.addLabels({
                 owner: context.repo.owner,
@@ -123,3 +122,5 @@ jobs:
                 body: bodyMsg
               });
             }
+
+            core.setFailed("Issue does not satisfy FlowOS process requirements. Missing: " + missing.join(", "));
