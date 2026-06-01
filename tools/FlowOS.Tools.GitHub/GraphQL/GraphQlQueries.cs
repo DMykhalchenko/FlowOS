@@ -52,7 +52,7 @@ public static class GraphQlQueries
   }
 }";
 
-    public static string ProjectV2ByTitle => @"query ProjectV2ByTitle($owner: String!, $projectTitle: String!) {
+    public static string ProjectV2ByTitle => @"query ProjectV2ByTitle($owner: String!) {
   user(login: $owner) { projectsV2(first: 50) { nodes { id title } } }
   organization(login: $owner) { projectsV2(first: 50) { nodes { id title } } }
 }";
@@ -71,6 +71,47 @@ public static class GraphQlQueries
 
     public static string Milestones => @"query Milestones($owner: String!, $name: String!, $first: Int!) {
   repository(owner: $owner, name: $name) { milestones(first: $first, orderBy: { field: DUE_DATE, direction: ASC }) { nodes { id title description state dueOn } } }
+}";
+
+    public static string ProjectItemsWithFieldValues => @"query ProjectItemsWithFieldValues($projectId: ID!, $after: String) {
+  node(id: $projectId) {
+    ... on ProjectV2 {
+      items(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          id
+          content {
+            ... on Issue {
+              number
+              title
+              state
+              body
+              labels(first: 20) { nodes { name } }
+              milestone { title }
+            }
+          }
+          fieldValues(first: 30) {
+            nodes {
+              ... on ProjectV2ItemFieldTextValue {
+                field {
+                  ... on ProjectV2Field { name }
+                  ... on ProjectV2SingleSelectField { name }
+                }
+                text
+              }
+              ... on ProjectV2ItemFieldSingleSelectValue {
+                field {
+                  ... on ProjectV2Field { name }
+                  ... on ProjectV2SingleSelectField { name }
+                }
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }";
 
     public static string ProjectItemDetails => @"query ProjectItemDetails($itemId: ID!) {

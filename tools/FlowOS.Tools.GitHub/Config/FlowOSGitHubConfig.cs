@@ -34,4 +34,8 @@ public sealed class PathsConfig
     public string MilestoneRoadmap { get; init; } = "scripts/github/milestones.flowos.json";
     public string MilestoneNormalizeOutput { get; init; } = ".tmp/flowos/milestones";
     public string AuthCapabilityOutput { get; init; } = ".tmp/flowos/auth/capabilities";
+    public string ProjectFieldMap { get; init; } = "scripts/github/project-fields.flowos.json";
+    public string ProjectFieldsDriftOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-drift.json";
+    public string ProjectFieldsDriftMdOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-drift.md";
+    public string ProjectFieldsPlanOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-plan.md";
 }
