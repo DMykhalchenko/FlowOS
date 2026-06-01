@@ -35,6 +35,107 @@ Define the minimal tenant context abstraction used by application handlers and i
 
 - `#21`: map authenticated principal to tenant scope and set `ITenantContextAccessor` in request pipeline.
 - `#22`: add CI gate coverage for tenant-isolation tests and regression checks.
+- `#73`: define first-slice tenant context propagation baseline for commands, queries, events, and cross-context processing.
+
+## Tenant Context Propagation Baseline (M1 #73)
+
+This section defines the canonical propagation rules for the first vertical slice:
+
+```text
+Tenant -> Client -> Schedule Slot -> Booking -> Attendance -> Membership Usage -> Notification Request
+```
+
+Source blueprint:
+- `docs/architecture/domain/first-vertical-slice-blueprint.md`
+
+### Scope and intent
+
+- Ensure all tenant-owned commands, queries, events, and background/event handlers run with explicit tenant context.
+- Prevent accidental cross-tenant reads/writes through shared abstractions and handler guards.
+- Keep tenant propagation consistent across synchronous and asynchronous boundaries.
+
+### Propagation rules by operation type
+
+#### Commands (state change)
+
+- Tenant-owned command handlers MUST call `TenantScopeGuard.RequireTenant(...)` before loading or mutating state.
+- Tenant-owned aggregate loads MUST include tenant scope and ownership verification.
+- Global/platform commands MUST be explicit and MUST use `TenantScopeGuard.RequireGlobal(...)`.
+- Commands that fan out follow-up operations MUST pass `TenantId` explicitly to those operations.
+
+#### Queries (read operations)
+
+- Tenant-owned queries MUST apply tenant filter as default behavior.
+- Query handlers MUST reject missing tenant context for tenant-owned reads.
+- Cross-tenant query paths are forbidden in normal tenant role flows.
+- Explicit cross-tenant reads require global scope and audited authorization path.
+
+#### Domain and integration events
+
+- Tenant-owned events MUST include `TenantId` (`INV-X-003`).
+- Event consumers MUST restore tenant context before business logic execution.
+- Consumers MUST reject events missing required tenant metadata for tenant-owned contracts.
+- Correlation and causation metadata SHOULD be preserved to maintain tenant-safe tracing.
+
+### Cross-tenant access prevention model
+
+Default deny model:
+- no tenant-owned operation executes with `TenantScope.None`
+- no tenant-owned operation may access data from a different `TenantId`
+
+Enforcement layers:
+- Application layer: `TenantScopeGuard` precondition checks
+- Domain ownership checks: `EnsureTenantAccess(...)` for tenant-owned entities
+- Event contracts: required `TenantId` payload
+- Infrastructure adapters: tenant-scoped data access and context restoration
+
+Failure behavior:
+- missing tenant context -> `tenant.context_required`
+- cross-tenant access attempt -> `tenant.isolation_violation`
+- suspended tenant transactional flow -> `tenant.suspended`
+
+### Tenant-scoped contract baseline (first slice)
+
+Required tenant metadata in first-slice contracts:
+- `CreateClient`, `CreateScheduleSlot`, `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `MarkAttendance`, `ConsumeVisit`, `RequestNotification`
+- `GetTenantSchedule`, `GetSlotAvailability`, `GetClientBookings`, `GetAttendanceByClass`, `GetActiveMembershipForClient`, `GetNotificationsByRecipient`
+- `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `AttendanceMarked`, `VisitConsumed`, `NoShowRecorded`, `NotificationRequested`, `NotificationSent`, `NotificationFailed`
+
+Contract rule:
+- tenant-owned command/query/event contracts are incomplete if `TenantId` is absent or not validated at handler boundary
+
+### First-slice propagation mapping
+
+| Slice step | Owning context | Tenant context requirement | Enforcement note |
+| --- | --- | --- | --- |
+| Client creation | CRM | Tenant scope required | `RequireTenant` + client ownership checks |
+| Slot publication/query | Scheduling | Tenant scope required | tenant-scoped slot visibility |
+| Booking request/confirm/cancel | Booking | Tenant scope required | capacity + ownership + cancellation policy checks |
+| Attendance mark/no-show | Attendance | Tenant scope required | idempotency + booking ownership correlation |
+| Membership usage consume | Memberships | Tenant scope required | entitlement checks must use same `TenantId` |
+| Notification request/send/fail | Notifications | Tenant scope required | event payload and delivery record carry `TenantId` |
+
+### Testing strategy baseline for tenant propagation
+
+Test categories required for #73:
+- tenant isolation integration tests (positive + negative paths)
+- cross-tenant access denial tests
+- command/query tenant filtering tests
+- event payload tenant propagation tests
+- async consumer context restoration tests (when handlers exist)
+
+Minimum invariant linkage:
+- `INV-TEN-001`, `INV-TEN-002`, `INV-TEN-003`
+- `INV-X-001`, `INV-X-003`
+
+### First-slice references
+
+This tenant baseline is normative for first-slice implementation issues:
+- #23 Scheduling aggregate and class availability flow
+- #24 Booking lifecycle with capacity and cancellation rules
+- #25 Attendance marking with idempotency checks
+- #26 Notification request/sent/failure pipeline baseline
+- #71 Membership usage baseline for attendance consumption
 
 ## Tenant Isolation Enforcement Checklist (M0 #98)
 
