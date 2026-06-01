@@ -1,5 +1,5 @@
 {
-  "Generated": "2026-05-31",
+  "Generated": "2026-06-02",
   "Repository": "DMykhalchenko/FlowOS",
   "Groups": [
     {
@@ -19,18 +19,37 @@
     },
     {
       "Name": "Governance",
-      "Description": "Governance backlog and delivery automation initiatives.",
-      "RecommendedMilestone": "M0 - Foundation & Pre-MVP Setup",
+      "Description": "Governance backlog and delivery automation initiatives. Deferred to M2+ (status:deferred applied 2026-06-02).",
+      "RecommendedMilestone": "M2 - Payments & Memberships",
       "RecommendedWorkType": "Process/Automation",
       "Relations": [
         { "Parent": 119, "Children": [109, 114, 121, 128, 129, 130, 131, 132], "Notes": "Governance portfolio root." },
-        { "Parent": 109, "Children": [112, 113], "Notes": "Project governance and health dashboard." },
-        { "Parent": 114, "Children": [115, 116, 117], "Notes": "Delivery automation and readiness." },
+        { "Parent": 109, "Children": [108, 110, 111, 112, 113, 174, 175], "Notes": "Project governance and health dashboard. 108, 110, 111, 174, 175 added 2026-06-02." },
+        { "Parent": 114, "Children": [115, 116, 117, 118], "Notes": "Delivery automation and readiness. 118 added 2026-06-02." },
+        { "Parent": 121, "Children": [122, 125, 126], "Notes": "Governance Management bounded context. Added 2026-06-02." },
         { "Parent": 128, "Children": [133, 139], "Notes": "Governance parallel work stream 1." },
         { "Parent": 129, "Children": [134, 140], "Notes": "Governance parallel work stream 2." },
         { "Parent": 130, "Children": [136], "Notes": "Governance related platform service." },
         { "Parent": 131, "Children": [137, 141, 142], "Notes": "Governance related tooling and docs." },
         { "Parent": 132, "Children": [138, 143, 144], "Notes": "Governance related QA and validation." }
+      ]
+    },
+    {
+      "Name": "Governance Normalization",
+      "Description": "Backlog normalization and governance process model. Added 2026-06-02.",
+      "RecommendedMilestone": "M0 - Foundation & Pre-MVP Setup",
+      "RecommendedWorkType": "Process/Planning",
+      "Relations": [
+        { "Parent": 180, "Children": [181, 182], "Notes": "Backlog normalization chain root." }
+      ]
+    },
+    {
+      "Name": "Codex Skills",
+      "Description": "FlowOS Codex skills architecture. Deferred to M2+ (status:deferred applied 2026-06-02).",
+      "RecommendedMilestone": "M2 - Payments & Memberships",
+      "RecommendedWorkType": "Platform/Tooling",
+      "Relations": [
+        { "Parent": 102, "Children": [103, 104, 105, 106, 107], "Notes": "Codex skills root. Added 2026-06-02." }
       ]
     },
     {
@@ -58,15 +77,17 @@
       "RecommendedMilestone": "M1 - Core Operations MVP",
       "RecommendedWorkType": "Implementation",
       "Relations": [
-        { "Parent": 154, "Children": [155, 157, 158, 159], "Notes": "Telegram feature slice." }
+        { "Parent": 154, "Children": [153, 155, 156, 157, 158, 159], "Notes": "Telegram feature slice. 153 and 156 added 2026-06-02." }
       ]
     }
   ],
   "OpenDecisions": [
-    { "Issue": 99, "Notes": "Overlaps with #68." },
-    { "Issue": 31, "Notes": "Needs parent assigned." },
     { "Issue": 56, "Notes": "May overlap with #44/#45/#46." },
     { "Issue": 124, "Notes": "Potential overlap still under review." },
     { "Issue": 126, "Notes": "Potential overlap still under review." }
+  ],
+  "ResolvedDecisions": [
+    { "Issue": 99, "Notes": "Closed 2026-06-01. Overlap with #68 resolved — first slice blueprint completed." },
+    { "Issue": 31, "Notes": "Closed 2026-06-01. Parent assigned to architecture domain." }
   ]
 }
