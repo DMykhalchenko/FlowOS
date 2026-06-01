@@ -65,6 +65,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `domains/gamification.md` - gamification scope and concepts.
 - `domains/shop.md` - mini shop scope and boundaries.
 - `quality/testing-strategy.md` - compact testing checklist aligned with the canonical architecture testing strategy.
+- `process/context-routing.md` - knowledge ownership model, command/task routing, role and team context routing.
 - `process/definition-of-done.md` - completion criteria.
 - `process/change-rules.md` - change policy and guardrails.
 - `process/bug-reporting.md` - bug report fields, triage, severity, and closure workflow.

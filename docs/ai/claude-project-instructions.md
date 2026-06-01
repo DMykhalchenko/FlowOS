@@ -15,6 +15,9 @@ Priority order:
 - `.github/ISSUE_TEMPLATE/*`
 - `.github/pull_request_template.md`
 
+`docs/README.md` is the primary documentation discovery map.
+`docs/process/context-routing.md` defines knowledge ownership, command/task routing, and role/team context.
+
 Repository conventions override assumptions. Raise open questions instead of inventing requirements.
 
 ---
