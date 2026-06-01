@@ -77,6 +77,7 @@ internal static class FlowOSGitHubProgram
         Console.WriteLine("  relation repair [--owner <o>] [--repo <r>] [--backlog-map <path>] [--out <json>] [--apply --confirm]");
         Console.WriteLine("  relation apply [--owner <o>] [--repo <r>] [--plan <json>] [--confirm]");
         Console.WriteLine("  backlog normalize [--owner <o>] [--repo <r>] [--out <dir>]");
+        Console.WriteLine("  process audit [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--backlog-map <path>] [--out <dir>]");
         Console.WriteLine("  milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
         Console.WriteLine();
         Console.WriteLine("Hints:");
