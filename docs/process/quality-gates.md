@@ -84,6 +84,12 @@ Default rollout:
 
 When blocking thresholds are not active, PRs still must provide test evidence.
 
+Current policy: see `docs/architecture/testing-strategy.md` — Coverage Threshold Policy.
+
+- M0 baseline: 59.5% aggregate (measured 2026-06-02).
+- M1 advisory target: ≥ 65% aggregate; per-module floor ≥ 50%.
+- Blocking promotion requires explicit decision after two stable CI runs at target.
+
 Coverage workflow baseline:
 
 - Local: `./dev.ps1 coverage` (build + tests + coverage collection).
