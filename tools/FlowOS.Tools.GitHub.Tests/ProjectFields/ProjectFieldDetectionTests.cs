@@ -293,7 +293,9 @@ public sealed class ProjectFieldDetectionTests
     [Fact]
     public async Task Apply_WithoutConfirm_PerformsNoDryRunMutations()
     {
-        var projectService = new RecordingProjectService();
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1"), ("PVTSO_P2", "P2")])));
         var plan = MakePlan(new ProjectFieldDriftAction
         {
             IssueNumber = 1,
@@ -302,20 +304,25 @@ public sealed class ProjectFieldDetectionTests
             FindingType = ProjectFieldFindingType.Missing,
             Classification = ProjectFieldActionClassification.SafeToApply,
             ExpectedValue = "P1",
-        });
+        }, projectNodeId: "PVT_1");
 
-        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
         var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: false), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(projectService.SetFieldCalls);
+        Assert.Empty(graphQl.MutationCalls);
         Assert.True(result.Value!.DryRun);
+        Assert.Equal(1, result.Value!.Skipped); // DryRun status counts as Skipped in summary
     }
 
     [Fact]
     public async Task Apply_WithConfirm_MutatesApprovedPhase2AFields()
     {
-        var projectService = new RecordingProjectService();
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1"), ("PVTSO_P2", "P2")])));
+        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectItem":{"id":"PVTI_1"}}}}""");
+
         var plan = MakePlan(new ProjectFieldDriftAction
         {
             IssueNumber = 1,
@@ -324,71 +331,138 @@ public sealed class ProjectFieldDetectionTests
             FindingType = ProjectFieldFindingType.Missing,
             Classification = ProjectFieldActionClassification.SafeToApply,
             ExpectedValue = "P1",
-        });
+        }, projectNodeId: "PVT_1");
 
-        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
         var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Single(projectService.SetFieldCalls);
-        Assert.Equal(("PVTI_1", "Priority", "P1"), projectService.SetFieldCalls[0]);
+        Assert.Single(graphQl.MutationCalls);
+        Assert.Equal("UpdateProjectFieldValue", graphQl.MutationCalls[0].OperationName);
         Assert.Equal(1, result.Value!.Applied);
+        Assert.Equal(0, result.Value!.Failed);
     }
 
     [Fact]
     public async Task Apply_WithConfirm_SkipsNonPhase2AFields()
     {
-        var projectService = new RecordingProjectService();
-        var plan = MakePlan(
-            new ProjectFieldDriftAction
-            {
-                IssueNumber = 1,
-                ProjectItemId = "PVTI_1",
-                FieldName = "Priority",
-                FindingType = ProjectFieldFindingType.Missing,
-                Classification = ProjectFieldActionClassification.SafeToApply,
-                ExpectedValue = "P1",
-            },
-            new ProjectFieldDriftAction
-            {
-                IssueNumber = 2,
-                ProjectItemId = "PVTI_2",
-                FieldName = "Trace IDs",
-                FindingType = ProjectFieldFindingType.Missing,
-                Classification = ProjectFieldActionClassification.SafeToApply,
-                ExpectedValue = "TRC-001",
-            });
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1")])));
+        graphQl.SetupMutation("UpdateProjectFieldValue", """{"data":{"updateProjectV2ItemFieldValue":{"projectItem":{"id":"PVTI_1"}}}}""");
 
-        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var plan = MakePlan(
+            new[]
+            {
+                new ProjectFieldDriftAction
+                {
+                    IssueNumber = 1, ProjectItemId = "PVTI_1",
+                    FieldName = "Priority", FindingType = ProjectFieldFindingType.Missing,
+                    Classification = ProjectFieldActionClassification.SafeToApply, ExpectedValue = "P1",
+                },
+                new ProjectFieldDriftAction
+                {
+                    IssueNumber = 2, ProjectItemId = "PVTI_2",
+                    FieldName = "Trace IDs", FindingType = ProjectFieldFindingType.Missing,
+                    Classification = ProjectFieldActionClassification.SafeToApply, ExpectedValue = "TRC-001",
+                },
+            },
+            projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
         var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Single(projectService.SetFieldCalls);
-        Assert.Equal("Priority", projectService.SetFieldCalls[0].FieldName);
+        Assert.Single(graphQl.MutationCalls); // Only Priority mutated, Trace IDs skipped
+        Assert.Equal(1, result.Value!.Applied);
+        Assert.Equal(1, result.Value!.Skipped); // Trace IDs skipped by policy
     }
 
     [Fact]
     public async Task Apply_WithConfirm_SkipsManualOnlyActions()
     {
-        var projectService = new RecordingProjectService();
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1")])));
+
         var plan = MakePlan(new ProjectFieldDriftAction
         {
-            IssueNumber = 1,
-            ProjectItemId = "PVTI_1",
-            FieldName = "Priority",
-            FindingType = ProjectFieldFindingType.Missing,
+            IssueNumber = 1, ProjectItemId = "PVTI_1",
+            FieldName = "Priority", FindingType = ProjectFieldFindingType.Missing,
             Classification = ProjectFieldActionClassification.ManualOnly,
-            ExpectedValue = "P1",
-            ClassificationReason = "Deferred.",
-        });
+            ExpectedValue = "P1", ClassificationReason = "Deferred.",
+        }, projectNodeId: "PVT_1");
 
-        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
         var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
-        Assert.Empty(projectService.SetFieldCalls);
+        Assert.Empty(graphQl.MutationCalls);
         Assert.Equal(0, result.Value!.Applied);
         Assert.Equal(1, result.Value!.Skipped);
+    }
+
+    [Fact]
+    public async Task Apply_WithConfirm_FailsWithReason_WhenOptionNotFound()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P2", "P2")]))); // P1 not present
+
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1, ProjectItemId = "PVTI_1",
+            FieldName = "Priority", FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply, ExpectedValue = "P1",
+        }, projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(graphQl.MutationCalls);
+        Assert.Equal(1, result.Value!.Failed);
+        Assert.Contains("P1", result.Value!.Results.First().Reason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Apply_FailsEarly_WhenProjectNodeIdMissing()
+    {
+        var graphQl = new FakeGraphQlClient();
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1, ProjectItemId = "PVTI_1",
+            FieldName = "Priority", Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+        }, projectNodeId: null); // no project node ID
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+    }
+
+    [Fact]
+    public async Task Apply_DryRun_ReportsUnresolvableOptionAsFailure()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P2", "P2")]))); // P1 not present
+
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1, ProjectItemId = "PVTI_1",
+            FieldName = "Priority", Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+        }, projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: false), CancellationToken.None);
+
+        // Dry-run still validates resolvability: unresolvable option → Failed, not DryRun
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value!.Failed);
+        Assert.Empty(graphQl.MutationCalls);
     }
 
     // ---- DetectProjectFieldDriftOperation (GraphQL fake) ----
@@ -638,26 +712,38 @@ public sealed class ProjectFieldDetectionTests
             Actions = actions,
         };
 
-    private sealed class RecordingProjectService : Abstraction.IGitHubProjectService
-    {
-        public List<(string ProjectItemId, string FieldName, string Value)> SetFieldCalls { get; } = new();
-
-        public Task<Common.Result<Models.GitHubProjectRef>> ResolveProjectAsync(string owner, string projectTitle, CancellationToken ct)
-            => Task.FromResult(Common.Result<Models.GitHubProjectRef>.Failure("not implemented"));
-
-        public Task<Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(Models.GitHubProjectRef project, CancellationToken ct)
-            => Task.FromResult(Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>.Success(Array.Empty<Models.GitHubProjectFieldDefinition>()));
-
-        public Task<Common.Result> AddItemToProjectAsync(Models.GitHubProjectRef project, Models.GitHubNodeId itemNodeId, CancellationToken ct)
-            => Task.FromResult(Common.Result.Success());
-
-        public Task<Common.Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken ct)
+    private static ProjectFieldDriftPlan MakePlan(ProjectFieldDriftAction action, string? projectNodeId) =>
+        new()
         {
-            SetFieldCalls.Add((projectItemId, fieldName, value));
-            return Task.FromResult(Common.Result.Success());
-        }
+            GeneratedAt = DateTime.UtcNow.ToString("o"),
+            ProjectTitle = "Test",
+            ProjectNodeId = projectNodeId,
+            Actions = new[] { action },
+        };
 
-        public Task<Common.Result> ValidateProjectAssignmentAsync(Models.GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken ct)
-            => Task.FromResult(Common.Result.Success());
+    private static ProjectFieldDriftPlan MakePlan(ProjectFieldDriftAction[] actions, string? projectNodeId) =>
+        new()
+        {
+            GeneratedAt = DateTime.UtcNow.ToString("o"),
+            ProjectTitle = "Test",
+            ProjectNodeId = projectNodeId,
+            Actions = actions,
+        };
+
+    /// <summary>
+    /// Builds a ProjectFieldsWithOptions response JSON for the apply tests.
+    /// Each field is (id, name, dataType, options[]) where options is (optionId, optionName).
+    /// </summary>
+    private static string ProjectFieldsJson(
+        params (string FieldId, string Name, string DataType, (string OptionId, string OptionName)[] Options)[] fields)
+    {
+        var nodes = string.Join(",", fields.Select(f =>
+        {
+            var opts = string.Join(",", f.Options.Select(
+                o => "{\"id\":\"" + o.OptionId + "\",\"name\":\"" + o.OptionName + "\"}"));
+            return "{\"id\":\"" + f.FieldId + "\",\"name\":\"" + f.Name
+                   + "\",\"dataType\":\"" + f.DataType + "\",\"options\":[" + opts + "]}";
+        }));
+        return "{\"node\":{\"fields\":{\"nodes\":[" + nodes + "]}}}";
     }
 }

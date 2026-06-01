@@ -37,7 +37,10 @@ public sealed class PlanProjectFieldDriftOperation
         var plan = new ProjectFieldDriftPlan
         {
             GeneratedAt = DateTime.UtcNow.ToString("o"),
+            Owner = command.DriftReport.Owner,
+            Repository = command.DriftReport.Repository,
             ProjectTitle = command.DriftReport.ProjectTitle,
+            ProjectNodeId = command.DriftReport.ProjectNodeId,
             Actions = actions,
         };
 

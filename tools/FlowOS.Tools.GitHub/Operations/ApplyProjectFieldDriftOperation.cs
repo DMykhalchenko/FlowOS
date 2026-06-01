@@ -1,5 +1,7 @@
+using System.Text.Json;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.GraphQL;
 using FlowOS.Tools.GitHub.ProjectFields.Models;
 
 namespace FlowOS.Tools.GitHub.Operations;
@@ -27,28 +29,116 @@ public sealed record ProjectFieldApplySummary
     public IReadOnlyList<ProjectFieldApplyResult> Results { get; init; } = Array.Empty<ProjectFieldApplyResult>();
 }
 
+/// <summary>
+/// Applies SafeToApply Phase 2A project field actions from a plan.
+/// Field IDs and option IDs are resolved once from the project before any mutations,
+/// avoiding per-item round-trips to ProjectItemDetails.
+/// </summary>
 public sealed class ApplyProjectFieldDriftOperation
 {
-    private readonly IGitHubProjectService _projectService;
+    private readonly IGitHubGraphQlClient _graphQlClient;
 
-    public ApplyProjectFieldDriftOperation(IGitHubProjectService projectService)
+    public ApplyProjectFieldDriftOperation(IGitHubGraphQlClient graphQlClient)
     {
-        _projectService = projectService;
+        _graphQlClient = graphQlClient;
     }
 
     public async Task<Result<ProjectFieldApplySummary>> ExecuteAsync(
         ApplyProjectFieldDriftCommand command, CancellationToken cancellationToken)
     {
-        var results = new List<ProjectFieldApplyResult>();
+        var plan = command.Plan;
 
-        var candidates = command.Plan.Actions
+        if (string.IsNullOrWhiteSpace(plan.ProjectNodeId))
+            return Result<ProjectFieldApplySummary>.Failure(
+                "Plan does not carry a ProjectNodeId. Re-run 'project fields detect' and 'project fields plan' to regenerate a plan that includes the project node ID.");
+
+        // --- Resolve field + option IDs once for the whole project ---
+        var resolveResult = await ResolveFieldDefinitionsAsync(plan.ProjectNodeId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (resolveResult.IsFailure)
+            return Result<ProjectFieldApplySummary>.Failure(resolveResult.Errors);
+
+        var fieldDefs = resolveResult.Value!;
+
+        // --- Partition actions ---
+        var candidates = plan.Actions
             .Where(a => a.Classification == ProjectFieldActionClassification.SafeToApply
                      && PlanProjectFieldDriftOperation.Phase2AAllowList.Contains(a.FieldName)
                      && !string.IsNullOrWhiteSpace(a.ExpectedValue))
             .ToArray();
 
+        var policySkipped = plan.Actions
+            .Where(a => !(a.Classification == ProjectFieldActionClassification.SafeToApply
+                       && PlanProjectFieldDriftOperation.Phase2AAllowList.Contains(a.FieldName)))
+            .ToArray();
+
+        var results = new List<ProjectFieldApplyResult>();
+
+        // --- Process policy-skipped (ManualOnly, RequiresConfirmation, non-Phase2A) ---
+        foreach (var action in policySkipped)
+        {
+            results.Add(new ProjectFieldApplyResult
+            {
+                IssueNumber = action.IssueNumber,
+                FieldName = action.FieldName,
+                Value = action.ExpectedValue,
+                Status = "Skipped",
+                Reason = $"[{action.Classification}] {action.ClassificationReason}",
+            });
+        }
+
+        // --- Process candidates ---
         foreach (var action in candidates)
         {
+            // Validate project item ID
+            if (string.IsNullOrWhiteSpace(action.ProjectItemId))
+            {
+                results.Add(new ProjectFieldApplyResult
+                {
+                    IssueNumber = action.IssueNumber,
+                    FieldName = action.FieldName,
+                    Value = action.ExpectedValue,
+                    Status = "Skipped",
+                    Reason = "Project item ID missing. Re-run 'project fields detect' to refresh.",
+                });
+                continue;
+            }
+
+            // Resolve field definition
+            if (!fieldDefs.TryGetValue(action.FieldName, out var fieldDef))
+            {
+                results.Add(new ProjectFieldApplyResult
+                {
+                    IssueNumber = action.IssueNumber,
+                    FieldName = action.FieldName,
+                    Value = action.ExpectedValue,
+                    Status = "Failed",
+                    Reason = $"Field '{action.FieldName}' not found in project fields. Verify project-fields.flowos.json matches actual project.",
+                });
+                continue;
+            }
+
+            // Resolve option ID for SingleSelect
+            string? resolvedOptionId = null;
+            if (string.Equals(fieldDef.DataType, "SINGLE_SELECT", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!fieldDef.Options.TryGetValue(action.ExpectedValue!, out resolvedOptionId))
+                {
+                    var available = string.Join(", ", fieldDef.Options.Keys.OrderBy(k => k));
+                    results.Add(new ProjectFieldApplyResult
+                    {
+                        IssueNumber = action.IssueNumber,
+                        FieldName = action.FieldName,
+                        Value = action.ExpectedValue,
+                        Status = "Failed",
+                        Reason = $"Option '{action.ExpectedValue}' not found in '{action.FieldName}'. Available: {available}",
+                    });
+                    continue;
+                }
+            }
+
+            // Dry-run: validation passed, would apply
             if (!command.Confirm)
             {
                 results.Add(new ProjectFieldApplyResult
@@ -62,24 +152,17 @@ public sealed class ApplyProjectFieldDriftOperation
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(action.ProjectItemId))
-            {
-                results.Add(new ProjectFieldApplyResult
-                {
-                    IssueNumber = action.IssueNumber,
-                    FieldName = action.FieldName,
-                    Value = action.ExpectedValue,
-                    Status = "Skipped",
-                    Reason = "Project item ID missing from plan. Re-run detect to refresh.",
-                });
-                continue;
-            }
+            // Live apply
+            var mutResult = await MutateFieldAsync(
+                plan.ProjectNodeId!,
+                action.ProjectItemId,
+                fieldDef.FieldId,
+                fieldDef.DataType,
+                action.ExpectedValue!,
+                resolvedOptionId,
+                cancellationToken).ConfigureAwait(false);
 
-            var applyResult = await _projectService
-                .SetProjectFieldValueAsync(action.ProjectItemId, action.FieldName, action.ExpectedValue!, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (applyResult.IsSuccess)
+            if (mutResult.IsSuccess)
             {
                 results.Add(new ProjectFieldApplyResult
                 {
@@ -97,25 +180,10 @@ public sealed class ApplyProjectFieldDriftOperation
                     FieldName = action.FieldName,
                     Value = action.ExpectedValue,
                     Status = "Failed",
-                    Reason = string.Join("; ", applyResult.Errors),
+                    Reason = string.Join("; ", mutResult.Errors),
                 });
             }
         }
-
-        // Actions filtered out entirely (not SafeToApply or not Phase 2A) are implicitly skipped.
-        var skippedByPolicy = command.Plan.Actions
-            .Where(a => !(a.Classification == ProjectFieldActionClassification.SafeToApply
-                       && PlanProjectFieldDriftOperation.Phase2AAllowList.Contains(a.FieldName)))
-            .Select(a => new ProjectFieldApplyResult
-            {
-                IssueNumber = a.IssueNumber,
-                FieldName = a.FieldName,
-                Value = a.ExpectedValue,
-                Status = "Skipped",
-                Reason = $"Classification: {a.Classification}. {a.ClassificationReason}",
-            });
-
-        results.AddRange(skippedByPolicy);
 
         var summary = new ProjectFieldApplySummary
         {
@@ -128,5 +196,100 @@ public sealed class ApplyProjectFieldDriftOperation
         };
 
         return Result<ProjectFieldApplySummary>.Success(summary);
+    }
+
+    // ---- Field resolution ----
+
+    private sealed record FieldDefinition(
+        string FieldId,
+        string DataType,
+        IReadOnlyDictionary<string, string> Options);
+
+    private async Task<Result<Dictionary<string, FieldDefinition>>> ResolveFieldDefinitionsAsync(
+        string projectNodeId, CancellationToken cancellationToken)
+    {
+        var result = await _graphQlClient.QueryAsync(
+            "ProjectFieldsWithOptions",
+            GraphQlQueries.ProjectFieldsWithOptions,
+            new { projectId = projectNodeId },
+            cancellationToken).ConfigureAwait(false);
+
+        if (result.IsFailure)
+            return Result<Dictionary<string, FieldDefinition>>.Failure(result.Errors);
+
+        if (result.Value!.HasErrors)
+            return Result<Dictionary<string, FieldDefinition>>.Failure(
+                result.Value.Errors.Select(e => e.Message));
+
+        var lookup = new Dictionary<string, FieldDefinition>(StringComparer.OrdinalIgnoreCase);
+
+        if (!result.Value.Data.TryGetProperty("node", out var nodeEl)
+            || nodeEl.ValueKind != JsonValueKind.Object)
+            return Result<Dictionary<string, FieldDefinition>>.Failure(
+                "Project node not found. Verify the project node ID.");
+
+        if (!nodeEl.TryGetProperty("fields", out var fieldsEl))
+            return Result<Dictionary<string, FieldDefinition>>.Failure(
+                "No fields returned from project. Verify the project has configured fields.");
+
+        foreach (var fieldNode in fieldsEl.GetProperty("nodes").EnumerateArray())
+        {
+            var id   = fieldNode.TryGetProperty("id",       out var idEl)   ? idEl.GetString()       : null;
+            var name = fieldNode.TryGetProperty("name",     out var nameEl) ? nameEl.GetString()     : null;
+            var type = fieldNode.TryGetProperty("dataType", out var dtEl)   ? dtEl.GetString()       : null;
+
+            if (id is null || name is null || type is null)
+                continue;
+
+            var options = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (fieldNode.TryGetProperty("options", out var optionsEl))
+            {
+                foreach (var opt in optionsEl.EnumerateArray())
+                {
+                    var optId   = opt.TryGetProperty("id",   out var oidEl)  ? oidEl.GetString()  : null;
+                    var optName = opt.TryGetProperty("name", out var onEl)   ? onEl.GetString()   : null;
+                    if (optId is not null && optName is not null)
+                        options[optName] = optId;
+                }
+            }
+
+            lookup[name] = new FieldDefinition(id, type, options);
+        }
+
+        return Result<Dictionary<string, FieldDefinition>>.Success(lookup);
+    }
+
+    // ---- Mutation ----
+
+    private async Task<Result> MutateFieldAsync(
+        string projectId, string itemId, string fieldId,
+        string dataType, string value, string? optionId,
+        CancellationToken cancellationToken)
+    {
+        object? fieldValue = dataType.ToUpperInvariant() switch
+        {
+            "SINGLE_SELECT" when optionId is not null => new { singleSelectOptionId = optionId },
+            "TEXT"  => new { text = value },
+            "NUMBER" when double.TryParse(value, System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture, out var num) => new { number = num },
+            _ => null,
+        };
+
+        if (fieldValue is null)
+            return Result.Failure($"Cannot build field value for type '{dataType}' with value '{value}'.");
+
+        var mutation = await _graphQlClient.MutateAsync(
+            "UpdateProjectFieldValue",
+            GraphQlMutations.UpdateProjectFieldValue,
+            new { projectId, itemId, fieldId, value = fieldValue },
+            cancellationToken).ConfigureAwait(false);
+
+        if (mutation.IsFailure)
+            return mutation;
+
+        if (mutation.Value!.HasErrors)
+            return Result.Failure(mutation.Value.Errors.Select(e => e.Message));
+
+        return Result.Success();
     }
 }

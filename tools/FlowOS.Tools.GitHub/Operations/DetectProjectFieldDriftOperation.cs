@@ -68,6 +68,7 @@ public sealed class DetectProjectFieldDriftOperation
             Owner = command.Repository.Owner,
             Repository = command.Repository.Name,
             ProjectTitle = command.ProjectTitle,
+            ProjectNodeId = project.NodeId?.Value,
             Findings = findings.OrderBy(f => f.IssueNumber).ThenBy(f => f.FieldName).ToArray(),
             Warnings = warnings,
         };

@@ -260,9 +260,21 @@ internal static class ProjectFieldsCommand
 
         var summary = result.Value!;
 
-        Console.WriteLine(confirm
-            ? $"Apply complete: {summary.Applied} applied, {summary.Skipped} skipped, {summary.Failed} failed."
-            : $"Dry run complete: {summary.Skipped} would be skipped by policy, {summary.Results.Count(r => r.Status == "DryRun")} would apply.");
+        // Print per-action failures and dry-run details to console
+        foreach (var r in summary.Results.Where(r => r.Status == "Failed"))
+            Console.Error.WriteLine($"  [FAILED] #{r.IssueNumber} {r.FieldName}={r.Value}: {r.Reason}");
+
+        if (!confirm)
+        {
+            var wouldApply   = summary.Results.Count(r => r.Status == "DryRun");
+            var wouldSkip    = summary.Results.Count(r => r.Status == "Skipped");
+            var wouldFail    = summary.Results.Count(r => r.Status == "Failed");
+            Console.WriteLine($"Dry run: {wouldApply} would apply, {wouldSkip} skipped by policy, {wouldFail} unresolvable.");
+        }
+        else
+        {
+            Console.WriteLine($"Apply complete: {summary.Applied} applied, {summary.Skipped} skipped, {summary.Failed} failed.");
+        }
 
         if (outPath is not null)
         {
