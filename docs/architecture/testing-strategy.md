@@ -139,12 +139,44 @@ Use two threshold classes:
 - Advisory thresholds: warning-level guidance to drive improvement.
 - Blocking thresholds: enforced minimums for protected branches.
 
-Initial M0 policy:
+### M0 Policy (current)
 
-- advisory thresholds enabled first;
-- blocking thresholds introduced only after baseline stability is proven;
-- owner may temporarily waive blocking threshold with documented rationale.
-- Do not introduce arbitrary blocking thresholds before baseline measurement is established.
+- Advisory thresholds only — no blocking enforcement.
+- Baseline measured at M0 completion: **59.5% aggregate line coverage** (701/1178 lines).
+- Per-project baseline snapshot (2026-06-02):
+
+  | Test project | Baseline |
+  |---|---|
+  | Unit.Scheduling.Domain | 83.1% |
+  | Unit.CRM.Domain | 70.2% |
+  | Integration.FirstSlice | 69.2% |
+  | Integration.Booking.Domain | 68.0% |
+  | Unit.Attendance.Domain | 68.8% |
+  | Architecture | 67.2% |
+  | Integration.Attendance.Domain | 63.6% |
+  | Unit.Booking.Domain | 59.5% |
+  | Integration.Notifications | 56.2% |
+  | Unit.Notifications.Domain | 27.5% |
+
+- `Unit.Notifications.Domain` at 27.5% is the lowest baseline; notification domain coverage should be prioritized in M1.
+- Owner may temporarily waive advisory guidance with documented rationale.
+
+### M1 Policy (advisory targets — not yet blocking)
+
+Advisory targets to drive improvement during M1 delivery:
+
+- Aggregate line coverage: **≥ 65%** (advisory; up from 59.5% baseline).
+- Per-module advisory floor: **≥ 50%** for any module with meaningful domain behavior.
+- `Unit.Notifications.Domain` priority target: **≥ 50%** by end of M1.
+
+Promotion criteria for advisory → blocking:
+
+- Aggregate coverage is stable at ≥ 65% for two consecutive CI runs.
+- No module is below 50%.
+- Coverage collection tooling has been validated as reliable in CI.
+- Explicit team decision to promote — no automatic promotion.
+
+Do not introduce blocking thresholds before the promotion criteria are met.
 
 ## PR Expectations
 
