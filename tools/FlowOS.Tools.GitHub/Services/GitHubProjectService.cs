@@ -25,18 +25,19 @@ internal sealed class GitHubProjectService : IGitHubProjectService
             return Result<GitHubProjectRef>.Failure(request.Errors);
         }
 
-        if (request.Value!.HasErrors)
-        {
+        // Attempt to find the project in whatever data was returned.
+        // GraphQL may return partial data with errors (e.g., org lookup fails for a user account).
+        var projectId = request.Value!.Data.ValueKind != System.Text.Json.JsonValueKind.Undefined
+            ? FindProjectId(request.Value.Data, projectTitle)
+            : null;
+
+        if (projectId is not null)
+            return Result<GitHubProjectRef>.Success(new GitHubProjectRef(owner, projectTitle, new GitHubNodeId(projectId)));
+
+        if (request.Value.HasErrors)
             return Result<GitHubProjectRef>.Failure(request.Value.Errors.Select(e => e.Message));
-        }
 
-        var projectId = FindProjectId(request.Value.Data, projectTitle);
-        if (projectId is null)
-        {
-            return Result<GitHubProjectRef>.Failure($"Project '{projectTitle}' not found for owner '{owner}'.");
-        }
-
-        return Result<GitHubProjectRef>.Success(new GitHubProjectRef(owner, projectTitle, new GitHubNodeId(projectId)));
+        return Result<GitHubProjectRef>.Failure($"Project '{projectTitle}' not found for owner '{owner}'.");
     }
 
     public async Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef project, CancellationToken cancellationToken)

@@ -52,6 +52,8 @@ services.AddSingleton<ApplyRelationRepairOperation>();
 services.AddSingleton<BacklogNormalizeOperation>();
 services.AddSingleton<AuthCapabilityCheckOperation>();
 services.AddSingleton<MilestoneNormalizeOperation>();
+services.AddSingleton<DetectProjectFieldDriftOperation>();
+services.AddSingleton<PlanProjectFieldDriftOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -66,8 +68,8 @@ static class CommandDispatcher
             return 1;
         }
 
-        // All commands are exactly two words (e.g. "label sync", "drift detect").
-        // Taking 3 tokens would incorrectly absorb the first flag into the command key.
+        // Commands are two words (e.g. "label sync", "drift detect").
+        // "project fields" is a sub-dispatched group; the third token selects detect/plan.
         var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
         switch (command)
         {
@@ -103,6 +105,8 @@ static class CommandDispatcher
                 return await BacklogNormalizeCommand.ExecuteAsync(provider, args);
             case "milestone normalize":
                 return await MilestoneNormalizeCommand.ExecuteAsync(provider, args);
+            case "project fields":
+                return await ProjectFieldsCommand.ExecuteAsync(provider, args);
             default:
                 PrintHelp();
                 return 1;
@@ -132,5 +136,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github relation apply  [--owner <o>] [--repo <r>] [--plan <json>] [--confirm]");
         Console.WriteLine("  flowos-github backlog normalize [--owner <o>] [--repo <r>] [--out <dir>] [--report-only|--strict]");
         Console.WriteLine("  flowos-github milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
+        Console.WriteLine("  flowos-github project fields detect [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--out <json>] [--out-md <md>]");
+        Console.WriteLine("  flowos-github project fields plan [--drift <json>] [--out <md>]");
     }
 }

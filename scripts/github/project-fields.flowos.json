@@ -31,7 +31,19 @@
       "AllowedValues": ["Low", "Medium", "High"]
     },
     {
+      "Name": "Work Type",
+      "FieldType": "SingleSelect",
+      "Required": false,
+      "AllowedValues": ["Feature", "Task", "Bug", "Chore", "Epic"]
+    },
+    {
       "Name": "Target Milestone",
+      "FieldType": "Text",
+      "Required": false,
+      "AllowedValues": []
+    },
+    {
+      "Name": "Trace IDs",
       "FieldType": "Text",
       "Required": false,
       "AllowedValues": []
