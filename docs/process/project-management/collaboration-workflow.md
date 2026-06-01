@@ -123,8 +123,13 @@ Use existing quality-gate issues only; do not create overlapping implementation 
   - at least 1 approving review
   - resolved review conversations
 - Issue automation:
-  - `issue-process-feedback` adds `status:needs-info` when required issue fields are missing
-  - automation updates/clears feedback when issue data becomes complete
+  - `issue-process-feedback` adds `status:needs-info` when required issue fields are missing on `opened`; removes it when an edited issue passes all checks
+  - `status:needs-info` is only removed automatically when the issue is **edited** and re-triggers the workflow; issues fixed without an edit keep the label until re-evaluated
+  - To bulk re-evaluate stale `status:needs-info` labels, run:
+    ```sh
+    flowos-github process re-evaluate --apply --confirm
+    ```
+  - The governance audit CI workflow (`flowos-governance-audit.yml`) runs `process re-evaluate --apply --confirm` daily, keeping labels in sync automatically
 
 ## Tooling Constraints and Fallbacks
 

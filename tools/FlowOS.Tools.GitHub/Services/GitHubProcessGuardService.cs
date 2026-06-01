@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Process;
@@ -47,6 +48,8 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
             fixes.Add("Prefix the title with [Epic], [Feature], [Task], or [Bug] and use a matching type label.");
         }
 
+        ValidateBodyFields(issue, issueType, labels, violations, fixes);
+
         var requiresManualVerification = violations.Any(v => v.Code.Contains("Missing") || v.Code.Contains("Unknown"));
         return Task.FromResult(new FlowOSProcessResult
         {
@@ -56,6 +59,110 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
             RecommendedFixes = fixes,
             RequiresManualVerification = requiresManualVerification
         });
+    }
+
+    public Task<FlowOSProcessResult> ValidateBodyFieldsOnlyAsync(GitHubIssueDetails issue, CancellationToken cancellationToken)
+    {
+        var violations = new List<FlowOSProcessViolation>();
+        var fixes = new List<string>();
+
+        var labels = issue.LabelNames.ToArray();
+        var typeLabel = labels.FirstOrDefault(l => l.StartsWith("type:", StringComparison.OrdinalIgnoreCase));
+        if (!labels.Any(l => l.StartsWith("type:", StringComparison.OrdinalIgnoreCase)))
+        {
+            violations.Add(new FlowOSProcessViolation("MissingTypeLabel", "Issue is missing a type:* label.", "labels"));
+        }
+        if (!labels.Any(l => l.StartsWith("priority:", StringComparison.OrdinalIgnoreCase)))
+        {
+            violations.Add(new FlowOSProcessViolation("MissingPriorityLabel", "Issue is missing a priority:* label.", "labels"));
+        }
+
+        var issueType = ParseIssueType(issue.Title, typeLabel);
+        ValidateBodyFields(issue, issueType, labels, violations, fixes);
+
+        return Task.FromResult(new FlowOSProcessResult
+        {
+            IsSuccess = !violations.Any(),
+            Violations = violations,
+            Warnings = [],
+            RecommendedFixes = fixes,
+            RequiresManualVerification = violations.Count > 0
+        });
+    }
+
+    private static void ValidateBodyFields(GitHubIssueDetails issue, FlowOSIssueType issueType, string[] labels, List<FlowOSProcessViolation> violations, List<string> fixes)
+    {
+        var body = issue.Body ?? string.Empty;
+
+        switch (issueType)
+        {
+            case FlowOSIssueType.Epic:
+                if (!Regex.IsMatch(body, @"Trace Scope\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingTraceScope", "Epic is missing 'Trace Scope:' field in body.", "body"));
+                    fixes.Add("Add 'Trace Scope: <scope description>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Coverage Goal\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingCoverageGoal", "Epic is missing 'Coverage Goal:' field in body.", "body"));
+                    fixes.Add("Add 'Coverage Goal: <goal description>' to the issue body.");
+                }
+                break;
+
+            case FlowOSIssueType.Feature:
+                if (!Regex.IsMatch(body, @"(Parent relation|Parent Epic link)", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingParentRelation", "Feature is missing 'Parent relation' or 'Parent Epic link' in body.", "body"));
+                    fixes.Add("Add 'Parent relation: #<number>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Trace IDs\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingTraceIds", "Feature is missing 'Trace IDs:' field in body.", "body"));
+                    fixes.Add("Add 'Trace IDs: TRC-<id>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Invariants Covered\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingInvariantsCovered", "Feature is missing 'Invariants Covered:' field in body.", "body"));
+                    fixes.Add("Add 'Invariants Covered: <invariants or N/A>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Events Affected\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingEventsAffected", "Feature is missing 'Events Affected:' field in body.", "body"));
+                    fixes.Add("Add 'Events Affected: <events or None>' to the issue body.");
+                }
+                break;
+
+            case FlowOSIssueType.Task:
+                if (!Regex.IsMatch(body, @"(Parent relation|Parent issue link)", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingParentRelation", "Task is missing 'Parent relation' or 'Parent issue link' in body.", "body"));
+                    fixes.Add("Add 'Parent relation: #<number>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Trace IDs\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingTraceIds", "Task is missing 'Trace IDs:' field in body.", "body"));
+                    fixes.Add("Add 'Trace IDs: TRC-<id>' to the issue body.");
+                }
+                if (!Regex.IsMatch(body, @"Command/Query Scope\s*:", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingCommandQueryScope", "Task is missing 'Command/Query Scope:' field in body.", "body"));
+                    fixes.Add("Add 'Command/Query Scope: <commands>' to the issue body.");
+                }
+                break;
+
+            case FlowOSIssueType.Bug:
+                if (!labels.Any(l => Regex.IsMatch(l, @"^severity:S[1-4]$", RegexOptions.IgnoreCase)))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingSeverityLabel", "Bug is missing a severity:S1–S4 label.", "labels"));
+                    fixes.Add("Add a severity:S1, S2, S3, or S4 label.");
+                }
+                if (!Regex.IsMatch(body, @"Regression Test Needed", RegexOptions.IgnoreCase))
+                {
+                    violations.Add(new FlowOSProcessViolation("MissingRegressionTestNeeded", "Bug is missing 'Regression Test Needed' field in body.", "body"));
+                    fixes.Add("Add 'Regression Test Needed: yes/no' to the issue body.");
+                }
+                break;
+        }
     }
 
     public Task<FlowOSProcessResult> ValidatePullRequestReadinessAsync(GitHubPullRequestDetails pullRequest, CancellationToken cancellationToken)

@@ -194,6 +194,12 @@ internal sealed class GitHubIssueService : IGitHubIssueService
         return Result.Success();
     }
 
+    public Task<Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef repository, string label, CancellationToken cancellationToken)
+        => _restClient.ListOpenIssuesByLabelAsync(repository, label, cancellationToken);
+
+    public Task<Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
+        => _restClient.RemoveLabelFromIssueAsync(repository, issueNumber, labelName, cancellationToken);
+
     private static Result<GitHubIssueDetails> ParseIssueDetails(GitHubRepositoryRef repository, JsonElement issueElement)
     {
         var id = issueElement.GetProperty("id").GetString() ?? string.Empty;

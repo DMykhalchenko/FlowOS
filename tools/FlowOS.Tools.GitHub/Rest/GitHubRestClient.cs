@@ -182,4 +182,51 @@ internal sealed class GitHubRestClient : IGitHubRestClient
             null
         ));
     }
+
+    public async Task<Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef repository, string label, CancellationToken cancellationToken)
+    {
+        var url = $"repos/{repository.Owner}/{repository.Name}/issues?labels={Uri.EscapeDataString(label)}&state=open&per_page=100";
+        var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<IReadOnlyList<GitHubIssueDetails>>.Failure($"REST issues list failed: {response.StatusCode}");
+
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (payload is null)
+            return Result<IReadOnlyList<GitHubIssueDetails>>.Success(Array.Empty<GitHubIssueDetails>());
+
+        var issues = payload
+            .Where(e => !e.TryGetProperty("pull_request", out _))
+            .Select(e =>
+            {
+                var number = e.GetProperty("number").GetInt32();
+                var nodeId = e.TryGetProperty("node_id", out var nid) ? nid.GetString() ?? string.Empty : string.Empty;
+                var title = e.TryGetProperty("title", out var t) ? t.GetString() ?? string.Empty : string.Empty;
+                var body = e.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() ?? string.Empty : string.Empty;
+                var state = e.TryGetProperty("state", out var s) ? s.GetString() ?? string.Empty : string.Empty;
+                var labels = e.TryGetProperty("labels", out var lbls) && lbls.ValueKind == JsonValueKind.Array
+                    ? lbls.EnumerateArray().Select(l => new GitHubLabelInfo(
+                        l.TryGetProperty("node_id", out var lnid) ? lnid.GetString() ?? string.Empty : string.Empty,
+                        l.TryGetProperty("name", out var ln) ? ln.GetString() ?? string.Empty : string.Empty,
+                        l.TryGetProperty("color", out var lc) ? lc.GetString() ?? string.Empty : string.Empty,
+                        l.TryGetProperty("description", out var ld) && ld.ValueKind == JsonValueKind.String ? ld.GetString() : null)).ToArray()
+                    : Array.Empty<GitHubLabelInfo>();
+                GitHubMilestoneInfo? milestone = null;
+                if (e.TryGetProperty("milestone", out var ms) && ms.ValueKind == JsonValueKind.Object)
+                    milestone = new GitHubMilestoneInfo(ms.TryGetProperty("title", out var mst) ? mst.GetString() ?? string.Empty : string.Empty, null, "open", null);
+                var createdAt = e.TryGetProperty("created_at", out var ca) ? ca.GetDateTimeOffset() : DateTimeOffset.MinValue;
+                var updatedAt = e.TryGetProperty("updated_at", out var ua) ? ua.GetDateTimeOffset() : DateTimeOffset.MinValue;
+                return new GitHubIssueDetails(number, new GitHubNodeId(nodeId), title, body, state, labels, milestone, Array.Empty<string>(), repository, createdAt, updatedAt, null, Array.Empty<GitHubProjectItemInfo>());
+            })
+            .ToArray();
+
+        return Result<IReadOnlyList<GitHubIssueDetails>>.Success(issues);
+    }
+
+    public async Task<Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.DeleteAsync($"repos/{repository.Owner}/{repository.Name}/issues/{issueNumber}/labels/{Uri.EscapeDataString(labelName)}", cancellationToken).ConfigureAwait(false);
+        return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.NotFound
+            ? Result.Success()
+            : Result.Failure($"REST remove label failed: {response.StatusCode}");
+    }
 }
