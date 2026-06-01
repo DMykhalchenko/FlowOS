@@ -89,6 +89,7 @@ public sealed class DetectProjectFieldDriftOperation
                 {
                     IssueNumber = item.IssueNumber,
                     IssueTitle = item.Title,
+                    ProjectItemId = item.NodeId,
                     FieldName = field.Name,
                     FieldType = field.FieldType,
                     FindingType = ProjectFieldFindingType.Unsupported,
@@ -109,6 +110,7 @@ public sealed class DetectProjectFieldDriftOperation
                 {
                     IssueNumber = item.IssueNumber,
                     IssueTitle = item.Title,
+                    ProjectItemId = item.NodeId,
                     FieldName = field.Name,
                     FieldType = field.FieldType,
                     FindingType = ProjectFieldFindingType.Missing,
@@ -123,6 +125,7 @@ public sealed class DetectProjectFieldDriftOperation
                 {
                     IssueNumber = item.IssueNumber,
                     IssueTitle = item.Title,
+                    ProjectItemId = item.NodeId,
                     FieldName = field.Name,
                     FieldType = field.FieldType,
                     FindingType = ProjectFieldFindingType.Mismatch,
@@ -243,7 +246,8 @@ public sealed class DetectProjectFieldDriftOperation
             }
         }
 
-        return new ProjectItemData(issueNumber, title, body, milestone, labels, fieldValues);
+        var nodeId = node.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
+        return new ProjectItemData(issueNumber, title, body, milestone, labels, fieldValues, nodeId);
     }
 
     private sealed record ProjectItemData(
@@ -252,5 +256,6 @@ public sealed class DetectProjectFieldDriftOperation
         string? Body,
         string? Milestone,
         IReadOnlyList<string> Labels,
-        Dictionary<string, string> FieldValues);
+        Dictionary<string, string> FieldValues,
+        string? NodeId);
 }

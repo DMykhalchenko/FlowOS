@@ -17,6 +17,7 @@ public sealed record ProjectFieldDriftFinding
 {
     public int IssueNumber { get; init; }
     public string IssueTitle { get; init; } = string.Empty;
+    public string? ProjectItemId { get; init; }
     public string FieldName { get; init; } = string.Empty;
     public string FieldType { get; init; } = string.Empty;
     public ProjectFieldFindingType FindingType { get; init; }

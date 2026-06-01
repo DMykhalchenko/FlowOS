@@ -17,6 +17,7 @@ internal static class ProjectFieldsCommand
         {
             "detect" => await RunDetect(provider, args),
             "plan"   => await RunPlan(provider, args),
+            "apply"  => await RunApply(provider, args),
             _ => PrintHelp(),
         };
     }
@@ -153,8 +154,9 @@ internal static class ProjectFieldsCommand
     {
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
 
-        var driftPath = CommandHelper.Resolve(args, "--drift", config.Paths.ProjectFieldsDriftOutput);
-        var outPath   = CommandHelper.Resolve(args, "--out",   config.Paths.ProjectFieldsPlanOutput);
+        var driftPath   = CommandHelper.Resolve(args, "--drift",    config.Paths.ProjectFieldsDriftOutput);
+        var outPath     = CommandHelper.Resolve(args, "--out",      config.Paths.ProjectFieldsPlanOutput);
+        var outJsonPath = CommandHelper.Resolve(args, "--out-json", config.Paths.ProjectFieldsPlanJsonOutput);
 
         if (driftPath is null)
         {
@@ -203,7 +205,111 @@ internal static class ProjectFieldsCommand
             Console.WriteLine($"Plan written to: {outPath}");
         }
 
+        if (outJsonPath is not null)
+        {
+            EnsureDirectory(outJsonPath);
+            await File.WriteAllTextAsync(outJsonPath, JsonSerializer.Serialize(plan, JsonOptions)).ConfigureAwait(false);
+            Console.WriteLine($"Plan JSON written to: {outJsonPath}");
+        }
+
         return 0;
+    }
+
+    // ---- apply ----
+
+    private static async Task<int> RunApply(IServiceProvider provider, string[] args)
+    {
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+
+        var planPath = CommandHelper.Resolve(args, "--plan", config.Paths.ProjectFieldsPlanJsonOutput);
+        var confirm  = args.Contains("--confirm", StringComparer.OrdinalIgnoreCase);
+        var outPath  = CommandHelper.Resolve(args, "--out", null as string);
+
+        if (planPath is null || !File.Exists(planPath))
+        {
+            Console.Error.WriteLine($"Plan JSON not found: {planPath ?? "(not specified)"}. Run 'project fields plan' first.");
+            return 1;
+        }
+
+        ProjectFieldDriftPlan plan;
+        try
+        {
+            var json = await File.ReadAllTextAsync(planPath).ConfigureAwait(false);
+            plan = JsonSerializer.Deserialize<ProjectFieldDriftPlan>(
+                json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
+                ?? throw new InvalidDataException("Plan deserialized as null.");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Failed to read plan: {ex.Message}");
+            return 1;
+        }
+
+        if (!confirm)
+            Console.WriteLine("[DRY RUN] Pass --confirm to apply changes. No mutations will be performed.");
+
+        var operation = provider.GetRequiredService<ApplyProjectFieldDriftOperation>();
+        var result = await operation.ExecuteAsync(
+            new ApplyProjectFieldDriftCommand(plan, confirm), CancellationToken.None).ConfigureAwait(false);
+
+        if (result.IsFailure)
+        {
+            Console.Error.WriteLine("Apply failed: " + string.Join("; ", result.Errors));
+            return 1;
+        }
+
+        var summary = result.Value!;
+
+        Console.WriteLine(confirm
+            ? $"Apply complete: {summary.Applied} applied, {summary.Skipped} skipped, {summary.Failed} failed."
+            : $"Dry run complete: {summary.Skipped} would be skipped by policy, {summary.Results.Count(r => r.Status == "DryRun")} would apply.");
+
+        if (outPath is not null)
+        {
+            EnsureDirectory(outPath);
+            await File.WriteAllTextAsync(outPath, RenderApplyMarkdown(summary)).ConfigureAwait(false);
+            Console.WriteLine($"Apply summary written to: {outPath}");
+        }
+
+        return summary.Failed > 0 ? 1 : 0;
+    }
+
+    private static string RenderApplyMarkdown(ProjectFieldApplySummary summary)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# FlowOS Project Field Apply Summary");
+        sb.AppendLine();
+        sb.AppendLine($"**Generated:** {summary.GeneratedAt}");
+        sb.AppendLine($"**Mode:** {(summary.DryRun ? "Dry Run (no mutations)" : "Confirmed Apply")}");
+        sb.AppendLine();
+        sb.AppendLine("## Summary");
+        sb.AppendLine();
+        sb.AppendLine("| Status | Count |");
+        sb.AppendLine("|--------|-------|");
+        sb.AppendLine($"| Applied | {summary.Applied} |");
+        sb.AppendLine($"| Skipped | {summary.Skipped} |");
+        sb.AppendLine($"| Failed | {summary.Failed} |");
+        sb.AppendLine();
+
+        foreach (var group in summary.Results.GroupBy(r => r.Status).OrderBy(g => g.Key))
+        {
+            sb.AppendLine($"## {group.Key}");
+            sb.AppendLine();
+            foreach (var r in group.OrderBy(x => x.IssueNumber).ThenBy(x => x.FieldName))
+            {
+                sb.AppendLine($"- **#{r.IssueNumber}** `{r.FieldName}`: `{r.Value}`");
+                if (r.Reason is not null)
+                    sb.AppendLine($"  - {r.Reason}");
+            }
+            sb.AppendLine();
+        }
+
+        if (summary.DryRun)
+            sb.AppendLine("> **Note:** Dry run. Re-run with `--confirm` to apply.");
+        else
+            sb.AppendLine("> Re-run `project fields detect` then `project fields plan` to verify no remaining drift.");
+
+        return sb.ToString();
     }
 
     private static string RenderPlanMarkdown(ProjectFieldDriftPlan plan)
@@ -251,11 +357,13 @@ internal static class ProjectFieldsCommand
 
     private static int PrintHelp()
     {
-        Console.WriteLine("Usage: flowos-github project fields <detect|plan> [options]");
+        Console.WriteLine("Usage: flowos-github project fields <detect|plan|apply> [options]");
         Console.WriteLine("  detect  Read current Project field values and compare against issue metadata.");
         Console.WriteLine("          Options: --owner --repo --project --field-map --out --out-md");
         Console.WriteLine("  plan    Classify drift findings from a detect report.");
-        Console.WriteLine("          Options: --drift <json-path> --out <md-path>");
+        Console.WriteLine("          Options: --drift <json-path> --out <md-path> --out-json <json-path>");
+        Console.WriteLine("  apply   Apply SafeToApply Phase 2A actions from a plan (dry-run by default).");
+        Console.WriteLine("          Options: --plan <json-path> --confirm --out <md-path>");
         return 1;
     }
 

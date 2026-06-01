@@ -13,6 +13,7 @@ public sealed record ProjectFieldDriftPlan
 public sealed record ProjectFieldDriftAction
 {
     public int IssueNumber { get; init; }
+    public string? ProjectItemId { get; init; }
     public string FieldName { get; init; } = string.Empty;
     public ProjectFieldFindingType FindingType { get; init; }
     public ProjectFieldActionClassification Classification { get; init; }

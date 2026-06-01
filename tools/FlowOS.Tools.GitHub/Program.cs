@@ -54,6 +54,7 @@ services.AddSingleton<AuthCapabilityCheckOperation>();
 services.AddSingleton<MilestoneNormalizeOperation>();
 services.AddSingleton<DetectProjectFieldDriftOperation>();
 services.AddSingleton<PlanProjectFieldDriftOperation>();
+services.AddSingleton<ApplyProjectFieldDriftOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);

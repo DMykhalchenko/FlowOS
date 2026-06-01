@@ -188,6 +188,209 @@ public sealed class ProjectFieldDetectionTests
         Assert.Equal(ProjectFieldActionClassification.ManualOnly, action.Classification);
     }
 
+    [Theory]
+    [InlineData("Work Type", "Task")]
+    [InlineData("Priority",  "P1")]
+    [InlineData("Domain",    "Platform")]
+    [InlineData("Size",      "M")]
+    public async Task Plan_ClassifiesPhase2AFieldMissing_AsSafeToApply(string fieldName, string value)
+    {
+        var report = MakeReport(fieldName, ProjectFieldFindingType.Missing, value);
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ProjectFieldActionClassification.SafeToApply, result.Value!.Actions.Single().Classification);
+    }
+
+    [Fact]
+    public async Task Plan_ClassifiesTargetMilestone_AsManualOnly()
+    {
+        var report = MakeReport("Target Milestone", ProjectFieldFindingType.Missing, "M0 - Foundation");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var action = result.Value!.Actions.Single();
+        Assert.Equal(ProjectFieldActionClassification.ManualOnly, action.Classification);
+        Assert.Contains("strategy", action.ClassificationReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Plan_ClassifiesTraceIds_PlaceholderOnly_AsManualOnly()
+    {
+        var report = MakeReport("Trace IDs", ProjectFieldFindingType.Missing, "TRC-TBD-GOVERNANCE");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var action = result.Value!.Actions.Single();
+        Assert.Equal(ProjectFieldActionClassification.ManualOnly, action.Classification);
+        Assert.Contains("placeholder", action.ClassificationReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Plan_ClassifiesTraceIds_MultiPlaceholderOnly_AsManualOnly()
+    {
+        var report = MakeReport("Trace IDs", ProjectFieldFindingType.Missing, "TRC-TBD-GOVERNANCE, TRC-TBD-QUALITY-GATES");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ProjectFieldActionClassification.ManualOnly, result.Value!.Actions.Single().Classification);
+    }
+
+    [Fact]
+    public async Task Plan_ClassifiesTraceIds_Mixed_AsRequiresConfirmation()
+    {
+        var report = MakeReport("Trace IDs", ProjectFieldFindingType.Missing, "TRC-001, TRC-TBD-GOVERNANCE");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ProjectFieldActionClassification.RequiresConfirmation, result.Value!.Actions.Single().Classification);
+    }
+
+    [Fact]
+    public async Task Plan_ClassifiesTraceIds_RealOnly_AsManualOnly_Deferred()
+    {
+        var report = MakeReport("Trace IDs", ProjectFieldFindingType.Missing, "TRC-001, TRC-007");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var action = result.Value!.Actions.Single();
+        Assert.Equal(ProjectFieldActionClassification.ManualOnly, action.Classification);
+        Assert.Contains("deferred", action.ClassificationReason, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Readiness")]
+    [InlineData("Risk")]
+    [InlineData("Owner Role")]
+    [InlineData("Team")]
+    [InlineData("Iteration")]
+    [InlineData("Quarter")]
+    public async Task Plan_ClassifiesKnownDeferredField_AsManualOnly(string fieldName)
+    {
+        var report = MakeReport(fieldName, ProjectFieldFindingType.Missing, "SomeValue");
+
+        var op = new PlanProjectFieldDriftOperation();
+        var result = await op.ExecuteAsync(new PlanProjectFieldDriftCommand(report), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(ProjectFieldActionClassification.ManualOnly, result.Value!.Actions.Single().Classification);
+    }
+
+    // ---- ApplyProjectFieldDriftOperation ----
+
+    [Fact]
+    public async Task Apply_WithoutConfirm_PerformsNoDryRunMutations()
+    {
+        var projectService = new RecordingProjectService();
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1,
+            ProjectItemId = "PVTI_1",
+            FieldName = "Priority",
+            FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+        });
+
+        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: false), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(projectService.SetFieldCalls);
+        Assert.True(result.Value!.DryRun);
+    }
+
+    [Fact]
+    public async Task Apply_WithConfirm_MutatesApprovedPhase2AFields()
+    {
+        var projectService = new RecordingProjectService();
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1,
+            ProjectItemId = "PVTI_1",
+            FieldName = "Priority",
+            FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+        });
+
+        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(projectService.SetFieldCalls);
+        Assert.Equal(("PVTI_1", "Priority", "P1"), projectService.SetFieldCalls[0]);
+        Assert.Equal(1, result.Value!.Applied);
+    }
+
+    [Fact]
+    public async Task Apply_WithConfirm_SkipsNonPhase2AFields()
+    {
+        var projectService = new RecordingProjectService();
+        var plan = MakePlan(
+            new ProjectFieldDriftAction
+            {
+                IssueNumber = 1,
+                ProjectItemId = "PVTI_1",
+                FieldName = "Priority",
+                FindingType = ProjectFieldFindingType.Missing,
+                Classification = ProjectFieldActionClassification.SafeToApply,
+                ExpectedValue = "P1",
+            },
+            new ProjectFieldDriftAction
+            {
+                IssueNumber = 2,
+                ProjectItemId = "PVTI_2",
+                FieldName = "Trace IDs",
+                FindingType = ProjectFieldFindingType.Missing,
+                Classification = ProjectFieldActionClassification.SafeToApply,
+                ExpectedValue = "TRC-001",
+            });
+
+        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(projectService.SetFieldCalls);
+        Assert.Equal("Priority", projectService.SetFieldCalls[0].FieldName);
+    }
+
+    [Fact]
+    public async Task Apply_WithConfirm_SkipsManualOnlyActions()
+    {
+        var projectService = new RecordingProjectService();
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1,
+            ProjectItemId = "PVTI_1",
+            FieldName = "Priority",
+            FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.ManualOnly,
+            ExpectedValue = "P1",
+            ClassificationReason = "Deferred.",
+        });
+
+        var op = new ApplyProjectFieldDriftOperation(projectService);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(projectService.SetFieldCalls);
+        Assert.Equal(0, result.Value!.Applied);
+        Assert.Equal(1, result.Value!.Skipped);
+    }
+
     // ---- DetectProjectFieldDriftOperation (GraphQL fake) ----
 
     [Fact]
@@ -406,5 +609,55 @@ public sealed class ProjectFieldDetectionTests
         public FakeFieldMapReader(FlowOSProjectFieldMap map) => _map = map;
         public Task<Common.Result<FlowOSProjectFieldMap>> ReadAsync(string filePath, CancellationToken cancellationToken)
             => Task.FromResult(Common.Result<FlowOSProjectFieldMap>.Success(_map));
+    }
+
+    private static ProjectFieldDriftReport MakeReport(string fieldName, ProjectFieldFindingType findingType, string? expectedValue) =>
+        new()
+        {
+            GeneratedAt = DateTime.UtcNow.ToString("o"),
+            ProjectTitle = "Test",
+            Findings = new[]
+            {
+                new ProjectFieldDriftFinding
+                {
+                    IssueNumber = 1,
+                    FieldName = fieldName,
+                    FieldType = "SingleSelect",
+                    FindingType = findingType,
+                    ExpectedValue = expectedValue,
+                    Message = "Test finding.",
+                },
+            },
+        };
+
+    private static ProjectFieldDriftPlan MakePlan(params ProjectFieldDriftAction[] actions) =>
+        new()
+        {
+            GeneratedAt = DateTime.UtcNow.ToString("o"),
+            ProjectTitle = "Test",
+            Actions = actions,
+        };
+
+    private sealed class RecordingProjectService : Abstraction.IGitHubProjectService
+    {
+        public List<(string ProjectItemId, string FieldName, string Value)> SetFieldCalls { get; } = new();
+
+        public Task<Common.Result<Models.GitHubProjectRef>> ResolveProjectAsync(string owner, string projectTitle, CancellationToken ct)
+            => Task.FromResult(Common.Result<Models.GitHubProjectRef>.Failure("not implemented"));
+
+        public Task<Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(Models.GitHubProjectRef project, CancellationToken ct)
+            => Task.FromResult(Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>.Success(Array.Empty<Models.GitHubProjectFieldDefinition>()));
+
+        public Task<Common.Result> AddItemToProjectAsync(Models.GitHubProjectRef project, Models.GitHubNodeId itemNodeId, CancellationToken ct)
+            => Task.FromResult(Common.Result.Success());
+
+        public Task<Common.Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken ct)
+        {
+            SetFieldCalls.Add((projectItemId, fieldName, value));
+            return Task.FromResult(Common.Result.Success());
+        }
+
+        public Task<Common.Result> ValidateProjectAssignmentAsync(Models.GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken ct)
+            => Task.FromResult(Common.Result.Success());
     }
 }
