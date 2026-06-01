@@ -14,6 +14,21 @@ This approach supports:
 
 Eventing in FlowOS is internal-first and modular-monolith-first. It does not assume a distributed service mesh or an external broker in the initial architecture.
 
+## Canonical Baseline Policy (Issue #31)
+
+This document is the canonical eventing baseline for FlowOS modular monolith delivery.
+
+Policy intent:
+- keep module boundaries strict while enabling cross-module workflows
+- separate command intent from event facts
+- separate domain facts from integration contracts
+- enforce tenant-safe event propagation by default
+- define reliability and metadata requirements before broad implementation
+
+Related follow-up tasks:
+- `#100` outbox/inbox and cross-module reliability strategy
+- first-slice implementation issues (`#23`, `#24`, `#25`, `#26`) consume this baseline
+
 ## Event Types
 
 ### Domain Events
@@ -83,6 +98,10 @@ Events:
 - are not imperative requests
 
 Commands are directional and owned by the target module. Events are observational and allow decoupled reactions.
+
+Boundary rule:
+- commands MUST NOT be represented as events
+- events MUST NOT be used as imperative remote procedure calls
 
 ## Wolverine Usage
 
@@ -300,6 +319,27 @@ Versioning discipline is required because event contracts are module integration
 - `WorkflowCompleted`
 - `WorkflowFailed`
 
+## First Vertical Slice Event Chain (Reference)
+
+Reference chain:
+
+```text
+Tenant -> Client -> Schedule Slot -> Booking -> Attendance -> Membership Usage -> Notification Request
+```
+
+Minimal first-slice event chain:
+- `TenantActivated` (tenant operational gate)
+- `ClientCreated`
+- `BookingCreated`
+- `BookingConfirmed`
+- `AttendanceMarked`
+- `VisitConsumed`
+- `NotificationRequested`
+- `NotificationSent` / `NotificationFailed`
+
+Purpose:
+- provide the smallest meaningful chain that validates modular event boundaries and tenant-safe propagation before broader domain expansion
+
 ## Testing Expectations
 
 Event-driven flows must include tests for:
@@ -322,3 +362,19 @@ This baseline explicitly does not assume:
 - external broker requirement for initial architecture
 
 Specifically, this baseline does not introduce Kafka, RabbitMQ, Azure Service Bus, NServiceBus, MassTransit, or service-distributed topology assumptions.
+
+## Issue #31 Definition-of-Done Mapping
+
+- Domain vs integration event model defined:
+  - `Event Types` section
+  - `docs/domain/events.md` classification fields
+- Commands vs events boundaries defined:
+  - `Commands vs Events` section
+- Wolverine usage baseline defined:
+  - `Wolverine Usage` section
+- Reliability expectations defined:
+  - `Reliability` section (idempotency, retry, failure isolation)
+- Tenant-awareness and required event metadata defined:
+  - `Tenant Awareness` and `Event Metadata (Minimum Required)` sections
+- Initial event catalog documented:
+  - `Event Catalog (Initial)` section
