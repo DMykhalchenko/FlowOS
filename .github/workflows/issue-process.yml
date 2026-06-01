@@ -28,9 +28,10 @@ jobs:
             const hasTypeLabel = labels.some(l => l.startsWith("type:"));
             const hasPriorityLabel = labels.some(l => l.startsWith("priority:"));
 
+            // Milestone is a planning field; its canonical source is GitHub Project.
+            // It is validated by the governance audit, not here.
             if (!hasTypeLabel) missing.push("`type:*` label");
             if (!hasPriorityLabel) missing.push("`priority:*` label");
-            if (!milestone) missing.push("milestone");
 
             const isEpic = title.startsWith("[Epic]");
             const isFeature = title.startsWith("[Feature]");
@@ -87,7 +88,7 @@ jobs:
               return;
             }
 
-            // Post or update feedback comment before failing the job.
+            // Post or update feedback comment.
             if (!labels.includes("status:needs-info") && context.payload.action === "opened") {
               await github.rest.issues.addLabels({
                 owner: context.repo.owner,
@@ -123,4 +124,5 @@ jobs:
               });
             }
 
-            core.setFailed("Issue does not satisfy FlowOS process requirements. Missing: " + missing.join(", "));
+            // Advisory only: do not fail the job. Missing fields are surfaced via
+            // the comment above so the author can address them without a CI failure.
