@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Attendance\FlowOS.Modules.Attendance.Domain\FlowOS.Modules.Attendance.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\CRM\FlowOS.Modules.CRM.Domain\FlowOS.Modules.CRM.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Booking\FlowOS.Modules.Booking.Domain\FlowOS.Modules.Booking.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Notifications\FlowOS.Modules.Notifications.Domain\FlowOS.Modules.Notifications.Domain.csproj" />
   </ItemGroup>
