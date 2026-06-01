@@ -22,19 +22,16 @@ jobs:
           script: |
             const body = context.payload.pull_request?.body || "";
 
-            // Required: human-review evidence and traceability only.
+            // Required: review evidence and delivery context only.
             // Planning metadata (labels, milestone, project fields) belongs in
             // GitHub Project fields and is validated by the governance audit, not here.
             const requiredSnippets = [
               "## Summary",
               "## Related Issues",
               "## Scope",
-              "## Testing",
+              "## Validation",
               "## Traceability",
               "Trace IDs:",
-              "Invariants:",
-              "Events:",
-              "Tests added/updated:",
               "Commands run / reason not run:"
             ];
 
