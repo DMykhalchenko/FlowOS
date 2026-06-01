@@ -1,0 +1,10 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Domain.Events;
+
+public sealed record ClassCancelled(
+    TenantId TenantId,
+    ScheduleSlotId SlotId,
+    DateTimeOffset CancelledAtUtc,
+    string ReasonCode);
