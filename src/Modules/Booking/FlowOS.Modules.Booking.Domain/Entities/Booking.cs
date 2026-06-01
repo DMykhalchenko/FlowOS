@@ -1,0 +1,92 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Booking.Domain.Entities;
+
+public sealed class Booking : ITenantOwned
+{
+    private readonly List<object> _domainEvents = [];
+
+    public BookingId Id { get; }
+    public TenantId TenantId { get; }
+    public ClientId ClientId { get; }
+    public SlotId SlotId { get; }
+    public BookingStatus Status { get; private set; }
+    public DateTimeOffset RequestedAtUtc { get; }
+    public DateTimeOffset? ConfirmedAtUtc { get; private set; }
+    public DateTimeOffset? CancelledAtUtc { get; private set; }
+    public string? CancellationReasonCode { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc)
+    {
+        Id = id;
+        TenantId = tenantId;
+        ClientId = clientId;
+        SlotId = slotId;
+        RequestedAtUtc = requestedAtUtc;
+        Status = BookingStatus.Requested;
+    }
+
+    public static Booking Create(TenantId tenantId, ClientId clientId, SlotId slotId, bool tenantSuspended)
+    {
+        if (tenantSuspended)
+        {
+            throw new InvalidOperationException("tenant.suspended");
+        }
+
+        var booking = new Booking(BookingId.New(), tenantId, clientId, slotId, DateTimeOffset.UtcNow);
+        booking.AddEvent(new BookingCreated(tenantId, booking.Id, clientId, slotId, DateTimeOffset.UtcNow));
+        return booking;
+    }
+
+    public void Confirm(int remainingCapacity, bool duplicateActiveBooking)
+    {
+        if (Status == BookingStatus.Cancelled)
+        {
+            throw new InvalidOperationException("booking.invalid_transition");
+        }
+
+        if (duplicateActiveBooking)
+        {
+            throw new InvalidOperationException("booking.duplicate_active_booking");
+        }
+
+        if (remainingCapacity <= 0)
+        {
+            throw new InvalidOperationException("booking.class_is_full");
+        }
+
+        Status = BookingStatus.Confirmed;
+        ConfirmedAtUtc = DateTimeOffset.UtcNow;
+        AddEvent(new BookingConfirmed(TenantId, Id, DateTimeOffset.UtcNow));
+    }
+
+    public void Cancel(DateTimeOffset nowUtc, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+
+        if (Status == BookingStatus.Cancelled)
+        {
+            return;
+        }
+
+        var cancellationDeadline = classStartUtc - cancellationWindow;
+        if (nowUtc > cancellationDeadline)
+        {
+            throw new InvalidOperationException("booking.cancellation_window_expired");
+        }
+
+        Status = BookingStatus.Cancelled;
+        CancelledAtUtc = nowUtc;
+        CancellationReasonCode = reasonCode;
+        AddEvent(new BookingCancelled(TenantId, Id, nowUtc, reasonCode));
+    }
+
+    private void AddEvent(object @event)
+    {
+        _domainEvents.Add(@event);
+    }
+}
