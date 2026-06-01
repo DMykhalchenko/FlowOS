@@ -47,9 +47,7 @@ body:
     attributes:
       label: Project
       placeholder: FlowOS Roadmap
-      description: Required GitHub Project v2 assignment target.
-    validations:
-      required: true
+      description: GitHub Project v2 assignment target. Project membership is tracked via Project fields; this field is informational.
   - type: input
     id: trace_scope
     attributes:
@@ -65,26 +63,6 @@ body:
       description: What business chain and milestone coverage this epic must prove
     validations:
       required: true
-  - type: dropdown
-    id: domains
-    attributes:
-      label: Domains
-      options:
-        - platform
-        - crm
-        - scheduling
-        - booking
-        - attendance
-        - memberships
-        - payments
-        - notifications
-        - gamification
-        - shop
-        - analytics
-        - auth
-        - ui
-        - integrations
-      multiple: true
   - type: checkboxes
     id: checks
     attributes:
