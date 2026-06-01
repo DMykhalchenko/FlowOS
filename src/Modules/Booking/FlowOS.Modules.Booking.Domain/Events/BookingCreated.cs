@@ -1,0 +1,11 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Booking.Domain.Events;
+
+public sealed record BookingCreated(
+    TenantId TenantId,
+    BookingId BookingId,
+    ClientId ClientId,
+    SlotId SlotId,
+    DateTimeOffset OccurredAtUtc);

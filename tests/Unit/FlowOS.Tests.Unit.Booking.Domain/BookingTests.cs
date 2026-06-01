@@ -1,0 +1,74 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.Events;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Xunit;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Unit.Booking.Domain;
+
+public sealed class BookingTests
+{
+    [Fact]
+    public void Create_WhenTenantSuspended_ThrowsTenantSuspended()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: true));
+
+        Assert.Equal("tenant.suspended", ex.Message);
+    }
+
+    [Fact]
+    public void Confirm_WhenNoCapacity_ThrowsClassIsFull()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 0, duplicateActiveBooking: false));
+
+        Assert.Equal("booking.class_is_full", ex.Message);
+    }
+
+    [Fact]
+    public void Confirm_WhenDuplicateActiveBooking_ThrowsDuplicateError()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.Confirm(remainingCapacity: 2, duplicateActiveBooking: true));
+
+        Assert.Equal("booking.duplicate_active_booking", ex.Message);
+    }
+
+    [Fact]
+    public void Cancel_WhenOutsideWindow_ThrowsCancellationWindowExpired()
+    {
+        var booking = BookingAggregate.Create(TenantId.New(), ClientId.New(), SlotId.New(), tenantSuspended: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var classStart = DateTimeOffset.UtcNow.AddHours(2);
+        var now = classStart.AddMinutes(-10);
+        var window = TimeSpan.FromMinutes(30);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => booking.Cancel(now, classStart, window, "client.cancel"));
+
+        Assert.Equal("booking.cancellation_window_expired", ex.Message);
+    }
+
+    [Fact]
+    public void Lifecycle_EmitsCreatedConfirmedCancelledEvents()
+    {
+        var tenantId = TenantId.New();
+        var booking = BookingAggregate.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        booking.Confirm(remainingCapacity: 1, duplicateActiveBooking: false);
+
+        var classStart = DateTimeOffset.UtcNow.AddHours(4);
+        var now = classStart.AddHours(-1);
+        booking.Cancel(now, classStart, TimeSpan.FromMinutes(30), "client.cancel");
+
+        Assert.NotNull(booking.DomainEvents.OfType<BookingCreated>().SingleOrDefault());
+        Assert.NotNull(booking.DomainEvents.OfType<BookingConfirmed>().SingleOrDefault());
+        var cancelled = booking.DomainEvents.OfType<BookingCancelled>().SingleOrDefault();
+        Assert.NotNull(cancelled);
+        Assert.Equal(tenantId, cancelled!.TenantId);
+        Assert.Equal(BookingStatus.Cancelled, booking.Status);
+    }
+}

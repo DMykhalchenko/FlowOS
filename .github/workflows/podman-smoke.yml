@@ -35,8 +35,24 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y podman podman-compose
 
-      - name: Build image with Podman
-        run: podman build --file Containerfile --tag flowos-web:ci-smoke .
+      - name: Build image with Podman (retry on transient registry failures)
+        run: |
+          attempts=3
+          for attempt in $(seq 1 "$attempts"); do
+            echo "Podman build attempt $attempt/$attempts"
+            if podman build --file Containerfile --tag flowos-web:ci-smoke .; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$attempts" ]; then
+              sleep_seconds=$((attempt * 10))
+              echo "Build failed; retrying in ${sleep_seconds}s..."
+              sleep "$sleep_seconds"
+            fi
+          done
+
+          echo "Podman build failed after $attempts attempts."
+          exit 1
 
       - name: Validate compose config with Podman Compose
         run: podman-compose -f compose.yaml config
