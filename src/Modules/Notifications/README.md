@@ -1,6 +1,7 @@
-# Notifications Module Placeholder
+# Notifications Module
 
-This folder is reserved for the $m module implementation.
-
-M0 scope for issue #19 keeps non-Platform modules as placeholders only.
-Add concrete projects in later issues when the owning slice is scheduled.
+First domain baseline implemented for issue #26:
+- tenant-owned `NotificationRequest` aggregate
+- request/sent/failed event chain
+- retry-safe attempt processing with idempotent attempt keys
+- unit and integration tests (including tenant isolation checks)
