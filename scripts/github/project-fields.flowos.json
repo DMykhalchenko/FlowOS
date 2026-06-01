@@ -52,15 +52,21 @@
       "Name": "Owner Role",
       "FieldType": "SingleSelect",
       "Required": false,
-      "AllowedValues": ["Platform Engineer", "Architect", "QA / Test Engineer", "Technical Writer", "Domain Engineer"],
-      "_note": "Policy values. Live project has: Delivery Owner, Implementer, Product/Architecture Owner, Reviewer. Requires manual Project option setup to align with policy."
+      "AllowedValues": [
+        "Architect",
+        "Platform Engineer",
+        "Domain Engineer",
+        "QA/Test Engineer",
+        "Technical Writer",
+        "Delivery Owner",
+        "Reviewer"
+      ]
     },
     {
       "Name": "Team",
       "FieldType": "SingleSelect",
       "Required": false,
-      "AllowedValues": ["Platform", "Product", "Documentation", "Quality"],
-      "_note": "Policy values. Live project has: Squad 1, Squad 2, Squad 3. Requires manual Project option setup to align with policy."
+      "AllowedValues": ["Platform", "Product", "Quality", "Documentation", "Governance"]
     },
     {
       "Name": "Trace IDs",
