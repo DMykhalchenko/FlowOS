@@ -33,24 +33,22 @@ jobs:
       - name: Test FlowOS GitHub CLI
         run: dotnet test tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj --configuration Release --nologo -v minimal
 
-      - name: Run governance audit (report-only)
+      - name: Run process audit (report-only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p .flowos-tooling/bin
-          ./.flowos-tooling/bin/flowos-github backlog normalize --report-only
+        run: ./.flowos-tooling/bin/flowos-github process audit
 
       - name: Audit summary
         if: always()
         run: |
-          echo "## FlowOS Governance Audit" >> "$GITHUB_STEP_SUMMARY"
+          echo "## FlowOS Process Audit" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Mode: **report-only** — no GitHub mutations performed." >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          if [ -f ".tmp/flowos/backlog-normalization/backlog-normalize-summary.md" ]; then
-            cat ".tmp/flowos/backlog-normalization/backlog-normalize-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f ".tmp/flowos/process-audit-summary.md" ]; then
+            cat ".tmp/flowos/process-audit-summary.md" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No normalization report found — see step logs." >> "$GITHUB_STEP_SUMMARY"
+            echo "No audit summary found — see step logs." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Upload governance artifacts

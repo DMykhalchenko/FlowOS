@@ -55,6 +55,7 @@ services.AddSingleton<MilestoneNormalizeOperation>();
 services.AddSingleton<DetectProjectFieldDriftOperation>();
 services.AddSingleton<PlanProjectFieldDriftOperation>();
 services.AddSingleton<ApplyProjectFieldDriftOperation>();
+services.AddSingleton<ProcessAuditOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -106,6 +107,8 @@ static class CommandDispatcher
                 return await BacklogNormalizeCommand.ExecuteAsync(provider, args);
             case "milestone normalize":
                 return await MilestoneNormalizeCommand.ExecuteAsync(provider, args);
+            case "process audit":
+                return await ProcessAuditCommand.ExecuteAsync(provider, args);
             case "project fields":
                 return await ProjectFieldsCommand.ExecuteAsync(provider, args);
             default:
@@ -137,6 +140,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github relation apply  [--owner <o>] [--repo <r>] [--plan <json>] [--confirm]");
         Console.WriteLine("  flowos-github backlog normalize [--owner <o>] [--repo <r>] [--out <dir>] [--report-only|--strict]");
         Console.WriteLine("  flowos-github milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
+        Console.WriteLine("  flowos-github process audit [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--backlog-map <path>] [--out <dir>]");
         Console.WriteLine("  flowos-github project fields detect [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--out <json>] [--out-md <md>]");
         Console.WriteLine("  flowos-github project fields plan [--drift <json>] [--out <md>]");
     }
