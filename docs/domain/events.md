@@ -195,9 +195,9 @@ Event rules:
 - Description: Entitlement usage consumed due to attendance.
 - Producer Context: Memberships (or Attendance->Memberships command result)
 - Consumer Contexts: Analytics, Notifications
-- Required Data: TenantId, MembershipId, ClientId, VisitCountDelta, ConsumedAtUtc
+- Required Data: TenantId, MembershipId, ClientId, AttendanceId, VisitCountDelta, RemainingVisits, ConsumedAtUtc
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: consumption tied to attendance correlation id
+- Idempotency Considerations: dedupe key is TenantId + AttendanceId + MembershipId
 
 ### NoShowRecorded
 - Classification: Domain Event

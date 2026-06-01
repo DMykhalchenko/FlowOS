@@ -484,3 +484,74 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Purpose: list attendance outcomes for a class slot/session.
 - Tenant Rule: class and attendance rows scoped by tenant.
 - Errors: `schedule.slot_not_found`, `auth.forbidden`
+
+---
+
+## Membership Consumption Contracts (TRC-007)
+
+### ConsumeVisit
+- Owning Context: Memberships
+- Aggregate: Membership
+- Purpose: consume one entitlement visit for a present attendance record.
+- Input Contract:
+  - `TenantId` (required)
+  - `ClientId` (required)
+  - `MembershipId` (required)
+  - `AttendanceId` (required)
+  - `OccurredAtUtc` (required)
+- Preconditions:
+  - membership exists and belongs to tenant/client.
+  - membership is active and not frozen/expired.
+  - attendance exists, belongs to tenant/client, and status is `Present`.
+- Idempotency Rule:
+  - key is `TenantId + AttendanceId + MembershipId`.
+  - duplicate key returns success without additional visit decrement or duplicate event.
+- State Transition:
+  - decrement remaining visits by exactly 1 when first processed.
+- Events Produced:
+  - `VisitConsumed` (once per idempotency key).
+- Error Codes:
+  - `membership.not_found`
+  - `membership.expired`
+  - `membership.frozen`
+  - `membership.visits_exhausted`
+  - `attendance.record_not_found`
+  - `attendance.invalid_status`
+  - `tenant.mismatch_scope`
+- Side Effects / Integrations:
+  - none required in first slice.
+- Observability:
+  - require correlation id and persist `AttendanceId` as business correlation key.
+
+### GetActiveMembershipForClient
+- Owning Context: Memberships
+- Purpose: resolve the single active membership that can be used for booking/attendance consumption.
+- Input Contract:
+  - `TenantId` (required)
+  - `ClientId` (required)
+  - `AsOfUtc` (optional; defaults to current UTC)
+- Tenant Scope Rule:
+  - tenant-scoped only; cross-tenant lookup forbidden.
+- Authorization Rule:
+  - caller must have memberships read permission in tenant scope.
+- Read Model Shape:
+  - membership identity, status, validity period, remaining visits.
+- Error Codes:
+  - `membership.not_found`
+  - `auth.forbidden`
+
+### GetMembershipUsage
+- Owning Context: Memberships
+- Purpose: return consumption ledger summary for a membership.
+- Input Contract:
+  - `TenantId` (required)
+  - `MembershipId` (required)
+- Tenant Scope Rule:
+  - membership and usage rows must match request tenant.
+- Authorization Rule:
+  - caller must have memberships read permission in tenant scope.
+- Read Model Shape:
+  - total visits, consumed visits, remaining visits, recent consumption entries (with attendance correlation ids).
+- Error Codes:
+  - `membership.not_found`
+  - `auth.forbidden`

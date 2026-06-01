@@ -344,6 +344,54 @@ Manage entitlement lifecycle and consumption.
 ### Open Questions
 - Freeze quota/rules and cancellation/refund policy coupling.
 
+### Membership Consumption Workflow (TRC-007)
+
+Purpose: consume one membership visit after confirmed attendance in the first vertical slice.
+
+Actors:
+- Instructor
+- Receptionist
+- System
+
+Preconditions:
+- Attendance is marked `Present` for a tenant-owned class session.
+- Client belongs to the same tenant as attendance and class session.
+- An active membership exists for the client in the same tenant scope.
+
+Trigger:
+- `ConsumeVisit` command is invoked with attendance correlation data after attendance marking.
+
+Happy Path:
+1. Attendance is validated as present and tenant-owned.
+2. Active membership is resolved using `GetActiveMembershipForClient`.
+3. Idempotency key (`TenantId + AttendanceId + MembershipId`) is checked.
+4. One visit is consumed and membership usage is updated.
+5. `VisitConsumed` event is produced once.
+
+Alternative Paths:
+- If the same idempotency key already exists, command returns success with no additional usage mutation.
+
+Failure Cases:
+- No active membership for the client.
+- Membership is frozen, expired, or exhausted.
+- Attendance record is missing or is not `Present`.
+- Tenant mismatch between attendance, client, and membership.
+
+State Changes:
+- `MembershipUsage: RemainingVisits -> RemainingVisits - 1`
+- No other membership state transition is required for successful consumption.
+
+Domain Events Produced:
+- VisitConsumed
+
+External Integrations Involved:
+- None required.
+
+Rules:
+- Attendance Correlation: a visit can only be consumed when the command references the concrete `AttendanceId` that produced the check-in outcome.
+- Idempotency: repeated processing of the same `TenantId + AttendanceId + MembershipId` must not decrement visits more than once.
+- Tenant Ownership: attendance, class session, client, and membership must share the same `TenantId`.
+
 ---
 
 ## 8. Payment Lifecycle
