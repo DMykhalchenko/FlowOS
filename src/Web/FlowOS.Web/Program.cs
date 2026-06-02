@@ -14,6 +14,7 @@ using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Middleware;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Notifications;
@@ -56,6 +57,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
 }
 
+app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 

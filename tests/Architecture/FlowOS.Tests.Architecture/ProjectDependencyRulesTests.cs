@@ -6,6 +6,11 @@ public sealed class ProjectDependencyRulesTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
 
+    private static readonly string[] M1Modules =
+    [
+        "Attendance", "Booking", "CRM", "Notifications", "Scheduling"
+    ];
+
     [Fact]
     public void PlatformDomain_DoesNotReferenceInfrastructure()
     {
@@ -48,12 +53,57 @@ public sealed class ProjectDependencyRulesTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(M1ModuleNames))]
+    public void M1ModuleDomain_DoesNotReferenceInfrastructure(string module)
+    {
+        var csproj = $"src/Modules/{module}/FlowOS.Modules.{module}.Domain/FlowOS.Modules.{module}.Domain.csproj";
+        var references = ReadProjectReferences(csproj);
+        Assert.DoesNotContain(references, r => r.Contains("Infrastructure", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [MemberData(nameof(M1ModuleNames))]
+    public void M1ModuleApplication_DoesNotReferenceInfrastructure(string module)
+    {
+        var csproj = $"src/Modules/{module}/FlowOS.Modules.{module}.Application/FlowOS.Modules.{module}.Application.csproj";
+        var references = ReadProjectReferences(csproj);
+        Assert.DoesNotContain(references, r => r.Contains("Infrastructure", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [MemberData(nameof(M1ModuleNames))]
+    public void M1Module_DoesNotReferenceSiblingModules(string module)
+    {
+        var projects = new[]
+        {
+            $"src/Modules/{module}/FlowOS.Modules.{module}.Domain/FlowOS.Modules.{module}.Domain.csproj",
+            $"src/Modules/{module}/FlowOS.Modules.{module}.Application/FlowOS.Modules.{module}.Application.csproj",
+            $"src/Modules/{module}/FlowOS.Modules.{module}.Infrastructure/FlowOS.Modules.{module}.Infrastructure.csproj",
+        };
+
+        foreach (var project in projects)
+        {
+            var references = ReadProjectReferences(project);
+            Assert.DoesNotContain(references, r =>
+                r.Contains("src/Modules/", StringComparison.OrdinalIgnoreCase)
+                && !r.Contains($"/{module}/", StringComparison.OrdinalIgnoreCase)
+                && !r.Contains("/BuildingBlocks/", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
     [Fact]
     public void Web_DoesNotReferenceDomainProjects_Directly()
     {
         var references = ReadProjectReferences("src/Web/FlowOS.Web/FlowOS.Web.csproj");
-
         Assert.DoesNotContain(references, r => r.EndsWith(".Domain.csproj", StringComparison.OrdinalIgnoreCase));
+    }
+
+    public static TheoryData<string> M1ModuleNames()
+    {
+        var data = new TheoryData<string>();
+        foreach (var m in M1Modules) data.Add(m);
+        return data;
     }
 
     private static IReadOnlyList<string> ReadProjectReferences(string relativePath)
@@ -69,10 +119,7 @@ public sealed class ProjectDependencyRulesTests
             .ToArray();
     }
 
-    private static string Normalize(string projectReference)
-    {
-        return projectReference.Replace('\\', '/');
-    }
+    private static string Normalize(string projectReference) => projectReference.Replace('\\', '/');
 
     private static string FindRepoRoot()
     {
@@ -80,9 +127,7 @@ public sealed class ProjectDependencyRulesTests
         while (!string.IsNullOrWhiteSpace(current))
         {
             if (File.Exists(Path.Combine(current, "FlowOS.sln")))
-            {
                 return current;
-            }
 
             current = Directory.GetParent(current)?.FullName ?? string.Empty;
         }

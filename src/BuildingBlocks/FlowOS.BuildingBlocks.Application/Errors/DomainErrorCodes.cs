@@ -1,0 +1,49 @@
+namespace FlowOS.BuildingBlocks.Application.Errors;
+
+/// <summary>
+/// Canonical dot-namespaced domain error codes raised by InvalidOperationException.
+/// </summary>
+public static class DomainErrorCodes
+{
+    public static class Tenant
+    {
+        public const string Suspended = "tenant.suspended";
+        public const string ContextRequired = "tenant.context_required";
+    }
+
+    public static class Schedule
+    {
+        public const string SlotInvalidTimeRange = "schedule.slot_invalid_time_range";
+        public const string CapacityInvalid = "schedule.capacity_invalid";
+        public const string ClassCancelled = "schedule.class_cancelled";
+        public const string SlotNotFound = "schedule.slot_not_found";
+    }
+
+    public static class Booking
+    {
+        public const string ClassIsFull = "booking.class_is_full";
+        public const string DuplicateActiveBooking = "booking.duplicate_active_booking";
+        public const string InvalidTransition = "booking.invalid_transition";
+        public const string CancellationWindowExpired = "booking.cancellation_window_expired";
+        public const string NotFound = "booking.not_found";
+    }
+
+    public static class Crm
+    {
+        public const string ClientNameRequired = "crm.client_name_required";
+        public const string ClientEmailRequired = "crm.client_email_required";
+        public const string ClientBlocked = "crm.client_blocked";
+        public const string ClientNotFound = "crm.client_not_found";
+    }
+
+    public static class Attendance
+    {
+        public const string InvalidStateTransition = "attendance.invalid_state_transition";
+    }
+
+    public static class Notification
+    {
+        public const string ChannelNotConfigured = "notification.channel_not_configured";
+        public const string DuplicateRequest = "notification.duplicate_request";
+    }
+}
