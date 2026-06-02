@@ -31,7 +31,7 @@ public sealed class TenantIsolationFirstSliceTests
     public void Client_TenantId_PropagatesIntoCreatedEvent()
     {
         var tenant = TenantId.New();
-        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
 
         var evt = Assert.Single(client.DomainEvents.OfType<ClientCreated>());
         Assert.Equal(tenant, evt.TenantId);
@@ -46,7 +46,7 @@ public sealed class TenantIsolationFirstSliceTests
         var ctx = new ScopedTenantContextAccessor();
         using var _ = ctx.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var client = Client.Create(ownerTenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(ownerTenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
 
         Assert.Throws<TenantScopeViolationException>(() => TenantScopeGuard.EnsureTenantAccess(ctx, client));
     }
@@ -58,7 +58,7 @@ public sealed class TenantIsolationFirstSliceTests
         var ctx = new ScopedTenantContextAccessor();
         using var _ = ctx.BeginScope(TenantScope.ForTenant(tenant));
 
-        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
 
         // Must not throw.
         TenantScopeGuard.EnsureTenantAccess(ctx, client);
@@ -204,7 +204,7 @@ public sealed class TenantIsolationFirstSliceTests
         var ctx = new ScopedTenantContextAccessor();
         using var _ = ctx.BeginScope(TenantScope.ForTenant(tenant));
 
-        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         var booking = Booking.Create(tenant, ClientId.New(), SlotId.New(), tenantSuspended: false);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
         var attendance = AttendanceRecord.Create(tenant, new AttendanceBookingId(booking.Id.Value));

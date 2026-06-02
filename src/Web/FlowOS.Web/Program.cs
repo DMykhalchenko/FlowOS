@@ -1,4 +1,5 @@
 using FlowOS.Web.Observability;
+using FlowOS.Web.GDPR;
 using FlowOS.Web.Security;
 using Serilog;
 using FlowOS.Modules.Attendance.Application.Queries;
@@ -122,6 +123,7 @@ app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
 app.MapAchievementEndpoints();
 app.MapShopEndpoints();
+app.MapGdprEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

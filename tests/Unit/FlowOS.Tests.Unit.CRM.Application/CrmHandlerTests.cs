@@ -25,7 +25,7 @@ public sealed class CrmHandlerTests
     {
         var repo = new FakeClientRepository();
         var dto = await new CreateClientHandler(repo).HandleAsync(
-            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null), CancellationToken.None);
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
 
         Assert.Equal("Active", dto.Status);
         Assert.Equal("ana@example.com", dto.Email);
@@ -37,7 +37,7 @@ public sealed class CrmHandlerTests
         var repo = new FakeClientRepository();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new CreateClientHandler(repo).HandleAsync(
-                new CreateClientCommand(Tenant, "", "Koval", "a@b.com", null), CancellationToken.None));
+                new CreateClientCommand(Tenant, "", "Koval", "a@b.com", null, GdprConsentGiven: true), CancellationToken.None));
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class CrmHandlerTests
     {
         var repo = new FakeClientRepository();
         var dto = await new CreateClientHandler(repo).HandleAsync(
-            new CreateClientCommand(Tenant, "Ana", "Koval", "ANA@EXAMPLE.COM", null), CancellationToken.None);
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ANA@EXAMPLE.COM", null, GdprConsentGiven: true), CancellationToken.None);
 
         Assert.Equal("ana@example.com", dto.Email);
     }
@@ -55,7 +55,7 @@ public sealed class CrmHandlerTests
     {
         var repo = new FakeClientRepository();
         var created = await new CreateClientHandler(repo).HandleAsync(
-            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null), CancellationToken.None);
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
 
         var dto = await new InactivateClientHandler(repo).HandleAsync(
             new InactivateClientCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
@@ -77,7 +77,7 @@ public sealed class CrmHandlerTests
     {
         var repo = new FakeClientRepository();
         var created = await new CreateClientHandler(repo).HandleAsync(
-            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null), CancellationToken.None);
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
 
         var dto = await new GetClientQueryHandler(repo).HandleAsync(
             new GetClientQuery(Tenant, new ClientId(created.Id)), CancellationToken.None);
@@ -91,7 +91,7 @@ public sealed class CrmHandlerTests
     {
         var repo = new FakeClientRepository();
         var created = await new CreateClientHandler(repo).HandleAsync(
-            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null), CancellationToken.None);
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
 
         var dto = await new GetClientQueryHandler(repo).HandleAsync(
             new GetClientQuery(TenantId.New(), new ClientId(created.Id)), CancellationToken.None);

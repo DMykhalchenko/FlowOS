@@ -36,7 +36,7 @@ internal static class ClientEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var client = await handler.HandleAsync(
-                new CreateClientCommand(tenantId, request.FirstName, request.LastName, request.Email, request.Phone), ct);
+                new CreateClientCommand(tenantId, request.FirstName, request.LastName, request.Email, request.Phone, request.GdprConsentGiven), ct);
             return Results.Created($"/clients/{client.Id}", client);
         });
 
@@ -57,4 +57,4 @@ internal static class ClientEndpoints
     }
 }
 
-internal sealed record CreateClientRequest(string FirstName, string LastName, string Email, string? Phone);
+internal sealed record CreateClientRequest(string FirstName, string LastName, string Email, string? Phone, bool GdprConsentGiven = false);

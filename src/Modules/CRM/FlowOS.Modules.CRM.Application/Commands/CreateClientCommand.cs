@@ -4,7 +4,7 @@ using FlowOS.Modules.CRM.Domain.Aggregates;
 
 namespace FlowOS.Modules.CRM.Application.Commands;
 
-public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string Email, string? Phone);
+public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string Email, string? Phone, bool GdprConsentGiven = false);
 
 public sealed class CreateClientHandler
 {
@@ -14,7 +14,7 @@ public sealed class CreateClientHandler
 
     public async Task<ClientDto> HandleAsync(CreateClientCommand command, CancellationToken cancellationToken)
     {
-        var client = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone);
+        var client = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone, command.GdprConsentGiven);
         await _repository.AddAsync(client, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ClientDto.From(client);
