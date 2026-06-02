@@ -1,0 +1,159 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.Aggregates;
+using FlowOS.Modules.Shop.Domain.Events;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Shop.Domain;
+
+file sealed class FakeProductRepository : IProductRepository
+{
+    private readonly List<Product> _store = [];
+    public Task<Product?> FindAsync(ProductId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+    public Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).ToList());
+    public Task AddAsync(Product p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeOrderRepository : IOrderRepository
+{
+    private readonly List<Order> _store = [];
+    public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).ToList());
+    public Task AddAsync(Order o, CancellationToken ct) { _store.Add(o); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+public sealed class ShopTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly ShopClientId Client = new(Guid.NewGuid());
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    // ── Product ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void CreateProduct_ValidInput_EmitsProductCreated()
+    {
+        var p = Product.Create(Tenant, "Yoga Mat", "Equipment", 50000, 10);
+        Assert.True(p.IsAvailable);
+        Assert.Single(p.DomainEvents.OfType<ProductCreated>());
+    }
+
+    [Fact]
+    public void CreateProduct_ZeroPrice_Throws()
+        => Assert.Throws<InvalidOperationException>(() => Product.Create(Tenant, "X", "Y", 0, 1));
+
+    [Fact]
+    public void ReserveStock_ReducesCount()
+    {
+        var p = Product.Create(Tenant, "Mat", "E", 100, 5);
+        p.ReserveStock(3);
+        Assert.Equal(2, p.StockCount);
+    }
+
+    [Fact]
+    public void ReserveStock_Insufficient_Throws()
+    {
+        var p = Product.Create(Tenant, "Mat", "E", 100, 1);
+        Assert.Throws<InvalidOperationException>(() => p.ReserveStock(2));
+    }
+
+    [Fact]
+    public void ReleaseStock_RestoresCount()
+    {
+        var p = Product.Create(Tenant, "Mat", "E", 100, 3);
+        p.ReserveStock(2);
+        p.ReleaseStock(2);
+        Assert.Equal(3, p.StockCount);
+    }
+
+    // ── Order ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void PlaceOrder_CalculatesTotal()
+    {
+        var item = new OrderLineItem(ProductId.New(), "Mat", 2, 50000);
+        var order = Order.Place(Tenant, Client, [item], Now);
+        Assert.Equal(100000, order.TotalKopecks);
+        Assert.Single(order.DomainEvents.OfType<OrderPlaced>());
+    }
+
+    [Fact]
+    public void PlaceOrder_EmptyItems_Throws()
+        => Assert.Throws<InvalidOperationException>(() => Order.Place(Tenant, Client, [], Now));
+
+    [Fact]
+    public void CancelOrder_EmitsOrderCancelled()
+    {
+        var order = Order.Place(Tenant, Client, [new OrderLineItem(ProductId.New(), "Mat", 1, 50000)], Now);
+        order.Cancel(Now);
+        Assert.Equal(OrderStatus.Cancelled, order.Status);
+        Assert.Single(order.DomainEvents.OfType<OrderCancelled>());
+    }
+
+    [Fact]
+    public void CancelOrder_Idempotent()
+    {
+        var order = Order.Place(Tenant, Client, [new OrderLineItem(ProductId.New(), "Mat", 1, 50000)], Now);
+        order.Cancel(Now);
+        order.Cancel(Now);
+        Assert.Single(order.DomainEvents.OfType<OrderCancelled>());
+    }
+
+    // ── PlaceOrderHandler ─────────────────────────────────────────────────
+
+    [Fact]
+    public async Task PlaceOrderHandler_ReservesStockAndCreatesOrder()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        var product = Product.Create(Tenant, "Mat", "E", 50000, 10);
+        await productRepo.AddAsync(product, CancellationToken.None);
+
+        var dto = await new PlaceOrderHandler(productRepo, orderRepo).HandleAsync(
+            new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(product.Id.Value, 3)]),
+            CancellationToken.None);
+
+        Assert.Equal(150000, dto.TotalKopecks);
+        Assert.Equal(7, product.StockCount);
+    }
+
+    [Fact]
+    public async Task PlaceOrderHandler_ProductNotFound_Throws()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new PlaceOrderHandler(productRepo, orderRepo).HandleAsync(
+                new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(Guid.NewGuid(), 1)]),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CancelOrderHandler_RestoresStock()
+    {
+        var productRepo = new FakeProductRepository();
+        var orderRepo = new FakeOrderRepository();
+        var product = Product.Create(Tenant, "Mat", "E", 50000, 5);
+        await productRepo.AddAsync(product, CancellationToken.None);
+
+        var placed = await new PlaceOrderHandler(productRepo, orderRepo).HandleAsync(
+            new PlaceOrderCommand(Tenant, Client, [new OrderItemRequest(product.Id.Value, 2)]),
+            CancellationToken.None);
+
+        Assert.Equal(3, product.StockCount);
+
+        await new CancelOrderHandler(orderRepo, productRepo).HandleAsync(
+            new CancelOrderCommand(Tenant, new OrderId(placed.Id)),
+            CancellationToken.None);
+
+        Assert.Equal(5, product.StockCount);
+    }
+}

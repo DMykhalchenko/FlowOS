@@ -1,0 +1,33 @@
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Shop.Infrastructure;
+
+public static class ShopInfrastructureExtensions
+{
+    public static IServiceCollection AddShopInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Shop")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Shop' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<ShopDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<CreateProductHandler>();
+        services.AddScoped<PlaceOrderHandler>();
+        services.AddScoped<CancelOrderHandler>();
+        services.AddScoped<GetTenantProductsQueryHandler>();
+        services.AddScoped<GetTenantOrdersQueryHandler>();
+
+        return services;
+    }
+}

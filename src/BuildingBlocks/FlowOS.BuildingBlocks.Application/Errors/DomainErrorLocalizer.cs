@@ -40,6 +40,16 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.AlreadyExpired] = "Абонемент вже прострочено.",
         [DomainErrorCodes.Membership.NotFound] = "Абонемент не знайдено.",
 
+        [DomainErrorCodes.Shop.ProductPriceInvalid] = "Ціна продукту повинна бути більше нуля.",
+        [DomainErrorCodes.Shop.ProductStockInvalid] = "Кількість на складі не може бути від'ємною.",
+        [DomainErrorCodes.Shop.ProductUnavailable] = "Продукт недоступний.",
+        [DomainErrorCodes.Shop.ProductOutOfStock] = "Продукт відсутній на складі.",
+        [DomainErrorCodes.Shop.ProductNotFound] = "Продукт не знайдено.",
+        [DomainErrorCodes.Shop.OrderEmpty] = "Замовлення не може бути порожнім.",
+        [DomainErrorCodes.Shop.OrderNotFound] = "Замовлення не знайдено.",
+        [DomainErrorCodes.Shop.OrderNotCancellable] = "Це замовлення не можна скасувати.",
+        [DomainErrorCodes.Shop.OrderQtyInvalid] = "Кількість у замовленні повинна бути більше нуля.",
+
         [DomainErrorCodes.Payment.AmountInvalid] = "Сума платежу повинна бути більше нуля.",
         [DomainErrorCodes.Payment.InvalidSignature] = "Підпис LiqPay недійсний.",
         [DomainErrorCodes.Payment.OrderIdExists] = "Замовлення з таким ідентифікатором вже існує.",
@@ -82,6 +92,16 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.AlreadyExpired] = "Membership is already expired.",
         [DomainErrorCodes.Membership.NotFound] = "Membership not found.",
 
+        [DomainErrorCodes.Shop.ProductPriceInvalid] = "Product price must be greater than zero.",
+        [DomainErrorCodes.Shop.ProductStockInvalid] = "Stock count cannot be negative.",
+        [DomainErrorCodes.Shop.ProductUnavailable] = "Product is not available.",
+        [DomainErrorCodes.Shop.ProductOutOfStock] = "Product is out of stock.",
+        [DomainErrorCodes.Shop.ProductNotFound] = "Product not found.",
+        [DomainErrorCodes.Shop.OrderEmpty] = "Order cannot be empty.",
+        [DomainErrorCodes.Shop.OrderNotFound] = "Order not found.",
+        [DomainErrorCodes.Shop.OrderNotCancellable] = "This order cannot be cancelled.",
+        [DomainErrorCodes.Shop.OrderQtyInvalid] = "Order quantity must be greater than zero.",
+
         [DomainErrorCodes.Payment.AmountInvalid] = "Payment amount must be greater than zero.",
         [DomainErrorCodes.Payment.InvalidSignature] = "LiqPay signature is invalid.",
         [DomainErrorCodes.Payment.OrderIdExists] = "An order with this ID already exists.",
@@ -106,6 +126,8 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Crm.ClientNotFound => 404,
         DomainErrorCodes.Schedule.SlotNotFound => 404,
         DomainErrorCodes.Membership.NotFound => 404,
+        DomainErrorCodes.Shop.ProductNotFound => 404,
+        DomainErrorCodes.Shop.OrderNotFound => 404,
         DomainErrorCodes.Payment.NotFound => 404,
         DomainErrorCodes.Payment.InvalidSignature => 400,
         _ => 422

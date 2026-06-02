@@ -29,6 +29,8 @@
     <ProjectReference Include="..\..\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Gamification\FlowOS.Modules.Gamification.Application\FlowOS.Modules.Gamification.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Gamification\FlowOS.Modules.Gamification.Infrastructure\FlowOS.Modules.Gamification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Application\FlowOS.Modules.Shop.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Infrastructure\FlowOS.Modules.Shop.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

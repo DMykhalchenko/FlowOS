@@ -1,0 +1,64 @@
+using System.Security.Claims;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+using FlowOS.Web.Admin;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FlowOS.Web.Shop;
+
+internal static class ShopEndpoints
+{
+    internal static IEndpointRouteBuilder MapShopEndpoints(this IEndpointRouteBuilder app)
+    {
+        var products = app.MapGroup("/products").RequireAuthorization();
+
+        products.MapGet("/", async (ClaimsPrincipal user, GetTenantProductsQueryHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            return Results.Ok(await handler.HandleAsync(new GetTenantProductsQuery(tenantId), ct));
+        });
+
+        products.MapPost("/", async ([FromBody] CreateProductRequest req, ClaimsPrincipal user, CreateProductHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            var dto = await handler.HandleAsync(new CreateProductCommand(tenantId, req.Name, req.Category, req.PriceKopecks, req.Stock), ct);
+            return Results.Created($"/products/{dto.Id}", dto);
+        });
+
+        var orders = app.MapGroup("/orders").RequireAuthorization();
+
+        orders.MapGet("/", async (ClaimsPrincipal user, GetTenantOrdersQueryHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            return Results.Ok(await handler.HandleAsync(new GetTenantOrdersQuery(tenantId), ct));
+        });
+
+        orders.MapPost("/", async ([FromBody] PlaceOrderRequest req, ClaimsPrincipal user, PlaceOrderHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            var dto = await handler.HandleAsync(
+                new PlaceOrderCommand(tenantId, new ShopClientId(req.ClientId),
+                    req.Items.Select(i => new OrderItemRequest(i.ProductId, i.Quantity)).ToList()), ct);
+            return Results.Created($"/orders/{dto.Id}", dto);
+        });
+
+        orders.MapDelete("/{id:guid}", async (Guid id, ClaimsPrincipal user, CancelOrderHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            var dto = await handler.HandleAsync(new CancelOrderCommand(tenantId, new OrderId(id)), ct);
+            return Results.Ok(dto);
+        });
+
+        return app;
+    }
+}
+
+internal sealed record CreateProductRequest(string Name, string Category, long PriceKopecks, int Stock);
+internal sealed record OrderItemRequestDto(Guid ProductId, int Quantity);
+internal sealed record PlaceOrderRequest(Guid ClientId, IReadOnlyList<OrderItemRequestDto> Items);

@@ -1,0 +1,23 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.Aggregates;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Shop.Infrastructure.Persistence;
+
+public sealed class OrderRepository : IOrderRepository
+{
+    private readonly ShopDbContext _db;
+    public OrderRepository(ShopDbContext db) => _db = db;
+
+    public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
+        => _db.Orders.Include(o => o.LineItems).FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, ct);
+
+    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => _db.Orders.Include(o => o.LineItems).Where(o => o.TenantId == tenantId).ToListAsync(ct)
+              .ContinueWith(t => (IReadOnlyList<Order>)t.Result, TaskScheduler.Default);
+
+    public Task AddAsync(Order order, CancellationToken ct) { _db.Orders.Add(order); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => _db.SaveChangesAsync(ct);
+}
