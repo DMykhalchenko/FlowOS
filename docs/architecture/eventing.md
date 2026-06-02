@@ -310,8 +310,21 @@ Versioning discipline is required because event contracts are module integration
 
 ### Integrations
 
+- `ExternalProviderConnected`
+- `ExternalProviderDisconnected`
+- `ExternalCredentialStored`
+- `ExternalCredentialRotated`
+- `ExternalCredentialRevoked`
+- `ExternalTokenRefreshed`
+- `ExternalProviderAuthFailed`
 - `ExternalLeadReceived`
+- `IntegrationWebhookReceived`
+- `IntegrationWebhookFailed`
+- `IntegrationSyncCompleted`
 - `IntegrationSyncFailed`
+- `IntegrationSettingsUpdated`
+- `TenantIntegrationViewed`
+- `TenantIntegrationDisabled`
 
 ### Automation
 

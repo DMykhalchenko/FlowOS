@@ -146,6 +146,42 @@ Primary chain:
 - Milestone: M7 Automation
 - Notes: must not own core transactional invariants
 
+### TRC-INT-001
+- Workflow: Provider Adapter Boundary and Registry
+- Invariants: INV-INT-001, INV-INT-002, INV-X-001
+- Commands / Queries: ConfigureIntegration, GetTenantIntegrations, GetIntegrationStatus
+- Events: IntegrationSettingsUpdated
+- Test Focus: provider/capability registry enforcement, tenant-scoped settings visibility, provider DTO anti-corruption boundary
+- Milestone: M1 Core Operations MVP
+- Notes: baseline for Meta, Google, Telegram, LiqPay/payment, messaging, and future provider adapters
+
+### TRC-INT-002
+- Workflow: External Credential Lifecycle
+- Invariants: INV-INT-001, INV-INT-003, INV-INT-006, INV-X-004
+- Commands / Queries: ConnectExternalProvider, DisconnectExternalProvider, RefreshExternalToken, GetIntegrationAuditLog
+- Events: ExternalProviderConnected, ExternalCredentialStored, ExternalTokenRefreshed, ExternalCredentialRotated, ExternalProviderDisconnected, ExternalCredentialRevoked, ExternalProviderAuthFailed
+- Test Focus: encrypted credential storage, no token/secret exposure, credential rotation/revocation audit, tenant isolation
+- Milestone: M1 Core Operations MVP
+- Notes: credential values stay inside Integrations Infrastructure; domain/events/audit expose metadata only
+
+### TRC-INT-003
+- Workflow: Provider Webhook Processing
+- Invariants: INV-INT-001, INV-INT-004, INV-INT-005, INV-X-003
+- Commands / Queries: ProcessIntegrationWebhook, GetIntegrationAuditLog
+- Events: IntegrationWebhookReceived, IntegrationWebhookFailed, IntegrationSyncCompleted, IntegrationSyncFailed
+- Test Focus: signature validation before mutation, provider-derived idempotency key, tenant context propagation, dead-letter/replay diagnostics
+- Milestone: M1 Core Operations MVP
+- Notes: covers Meta/Google/Telegram webhook-style providers and LiqPay/payment webhook safety through the integrations boundary
+
+### TRC-INT-004
+- Workflow: Tenant Admin Integration Visibility and Capability Management
+- Invariants: INV-INT-001, INV-INT-002, INV-INT-003, INV-INT-006
+- Commands / Queries: DisableTenantIntegration, GetTenantIntegrationAdminStatus, GetIntegrationStatus
+- Events: TenantIntegrationViewed, TenantIntegrationDisabled, ExternalCredentialRevoked
+- Test Focus: tenant-admin-only visibility, connection status, last sync timestamp, diagnostics, capability enablement, revoke workflow, no credential exposure
+- Milestone: M1 Core Operations MVP
+- Notes: tenant admins manage only their own integrations; platform/support access requires explicit elevated audit path
+
 ---
 
 ## First Vertical Slice Trace Set
@@ -168,6 +204,24 @@ Release gate:
 - All seven rows must have command/event/test coverage before closing M1 scope.
 - Cross-row event chain `BookingCreated → BookingConfirmed → AttendanceMarked → VisitConsumed → NotificationRequested` must be covered by at least one integration test.
 - Tenant isolation must be verified for every chain segment.
+
+---
+
+## Integration Trace Set
+
+Provider and tenant integration baseline rows:
+
+| Trace ID | Chain segment | Status |
+| --- | --- | --- |
+| TRC-INT-001 | Provider adapter registry and tenant settings | Required |
+| TRC-INT-002 | Credential connection, refresh, revocation, and audit | Required |
+| TRC-INT-003 | Webhook authentication, normalization, idempotency, and diagnostics | Required |
+| TRC-INT-004 | Tenant admin status visibility and capability revoke workflow | Required |
+
+Release gate:
+- Commands, queries, events, and invariants for all four rows must remain aligned across `docs/domain/invariants.md`, `docs/domain/events.md`, and `docs/domain/commands-and-queries.md`.
+- Integration read models must never expose access tokens, refresh tokens, provider secrets, credential references, or raw encrypted credential values.
+- Tenant isolation must be verified for every provider configuration, credential, webhook, status, and audit query path.
 
 ---
 
