@@ -22,6 +22,7 @@ internal static class IssueSyncCommand
         var repo = CommandHelper.GetOption(args, "--repo");
         var project = CommandHelper.GetOption(args, "--project") ?? "FlowOS Roadmap";
         var auditPath = CommandHelper.GetOption(args, "--audit-out");
+        var eventAction = CommandHelper.GetOption(args, "--event-action");
 
         if (owner is null || repo is null)
         {
@@ -37,7 +38,8 @@ internal static class IssueSyncCommand
             provider.GetRequiredService<IGitHubProcessGuardService>(),
             provider.GetRequiredService<IGitHubProjectService>());
 
-        var result = await operation.ExecuteAsync(new SyncIssueCommand(repository, issueNumber, project, auditLogger), CancellationToken.None).ConfigureAwait(false);
+        var skipNeedsInfoAdd = string.Equals(eventAction, "edited", StringComparison.OrdinalIgnoreCase);
+        var result = await operation.ExecuteAsync(new SyncIssueCommand(repository, issueNumber, project, auditLogger, skipNeedsInfoAdd), CancellationToken.None).ConfigureAwait(false);
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Issue sync failed: " + string.Join(';', result.Errors));
