@@ -1,0 +1,83 @@
+namespace FlowOS.BuildingBlocks.Application.Errors;
+
+/// <summary>
+/// Maps dot-namespaced domain error codes to localised user-facing messages.
+/// Supported cultures: uk-UA (primary), en (fallback).
+/// </summary>
+public static class DomainErrorLocalizer
+{
+    private static readonly IReadOnlyDictionary<string, string> UkUA = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [DomainErrorCodes.Tenant.Suspended] = "Обліковий запис тенанта призупинено.",
+        [DomainErrorCodes.Tenant.ContextRequired] = "Контекст тенанта не визначено.",
+
+        [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
+        [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
+        [DomainErrorCodes.Schedule.ClassCancelled] = "Заняття скасовано.",
+        [DomainErrorCodes.Schedule.SlotNotFound] = "Слот розкладу не знайдено.",
+
+        [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
+        [DomainErrorCodes.Booking.DuplicateActiveBooking] = "У вас вже є активне бронювання на це заняття.",
+        [DomainErrorCodes.Booking.InvalidTransition] = "Неприпустимий стан бронювання для цієї операції.",
+        [DomainErrorCodes.Booking.CancellationWindowExpired] = "Термін скасування бронювання вже минув.",
+        [DomainErrorCodes.Booking.NotFound] = "Бронювання не знайдено.",
+
+        [DomainErrorCodes.Crm.ClientNameRequired] = "Ім'я та прізвище клієнта є обов'язковими.",
+        [DomainErrorCodes.Crm.ClientEmailRequired] = "Електронна адреса клієнта є обов'язковою.",
+        [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано і не можна деактивувати.",
+        [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
+
+        [DomainErrorCodes.Attendance.InvalidStateTransition] = "Неприпустимий перехід стану відвідуваності.",
+
+        [DomainErrorCodes.Notification.ChannelNotConfigured] = "Канал сповіщень не налаштовано.",
+        [DomainErrorCodes.Notification.DuplicateRequest] = "Дублікат запиту на сповіщення.",
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [DomainErrorCodes.Tenant.Suspended] = "Tenant account is suspended.",
+        [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
+
+        [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
+        [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
+        [DomainErrorCodes.Schedule.ClassCancelled] = "The class has been cancelled.",
+        [DomainErrorCodes.Schedule.SlotNotFound] = "Schedule slot not found.",
+
+        [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
+        [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",
+        [DomainErrorCodes.Booking.InvalidTransition] = "Invalid booking state for this operation.",
+        [DomainErrorCodes.Booking.CancellationWindowExpired] = "The cancellation window for this booking has expired.",
+        [DomainErrorCodes.Booking.NotFound] = "Booking not found.",
+
+        [DomainErrorCodes.Crm.ClientNameRequired] = "Client first and last name are required.",
+        [DomainErrorCodes.Crm.ClientEmailRequired] = "Client email address is required.",
+        [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
+        [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
+
+        [DomainErrorCodes.Attendance.InvalidStateTransition] = "Invalid attendance state transition.",
+
+        [DomainErrorCodes.Notification.ChannelNotConfigured] = "Notification channel is not configured.",
+        [DomainErrorCodes.Notification.DuplicateRequest] = "Duplicate notification request.",
+    };
+
+    public static string Localize(string errorCode, string? culture = null)
+    {
+        var dict = ResolveDict(culture);
+        if (dict.TryGetValue(errorCode, out var msg)) return msg;
+        if (En.TryGetValue(errorCode, out var fallback)) return fallback;
+        return $"Error: {errorCode}";
+    }
+
+    public static int HttpStatusFor(string errorCode) => errorCode switch
+    {
+        DomainErrorCodes.Tenant.Suspended => 403,
+        DomainErrorCodes.Tenant.ContextRequired => 401,
+        DomainErrorCodes.Booking.NotFound => 404,
+        DomainErrorCodes.Crm.ClientNotFound => 404,
+        DomainErrorCodes.Schedule.SlotNotFound => 404,
+        _ => 422
+    };
+
+    private static IReadOnlyDictionary<string, string> ResolveDict(string? culture) =>
+        culture is not null && culture.StartsWith("uk", StringComparison.OrdinalIgnoreCase) ? UkUA : En;
+}
