@@ -42,7 +42,10 @@ public sealed record FlowOSGitHubMilestoneSnapshot
 
 public sealed record FlowOSGitHubProjectItemSnapshot
 {
+    public string ItemId { get; init; } = string.Empty;
+    public string ContentType { get; init; } = string.Empty;
     public int IssueNumber { get; init; }
+    public int? PullRequestNumber { get; init; }
     public string ProjectTitle { get; init; } = string.Empty;
     public IReadOnlyList<FlowOSGitHubProjectFieldSnapshot> Fields { get; init; } = Array.Empty<FlowOSGitHubProjectFieldSnapshot>();
 }
@@ -64,7 +67,12 @@ public sealed record FlowOSGitHubRelationSnapshot
 public sealed record FlowOSGitHubPullRequestSnapshot
 {
     public int Number { get; init; }
+    public string? NodeId { get; init; }
     public string Title { get; init; } = string.Empty;
     public string State { get; init; } = string.Empty;
+    public string Body { get; init; } = string.Empty;
+    public IReadOnlyList<string> Labels { get; init; } = Array.Empty<string>();
+    public string? Milestone { get; init; }
+    public bool HasProjectAssignment { get; init; }
     public IReadOnlyList<int> LinkedIssueNumbers { get; init; } = Array.Empty<int>();
 }

@@ -80,10 +80,14 @@ public sealed class ExportGitHubStateOperationTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_IncludesWarningsForUnsupportedSnapshotSections()
+    public async Task ExecuteAsync_IncludesProjectItemsPullRequestsAndNativeRelations()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("OpenIssues", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"issue-id\",\"number\":1,\"title\":\"Test issue\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[{\"id\":\"proj-1\"}]}}]}}}");
+        graphQl.SetupQuery("OpenIssues", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"issue-id\",\"number\":2,\"title\":\"Test issue\",\"body\":\"Parent relation: #1\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[{\"id\":\"proj-1\"}]}}]}}}");
+        graphQl.SetupQuery("OpenIssueRelations", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"number\":1,\"parent\":null,\"subIssues\":{\"nodes\":[{\"number\":2}]}}]}}}");
+        graphQl.SetupQuery("ProjectV2ByTitle", "{\"user\":{\"projectsV2\":{\"nodes\":[{\"id\":\"project-1\",\"title\":\"Test Project\"}]}},\"organization\":null}");
+        graphQl.SetupQuery("ProjectItemsWithFieldValues", "{\"node\":{\"items\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"item-1\",\"content\":{\"__typename\":\"Issue\",\"number\":2,\"title\":\"Test issue\",\"state\":\"OPEN\",\"body\":\"\",\"labels\":{\"nodes\":[]},\"milestone\":null},\"fieldValues\":{\"nodes\":[{\"field\":{\"name\":\"Status\"},\"name\":\"Ready\"}]}}]}}}");
+        graphQl.SetupQuery("OpenPullRequests", "{\"repository\":{\"pullRequests\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"pr-id\",\"number\":7,\"title\":\"PR\",\"body\":\"Closes #2\",\"state\":\"OPEN\",\"milestone\":{\"title\":\"Alpha\"},\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[{\"id\":\"pr-project-item\"}]},\"closingIssuesReferences\":{\"nodes\":[{\"number\":2,\"title\":\"Test issue\"}]}}]}}}");
         graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
         graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[{\"title\":\"Alpha\",\"description\":null,\"state\":\"open\",\"dueOn\":null,\"id\":\"ms-1\"}]}}}");
 
@@ -95,10 +99,21 @@ public sealed class ExportGitHubStateOperationTests
 
         Assert.True(result.IsSuccess);
         var snapshot = result.Value!;
-        Assert.Contains(snapshot.Warnings, w => w.Contains("Project item snapshots are not exported"));
-        Assert.Contains(snapshot.Warnings, w => w.Contains("Pull request snapshots are not exported"));
-        Assert.Contains(snapshot.Warnings, w => w.Contains("Native sub-issue relation snapshots are not exported"));
-        Assert.Empty(snapshot.ProjectItems);
-        Assert.Empty(snapshot.PullRequests);
+        Assert.Empty(snapshot.Warnings);
+
+        var projectItem = Assert.Single(snapshot.ProjectItems);
+        Assert.Equal("item-1", projectItem.ItemId);
+        Assert.Equal("Issue", projectItem.ContentType);
+        Assert.Equal(2, projectItem.IssueNumber);
+        Assert.Equal("Test Project", projectItem.ProjectTitle);
+        Assert.Contains(projectItem.Fields, f => f.Name == "Status" && f.Value == "Ready");
+
+        Assert.Contains(snapshot.Relations, r => r.ParentIssueNumber == 1 && r.ChildIssueNumber == 2 && r.Source == "Native");
+        Assert.Contains(snapshot.Relations, r => r.ParentIssueNumber == 1 && r.ChildIssueNumber == 2 && r.Source == "BodyMirror");
+
+        var pullRequest = Assert.Single(snapshot.PullRequests);
+        Assert.Equal(7, pullRequest.Number);
+        Assert.True(pullRequest.HasProjectAssignment);
+        Assert.Contains(2, pullRequest.LinkedIssueNumbers);
     }
 }

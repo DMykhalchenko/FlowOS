@@ -37,6 +37,7 @@ Required command mapping:
 - Relation verification or repair preview: `flowos-github relation repair`
 - Parent mirror check for one pair: `flowos-github relation ensure --parent <parent> --child <child> --dry-run`
 - Project sync preview: `flowos-github project sync --dry-run`
+- Issue-aware PR creation: `flowos-github pr open --issue <issue>`
 - PR validation: `flowos-github pr validate --pr <pr>`
 - PR evidence: `flowos-github pr evidence --pr <pr> --out <path>`
 

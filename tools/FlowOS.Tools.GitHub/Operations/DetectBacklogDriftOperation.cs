@@ -310,8 +310,7 @@ public sealed class DetectBacklogDriftOperation
             yield break;
         }
 
-        // Build a lookup: child → set of parent issue numbers covered by any relation (native or body-mirror).
-        // state.Relations is populated from body-mirror parsing in ExportGitHubStateOperation.
+        // Build a lookup: child → set of parent issue numbers covered by native or body-mirror evidence.
         var bodyMirrorParentsByChild = state.Relations
             .Where(r => string.Equals(r.Source, "BodyMirror", StringComparison.OrdinalIgnoreCase))
             .ToLookup(r => r.ChildIssueNumber, r => r.ParentIssueNumber);
@@ -348,13 +347,12 @@ public sealed class DetectBacklogDriftOperation
                     var hasBodyMirror = bodyMirrorParentsByChild[child].Contains(relation.Parent);
                     if (hasBodyMirror)
                     {
-                        // Body mirror covers the expected parent. Not an error — native export is unavailable,
-                        // body mirror is the accepted fallback per current policy.
+                        // Body mirror covers the expected parent. Not an error, but native evidence is preferred.
                         yield return new FlowOSDriftFinding
                         {
                             Category = FlowOSDriftCategory.ParentRelationCoveredByBodyMirror,
                             Severity = FlowOSDriftSeverity.Info,
-                            Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}). Native relation export is unavailable; body-mirror relation is present and covers the expected parent.",
+                            Message = $"Issue #{child} should be a child of #{relation.Parent} per backlog-map (group: {group.Name}). Native relation was not found in the state snapshot; body-mirror relation is present and covers the expected parent.",
                             IssueNumber = child,
                             Field = $"parent:{relation.Parent}",
                             RecommendedAction = FlowOSDriftRecommendedAction.None,

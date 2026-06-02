@@ -82,6 +82,16 @@ public static class GraphQlQueries
           id
           content {
             ... on Issue {
+              __typename
+              number
+              title
+              state
+              body
+              labels(first: 20) { nodes { name } }
+              milestone { title }
+            }
+            ... on PullRequest {
+              __typename
               number
               title
               state
@@ -95,6 +105,7 @@ public static class GraphQlQueries
               ... on ProjectV2ItemFieldTextValue {
                 field {
                   ... on ProjectV2Field { name }
+                  ... on ProjectV2IterationField { name }
                   ... on ProjectV2SingleSelectField { name }
                 }
                 text
@@ -102,9 +113,34 @@ public static class GraphQlQueries
               ... on ProjectV2ItemFieldSingleSelectValue {
                 field {
                   ... on ProjectV2Field { name }
+                  ... on ProjectV2IterationField { name }
                   ... on ProjectV2SingleSelectField { name }
                 }
                 name
+              }
+              ... on ProjectV2ItemFieldIterationValue {
+                field {
+                  ... on ProjectV2Field { name }
+                  ... on ProjectV2IterationField { name }
+                  ... on ProjectV2SingleSelectField { name }
+                }
+                title
+              }
+              ... on ProjectV2ItemFieldDateValue {
+                field {
+                  ... on ProjectV2Field { name }
+                  ... on ProjectV2IterationField { name }
+                  ... on ProjectV2SingleSelectField { name }
+                }
+                date
+              }
+              ... on ProjectV2ItemFieldNumberValue {
+                field {
+                  ... on ProjectV2Field { name }
+                  ... on ProjectV2IterationField { name }
+                  ... on ProjectV2SingleSelectField { name }
+                }
+                number
               }
             }
           }

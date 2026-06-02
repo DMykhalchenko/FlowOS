@@ -39,6 +39,8 @@ FlowOS quality-tool chain roles:
   - developer-facing entrypoints for restore/build/test/coverage.
 - git hooks
   - fast local feedback (pre-commit/pre-push) with same environment model as `dev.ps1`.
+  - local context index build/validation runs through `flowos-context`.
+  - network-dependent issue/PR metadata checks run through `flowos-github` only when explicitly opted in.
 - GitHub Actions
   - authoritative merge gate and reporting surface.
 

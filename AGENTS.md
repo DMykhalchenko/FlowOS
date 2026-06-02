@@ -62,10 +62,11 @@ Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 ## Tooling Rules
 
 - Use `FlowOS.Tools.GitHub` (`flowos-github`) for GitHub/project/backlog automation instead of raw `gh api graphql`, plugin-specific issue mutations, or new process-heavy PowerShell scripts.
+- For normal agent-created pull requests, use `flowos-github pr open --issue <N>` so PR bodies close the exact implementation issue and reuse issue metadata. If the command cannot run, mark the PR creation path as `Manual Verification Required`.
 - Prefer these read-only commands before making PM conclusions: `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github process audit`, and `flowos-github issue audit --issue <N>`.
 - Use mutation-capable commands only after a dry-run/report review and explicit `--apply --confirm` or `--confirm` flags where the command requires them.
 - Reuse thin launchers in `scripts/github` only as compatibility entry points; do not add new business logic there.
-- When `.tmp/flowos/state/github-state.json` exists, use it as the local GitHub state snapshot before live GitHub queries. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations may be partial or absent.
+- When `.tmp/flowos/state/github-state.json` exists, use it as the local GitHub state snapshot before live GitHub queries. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports a specific partial-export warning.
 - For large context selection, use `.tmp/flowos/context-index/flowos-context-guide.md` when available before loading broad documentation folders.
 
 ## Testing and Quality

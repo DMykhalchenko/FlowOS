@@ -64,7 +64,7 @@ Required command mapping:
 - Project sync preview: `flowos-github project sync --dry-run`
 - PR validation/evidence: `flowos-github pr validate --pr <pr>` and `flowos-github pr evidence --pr <pr> --out <path>`
 
-Use `.tmp/flowos/state/github-state.json` when present as the local state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, and native sub-issue relations may be incomplete. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
+Use `.tmp/flowos/state/github-state.json` when present as the local state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, or native sub-issue relations are incomplete only when the current snapshot says that specific section could not be fetched. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
 
 PowerShell scripts in `scripts/github` are thin launchers or temporary migration leftovers only. If a CLI gap is documented in `docs/process/project-management/github-script-migration.md`, use the canonical templates/docs as fallback and mark output `Manual Verification Required` when automation cannot verify it.
 

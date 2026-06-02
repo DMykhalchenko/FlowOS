@@ -49,12 +49,39 @@ Additional defaults:
 
 1. Configure hooks once:
    - `pwsh ./dev.ps1 setup`
-2. Run fast local gate:
+2. Publish local FlowOS tools when the hook tool commands are missing or stale:
+   - `pwsh ./dev.ps1 tools`
+3. Run fast local gate:
    - `pwsh ./dev.ps1 fast`
-3. Run full local gate:
+4. Run full local gate:
    - `pwsh ./dev.ps1 ci`
-4. Run coverage gate:
+5. Run coverage gate:
    - `pwsh ./dev.ps1 coverage`
+
+## Git Hook Tool Actions
+
+Hooks are orchestration wrappers only. FlowOS process logic stays in `flowos-context`, `flowos-github`, and `dev.ps1`.
+
+Pre-commit runs:
+- `flowos-context index build`
+- `flowos-context guide build`
+- `flowos-context index validate`
+- optional read-only GitHub metadata check when explicitly enabled
+- staged C# formatting
+- `./dev.ps1 fast`
+
+Pre-push runs:
+- `flowos-context index validate`
+- optional read-only GitHub metadata check when explicitly enabled
+- `./dev.ps1 ci`
+
+Hook switches:
+- `FLOWOS_HOOK_CONTEXT_INDEX=0` skips context index/guide actions.
+- `FLOWOS_HOOK_GITHUB_CHECKS=1` opts in to network-dependent GitHub checks.
+- `FLOWOS_HOOK_ISSUE=<N>` runs `flowos-github issue audit --issue <N>` when GitHub checks are enabled.
+- `FLOWOS_HOOK_PR=<N>` runs `flowos-github pr validate --pr <N>` when GitHub checks are enabled.
+
+GitHub hook checks are read-only. Hooks must not close issues, edit PRs, apply project fields, repair relations, or run mutation-capable commands implicitly.
 
 ## Troubleshooting
 

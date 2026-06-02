@@ -71,6 +71,10 @@ internal static class FlowOSGitHubProgram
         Console.WriteLine("  label sync --owner <owner> --repo <repo> --taxonomy <path> [--dry-run]");
         Console.WriteLine("  project sync --owner <owner> --repo <repo> --project <title> [--dry-run]");
         Console.WriteLine("  pr evidence --owner <owner> --repo <repo> --pr <number> --out <path>");
+        Console.WriteLine("  pr validate --owner <owner> --repo <repo> --pr <number> [--template <path>] [--out <path>]");
+        Console.WriteLine("  pr open --owner <owner> --repo <repo> --issue <number> [--branch <b>] [--base <b>] [--template <path>]");
+        Console.WriteLine("  issue sync --owner <owner> --repo <repo> --issue <number> [--project <title>]");
+        Console.WriteLine("  dev start --owner <owner> --repo <repo> --issue <number> [--base <branch>]");
         Console.WriteLine("  state export [--owner <owner>] [--repo <repo>] [--out <path>] [--project <title>]");
         Console.WriteLine("  drift detect [--owner <owner>] [--repo <repo>] [--backlog-map <path>] [--project <title>] [--out <path>] [--json-out <path>]");
         Console.WriteLine("  drift plan [--drift <json-path>] [--out <path>]");

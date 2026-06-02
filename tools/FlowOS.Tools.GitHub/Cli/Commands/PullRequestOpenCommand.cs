@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -20,8 +21,9 @@ internal static class PullRequestOpenCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var branch = CommandHelper.GetOption(args, "--branch");
         var baseBranch = CommandHelper.GetOption(args, "--base") ?? "main";
         var templatePath = CommandHelper.GetOption(args, "--template") ?? ".github/pull_request_template.md";
@@ -76,6 +78,10 @@ internal static class PullRequestOpenCommand
 
         var report = result.Value!;
         Console.WriteLine($"Pull request #{report.PullRequestNumber} created: {report.Url}");
+        foreach (var item in report.ManualVerificationRequired)
+        {
+            Console.WriteLine($"Manual Verification Required: {item}");
+        }
         return 0;
     }
 
