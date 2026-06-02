@@ -179,6 +179,62 @@ Harden tenant model and operational readiness for multi-studio growth.
 ### Release output
 - `v0.5.0-saas-hardening`
 
+---
+
+## Telegram Channel Track
+
+Telegram Bot and Telegram Mini App are client-channel adapters, not a separate business subsystem. They call FlowOS application-layer commands/queries; domain logic remains in FlowOS modules.
+
+Epic: `#154` — Telegram Channel Integration
+
+### M0 — Telegram Foundation (organizational and architecture)
+
+Canonical GitHub issues: `#153`, `#155`
+
+Scope:
+- GitHub organizational model: Epic #154, `domain:telegram` label family, issue naming conventions
+- Architecture ADR for Telegram Bot adapter and Mini App boundaries
+- Tenant isolation requirements and security review expectations
+- Deployment topology decision (webhook vs. long-polling)
+- Configuration and secrets strategy
+- Observability and health check expectations
+
+### M1 — Core Operations Bot / Mini App MVP
+
+Canonical GitHub issues: `#156`, `#157`, `#158`, `#159`
+
+Scope (plan, not yet implemented):
+- `/start` onboarding and tenant/studio selection
+- Telegram identity binding (tenant-aware)
+- Client schedule view in Mini App
+- Booking creation and cancellation
+- Upcoming bookings and basic reminders
+
+### M2 — Payments & Memberships
+
+Scope (plan):
+- Membership status view
+- LiqPay payment link generation
+- Payment callback handling (via backend, not Telegram callbacks)
+- Idempotency and signature validation
+
+### M3 — Engagement, Shop, Analytics
+
+Scope (plan):
+- Achievement and progress notifications
+- Shop/catalog view
+- Tenant-isolated product browsing
+
+### M4 — SaaS Hardening
+
+Scope (plan):
+- Role/permission hardening for Telegram handlers
+- GDPR deletion/export support
+- Rate limits and abuse protection
+- Privileged operation audit logging
+
+---
+
 ## Next Milestones
 
 Detailed planning for milestones after `M4` is tracked in:

@@ -40,7 +40,14 @@
     { "name": "domain:architecture",  "color": "ededed", "description": "Architecture governance." },
     { "name": "domain:documentation", "color": "ededed", "description": "Documentation domain." },
     { "name": "domain:quality",       "color": "ededed", "description": "Quality and testing domain." },
-    { "name": "domain:security",      "color": "ededed", "description": "Security domain." }
+    { "name": "domain:security",        "color": "ededed", "description": "Security domain." },
+    { "name": "domain:telegram",        "color": "ededed", "description": "Telegram integration domain." },
+    { "name": "domain:telegram-bot",    "color": "ededed", "description": "Telegram Bot adapter sub-domain." },
+    { "name": "domain:telegram-miniapp","color": "ededed", "description": "Telegram Mini App sub-domain." }
+  ],
+  "risk": [
+    { "name": "risk:tenant-isolation", "color": "b60205", "description": "Risk: cross-tenant data leakage or isolation breach." },
+    { "name": "risk:security",         "color": "b60205", "description": "Risk: security or authentication concern." }
   ],
   "cross-cutting": [
     { "name": "tenant",           "color": "ededed", "description": "Multi-tenant impact." },

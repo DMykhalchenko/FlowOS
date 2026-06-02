@@ -73,8 +73,8 @@
     },
     {
       "Name": "Telegram",
-      "Description": "Telegram integration backlog hierarchy.",
-      "RecommendedMilestone": "M1 - Core Operations MVP",
+      "Description": "Telegram integration backlog hierarchy. Foundation (#153, #155) is M0; implementation (#156–#159) is M1+.",
+      "RecommendedMilestone": "M0 - Foundation & Pre-MVP Setup",
       "RecommendedWorkType": "Implementation",
       "Relations": [
         { "Parent": 154, "Children": [153, 155, 156, 157, 158, 159], "Notes": "Telegram feature slice. 153 and 156 added 2026-06-02." }
