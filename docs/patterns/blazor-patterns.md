@@ -40,6 +40,21 @@ Define UI composition boundaries for FlowOS custom website and admin/client area
 - load tenant-scoped data per request/context
 - protect privileged admin actions with authorization checks
 
+## Radzen Component Library
+
+Radzen Blazor is used exclusively in the admin and client areas. It is not used on the public website.
+
+**Usage rules:**
+- Always wrap Radzen components in FlowOS wrapper components (`<FlowDataGrid>`, `<FlowInput>`, etc.) rather than using Radzen components directly in page code. Wrappers apply design token overrides centrally.
+- Override Radzen styles only via CSS custom property injection in `radzen-theme.css`. Never patch Radzen markup or source.
+- Do not use Radzen built-in theme presets — FlowOS design tokens are the single source of truth.
+- When a Radzen component cannot be token-overridden to match the design spec, replace it with a custom component and add a comment: `// Workaround: Radzen <Component> does not support X — replaced with custom implementation`.
+- Keep Radzen version pinned; upgrade explicitly with a changelog review. Radzen API changes may silently break token overrides.
+
+**Radzen IS NOT used for:**
+- Public website, landing pages, or any page with custom brand motion requirements
+- Any component where FlowOS brand differentiation demands unique shape or behaviour beyond token overrides
+
 ## Anti-Patterns
 
 - booking/payment/gamification rules inside Razor components

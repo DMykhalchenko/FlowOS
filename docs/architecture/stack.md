@@ -54,6 +54,26 @@ Reason:
 * efficient internal/admin UI development
 * good fit for custom branded website + admin platform
 
+## UI Component Library
+
+Use:
+
+```text
+Radzen Blazor
+```
+
+For:
+
+* admin area — data grids, forms, date pickers, dropdowns, tabs, charts
+* client area — forms and interactive controls
+
+Do not use Radzen for:
+
+* public website or landing pages (custom branded components only)
+* any surface requiring unique brand motion or shape beyond token overrides
+
+See `docs/ui/design-system.md` for token override rules and wrapper component conventions.
+
 ---
 
 # Database
@@ -673,6 +693,7 @@ Do not introduce without explicit approval:
 .NET 10
 ASP.NET Core
 Blazor Web App
+Radzen Blazor
 PostgreSQL
 EF Core
 Npgsql
