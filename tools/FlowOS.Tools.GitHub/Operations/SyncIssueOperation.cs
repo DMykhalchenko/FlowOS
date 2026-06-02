@@ -4,6 +4,7 @@ using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Pipeline;
 using FlowOS.Tools.GitHub.Process;
+using FlowOS.Tools.GitHub.ProjectFields;
 
 namespace FlowOS.Tools.GitHub.Operations;
 
@@ -11,7 +12,8 @@ public sealed record SyncIssueCommand(
     GitHubRepositoryRef Repository,
     int IssueNumber,
     string ProjectTitle,
-    AuditLogger? AuditLogger = null);
+    AuditLogger? AuditLogger = null,
+    bool SkipNeedsInfoAdd = false);
 
 public sealed record SyncIssueReport(
     GitHubIssueDetails Issue,
@@ -19,33 +21,12 @@ public sealed record SyncIssueReport(
 
 public sealed class SyncIssueOperation
 {
-    private static readonly IReadOnlyDictionary<string, string> LabelPrefixToField = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    // Fields the inferrer can populate from issue metadata (labels, milestone, body).
+    // Target Milestone is excluded — field type (Text vs SingleSelect) is deferred.
+    // Trace IDs is excluded — text field sync via GraphQL requires separate handling.
+    private static readonly HashSet<string> SyncableFields = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["priority:"] = "Priority",
-        ["domain:"] = "Domain",
-        ["type:"] = "Work Type",
-        ["size:"] = "Size",
-    };
-
-    private static readonly IReadOnlyDictionary<string, string> LabelValueMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        // priority
-        ["priority:p0"] = "P0",
-        ["priority:p1"] = "P1",
-        ["priority:p2"] = "P2",
-        ["priority:p3"] = "P3",
-        // type
-        ["type:epic"]    = "Epic",
-        ["type:feature"] = "Feature",
-        ["type:task"]    = "Task",
-        ["type:bug"]     = "Bug",
-        ["type:chore"]   = "Chore",
-        // size
-        ["size:xs"] = "XS",
-        ["size:s"]  = "S",
-        ["size:m"]  = "M",
-        ["size:l"]  = "L",
-        ["size:xl"] = "XL",
+        "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
     };
 
     private readonly IGitHubIssueService _issueService;
@@ -84,34 +65,24 @@ public sealed class SyncIssueOperation
 
         if (projectItem is not null)
         {
-            foreach (var label in issue.LabelNames)
+            var inferred = IssueFieldValueInferrer.Infer(
+                issue.LabelNames.ToList(), issue.Milestone?.Title, issue.Body);
+
+            foreach (var (fieldName, fieldValue) in inferred)
             {
-                var prefix = LabelPrefixToField.Keys.FirstOrDefault(p => label.StartsWith(p, StringComparison.OrdinalIgnoreCase));
-                if (prefix is null) continue;
+                if (!SyncableFields.Contains(fieldName))
+                    continue;
 
-                var fieldName = LabelPrefixToField[prefix];
                 if (projectItem.FieldValues.TryGetValue(fieldName, out var existing) && !string.IsNullOrEmpty(existing))
-                    continue; // already set
-
-                if (!LabelValueMap.TryGetValue(label.ToLowerInvariant(), out var fieldValue))
-                {
-                    // domain labels: derive value from label suffix (e.g. domain:crm → Crm)
-                    if (prefix.Equals("domain:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        var suffix = label.Substring(prefix.Length);
-                        fieldValue = char.ToUpperInvariant(suffix[0]) + suffix.Substring(1);
-                    }
-                    else continue;
-                }
+                    continue;
 
                 var capturedItemId = projectItem.ItemId;
                 var capturedFieldName = fieldName;
                 var capturedFieldValue = fieldValue;
-                var capturedLabel = label;
 
                 pipeline.Add(
                     code: $"SyncField_{fieldName.Replace(" ", "")}",
-                    message: $"Set '{fieldName}' = '{fieldValue}' from label '{capturedLabel}'.",
+                    message: $"Set '{fieldName}' = '{fieldValue}' from issue metadata.",
                     @class: ProcessFindingClass.SafeToApply,
                     field: fieldName,
                     fix: $"flowos-github project fields apply --field {fieldName} --value {fieldValue}",
@@ -132,8 +103,10 @@ public sealed class SyncIssueOperation
                 field: "labels",
                 autoFix: ct => _issueService.RemoveLabelFromIssueAsync(command.Repository, issue.Number, "status:needs-info", ct).AsVoid());
         }
-        else if (hasManualFindings && !hasNeedsInfo)
+        else if (hasManualFindings && !hasNeedsInfo && !command.SkipNeedsInfoAdd)
         {
+            // Only add status:needs-info on issue creation, not on every edit,
+            // to avoid re-labelling issues that authors are actively updating.
             pipeline.Add(
                 code: "AddNeedsInfo",
                 message: "Added 'status:needs-info' — required fields are missing.",

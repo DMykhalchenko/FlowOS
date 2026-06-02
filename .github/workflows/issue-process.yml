@@ -21,7 +21,15 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      - name: Cache flowos-github binary
+        id: cache-tool
+        uses: actions/cache@v4
+        with:
+          path: .flowos-tooling/bin
+          key: flowos-github-${{ hashFiles('tools/FlowOS.Tools.GitHub/**/*.cs', 'tools/FlowOS.Tools.GitHub/**/*.csproj') }}
+
       - name: Build flowos-github
+        if: steps.cache-tool.outputs.cache-hit != 'true'
         run: |
           dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
           dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj \
@@ -38,5 +46,6 @@ jobs:
             --owner ${{ github.repository_owner }} \
             --repo ${{ github.event.repository.name }} \
             --project "FlowOS Roadmap" \
+            --event-action ${{ github.event.action }} \
             --audit-out .flowos-tooling/audit.json \
             --token "$GITHUB_TOKEN" || true
