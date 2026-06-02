@@ -69,6 +69,17 @@ public sealed class ValidatePullRequestBodyOperation
                 fix: "Add `Trace IDs: TRC-<id>` under ## Traceability.");
         }
 
+        // Validation section must include the commands-run evidence line.
+        if (!body.Contains("Commands run / reason not run:", StringComparison.OrdinalIgnoreCase))
+        {
+            pipeline.Add(
+                code: "MissingCommandsRunLine",
+                message: "PR body is missing `Commands run / reason not run:` in the Validation section.",
+                @class: ProcessFindingClass.ManualOnly,
+                field: "body",
+                fix: "Add `Commands run / reason not run:` under ## Validation and fill in the commands run or explain why none were run.");
+        }
+
         // Linked issue reference is required.
         if (!IssueLinkPattern.IsMatch(body))
         {
