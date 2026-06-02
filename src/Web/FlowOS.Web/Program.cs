@@ -1,22 +1,28 @@
+using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Infrastructure;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Infrastructure;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
 using FlowOS.Modules.CRM.Infrastructure;
 using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Memberships.Infrastructure;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Web.Adapters;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Attendance;
-using FlowOS.Web.Middleware;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
+using FlowOS.Web.Memberships;
+using FlowOS.Web.Middleware;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +36,12 @@ builder.Services.AddBookingInfrastructure(builder.Configuration);
 builder.Services.AddCrmInfrastructure(builder.Configuration);
 builder.Services.AddAttendanceInfrastructure(builder.Configuration);
 builder.Services.AddNotificationsInfrastructure(builder.Configuration);
+builder.Services.AddMembershipsInfrastructure(builder.Configuration);
+
+// Cross-module adapters — live in the web host, the only layer that may reference both modules.
+builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
+builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
+
 builder.Services.AddTenantIntegrationAdminAuthorization();
 
 builder.Services.AddHealthChecks()
@@ -39,7 +51,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<BookingDbContext>("booking-db", tags: ["ready", "deep"])
     .AddDbContextCheck<CrmDbContext>("crm-db", tags: ["ready", "deep"])
     .AddDbContextCheck<AttendanceDbContext>("attendance-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
@@ -55,6 +68,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<AttendanceDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<MembershipsDbContext>().Database.MigrateAsync();
 }
 
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
@@ -68,6 +82,7 @@ app.MapBookingEndpoints();
 app.MapClientEndpoints();
 app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
+app.MapMembershipEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

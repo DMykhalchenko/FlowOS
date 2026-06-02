@@ -1,0 +1,22 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+
+namespace FlowOS.Web.Adapters;
+
+/// <summary>
+/// Bridges the Attendance module's IMembershipConsumePort to the Memberships module.
+/// Lives in the web host — the only layer that may reference both modules.
+/// </summary>
+internal sealed class MembershipConsumeAdapter : IMembershipConsumePort
+{
+    private readonly ConsumeVisitHandler _handler;
+
+    public MembershipConsumeAdapter(ConsumeVisitHandler handler) => _handler = handler;
+
+    public Task ConsumeVisitAsync(TenantId tenantId, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken cancellationToken)
+        => _handler.HandleAsync(
+            new ConsumeVisitCommand(tenantId, new MembershipId(membershipId), attendanceId, bookingId),
+            cancellationToken);
+}

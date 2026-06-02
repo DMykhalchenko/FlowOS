@@ -10,19 +10,28 @@ public sealed record CreateBookingCommand(
     ClientId ClientId,
     SlotId SlotId,
     int SlotCapacity,
-    bool TenantSuspended);
+    bool TenantSuspended,
+    Guid? MembershipId = null);
 
 public sealed class CreateBookingHandler
 {
     private readonly IBookingRepository _repository;
+    private readonly IMembershipValidationPort? _membershipValidation;
 
-    public CreateBookingHandler(IBookingRepository repository)
-        => _repository = repository;
-
-    public async Task<BookingDto> HandleAsync(
-        CreateBookingCommand command,
-        CancellationToken cancellationToken)
+    public CreateBookingHandler(IBookingRepository repository, IMembershipValidationPort? membershipValidation = null)
     {
+        _repository = repository;
+        _membershipValidation = membershipValidation;
+    }
+
+    public async Task<BookingDto> HandleAsync(CreateBookingCommand command, CancellationToken cancellationToken)
+    {
+        if (_membershipValidation is not null)
+        {
+            await _membershipValidation.ValidateForBookingAsync(command.TenantId, command.MembershipId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         var duplicateActive = await _repository.HasActiveBookingForSlotAsync(
             command.TenantId, command.ClientId, command.SlotId, cancellationToken).ConfigureAwait(false);
 
