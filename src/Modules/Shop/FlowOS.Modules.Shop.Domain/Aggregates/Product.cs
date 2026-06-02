@@ -1,0 +1,60 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Shop.Domain.Events;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Shop.Domain.Aggregates;
+
+public sealed class Product : ITenantOwned
+{
+    private readonly List<object> _events = [];
+
+    public ProductId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public string Category { get; private set; } = string.Empty;
+    public long PriceKopecks { get; private set; }
+    public int StockCount { get; private set; }
+    public bool IsAvailable { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    private Product() { }
+
+    private Product(ProductId id, TenantId tenantId, string name, string category, long priceKopecks, int stock)
+    {
+        Id = id; TenantId = tenantId; Name = name; Category = category;
+        PriceKopecks = priceKopecks; StockCount = stock; IsAvailable = true;
+    }
+
+    public static Product Create(TenantId tenantId, string name, string category, long priceKopecks, int stock)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(category);
+
+        if (priceKopecks <= 0) throw new InvalidOperationException("shop.product_price_invalid");
+        if (stock < 0) throw new InvalidOperationException("shop.product_stock_invalid");
+
+        var p = new Product(ProductId.New(), tenantId, name, category, priceKopecks, stock);
+        p._events.Add(new ProductCreated(tenantId, p.Id, name, category, priceKopecks, DateTimeOffset.UtcNow));
+        return p;
+    }
+
+    public void ReserveStock(int qty)
+    {
+        if (qty <= 0) throw new InvalidOperationException("shop.order_qty_invalid");
+        if (!IsAvailable) throw new InvalidOperationException("shop.product_unavailable");
+        if (StockCount < qty) throw new InvalidOperationException("shop.product_out_of_stock");
+        StockCount -= qty;
+    }
+
+    public void ReleaseStock(int qty)
+    {
+        if (qty <= 0) throw new InvalidOperationException("shop.order_qty_invalid");
+        StockCount += qty;
+    }
+
+    public void Discontinue()
+    {
+        IsAvailable = false;
+    }
+}

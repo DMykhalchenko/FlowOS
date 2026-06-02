@@ -28,7 +28,10 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Gamification;
+using FlowOS.Modules.Shop.Infrastructure;
+using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Web.Middleware;
+using FlowOS.Web.Shop;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
@@ -45,6 +48,7 @@ builder.Services.AddAttendanceInfrastructure(builder.Configuration);
 builder.Services.AddNotificationsInfrastructure(builder.Configuration);
 builder.Services.AddMembershipsInfrastructure(builder.Configuration);
 builder.Services.AddPaymentsInfrastructure(builder.Configuration);
+builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 
@@ -64,7 +68,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"])
     .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"])
     .AddDbContextCheck<PaymentsDbContext>("payments-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<GamificationDbContext>("gamification-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<GamificationDbContext>("gamification-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
@@ -83,6 +88,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<MembershipsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<GamificationDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
 }
 
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
@@ -99,6 +105,7 @@ app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
 app.MapAchievementEndpoints();
+app.MapShopEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

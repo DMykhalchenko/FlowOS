@@ -47,6 +47,19 @@ public static class DomainErrorCodes
         public const string DuplicateRequest = "notification.duplicate_request";
     }
 
+    public static class Shop
+    {
+        public const string ProductPriceInvalid = "shop.product_price_invalid";
+        public const string ProductStockInvalid = "shop.product_stock_invalid";
+        public const string ProductUnavailable = "shop.product_unavailable";
+        public const string ProductOutOfStock = "shop.product_out_of_stock";
+        public const string ProductNotFound = "shop.product_not_found";
+        public const string OrderEmpty = "shop.order_empty";
+        public const string OrderNotFound = "shop.order_not_found";
+        public const string OrderNotCancellable = "shop.order_not_cancellable";
+        public const string OrderQtyInvalid = "shop.order_qty_invalid";
+    }
+
     public static class Payment
     {
         public const string AmountInvalid = "payment.amount_invalid";
