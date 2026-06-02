@@ -8,17 +8,20 @@ public sealed class Booking : ITenantOwned
 {
     private readonly List<object> _domainEvents = [];
 
-    public BookingId Id { get; }
-    public TenantId TenantId { get; }
-    public ClientId ClientId { get; }
-    public SlotId SlotId { get; }
+    public BookingId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public ClientId ClientId { get; private set; }
+    public SlotId SlotId { get; private set; }
     public BookingStatus Status { get; private set; }
-    public DateTimeOffset RequestedAtUtc { get; }
+    public DateTimeOffset RequestedAtUtc { get; private set; }
     public DateTimeOffset? ConfirmedAtUtc { get; private set; }
     public DateTimeOffset? CancelledAtUtc { get; private set; }
     public string? CancellationReasonCode { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private Booking() { }
 
     private Booking(BookingId id, TenantId tenantId, ClientId clientId, SlotId slotId, DateTimeOffset requestedAtUtc)
     {

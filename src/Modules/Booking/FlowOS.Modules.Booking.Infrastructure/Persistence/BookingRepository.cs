@@ -1,0 +1,47 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
+
+public sealed class BookingRepository : IBookingRepository
+{
+    private readonly BookingDbContext _db;
+
+    public BookingRepository(BookingDbContext db) => _db = db;
+
+    public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantId == tenantId, cancellationToken);
+
+    public Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => _db.Bookings
+              .Where(b => b.TenantId == tenantId && b.ClientId == clientId)
+              .ToListAsync(cancellationToken)
+              .ContinueWith(t => (IReadOnlyList<BookingAggregate>)t.Result, TaskScheduler.Default);
+
+    public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
+        => _db.Bookings.AnyAsync(
+            b => b.TenantId == tenantId
+              && b.ClientId == clientId
+              && b.SlotId == slotId
+              && b.Status != Domain.Entities.BookingStatus.Cancelled,
+            cancellationToken);
+
+    public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
+        => _db.Bookings.CountAsync(
+            b => b.TenantId == tenantId
+              && b.SlotId == slotId
+              && b.Status == Domain.Entities.BookingStatus.Confirmed,
+            cancellationToken);
+
+    public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
+    {
+        _db.Bookings.Add(booking);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}
