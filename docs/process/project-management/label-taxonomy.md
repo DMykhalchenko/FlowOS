@@ -43,6 +43,18 @@
 - `domain:auth`
 - `domain:ui`
 - `domain:integrations`
+- `domain:architecture`
+- `domain:documentation`
+- `domain:quality`
+- `domain:security`
+- `domain:telegram`
+- `domain:telegram-bot`
+- `domain:telegram-miniapp`
+
+## Risk labels
+
+- `risk:tenant-isolation` — cross-tenant data leakage or isolation breach risk
+- `risk:security` — security or authentication concern
 
 ## Cross-cutting labels
 
