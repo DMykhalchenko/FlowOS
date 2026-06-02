@@ -113,3 +113,12 @@
 - Publishes: PublicLeadSubmitted (optional).
 - Consumes: public read models.
 - Must not own: business logic.
+
+## Telegram (channel adapter)
+- Owns: Telegram update dispatching, bot command/callback routing, tenant webhook endpoint registration, Telegram-scoped identity binding state.
+- Publishes: none (Telegram is a delivery channel, not an event source).
+- Consumes: FlowOS application commands/queries via public contracts; Notifications module via `INotificationSender`.
+- Must not own: any business logic, booking rules, membership rules, or payment state.
+- Must not: reference domain aggregates or repositories directly; call Bot API SDK from Application or Domain projects; perform cross-tenant lookups without explicit boundary validation.
+- Dependency direction: `FlowOS.Modules.Telegram.Infrastructure` → `FlowOS.Modules.Telegram.Application` → FlowOS application contracts → FlowOS domain.
+- See: `docs/adr/0005-telegram-channel-adapter-architecture.md`
