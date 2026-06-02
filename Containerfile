@@ -5,6 +5,7 @@ COPY FlowOS.sln ./
 COPY Directory.Build.props ./
 COPY src/ ./src/
 COPY tests/ ./tests/
+COPY tools/ ./tools/
 
 RUN dotnet restore FlowOS.sln
 RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore
