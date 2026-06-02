@@ -175,6 +175,88 @@ Design constraints:
 - evolve additively first
 - use anti-corruption mapping at integration boundary to avoid leaking provider schema into core domains
 
+---
+
+## External Provider Adapter Architecture
+
+Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003
+
+### Provider adapter boundaries
+
+An external provider adapter is the only layer that speaks the provider's protocol. It translates provider-specific payloads into FlowOS application contracts and must not leak provider types into Application or Domain layers.
+
+```
+External Provider (Meta, Google, LiqPay, Telegram, n8n)
+    │  HTTP / webhook / SDK
+    ▼
+FlowOS.Modules.<Name>.Infrastructure  ← provider SDK lives here only
+    │  normalised FlowOS command/event
+    ▼
+FlowOS.Modules.<Name>.Application     ← orchestration, no provider types
+    │
+    ▼
+FlowOS.Domain                         ← no provider knowledge
+```
+
+**Rules:**
+- Provider SDK packages are dependencies of Infrastructure projects only. Application and Domain projects must not reference them.
+- Provider-specific DTOs (e.g. `LiqPayCallbackPayload`, `MetaWebhookEntry`) are mapped to FlowOS contracts at the Infrastructure boundary. They must not appear in Application command/query handlers.
+- One `TenantId` per adapter call — multi-tenant processing requires explicit iteration, never implicit.
+
+### Application-layer orchestration rules
+
+Integration commands and queries follow the same CQRS contracts as all other FlowOS commands:
+
+| Contract | Purpose |
+|---|---|
+| `ConnectExternalProvider(TenantId, Provider, credentials)` | Persist encrypted provider credentials; emit `ExternalProviderConnected` |
+| `DisconnectExternalProvider(TenantId, Provider)` | Revoke and remove credentials; emit `ExternalProviderDisconnected` |
+| `RefreshExternalToken(TenantId, Provider)` | Refresh OAuth access token; update stored credential |
+| `ProcessIntegrationWebhook(TenantId, Provider, rawPayload, signature)` | Validate, normalise, and route webhook payload |
+| `GetTenantIntegrations(TenantId)` | Read active provider configurations for a tenant |
+| `GetIntegrationStatus(TenantId, Provider)` | Connectivity and capability status for a provider |
+| `GetIntegrationAuditLog(TenantId, Provider)` | Lifecycle and webhook audit entries |
+
+All commands run in the context of an authenticated tenant. Cross-tenant operations are forbidden.
+
+### Webhook rules
+
+1. **Authenticate first:** verify provider signature/HMAC before any domain mutation. Return HTTP 200 immediately on auth failure (prevents provider retry storms and avoids information leakage).
+2. **Assign a deterministic idempotency key** from provider-supplied identifiers (e.g. `LiqPay order_id`, `Meta X-Hub-Signature-256` body hash, Telegram `update_id`). Never generate a random key.
+3. **Route through inbox** — treat every incoming webhook as an at-least-once delivery.
+4. **Normalise at boundary** — map to `ProcessIntegrationWebhook` command with a typed `IntegrationWebhookPayload` record. Never pass raw provider JSON into Application or Domain.
+5. **Acknowledge synchronously, process asynchronously** — return 200 within 5 seconds; move processing to background if the handler may take longer.
+
+### Idempotency key conventions
+
+| Provider | Idempotency key source |
+|---|---|
+| LiqPay | `order_id` + `action` |
+| Meta | `X-Hub-Signature-256` hash of raw body |
+| Google (webhooks) | `X-Goog-Channel-ID` + `X-Goog-Resource-State` |
+| Telegram | `update_id` (per tenant) |
+
+### Retry and dead-letter for external adapters
+
+- Transient provider errors (5xx, timeout): bounded retry with exponential backoff, max 5 attempts.
+- Auth failures (401/403): do not retry; emit `ExternalProviderAuthFailed` event and alert.
+- Dead-lettered webhooks: stored with full raw payload, signature, and tenant context for manual replay.
+- Token refresh failures: mark integration as `Degraded`; retry on next background refresh cycle.
+
+### Payload retention policy
+
+| Payload type | Retention | Notes |
+|---|---|---|
+| Raw webhook payloads | 30 days | For replay and debugging; never exposed to end users |
+| Normalised integration events | Per event retention policy | Same as other domain events |
+| OAuth access tokens | Until revocation or expiry + 1 day | Encrypted at rest |
+| OAuth refresh tokens | Until revocation | Encrypted at rest; audit on use |
+| Provider error responses | 7 days | For diagnostics |
+
+Raw payloads must be stored encrypted. Provider credentials are never included in raw payload retention.
+
+---
+
 ## Integration-specific notes
 
 ### LiqPay

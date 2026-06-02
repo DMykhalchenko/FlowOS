@@ -45,6 +45,33 @@ Each audit entry should contain:
 - GDPR requirements must be respected for personal data handling in audit payloads
 - sensitive fields should be masked or minimized in audit snapshots
 
+## Integration Lifecycle Audit Requirements
+
+All external provider integration events must produce audit records. This section extends the mandatory audit scope for the integrations domain.
+
+### Audited integration events
+
+| Action | Audit trigger | Required fields |
+|---|---|---|
+| Provider connected | `ExternalProviderConnected` | TenantId, Provider, actor, timestamp, scopes requested |
+| Provider disconnected | `ExternalProviderDisconnected` | TenantId, Provider, actor, reason, timestamp |
+| Token refreshed | `ExternalTokenRefreshed` | TenantId, Provider, timestamp (no token value) |
+| Token refresh failed | `ExternalProviderAuthFailed` | TenantId, Provider, error code, timestamp |
+| Webhook received | `IntegrationWebhookReceived` | TenantId, Provider, idempotency key, timestamp |
+| Webhook processing failed | `IntegrationWebhookFailed` | TenantId, Provider, idempotency key, error summary, timestamp |
+| Integration settings changed | `IntegrationSettingsUpdated` | TenantId, Provider, changed fields (no credentials), actor, timestamp |
+
+### Credential audit rules
+
+- Provider tokens (access, refresh, id) must **never** appear in audit records — replace with `[REDACTED]`.
+- The `ConnectExternalProvider` audit entry records which OAuth scopes were granted, not the tokens themselves.
+- Credential rotation events are audited by timestamp and actor only.
+
+### Cross-tenant integration audit
+
+- Platform-level audit access (viewing audit records across tenants) requires an explicit elevated permission and is itself audited.
+- Tenant admins can view integration audit records for their own tenant only.
+
 ## Operational Requirements
 
 - audit writes should be resilient and not silently dropped
