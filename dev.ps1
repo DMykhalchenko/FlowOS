@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup", "tools")]
+    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup", "tools", "local-up", "local-down")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -149,6 +149,27 @@ function Invoke-Tools {
     }
 }
 
+function Invoke-LocalUp {
+    Invoke-Step -Name "Start local stack (Podman Compose)" -Action {
+        & podman-compose -f compose.yaml up -d --build
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose up failed."
+        }
+        Write-Host "Local stack started. Web: http://localhost:8080" -ForegroundColor Green
+        Write-Host "Health: http://localhost:8080/health/ready" -ForegroundColor DarkGray
+    }
+}
+
+function Invoke-LocalDown {
+    Invoke-Step -Name "Stop local stack (Podman Compose)" -Action {
+        & podman-compose -f compose.yaml down
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose down failed."
+        }
+        Write-Host "Local stack stopped." -ForegroundColor Green
+    }
+}
+
 function Invoke-Setup {
     Invoke-Step -Name "Configure hooks path" -Action {
         & git config core.hooksPath .githooks
@@ -196,6 +217,12 @@ switch ($Stage) {
     }
     "tools" {
         Invoke-Tools
+    }
+    "local-up" {
+        Invoke-LocalUp
+    }
+    "local-down" {
+        Invoke-LocalDown
     }
     default {
         throw "Unknown stage '$Stage'."
