@@ -30,6 +30,9 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.Email).HasColumnName("email").HasMaxLength(256);
             b.Property(c => c.Phone).HasColumnName("phone").HasMaxLength(50);
             b.Property(c => c.Status).HasColumnName("status");
+            b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
+            b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
+            b.Property(c => c.IsErased).HasColumnName("is_erased").HasDefaultValue(false);
             b.Ignore(c => c.DomainEvents);
 
             b.HasIndex(nameof(Client.TenantId)).HasDatabaseName("ix_clients_tenant_id");

@@ -16,6 +16,9 @@ public sealed class Client : ITenantOwned
     public string Email { get; private set; } = string.Empty;
     public string? Phone { get; private set; }
     public ClientStatus Status { get; private set; } = ClientStatus.Active;
+    public bool GdprConsentGiven { get; private set; }
+    public DateTimeOffset? GdprConsentAt { get; private set; }
+    public bool IsErased { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -32,7 +35,13 @@ public sealed class Client : ITenantOwned
         Phone = phone;
     }
 
-    public static Client Create(TenantId tenantId, string firstName, string lastName, string email, string? phone = null)
+    public static Client Create(
+        TenantId tenantId,
+        string firstName,
+        string lastName,
+        string email,
+        string? phone = null,
+        bool gdprConsentGiven = false)
     {
         if (string.IsNullOrWhiteSpace(firstName))
             throw new InvalidOperationException("crm.client_name_required");
@@ -40,6 +49,8 @@ public sealed class Client : ITenantOwned
             throw new InvalidOperationException("crm.client_name_required");
         if (string.IsNullOrWhiteSpace(email))
             throw new InvalidOperationException("crm.client_email_required");
+        if (!gdprConsentGiven)
+            throw new InvalidOperationException("crm.gdpr_consent_required");
 
         var client = new Client(
             ClientId.New(),
@@ -47,7 +58,11 @@ public sealed class Client : ITenantOwned
             firstName.Trim(),
             lastName.Trim(),
             email.Trim().ToLowerInvariant(),
-            phone?.Trim());
+            phone?.Trim())
+        {
+            GdprConsentGiven = true,
+            GdprConsentAt = DateTimeOffset.UtcNow
+        };
 
         client._events.Add(new ClientCreated(
             client.TenantId,
@@ -78,5 +93,18 @@ public sealed class Client : ITenantOwned
             return;
 
         Status = ClientStatus.Blocked;
+    }
+
+    public void Erase(DateTimeOffset now)
+    {
+        if (IsErased)
+            return;
+
+        FirstName = "[erased]";
+        LastName = "[erased]";
+        Email = "erased@flowos.invalid";
+        Phone = null;
+        IsErased = true;
+        _events.Add(new ClientDataErased(TenantId, Id, now));
     }
 }

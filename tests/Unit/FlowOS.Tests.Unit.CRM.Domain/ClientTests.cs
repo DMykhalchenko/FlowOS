@@ -15,7 +15,7 @@ public sealed class ClientTests
     [Fact]
     public void Create_ValidInput_RaisesClientCreatedEvent()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", " Ana.Doe@example.com ");
+        var client = Client.Create(Tenant, "Ana", "Doe", " Ana.Doe@example.com ", gdprConsentGiven: true);
 
         var evt = Assert.Single(client.DomainEvents.OfType<ClientCreated>());
         Assert.Equal(Tenant, evt.TenantId);
@@ -28,7 +28,7 @@ public sealed class ClientTests
     [Fact]
     public void Create_NormalizesEmailToLowercase()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", "ANA@EXAMPLE.COM");
+        var client = Client.Create(Tenant, "Ana", "Doe", "ANA@EXAMPLE.COM", gdprConsentGiven: true);
 
         Assert.Equal("ana@example.com", client.Email);
     }
@@ -36,7 +36,7 @@ public sealed class ClientTests
     [Fact]
     public void Create_TrimsWhitespace()
     {
-        var client = Client.Create(Tenant, "  Ana  ", "  Doe  ", "ana@example.com", "  +380501234567  ");
+        var client = Client.Create(Tenant, "  Ana  ", "  Doe  ", "ana@example.com", "  +380501234567  ", gdprConsentGiven: true);
 
         Assert.Equal("Ana", client.FirstName);
         Assert.Equal("Doe", client.LastName);
@@ -52,14 +52,14 @@ public sealed class ClientTests
     [InlineData("Ana", "Doe", "   ")]
     public void Create_MissingRequiredField_Throws(string first, string last, string email)
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Client.Create(Tenant, first, last, email));
+        var ex = Assert.Throws<InvalidOperationException>(() => Client.Create(Tenant, first, last, email, gdprConsentGiven: true));
         Assert.True(ex.Message is "crm.client_name_required" or "crm.client_email_required");
     }
 
     [Fact]
     public void Create_DefaultStatus_IsActive()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         Assert.Equal(ClientStatus.Active, client.Status);
     }
 
@@ -68,7 +68,7 @@ public sealed class ClientTests
     [Fact]
     public void Inactivate_ActiveClient_SetsInactiveAndRaisesEvent()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
 
         client.Inactivate();
 
@@ -79,7 +79,7 @@ public sealed class ClientTests
     [Fact]
     public void Inactivate_AlreadyInactive_IsIdempotent()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         client.Inactivate();
 
         client.Inactivate();
@@ -90,11 +90,58 @@ public sealed class ClientTests
     [Fact]
     public void Inactivate_BlockedClient_Throws()
     {
-        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
         client.Block();
 
         var ex = Assert.Throws<InvalidOperationException>(() => client.Inactivate());
         Assert.Equal("crm.client_blocked", ex.Message);
+    }
+
+    // --- GDPR ---
+
+    [Fact]
+    public void Create_WithoutConsent_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: false));
+        Assert.Equal("crm.gdpr_consent_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithConsent_SetsConsentFields()
+    {
+        var before = DateTimeOffset.UtcNow;
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        Assert.True(client.GdprConsentGiven);
+        Assert.NotNull(client.GdprConsentAt);
+        Assert.True(client.GdprConsentAt >= before);
+    }
+
+    [Fact]
+    public void Erase_AnonymisesPii_AndRaisesEvent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", "+380501234567", gdprConsentGiven: true);
+
+        client.Erase(DateTimeOffset.UtcNow);
+
+        Assert.True(client.IsErased);
+        Assert.Equal("[erased]", client.FirstName);
+        Assert.Equal("[erased]", client.LastName);
+        Assert.Equal("erased@flowos.invalid", client.Email);
+        Assert.Null(client.Phone);
+        Assert.Single(client.DomainEvents.OfType<ClientDataErased>());
+    }
+
+    [Fact]
+    public void Erase_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Erase(DateTimeOffset.UtcNow);
+
+        client.Erase(DateTimeOffset.UtcNow);
+
+        Assert.Single(client.DomainEvents.OfType<ClientDataErased>());
     }
 
     // --- Tenant isolation ---
@@ -103,7 +150,7 @@ public sealed class ClientTests
     public void Create_TenantId_PropagatesIntoEvent()
     {
         var tenant = TenantId.New();
-        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com");
+        var client = Client.Create(tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
 
         var evt = Assert.Single(client.DomainEvents.OfType<ClientCreated>());
         Assert.Equal(tenant, evt.TenantId);

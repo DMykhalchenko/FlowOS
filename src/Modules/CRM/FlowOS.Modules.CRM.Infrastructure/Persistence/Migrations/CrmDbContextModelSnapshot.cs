@@ -40,6 +40,22 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("first_name");
 
+                    b.Property<DateTimeOffset?>("GdprConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("gdpr_consent_at");
+
+                    b.Property<bool>("GdprConsentGiven")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("gdpr_consent_given");
+
+                    b.Property<bool>("IsErased")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_erased");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
