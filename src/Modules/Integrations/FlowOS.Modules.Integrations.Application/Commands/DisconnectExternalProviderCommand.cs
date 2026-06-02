@@ -13,8 +13,13 @@ public sealed record DisconnectExternalProviderCommand(
 public sealed class DisconnectExternalProviderHandler
 {
     private readonly IExternalAccountRepository _accounts;
+    private readonly IIntegrationEventLogger _eventLogger;
 
-    public DisconnectExternalProviderHandler(IExternalAccountRepository accounts) => _accounts = accounts;
+    public DisconnectExternalProviderHandler(IExternalAccountRepository accounts, IIntegrationEventLogger eventLogger)
+    {
+        _accounts = accounts;
+        _eventLogger = eventLogger;
+    }
 
     public async Task HandleAsync(DisconnectExternalProviderCommand command, CancellationToken cancellationToken)
     {
@@ -25,5 +30,10 @@ public sealed class DisconnectExternalProviderHandler
 
         account.Disconnect(command.Now);
         await _accounts.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        await _eventLogger.LogAsync(
+            command.TenantId, command.Provider, command.Capability,
+            IntegrationEventTypes.Disconnected, idempotencyKey: null, errorCode: null,
+            detail: null, command.Now, cancellationToken).ConfigureAwait(false);
     }
 }

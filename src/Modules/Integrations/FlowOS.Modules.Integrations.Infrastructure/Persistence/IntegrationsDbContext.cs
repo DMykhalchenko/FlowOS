@@ -11,6 +11,7 @@ public sealed class IntegrationsDbContext : DbContext
 
     public DbSet<TenantIntegration> TenantIntegrations => Set<TenantIntegration>();
     public DbSet<ExternalAccount> ExternalAccounts => Set<ExternalAccount>();
+    public DbSet<IntegrationEventLog> IntegrationEventLogs => Set<IntegrationEventLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,9 +34,12 @@ public sealed class IntegrationsDbContext : DbContext
             b.Property(e => e.RefreshTokenRef).HasColumnName("refresh_token_ref");
             b.Property(e => e.AccessTokenExpiresAt).HasColumnName("access_token_expires_at");
             b.Property(e => e.IsConnected).HasColumnName("is_connected");
+            b.Property(e => e.CredentialVersion).HasColumnName("credential_version");
             b.Property(e => e.ConnectedByUserId).HasColumnName("connected_by_user_id");
             b.Property(e => e.ConnectedAt).HasColumnName("connected_at");
             b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.Property(e => e.RevokedAt).HasColumnName("revoked_at");
+            b.Ignore(e => e.DomainEvents);
             b.HasIndex(nameof(ExternalAccount.TenantId)).HasDatabaseName("ix_external_accounts_tenant_id");
         });
 
@@ -66,6 +70,25 @@ public sealed class IntegrationsDbContext : DbContext
                 nameof(TenantIntegration.Capability))
              .IsUnique()
              .HasDatabaseName("uq_tenant_integrations_tenant_provider_capability");
+        });
+
+        builder.Entity<IntegrationEventLog>(b =>
+        {
+            b.ToTable("integration_event_log", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id).HasColumnName("id");
+            b.Property(e => e.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(e => e.Provider).HasColumnName("provider");
+            b.Property(e => e.Capability).HasColumnName("capability");
+            b.Property(e => e.EventType).HasColumnName("event_type").HasMaxLength(64);
+            b.Property(e => e.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(256);
+            b.Property(e => e.ErrorCode).HasColumnName("error_code").HasMaxLength(128);
+            b.Property(e => e.Detail).HasColumnName("detail").HasMaxLength(1024);
+            b.Property(e => e.OccurredAt).HasColumnName("occurred_at");
+            b.HasIndex(nameof(IntegrationEventLog.TenantId)).HasDatabaseName("ix_integration_event_log_tenant_id");
+            b.HasIndex(nameof(IntegrationEventLog.IdempotencyKey)).HasDatabaseName("ix_integration_event_log_idempotency_key");
         });
     }
 }
