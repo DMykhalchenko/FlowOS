@@ -1,0 +1,7 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Domain.Events;
+
+public sealed record PaymentFailed(
+    TenantId TenantId, PaymentId PaymentId, string OrderId, string FailureCode, DateTimeOffset OccurredAt);

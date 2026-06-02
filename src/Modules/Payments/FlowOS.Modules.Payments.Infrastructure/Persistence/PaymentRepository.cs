@@ -1,0 +1,36 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Payments.Infrastructure.Persistence;
+
+public sealed class PaymentRepository : IPaymentRepository
+{
+    private readonly PaymentsDbContext _db;
+    public PaymentRepository(PaymentsDbContext db) => _db = db;
+
+    public Task<Payment?> FindAsync(PaymentId id, TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Payments.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
+
+    public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken)
+        => _db.Payments.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.OrderId == orderId, cancellationToken);
+
+    public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
+    {
+        var query = _db.Payments.Where(p => p.TenantId == tenantId);
+        if (status.HasValue) query = query.Where(p => p.Status == status.Value);
+        return query.ToListAsync(cancellationToken)
+                    .ContinueWith(t => (IReadOnlyList<Payment>)t.Result, TaskScheduler.Default);
+    }
+
+    public Task AddAsync(Payment payment, CancellationToken cancellationToken)
+    {
+        _db.Payments.Add(payment);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}

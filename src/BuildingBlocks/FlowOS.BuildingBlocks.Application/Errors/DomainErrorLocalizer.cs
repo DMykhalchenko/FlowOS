@@ -39,6 +39,13 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.Inactive] = "Абонемент призупинено.",
         [DomainErrorCodes.Membership.AlreadyExpired] = "Абонемент вже прострочено.",
         [DomainErrorCodes.Membership.NotFound] = "Абонемент не знайдено.",
+
+        [DomainErrorCodes.Payment.AmountInvalid] = "Сума платежу повинна бути більше нуля.",
+        [DomainErrorCodes.Payment.InvalidSignature] = "Підпис LiqPay недійсний.",
+        [DomainErrorCodes.Payment.OrderIdExists] = "Замовлення з таким ідентифікатором вже існує.",
+        [DomainErrorCodes.Payment.NotFound] = "Платіж не знайдено.",
+        [DomainErrorCodes.Payment.InvalidTransition] = "Неприпустимий стан платежу для цієї операції.",
+        [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Повернення можливе лише для завершеного платежу.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -74,6 +81,13 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Membership.Inactive] = "Membership is suspended.",
         [DomainErrorCodes.Membership.AlreadyExpired] = "Membership is already expired.",
         [DomainErrorCodes.Membership.NotFound] = "Membership not found.",
+
+        [DomainErrorCodes.Payment.AmountInvalid] = "Payment amount must be greater than zero.",
+        [DomainErrorCodes.Payment.InvalidSignature] = "LiqPay signature is invalid.",
+        [DomainErrorCodes.Payment.OrderIdExists] = "An order with this ID already exists.",
+        [DomainErrorCodes.Payment.NotFound] = "Payment not found.",
+        [DomainErrorCodes.Payment.InvalidTransition] = "Invalid payment state for this operation.",
+        [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Refund is only possible for completed payments.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
@@ -92,6 +106,8 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Crm.ClientNotFound => 404,
         DomainErrorCodes.Schedule.SlotNotFound => 404,
         DomainErrorCodes.Membership.NotFound => 404,
+        DomainErrorCodes.Payment.NotFound => 404,
+        DomainErrorCodes.Payment.InvalidSignature => 400,
         _ => 422
     };
 

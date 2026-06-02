@@ -47,6 +47,16 @@ public static class DomainErrorCodes
         public const string DuplicateRequest = "notification.duplicate_request";
     }
 
+    public static class Payment
+    {
+        public const string AmountInvalid = "payment.amount_invalid";
+        public const string InvalidSignature = "payment.invalid_signature";
+        public const string OrderIdExists = "payment.order_id_exists";
+        public const string NotFound = "payment.not_found";
+        public const string InvalidTransition = "payment.invalid_transition";
+        public const string RefundRequiresCompleted = "payment.refund_requires_completed";
+    }
+
     public static class Membership
     {
         public const string VisitsInvalid = "membership.visits_invalid";

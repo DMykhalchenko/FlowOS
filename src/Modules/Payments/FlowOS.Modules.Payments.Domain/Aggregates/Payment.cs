@@ -1,0 +1,89 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Domain.Events;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Domain.Aggregates;
+
+public sealed class Payment : ITenantOwned
+{
+    private readonly List<object> _events = [];
+
+    public PaymentId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public string OrderId { get; private set; } = string.Empty;
+    public PaymentClientId ClientId { get; private set; }
+    public long AmountKopecks { get; private set; }
+    public string Description { get; private set; } = string.Empty;
+    public PaymentStatus Status { get; private set; }
+    public string? CallbackData { get; private set; }
+    public string? FailureCode { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? CompletedAt { get; private set; }
+    public DateTimeOffset? FailedAt { get; private set; }
+    public DateTimeOffset? RefundedAt { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private Payment() { }
+
+    private Payment(PaymentId id, TenantId tenantId, string orderId, PaymentClientId clientId,
+        long amountKopecks, string description, DateTimeOffset createdAt)
+    {
+        Id = id; TenantId = tenantId; OrderId = orderId; ClientId = clientId;
+        AmountKopecks = amountKopecks; Description = description;
+        Status = PaymentStatus.Pending; CreatedAt = createdAt;
+    }
+
+    public static Payment Create(TenantId tenantId, PaymentClientId clientId, string orderId,
+        long amountKopecks, string description)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+
+        if (amountKopecks <= 0)
+            throw new InvalidOperationException("payment.amount_invalid");
+
+        var now = DateTimeOffset.UtcNow;
+        var payment = new Payment(PaymentId.New(), tenantId, orderId, clientId, amountKopecks, description, now);
+        payment._events.Add(new PaymentCreated(tenantId, payment.Id, orderId, clientId, amountKopecks, description, now));
+        return payment;
+    }
+
+    public void MarkCompleted(string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Completed;
+        CallbackData = callbackData;
+        CompletedAt = now;
+        _events.Add(new PaymentCompleted(TenantId, Id, OrderId, now));
+    }
+
+    public void MarkFailed(string failureCode, string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Failed;
+        FailureCode = failureCode;
+        CallbackData = callbackData;
+        FailedAt = now;
+        _events.Add(new PaymentFailed(TenantId, Id, OrderId, failureCode, now));
+    }
+
+    public void MarkRefunded(DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Completed)
+            throw new InvalidOperationException("payment.refund_requires_completed");
+
+        Status = PaymentStatus.Refunded;
+        RefundedAt = now;
+        _events.Add(new PaymentRefunded(TenantId, Id, OrderId, now));
+    }
+}
