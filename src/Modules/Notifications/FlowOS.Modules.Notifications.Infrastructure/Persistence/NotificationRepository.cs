@@ -1,0 +1,32 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Entities;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
+
+public sealed class NotificationRepository : INotificationRepository
+{
+    private readonly NotificationsDbContext _db;
+
+    public NotificationRepository(NotificationsDbContext db) => _db = db;
+
+    public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Notifications.FirstOrDefaultAsync(n => n.Id == id && n.TenantId == tenantId, cancellationToken);
+
+    public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested)
+              .ToListAsync(cancellationToken)
+              .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
+
+    public Task AddAsync(NotificationRequest notification, CancellationToken cancellationToken)
+    {
+        _db.Notifications.Add(notification);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}
