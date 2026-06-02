@@ -1,4 +1,5 @@
 using FlowOS.Web.Observability;
+using FlowOS.Web.Security;
 using Serilog;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Infrastructure;
@@ -66,6 +67,7 @@ builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsObservability(builder.Configuration);
+builder.Services.AddFlowOsSecurity(builder.Configuration);
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
@@ -100,11 +102,14 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
 }
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
+app.UseCors();
+app.UseRateLimiter();
 app.UseAuthentication();
-app.UseMiddleware<TenantIdEnricherMiddleware>();
 app.UseAuthorization();
+app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapGet("/", () => "FlowOS.Web");
 app.MapTenantIntegrationAdminEndpoints();
