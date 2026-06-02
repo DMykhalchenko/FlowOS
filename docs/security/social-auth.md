@@ -45,6 +45,42 @@ Define secure registration and authentication with external social providers.
 - support data subject rights workflows (access, rectification, erasure, export)
 - define retention limits and deletion/anonymization policy for auth-related personal data
 
+## Provider-Specific Rules
+
+### Google
+
+- Use OAuth 2.0 Authorization Code flow with PKCE for web clients.
+- Request minimum scopes: `openid email profile`. Never request write scopes unless a specific feature requires them — document the justification per scope.
+- Validate `hd` (hosted domain) claim if restricting to Google Workspace tenants.
+- Store refresh tokens encrypted; rotate on every use if Google issues a new one.
+- Handle `invalid_grant` (expired/revoked refresh token) gracefully: mark integration as degraded, prompt tenant admin to reconnect.
+- Never expose the Google access token to the browser or client application.
+
+### Meta (Facebook)
+
+- Use OAuth 2.0 with `signed_request` validation for any Facebook Login flow.
+- Validate the `appsecret_proof` parameter on server-side API calls.
+- Store long-lived user access tokens encrypted; never client-side.
+- Exchange short-lived tokens for long-lived tokens immediately after auth callback.
+- Handle token revocation via Meta's data deletion callback — implement the callback endpoint and honour deletion requests within the legally required window.
+- Do not request permissions beyond what the current feature uses. Excess permissions increase audit and GDPR surface.
+
+### Account-Linking Confirmation Flow
+
+When a social login is attempted and an existing local account shares the same verified email:
+
+1. Do **not** auto-link. Present an explicit confirmation screen.
+2. Require the user to authenticate with their local credentials (or an already-linked provider) before linking.
+3. Record the linking action in the audit log: actor, provider, timestamp, IP.
+4. Allow the user to unlink any provider from their profile as long as one active login method remains.
+
+### Token Hygiene
+
+- All provider tokens (access, refresh, id) are stored encrypted using a tenant-scoped encryption key.
+- Tokens are never logged, never included in error responses, and never serialised into event payloads.
+- Token fields in audit records are replaced with `[REDACTED]`.
+- On provider disconnection, tokens are immediately revoked with the provider API before being deleted locally.
+
 ## Fallback and Recovery
 
 - keep local credential recovery path even for social-login users
