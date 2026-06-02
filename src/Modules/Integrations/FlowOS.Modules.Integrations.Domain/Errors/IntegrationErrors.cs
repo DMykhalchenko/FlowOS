@@ -1,0 +1,38 @@
+using FlowOS.Modules.Integrations.Domain.Enums;
+
+namespace FlowOS.Modules.Integrations.Domain.Errors;
+
+public static class IntegrationErrors
+{
+    public const string ProviderCapabilityMismatch = "integration.provider_capability_mismatch";
+
+    private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
+        new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>
+        {
+            [ExternalProvider.Google] = new HashSet<ExternalCapability>
+            {
+                ExternalCapability.SocialLogin,
+                ExternalCapability.CalendarSync,
+                ExternalCapability.Analytics,
+                ExternalCapability.WebhookEvents,
+            },
+            [ExternalProvider.Meta] = new HashSet<ExternalCapability>
+            {
+                ExternalCapability.SocialLogin,
+                ExternalCapability.Messaging,
+                ExternalCapability.AdsConversion,
+                ExternalCapability.BusinessProfile,
+                ExternalCapability.LeadImport,
+                ExternalCapability.WebhookEvents,
+            },
+        };
+
+    public static bool IsCapabilityAllowed(ExternalProvider provider, ExternalCapability capability)
+        => AllowedCapabilities.TryGetValue(provider, out var caps) && caps.Contains(capability);
+
+    public static void ThrowIfProviderCapabilityMismatch(ExternalProvider provider, ExternalCapability capability)
+    {
+        if (!IsCapabilityAllowed(provider, capability))
+            throw new InvalidOperationException(ProviderCapabilityMismatch);
+    }
+}
