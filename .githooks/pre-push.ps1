@@ -25,22 +25,42 @@ function Invoke-FlowOSTool {
     }
 }
 
+function Get-BranchIssueNumber {
+    try {
+        $branch = & git rev-parse --abbrev-ref HEAD 2>$null
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($branch)) { return $null }
+        if ($branch -match '-(\d+)$') { return $Matches[1] }
+    }
+    catch {}
+    return $null
+}
+
 function Invoke-OptionalGitHubCheck {
     if ($env:FLOWOS_HOOK_GITHUB_CHECKS -ne "1") {
         Write-Host "FlowOS pre-push: GitHub metadata checks skipped (set FLOWOS_HOOK_GITHUB_CHECKS=1 to opt in)." -ForegroundColor DarkGray
         return
     }
 
-    if ($env:FLOWOS_HOOK_PR) {
-        Write-Host "FlowOS pre-push: validating PR #$env:FLOWOS_HOOK_PR"
-        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("pr", "validate", "--pr", $env:FLOWOS_HOOK_PR)
+    $issueNumber = $env:FLOWOS_HOOK_ISSUE
+    $prNumber = $env:FLOWOS_HOOK_PR
+
+    if (-not $issueNumber -and -not $prNumber) {
+        $issueNumber = Get-BranchIssueNumber
+        if ($issueNumber) {
+            Write-Host "FlowOS pre-push: detected issue #$issueNumber from branch name."
+        }
     }
-    elseif ($env:FLOWOS_HOOK_ISSUE) {
-        Write-Host "FlowOS pre-push: auditing issue #$env:FLOWOS_HOOK_ISSUE"
-        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("issue", "audit", "--issue", $env:FLOWOS_HOOK_ISSUE)
+
+    if ($prNumber) {
+        Write-Host "FlowOS pre-push: validating PR #$prNumber"
+        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("pr", "validate", "--pr", $prNumber)
+    }
+    elseif ($issueNumber) {
+        Write-Host "FlowOS pre-push: auditing issue #$issueNumber"
+        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("issue", "audit", "--issue", $issueNumber)
     }
     else {
-        Write-Host "FlowOS pre-push: GitHub metadata checks opted in but FLOWOS_HOOK_PR/FLOWOS_HOOK_ISSUE is not set." -ForegroundColor Yellow
+        Write-Host "FlowOS pre-push: GitHub metadata checks opted in but no issue or PR number available (set FLOWOS_HOOK_ISSUE=<N> or FLOWOS_HOOK_PR=<N>, or use a branch named *-<N>)." -ForegroundColor Yellow
     }
 }
 

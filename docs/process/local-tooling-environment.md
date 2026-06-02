@@ -81,6 +81,8 @@ Hook switches:
 - `FLOWOS_HOOK_ISSUE=<N>` runs `flowos-github issue audit --issue <N>` when GitHub checks are enabled.
 - `FLOWOS_HOOK_PR=<N>` runs `flowos-github pr validate --pr <N>` when GitHub checks are enabled.
 
+Branch name auto-detection: when `FLOWOS_HOOK_GITHUB_CHECKS=1` and neither `FLOWOS_HOOK_ISSUE` nor `FLOWOS_HOOK_PR` is set, the hook extracts the issue number from the current branch name. Branches created with `flowos-github dev start --issue <N>` end with `-<N>`, so the audit runs automatically without any additional environment variable. Set `FLOWOS_HOOK_ISSUE` or `FLOWOS_HOOK_PR` explicitly to override.
+
 GitHub hook checks are read-only. Hooks must not close issues, edit PRs, apply project fields, repair relations, or run mutation-capable commands implicitly.
 
 ## Troubleshooting
