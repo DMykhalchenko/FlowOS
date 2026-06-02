@@ -127,6 +127,9 @@ Telegram handlers may call:
 ## References
 
 - `docs/architecture/telegram-bot-runtime.md` — runtime architecture, update processing, routing, configuration
+- `docs/architecture/telegram-identity-binding.md` — identity binding model, lifecycle, EF Core plan, audit
+- `docs/architecture/telegram-miniapp-auth.md` — Mini App initData validation, JWT exchange, tenant resolution
+- `docs/architecture/telegram-observability.md` — logging, health checks, metrics, audit requirements
 - `docs/architecture/notification-architecture.md` — notification pipeline used for Telegram replies
 - `docs/architecture/tenant-strategy.md` — tenant isolation rules
 - `docs/architecture/module-boundaries.md` — dependency rules enforced by architecture tests
