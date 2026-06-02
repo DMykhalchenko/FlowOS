@@ -13,11 +13,13 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
 {
     private readonly IGitHubGraphQlClient _graphQlClient;
     private readonly IGitHubProcessGuardService _processGuard;
+    private readonly IGitHubRestClient _restClient;
 
-    public GitHubPullRequestService(IGitHubGraphQlClient graphQlClient, IGitHubProcessGuardService processGuard)
+    public GitHubPullRequestService(IGitHubGraphQlClient graphQlClient, IGitHubProcessGuardService processGuard, IGitHubRestClient restClient)
     {
         _graphQlClient = graphQlClient;
         _processGuard = processGuard;
+        _restClient = restClient;
     }
 
     public async Task<Result<GitHubPullRequestDetails>> GetPullRequestAsync(GitHubRepositoryRef repository, int pullRequestNumber, CancellationToken cancellationToken)
@@ -133,4 +135,7 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
 
         return new GitHubPullRequestDetails(number, new GitHubNodeId(id), title, body, state, labels, milestone, Array.Empty<GitHubRepositoryRef>(), repository, createdAt, updatedAt, author, projectItems, closingIssues);
     }
+
+    public Task<Result<(int Number, string Url)>> CreatePullRequestAsync(GitHubRepositoryRef repository, string title, string head, string @base, string body, CancellationToken cancellationToken)
+        => _restClient.CreatePullRequestAsync(repository, title, head, @base, body, cancellationToken);
 }

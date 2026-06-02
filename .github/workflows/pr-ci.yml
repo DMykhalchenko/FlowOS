@@ -16,38 +16,29 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Validate PR body
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
-          script: |
-            const body = context.payload.pull_request?.body || "";
+          dotnet-version: "10.0.x"
 
-            // Required: review evidence and delivery context only.
-            // Planning metadata (labels, milestone, project fields) belongs in
-            // GitHub Project fields and is validated by the governance audit, not here.
-            const requiredSnippets = [
-              "## Summary",
-              "## Related Issues",
-              "## Scope",
-              "## Validation",
-              "## Traceability",
-              "Trace IDs:",
-              "Commands run / reason not run:"
-            ];
+      - name: Build flowos-github
+        run: |
+          dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
+          dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj \
+            --configuration Release --no-restore --output .flowos-tooling/bin
 
-            const missing = requiredSnippets.filter(x => !body.includes(x));
-
-            const hasIssueLink = /(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+/i.test(body)
-              || /related:\s*#\d+/i.test(body)
-              || /https:\/\/github\.com\/[^\s]+\/issues\/\d+/i.test(body);
-
-            if (!hasIssueLink) {
-              missing.push("Linked issue reference (e.g. Closes #123 or Related: #123)");
-            }
-
-            if (missing.length > 0) {
-              core.setFailed("PR body is missing required sections. Missing: " + missing.join(", "));
-            }
+      - name: Validate PR body
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./.flowos-tooling/bin/flowos-github pr validate \
+            --pr ${{ github.event.pull_request.number }} \
+            --owner ${{ github.repository_owner }} \
+            --repo ${{ github.event.repository.name }} \
+            --token "$GITHUB_TOKEN"
 
   build-test-lint:
     name: Build / Test / Lint
