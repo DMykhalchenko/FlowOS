@@ -1,12 +1,15 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.Errors;
+using FlowOS.Modules.Integrations.Domain.Events;
 using FlowOS.Modules.Integrations.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Integrations.Domain.Entities;
 
 public sealed class ExternalAccount : ITenantOwned
 {
+    private readonly List<object> _domainEvents = [];
+
     public ExternalAccountId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public ExternalProvider Provider { get; private set; }
@@ -15,17 +18,24 @@ public sealed class ExternalAccount : ITenantOwned
     /// <summary>Provider-issued account identifier (e.g. Google sub, Meta user ID).</summary>
     public string ExternalAccountReference { get; private set; } = string.Empty;
 
-    /// <summary>Opaque token reference. Infrastructure is responsible for encryption at rest.</summary>
+    /// <summary>Encrypted token reference. Callers receive and store ciphertext; Infrastructure decrypts on use.</summary>
     public string AccessTokenRef { get; private set; } = string.Empty;
 
-    /// <summary>Opaque refresh token reference. Null when provider does not issue refresh tokens.</summary>
+    /// <summary>Encrypted refresh token reference. Null when provider does not issue refresh tokens.</summary>
     public string? RefreshTokenRef { get; private set; }
 
     public DateTimeOffset? AccessTokenExpiresAt { get; private set; }
     public bool IsConnected { get; private set; }
+
+    /// <summary>Incremented on every token rotation. Starts at 1.</summary>
+    public int CredentialVersion { get; private set; }
+
     public Guid ConnectedByUserId { get; private set; }
     public DateTimeOffset ConnectedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+    public DateTimeOffset? RevokedAt { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private ExternalAccount() { } // for EF Core
 
@@ -50,9 +60,12 @@ public sealed class ExternalAccount : ITenantOwned
         RefreshTokenRef = refreshTokenRef;
         AccessTokenExpiresAt = accessTokenExpiresAt;
         IsConnected = true;
+        CredentialVersion = 1;
         ConnectedByUserId = connectedByUserId;
         ConnectedAt = now;
         UpdatedAt = now;
+
+        _domainEvents.Add(new ExternalCredentialStored(id, tenantId, provider, capability, now));
     }
 
     public static ExternalAccount Connect(
@@ -92,6 +105,21 @@ public sealed class ExternalAccount : ITenantOwned
         AccessTokenRef = newAccessTokenRef;
         if (newRefreshTokenRef is not null) RefreshTokenRef = newRefreshTokenRef;
         AccessTokenExpiresAt = newExpiresAt;
+        CredentialVersion++;
         UpdatedAt = now;
+
+        _domainEvents.Add(new ExternalCredentialRotated(Id, TenantId, Provider, Capability, CredentialVersion, now));
+    }
+
+    public void Revoke(DateTimeOffset now)
+    {
+        if (RevokedAt is not null) return;
+        IsConnected = false;
+        AccessTokenRef = string.Empty;
+        RefreshTokenRef = null;
+        RevokedAt = now;
+        UpdatedAt = now;
+
+        _domainEvents.Add(new ExternalCredentialRevoked(Id, TenantId, Provider, Capability, now));
     }
 }

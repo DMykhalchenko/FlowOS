@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Integrations.Application.Commands;
 using FlowOS.Modules.Integrations.Application.Queries;
+using FlowOS.Modules.Integrations.Application.Security;
 using FlowOS.Modules.Integrations.Domain.Entities;
 using FlowOS.Modules.Integrations.Domain.Enums;
 using FlowOS.Modules.Integrations.Domain.Errors;
@@ -28,26 +29,41 @@ public sealed class ConnectExternalProviderHandlerTests
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 
+    private sealed class NoOpEncryption : ICredentialEncryptionService
+    {
+        public string Encrypt(string plaintext, TenantId tenantId) => $"enc:{plaintext}";
+        public string Decrypt(string ciphertext, TenantId tenantId) => ciphertext.Replace("enc:", "");
+    }
+
+    private static ConnectExternalProviderHandler BuildHandler(
+        StubAccountRepository repo,
+        InMemoryOAuthStateStore stateStore,
+        InMemoryIntegrationEventLogger logger)
+        => new(repo, stateStore, logger, new NoOpEncryption());
+
     [Fact]
     public async Task HandleAsync_WithValidState_CreatesConnectedAccount()
     {
         var repo = new StubAccountRepository();
         var stateStore = new InMemoryOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
-        var handler = new ConnectExternalProviderHandler(repo, stateStore, logger);
+        var handler = BuildHandler(repo, stateStore, logger);
 
         var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
         await stateStore.StoreAsync(state, CancellationToken.None);
 
         var command = new ConnectExternalProviderCommand(
             Tenant, ExternalProvider.Google, ExternalCapability.CalendarSync,
-            state.Value, "g-user-123", "token-ref", "refresh-ref", Now.AddHours(1), Guid.NewGuid(), Now);
+            state.Value, "g-user-123", "raw-access-token", "raw-refresh-token", Now.AddHours(1), Guid.NewGuid(), Now);
 
         var account = await handler.HandleAsync(command, CancellationToken.None);
 
         Assert.Single(repo.Added);
         Assert.True(account.IsConnected);
-        Assert.Empty(logger.Log);
+        Assert.Equal("enc:raw-access-token", account.AccessTokenRef);
+        Assert.Equal(1, account.CredentialVersion);
+        Assert.Single(logger.Log);
+        Assert.Equal(IntegrationEventTypes.Connected, logger.Log[0].EventType);
     }
 
     [Fact]
@@ -56,7 +72,7 @@ public sealed class ConnectExternalProviderHandlerTests
         var repo = new StubAccountRepository();
         var stateStore = new InMemoryOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
-        var handler = new ConnectExternalProviderHandler(repo, stateStore, logger);
+        var handler = BuildHandler(repo, stateStore, logger);
 
         var command = new ConnectExternalProviderCommand(
             Tenant, ExternalProvider.Google, ExternalCapability.SocialLogin,
@@ -67,7 +83,7 @@ public sealed class ConnectExternalProviderHandlerTests
 
         Assert.Equal(IntegrationErrors.OAuthStateInvalid, ex.Message);
         Assert.Single(logger.Log);
-        Assert.Equal(IntegrationErrors.OAuthStateInvalid, logger.Log[0].Item4);
+        Assert.Equal(IntegrationErrors.OAuthStateInvalid, logger.Log[0].ErrorCode);
     }
 
     [Fact]
@@ -76,7 +92,7 @@ public sealed class ConnectExternalProviderHandlerTests
         var repo = new StubAccountRepository();
         var stateStore = new InMemoryOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
-        var handler = new ConnectExternalProviderHandler(repo, stateStore, logger);
+        var handler = BuildHandler(repo, stateStore, logger);
 
         var expiredState = new OAuthState("expired-state", Now.AddMinutes(-1));
         await stateStore.StoreAsync(expiredState, CancellationToken.None);
@@ -90,6 +106,7 @@ public sealed class ConnectExternalProviderHandlerTests
 
         Assert.Equal(IntegrationErrors.OAuthStateExpired, ex.Message);
         Assert.Single(logger.Log);
+        Assert.Equal(IntegrationErrors.OAuthStateExpired, logger.Log[0].ErrorCode);
     }
 
     [Fact]
@@ -98,7 +115,7 @@ public sealed class ConnectExternalProviderHandlerTests
         var repo = new StubAccountRepository();
         var stateStore = new InMemoryOAuthStateStore();
         var logger = new InMemoryIntegrationEventLogger();
-        var handler = new ConnectExternalProviderHandler(repo, stateStore, logger);
+        var handler = BuildHandler(repo, stateStore, logger);
 
         var state = OAuthState.Generate(TimeSpan.FromMinutes(10));
         await stateStore.StoreAsync(state, CancellationToken.None);
@@ -109,7 +126,6 @@ public sealed class ConnectExternalProviderHandlerTests
 
         await handler.HandleAsync(command, CancellationToken.None);
 
-        // Second use of same state should fail (consumed)
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(command, CancellationToken.None));
         Assert.Equal(IntegrationErrors.OAuthStateInvalid, ex.Message);
