@@ -31,6 +31,14 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Notification.ChannelNotConfigured] = "Канал сповіщень не налаштовано.",
         [DomainErrorCodes.Notification.DuplicateRequest] = "Дублікат запиту на сповіщення.",
+
+        [DomainErrorCodes.Membership.VisitsInvalid] = "Кількість відвідувань повинна бути більше нуля.",
+        [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Недійсний термін дії абонементу.",
+        [DomainErrorCodes.Membership.VisitsExhausted] = "На абонементі не залишилось відвідувань.",
+        [DomainErrorCodes.Membership.Expired] = "Термін дії абонементу закінчився.",
+        [DomainErrorCodes.Membership.Inactive] = "Абонемент призупинено.",
+        [DomainErrorCodes.Membership.AlreadyExpired] = "Абонемент вже прострочено.",
+        [DomainErrorCodes.Membership.NotFound] = "Абонемент не знайдено.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -58,6 +66,14 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Notification.ChannelNotConfigured] = "Notification channel is not configured.",
         [DomainErrorCodes.Notification.DuplicateRequest] = "Duplicate notification request.",
+
+        [DomainErrorCodes.Membership.VisitsInvalid] = "Visit count must be greater than zero.",
+        [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Membership validity period is invalid.",
+        [DomainErrorCodes.Membership.VisitsExhausted] = "No visits remaining on this membership.",
+        [DomainErrorCodes.Membership.Expired] = "Membership has expired.",
+        [DomainErrorCodes.Membership.Inactive] = "Membership is suspended.",
+        [DomainErrorCodes.Membership.AlreadyExpired] = "Membership is already expired.",
+        [DomainErrorCodes.Membership.NotFound] = "Membership not found.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
@@ -75,6 +91,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Booking.NotFound => 404,
         DomainErrorCodes.Crm.ClientNotFound => 404,
         DomainErrorCodes.Schedule.SlotNotFound => 404,
+        DomainErrorCodes.Membership.NotFound => 404,
         _ => 422
     };
 

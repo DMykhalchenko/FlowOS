@@ -46,4 +46,15 @@ public static class DomainErrorCodes
         public const string ChannelNotConfigured = "notification.channel_not_configured";
         public const string DuplicateRequest = "notification.duplicate_request";
     }
+
+    public static class Membership
+    {
+        public const string VisitsInvalid = "membership.visits_invalid";
+        public const string InvalidValidityPeriod = "membership.invalid_validity_period";
+        public const string VisitsExhausted = "membership.visits_exhausted";
+        public const string Expired = "membership.expired";
+        public const string Inactive = "membership.inactive";
+        public const string AlreadyExpired = "membership.already_expired";
+        public const string NotFound = "membership.not_found";
+    }
 }
