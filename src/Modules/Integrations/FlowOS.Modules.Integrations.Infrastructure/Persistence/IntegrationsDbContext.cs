@@ -10,10 +10,34 @@ public sealed class IntegrationsDbContext : DbContext
     public IntegrationsDbContext(DbContextOptions<IntegrationsDbContext> options) : base(options) { }
 
     public DbSet<TenantIntegration> TenantIntegrations => Set<TenantIntegration>();
+    public DbSet<ExternalAccount> ExternalAccounts => Set<ExternalAccount>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<ExternalAccount>(b =>
+        {
+            b.ToTable("external_accounts", "integrations");
+            b.HasKey(e => e.Id);
+            b.Property(e => e.Id)
+             .HasConversion(id => id.Value, raw => new ExternalAccountId(raw))
+             .HasColumnName("id");
+            b.Property(e => e.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(e => e.Provider).HasColumnName("provider");
+            b.Property(e => e.Capability).HasColumnName("capability");
+            b.Property(e => e.ExternalAccountReference).HasColumnName("external_account_reference");
+            b.Property(e => e.AccessTokenRef).HasColumnName("access_token_ref");
+            b.Property(e => e.RefreshTokenRef).HasColumnName("refresh_token_ref");
+            b.Property(e => e.AccessTokenExpiresAt).HasColumnName("access_token_expires_at");
+            b.Property(e => e.IsConnected).HasColumnName("is_connected");
+            b.Property(e => e.ConnectedByUserId).HasColumnName("connected_by_user_id");
+            b.Property(e => e.ConnectedAt).HasColumnName("connected_at");
+            b.Property(e => e.UpdatedAt).HasColumnName("updated_at");
+            b.HasIndex(nameof(ExternalAccount.TenantId)).HasDatabaseName("ix_external_accounts_tenant_id");
+        });
 
         builder.Entity<TenantIntegration>(b =>
         {

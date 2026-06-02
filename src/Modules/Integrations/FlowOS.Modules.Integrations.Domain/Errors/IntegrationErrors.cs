@@ -5,6 +5,9 @@ namespace FlowOS.Modules.Integrations.Domain.Errors;
 public static class IntegrationErrors
 {
     public const string ProviderCapabilityMismatch = "integration.provider_capability_mismatch";
+    public const string AccountNotConnected = "integration.account_not_connected";
+    public const string OAuthStateInvalid = "integration.oauth_state_invalid";
+    public const string OAuthStateExpired = "integration.oauth_state_expired";
 
     private static readonly IReadOnlyDictionary<ExternalProvider, IReadOnlySet<ExternalCapability>> AllowedCapabilities =
         new Dictionary<ExternalProvider, IReadOnlySet<ExternalCapability>>
