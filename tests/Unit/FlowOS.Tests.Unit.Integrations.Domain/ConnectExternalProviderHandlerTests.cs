@@ -25,6 +25,9 @@ public sealed class ConnectExternalProviderHandlerTests
         public Task<ExternalAccount?> FindConnectedAsync(TenantId t, ExternalProvider p, ExternalCapability c, CancellationToken ct)
             => Task.FromResult(_accounts.FirstOrDefault(a => a.TenantId == t && a.Provider == p && a.Capability == c && a.IsConnected));
 
+        public Task<ExternalAccount?> FindAsync(TenantId t, ExternalProvider p, ExternalCapability c, CancellationToken ct)
+            => Task.FromResult(_accounts.FirstOrDefault(a => a.TenantId == t && a.Provider == p && a.Capability == c));
+
         public Task AddAsync(ExternalAccount account, CancellationToken ct) { _accounts.Add(account); return Task.CompletedTask; }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }

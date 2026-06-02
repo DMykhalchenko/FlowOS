@@ -211,13 +211,22 @@ Integration commands and queries follow the same CQRS contracts as all other Flo
 |---|---|
 | `ConnectExternalProvider(TenantId, Provider, credentials)` | Persist encrypted provider credentials; emit `ExternalProviderConnected` |
 | `DisconnectExternalProvider(TenantId, Provider)` | Revoke and remove credentials; emit `ExternalProviderDisconnected` |
+| `DisableTenantIntegration(TenantId, Provider, Capability)` | Tenant admin revoke workflow; disable capability, revoke stored credentials, and emit `TenantIntegrationDisabled` |
 | `RefreshExternalToken(TenantId, Provider)` | Refresh OAuth access token; update stored credential |
 | `ProcessIntegrationWebhook(TenantId, Provider, rawPayload, signature)` | Validate, normalise, and route webhook payload |
 | `GetTenantIntegrations(TenantId)` | Read active provider configurations for a tenant |
+| `GetTenantIntegrationAdminStatus(TenantId)` | Tenant admin status view containing provider, capability, connection status, last sync, diagnostics, capability enabled state, and revoke availability. It must never expose access tokens, refresh tokens, credential references, or provider secrets. |
 | `GetIntegrationStatus(TenantId, Provider)` | Connectivity and capability status for a provider |
 | `GetIntegrationAuditLog(TenantId, Provider)` | Lifecycle and webhook audit entries |
 
 All commands run in the context of an authenticated tenant. Cross-tenant operations are forbidden.
+
+Tenant admin integration routes:
+- `GET /admin/integrations` renders the tenant admin integration status page.
+- `GET /admin/integrations/status` returns the same status as JSON for UI refresh/testing.
+- `POST /admin/integrations/{provider}/{capability}/revoke` executes the tenant-scoped revoke workflow.
+
+These routes require authenticated tenant context plus `StudioOwner` or `StudioAdmin` role. Missing tenant context fails closed with `tenant.context_required`.
 
 ### Webhook rules
 

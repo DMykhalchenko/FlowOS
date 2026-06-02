@@ -304,6 +304,7 @@ Use this template when defining or refining any query:
 
 ### Commands
 - ConfigureIntegration
+- DisableTenantIntegration
 - EnableIntegrationWebhook
 - DisableIntegrationWebhook
 - ProcessIncomingIntegrationPayload
@@ -311,12 +312,15 @@ Use this template when defining or refining any query:
 
 ### Queries
 - GetIntegrationConfig
+- GetTenantIntegrationAdminStatus
 - GetIntegrationStatus
 - GetIntegrationSyncHistory
 
 ### Typical errors
 - `integration.configuration_invalid`
+- `integration.route_invalid`
 - `integration.signature_invalid`
+- `tenant.context_required`
 - `integration.payload_unsupported`
 
 ---

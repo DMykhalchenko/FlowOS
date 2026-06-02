@@ -23,5 +23,6 @@
     <ProjectReference Include="..\..\..\src\Modules\Integrations\FlowOS.Modules.Integrations.Domain\FlowOS.Modules.Integrations.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Integrations\FlowOS.Modules.Integrations.Application\FlowOS.Modules.Integrations.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Integrations\FlowOS.Modules.Integrations.Infrastructure\FlowOS.Modules.Integrations.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
   </ItemGroup>
 </Project>
