@@ -416,6 +416,26 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by client-challenge key
 
+## Integrations
+
+### TenantIntegrationViewed
+- Classification: Audit Event
+- Description: Tenant admin viewed integration status/diagnostics.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Analytics
+- Required Data: TenantId, Provider, Capability, ViewedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: audit event; repeated views are valid separate facts
+
+### TenantIntegrationDisabled
+- Classification: Domain Event
+- Description: Tenant admin disabled/revoked an integration capability.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Notifications (internal alerts if introduced)
+- Required Data: TenantId, Provider, Capability, DisabledAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeated disable/revoke commands are safe once the capability is inactive
+
 ## Automation
 
 ### WorkflowTriggered

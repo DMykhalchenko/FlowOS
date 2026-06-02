@@ -16,6 +16,10 @@ public sealed class ExternalAccountRepository : IExternalAccountRepository
         => _db.ExternalAccounts
               .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Provider == provider && a.Capability == capability && a.IsConnected, cancellationToken);
 
+    public Task<ExternalAccount?> FindAsync(TenantId tenantId, ExternalProvider provider, ExternalCapability capability, CancellationToken cancellationToken)
+        => _db.ExternalAccounts
+              .FirstOrDefaultAsync(a => a.TenantId == tenantId && a.Provider == provider && a.Capability == capability, cancellationToken);
+
     public Task AddAsync(ExternalAccount account, CancellationToken cancellationToken)
     {
         _db.ExternalAccounts.Add(account);

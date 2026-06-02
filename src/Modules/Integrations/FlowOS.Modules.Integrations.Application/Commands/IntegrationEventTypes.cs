@@ -2,6 +2,8 @@ namespace FlowOS.Modules.Integrations.Application.Commands;
 
 public static class IntegrationEventTypes
 {
+    public const string TenantIntegrationViewed = "TenantIntegrationViewed";
+    public const string TenantIntegrationDisabled = "TenantIntegrationDisabled";
     public const string Connected = "Connected";
     public const string Disconnected = "Disconnected";
     public const string TokenRefreshed = "TokenRefreshed";
