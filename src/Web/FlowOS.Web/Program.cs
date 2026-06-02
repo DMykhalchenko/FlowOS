@@ -10,6 +10,8 @@ using FlowOS.Modules.Integrations.Infrastructure;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
 using FlowOS.Modules.Memberships.Infrastructure;
 using FlowOS.Modules.Memberships.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Infrastructure;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Notifications.Infrastructure;
 using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure;
@@ -23,6 +25,7 @@ using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using FlowOS.Web.Middleware;
+using FlowOS.Web.Payments;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +40,7 @@ builder.Services.AddCrmInfrastructure(builder.Configuration);
 builder.Services.AddAttendanceInfrastructure(builder.Configuration);
 builder.Services.AddNotificationsInfrastructure(builder.Configuration);
 builder.Services.AddMembershipsInfrastructure(builder.Configuration);
+builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
@@ -52,7 +56,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<CrmDbContext>("crm-db", tags: ["ready", "deep"])
     .AddDbContextCheck<AttendanceDbContext>("attendance-db", tags: ["ready", "deep"])
     .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<PaymentsDbContext>("payments-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
@@ -69,6 +74,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<AttendanceDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<MembershipsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
 }
 
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
@@ -83,6 +89,7 @@ app.MapClientEndpoints();
 app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
+app.MapPaymentEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

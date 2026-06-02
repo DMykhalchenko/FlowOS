@@ -1,0 +1,14 @@
+using FlowOS.Modules.Payments.Domain.Aggregates;
+
+namespace FlowOS.Modules.Payments.Application.Queries;
+
+public sealed record PaymentDto(
+    Guid Id, string OrderId, Guid ClientId, long AmountKopecks,
+    string Description, string Status, DateTimeOffset CreatedAt,
+    DateTimeOffset? CompletedAt, DateTimeOffset? FailedAt, string? FailureCode)
+{
+    public static PaymentDto From(Payment p) => new(
+        p.Id.Value, p.OrderId, p.ClientId.Value, p.AmountKopecks,
+        p.Description, p.Status.ToString(), p.CreatedAt,
+        p.CompletedAt, p.FailedAt, p.FailureCode);
+}
