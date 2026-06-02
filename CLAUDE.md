@@ -131,7 +131,7 @@ flowos-github project sync --dry-run             # preview deterministic project
 flowos-github project sync                       # apply supported project sync behavior
 ```
 
-Use `.tmp/flowos/state/github-state.json` when present as the local GitHub state snapshot before querying live GitHub. Do not over-read the snapshot: current exports may omit Project item details, pull requests, and native sub-issue relations; body-mirror parent relations are a fallback for drift detection only.
+Use `.tmp/flowos/state/github-state.json` when present as the local GitHub state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, or native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
 
 ### Safety classification — every CLI finding is one of
 

@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.LocalRules;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
@@ -17,8 +18,9 @@ internal static class PullRequestValidateCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var templatePath = CommandHelper.GetOption(args, "--template") ?? ".github/pull_request_template.md";
         var outputPath = CommandHelper.GetOption(args, "--out");
 

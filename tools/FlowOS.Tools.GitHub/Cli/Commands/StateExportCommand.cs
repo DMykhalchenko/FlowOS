@@ -61,7 +61,9 @@ internal static class StateExportCommand
         Console.WriteLine($"  Issues: {snapshot.Issues.Count}");
         Console.WriteLine($"  Labels: {snapshot.Labels.Count}");
         Console.WriteLine($"  Milestones: {snapshot.Milestones.Count}");
+        Console.WriteLine($"  Project items: {snapshot.ProjectItems.Count}");
         Console.WriteLine($"  Relations: {snapshot.Relations.Count}");
+        Console.WriteLine($"  Pull requests: {snapshot.PullRequests.Count}");
         Console.WriteLine($"  Warnings: {snapshot.Warnings.Count}");
 
         return 0;

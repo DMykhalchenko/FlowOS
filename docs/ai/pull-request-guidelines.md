@@ -48,28 +48,27 @@ Rules:
 - Use repository PR template sections exactly:
   - `## Summary`
   - `## Related Issues`
-  - `## Scope`
-  - `## Testing`
+  - `## Scope / Impact`
+  - `## Validation`
   - `## Traceability`
-  - `## Documentation Updates`
-  - `## Risk / Rollback Notes`
+  - `## Notes`
 - Keep summary concise and outcome-oriented.
-- Use explicit checkboxes in Scope/Testing/Docs sections.
+- Use the template checkboxes in Scope / Impact and Validation.
 - Avoid vague phrases like "tested locally" without commands or rationale.
 
 ### Documentation Impact Rules
 
 - If behavior/contracts/policies changed, update docs in same PR.
-- In `## Documentation Updates`, list updated docs paths.
+- In `## Notes`, list updated docs paths or state why no documentation update is needed.
 - If docs are not needed, provide concrete reason.
 - Flag PR as not merge-ready when docs are stale or contradictory.
 
 ### Tenant and Security Review Rules
 
-- Explicitly confirm tenant-boundary impact in `## Scope`.
+- Explicitly confirm tenant-boundary impact in `## Scope / Impact`.
 - Review cross-tenant read/write risk when tenant-owned data is touched.
 - Review security/privacy/auth impact whenever auth, PII, payments, or integration boundaries are touched.
-- Record mitigation notes in `## Risk / Rollback Notes`.
+- Record mitigation, risk, and rollback notes in `## Notes`.
 
 ### Test Reporting Rules
 
@@ -117,5 +116,4 @@ PR Author must:
 
 - GitHub-ready PR body based on repository template.
 - Review checklist with pass/fail marks.
-- Risk and rollback section.
-- Documentation impact section.
+- Risk, rollback, and documentation impact notes aligned to the template `## Notes` section.

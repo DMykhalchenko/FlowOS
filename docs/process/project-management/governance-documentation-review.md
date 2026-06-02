@@ -196,3 +196,40 @@ This is a POLICY-FIRST item blocked by #134 (Trace ID strategy).
 ## No Broad Restructuring in This Pass
 
 Documentation files are not merged or reorganized. Only targeted corrections from the above list will be applied after owner review.
+
+---
+
+## 2026-06-02 Update — #251 Agent Instruction Review
+
+**Command evidence checked:**
+- `flowos-github --help`
+- `flowos-context --help`
+- `scripts/github/flowos-github.config.json`
+- `scripts/github/backlog-map.flowos.json`
+- `scripts/github/project-fields.flowos.json`
+- `.github/ISSUE_TEMPLATE/*`
+- `.github/pull_request_template.md`
+
+**Reviewed file groups:**
+- Agent instructions: `AGENTS.md`, `CLAUDE.md`, `docs/ai/*`, `docs/ai/prompts/*`.
+- GitHub/process docs: `docs/process/project-management/*`, `docs/planning/github-workflow.md`.
+- Context-index docs: `docs/process/ai-assisted-engineering/*`, `docs/process/context-routing.md`.
+- Local tooling and hook docs: `docs/process/local-tooling-environment.md`, `docs/process/quality-gates.md`.
+
+**Updated in this pass:**
+- Aligned state snapshot guidance in `AGENTS.md`, `CLAUDE.md`, and `docs/ai/claude-project-instructions.md` with the current exporter: Project items, pull requests, and native relations are treated as incomplete only when the snapshot reports a section-specific warning.
+- Aligned PR author guidance in `docs/ai/pull-request-guidelines.md`, `docs/planning/github-workflow.md`, `docs/process/project-management/collaboration-workflow.md`, and `docs/process/project-management/project-field-first-planning-policy.md` with the current PR template sections: `Summary`, `Related Issues`, `Scope / Impact`, `Validation`, `Traceability`, `Notes`.
+- Clarified the deleted-script example in `github-management-automation.md` so the replacement CLI command is not shown inside the forbidden-command block.
+- Added hook/tool-action behavior and opt-in network metadata checks to `docs/process/local-tooling-environment.md` and `docs/process/quality-gates.md`.
+- Documented `flowos-github pr open --issue <N>` as the normal agent PR creation path in `AGENTS.md` and `github-management-automation.md`.
+
+**Safe/current after review:**
+- `scripts/github/README.md` is CLI-first and lists configuration files only.
+- `docs/process/context-routing.md` keeps local config and generated state snapshots in separate source-of-truth categories.
+- `.github/ISSUE_TEMPLATE/*` and `.github/pull_request_template.md` remain the current issue/PR format sources.
+
+**Deferred or owner-decision items:**
+- Historical recovery/report docs such as `backlog-normalization-plan.md`, `backlog-governance-recovery-plan.md`, and `github-workflow-policy-audit.md` contain dated command evidence and older drift counts. Treat them as historical reports unless a new planning report updates them.
+- Future commands such as `flowos-github report health`, `flowos-github report release-readiness`, `flowos-github report planning`, `flowos-github issue body`, and `flowos-github workflow audit` remain future-work references. They should not be treated as available commands until implemented and visible in `flowos-github --help`.
+- Project assignment automation remains partially manual. `flowos-github project sync` exists, but a dedicated `project assign` command is still future work unless implemented in a later tooling issue.
+- `TRC-TBD-*` governance placeholders still require owner decision or trace namespace cleanup; this remains blocked by the broader trace ID strategy.

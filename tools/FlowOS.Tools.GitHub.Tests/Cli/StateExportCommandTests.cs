@@ -13,7 +13,7 @@ namespace FlowOS.Tools.GitHub.Tests.Cli;
 public sealed class StateExportCommandTests
 {
     [Fact]
-    public async Task ExecuteAsync_EmitsWarningsAndWritesStateFile()
+    public async Task ExecuteAsync_WritesStateFileWithSnapshotSectionCounts()
     {
         var tempDir = Path.Combine(Path.GetTempPath(), "flowos-state-export-test-" + Guid.NewGuid().ToString("N"));
         var outPath = Path.Combine(tempDir, "github-state.json");
@@ -22,7 +22,11 @@ public sealed class StateExportCommandTests
         try
         {
             var graphQl = new FakeGraphQlClient();
-                graphQl.SetupQuery("OpenIssues", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"issue-id\",\"number\":1,\"title\":\"Test issue\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[]}}]}}}");
+            graphQl.SetupQuery("OpenIssues", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"issue-id\",\"number\":1,\"title\":\"Test issue\",\"body\":\"\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[{\"id\":\"item-1\"}]}}]}}}");
+            graphQl.SetupQuery("OpenIssueRelations", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"number\":1,\"parent\":null,\"subIssues\":{\"nodes\":[]}}]}}}");
+            graphQl.SetupQuery("ProjectV2ByTitle", "{\"user\":{\"projectsV2\":{\"nodes\":[{\"id\":\"project-1\",\"title\":\"Test Project\"}]}},\"organization\":null}");
+            graphQl.SetupQuery("ProjectItemsWithFieldValues", "{\"node\":{\"items\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"item-1\",\"content\":{\"__typename\":\"Issue\",\"number\":1,\"title\":\"Test issue\",\"state\":\"OPEN\",\"body\":\"\",\"labels\":{\"nodes\":[]},\"milestone\":null},\"fieldValues\":{\"nodes\":[]}}]}}}");
+            graphQl.SetupQuery("OpenPullRequests", "{\"repository\":{\"pullRequests\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"pr-id\",\"number\":3,\"title\":\"PR\",\"body\":\"Closes #1\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[]},\"projectItems\":{\"nodes\":[]},\"closingIssuesReferences\":{\"nodes\":[{\"number\":1,\"title\":\"Test issue\"}]}}]}}}");
             graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
             graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[{\"title\":\"Alpha\",\"description\":null,\"state\":\"open\",\"dueOn\":null,\"id\":\"ms-1\"}]}}}");
 
@@ -50,16 +54,17 @@ public sealed class StateExportCommandTests
 
                 var output = writer.ToString();
                 Assert.Equal(0, result);
-                Assert.Contains("[WARN]", output);
-                Assert.Contains("Project item snapshots are not exported", output);
-                Assert.Contains("Pull request snapshots are not exported", output);
-                Assert.Contains("Native sub-issue relation snapshots are not exported", output);
+                Assert.DoesNotContain("[WARN]", output);
+                Assert.Contains("Project items: 1", output);
+                Assert.Contains("Pull requests: 1", output);
                 Assert.True(File.Exists(outPath));
 
                 var savedJson = File.ReadAllText(outPath, Encoding.UTF8);
                 Assert.Contains("\"owner\": \"org\"", savedJson);
                 Assert.Contains("\"repository\": \"repo\"", savedJson);
-                Assert.Contains("\"warnings\": [", savedJson);
+                Assert.Contains("\"projectItems\": [", savedJson);
+                Assert.Contains("\"pullRequests\": [", savedJson);
+                Assert.Contains("\"warnings\": []", savedJson);
             }
             finally
             {

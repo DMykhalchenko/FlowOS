@@ -23,10 +23,12 @@ flowos-github issue audit --issue 42
 ```sh
 # Wrong — raw GraphQL (fragile, unvalidated, mutation-unsafe)
 gh api graphql -f query='mutation AddSubIssue...'
+```
 
-# Wrong — deleted script (use CLI instead)
-# pwsh -c "& scripts/github/Test-BacklogRelations.ps1 -Group 'M0 Quality Gates'"
-# Correct: flowos-github relation repair
+Historical deleted-script replacement:
+```sh
+# Test-BacklogRelations.ps1 was replaced by:
+flowos-github relation repair
 ```
 
 ### PowerShell Script Rules
@@ -143,6 +145,14 @@ flowos-github project sync --owner <o> --repo <r> --project <title> [--dry-run]
 flowos-github pr evidence --owner <o> --repo <r> --pr <n> --out <path>
 ```
 
+### PR Open
+
+```sh
+flowos-github pr open --issue <n> [--branch <branch>] [--base <branch>]
+```
+
+Normal agent PR creation must use `flowos-github pr open --issue <n>` instead of hand-written `gh pr create` calls. The command reads the implementation issue first, generates a PR body with the repository template headings, closes the exact implementation issue, adds parent context as `Related: #<parent>`, carries over traceability and validation expectations, and attempts supported label/milestone carry-over after PR creation. Project v2 metadata remains `Manual Verification Required` unless the tool explicitly reports that it was verified or applied.
+
 ### State Export
 
 ```sh
@@ -154,7 +164,9 @@ flowos-github state export --owner DMykhalchenko --repo FlowOS \
   --project "FlowOS Roadmap" --out .tmp/flowos/state/github-state.json
 ```
 
-Exports a deterministic JSON snapshot of open issues, labels, milestones, project items, and body-mirror relations. **Read-only.**
+Exports a deterministic JSON snapshot of open issues, labels, milestones, configured Project v2 items, open pull requests, body-mirror parent relations, and native GitHub sub-issue relations when the API returns them. **Read-only.**
+
+Snapshot warnings are precise partial-export warnings. For example, Project v2 item warnings mean the configured project could not be resolved or read; native sub-issue warnings mean relation evidence could not be fetched and body mirrors remain fallback evidence for that run.
 
 ### Drift Detection
 

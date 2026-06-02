@@ -83,15 +83,15 @@ Specific concern: the `### Project` body section check triggers `status:needs-in
 |-------|---------|--------------------------|-------------------|
 | `## Summary` heading | PR context | No | **Keep blocking** |
 | `## Related Issues` heading | Issue linkage | No | **Keep blocking** |
-| `## Scope` heading | Change scope | No | **Keep blocking** |
-| `## GitHub Metadata` heading | Metadata checklist | No | **Keep blocking** |
-| `## Testing` heading | Test evidence | No | **Keep blocking** |
+| `## Scope / Impact` heading | Change scope and tenant/security/audit review | No | **Keep blocking** |
+| `## Validation` heading | Test and command evidence | No | **Keep blocking** |
 | `## Traceability` heading | Trace chain | No | **Keep blocking** |
+| `## Notes` heading | Risks, rollback, follow-up, documentation, and manual verification notes | No | **Keep blocking** |
 | `Trace IDs:` snippet | Trace IDs in PR | Partial — Project Trace IDs field | **Keep blocking** — PR traceability is separate from issue field |
 | `Invariants:` snippet | Invariant coverage | No | **Keep blocking** |
 | `Events:` snippet | Event coverage | No | **Keep blocking** |
 | `Tests added/updated:` snippet | Test evidence | No | **Keep blocking** |
-| `Project assigned (name/status):` snippet | Project check in PR | **Yes** — project membership is a Project field | **Move to report-only** — checking project assignment via body text in a PR is a workaround; this should be a GitHub UI check, not a regex match |
+| Project/metadata manual verification note | Project check in PR | **Yes** — project membership is a Project field | **Report-only** — Project v2 metadata is verified by tool output or manual GitHub UI checks, not by a required body snippet |
 | `Labels set (...)` snippet | Label checklist | No — labels are canonical sources | **Keep blocking** |
 | `Milestone set (...)` snippet | Milestone checklist | No — milestone is canonical | **Keep blocking** |
 | `Development links present (...)` snippet | Issue linkage | No | **Keep blocking** |
@@ -212,7 +212,7 @@ Body content is **not** the planning metadata source when Project fields are pop
 |-------|------|--------------------|
 | `### Project` body section check | `issue-process-guard.yml`, `issue-process-feedback.yml` | Project membership is now applied via CLI and tracked in Project fields. Body `### Project` section is a workaround artifact. A real Project membership check requires querying the Project API, which the guard does not do. Blocking on a body heading is false precision. |
 | Bug severity body regex fallback | `issue-process-guard.yml`, `issue-process-feedback.yml` | The guard already checks `severity:S*` label. Body regex is a redundant fallback that fires when the label is absent — but if the label is absent the label check already fails. Body regex adds no signal. |
-| PR `Project assigned (name/status):` snippet | `pr-process-guard.yml` | Project assignment in a PR body is a text checklist, not a verified state check. The Project field is the canonical state. |
+| PR Project v2 metadata body snippet | `pr-process-guard.yml` | Project assignment in a PR body is a text checklist, not a verified state check. The Project field is the canonical state; unresolved Project v2 metadata should be reported as `Manual Verification Required`. |
 
 ### 4.2 Checks that must remain blocking
 
@@ -220,7 +220,7 @@ Body content is **not** the planning metadata source when Project fields are pop
 - `priority:*` label — canonical source for Priority field.
 - GitHub milestone set (direct check, not body text) — release assignment.
 - All body sections listed as required in §2 above.
-- All PR body headings and snippets except `Project assigned (name/status):`.
+- All current PR template headings and traceability/validation snippets; Project v2 metadata remains report-only/manual-verification unless automation verifies it directly.
 
 ### 4.3 Project field checks to add later (deferred)
 
@@ -248,10 +248,10 @@ These require `read:project` or `project` scope in the workflow's GitHub App/tok
 - The `### Project` section requirement should be removed or scoped by issue type (Wave 2 W2-1).
 - Over time, as Project fields replace body planning metadata, this workflow can evolve to check field population rather than body regex.
 
-**`pr-process-guard.yml`** — keep mostly as-is.
+**`pr-process-guard.yml`** — keep aligned to `.github/pull_request_template.md`.
 
-- Remove `Project assigned (name/status):` from required snippets in the next focused PR.
-- All other PR heading checks are structural and should remain blocking.
+- Require only headings and snippets that exist in the current PR template.
+- Treat Project v2 metadata as report-only/manual-verification unless automation verifies it directly.
 
 ### 4.5 Epic/governance `### Project` body check — specific decision
 
