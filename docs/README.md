@@ -31,6 +31,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `architecture/authorization-model.md` - roles, scopes, permissions, and policy model.
 - `architecture/extensibility.md` - provider-based extensibility strategy and constraints.
 - `architecture/notification-architecture.md` - notification model, channels, retries, and deduplication.
+- `architecture/telegram-bot-runtime.md` - Telegram Bot runtime architecture: update processing, routing, localization, configuration, and integration boundaries.
 - `architecture/state-machines.md` - state transition strategy for critical domain lifecycles.
 - `architecture/reporting-and-analytics.md` - reporting and analytics model with MVP constraints.
 - `architecture/privacy-and-compliance.md` - privacy categories and compliance readiness rules.
