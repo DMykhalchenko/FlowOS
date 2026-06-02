@@ -1,0 +1,36 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Unit.Booking.Application;
+
+internal sealed class FakeBookingRepository : IBookingRepository
+{
+    private readonly List<BookingAggregate> _store = [];
+
+    public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.TenantId == tenantId));
+
+    public Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(
+            _store.Where(b => b.TenantId == tenantId && b.ClientId == clientId).ToList());
+
+    public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Any(b =>
+            b.TenantId == tenantId && b.ClientId == clientId && b.SlotId == slotId
+            && b.Status != BookingStatus.Cancelled));
+
+    public Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
+        => Task.FromResult(_store.Count(b =>
+            b.TenantId == tenantId && b.SlotId == slotId && b.Status == BookingStatus.Confirmed));
+
+    public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
+    {
+        _store.Add(booking);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}

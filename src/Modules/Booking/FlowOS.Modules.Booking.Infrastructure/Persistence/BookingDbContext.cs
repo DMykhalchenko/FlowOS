@@ -1,0 +1,46 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Modules.Booking.Infrastructure.Persistence;
+
+public sealed class BookingDbContext : DbContext
+{
+    public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options) { }
+
+    public DbSet<BookingAggregate> Bookings => Set<BookingAggregate>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<BookingAggregate>(b =>
+        {
+            b.ToTable("bookings", "booking");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id)
+             .HasConversion(id => id.Value, raw => new BookingId(raw))
+             .HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.ClientId)
+             .HasConversion(id => id.Value, raw => new ClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(x => x.SlotId)
+             .HasConversion(id => id.Value, raw => new SlotId(raw))
+             .HasColumnName("slot_id");
+            b.Property(x => x.Status).HasColumnName("status");
+            b.Property(x => x.RequestedAtUtc).HasColumnName("requested_at_utc");
+            b.Property(x => x.ConfirmedAtUtc).HasColumnName("confirmed_at_utc");
+            b.Property(x => x.CancelledAtUtc).HasColumnName("cancelled_at_utc");
+            b.Property(x => x.CancellationReasonCode).HasColumnName("cancellation_reason_code");
+            b.Ignore(x => x.DomainEvents);
+
+            b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");
+            b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId))
+             .HasDatabaseName("ix_bookings_tenant_client");
+        });
+    }
+}

@@ -13,6 +13,8 @@
     <ProjectReference Include="..\..\Modules\Integrations\FlowOS.Modules.Integrations.Infrastructure\FlowOS.Modules.Integrations.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Platform\FlowOS.Modules.Platform.Application\FlowOS.Modules.Platform.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Platform\FlowOS.Modules.Platform.Infrastructure\FlowOS.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Booking\FlowOS.Modules.Booking.Application\FlowOS.Modules.Booking.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Booking\FlowOS.Modules.Booking.Infrastructure\FlowOS.Modules.Booking.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Scheduling\FlowOS.Modules.Scheduling.Application\FlowOS.Modules.Scheduling.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj" />
   </ItemGroup>
