@@ -1,0 +1,18 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Integrations.Application.Queries;
+using FlowOS.Modules.Integrations.Domain.Enums;
+
+namespace FlowOS.Modules.Integrations.Infrastructure.Logging;
+
+public sealed class InMemoryIntegrationEventLogger : IIntegrationEventLogger
+{
+    private readonly List<(TenantId TenantId, ExternalProvider Provider, ExternalCapability Capability, string ErrorCode, string Detail)> _log = [];
+
+    public IReadOnlyList<(TenantId, ExternalProvider, ExternalCapability, string, string)> Log => _log;
+
+    public Task LogFailureAsync(TenantId tenantId, ExternalProvider provider, ExternalCapability capability, string errorCode, string detail, CancellationToken cancellationToken)
+    {
+        _log.Add((tenantId, provider, capability, errorCode, detail));
+        return Task.CompletedTask;
+    }
+}
