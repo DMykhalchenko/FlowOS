@@ -43,5 +43,9 @@ Discovery path for AI-assisted work:
 
 ## Prompt Links
 
-- Pull Request Author prompt:
-  `docs/ai/prompts/pull-request-author.md`
+- Architecture Reviewer prompt: `docs/ai/prompts/architecture-reviewer.md`
+- Domain Designer prompt: `docs/ai/prompts/domain-designer.md`
+- Issue Planner prompt: `docs/ai/prompts/issue-planner.md`
+- PR Reviewer prompt: `docs/ai/prompts/pr-reviewer.md`
+- Testing Governance prompt: `docs/ai/prompts/testing-governance.md`
+- Pull Request Author prompt: `docs/ai/prompts/pull-request-author.md`
