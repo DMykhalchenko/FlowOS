@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup")]
+    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup", "tools")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -126,6 +126,29 @@ function Invoke-Test {
     }
 }
 
+function Invoke-Tools {
+    $binDir = Join-Path $repoRoot ".flowos-tooling\bin"
+    $activateScript = Join-Path $repoRoot "scripts\tooling\activate.ps1"
+
+    Invoke-Step -Name "Publish CLI tools to .flowos-tooling/bin" -Action {
+        $tools = @(
+            @{ Project = "tools\FlowOS.Tools.GitHub\FlowOS.Tools.GitHub.csproj"; Exe = "flowos-github.exe" },
+            @{ Project = "tools\FlowOS.Tools.ContextIndex\FlowOS.Tools.ContextIndex.csproj"; Exe = "flowos-context.exe" }
+        )
+
+        foreach ($tool in $tools) {
+            $projectPath = Join-Path $repoRoot $tool.Project
+            Invoke-DotNet -Arguments @("publish", $projectPath, "-c", "Release", "--output", $binDir, "--nologo", "--configfile", $nugetConfigPath, "-v", "minimal")
+            Write-Host "  Published: $($tool.Exe)" -ForegroundColor DarkGray
+        }
+
+        Write-Host ""
+        Write-Host "Tools published to: $binDir" -ForegroundColor Green
+        Write-Host "To use without full path, run:" -ForegroundColor Cyan
+        Write-Host "  . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    }
+}
+
 function Invoke-Setup {
     Invoke-Step -Name "Configure hooks path" -Action {
         & git config core.hooksPath .githooks
@@ -170,6 +193,9 @@ switch ($Stage) {
     }
     "setup" {
         Invoke-Setup
+    }
+    "tools" {
+        Invoke-Tools
     }
     default {
         throw "Unknown stage '$Stage'."

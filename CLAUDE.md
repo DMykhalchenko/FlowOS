@@ -76,47 +76,58 @@ Always run `./dev.ps1 fast` before proposing a commit. If the pre-commit hook fa
 
 `FlowOS.Tools.GitHub` (`tools/`) is the single source of all GitHub and process automation. Workflows are thin runners that call CLI commands. Never add inline JavaScript, PowerShell scripts, or raw `gh api graphql` calls for process logic.
 
-### Build and invoke the tool
+### Install the CLI tools
+
+Publish both `flowos-github` and `flowos-context` to `.flowos-tooling/bin/` and activate them for the current shell session:
+
+```powershell
+# One-time publish (or re-publish after tool changes):
+./dev.ps1 tools
+
+# Activate in the current session — adds .flowos-tooling/bin/ to $PATH:
+. ./scripts/tooling/activate.ps1
+```
+
+After activation, commands work without a full path:
 
 ```sh
-dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj \
-  -c Release --output .flowos-tooling/bin
-
-# Config defaults (owner, repo, project, file paths) are in:
-# scripts/github/flowos-github.config.json
+flowos-github --help
+flowos-context --help
 ```
+
+Config defaults (owner, repo, project, file paths) are in `scripts/github/flowos-github.config.json`.
 
 ### Developer workflow commands
 
 ```sh
 # Start work on an issue — creates branch feat/slug-N and a git commit template
-./.flowos-tooling/bin/flowos-github dev start --issue <N>
+flowos-github dev start --issue <N>
 
 # Open a PR with body pre-populated from issue context (scope, AC, trace IDs)
-./.flowos-tooling/bin/flowos-github pr open --issue <N>
+flowos-github pr open --issue <N>
 ```
 
 ### CI commands (called from workflows — do not call manually unless debugging)
 
 ```sh
 # Validate PR body — exit 0 (pass) or 2 (missing sections). Used in pr-ci.yml.
-./.flowos-tooling/bin/flowos-github pr validate --pr <N>
+flowos-github pr validate --pr <N>
 
 # Sync issue metadata — applies SafeToApply fixes, posts advisory comment. Used in issue-process.yml.
-./.flowos-tooling/bin/flowos-github issue sync --issue <N> --project "FlowOS Roadmap"
+flowos-github issue sync --issue <N> --project "FlowOS Roadmap"
 ```
 
 ### Backlog governance commands
 
 ```sh
-./.flowos-tooling/bin/flowos-github drift detect                       # read-only report
-./.flowos-tooling/bin/flowos-github drift plan                         # classify findings
-./.flowos-tooling/bin/flowos-github relation repair                    # dry-run
-./.flowos-tooling/bin/flowos-github relation repair --apply --confirm  # apply
-./.flowos-tooling/bin/flowos-github backlog normalize                  # full report, no mutations
-./.flowos-tooling/bin/flowos-github process audit
-./.flowos-tooling/bin/flowos-github project fields detect
-./.flowos-tooling/bin/flowos-github project fields apply --plan <f> --confirm
+flowos-github drift detect                       # read-only report
+flowos-github drift plan                         # classify findings
+flowos-github relation repair                    # dry-run
+flowos-github relation repair --apply --confirm  # apply
+flowos-github backlog normalize                  # full report, no mutations
+flowos-github process audit
+flowos-github project fields detect
+flowos-github project fields apply --plan <f> --confirm
 ```
 
 ### Safety classification — every CLI finding is one of
