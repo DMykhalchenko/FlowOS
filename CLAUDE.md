@@ -120,15 +120,18 @@ flowos-github issue sync --issue <N> --project "FlowOS Roadmap"
 ### Backlog governance commands
 
 ```sh
+flowos-github state export                        # read-only GitHub snapshot
 flowos-github drift detect                       # read-only report
 flowos-github drift plan                         # classify findings
 flowos-github relation repair                    # dry-run
 flowos-github relation repair --apply --confirm  # apply
 flowos-github backlog normalize                  # full report, no mutations
 flowos-github process audit
-flowos-github project fields detect
-flowos-github project fields apply --plan <f> --confirm
+flowos-github project sync --dry-run             # preview deterministic project sync
+flowos-github project sync                       # apply supported project sync behavior
 ```
+
+Use `.tmp/flowos/state/github-state.json` when present as the local GitHub state snapshot before querying live GitHub. Do not over-read the snapshot: current exports may omit Project item details, pull requests, and native sub-issue relations; body-mirror parent relations are a fallback for drift detection only.
 
 ### Safety classification — every CLI finding is one of
 
@@ -185,6 +188,8 @@ GitHub is a **projection** of these files. Never treat GitHub as the source of t
 | `scripts/github/backlog-map.flowos.json` | Parent/child issue hierarchy |
 | `.github/pull_request_template.md` | PR body contract (source for `pr validate` and `pr open`) |
 | `.github/ISSUE_TEMPLATE/*.yml` | Required fields per issue type |
+
+Use generated artifacts in `.tmp/flowos/` as evidence and routing inputs, not as replacement policy. For example, `github-state.json` can show current open issue/label/milestone state, while `scripts/github/*.json` and the process docs decide what state is correct.
 
 ## Mutation Safety Rules
 

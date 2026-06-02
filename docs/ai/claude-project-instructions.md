@@ -43,27 +43,30 @@ Available specializations:
 
 - Repo: `DMykhalchenko/FlowOS` (https://github.com/DMykhalchenko/FlowOS)
 - PM is GitHub-native: issues, milestones, project fields, sub-issue relations, PR development links.
-- There is no GitHub MCP connector available. Use the repository PowerShell scripts for all PM automation.
+- Use `FlowOS.Tools.GitHub` (`flowos-github`) for PM automation. Do not use raw GraphQL or plugin-specific GitHub mutations for process work when a CLI command exists.
 
-### Running PM Scripts
+### Running PM Commands
 
-Scripts live at `D:\Business\FlowOS\scripts\github\`. On the Windows host, run them with:
+Publish and activate the local CLI when needed:
 
-```
-pwsh -NoProfile ./scripts/github/<script>.ps1 [args]
+```powershell
+./dev.ps1 tools
+. ./scripts/tooling/activate.ps1
 ```
 
 Required command mapping:
-- Quarterly planning: `New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "<milestone>"`
-- Monthly refinement: `New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "<milestone>"`
-- Iteration planning: `Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "<iteration>"`
-- Design readiness: `Test-DeliveryPhase.ps1 -Phase Design -Issue <issue>`
-- Implementation readiness: `Test-DeliveryPhase.ps1 -Phase Implementation -Issue <issue>`
-- PR review: `Test-DeliveryPhase.ps1 -Phase PRReview -Issue <issue>`
-- Iteration closeout: `New-PlanningReport.ps1 -Phase Closeout -Iteration "<iteration>"`
-- Issue body generation: `New-DeliveryIssueBody.ps1 -Type <Epic|Feature|Task|Bug> -WorkType <...> -ParentLink "<url>"`
+- Current GitHub state: `flowos-github state export`
+- Backlog/governance overview: `flowos-github backlog normalize`
+- Drift detection and planning: `flowos-github drift detect`, then `flowos-github drift plan`
+- Issue readiness: `flowos-github issue audit --issue <issue>`
+- Issue normalization preview: `flowos-github issue normalize --issue <issue> --dry-run`
+- Relation preview: `flowos-github relation repair` or `flowos-github relation ensure --parent <parent> --child <child> --dry-run`
+- Project sync preview: `flowos-github project sync --dry-run`
+- PR validation/evidence: `flowos-github pr validate --pr <pr>` and `flowos-github pr evidence --pr <pr> --out <path>`
 
-If a script cannot run, follow `docs/process/tooling-limitations.md` and mark output `Manual Verification Required`.
+Use `.tmp/flowos/state/github-state.json` when present as the local state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, and native sub-issue relations may be incomplete. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
+
+PowerShell scripts in `scripts/github` are thin launchers or temporary migration leftovers only. If a CLI gap is documented in `docs/process/project-management/github-script-migration.md`, use the canonical templates/docs as fallback and mark output `Manual Verification Required` when automation cannot verify it.
 
 ---
 
