@@ -30,6 +30,7 @@ Define one authoritative source of truth for each knowledge category, and route 
 | Privacy and compliance | `docs/architecture/privacy-and-compliance.md` |
 | Error handling | `docs/architecture/error-handling.md` |
 | Localization | `docs/architecture/localization.md` |
+| Telegram Bot runtime | `docs/architecture/telegram-bot-runtime.md` |
 | Testing strategy | `docs/architecture/testing-strategy.md` |
 | SDLC and release | `docs/architecture/sdlc.md` |
 | Completion criteria | `docs/process/definition-of-done.md` |
