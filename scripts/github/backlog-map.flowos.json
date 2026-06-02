@@ -81,6 +81,21 @@
       ]
     }
   ],
+    {
+      "Name": "M4 SaaS Hardening",
+      "Description": "M4 hardening backlog: tenant admin, observability, security, GDPR, performance. Created 2026-06-03.",
+      "RecommendedMilestone": "M4 - SaaS Hardening",
+      "RecommendedWorkType": "Implementation",
+      "Relations": [
+        { "Parent": 301, "Children": [302, 303, 304, 305, 306], "Notes": "M4 Epic root." },
+        { "Parent": 302, "Children": [307, 308], "Notes": "Tenant admin hardening: suspension middleware + audit log/API." },
+        { "Parent": 303, "Children": [309, 310], "Notes": "Observability: structured logging + OpenTelemetry/health checks." },
+        { "Parent": 304, "Children": [311, 312], "Notes": "Security: rate limiting/headers + JWT/OWASP review." },
+        { "Parent": 305, "Children": [313, 314], "Notes": "GDPR: erasure command + retention policy and consent." },
+        { "Parent": 306, "Children": [315, 316], "Notes": "Performance: pagination building block + N+1 fix and caching." }
+      ]
+    }
+  ],
   "OpenDecisions": [
     { "Issue": 56, "Notes": "May overlap with #44/#45/#46." },
     { "Issue": 124, "Notes": "Potential overlap still under review." },

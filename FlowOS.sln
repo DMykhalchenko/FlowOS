@@ -163,6 +163,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Shop.Infrast
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Shop.Domain", "tests\Unit\FlowOS.Tests.Unit.Shop.Domain\FlowOS.Tests.Unit.Shop.Domain.csproj", "{AC129194-9E1B-42E3-B7F4-D2255CB9061D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Web.Middleware", "tests\Unit\FlowOS.Tests.Unit.Web.Middleware\FlowOS.Tests.Unit.Web.Middleware.csproj", "{84CA00F0-481B-49A3-9DB5-81380B0B1C59}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -893,6 +895,18 @@ Global
 		{AC129194-9E1B-42E3-B7F4-D2255CB9061D}.Release|x64.Build.0 = Release|Any CPU
 		{AC129194-9E1B-42E3-B7F4-D2255CB9061D}.Release|x86.ActiveCfg = Release|Any CPU
 		{AC129194-9E1B-42E3-B7F4-D2255CB9061D}.Release|x86.Build.0 = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|x64.Build.0 = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Debug|x86.Build.0 = Debug|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|Any CPU.Build.0 = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|x64.ActiveCfg = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|x64.Build.0 = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|x86.ActiveCfg = Release|Any CPU
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -975,5 +989,6 @@ Global
 		{E8329BD9-BB30-4782-B181-C63DC09BDE00} = {EC351EC1-A83C-E840-3B74-37339114A29F}
 		{6713E2B7-F695-4F1A-833C-6FA37B450EF0} = {EC351EC1-A83C-E840-3B74-37339114A29F}
 		{AC129194-9E1B-42E3-B7F4-D2255CB9061D} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{84CA00F0-481B-49A3-9DB5-81380B0B1C59} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 	EndGlobalSection
 EndGlobal

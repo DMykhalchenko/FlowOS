@@ -1,3 +1,5 @@
+using FlowOS.Web.Observability;
+using Serilog;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Infrastructure;
 using FlowOS.Modules.Gamification.Application.Queries;
@@ -39,6 +41,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Host.UseSerilog((ctx, cfg) =>
+    cfg.ReadFrom.Configuration(ctx.Configuration)
+       .Enrich.FromLogContext()
+       .Enrich.WithProperty("Application", "FlowOS.Web")
+       .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter()));
+
 builder.Services.AddPlatformInfrastructure(builder.Configuration);
 builder.Services.AddIntegrationsInfrastructure(builder.Configuration);
 builder.Services.AddSchedulingInfrastructure(builder.Configuration);
@@ -57,6 +65,7 @@ builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapte
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
+builder.Services.AddFlowOsObservability(builder.Configuration);
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
@@ -91,8 +100,10 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
 }
 
+app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<TenantIdEnricherMiddleware>();
 app.UseAuthorization();
 
 app.MapGet("/", () => "FlowOS.Web");
