@@ -57,6 +57,9 @@ services.AddSingleton<PlanProjectFieldDriftOperation>();
 services.AddSingleton<ApplyProjectFieldDriftOperation>();
 services.AddSingleton<ProcessAuditOperation>();
 services.AddSingleton<ProcessReEvaluateOperation>();
+services.AddSingleton<SyncIssueOperation>();
+services.AddSingleton<ValidatePullRequestBodyOperation>();
+services.AddSingleton<OpenPullRequestOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -94,6 +97,14 @@ static class CommandDispatcher
                 return await ProjectSyncCommand.ExecuteAsync(provider, args);
             case "pr evidence":
                 return await PullRequestEvidenceCommand.ExecuteAsync(provider, args);
+            case "pr validate":
+                return await PullRequestValidateCommand.ExecuteAsync(provider, args);
+            case "pr open":
+                return await PullRequestOpenCommand.ExecuteAsync(provider, args);
+            case "issue sync":
+                return await IssueSyncCommand.ExecuteAsync(provider, args);
+            case "dev start":
+                return await DevStartCommand.ExecuteAsync(provider, args);
             case "state export":
                 return await StateExportCommand.ExecuteAsync(provider, args);
             case "drift detect":
@@ -136,6 +147,10 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github label sync --owner <owner> --repo <repo> --taxonomy <path> [--dry-run]");
         Console.WriteLine("  flowos-github project sync --owner <owner> --repo <repo> --project <title> [--dry-run]");
         Console.WriteLine("  flowos-github pr evidence --owner <owner> --repo <repo> --pr <number> --out <path>");
+        Console.WriteLine("  flowos-github pr validate --owner <owner> --repo <repo> --pr <number> [--template <path>] [--out <path>]");
+        Console.WriteLine("  flowos-github pr open --owner <owner> --repo <repo> --issue <number> [--branch <b>] [--base <b>] [--template <path>]");
+        Console.WriteLine("  flowos-github issue sync --owner <owner> --repo <repo> --issue <number> [--project <title>] [--audit-out <path>]");
+        Console.WriteLine("  flowos-github dev start --owner <owner> --repo <repo> --issue <number> [--base <branch>]");
         Console.WriteLine("  flowos-github state export [--owner <owner>] [--repo <repo>] [--out <path>] [--project <title>]");
         Console.WriteLine("  flowos-github drift detect [--owner <owner>] [--repo <repo>] [--backlog-map <path>] [--project <title>] [--out <path>] [--json-out <path>]");
         Console.WriteLine("  flowos-github drift plan [--drift <json-path>] [--out <path>]");

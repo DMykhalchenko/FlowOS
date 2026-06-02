@@ -72,4 +72,16 @@ internal sealed class FakeRestClient : IGitHubRestClient
         RemovedLabels.Add((repository, issueNumber, labelName));
         return Task.FromResult(Result.Success());
     }
+
+    public Task<Result<long>> PostCommentAsync(GitHubRepositoryRef repository, int issueNumber, string body, CancellationToken cancellationToken)
+        => Task.FromResult(Result<long>.Success(1L));
+
+    public Task<Result> UpdateCommentAsync(GitHubRepositoryRef repository, long commentId, string body, CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success());
+
+    public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
+        => Task.FromResult(Result<long?>.Success(null));
+
+    public Task<Result<(int Number, string Url)>> CreatePullRequestAsync(GitHubRepositoryRef repository, string title, string head, string @base, string body, CancellationToken cancellationToken)
+        => Task.FromResult(Result<(int, string)>.Success((1, "https://github.com/test/pr/1")));
 }

@@ -233,9 +233,14 @@ public sealed class FlowOSLocalRulesReader : IFlowOSLocalRulesReader
         }
 
         var content = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
-        var sections = content.Split('\n')
+        var lines = content.Split('\n');
+        var sections = lines
             .Where(l => l.TrimStart().StartsWith("## ", StringComparison.Ordinal))
             .Select(l => l.TrimStart().Substring(3).Trim())
+            .ToArray();
+
+        var requiredSections = sections
+            .Where(section => !IsSectionOptional(content, $"## {section}"))
             .ToArray();
 
         return new FlowOSPullRequestTemplateDefinition
@@ -243,7 +248,19 @@ public sealed class FlowOSLocalRulesReader : IFlowOSLocalRulesReader
             FilePath = path,
             Content = content,
             Sections = sections,
+            RequiredSections = requiredSections,
         };
+    }
+
+    private static bool IsSectionOptional(string content, string sectionHeader)
+    {
+        var idx = content.IndexOf(sectionHeader, StringComparison.Ordinal);
+        if (idx < 0) return false;
+        var nextSection = content.IndexOf("\n## ", idx + 1, StringComparison.Ordinal);
+        var sectionBody = nextSection < 0
+            ? content.Substring(idx)
+            : content.Substring(idx, nextSection - idx);
+        return sectionBody.Contains("<!-- Optional", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<FlowOSBacklogMap?> ReadBacklogMapAsync(

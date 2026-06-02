@@ -44,7 +44,7 @@ public static class GraphQlQueries
       milestone { title }
       labels(first: 50) { nodes { name color description } }
       projectItems(first: 20) {
-        nodes { id project { title } fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { field { name } text } ... on ProjectV2ItemFieldSingleSelectValue { field { name } name } } } }
+        nodes { id project { title } fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } text } ... on ProjectV2ItemFieldSingleSelectValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } name } } } }
       }
       closingIssuesReferences(first: 20) { nodes { number title } }
       commits(last: 1) { nodes { commit { message } } }

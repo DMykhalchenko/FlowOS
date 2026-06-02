@@ -229,4 +229,57 @@ internal sealed class GitHubRestClient : IGitHubRestClient
             ? Result.Success()
             : Result.Failure($"REST remove label failed: {response.StatusCode}");
     }
+
+    public async Task<Result<long>> PostCommentAsync(GitHubRepositoryRef repository, int issueNumber, string body, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Serialize(new { body }, _serializerOptions);
+        using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+        var response = await _httpClient.PostAsync($"repos/{repository.Owner}/{repository.Name}/issues/{issueNumber}/comments", content, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<long>.Failure($"REST post comment failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return Result<long>.Success(data.GetProperty("id").GetInt64());
+    }
+
+    public async Task<Result> UpdateCommentAsync(GitHubRepositoryRef repository, long commentId, string body, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Serialize(new { body }, _serializerOptions);
+        using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+        var response = await _httpClient.PatchAsync($"repos/{repository.Owner}/{repository.Name}/issues/comments/{commentId}", content, cancellationToken).ConfigureAwait(false);
+        return response.IsSuccessStatusCode ? Result.Success() : Result.Failure($"REST update comment failed: {response.StatusCode}");
+    }
+
+    public async Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.GetAsync($"repos/{repository.Owner}/{repository.Name}/issues/{issueNumber}/comments?per_page=100", cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<long?>.Failure($"REST list comments failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (data is null) return Result<long?>.Success(null);
+
+        foreach (var comment in data)
+        {
+            var body = comment.TryGetProperty("body", out var b) ? b.GetString() : null;
+            if (body is not null && body.Contains(marker, StringComparison.Ordinal))
+                return Result<long?>.Success(comment.GetProperty("id").GetInt64());
+        }
+
+        return Result<long?>.Success(null);
+    }
+
+    public async Task<Result<(int Number, string Url)>> CreatePullRequestAsync(GitHubRepositoryRef repository, string title, string head, string @base, string body, CancellationToken cancellationToken)
+    {
+        var payload = JsonSerializer.Serialize(new { title, head, @base, body }, _serializerOptions);
+        using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+        var response = await _httpClient.PostAsync($"repos/{repository.Owner}/{repository.Name}/pulls", content, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<(int, string)>.Failure($"REST create PR failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var number = data.GetProperty("number").GetInt32();
+        var url = data.GetProperty("html_url").GetString() ?? string.Empty;
+        return Result<(int, string)>.Success((number, url));
+    }
 }

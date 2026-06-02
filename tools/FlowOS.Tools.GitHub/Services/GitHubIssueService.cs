@@ -200,6 +200,15 @@ internal sealed class GitHubIssueService : IGitHubIssueService
     public Task<Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
         => _restClient.RemoveLabelFromIssueAsync(repository, issueNumber, labelName, cancellationToken);
 
+    public Task<Result<long>> PostCommentAsync(GitHubRepositoryRef repository, int issueNumber, string body, CancellationToken cancellationToken)
+        => _restClient.PostCommentAsync(repository, issueNumber, body, cancellationToken);
+
+    public Task<Result> UpdateCommentAsync(GitHubRepositoryRef repository, long commentId, string body, CancellationToken cancellationToken)
+        => _restClient.UpdateCommentAsync(repository, commentId, body, cancellationToken);
+
+    public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
+        => _restClient.FindCommentByMarkerAsync(repository, issueNumber, marker, cancellationToken);
+
     private static Result<GitHubIssueDetails> ParseIssueDetails(GitHubRepositoryRef repository, JsonElement issueElement)
     {
         var id = issueElement.GetProperty("id").GetString() ?? string.Empty;
