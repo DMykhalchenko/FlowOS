@@ -1,0 +1,76 @@
+using System.Security.Claims;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Admin;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FlowOS.Web.Scheduling;
+
+internal static class ScheduleEndpoints
+{
+    internal static IEndpointRouteBuilder MapScheduleEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/schedule").RequireAuthorization();
+
+        group.MapGet("/", async (
+            ClaimsPrincipal user,
+            GetTenantScheduleQueryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var slots = await handler.HandleAsync(new GetTenantScheduleQuery(tenantId), ct);
+            return Results.Ok(slots);
+        });
+
+        group.MapPost("/", async (
+            [FromBody] CreateSlotRequest request,
+            ClaimsPrincipal user,
+            CreateScheduleSlotHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var slot = await handler.HandleAsync(
+                new CreateScheduleSlotCommand(tenantId, request.StartUtc, request.EndUtc, request.Capacity), ct);
+            return Results.Created($"/schedule/{slot.Id}", slot);
+        });
+
+        group.MapPost("/{id:guid}/open", async (
+            Guid id,
+            ClaimsPrincipal user,
+            OpenSlotForBookingHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var slot = await handler.HandleAsync(
+                new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(id)), ct);
+            return Results.Ok(slot);
+        });
+
+        group.MapDelete("/{id:guid}", async (
+            Guid id,
+            [FromBody] CancelSlotRequest request,
+            ClaimsPrincipal user,
+            CancelSlotHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var slot = await handler.HandleAsync(
+                new CancelSlotCommand(tenantId, new ScheduleSlotId(id), request.ReasonCode), ct);
+            return Results.Ok(slot);
+        });
+
+        return app;
+    }
+}
+
+internal sealed record CreateSlotRequest(DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity);
+internal sealed record CancelSlotRequest(string ReasonCode);
