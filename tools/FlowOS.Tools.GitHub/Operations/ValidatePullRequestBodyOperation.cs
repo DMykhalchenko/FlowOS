@@ -43,8 +43,8 @@ public sealed class ValidatePullRequestBodyOperation
         var body = pr.Body ?? string.Empty;
         var pipeline = new ProcessPipeline();
 
-        // Each section from the PR template must appear in the body.
-        foreach (var section in command.Template.Sections)
+        // Only required sections must appear — optional sections (marked <!-- Optional --> in template) are skipped.
+        foreach (var section in command.Template.RequiredSections)
         {
             var header = $"## {section}";
             if (!body.Contains(header, StringComparison.OrdinalIgnoreCase))
