@@ -56,7 +56,17 @@ Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 - Prefer constants over repeated literals; prefer enums for bounded state sets.
 - Prefer centralized dependency/build config via `.props` / `.targets`.
 - Prefer PowerShell for automation scripts.
-- For PM/planning work, use `scripts/github` commands when available and report command evidence.
+- For PM/planning work, use `flowos-github` commands when available and report command evidence.
+- Treat `scripts/github/*.json` as local source-of-truth configuration; treat GitHub as an operational projection.
+
+## Tooling Rules
+
+- Use `FlowOS.Tools.GitHub` (`flowos-github`) for GitHub/project/backlog automation instead of raw `gh api graphql`, plugin-specific issue mutations, or new process-heavy PowerShell scripts.
+- Prefer these read-only commands before making PM conclusions: `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github process audit`, and `flowos-github issue audit --issue <N>`.
+- Use mutation-capable commands only after a dry-run/report review and explicit `--apply --confirm` or `--confirm` flags where the command requires them.
+- Reuse thin launchers in `scripts/github` only as compatibility entry points; do not add new business logic there.
+- When `.tmp/flowos/state/github-state.json` exists, use it as the local GitHub state snapshot before live GitHub queries. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations may be partial or absent.
+- For large context selection, use `.tmp/flowos/context-index/flowos-context-guide.md` when available before loading broad documentation folders.
 
 ## Testing and Quality
 
