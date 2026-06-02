@@ -7,13 +7,22 @@ namespace FlowOS.Modules.Attendance.Application.Commands;
 
 public enum AttendanceMark { Present, NoShow }
 
-public sealed record MarkAttendanceCommand(TenantId TenantId, BookingId BookingId, AttendanceMark Mark);
+public sealed record MarkAttendanceCommand(
+    TenantId TenantId,
+    BookingId BookingId,
+    AttendanceMark Mark,
+    Guid? MembershipId = null);
 
 public sealed class MarkAttendanceHandler
 {
     private readonly IAttendanceRepository _repository;
+    private readonly IMembershipConsumePort? _membershipConsume;
 
-    public MarkAttendanceHandler(IAttendanceRepository repository) => _repository = repository;
+    public MarkAttendanceHandler(IAttendanceRepository repository, IMembershipConsumePort? membershipConsume = null)
+    {
+        _repository = repository;
+        _membershipConsume = membershipConsume;
+    }
 
     public async Task<AttendanceDto> HandleAsync(MarkAttendanceCommand command, CancellationToken cancellationToken)
     {
@@ -25,7 +34,7 @@ public sealed class MarkAttendanceHandler
             await _repository.AddAsync(record, cancellationToken).ConfigureAwait(false);
         }
 
-        _ = command.Mark switch
+        var marked = command.Mark switch
         {
             AttendanceMark.Present => record.MarkPresent(),
             AttendanceMark.NoShow => record.MarkNoShow(),
@@ -33,6 +42,19 @@ public sealed class MarkAttendanceHandler
         };
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        if (marked && command.Mark == AttendanceMark.Present
+            && command.MembershipId.HasValue
+            && _membershipConsume is not null)
+        {
+            await _membershipConsume.ConsumeVisitAsync(
+                command.TenantId,
+                command.MembershipId.Value,
+                record.Id.Value,
+                command.BookingId.Value,
+                cancellationToken).ConfigureAwait(false);
+        }
+
         return AttendanceDto.From(record);
     }
 }

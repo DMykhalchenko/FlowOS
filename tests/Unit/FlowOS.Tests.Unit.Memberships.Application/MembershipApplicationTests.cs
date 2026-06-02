@@ -1,0 +1,217 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Application.Commands;
+using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Booking.Application.Commands;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.Booking.Domain.Entities;
+using FlowOS.Modules.Memberships.Application.Commands;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.Aggregates;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using Xunit;
+using AttBookingId = FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId;
+using BkgBookingId = FlowOS.Modules.Booking.Domain.ValueObjects.BookingId;
+using BkgClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
+using BkgSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
+
+namespace FlowOS.Tests.Unit.Memberships.Application;
+
+file sealed class FakeMembershipRepository : IMembershipRepository
+{
+    private readonly List<Membership> _store = [];
+    public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(m => m.Id == id && m.TenantId == tenantId));
+    public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).ToList());
+    public Task AddAsync(Membership m, CancellationToken ct) { _store.Add(m); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeBookingRepository : IBookingRepository
+{
+    private readonly List<BookingAggregate> _store = [];
+    public Task<BookingAggregate?> FindAsync(BkgBookingId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(b => b.Id == id && b.TenantId == tenantId));
+    public Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.TenantId == t && b.ClientId == c).ToList());
+    public Task<bool> HasActiveBookingForSlotAsync(TenantId t, BkgClientId c, BkgSlotId s, CancellationToken ct)
+        => Task.FromResult(_store.Any(b => b.TenantId == t && b.ClientId == c && b.SlotId == s && b.Status != BookingStatus.Cancelled));
+    public Task<int> CountConfirmedForSlotAsync(TenantId t, BkgSlotId s, CancellationToken ct)
+        => Task.FromResult(_store.Count(b => b.TenantId == t && b.SlotId == s && b.Status == BookingStatus.Confirmed));
+    public Task AddAsync(BookingAggregate b, CancellationToken ct) { _store.Add(b); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeAttendanceRepository : IAttendanceRepository
+{
+    private readonly List<AttendanceRecord> _store = [];
+    public Task<AttendanceRecord?> FindByBookingAsync(TenantId t, AttBookingId b, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(r => r.TenantId == t && r.BookingId == b));
+    public Task AddAsync(AttendanceRecord r, CancellationToken ct) { _store.Add(r); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeMembershipValidationPort : IMembershipValidationPort
+{
+    public bool ShouldThrow { get; set; }
+    public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken ct)
+    {
+        if (ShouldThrow) throw new InvalidOperationException("membership.expired");
+        return Task.FromResult(true);
+    }
+}
+
+file sealed class FakeMembershipConsumePort : IMembershipConsumePort
+{
+    public int ConsumeCallCount { get; private set; }
+    public Task ConsumeVisitAsync(TenantId t, Guid membershipId, Guid attendanceId, Guid bookingId, CancellationToken ct)
+    {
+        ConsumeCallCount++;
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class MembershipApplicationTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly MembershipClientId Client = MembershipClientId.New();
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    private static async Task<Membership> ActiveMembershipAsync(IMembershipRepository repo, int visits = 5)
+    {
+        var m = Membership.Create(Tenant, Client, "Monthly", visits, Now.AddDays(-1), Now.AddMonths(1));
+        await repo.AddAsync(m, CancellationToken.None);
+        return m;
+    }
+
+    // ── CreateMembershipHandler ─────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateMembership_ValidInput_ReturnsActiveDto()
+    {
+        var repo = new FakeMembershipRepository();
+        var dto = await new CreateMembershipHandler(repo).HandleAsync(
+            new CreateMembershipCommand(Tenant, Client, "Monthly", 10, Now, Now.AddMonths(1)),
+            CancellationToken.None);
+        Assert.Equal("Active", dto.Status);
+        Assert.Equal(10, dto.RemainingVisits);
+    }
+
+    [Fact]
+    public async Task CreateMembership_InvalidVisits_Throws()
+    {
+        var repo = new FakeMembershipRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CreateMembershipHandler(repo).HandleAsync(
+                new CreateMembershipCommand(Tenant, Client, "Plan", 0, Now, Now.AddMonths(1)),
+                CancellationToken.None));
+    }
+
+    // ── SuspendMembershipHandler ────────────────────────────────────────
+
+    [Fact]
+    public async Task SuspendMembership_Active_ReturnsSuspendedDto()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        var dto = await new SuspendMembershipHandler(repo).HandleAsync(
+            new SuspendMembershipCommand(Tenant, m.Id, "non_payment"), CancellationToken.None);
+        Assert.Equal("Suspended", dto.Status);
+    }
+
+    [Fact]
+    public async Task SuspendMembership_NotFound_Throws()
+    {
+        var repo = new FakeMembershipRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SuspendMembershipHandler(repo).HandleAsync(
+                new SuspendMembershipCommand(Tenant, MembershipId.New(), "reason"), CancellationToken.None));
+    }
+
+    // ── ConsumeVisitHandler ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task ConsumeVisit_DecrementsBalance()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo, visits: 3);
+        var dto = await new ConsumeVisitHandler(repo).HandleAsync(
+            new ConsumeVisitCommand(Tenant, m.Id, Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+        Assert.Equal(2, dto.RemainingVisits);
+    }
+
+    // ── Booking membership gate ─────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateBooking_WithValidMembership_Succeeds()
+    {
+        var bookingRepo = new FakeBookingRepository();
+        var validation = new FakeMembershipValidationPort { ShouldThrow = false };
+        var dto = await new CreateBookingHandler(bookingRepo, validation).HandleAsync(
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, MembershipId: Guid.NewGuid()),
+            CancellationToken.None);
+        Assert.Equal("Confirmed", dto.Status);
+    }
+
+    [Fact]
+    public async Task CreateBooking_WithInvalidMembership_Throws()
+    {
+        var bookingRepo = new FakeBookingRepository();
+        var validation = new FakeMembershipValidationPort { ShouldThrow = true };
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new CreateBookingHandler(bookingRepo, validation).HandleAsync(
+                new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false, MembershipId: Guid.NewGuid()),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateBooking_WithoutMembership_SkipsGate()
+    {
+        var bookingRepo = new FakeBookingRepository();
+        var dto = await new CreateBookingHandler(bookingRepo).HandleAsync(
+            new CreateBookingCommand(Tenant, BkgClientId.New(), BkgSlotId.New(), 10, false),
+            CancellationToken.None);
+        Assert.Equal("Confirmed", dto.Status);
+    }
+
+    // ── Attendance visit consumption ────────────────────────────────────
+
+    [Fact]
+    public async Task MarkPresent_WithMembership_CallsConsume()
+    {
+        var attendanceRepo = new FakeAttendanceRepository();
+        var consumePort = new FakeMembershipConsumePort();
+        var bookingId = new AttBookingId(Guid.NewGuid());
+
+        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
+            new MarkAttendanceCommand(Tenant, bookingId, AttendanceMark.Present, MembershipId: Guid.NewGuid()),
+            CancellationToken.None);
+        Assert.Equal(1, consumePort.ConsumeCallCount);
+    }
+
+    [Fact]
+    public async Task MarkPresent_WithoutMembership_DoesNotConsume()
+    {
+        var attendanceRepo = new FakeAttendanceRepository();
+        var consumePort = new FakeMembershipConsumePort();
+
+        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
+            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), AttendanceMark.Present),
+            CancellationToken.None);
+        Assert.Equal(0, consumePort.ConsumeCallCount);
+    }
+
+    [Fact]
+    public async Task MarkNoShow_WithMembership_DoesNotConsume()
+    {
+        var attendanceRepo = new FakeAttendanceRepository();
+        var consumePort = new FakeMembershipConsumePort();
+
+        await new MarkAttendanceHandler(attendanceRepo, consumePort).HandleAsync(
+            new MarkAttendanceCommand(Tenant, new AttBookingId(Guid.NewGuid()), AttendanceMark.NoShow, MembershipId: Guid.NewGuid()),
+            CancellationToken.None);
+        Assert.Equal(0, consumePort.ConsumeCallCount);
+    }
+}
