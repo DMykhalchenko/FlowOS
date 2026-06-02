@@ -1,0 +1,31 @@
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Scheduling.Infrastructure;
+
+public static class SchedulingInfrastructureExtensions
+{
+    public static IServiceCollection AddSchedulingInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Scheduling")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Scheduling' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<SchedulingDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        services.AddScoped<CreateScheduleSlotHandler>();
+        services.AddScoped<OpenSlotForBookingHandler>();
+        services.AddScoped<CancelSlotHandler>();
+        services.AddScoped<GetTenantScheduleQueryHandler>();
+
+        return services;
+    }
+}

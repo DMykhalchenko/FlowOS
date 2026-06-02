@@ -1,0 +1,13 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+public interface IScheduleSlotRepository
+{
+    Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+    Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

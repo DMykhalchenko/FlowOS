@@ -8,13 +8,16 @@ public sealed class ScheduleSlot : ITenantOwned
 {
     private readonly List<object> _domainEvents = [];
 
-    public ScheduleSlotId Id { get; }
-    public TenantId TenantId { get; }
+    public ScheduleSlotId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
     public TimeRange TimeRange { get; private set; }
     public int Capacity { get; private set; }
     public ScheduleSlotStatus Status { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private ScheduleSlot() { }
 
     private ScheduleSlot(ScheduleSlotId id, TenantId tenantId, TimeRange timeRange, int capacity)
     {
