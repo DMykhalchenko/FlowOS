@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,6 +8,7 @@ namespace FlowOS.Tools.GitHub.Cli.Commands;
 /// <summary>
 /// Creates a correctly-named branch for the issue and optionally links it.
 /// Usage: flowos-github dev start --issue &lt;N&gt; [--owner &lt;o&gt;] [--repo &lt;r&gt;] [--base &lt;branch&gt;]
+/// Owner and repo default to flowos-github.config.json when not supplied.
 /// </summary>
 internal static class DevStartCommand
 {
@@ -18,13 +20,14 @@ internal static class DevStartCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
-        var baseBranch = CommandHelper.GetOption(args, "--base") ?? "main";
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
+        var baseBranch = CommandHelper.Resolve(args, "--base", null, "main");
 
         if (owner is null || repo is null)
         {
-            Console.Error.WriteLine("Missing --owner or --repo parameter.");
+            Console.Error.WriteLine("Missing --owner or --repo. Pass them as flags or set repository.owner/name in flowos-github.config.json.");
             return 1;
         }
 
@@ -43,7 +46,6 @@ internal static class DevStartCommand
         Console.WriteLine($"Base:   {baseBranch}");
         Console.WriteLine();
 
-        // Create and switch to the branch locally.
         var gitResult = RunGit($"checkout -b {branchName} {baseBranch}");
         if (gitResult != 0)
         {
@@ -51,7 +53,6 @@ internal static class DevStartCommand
             return gitResult;
         }
 
-        // Write commit message template.
         var commitTemplate = BuildCommitTemplate(issue);
         var templatePath = ".git/flowos-commit-template";
         await File.WriteAllTextAsync(templatePath, commitTemplate).ConfigureAwait(false);
@@ -62,7 +63,7 @@ internal static class DevStartCommand
         return 0;
     }
 
-    private static string BuildBranchName(global::FlowOS.Tools.GitHub.Models.GitHubIssueDetails issue)
+    internal static string BuildBranchName(GitHubIssueDetails issue)
     {
         var typeLabel = issue.LabelNames.FirstOrDefault(l => l.StartsWith("type:", StringComparison.OrdinalIgnoreCase));
         var prefix = typeLabel switch
@@ -78,7 +79,7 @@ internal static class DevStartCommand
         return $"{prefix}/{slug}-{issue.Number}";
     }
 
-    private static string BuildCommitTemplate(global::FlowOS.Tools.GitHub.Models.GitHubIssueDetails issue)
+    private static string BuildCommitTemplate(GitHubIssueDetails issue)
     {
         var traceIds = ExtractTraceIds(issue.Body);
         return $"""
@@ -101,7 +102,7 @@ internal static class DevStartCommand
         return line.Substring("Trace IDs:".Length).Trim();
     }
 
-    private static string StripIssueTypePrefix(string title)
+    internal static string StripIssueTypePrefix(string title)
     {
         foreach (var prefix in new[] { "[Epic] ", "[Feature] ", "[Task] ", "[Bug] ", "[Chore] " })
         {
@@ -111,11 +112,13 @@ internal static class DevStartCommand
         return title;
     }
 
-    private static string Slugify(string text)
-        => System.Text.RegularExpressions.Regex.Replace(
+    internal static string Slugify(string text)
+    {
+        var slug = System.Text.RegularExpressions.Regex.Replace(
                 text.ToLowerInvariant().Trim(), @"[^a-z0-9]+", "-")
-            .Trim('-')
-            [..Math.Min(50, text.Length)];
+            .Trim('-');
+        return slug[..Math.Min(50, slug.Length)];
+    }
 
     private static int RunGit(string arguments)
     {
