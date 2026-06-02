@@ -8,16 +8,19 @@ public sealed class Client : ITenantOwned
 {
     private readonly List<object> _events = [];
 
-    public ClientId Id { get; }
-    public TenantId TenantId { get; }
-    public string FirstName { get; private set; }
-    public string LastName { get; private set; }
+    public ClientId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public string FirstName { get; private set; } = string.Empty;
+    public string LastName { get; private set; } = string.Empty;
     // Normalized to lowercase — canonical identity key within tenant (INV-CRM-002).
-    public string Email { get; private set; }
+    public string Email { get; private set; } = string.Empty;
     public string? Phone { get; private set; }
     public ClientStatus Status { get; private set; } = ClientStatus.Active;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private Client() { }
 
     private Client(ClientId id, TenantId tenantId, string firstName, string lastName, string email, string? phone)
     {

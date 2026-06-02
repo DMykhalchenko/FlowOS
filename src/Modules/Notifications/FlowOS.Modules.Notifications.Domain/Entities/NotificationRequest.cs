@@ -9,14 +9,14 @@ public sealed class NotificationRequest : ITenantOwned
     private readonly List<object> _domainEvents = [];
     private readonly HashSet<string> _processedAttemptKeys = new(StringComparer.OrdinalIgnoreCase);
 
-    public NotificationId Id { get; }
-    public TenantId TenantId { get; }
-    public NotificationChannel Channel { get; }
-    public string TemplateKey { get; }
-    public string RecipientRef { get; }
-    public string CorrelationKey { get; }
+    public NotificationId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public NotificationChannel Channel { get; private set; }
+    public string TemplateKey { get; private set; } = string.Empty;
+    public string RecipientRef { get; private set; } = string.Empty;
+    public string CorrelationKey { get; private set; } = string.Empty;
     public NotificationDeliveryStatus Status { get; private set; }
-    public DateTimeOffset RequestedAtUtc { get; }
+    public DateTimeOffset RequestedAtUtc { get; private set; }
     public DateTimeOffset? DeliveredAtUtc { get; private set; }
     public DateTimeOffset? FailedAtUtc { get; private set; }
     public string? FailureCode { get; private set; }
@@ -24,6 +24,9 @@ public sealed class NotificationRequest : ITenantOwned
     public int RetryCount { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private NotificationRequest() { }
 
     private NotificationRequest(
         NotificationId id,
@@ -58,34 +61,17 @@ public sealed class NotificationRequest : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(correlationKey);
 
         if (!channelConfigured)
-        {
             throw new InvalidOperationException("notification.channel_not_configured");
-        }
 
         if (duplicateRequest)
-        {
             throw new InvalidOperationException("notification.duplicate_request");
-        }
 
         var requestedAtUtc = DateTimeOffset.UtcNow;
         var notification = new NotificationRequest(
-            NotificationId.New(),
-            tenantId,
-            channel,
-            templateKey,
-            recipientRef,
-            correlationKey,
-            requestedAtUtc);
+            NotificationId.New(), tenantId, channel, templateKey, recipientRef, correlationKey, requestedAtUtc);
 
-        notification.AddDomainEvent(
-            new NotificationRequested(
-                tenantId,
-                notification.Id,
-                channel,
-                templateKey,
-                recipientRef,
-                requestedAtUtc,
-                correlationKey));
+        notification.AddDomainEvent(new NotificationRequested(
+            tenantId, notification.Id, channel, templateKey, recipientRef, requestedAtUtc, correlationKey));
 
         return notification;
     }
@@ -95,15 +81,8 @@ public sealed class NotificationRequest : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(attemptKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerMessageId);
 
-        if (!_processedAttemptKeys.Add(attemptKey))
-        {
-            return false;
-        }
-
-        if (Status == NotificationDeliveryStatus.Sent)
-        {
-            return false;
-        }
+        if (!_processedAttemptKeys.Add(attemptKey)) return false;
+        if (Status == NotificationDeliveryStatus.Sent) return false;
 
         Status = NotificationDeliveryStatus.Sent;
         DeliveredAtUtc = deliveredAtUtc;
@@ -120,15 +99,8 @@ public sealed class NotificationRequest : ITenantOwned
         ArgumentException.ThrowIfNullOrWhiteSpace(attemptKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
 
-        if (!_processedAttemptKeys.Add(attemptKey))
-        {
-            return false;
-        }
-
-        if (Status == NotificationDeliveryStatus.Sent)
-        {
-            return false;
-        }
+        if (!_processedAttemptKeys.Add(attemptKey)) return false;
+        if (Status == NotificationDeliveryStatus.Sent) return false;
 
         Status = NotificationDeliveryStatus.Failed;
         FailedAtUtc = failedAtUtc;

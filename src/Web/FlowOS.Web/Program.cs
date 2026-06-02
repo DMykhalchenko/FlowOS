@@ -1,13 +1,22 @@
+using FlowOS.Modules.Attendance.Infrastructure;
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using FlowOS.Modules.Booking.Infrastructure;
 using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.CRM.Infrastructure;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Notifications.Infrastructure;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,31 +26,34 @@ builder.Services.AddPlatformInfrastructure(builder.Configuration);
 builder.Services.AddIntegrationsInfrastructure(builder.Configuration);
 builder.Services.AddSchedulingInfrastructure(builder.Configuration);
 builder.Services.AddBookingInfrastructure(builder.Configuration);
+builder.Services.AddCrmInfrastructure(builder.Configuration);
+builder.Services.AddAttendanceInfrastructure(builder.Configuration);
+builder.Services.AddNotificationsInfrastructure(builder.Configuration);
 builder.Services.AddTenantIntegrationAdminAuthorization();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
     .AddDbContextCheck<IntegrationsDbContext>("integrations-db", tags: ["ready", "deep"])
     .AddDbContextCheck<SchedulingDbContext>("scheduling-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<BookingDbContext>("booking-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<BookingDbContext>("booking-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<CrmDbContext>("crm-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<AttendanceDbContext>("attendance-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<NotificationsDbContext>("notifications-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"))
 {
     await using var scope = app.Services.CreateAsyncScope();
+    var sp = scope.ServiceProvider;
 
-    await scope.ServiceProvider.GetRequiredService<PlatformDbContext>()
-        .Database.MigrateAsync();
-
-    await scope.ServiceProvider.GetRequiredService<IntegrationsDbContext>()
-        .Database.MigrateAsync();
-
-    await scope.ServiceProvider.GetRequiredService<SchedulingDbContext>()
-        .Database.MigrateAsync();
-
-    await scope.ServiceProvider.GetRequiredService<BookingDbContext>()
-        .Database.MigrateAsync();
+    await sp.GetRequiredService<PlatformDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<IntegrationsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<BookingDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<AttendanceDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();
 }
 
 app.UseAuthentication();
@@ -51,15 +63,12 @@ app.MapGet("/", () => "FlowOS.Web");
 app.MapTenantIntegrationAdminEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
+app.MapClientEndpoints();
+app.MapAttendanceEndpoints();
+app.MapNotificationEndpoints();
 
 app.MapHealthChecks("/health/live");
-app.MapHealthChecks("/health/ready", new()
-{
-    Predicate = check => check.Tags.Contains("ready")
-});
-app.MapHealthChecks("/health/deep", new()
-{
-    Predicate = check => check.Tags.Contains("deep")
-});
+app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
+app.MapHealthChecks("/health/deep", new() { Predicate = check => check.Tags.Contains("deep") });
 
 app.Run();

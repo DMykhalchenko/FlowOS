@@ -1,0 +1,22 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.CRM.Domain.Aggregates;
+
+namespace FlowOS.Modules.CRM.Application.Commands;
+
+public sealed record CreateClientCommand(TenantId TenantId, string FirstName, string LastName, string Email, string? Phone);
+
+public sealed class CreateClientHandler
+{
+    private readonly IClientRepository _repository;
+
+    public CreateClientHandler(IClientRepository repository) => _repository = repository;
+
+    public async Task<ClientDto> HandleAsync(CreateClientCommand command, CancellationToken cancellationToken)
+    {
+        var client = Client.Create(command.TenantId, command.FirstName, command.LastName, command.Email, command.Phone);
+        await _repository.AddAsync(client, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return ClientDto.From(client);
+    }
+}

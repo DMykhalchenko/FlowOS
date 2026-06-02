@@ -1,0 +1,9 @@
+using FlowOS.Modules.CRM.Domain.Aggregates;
+
+namespace FlowOS.Modules.CRM.Application.Queries;
+
+public sealed record ClientDto(Guid Id, string FirstName, string LastName, string Email, string? Phone, string Status)
+{
+    public static ClientDto From(Client c) =>
+        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString());
+}

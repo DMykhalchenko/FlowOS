@@ -1,0 +1,29 @@
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Notifications.Infrastructure;
+
+public static class NotificationsInfrastructureExtensions
+{
+    public static IServiceCollection AddNotificationsInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Notifications")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Notifications' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<NotificationsDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<RequestNotificationHandler>();
+        services.AddScoped<GetPendingNotificationsQueryHandler>();
+
+        return services;
+    }
+}
