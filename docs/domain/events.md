@@ -418,6 +418,114 @@ Event rules:
 
 ## Integrations
 
+### ExternalProviderConnected
+- Classification: Domain Event
+- Description: Tenant external provider capability was connected and credentials were stored securely.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Analytics
+- Required Data: TenantId, Provider, Capability, ConnectedByUserId, ConnectedAtUtc, ScopesGranted
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: one active connection per TenantId + Provider + Capability
+
+### ExternalProviderDisconnected
+- Classification: Domain Event
+- Description: Tenant external provider capability was disconnected without necessarily revoking historical audit records.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Analytics
+- Required Data: TenantId, Provider, Capability, DisconnectedAtUtc, ReasonCode
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeated disconnect is a safe no-op once inactive
+
+### ExternalCredentialStored
+- Classification: Domain Event
+- Description: Provider credentials were stored for a tenant integration after connection.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Security Audit
+- Required Data: TenantId, AccountId, Provider, Capability, OccurredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by AccountId + initial credential version
+
+### ExternalCredentialRotated
+- Classification: Domain Event
+- Description: Provider credential reference was rotated after token refresh.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Security Audit
+- Required Data: TenantId, AccountId, Provider, Capability, NewVersion, OccurredAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by AccountId + NewVersion
+
+### ExternalCredentialRevoked
+- Classification: Domain Event
+- Description: Provider credential references were revoked and cleared for a tenant integration.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Security Audit
+- Required Data: TenantId, AccountId, Provider, Capability, RevokedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeated revoke is a safe no-op once revoked
+
+### ExternalTokenRefreshed
+- Classification: Domain Event
+- Description: Provider access credential was refreshed and stored as a new credential version.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Security Audit
+- Required Data: TenantId, Provider, Capability, CredentialVersion, RefreshedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by AccountId + CredentialVersion
+
+### ExternalProviderAuthFailed
+- Classification: Domain Event
+- Description: Provider authentication or token refresh failed for a tenant integration.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Notifications (internal alerts if introduced)
+- Required Data: TenantId, Provider, Capability, ErrorCode, FailedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeated failures may be logged as separate attempts with correlation id
+
+### IntegrationWebhookReceived
+- Classification: Integration Event
+- Description: Authenticated provider webhook payload was accepted for processing.
+- Producer Context: Integrations
+- Consumer Contexts: Owner modules reached through normalized commands/events
+- Required Data: TenantId, Provider, Capability, IdempotencyKey, ReceivedAtUtc, CorrelationId
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by TenantId + Provider + Capability + IdempotencyKey
+
+### IntegrationWebhookFailed
+- Classification: Integration Event
+- Description: Provider webhook processing failed after tenant/provider resolution.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Notifications (internal alerts if introduced)
+- Required Data: TenantId, Provider, Capability, IdempotencyKey, ErrorCode, FailedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: failure records preserve idempotency key for replay/diagnostics
+
+### IntegrationSyncCompleted
+- Classification: Integration Event
+- Description: Provider synchronization completed for a tenant capability.
+- Producer Context: Integrations
+- Consumer Contexts: Analytics, Operations
+- Required Data: TenantId, Provider, Capability, SyncWindow, CompletedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by TenantId + Provider + Capability + SyncWindow
+
+### IntegrationSyncFailed
+- Classification: Integration Event
+- Description: Provider synchronization failed for a tenant capability.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Notifications (internal alerts if introduced)
+- Required Data: TenantId, Provider, Capability, SyncWindow, ErrorCode, FailedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: repeated failures may be logged per attempt and correlated by SyncWindow
+
+### IntegrationSettingsUpdated
+- Classification: Domain Event
+- Description: Tenant integration settings or mapping rules changed without exposing credentials.
+- Producer Context: Integrations
+- Consumer Contexts: Operations, Analytics
+- Required Data: TenantId, Provider, Capability, ChangedFields, UpdatedByUserId, UpdatedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by settings revision/change token
+
 ### TenantIntegrationViewed
 - Classification: Audit Event
 - Description: Tenant admin viewed integration status/diagnostics.

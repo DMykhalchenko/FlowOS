@@ -179,7 +179,7 @@ Design constraints:
 
 ## External Provider Adapter Architecture
 
-Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003
+Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003, TRC-INT-004
 
 ### Provider adapter boundaries
 

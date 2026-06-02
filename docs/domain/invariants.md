@@ -237,6 +237,52 @@ This is a source of truth for:
 
 ---
 
+## Integrations
+
+### INV-INT-001
+- Context: Integrations
+- Aggregate: TenantIntegration
+- Rule: External provider configuration must always be scoped to exactly one tenant and cannot be read or mutated through another tenant's normal flow.
+- Severity: Critical
+- Error Code: `tenant.isolation_violation`
+
+### INV-INT-002
+- Context: Integrations
+- Aggregate: TenantIntegration
+- Rule: Provider capabilities must be allowed by the provider registry before they can be enabled, synced, or exposed to tenant admins.
+- Severity: High
+- Error Code: `integration.provider_capability_mismatch`
+
+### INV-INT-003
+- Context: Integrations
+- Aggregate: ExternalAccount
+- Rule: Access tokens, refresh tokens, provider secrets, and credential references must never be exposed in user-facing queries, audit details, logs, or domain events.
+- Severity: Critical
+- Error Code: `integration.credential_exposure_forbidden`
+
+### INV-INT-004
+- Context: Integrations
+- Aggregate: IntegrationWebhook
+- Rule: Provider webhook payloads must pass provider authenticity validation before any tenant-owned state mutation or downstream event emission.
+- Severity: Critical
+- Error Code: `integration.signature_invalid`
+
+### INV-INT-005
+- Context: Integrations
+- Aggregate: IntegrationWebhook
+- Rule: Webhook processing must be idempotent per tenant, provider, capability, and provider-derived idempotency key.
+- Severity: Critical
+- Error Code: `integration.webhook_already_processed`
+
+### INV-INT-006
+- Context: Integrations
+- Aggregate: ExternalAccount
+- Rule: Credential storage, rotation, revocation, auth failure, and tenant admin disable actions must be auditable with tenant, provider, capability, actor/system, and timestamp context without credential values.
+- Severity: Critical
+- Error Code: `audit.required_event_missing`
+
+---
+
 ## Commerce
 
 ### INV-COM-001

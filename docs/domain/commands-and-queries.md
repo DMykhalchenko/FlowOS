@@ -304,26 +304,117 @@ Use this template when defining or refining any query:
 
 ### Commands
 - ConfigureIntegration
+- ConnectExternalProvider
+- DisconnectExternalProvider
 - DisableTenantIntegration
 - EnableIntegrationWebhook
 - DisableIntegrationWebhook
+- RefreshExternalToken
+- ProcessIntegrationWebhook
 - ProcessIncomingIntegrationPayload
 - SyncIntegrationData
 
 ### Queries
 - GetIntegrationConfig
+- GetTenantIntegrations
 - GetTenantIntegrationAdminStatus
 - GetIntegrationStatus
+- GetIntegrationAuditLog
 - GetIntegrationSyncHistory
 
 ### Typical errors
 - `integration.configuration_invalid`
+- `integration.provider_capability_mismatch`
+- `integration.account_not_connected`
+- `integration.oauth_state_invalid`
+- `integration.oauth_state_expired`
+- `integration.provider_auth_failed`
+- `integration.configuration_not_found`
 - `integration.route_invalid`
 - `integration.signature_invalid`
+- `integration.webhook_already_processed`
+- `integration.credential_exposure_forbidden`
 - `tenant.context_required`
+- `tenant.isolation_violation`
 - `integration.payload_unsupported`
 
 ---
+
+## Integration Management Contract Baseline
+
+Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003, TRC-INT-004
+
+### ConnectExternalProvider
+- Owning Context: Integrations
+- Aggregate Root: ExternalAccount
+- Purpose: connect a tenant-scoped provider capability and store encrypted credential references.
+- Input Contract: TenantId, Provider, Capability, OAuthStateValue, ExternalAccountReference, AccessToken, optional RefreshToken, optional AccessTokenExpiresAt, ConnectedByUserId, OccurredAtUtc.
+- Preconditions: tenant scope is present; provider/capability pair is allowed by registry; OAuth state exists and is not expired; caller has tenant integration management permission.
+- Idempotency Rule: one active ExternalAccount per TenantId + Provider + Capability; duplicate active connection must not expose or duplicate credentials.
+- State Transition: ExternalAccount disconnected/missing -> connected; credential version starts at 1.
+- Events Produced: ExternalProviderConnected, ExternalCredentialStored.
+- Error Codes: `integration.provider_capability_mismatch`, `integration.oauth_state_invalid`, `integration.oauth_state_expired`, `tenant.context_required`.
+- Side Effects / Integrations: encrypted credential storage; audit entry with scopes/metadata only, never token values.
+- Observability: correlate OAuth callback, actor, tenant, provider, and capability.
+
+### DisconnectExternalProvider
+- Owning Context: Integrations
+- Aggregate Root: ExternalAccount
+- Purpose: disconnect an active tenant provider capability.
+- Input Contract: TenantId, Provider, Capability, ReasonCode, OccurredAtUtc.
+- Preconditions: tenant scope is present; caller has tenant integration management permission; matching account belongs to tenant.
+- Idempotency Rule: repeated disconnect for an inactive/missing connection is a safe no-op.
+- State Transition: ExternalAccount connected -> disconnected.
+- Events Produced: ExternalProviderDisconnected.
+- Error Codes: `integration.account_not_connected`, `tenant.context_required`, `tenant.isolation_violation`.
+- Side Effects / Integrations: stop outbound sync/webhook side effects for that tenant capability.
+- Observability: audit tenant, provider, capability, actor/system, reason, and timestamp.
+
+### RefreshExternalToken
+- Owning Context: Integrations
+- Aggregate Root: ExternalAccount
+- Purpose: rotate a provider access credential without exposing token values outside the integration boundary.
+- Input Contract: TenantId, Provider, Capability, NewAccessToken, optional NewRefreshToken, optional NewExpiresAt, OccurredAtUtc.
+- Preconditions: tenant scope is present; account exists, belongs to tenant, and is connected; credential encryption service is available.
+- Idempotency Rule: each successful refresh increments CredentialVersion exactly once.
+- State Transition: ExternalAccount credential version N -> N+1.
+- Events Produced: ExternalTokenRefreshed, ExternalCredentialRotated, ExternalProviderAuthFailed on provider auth failure.
+- Error Codes: `integration.account_not_connected`, `integration.provider_auth_failed`, `tenant.context_required`.
+- Side Effects / Integrations: replace encrypted credential references; never log raw tokens.
+- Observability: audit credential version and provider result, not credential values.
+
+### ProcessIntegrationWebhook
+- Owning Context: Integrations
+- Aggregate Root: IntegrationWebhook
+- Purpose: authenticate, normalize, deduplicate, and route provider webhook payloads into FlowOS commands/events.
+- Input Contract: TenantId, Provider, Capability, RawPayloadReference, SignatureHeaders, IdempotencyKey, ReceivedAtUtc, CorrelationId.
+- Preconditions: tenant/provider/capability resolved; provider signature is valid; idempotency key is provider-derived; raw payload retention policy is applied.
+- Idempotency Rule: TenantId + Provider + Capability + IdempotencyKey can be processed once; duplicates acknowledge without duplicate side effects.
+- State Transition: Webhook received -> processed, failed, or dead-lettered.
+- Events Produced: IntegrationWebhookReceived, IntegrationWebhookFailed.
+- Error Codes: `integration.signature_invalid`, `integration.webhook_already_processed`, `integration.payload_unsupported`, `tenant.context_required`.
+- Side Effects / Integrations: normalized provider facts may trigger owner-module commands/events; provider DTOs stay in Infrastructure.
+- Observability: preserve tenant, provider, capability, idempotency key, correlation id, retry/dead-letter state.
+
+### GetTenantIntegrations
+- Owning Context: Integrations
+- Purpose: list tenant-owned provider configurations and capability state.
+- Input Contract: TenantId, optional Provider filter, optional Capability filter.
+- Tenant Scope Rule: query must filter by TenantId by default and never return another tenant's integration rows.
+- Authorization Rule: caller has tenant integration read permission.
+- Read Model Shape: provider, capability, status, enabled flag, last sync timestamp, last error summary, configuration state.
+- Error Codes: `tenant.context_required`, `tenant.isolation_violation`, `auth.forbidden`.
+- Performance Expectations: bounded tenant-scoped list; no credential fields in projection.
+
+### GetIntegrationStatus
+- Owning Context: Integrations
+- Purpose: return connectivity, diagnostics, and capability status for one tenant provider capability.
+- Input Contract: TenantId, Provider, Capability.
+- Tenant Scope Rule: status must be resolved only from matching tenant integration records.
+- Authorization Rule: caller has tenant integration read permission.
+- Read Model Shape: provider, capability, connection status, last sync timestamp, last error diagnostics, capability enabled flag.
+- Error Codes: `tenant.context_required`, `integration.configuration_not_found`, `auth.forbidden`.
+- Performance Expectations: single tenant/provider/capability lookup; no credential fields in projection.
 
 ## Automation
 
