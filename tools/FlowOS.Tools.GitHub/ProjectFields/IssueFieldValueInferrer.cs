@@ -155,6 +155,7 @@ public static class IssueFieldValueInferrer
             var value = trimmed["Trace IDs:".Length..].Trim();
             if (string.IsNullOrWhiteSpace(value)
                 || value.Equals("TRC-TBD", StringComparison.OrdinalIgnoreCase)
+                || value.StartsWith("TRC-TBD-", StringComparison.OrdinalIgnoreCase)
                 || value.StartsWith("N/A", StringComparison.OrdinalIgnoreCase))
                 return null;
 

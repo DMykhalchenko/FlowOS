@@ -296,7 +296,17 @@ internal sealed class GitHubIssueService : IGitHubIssueService
                         var fieldName = fieldNode.GetProperty("field").TryGetProperty("name", out var nameEl)
                             ? nameEl.GetString() ?? string.Empty
                             : string.Empty;
-                        var value = fieldNode.TryGetProperty("text", out var textElement) ? textElement.GetString() : fieldNode.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : string.Empty;
+                        var value = fieldNode.TryGetProperty("text", out var textElement)
+                            ? textElement.GetString()
+                            : fieldNode.TryGetProperty("name", out var nameElement)
+                                ? nameElement.GetString()
+                                : fieldNode.TryGetProperty("title", out var titleElement)
+                                    ? titleElement.GetString()
+                                    : fieldNode.TryGetProperty("date", out var dateElement)
+                                        ? dateElement.GetString()
+                                        : fieldNode.TryGetProperty("number", out var numberElement)
+                                            ? numberElement.GetRawText()
+                                            : string.Empty;
                         return KeyValuePair.Create(fieldName, value ?? string.Empty);
                     })
                     .Where(kv => !string.IsNullOrEmpty(kv.Key))
