@@ -1,0 +1,43 @@
+# UI Documentation Map
+
+Trace IDs: TRC-UI-BLUEPRINT-001
+Related: #320
+
+## Purpose
+
+This folder defines the Web UI blueprint for FlowOS before frontend screen implementation.
+
+The UI documentation is implementation-facing. Product and architecture sources remain authoritative for product intent, tenant rules, authorization, and domain behavior.
+
+## Documentation Ownership
+
+| Area | Source |
+|---|---|
+| Personas and journeys | `docs/product/personas-and-workflow-journeys.md` |
+| Product IA and route groups | `docs/product/information-architecture.md` |
+| Brand and visual assets | `docs/product/branding.md` |
+| Design tokens and product language | `docs/ui/design-system.md` |
+| Page behavior blueprint | `docs/ui/page-specifications.md` |
+| Reusable component catalog | `docs/ui/component-catalog.md` |
+| Auth and authorization UX | `docs/ui/authentication-authorization.md` |
+| Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
+| Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
+
+## Blueprint Rules
+
+- UI pages call application/API contracts; they do not contain business rules.
+- Tenant-owned UI data is scoped by active tenant context and must not be cached globally.
+- Navigation visibility is not authorization; direct routes still require server-side policy checks.
+- Public website components are custom and tenant-branded.
+- Admin/client areas use FlowOS-wrapped Radzen components where appropriate.
+- Documentation must list route, purpose, primary actions, states, data dependencies, permissions, and follow-up implementation tasks for future screens.
+
+## Follow-Up Implementation Slices
+
+- Build app shell and tenant-aware layout.
+- Build auth pages and route guards.
+- Build role-specific dashboard entry points.
+- Build paginated list page templates.
+- Build command forms and validation summary patterns.
+- Build admin screens for tenant management and audit.
+- Build client booking, membership, payment, and notification pages.
