@@ -99,7 +99,10 @@ public static class IssueFieldValueInferrer
             return "Ready";
         if (labels.Any(l => l.Equals("status:needs-info", StringComparison.OrdinalIgnoreCase)))
             return "Needs Info";
-        return null;
+        if (labels.Any(l => l.Equals("status:deferred", StringComparison.OrdinalIgnoreCase)))
+            return "Needs Refinement";
+        // Default: any issue with no explicit status signal has not been classified yet.
+        return "Triage";
     }
 
     private static string? InferOwnerRole(IReadOnlyList<string> labels)

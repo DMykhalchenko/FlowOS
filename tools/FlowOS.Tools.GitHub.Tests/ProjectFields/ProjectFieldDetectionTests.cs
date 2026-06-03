@@ -116,6 +116,37 @@ public sealed class ProjectFieldDetectionTests
         Assert.Equal(expectedTeam, team);
     }
 
+    [Theory]
+    [InlineData("status:blocked",    "Blocked")]
+    [InlineData("status:ready",      "Ready")]
+    [InlineData("status:needs-info", "Needs Info")]
+    [InlineData("status:deferred",   "Needs Refinement")]
+    public void Infer_MapsStatusLabel_ToReadinessField(string label, string expected)
+    {
+        var result = IssueFieldValueInferrer.Infer([label], null, null);
+
+        Assert.True(result.TryGetValue("Readiness", out var value));
+        Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void Infer_DefaultsReadiness_ToTriage_WhenNoStatusLabel()
+    {
+        var result = IssueFieldValueInferrer.Infer(["priority:P2", "type:feature"], null, null);
+
+        Assert.True(result.TryGetValue("Readiness", out var value));
+        Assert.Equal("Triage", value);
+    }
+
+    [Fact]
+    public void Infer_DefaultsReadiness_ToTriage_WhenNoLabelsAtAll()
+    {
+        var result = IssueFieldValueInferrer.Infer([], null, null);
+
+        Assert.True(result.TryGetValue("Readiness", out var value));
+        Assert.Equal("Triage", value);
+    }
+
     [Fact]
     public void Infer_ProducesNoEntry_WhenNoRelevantLabels()
     {
