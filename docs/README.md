@@ -74,7 +74,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `ui/telegram-experience.md` - Telegram conversational UX, commands, message templates, confirmations, notification preferences, and audit rules.
 - `ui/data-access-patterns.md` - UI data access, pagination, caching, mutation, and error handling patterns.
 - `ui/accessibility-responsive.md` - accessibility and responsive behavior baseline.
-- `domains/gamification.md` - gamification scope and concepts.
+- `domains/gamification.md` - tenant-configurable gamification, rewards, progression, challenge, anti-abuse, and analytics framework.
 - `domains/shop.md` - mini shop scope and boundaries.
 - `quality/testing-strategy.md` - compact testing checklist aligned with the canonical architecture testing strategy.
 - `process/context-routing.md` - knowledge ownership model, command/task routing, role and team context routing.
