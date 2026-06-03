@@ -64,6 +64,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `product/out-of-scope.md` - explicitly excluded architecture/product scope.
 - `product/risks-and-assumptions.md` - product, technical, and operational risk baseline.
 - `product/licensing-and-monetization.md` - licensing, editions, SaaS, and monetization strategy.
+- `product/growth-and-external-integrations.md` - growth funnel, SEO, analytics, attribution, provider integration, consent, revocation, and tenant-scoped integration blueprint.
 - `ui/README.md` - UI documentation ownership map and Web UI blueprint index.
 - `ui/design-system.md` - initial UI design system direction for website and admin.
 - `ui/information-architecture.md` - UI shell and route guard guidance derived from product IA.
