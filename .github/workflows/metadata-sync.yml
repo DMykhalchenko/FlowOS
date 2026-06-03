@@ -34,28 +34,13 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
-      - name: Cache flowos-github binary
-        id: cache-tool
-        uses: actions/cache@v4
-        with:
-          path: .flowos-tooling/bin
-          key: flowos-github-${{ hashFiles('tools/FlowOS.Tools.GitHub/**/*.cs', 'tools/FlowOS.Tools.GitHub/**/*.csproj') }}
-
-      - name: Restore FlowOS GitHub CLI
-        if: steps.cache-tool.outputs.cache-hit != 'true'
-        run: dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
-
-      - name: Publish FlowOS GitHub CLI
-        if: steps.cache-tool.outputs.cache-hit != 'true'
-        run: dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj --configuration Release --no-restore --output .flowos-tooling/bin
-
-      - name: Test FlowOS GitHub CLI
-        if: steps.cache-tool.outputs.cache-hit != 'true'
-        run: dotnet test tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj --configuration Release --nologo -v minimal
+      - name: Setup flowos-github
+        uses: ./.github/actions/setup-flowos-github
 
       - name: Run backlog metadata sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}
         run: |
           set -o pipefail
           FLAGS=""

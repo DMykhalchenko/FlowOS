@@ -1,0 +1,22 @@
+name: Setup flowos-github
+description: Restore cache or build the flowos-github CLI. Tests are intentionally omitted — they run in the Build/Test/Lint CI job before any merge.
+
+runs:
+  using: composite
+  steps:
+    - name: Cache flowos-github binary
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .flowos-tooling/bin
+        key: flowos-github-${{ hashFiles('tools/FlowOS.Tools.GitHub/**/*.cs', 'tools/FlowOS.Tools.GitHub/**/*.csproj') }}
+
+    - name: Restore FlowOS GitHub CLI
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
+
+    - name: Publish FlowOS GitHub CLI
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj --configuration Release --no-restore --output .flowos-tooling/bin
