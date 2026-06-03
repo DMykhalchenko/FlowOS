@@ -64,8 +64,17 @@ The goal is to make architecture and implementation decisions explicit before so
 - `product/out-of-scope.md` - explicitly excluded architecture/product scope.
 - `product/risks-and-assumptions.md` - product, technical, and operational risk baseline.
 - `product/licensing-and-monetization.md` - licensing, editions, SaaS, and monetization strategy.
+- `ui/README.md` - UI documentation ownership map and Web UI blueprint index.
 - `ui/design-system.md` - initial UI design system direction for website and admin.
-- `domains/gamification.md` - gamification scope and concepts.
+- `ui/information-architecture.md` - UI shell and route guard guidance derived from product IA.
+- `ui/page-specifications.md` - page inventory and page behavior blueprint.
+- `ui/component-catalog.md` - reusable UI component catalog and state contract.
+- `ui/authentication-authorization.md` - authentication, authorization, route guard, and tenant-context UX.
+- `ui/cross-channel-experience.md` - Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX.
+- `ui/telegram-experience.md` - Telegram conversational UX, commands, message templates, confirmations, notification preferences, and audit rules.
+- `ui/data-access-patterns.md` - UI data access, pagination, caching, mutation, and error handling patterns.
+- `ui/accessibility-responsive.md` - accessibility and responsive behavior baseline.
+- `domains/gamification.md` - tenant-configurable gamification, rewards, progression, challenge, anti-abuse, and analytics framework.
 - `domains/shop.md` - mini shop scope and boundaries.
 - `quality/testing-strategy.md` - compact testing checklist aligned with the canonical architecture testing strategy.
 - `process/context-routing.md` - knowledge ownership model, command/task routing, role and team context routing.
