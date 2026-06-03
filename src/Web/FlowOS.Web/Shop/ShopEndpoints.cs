@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -13,12 +14,12 @@ internal static class ShopEndpoints
     {
         var products = app.MapGroup("/products").RequireAuthorization();
 
-        products.MapGet("/", async (ClaimsPrincipal user, GetTenantProductsQueryHandler handler, CancellationToken ct) =>
+        products.MapGet("/", async ([FromQuery] int page, [FromQuery] int pageSize, ClaimsPrincipal user, GetTenantProductsQueryHandler handler, CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
-            return Results.Ok(await handler.HandleAsync(new GetTenantProductsQuery(tenantId), ct));
-        });
+            return Results.Ok(await handler.HandleAsync(new GetTenantProductsQuery(tenantId, PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct));
+        }).CacheOutput("tenant-products");
 
         products.MapPost("/", async ([FromBody] CreateProductRequest req, ClaimsPrincipal user, CreateProductHandler handler, CancellationToken ct) =>
         {
@@ -30,11 +31,11 @@ internal static class ShopEndpoints
 
         var orders = app.MapGroup("/orders").RequireAuthorization();
 
-        orders.MapGet("/", async (ClaimsPrincipal user, GetTenantOrdersQueryHandler handler, CancellationToken ct) =>
+        orders.MapGet("/", async ([FromQuery] int page, [FromQuery] int pageSize, ClaimsPrincipal user, GetTenantOrdersQueryHandler handler, CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
-            return Results.Ok(await handler.HandleAsync(new GetTenantOrdersQuery(tenantId), ct));
+            return Results.Ok(await handler.HandleAsync(new GetTenantOrdersQuery(tenantId, PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct));
         });
 
         orders.MapPost("/", async ([FromBody] PlaceOrderRequest req, ClaimsPrincipal user, PlaceOrderHandler handler, CancellationToken ct) =>

@@ -14,9 +14,11 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
     public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId));
-    public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
+    public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.TenantId == tenantId
-            && (status == null || p.Status == status)).ToList());
+            && (status == null || p.Status == status)).Skip(skip).Take(take).ToList());
+    public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status == null || p.Status == status)));
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

@@ -14,11 +14,11 @@ public sealed class MembershipRepository : IMembershipRepository
     public Task<Membership?> FindAsync(MembershipId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Memberships.FirstOrDefaultAsync(m => m.Id == id && m.TenantId == tenantId, cancellationToken);
 
-    public Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken)
-        => _db.Memberships
-              .Where(m => m.TenantId == tenantId && m.ClientId == clientId)
-              .ToListAsync(cancellationToken)
-              .ContinueWith(t => (IReadOnlyList<Membership>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<Membership>> GetByClientAsync(TenantId tenantId, MembershipClientId clientId, int skip, int take, CancellationToken cancellationToken)
+        => await _db.Memberships.Where(m => m.TenantId == tenantId && m.ClientId == clientId).OrderBy(m => m.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+
+    public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken)
+        => _db.Memberships.CountAsync(m => m.TenantId == tenantId && m.ClientId == clientId, cancellationToken);
 
     public Task AddAsync(Membership membership, CancellationToken cancellationToken)
     {

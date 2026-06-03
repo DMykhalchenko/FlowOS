@@ -14,11 +14,11 @@ public sealed class AchievementRepository : IAchievementRepository
     public Task<Achievement?> FindAsync(TenantId tenantId, AchievementClientId clientId, AchievementType type, CancellationToken cancellationToken)
         => _db.Achievements.FirstOrDefaultAsync(a => a.TenantId == tenantId && a.ClientId == clientId && a.Type == type, cancellationToken);
 
-    public Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken cancellationToken)
-        => _db.Achievements
-              .Where(a => a.TenantId == tenantId && a.ClientId == clientId)
-              .ToListAsync(cancellationToken)
-              .ContinueWith(t => (IReadOnlyList<Achievement>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken cancellationToken)
+        => await _db.Achievements.Where(a => a.TenantId == tenantId && a.ClientId == clientId).OrderBy(a => a.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+
+    public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken cancellationToken)
+        => _db.Achievements.CountAsync(a => a.TenantId == tenantId && a.ClientId == clientId, cancellationToken);
 
     public Task AddAsync(Achievement achievement, CancellationToken cancellationToken)
     {

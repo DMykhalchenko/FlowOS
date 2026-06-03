@@ -15,11 +15,11 @@ public sealed class BookingRepository : IBookingRepository
     public Task<BookingAggregate?> FindAsync(BookingId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Bookings.FirstOrDefaultAsync(b => b.Id == id && b.TenantId == tenantId, cancellationToken);
 
-    public Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
-        => _db.Bookings
-              .Where(b => b.TenantId == tenantId && b.ClientId == clientId)
-              .ToListAsync(cancellationToken)
-              .ContinueWith(t => (IReadOnlyList<BookingAggregate>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<BookingAggregate>> GetByClientAsync(TenantId tenantId, ClientId clientId, int skip, int take, CancellationToken cancellationToken)
+        => await _db.Bookings.Where(b => b.TenantId == tenantId && b.ClientId == clientId).OrderBy(b => b.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+
+    public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => _db.Bookings.CountAsync(b => b.TenantId == tenantId && b.ClientId == clientId, cancellationToken);
 
     public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
         => _db.Bookings.AnyAsync(

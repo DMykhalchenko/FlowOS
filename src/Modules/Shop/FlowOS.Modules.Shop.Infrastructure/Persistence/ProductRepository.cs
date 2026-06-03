@@ -14,9 +14,11 @@ public sealed class ProductRepository : IProductRepository
     public Task<Product?> FindAsync(ProductId id, TenantId tenantId, CancellationToken ct)
         => _db.Products.FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, ct);
 
-    public Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => _db.Products.Where(p => p.TenantId == tenantId).ToListAsync(ct)
-              .ContinueWith(t => (IReadOnlyList<Product>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
+        => await _db.Products.Where(p => p.TenantId == tenantId).OrderBy(p => p.Id).Skip(skip).Take(take).ToListAsync(ct);
+
+    public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => _db.Products.CountAsync(p => p.TenantId == tenantId, ct);
 
     public Task AddAsync(Product product, CancellationToken ct) { _db.Products.Add(product); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => _db.SaveChangesAsync(ct);

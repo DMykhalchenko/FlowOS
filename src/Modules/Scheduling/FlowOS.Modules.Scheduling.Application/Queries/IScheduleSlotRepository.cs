@@ -7,7 +7,8 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public interface IScheduleSlotRepository
 {
     Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken);
-    Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken);
+    Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

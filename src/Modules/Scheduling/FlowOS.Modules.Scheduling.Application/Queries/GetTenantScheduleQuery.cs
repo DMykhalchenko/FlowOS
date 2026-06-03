@@ -1,8 +1,9 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Scheduling.Application.Queries;
 
-public sealed record GetTenantScheduleQuery(TenantId TenantId);
+public sealed record GetTenantScheduleQuery(TenantId TenantId, PageRequest Page);
 
 public sealed class GetTenantScheduleQueryHandler
 {
@@ -11,11 +12,12 @@ public sealed class GetTenantScheduleQueryHandler
     public GetTenantScheduleQueryHandler(IScheduleSlotRepository repository)
         => _repository = repository;
 
-    public async Task<IReadOnlyList<ScheduleSlotDto>> HandleAsync(
+    public async Task<PagedResult<ScheduleSlotDto>> HandleAsync(
         GetTenantScheduleQuery query,
         CancellationToken cancellationToken)
     {
-        var slots = await _repository.GetByTenantAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
-        return slots.Select(ScheduleSlotDto.From).ToList();
+        var total = await _repository.CountByTenantAsync(query.TenantId, cancellationToken).ConfigureAwait(false);
+        var slots = await _repository.GetByTenantAsync(query.TenantId, query.Page.Skip, query.Page.PageSize, cancellationToken).ConfigureAwait(false);
+        return PagedResult<ScheduleSlotDto>.From(slots.Select(ScheduleSlotDto.From).ToList(), total, query.Page);
     }
 }

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
@@ -15,6 +16,8 @@ internal static class BookingEndpoints
 
         group.MapGet("/", async (
             [FromQuery] Guid clientId,
+            [FromQuery] int page,
+            [FromQuery] int pageSize,
             ClaimsPrincipal user,
             GetClientBookingsQueryHandler handler,
             CancellationToken ct) =>
@@ -23,7 +26,7 @@ internal static class BookingEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var bookings = await handler.HandleAsync(
-                new GetClientBookingsQuery(tenantId, new ClientId(clientId)), ct);
+                new GetClientBookingsQuery(tenantId, new ClientId(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
             return Results.Ok(bookings);
         });
 

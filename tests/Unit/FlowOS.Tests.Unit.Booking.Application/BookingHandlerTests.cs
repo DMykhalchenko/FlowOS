@@ -128,8 +128,8 @@ public sealed class BookingHandlerTests
         await createHandler.HandleAsync(new CreateBookingCommand(otherTenant, Client, SlotId.New(), 10, false), CancellationToken.None);
 
         var result = await new GetClientBookingsQueryHandler(repo).HandleAsync(
-            new GetClientBookingsQuery(Tenant, Client), CancellationToken.None);
+            new GetClientBookingsQuery(Tenant, Client, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
+        Assert.Equal(2, result.Items.Count);
     }
 }

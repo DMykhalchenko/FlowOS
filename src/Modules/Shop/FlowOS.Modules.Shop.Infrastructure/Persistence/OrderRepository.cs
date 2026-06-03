@@ -14,9 +14,11 @@ public sealed class OrderRepository : IOrderRepository
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => _db.Orders.Include(o => o.LineItems).FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, ct);
 
-    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => _db.Orders.Include(o => o.LineItems).Where(o => o.TenantId == tenantId).ToListAsync(ct)
-              .ContinueWith(t => (IReadOnlyList<Order>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
+        => await _db.Orders.Include(o => o.LineItems).Where(o => o.TenantId == tenantId).OrderBy(o => o.Id).Skip(skip).Take(take).ToListAsync(ct);
+
+    public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => _db.Orders.CountAsync(o => o.TenantId == tenantId, ct);
 
     public Task AddAsync(Order order, CancellationToken ct) { _db.Orders.Add(order); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => _db.SaveChangesAsync(ct);

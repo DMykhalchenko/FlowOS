@@ -120,9 +120,9 @@ public sealed class ScheduleSlotHandlerTests
         await repo.AddAsync(ScheduleSlot.Create(otherTenant, new(Now, Later), 2), CancellationToken.None);
 
         var handler = new GetTenantScheduleQueryHandler(repo);
-        var result = await handler.HandleAsync(new GetTenantScheduleQuery(Tenant), CancellationToken.None);
+        var result = await handler.HandleAsync(new GetTenantScheduleQuery(Tenant, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
-        Assert.All(result, dto => Assert.Equal("Draft", dto.Status));
+        Assert.Equal(2, result.Items.Count);
+        Assert.All(result.Items, dto => Assert.Equal("Draft", dto.Status));
     }
 }
