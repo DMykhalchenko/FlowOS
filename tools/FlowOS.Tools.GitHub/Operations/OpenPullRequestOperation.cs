@@ -3,6 +3,7 @@ using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.ProjectFields;
 using FlowOS.Tools.GitHub.Services;
 
 namespace FlowOS.Tools.GitHub.Operations;
@@ -12,7 +13,8 @@ public sealed record OpenPullRequestCommand(
     string Branch,
     string BaseBranch,
     int LinkedIssueNumber,
-    FlowOSPullRequestTemplateDefinition Template);
+    FlowOSPullRequestTemplateDefinition Template,
+    string? ProjectTitle = null);
 
 public sealed record OpenPullRequestReport(
     int PullRequestNumber,
@@ -22,13 +24,24 @@ public sealed record OpenPullRequestReport(
 
 public sealed class OpenPullRequestOperation
 {
+    private static readonly HashSet<string> ProjectSyncableFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
+        "Target Milestone", "Trace IDs",
+    };
+
     private readonly IGitHubIssueService _issueService;
     private readonly IGitHubPullRequestService _pullRequestService;
+    private readonly IGitHubProjectService _projectService;
 
-    public OpenPullRequestOperation(IGitHubIssueService issueService, IGitHubPullRequestService pullRequestService)
+    public OpenPullRequestOperation(
+        IGitHubIssueService issueService,
+        IGitHubPullRequestService pullRequestService,
+        IGitHubProjectService projectService)
     {
         _issueService = issueService;
         _pullRequestService = pullRequestService;
+        _projectService = projectService;
     }
 
     public async Task<Result<OpenPullRequestReport>> ExecuteAsync(OpenPullRequestCommand command, CancellationToken cancellationToken)
@@ -50,7 +63,7 @@ public sealed class OpenPullRequestOperation
 
         var (prNumber, prUrl) = createResult.Value!;
         var manualVerification = new List<string>(bodyContext.ManualVerificationRequired);
-        manualVerification.AddRange(await TryCarryOverSupportedMetadataAsync(command.Repository, prNumber, issue, cancellationToken).ConfigureAwait(false));
+        manualVerification.AddRange(await TryCarryOverSupportedMetadataAsync(command.Repository, prNumber, issue, command, cancellationToken).ConfigureAwait(false));
 
         return Result<OpenPullRequestReport>.Success(new OpenPullRequestReport(prNumber, prUrl, body, manualVerification));
     }
@@ -59,6 +72,7 @@ public sealed class OpenPullRequestOperation
         GitHubRepositoryRef repository,
         int pullRequestNumber,
         GitHubIssueDetails issue,
+        OpenPullRequestCommand command,
         CancellationToken cancellationToken)
     {
         var manualVerification = new List<string>();
@@ -75,21 +89,38 @@ public sealed class OpenPullRequestOperation
         {
             var labelResult = await _issueService.AddLabelsAsync(repository, pr.NodeId, labels, cancellationToken).ConfigureAwait(false);
             if (labelResult.IsFailure)
-            {
                 manualVerification.Add($"Labels were not carried over automatically: {string.Join("; ", labelResult.Errors)}. Manually apply labels: {string.Join(", ", labels)}.");
-            }
         }
 
         if (!string.IsNullOrWhiteSpace(issue.Milestone?.Title))
         {
             var milestoneResult = await _issueService.SetMilestoneAsync(pr.NodeId, repository, issue.Milestone.Title, cancellationToken).ConfigureAwait(false);
             if (milestoneResult.IsFailure)
-            {
                 manualVerification.Add($"Milestone was not carried over automatically: {string.Join("; ", milestoneResult.Errors)}. Manually set PR milestone to '{issue.Milestone.Title}'.");
-            }
         }
 
-        if (issue.ProjectItems.Any())
+        if (!string.IsNullOrWhiteSpace(command.ProjectTitle))
+        {
+            var project = new GitHubProjectRef(repository.Owner, command.ProjectTitle, null);
+            var addResult = await _projectService.AddItemToProjectAsync(project, pr.NodeId, cancellationToken).ConfigureAwait(false);
+            if (addResult.IsSuccess)
+            {
+                var itemId = addResult.Value!;
+                var inferred = IssueFieldValueInferrer.Infer(issue.LabelNames.ToList(), issue.Milestone?.Title, issue.Body);
+                foreach (var (fieldName, fieldValue) in inferred)
+                {
+                    if (!ProjectSyncableFields.Contains(fieldName))
+                        continue;
+                    await _projectService.SetProjectFieldValueAsync(itemId, fieldName, fieldValue, cancellationToken).ConfigureAwait(false);
+                }
+                manualVerification.Add($"PR #{pullRequestNumber} added to project '{command.ProjectTitle}' with inferred fields. Verify Iteration, Quarter, and any other manual-only fields.");
+            }
+            else
+            {
+                manualVerification.Add($"PR #{pullRequestNumber} could not be added to project '{command.ProjectTitle}' automatically: {string.Join("; ", addResult.Errors)}. Add manually and set project fields.");
+            }
+        }
+        else if (issue.ProjectItems.Any())
         {
             foreach (var item in issue.ProjectItems)
             {

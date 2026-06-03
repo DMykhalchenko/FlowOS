@@ -1,0 +1,51 @@
+name: FlowOS PR Merged
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  repository-projects: write
+
+jobs:
+  pr-merged:
+    name: PR Merged
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Cache flowos-github binary
+        id: cache-tool
+        uses: actions/cache@v4
+        with:
+          path: .flowos-tooling/bin
+          key: flowos-github-${{ hashFiles('tools/FlowOS.Tools.GitHub/**/*.cs', 'tools/FlowOS.Tools.GitHub/**/*.csproj') }}
+
+      - name: Restore FlowOS GitHub CLI
+        if: steps.cache-tool.outputs.cache-hit != 'true'
+        run: dotnet restore tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj
+
+      - name: Publish FlowOS GitHub CLI
+        if: steps.cache-tool.outputs.cache-hit != 'true'
+        run: dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj --configuration Release --no-restore --output .flowos-tooling/bin
+
+      - name: Test FlowOS GitHub CLI
+        if: steps.cache-tool.outputs.cache-hit != 'true'
+        run: dotnet test tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj --configuration Release --nologo -v minimal
+
+      - name: Set Readiness to Done
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          ./.flowos-tooling/bin/flowos-github pr merged \
+            --pr ${{ github.event.pull_request.number }} | tee -a "$GITHUB_STEP_SUMMARY"

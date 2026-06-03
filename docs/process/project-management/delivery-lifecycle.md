@@ -136,6 +136,33 @@ Purpose:
 - mutation: read-only
 - fallback: produce manual closeout evidence and mark report `Manual Verification Required` when automation is unavailable
 
+## Phase 8: Milestone Closeout
+
+Purpose:
+- confirm release tag exists and follows SemVer policy
+- triage all open issues remaining in the milestone
+- move carryover to next milestone; defer unstarted future scope to no-milestone
+- close the milestone only after open issue count reaches zero
+- sync project fields for moved issues
+
+Required command sequence:
+
+```sh
+# Review open issues still in the milestone
+gh issue list --milestone "<milestone-title>" --state open
+
+# Apply field sync after issue moves
+flowos-github backlog sync --dry-run
+flowos-github backlog sync
+
+# Close the milestone
+gh api -X PATCH repos/DMykhalchenko/FlowOS/milestones/<number> -f state=closed
+```
+
+Full runbook: `docs/process/project-management/milestone-closure-runbook.md`
+
+---
+
 ## Tooling Limitation Rule
 
 If Project v2 or Relations mutation is unavailable, run read-only audit scripts, then follow manual fallback steps from automation output. Do not claim mutation success without post-condition verification.

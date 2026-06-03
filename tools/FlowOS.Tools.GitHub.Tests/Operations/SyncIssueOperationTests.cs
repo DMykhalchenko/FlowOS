@@ -320,6 +320,54 @@ public sealed class SyncIssueOperationTests
     }
 
     [Fact]
+    public async Task OverwritesTargetMilestone_WhenMilestoneChanged()
+    {
+        var projectItem = new GitHubProjectItemInfo("ITEM_1", "FlowOS Roadmap",
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Target Milestone"] = "M1 - Core Operations MVP",
+            });
+        var issue = MakeIssue(13, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"],
+            milestone: "M4 - SaaS Hardening",
+            projectItem: projectItem);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new SyncIssueCommand(Repo, 13, "FlowOS Roadmap"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains(stubProject.SetCalls, c => c.FieldName == "Target Milestone" && c.Value == "M4 - SaaS Hardening");
+    }
+
+    [Fact]
+    public async Task SkipsTargetMilestone_WhenAlreadyCorrect()
+    {
+        var projectItem = new GitHubProjectItemInfo("ITEM_1", "FlowOS Roadmap",
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Target Milestone"] = "M4 - SaaS Hardening",
+            });
+        var issue = MakeIssue(14, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"],
+            milestone: "M4 - SaaS Hardening",
+            projectItem: projectItem);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        await sut.ExecuteAsync(new SyncIssueCommand(Repo, 14, "FlowOS Roadmap"), CancellationToken.None);
+
+        Assert.DoesNotContain(stubProject.SetCalls, c => c.FieldName == "Target Milestone");
+    }
+
+    [Fact]
     public async Task SkipsFieldSync_WhenAddToProjectFails()
     {
         var issue = MakeIssue(12, "[Task] Something",
