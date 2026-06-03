@@ -1,5 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,6 +10,9 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole, Guid>
 {
     public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options) { }
+
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -22,6 +27,33 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
                  id => id == null ? (Guid?)null : id.Value.Value,
                  raw => raw == null ? (TenantId?)null : new TenantId(raw.Value))
              .HasColumnName("tenant_id");
+        });
+
+        builder.Entity<Tenant>(b =>
+        {
+            b.ToTable("tenants", "platform");
+            b.HasKey(t => t.Id);
+            b.Property(t => t.Id)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("id");
+            b.Property(t => t.Name).HasColumnName("name").HasMaxLength(200);
+            b.Property(t => t.Status).HasColumnName("status");
+            b.Ignore(t => t.DomainEvents);
+        });
+
+        builder.Entity<AdminAuditLog>(b =>
+        {
+            b.ToTable("admin_audit_logs", "platform");
+            b.HasKey(a => a.Id);
+            b.Property(a => a.Id).HasColumnName("id");
+            b.Property(a => a.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(a => a.Actor).HasColumnName("actor").HasMaxLength(256);
+            b.Property(a => a.Action).HasColumnName("action").HasMaxLength(50);
+            b.Property(a => a.Reason).HasColumnName("reason").HasMaxLength(500);
+            b.Property(a => a.OccurredAt).HasColumnName("occurred_at");
+            b.HasIndex(nameof(AdminAuditLog.TenantId)).HasDatabaseName("ix_admin_audit_logs_tenant_id");
         });
     }
 }

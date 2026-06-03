@@ -121,6 +121,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
 }
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseCors();
@@ -132,6 +133,7 @@ app.UseMiddleware<TenantIdEnricherMiddleware>();
 
 app.MapGet("/", () => "FlowOS.Web");
 app.MapTenantIntegrationAdminEndpoints();
+app.MapTenantAdminEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
 app.MapClientEndpoints();

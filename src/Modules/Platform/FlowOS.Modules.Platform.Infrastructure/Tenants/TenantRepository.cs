@@ -1,0 +1,55 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Platform.Infrastructure.Tenants;
+
+public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
+{
+    private readonly PlatformDbContext _db;
+    public TenantRepository(PlatformDbContext db) => _db = db;
+
+    public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken)
+        => _db.Tenants.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Tenants
+              .Where(t => t.Id == tenantId)
+              .Select(t => (TenantStatus?)t.Status)
+              .FirstOrDefaultAsync(cancellationToken);
+
+    public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)
+    {
+        _db.Tenants.Add(tenant);
+        return Task.CompletedTask;
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        // Write an audit entry for every domain event before persisting.
+        var tenant = _db.ChangeTracker
+            .Entries<Tenant>()
+            .Select(e => e.Entity)
+            .FirstOrDefault(t => t.DomainEvents.Any());
+
+        if (tenant is not null)
+        {
+            foreach (var evt in tenant.DomainEvents)
+            {
+                var entry = evt switch
+                {
+                    TenantSuspended s => AdminAuditLog.Record(s.TenantId, s.Actor, "Suspended", s.Reason, s.OccurredAtUtc),
+                    TenantActivated a => AdminAuditLog.Record(a.TenantId, a.Actor, "Activated", null, a.OccurredAtUtc),
+                    TenantDeactivated d => AdminAuditLog.Record(d.TenantId, d.Actor, "Deactivated", d.Reason, d.OccurredAtUtc),
+                    _ => null
+                };
+                if (entry is not null)
+                    _db.AdminAuditLogs.Add(entry);
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
