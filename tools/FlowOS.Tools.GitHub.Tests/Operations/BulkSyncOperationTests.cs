@@ -131,6 +131,7 @@ public sealed class BulkSyncOperationTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(2, result.Value!.Changed);
+        Assert.Equal(0, result.Value.Planned);
         Assert.Equal(0, result.Value.Unchanged);
     }
 
@@ -147,6 +148,9 @@ public sealed class BulkSyncOperationTests
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value!.DryRun);
+        Assert.Equal(0, result.Value.Changed);
+        Assert.Equal(1, result.Value.Planned);
+        Assert.Contains(result.Value.Details, d => d.IssueNumber == 1 && d.Planned.Count > 0);
         Assert.Empty(stubProject.SetCalls);
         Assert.Empty(stubProject.AddCalls);
     }
@@ -180,6 +184,7 @@ public sealed class BulkSyncOperationTests
         var report = result.Value!;
         Assert.Equal(0, report.Total);
         Assert.Equal(0, report.Changed);
+        Assert.Equal(0, report.Planned);
         Assert.Equal(0, report.Unchanged);
         Assert.Equal(0, report.Failed);
     }

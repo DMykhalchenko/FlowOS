@@ -79,6 +79,16 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Fact]
+    public void ExtractTraceIds_ReturnsNull_WhenValueIsTrcTbdPlaceholder()
+    {
+        var body = "Trace IDs: TRC-TBD-QUALITY-GATES\n";
+
+        var value = IssueFieldValueInferrer.ExtractTraceIds(body);
+
+        Assert.Null(value);
+    }
+
+    [Fact]
     public void ExtractTraceIds_ReturnsNull_WhenBodyIsEmpty()
     {
         Assert.Null(IssueFieldValueInferrer.ExtractTraceIds(null));
