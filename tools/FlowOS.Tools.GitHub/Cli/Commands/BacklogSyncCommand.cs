@@ -2,6 +2,7 @@ using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
+using System.Text;
 
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
@@ -17,6 +18,9 @@ internal static class BacklogSyncCommand
         var projectNodeId = CommandHelper.GetOption(args, "--project-node-id") ?? config.Project.NodeId;
         var dryRun = CommandHelper.HasFlag(args, "--dry-run");
         var includeClosed = CommandHelper.HasFlag(args, "--include-closed");
+        var detailsLimit = CommandHelper.TryGetInt(args, "--details-limit", out var parsedDetailsLimit)
+            ? Math.Max(0, parsedDetailsLimit)
+            : 10;
 
         if (owner is null || repo is null)
         {
@@ -40,10 +44,7 @@ internal static class BacklogSyncCommand
         var report = result.Value!;
         var mode = report.DryRun ? " (dry-run)" : string.Empty;
 
-        Console.WriteLine($"Backlog sync complete{mode}: {report.Total} issues scanned.");
-        Console.WriteLine($"  Changed:   {report.Changed}");
-        Console.WriteLine($"  Unchanged: {report.Unchanged}");
-        Console.WriteLine($"  Failed:    {report.Failed}");
+        Console.WriteLine(RenderReport(report, mode, detailsLimit));
 
         if (report.Errors.Count > 0)
         {
@@ -54,5 +55,63 @@ internal static class BacklogSyncCommand
         }
 
         return report.Failed > 0 ? 2 : 0;
+    }
+
+    private static string RenderReport(BulkSyncReport report, string mode, int detailsLimit)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"Backlog sync complete{mode}: {report.Total} issues scanned.");
+        sb.AppendLine($"  Applied:      {report.Changed}");
+        sb.AppendLine($"  Planned:      {report.Planned}");
+        sb.AppendLine($"  Unchanged:    {report.Unchanged}");
+        sb.AppendLine($"  Manual only:  {report.ManualOnly}");
+        sb.AppendLine($"  Failed:       {report.Failed}");
+
+        var applied = report.Details.Where(d => d.Applied.Count > 0).Take(detailsLimit).ToArray();
+        var planned = report.Details.Where(d => d.Planned.Count > 0).Take(detailsLimit).ToArray();
+        var manual = report.Details.Where(d => d.ManualOnly.Count > 0).Take(detailsLimit).ToArray();
+
+        AppendDetailSection(sb, "Applied details", applied, d => d.Applied);
+        AppendDetailSection(sb, "Planned details", planned, d => d.Planned);
+        AppendDetailSection(sb, "Manual-only details", manual, d => d.ManualOnly);
+
+        var shownIssueNumbers = applied
+            .Concat(planned)
+            .Concat(manual)
+            .Select(d => d.IssueNumber)
+            .Distinct()
+            .Count();
+        var hidden = report.Details.Count - shownIssueNumbers;
+        if (hidden > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"Details truncated: {hidden} additional issue(s) had findings.");
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private static void AppendDetailSection(
+        StringBuilder sb,
+        string title,
+        IReadOnlyList<BulkSyncIssueDetail> details,
+        Func<BulkSyncIssueDetail, IReadOnlyList<string>> actionSelector)
+    {
+        if (details.Count == 0)
+            return;
+
+        sb.AppendLine();
+        sb.AppendLine($"{title}:");
+
+        foreach (var detail in details)
+        {
+            sb.AppendLine($"  #{detail.IssueNumber}: {detail.Title}");
+            foreach (var action in actionSelector(detail).Take(3))
+                sb.AppendLine($"    - {action}");
+
+            var remaining = actionSelector(detail).Count - 3;
+            if (remaining > 0)
+                sb.AppendLine($"    - ... {remaining} more action(s)");
+        }
     }
 }

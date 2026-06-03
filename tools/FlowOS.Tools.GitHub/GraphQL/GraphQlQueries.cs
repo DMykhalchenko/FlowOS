@@ -19,9 +19,12 @@ public static class GraphQlQueries
       labels(first: 50) { nodes { name color description } }
       assignees(first: 20) { nodes { login } }
       projectItems(first: 20) {
-        nodes { id project { title } fieldValues(first: 20) { nodes {
+        nodes { id project { title } fieldValues(first: 50) { nodes {
           ... on ProjectV2ItemFieldTextValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } text }
           ... on ProjectV2ItemFieldSingleSelectValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } name }
+          ... on ProjectV2ItemFieldIterationValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } title }
+          ... on ProjectV2ItemFieldDateValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } date }
+          ... on ProjectV2ItemFieldNumberValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } number }
         } } }
       }
     }
@@ -44,7 +47,7 @@ public static class GraphQlQueries
       milestone { title }
       labels(first: 50) { nodes { name color description } }
       projectItems(first: 20) {
-        nodes { id project { title } fieldValues(first: 20) { nodes { ... on ProjectV2ItemFieldTextValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } text } ... on ProjectV2ItemFieldSingleSelectValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } name } } } }
+        nodes { id project { title } fieldValues(first: 50) { nodes { ... on ProjectV2ItemFieldTextValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } text } ... on ProjectV2ItemFieldSingleSelectValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } name } ... on ProjectV2ItemFieldIterationValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } title } ... on ProjectV2ItemFieldDateValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } date } ... on ProjectV2ItemFieldNumberValue { field { ... on ProjectV2Field { name } ... on ProjectV2IterationField { name } ... on ProjectV2SingleSelectField { name } } number } } } }
       }
       closingIssuesReferences(first: 20) { nodes { number title } }
       commits(last: 1) { nodes { commit { message } } }

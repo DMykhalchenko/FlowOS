@@ -17,7 +17,17 @@ public sealed record BulkSyncReport(
     int Unchanged,
     int Failed,
     bool DryRun,
+    int Planned,
+    int ManualOnly,
+    IReadOnlyList<BulkSyncIssueDetail> Details,
     IReadOnlyList<(int IssueNumber, string Error)> Errors);
+
+public sealed record BulkSyncIssueDetail(
+    int IssueNumber,
+    string Title,
+    IReadOnlyList<string> Applied,
+    IReadOnlyList<string> Planned,
+    IReadOnlyList<string> ManualOnly);
 
 public sealed class BulkSyncOperation
 {
@@ -44,6 +54,9 @@ public sealed class BulkSyncOperation
         var changed = 0;
         var unchanged = 0;
         var failed = 0;
+        var planned = 0;
+        var manualOnly = 0;
+        var details = new List<BulkSyncIssueDetail>();
         var errors = new List<(int, string)>();
 
         foreach (var number in issueNumbers)
@@ -67,10 +80,34 @@ public sealed class BulkSyncOperation
             }
 
             var pipeline = result.Value!.Pipeline;
-            if (pipeline.Applied.Count > 0)
+            var issue = result.Value.Issue;
+            var appliedActions = command.DryRun
+                ? Array.Empty<string>()
+                : pipeline.Applied.Select(f => f.Message).ToArray();
+            var plannedActions = command.DryRun
+                ? pipeline.Applied.Select(f => f.Message).ToArray()
+                : Array.Empty<string>();
+            var manualActions = pipeline.ManualOnly.Select(f => f.Message).ToArray();
+
+            if (appliedActions.Length > 0)
                 changed++;
+            else if (plannedActions.Length > 0)
+                planned++;
             else
                 unchanged++;
+
+            if (manualActions.Length > 0)
+                manualOnly++;
+
+            if (appliedActions.Length > 0 || plannedActions.Length > 0 || manualActions.Length > 0)
+            {
+                details.Add(new BulkSyncIssueDetail(
+                    issue.Number,
+                    issue.Title,
+                    appliedActions,
+                    plannedActions,
+                    manualActions));
+            }
         }
 
         return Result<BulkSyncReport>.Success(new BulkSyncReport(
@@ -79,6 +116,9 @@ public sealed class BulkSyncOperation
             unchanged,
             failed,
             command.DryRun,
+            planned,
+            manualOnly,
+            details,
             errors));
     }
 }
