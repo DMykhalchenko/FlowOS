@@ -57,9 +57,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -o pipefail
           FLAGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
           if [ "${{ inputs.include_closed }}" = "true" ]; then FLAGS="$FLAGS --include-closed"; fi
           ./.flowos-tooling/bin/flowos-github backlog sync \
             --project "FlowOS Roadmap" \
-            $FLAGS
+            $FLAGS | tee -a "$GITHUB_STEP_SUMMARY"
