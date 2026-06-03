@@ -62,7 +62,9 @@ Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 ## Tooling Rules
 
 - Use `FlowOS.Tools.GitHub` (`flowos-github`) for GitHub/project/backlog automation instead of raw `gh api graphql`, plugin-specific issue mutations, or new process-heavy PowerShell scripts.
-- For normal agent-created pull requests, use `flowos-github pr open --issue <N>` so PR bodies close the exact implementation issue and reuse issue metadata. If the command cannot run, mark the PR creation path as `Manual Verification Required`.
+- Before starting implementation on an issue, run `flowos-github work start --issue <N>`. This creates or switches to the correct branch, writes a local work context artifact to `.tmp/flowos/work-context/<N>.json`, and sets the commit template. It is idempotent and safe to re-run.
+- When implementation is complete, run `flowos-github work finish --issue <N>` to validate local Git state, push the branch, and open a correctly structured PR. If the command cannot run, fall back to `flowos-github pr open --issue <N>` and mark the path as `Manual Verification Required`.
+- Raw `flowos-github dev start` and `flowos-github pr open` remain available as lower-level fallbacks but `work start` / `work finish` are the primary lifecycle commands for agent-driven implementation.
 - Prefer these read-only commands before making PM conclusions: `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github process audit`, and `flowos-github issue audit --issue <N>`.
 - Use mutation-capable commands only after a dry-run/report review and explicit `--apply --confirm` or `--confirm` flags where the command requires them.
 - Reuse thin launchers in `scripts/github` only as compatibility entry points; do not add new business logic there.

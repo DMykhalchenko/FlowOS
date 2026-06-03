@@ -67,6 +67,9 @@ public sealed class SyncIssueOperationTests
         public Task<Result> UpdateCommentAsync(GitHubRepositoryRef r, long id, string b, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef r, int n, string m, CancellationToken c)
             => Task.FromResult(Result<long?>.Success((long?)null));
+
+        public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef r, int n, CancellationToken c)
+            => Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>()));
     }
 
     private sealed class StubProjectService : IGitHubProjectService
