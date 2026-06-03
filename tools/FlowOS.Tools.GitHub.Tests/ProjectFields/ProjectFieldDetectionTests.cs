@@ -96,15 +96,16 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Theory]
-    [InlineData("domain:platform",      "Platform Engineer", "Platform")]
-    [InlineData("domain:architecture",  "Architect",         "Platform")]
-    [InlineData("domain:auth",          "Platform Engineer", "Platform")]
-    [InlineData("domain:security",      "Platform Engineer", "Platform")]
-    [InlineData("domain:quality",       "QA/Test Engineer",  "Quality")]
-    [InlineData("domain:documentation", "Technical Writer",  "Documentation")]
-    [InlineData("domain:scheduling",    "Domain Engineer",   "Product")]
-    [InlineData("domain:ui",            "Domain Engineer",   "Product")]
-    [InlineData("domain:crm",           "Domain Engineer",   "Product")]
+    [InlineData("domain:platform",          "Platform Engineer", "Platform")]
+    [InlineData("domain:architecture",      "Architect",         "Platform")]
+    [InlineData("domain:auth",              "Platform Engineer", "Platform")]
+    [InlineData("domain:security",          "Platform Engineer", "Platform")]
+    [InlineData("domain:quality",           "QA/Test Engineer",  "Quality")]
+    [InlineData("domain:documentation",     "Technical Writer",  "Documentation")]
+    [InlineData("domain:project-management","Delivery Owner",    "Governance")]
+    [InlineData("domain:scheduling",        "Domain Engineer",   "Product")]
+    [InlineData("domain:ui",                "Domain Engineer",   "Product")]
+    [InlineData("domain:crm",               "Domain Engineer",   "Product")]
     public void Infer_MapsOwnerRoleAndTeam_FromDomainLabel(string label, string expectedRole, string expectedTeam)
     {
         var result = IssueFieldValueInferrer.Infer([label], null, null);
@@ -117,10 +118,11 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Theory]
-    [InlineData("status:blocked",    "Blocked")]
-    [InlineData("status:ready",      "Ready")]
-    [InlineData("status:needs-info", "Needs Info")]
-    [InlineData("status:deferred",   "Needs Refinement")]
+    [InlineData("status:blocked",     "Blocked")]
+    [InlineData("status:in-progress", "In Progress")]
+    [InlineData("status:ready",       "Ready")]
+    [InlineData("status:needs-info",  "Needs Info")]
+    [InlineData("status:deferred",    "Needs Refinement")]
     public void Infer_MapsStatusLabel_ToReadinessField(string label, string expected)
     {
         var result = IssueFieldValueInferrer.Infer([label], null, null);

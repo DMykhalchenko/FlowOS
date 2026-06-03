@@ -38,7 +38,7 @@ Command/Query Scope: OpenPullRequestFromIssue
             projectItems: new[] { ProjectItem("FlowOS Roadmap", new Dictionary<string, string> { ["Status"] = "Ready" }) });
         var issueService = new RecordingIssueService(issue);
         var pullRequests = new RecordingPullRequestService();
-        var operation = new OpenPullRequestOperation(issueService, pullRequests);
+        var operation = new OpenPullRequestOperation(issueService, pullRequests, new RecordingProjectService());
 
         var result = await operation.ExecuteAsync(Command(248), CancellationToken.None);
 
@@ -89,7 +89,7 @@ Invariants Covered: INV-SCH-001
 Events Affected: ScheduleCreated
 """,
             labels: new[] { "type:feature", "domain:scheduling" });
-        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService());
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), new RecordingProjectService());
 
         var result = await operation.ExecuteAsync(Command(301), CancellationToken.None);
 
@@ -107,7 +107,7 @@ Events Affected: ScheduleCreated
     public async Task ExecuteAsync_ReportsManualVerification_WhenTraceAndValidationAreMissing()
     {
         var issue = Issue(400, "[Task] Missing metadata", "Task objective\nDo the thing.");
-        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService());
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), new RecordingProjectService());
 
         var result = await operation.ExecuteAsync(Command(400), CancellationToken.None);
 
@@ -116,6 +116,30 @@ Events Affected: ScheduleCreated
         Assert.Contains("Manual Verification Required: linked issue did not include parseable validation expectations.", result.Value.GeneratedBody);
         Assert.Contains(result.Value.ManualVerificationRequired, item => item.Contains("Trace IDs missing"));
         Assert.Contains(result.Value.ManualVerificationRequired, item => item.Contains("Validation expectations missing"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_OnboardsPrToProject_AndSetsInferredFields_WhenProjectTitleProvided()
+    {
+        var issue = Issue(
+            number: 500,
+            title: "[Task] Wire project onboarding",
+            body: "Parent relation: #499\n\nTask objective\nDo the thing.\n\nDefinition of done for this task\n- [ ] Done.\n\nTrace IDs: TRC-PROJ-001\nCommand/Query Scope: OnboardPr",
+            labels: ["type:task", "priority:P1", "domain:platform"]);
+        var projectService = new RecordingProjectService();
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), projectService);
+
+        var result = await operation.ExecuteAsync(
+            new OpenPullRequestCommand(Repository, "task/wire-500", "main", 500, new FlowOSPullRequestTemplateDefinition(), ProjectTitle: "FlowOS Roadmap"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(projectService.AddCalls);
+        Assert.Equal("FlowOS Roadmap", projectService.AddCalls[0]);
+        Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Priority" && c.Value == "P1");
+        Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Work Type" && c.Value == "Task");
+        Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Owner Role" && c.Value == "Platform Engineer");
+        Assert.Contains(result.Value!.ManualVerificationRequired, item => item.Contains("added to project 'FlowOS Roadmap'"));
     }
 
     private static OpenPullRequestCommand Command(int issueNumber) =>
@@ -197,6 +221,31 @@ Events Affected: ScheduleCreated
             => throw new NotSupportedException();
 
         public Task<Result<IReadOnlyList<int>>> ListAllIssueNumbersAsync(GitHubRepositoryRef r, string[]? states, CancellationToken c) => throw new NotSupportedException();
+    }
+
+    private sealed class RecordingProjectService : IGitHubProjectService
+    {
+        public List<string> AddCalls { get; } = [];
+        public List<(string ItemId, string FieldName, string Value)> SetFieldCalls { get; } = [];
+
+        public Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken)
+        {
+            AddCalls.Add(project.Title);
+            return Task.FromResult(Result<string>.Success("PVTI_PR_1"));
+        }
+
+        public Task<Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken cancellationToken)
+        {
+            SetFieldCalls.Add((projectItemId, fieldName, value));
+            return Task.FromResult(Result.Success());
+        }
+
+        public Task<Result<GitHubProjectRef>> ResolveProjectAsync(string owner, string projectTitle, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class RecordingPullRequestService : IGitHubPullRequestService

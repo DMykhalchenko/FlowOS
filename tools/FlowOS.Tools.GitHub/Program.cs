@@ -103,6 +103,8 @@ static class CommandDispatcher
                 return await PullRequestValidateCommand.ExecuteAsync(provider, args);
             case "pr open":
                 return await PullRequestOpenCommand.ExecuteAsync(provider, args);
+            case "pr merged":
+                return await PullRequestMergedCommand.ExecuteAsync(provider, args);
             case "issue sync":
                 return await IssueSyncCommand.ExecuteAsync(provider, args);
             case "backlog sync":
@@ -157,6 +159,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github pr evidence --owner <owner> --repo <repo> --pr <number> --out <path>");
         Console.WriteLine("  flowos-github pr validate --owner <owner> --repo <repo> --pr <number> [--template <path>] [--out <path>]");
         Console.WriteLine("  flowos-github pr open --owner <owner> --repo <repo> --issue <number> [--branch <b>] [--base <b>] [--template <path>]");
+        Console.WriteLine("  flowos-github pr merged --owner <owner> --repo <repo> --pr <number>");
         Console.WriteLine("  flowos-github issue sync --owner <owner> --repo <repo> --issue <number> [--project <title>] [--audit-out <path>]");
         Console.WriteLine("  flowos-github backlog sync [--owner <o>] [--repo <r>] [--project <title>] [--dry-run] [--include-closed]");
         Console.WriteLine("  flowos-github dev start --owner <owner> --repo <repo> --issue <number> [--base <branch>]");

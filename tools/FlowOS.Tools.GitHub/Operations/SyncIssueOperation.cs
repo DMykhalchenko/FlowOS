@@ -29,6 +29,13 @@ public sealed class SyncIssueOperation
         "Target Milestone", "Trace IDs",
     };
 
+    // Target Milestone is always overwritten from the GitHub milestone — the milestone is
+    // the canonical source and can change (e.g. carryover triage) without the field updating.
+    private static readonly HashSet<string> AlwaysOverwriteFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Target Milestone",
+    };
+
     private readonly IGitHubIssueService _issueService;
     private readonly IGitHubProcessGuardService _processGuard;
     private readonly IGitHubProjectService _projectService;
@@ -113,8 +120,11 @@ public sealed class SyncIssueOperation
                 if (!SyncableFields.Contains(fieldName))
                     continue;
 
-                if (projectItem.FieldValues.TryGetValue(fieldName, out var existing) && !string.IsNullOrEmpty(existing))
-                    continue;
+                var alreadySet = projectItem.FieldValues.TryGetValue(fieldName, out var existing) && !string.IsNullOrEmpty(existing);
+                if (alreadySet && existing!.Equals(fieldValue, StringComparison.OrdinalIgnoreCase))
+                    continue; // already correct
+                if (alreadySet && !AlwaysOverwriteFields.Contains(fieldName))
+                    continue; // non-empty, not an always-overwrite field — skip
 
                 var capturedItemId = projectItem.ItemId;
                 var capturedFieldName = fieldName;

@@ -77,12 +77,11 @@ internal static class WorkFinishCommand
             RequiredSections = requiredSections,
         };
 
-        var operation = new OpenPullRequestOperation(
-            provider.GetRequiredService<IGitHubIssueService>(),
-            provider.GetRequiredService<IGitHubPullRequestService>());
+        var operation = provider.GetRequiredService<OpenPullRequestOperation>();
+        var projectTitle = CommandHelper.Resolve(args, "--project", config.Project.Title);
 
         var result = await operation.ExecuteAsync(
-            new OpenPullRequestCommand(new GitHubRepositoryRef(owner, repo), branch, baseBranch, issueNumber, template),
+            new OpenPullRequestCommand(new GitHubRepositoryRef(owner, repo), branch, baseBranch, issueNumber, template, projectTitle, config.Project.NodeId),
             CancellationToken.None).ConfigureAwait(false);
 
         if (result.IsFailure)

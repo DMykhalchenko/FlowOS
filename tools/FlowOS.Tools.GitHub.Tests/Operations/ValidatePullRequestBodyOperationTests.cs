@@ -164,7 +164,7 @@ Trace IDs: TRC-GOV
 Command/Query Scope: OpenPullRequestFromIssue
 """);
 
-        var openOp = new OpenPullRequestOperation(new StubIssueService(issue), new StubPullRequestService());
+        var openOp = new OpenPullRequestOperation(new StubIssueService(issue), new StubPullRequestService(), new StubProjectService());
         var openResult = await openOp.ExecuteAsync(
             new OpenPullRequestCommand(Repository, "feat/branch", "main", 248, new FlowOSPullRequestTemplateDefinition()),
             CancellationToken.None);
@@ -291,6 +291,24 @@ Command/Query Scope: OpenPullRequestFromIssue
         }
 
         public Task<Result<FlowOSPullRequestEvidence>> GeneratePullRequestEvidenceAsync(GitHubPullRequestDetails pullRequestDetails, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class StubProjectService : IGitHubProjectService
+    {
+        public Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken)
+            => Task.FromResult(Result<string>.Success("PVTI_1"));
+
+        public Task<Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken cancellationToken)
+            => Task.FromResult(Result.Success());
+
+        public Task<Result<GitHubProjectRef>> ResolveProjectAsync(string owner, string projectTitle, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

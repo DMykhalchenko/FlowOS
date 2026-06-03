@@ -3,6 +3,7 @@ using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Tools.GitHub.ProjectFields;
 
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
@@ -82,7 +83,25 @@ internal static class WorkStartCommand
                 Console.WriteLine($"Manual Verification Required: {item}");
         }
 
+        await TrySetInProgressAsync(provider, issue).ConfigureAwait(false);
+
         return 0;
+    }
+
+    private static async Task TrySetInProgressAsync(IServiceProvider provider, GitHubIssueDetails issue)
+    {
+        if (!issue.ProjectItems.Any())
+            return;
+
+        var projectService = provider.GetRequiredService<IGitHubProjectService>();
+        foreach (var item in issue.ProjectItems)
+        {
+            var result = await projectService.SetProjectFieldValueAsync(item.ItemId, "Readiness", "In Progress", CancellationToken.None).ConfigureAwait(false);
+            if (result.IsSuccess)
+                Console.WriteLine($"Readiness set to 'In Progress' in '{item.ProjectTitle}'.");
+            else
+                Console.WriteLine($"Could not set Readiness in '{item.ProjectTitle}': {string.Join("; ", result.Errors)}. Set it manually.");
+        }
     }
 
     private static int SetupBranch(string branchName, string baseBranch)

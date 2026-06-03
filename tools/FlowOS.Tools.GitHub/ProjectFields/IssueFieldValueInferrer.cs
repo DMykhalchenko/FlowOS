@@ -95,6 +95,8 @@ public static class IssueFieldValueInferrer
     {
         if (labels.Any(l => l.Equals("status:blocked", StringComparison.OrdinalIgnoreCase)))
             return "Blocked";
+        if (labels.Any(l => l.Equals("status:in-progress", StringComparison.OrdinalIgnoreCase)))
+            return "In Progress";
         if (labels.Any(l => l.Equals("status:ready", StringComparison.OrdinalIgnoreCase)))
             return "Ready";
         if (labels.Any(l => l.Equals("status:needs-info", StringComparison.OrdinalIgnoreCase)))
@@ -118,6 +120,7 @@ public static class IssueFieldValueInferrer
             "architecture"                      => "Architect",
             "quality"                           => "QA/Test Engineer",
             "documentation"                     => "Technical Writer",
+            "project-management"                => "Delivery Owner",
             "scheduling" or "booking" or "attendance" or "memberships" or "crm"
                 or "payments" or "notifications" or "gamification" or "shop"
                 or "analytics" or "ui" or "integrations"             => "Domain Engineer",
@@ -137,6 +140,7 @@ public static class IssueFieldValueInferrer
             "platform" or "architecture" or "auth" or "security" => "Platform",
             "quality"                                             => "Quality",
             "documentation"                                       => "Documentation",
+            "project-management"                                  => "Governance",
             "scheduling" or "booking" or "attendance" or "memberships" or "crm"
                 or "payments" or "notifications" or "gamification" or "shop"
                 or "analytics" or "ui" or "integrations"           => "Product",
