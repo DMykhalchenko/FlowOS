@@ -46,6 +46,7 @@ jobs:
       - name: Run process audit (report-only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}
         run: |
           ./.flowos-tooling/bin/flowos-github process audit \
             --project "FlowOS Roadmap" \
@@ -54,6 +55,7 @@ jobs:
       - name: Re-evaluate status:needs-info labels (apply)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}
         run: ./.flowos-tooling/bin/flowos-github process re-evaluate --apply --confirm
 
       - name: Audit summary

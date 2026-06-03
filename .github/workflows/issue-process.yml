@@ -49,6 +49,7 @@ jobs:
       - name: Sync issue metadata
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}
         run: |
           set -o pipefail
           ./.flowos-tooling/bin/flowos-github issue sync \

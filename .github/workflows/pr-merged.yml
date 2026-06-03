@@ -46,6 +46,7 @@ jobs:
       - name: Set Readiness to Done
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}
         run: |
           set -o pipefail
           ./.flowos-tooling/bin/flowos-github pr merged \
