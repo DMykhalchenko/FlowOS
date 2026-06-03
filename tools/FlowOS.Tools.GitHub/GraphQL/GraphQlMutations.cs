@@ -18,6 +18,10 @@ public static class GraphQlMutations
   updateIssue(input: {id: $issueId, milestoneId: $milestoneId}) { issue { id milestone { title } } }
 }";
 
+    public static string SetPullRequestMilestone => @"mutation SetPullRequestMilestone($prId: ID!, $milestoneId: ID) {
+  updatePullRequest(input: {pullRequestId: $prId, milestoneId: $milestoneId}) { pullRequest { id milestone { title } } }
+}";
+
     public static string AddProjectItem => @"mutation AddProjectItem($projectId: ID!, $contentId: ID!) {
   addProjectV2ItemById(input: {projectId: $projectId, contentId: $contentId}) { item { id } }
 }";

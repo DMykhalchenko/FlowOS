@@ -14,7 +14,8 @@ public sealed record OpenPullRequestCommand(
     string BaseBranch,
     int LinkedIssueNumber,
     FlowOSPullRequestTemplateDefinition Template,
-    string? ProjectTitle = null);
+    string? ProjectTitle = null,
+    string? ProjectNodeId = null);
 
 public sealed record OpenPullRequestReport(
     int PullRequestNumber,
@@ -101,7 +102,8 @@ public sealed class OpenPullRequestOperation
 
         if (!string.IsNullOrWhiteSpace(command.ProjectTitle))
         {
-            var project = new GitHubProjectRef(repository.Owner, command.ProjectTitle, null);
+            var projectNodeId = string.IsNullOrWhiteSpace(command.ProjectNodeId) ? null : new GitHubNodeId(command.ProjectNodeId);
+            var project = new GitHubProjectRef(repository.Owner, command.ProjectTitle, projectNodeId);
             var addResult = await _projectService.AddItemToProjectAsync(project, pr.NodeId, cancellationToken).ConfigureAwait(false);
             if (addResult.IsSuccess)
             {

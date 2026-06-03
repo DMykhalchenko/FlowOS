@@ -180,7 +180,11 @@ internal sealed class GitHubIssueService : IGitHubIssueService
             return Result.Failure(milestoneResult.Errors);
         }
 
-        var mutation = await _graphQlClient.MutateAsync("SetIssueMilestone", GraphQlMutations.SetIssueMilestone, new { issueId = issueId.Value, milestoneId = milestoneResult.Value?.Id }, cancellationToken).ConfigureAwait(false);
+        // PR node IDs start with "PR_"; the updateIssue mutation rejects them — use updatePullRequest instead.
+        var isPullRequest = issueId.Value.StartsWith("PR_", StringComparison.Ordinal);
+        var mutation = isPullRequest
+            ? await _graphQlClient.MutateAsync("SetPullRequestMilestone", GraphQlMutations.SetPullRequestMilestone, new { prId = issueId.Value, milestoneId = milestoneResult.Value?.Id }, cancellationToken).ConfigureAwait(false)
+            : await _graphQlClient.MutateAsync("SetIssueMilestone", GraphQlMutations.SetIssueMilestone, new { issueId = issueId.Value, milestoneId = milestoneResult.Value?.Id }, cancellationToken).ConfigureAwait(false);
         if (mutation.IsFailure)
         {
             return mutation;

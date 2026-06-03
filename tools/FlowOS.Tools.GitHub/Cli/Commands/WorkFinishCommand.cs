@@ -81,7 +81,7 @@ internal static class WorkFinishCommand
         var projectTitle = CommandHelper.Resolve(args, "--project", config.Project.Title);
 
         var result = await operation.ExecuteAsync(
-            new OpenPullRequestCommand(new GitHubRepositoryRef(owner, repo), branch, baseBranch, issueNumber, template, projectTitle),
+            new OpenPullRequestCommand(new GitHubRepositoryRef(owner, repo), branch, baseBranch, issueNumber, template, projectTitle, config.Project.NodeId),
             CancellationToken.None).ConfigureAwait(false);
 
         if (result.IsFailure)
