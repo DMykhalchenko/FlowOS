@@ -776,8 +776,8 @@ public sealed class ProjectFieldDetectionTests
 
         public Task<Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(Models.GitHubProjectRef project, CancellationToken cancellationToken)
             => Task.FromResult(Common.Result<IReadOnlyList<Models.GitHubProjectFieldDefinition>>.Success(Array.Empty<Models.GitHubProjectFieldDefinition>()));
-        public Task<Common.Result> AddItemToProjectAsync(Models.GitHubProjectRef project, Models.GitHubNodeId itemNodeId, CancellationToken cancellationToken)
-            => Task.FromResult(Common.Result.Success());
+        public Task<Common.Result<string>> AddItemToProjectAsync(Models.GitHubProjectRef project, Models.GitHubNodeId itemNodeId, CancellationToken cancellationToken)
+            => Task.FromResult(Common.Result<string>.Success("ITEM_NEW"));
         public Task<Common.Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken cancellationToken)
             => Task.FromResult(Common.Result.Success());
         public Task<Common.Result> ValidateProjectAssignmentAsync(Models.GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)

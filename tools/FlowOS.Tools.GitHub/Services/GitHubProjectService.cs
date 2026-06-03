@@ -72,14 +72,14 @@ internal sealed class GitHubProjectService : IGitHubProjectService
         return Result<IReadOnlyList<GitHubProjectFieldDefinition>>.Success(fields);
     }
 
-    public async Task<Result> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken)
+    public async Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken)
     {
         if (project.NodeId is null)
         {
             var projectResolve = await ResolveProjectAsync(project.Owner, project.Title, cancellationToken).ConfigureAwait(false);
             if (projectResolve.IsFailure)
             {
-                return projectResolve;
+                return Result<string>.Failure(projectResolve.Errors);
             }
             project = projectResolve.Value!;
         }
@@ -87,15 +87,24 @@ internal sealed class GitHubProjectService : IGitHubProjectService
         var mutation = await _graphQlClient.MutateAsync("AddProjectItem", GraphQlMutations.AddProjectItem, new { projectId = project.NodeId!.Value, contentId = itemNodeId.Value }, cancellationToken).ConfigureAwait(false);
         if (mutation.IsFailure)
         {
-            return mutation;
+            return Result<string>.Failure(mutation.Errors);
         }
 
         if (mutation.Value!.HasErrors)
         {
-            return Result.Failure(mutation.Value.Errors.Select(e => e.Message));
+            return Result<string>.Failure(mutation.Value.Errors.Select(e => e.Message));
         }
 
-        return Result.Success();
+        var itemId = mutation.Value.Data
+            .GetProperty("addProjectV2ItemById")
+            .GetProperty("item")
+            .GetProperty("id")
+            .GetString();
+
+        if (string.IsNullOrWhiteSpace(itemId))
+            return Result<string>.Failure("AddProjectItem mutation did not return a project item id.");
+
+        return Result<string>.Success(itemId);
     }
 
     public async Task<Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken cancellationToken)
