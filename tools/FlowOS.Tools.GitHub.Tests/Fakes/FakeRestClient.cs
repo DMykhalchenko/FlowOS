@@ -84,4 +84,7 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     public Task<Result<(int Number, string Url)>> CreatePullRequestAsync(GitHubRepositoryRef repository, string title, string head, string @base, string body, CancellationToken cancellationToken)
         => Task.FromResult(Result<(int, string)>.Success((1, "https://github.com/test/pr/1")));
+
+    public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>()));
 }

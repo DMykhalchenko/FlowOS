@@ -282,4 +282,24 @@ internal sealed class GitHubRestClient : IGitHubRestClient
         var url = data.GetProperty("html_url").GetString() ?? string.Empty;
         return Result<(int, string)>.Success((number, url));
     }
+
+    public async Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.GetAsync($"repos/{repository.Owner}/{repository.Name}/issues/{issueNumber}/comments?per_page=100", cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<IReadOnlyList<GitHubIssueComment>>.Failure($"REST list comments failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>());
+
+        var comments = data.Select(c => new GitHubIssueComment(
+            c.GetProperty("id").GetInt64(),
+            c.TryGetProperty("user", out var u) ? u.TryGetProperty("login", out var l) ? l.GetString() ?? string.Empty : string.Empty : string.Empty,
+            c.TryGetProperty("body", out var b) ? b.GetString() ?? string.Empty : string.Empty,
+            c.TryGetProperty("created_at", out var ca) && DateTimeOffset.TryParse(ca.GetString(), out var dt) ? dt : DateTimeOffset.MinValue
+        )).ToList();
+
+        return Result<IReadOnlyList<GitHubIssueComment>>.Success(comments);
+    }
 }
