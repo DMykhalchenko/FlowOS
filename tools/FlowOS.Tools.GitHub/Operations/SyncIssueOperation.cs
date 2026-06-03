@@ -21,12 +21,10 @@ public sealed record SyncIssueReport(
 
 public sealed class SyncIssueOperation
 {
-    // Fields the inferrer can populate from issue metadata (labels, milestone, body).
-    // Target Milestone is excluded — field type (Text vs SingleSelect) is deferred.
-    // Trace IDs is excluded — text field sync via GraphQL requires separate handling.
     private static readonly HashSet<string> SyncableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
+        "Target Milestone", "Trace IDs",
     };
 
     private readonly IGitHubIssueService _issueService;
@@ -59,10 +57,38 @@ public sealed class SyncIssueOperation
             pipeline.Add(v.Code, v.Message, ProcessFindingClass.ManualOnly, v.Field);
         }
 
-        // --- label → project field sync (SafeToApply) ---
+        // --- auto-onboard issue into project if not already assigned (SafeToApply) ---
         var projectItem = issue.ProjectItems.FirstOrDefault(p =>
             p.ProjectTitle.Equals(command.ProjectTitle, StringComparison.OrdinalIgnoreCase));
 
+        if (projectItem is null)
+        {
+            var project = new GitHubProjectRef(command.Repository.Owner, command.ProjectTitle, null);
+            var addResult = await _projectService.AddItemToProjectAsync(project, issue.NodeId, cancellationToken).ConfigureAwait(false);
+            if (addResult.IsSuccess)
+            {
+                projectItem = new GitHubProjectItemInfo(
+                    addResult.Value!,
+                    command.ProjectTitle,
+                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+
+                pipeline.Add(
+                    code: "OnboardToProject",
+                    message: $"Added #{issue.Number} to project '{command.ProjectTitle}'.",
+                    @class: ProcessFindingClass.SafeToApply,
+                    field: "project");
+            }
+            else
+            {
+                pipeline.Add(
+                    code: "OnboardToProjectFailed",
+                    message: $"Could not add #{issue.Number} to project '{command.ProjectTitle}': {string.Join("; ", addResult.Errors)}",
+                    @class: ProcessFindingClass.ManualOnly,
+                    field: "project");
+            }
+        }
+
+        // --- label → project field sync (SafeToApply) ---
         if (projectItem is not null)
         {
             var inferred = IssueFieldValueInferrer.Infer(
