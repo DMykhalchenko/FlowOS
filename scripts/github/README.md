@@ -32,6 +32,12 @@ dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Release -
 # Sync issue metadata (label → project fields, status:needs-info)
 ./.flowos-tooling/bin/flowos-github issue sync --issue <N> --owner <o> --repo <r>
 
+# Bulk backlog metadata sync — preview (dry-run)
+./.flowos-tooling/bin/flowos-github backlog sync --dry-run
+
+# Bulk backlog metadata sync — apply (also available via metadata-sync.yml workflow_dispatch)
+./.flowos-tooling/bin/flowos-github backlog sync
+
 # Detect backlog drift
 ./.flowos-tooling/bin/flowos-github drift detect
 
@@ -40,6 +46,8 @@ dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Release -
 ```
 
 Full CLI reference: `docs/process/project-management/github-management-automation.md`
+
+PR creation and automation conventions: `docs/process/project-management/github-pr-automation.md`
 
 ## Extension model
 
