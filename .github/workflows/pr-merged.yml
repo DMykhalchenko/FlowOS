@@ -27,7 +27,7 @@ jobs:
       - name: Setup flowos-github
         uses: ./.github/actions/setup-flowos-github
 
-      - name: Set Readiness to Done
+      - name: Set Status to Done
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLOWOS_GITHUB_TOKEN: ${{ secrets.FLOWOS_GITHUB_TOKEN }}

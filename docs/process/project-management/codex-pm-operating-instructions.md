@@ -42,7 +42,7 @@ Required command mapping:
 - PR validation: `flowos-github pr validate --pr <pr>`
 - PR evidence: `flowos-github pr evidence --pr <pr> --out <path>`
 - Bulk metadata sync preview: `flowos-github backlog sync --dry-run` (review before applying)
-- Bulk metadata sync apply: `flowos-github backlog sync` (triggered via `metadata-sync.yml` workflow_dispatch)
+- Bulk metadata sync apply: `flowos-github backlog sync` (triggered by the scheduled `metadata-sync.yml` workflow; `workflow_dispatch` remains available for immediate repair)
 
 Fallbacks (use only when lifecycle commands cannot run):
 - `flowos-github dev start --issue <issue>` — branch setup without work context artifact

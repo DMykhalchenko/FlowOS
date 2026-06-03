@@ -23,6 +23,14 @@ public sealed record SyncIssueReport(
 
 public sealed class SyncIssueOperation
 {
+    private const string BacklogStatus = "Backlog";
+    private const string BlockedStatus = "Blocked";
+    private const string DoneStatus = "Done";
+    private const string InProgressStatus = "In Progress";
+    private const string InReviewStatus = "In Review";
+    private const string ReadyStatus = "Ready";
+    private const string StatusFieldName = "Status";
+
     private static readonly HashSet<string> SyncableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
@@ -112,6 +120,21 @@ public sealed class SyncIssueOperation
         // --- label → project field sync (SafeToApply) ---
         if (projectItem is not null)
         {
+            if ((!projectItem.FieldValues.TryGetValue(StatusFieldName, out var status)
+                    || string.IsNullOrWhiteSpace(status)))
+            {
+                var capturedItemId = projectItem.ItemId;
+                var boardStatus = InferBoardStatus(issue);
+
+                pipeline.Add(
+                    code: "SyncField_Status",
+                    message: $"Set '{StatusFieldName}' = '{boardStatus}' for issue with empty project status.",
+                    @class: ProcessFindingClass.SafeToApply,
+                    field: StatusFieldName,
+                    fix: $"flowos-github project fields apply --field {StatusFieldName} --value {boardStatus}",
+                    autoFix: ct => _projectService.SetProjectFieldValueAsync(capturedItemId, StatusFieldName, boardStatus, ct).AsVoid());
+            }
+
             var inferred = IssueFieldValueInferrer.Infer(
                 issue.LabelNames.ToList(), issue.Milestone?.Title, issue.Body);
 
@@ -174,6 +197,23 @@ public sealed class SyncIssueOperation
         }
 
         return Result<SyncIssueReport>.Success(new SyncIssueReport(issue, pipelineResult));
+    }
+
+    private static string InferBoardStatus(GitHubIssueDetails issue)
+    {
+        if (issue.State.Equals("CLOSED", StringComparison.OrdinalIgnoreCase))
+            return DoneStatus;
+
+        if (issue.LabelNames.Any(l => l.Equals("status:blocked", StringComparison.OrdinalIgnoreCase)))
+            return BlockedStatus;
+        if (issue.LabelNames.Any(l => l.Equals("status:in-review", StringComparison.OrdinalIgnoreCase)))
+            return InReviewStatus;
+        if (issue.LabelNames.Any(l => l.Equals("status:in-progress", StringComparison.OrdinalIgnoreCase)))
+            return InProgressStatus;
+        if (issue.LabelNames.Any(l => l.Equals("status:ready", StringComparison.OrdinalIgnoreCase)))
+            return ReadyStatus;
+
+        return BacklogStatus;
     }
 }
 

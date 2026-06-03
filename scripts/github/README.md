@@ -29,13 +29,13 @@ dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Release -
 # Start a dev branch for an issue
 ./.flowos-tooling/bin/flowos-github dev start --issue <N> --owner <o> --repo <r>
 
-# Sync issue metadata (label → project fields, status:needs-info)
+# Sync issue metadata (label → project fields, empty project Status → board column, status:needs-info)
 ./.flowos-tooling/bin/flowos-github issue sync --issue <N> --owner <o> --repo <r>
 
 # Bulk backlog metadata sync — preview (dry-run)
 ./.flowos-tooling/bin/flowos-github backlog sync --dry-run
 
-# Bulk backlog metadata sync — apply (also available via metadata-sync.yml workflow_dispatch)
+# Bulk backlog metadata sync — apply (daily metadata-sync.yml schedule includes closed issues)
 ./.flowos-tooling/bin/flowos-github backlog sync
 
 # Detect backlog drift

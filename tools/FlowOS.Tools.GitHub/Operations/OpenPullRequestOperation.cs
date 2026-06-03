@@ -25,6 +25,9 @@ public sealed record OpenPullRequestReport(
 
 public sealed class OpenPullRequestOperation
 {
+    private const string InReviewStatus = "In Review";
+    private const string StatusFieldName = "Status";
+
     private static readonly HashSet<string> ProjectSyncableFields = new(StringComparer.OrdinalIgnoreCase)
     {
         "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
@@ -108,6 +111,10 @@ public sealed class OpenPullRequestOperation
             if (addResult.IsSuccess)
             {
                 var itemId = addResult.Value!;
+                var prStatusResult = await _projectService.SetProjectFieldValueAsync(itemId, StatusFieldName, InReviewStatus, cancellationToken).ConfigureAwait(false);
+                if (prStatusResult.IsFailure)
+                    manualVerification.Add($"PR #{pullRequestNumber} project Status was not set automatically: {string.Join("; ", prStatusResult.Errors)}. Manually set Status to '{InReviewStatus}'.");
+
                 var inferred = IssueFieldValueInferrer.Infer(issue.LabelNames.ToList(), issue.Milestone?.Title, issue.Body);
                 foreach (var (fieldName, fieldValue) in inferred)
                 {
@@ -131,6 +138,13 @@ public sealed class OpenPullRequestOperation
                     : "no field values";
                 manualVerification.Add($"Project v2 metadata is Manual Verification Required: add PR #{pullRequestNumber} to '{item.ProjectTitle}' and verify fields ({fields}).");
             }
+        }
+
+        foreach (var item in issue.ProjectItems)
+        {
+            var result = await _projectService.SetProjectFieldValueAsync(item.ItemId, StatusFieldName, InReviewStatus, cancellationToken).ConfigureAwait(false);
+            if (result.IsFailure)
+                manualVerification.Add($"Linked issue #{issue.Number} project Status was not set automatically in '{item.ProjectTitle}': {string.Join("; ", result.Errors)}. Manually set Status to '{InReviewStatus}'.");
         }
 
         return manualVerification;

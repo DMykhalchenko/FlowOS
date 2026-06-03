@@ -137,6 +137,7 @@ Events Affected: ScheduleCreated
         Assert.Single(projectService.AddCalls);
         Assert.Equal("FlowOS Roadmap", projectService.AddCalls[0]);
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Priority" && c.Value == "P1");
+        Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Status" && c.Value == "In Review");
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Work Type" && c.Value == "Task");
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Owner Role" && c.Value == "Platform Engineer");
         Assert.Contains(result.Value!.ManualVerificationRequired, item => item.Contains("added to project 'FlowOS Roadmap'"));
