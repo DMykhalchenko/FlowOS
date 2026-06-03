@@ -71,6 +71,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `ui/component-catalog.md` - reusable UI component catalog and state contract.
 - `ui/authentication-authorization.md` - authentication, authorization, route guard, and tenant-context UX.
 - `ui/cross-channel-experience.md` - Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX.
+- `ui/telegram-experience.md` - Telegram conversational UX, commands, message templates, confirmations, notification preferences, and audit rules.
 - `ui/data-access-patterns.md` - UI data access, pagination, caching, mutation, and error handling patterns.
 - `ui/accessibility-responsive.md` - accessibility and responsive behavior baseline.
 - `domains/gamification.md` - gamification scope and concepts.

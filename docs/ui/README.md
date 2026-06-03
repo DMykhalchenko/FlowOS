@@ -21,6 +21,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
+| Telegram conversational UX | `docs/ui/telegram-experience.md` |
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
 | Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
 
@@ -38,6 +39,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 - Build app shell and tenant-aware layout.
 - Build auth pages and route guards.
 - Build Telegram account-linking and cross-channel action recovery.
+- Build Telegram commands, message templates, confirmations, and notification preferences.
 - Build role-specific dashboard entry points.
 - Build paginated list page templates.
 - Build command forms and validation summary patterns.
