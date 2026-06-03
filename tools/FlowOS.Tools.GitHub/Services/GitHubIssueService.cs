@@ -197,6 +197,47 @@ internal sealed class GitHubIssueService : IGitHubIssueService
     public Task<Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef repository, string label, CancellationToken cancellationToken)
         => _restClient.ListOpenIssuesByLabelAsync(repository, label, cancellationToken);
 
+    public async Task<Result<IReadOnlyList<int>>> ListAllIssueNumbersAsync(GitHubRepositoryRef repository, string[]? states, CancellationToken cancellationToken)
+    {
+        var issueNumbers = new List<int>();
+        string? cursor = null;
+        var hasNextPage = true;
+        var statesArg = states is { Length: > 0 } ? string.Join(", ", states.Select(s => s.ToUpperInvariant())) : "OPEN, CLOSED";
+        var query = AllIssueNumbersQuery.Replace("STATES_PLACEHOLDER", statesArg);
+
+        while (hasNextPage)
+        {
+            var variables = new { owner = repository.Owner, name = repository.Name, after = cursor };
+            var result = await _graphQlClient.QueryAsync("AllIssueNumbers", query, variables, cancellationToken).ConfigureAwait(false);
+
+            if (result.IsFailure)
+                return Result<IReadOnlyList<int>>.Failure(result.Errors);
+
+            if (result.Value!.HasErrors)
+                return Result<IReadOnlyList<int>>.Failure(result.Value.Errors.Select(e => e.Message));
+
+            var issuesNode = result.Value.Data.GetProperty("repository").GetProperty("issues");
+            var pageInfo = issuesNode.GetProperty("pageInfo");
+
+            foreach (var node in issuesNode.GetProperty("nodes").EnumerateArray())
+                issueNumbers.Add(node.GetProperty("number").GetInt32());
+
+            hasNextPage = pageInfo.GetProperty("hasNextPage").GetBoolean();
+            cursor = hasNextPage ? pageInfo.GetProperty("endCursor").GetString() : null;
+        }
+
+        return Result<IReadOnlyList<int>>.Success(issueNumbers);
+    }
+
+    private const string AllIssueNumbersQuery = @"query AllIssueNumbers($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(first: 100, after: $after, states: [STATES_PLACEHOLDER]) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number }
+    }
+  }
+}";
+
     public Task<Result> RemoveLabelFromIssueAsync(GitHubRepositoryRef repository, int issueNumber, string labelName, CancellationToken cancellationToken)
         => _restClient.RemoveLabelFromIssueAsync(repository, issueNumber, labelName, cancellationToken);
 

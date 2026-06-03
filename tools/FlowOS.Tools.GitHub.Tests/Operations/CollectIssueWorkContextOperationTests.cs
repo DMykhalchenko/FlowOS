@@ -150,6 +150,8 @@ public sealed class CollectIssueWorkContextOperationTests
                 ? Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Failure("simulated failure"))
                 : Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success(_comments));
 
+        public Task<Result<IReadOnlyList<int>>> ListAllIssueNumbersAsync(GitHubRepositoryRef r, string[]? states, CancellationToken c) => throw new NotSupportedException();
+
         public Task<Result<GitHubIssueDetails>> CreateIssueAsync(GitHubRepositoryRef r, string t, string b, IEnumerable<string>? l, string? m, CancellationToken c) => throw new NotSupportedException();
         public Task<Result> UpdateIssueBodyAsync(GitHubNodeId id, string b, bool d, CancellationToken c) => throw new NotSupportedException();
         public Task<Result> AddLabelsAsync(GitHubRepositoryRef r, GitHubNodeId id, IEnumerable<string> l, CancellationToken c) => throw new NotSupportedException();

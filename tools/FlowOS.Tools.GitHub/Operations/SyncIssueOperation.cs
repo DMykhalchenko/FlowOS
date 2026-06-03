@@ -14,7 +14,8 @@ public sealed record SyncIssueCommand(
     string ProjectTitle,
     AuditLogger? AuditLogger = null,
     bool SkipNeedsInfoAdd = false,
-    string? ProjectNodeId = null);
+    string? ProjectNodeId = null,
+    bool DryRun = false);
 
 public sealed record SyncIssueReport(
     GitHubIssueDetails Issue,
@@ -64,29 +65,40 @@ public sealed class SyncIssueOperation
 
         if (projectItem is null)
         {
-            var nodeId = command.ProjectNodeId is not null ? new GitHubNodeId(command.ProjectNodeId) : null;
-            var project = new GitHubProjectRef(command.Repository.Owner, command.ProjectTitle, nodeId);
-            var addResult = await _projectService.AddItemToProjectAsync(project, issue.NodeId, cancellationToken).ConfigureAwait(false);
-            if (addResult.IsSuccess)
+            if (command.DryRun)
             {
-                projectItem = new GitHubProjectItemInfo(
-                    addResult.Value!,
-                    command.ProjectTitle,
-                    new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-
                 pipeline.Add(
                     code: "OnboardToProject",
-                    message: $"Added #{issue.Number} to project '{command.ProjectTitle}'.",
+                    message: $"Would add #{issue.Number} to project '{command.ProjectTitle}'.",
                     @class: ProcessFindingClass.SafeToApply,
                     field: "project");
             }
             else
             {
-                pipeline.Add(
-                    code: "OnboardToProjectFailed",
-                    message: $"Could not add #{issue.Number} to project '{command.ProjectTitle}': {string.Join("; ", addResult.Errors)}",
-                    @class: ProcessFindingClass.ManualOnly,
-                    field: "project");
+                var nodeId = command.ProjectNodeId is not null ? new GitHubNodeId(command.ProjectNodeId) : null;
+                var project = new GitHubProjectRef(command.Repository.Owner, command.ProjectTitle, nodeId);
+                var addResult = await _projectService.AddItemToProjectAsync(project, issue.NodeId, cancellationToken).ConfigureAwait(false);
+                if (addResult.IsSuccess)
+                {
+                    projectItem = new GitHubProjectItemInfo(
+                        addResult.Value!,
+                        command.ProjectTitle,
+                        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+
+                    pipeline.Add(
+                        code: "OnboardToProject",
+                        message: $"Added #{issue.Number} to project '{command.ProjectTitle}'.",
+                        @class: ProcessFindingClass.SafeToApply,
+                        field: "project");
+                }
+                else
+                {
+                    pipeline.Add(
+                        code: "OnboardToProjectFailed",
+                        message: $"Could not add #{issue.Number} to project '{command.ProjectTitle}': {string.Join("; ", addResult.Errors)}",
+                        @class: ProcessFindingClass.ManualOnly,
+                        field: "project");
+                }
             }
         }
 
@@ -143,7 +155,7 @@ public sealed class SyncIssueOperation
                 autoFix: ct => _issueService.AddLabelsAsync(command.Repository, issue.NodeId, ["status:needs-info"], ct).AsVoid());
         }
 
-        var pipelineResult = await pipeline.RunAsync(cancellationToken).ConfigureAwait(false);
+        var pipelineResult = await pipeline.RunAsync(cancellationToken, command.DryRun).ConfigureAwait(false);
 
         if (command.AuditLogger is not null)
         {

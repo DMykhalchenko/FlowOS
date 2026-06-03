@@ -19,7 +19,7 @@ public sealed class ProcessPipeline
     public ProcessPipeline Add(string code, string message, ProcessFindingClass @class, string? field = null, string? fix = null, Func<CancellationToken, Task>? autoFix = null)
         => Add(new ProcessFinding(code, message, @class, field, fix), autoFix);
 
-    public async Task<ProcessPipelineResult> RunAsync(CancellationToken cancellationToken)
+    public async Task<ProcessPipelineResult> RunAsync(CancellationToken cancellationToken, bool dryRun = false)
     {
         var applied = new List<ProcessFinding>();
         var pendingConfirm = new List<ProcessFinding>();
@@ -30,12 +30,12 @@ public sealed class ProcessPipeline
             switch (finding.Class)
             {
                 case ProcessFindingClass.SafeToApply when fix is not null:
-                    await fix(cancellationToken).ConfigureAwait(false);
+                    if (!dryRun)
+                        await fix(cancellationToken).ConfigureAwait(false);
                     applied.Add(finding);
                     break;
 
                 case ProcessFindingClass.SafeToApply:
-                    // SafeToApply classification but no fix action provided — treat as applied (detection-only).
                     applied.Add(finding);
                     break;
 
