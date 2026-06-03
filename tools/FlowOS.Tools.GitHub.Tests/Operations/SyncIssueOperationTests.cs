@@ -72,10 +72,11 @@ public sealed class SyncIssueOperationTests
             => Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>()));
     }
 
-    private sealed class StubProjectService : IGitHubProjectService
+    private sealed class StubProjectService(bool addFails = false) : IGitHubProjectService
     {
         public List<(string ItemId, string FieldName, string Value)> SetCalls { get; } = [];
         public List<(string ProjectTitle, string IssueNodeId)> AddCalls { get; } = [];
+        public List<GitHubNodeId> AddNodeIds { get; } = [];
 
         public Task<Result> SetProjectFieldValueAsync(string itemId, string fieldName, string value, CancellationToken c)
         {
@@ -85,7 +86,10 @@ public sealed class SyncIssueOperationTests
 
         public Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef p, GitHubNodeId id, CancellationToken c)
         {
+            if (addFails)
+                return Task.FromResult(Result<string>.Failure("Could not resolve to an Organization with the login of 'DMykhalchenko'."));
             AddCalls.Add((p.Title, id.Value));
+            AddNodeIds.Add(p.NodeId ?? new GitHubNodeId(string.Empty));
             return Task.FromResult(Result<string>.Success("ITEM_NEW"));
         }
 
@@ -291,5 +295,45 @@ public sealed class SyncIssueOperationTests
             CancellationToken.None);
 
         Assert.Contains("status:needs-info", stubIssue.RemovedLabels);
+    }
+
+    [Fact]
+    public async Task OnboardUsesProjectNodeId_WhenProvidedInCommand()
+    {
+        var issue = MakeIssue(11, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"]);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new SyncIssueCommand(Repo, 11, "FlowOS Roadmap", ProjectNodeId: "PVT_testNodeId"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(stubProject.AddCalls);
+        Assert.Equal("PVT_testNodeId", stubProject.AddNodeIds[0].Value);
+    }
+
+    [Fact]
+    public async Task SkipsFieldSync_WhenAddToProjectFails()
+    {
+        var issue = MakeIssue(12, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"]);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService(addFails: true);
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new SyncIssueCommand(Repo, 12, "FlowOS Roadmap"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(stubProject.SetCalls);
+        Assert.Contains(result.Value!.Pipeline.ManualOnly, f => f.Code == "OnboardToProjectFailed");
     }
 }
