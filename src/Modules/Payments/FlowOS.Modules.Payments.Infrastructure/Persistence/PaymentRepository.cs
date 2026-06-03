@@ -17,12 +17,18 @@ public sealed class PaymentRepository : IPaymentRepository
     public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken)
         => _db.Payments.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.OrderId == orderId, cancellationToken);
 
-    public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);
         if (status.HasValue) query = query.Where(p => p.Status == status.Value);
-        return query.ToListAsync(cancellationToken)
-                    .ContinueWith(t => (IReadOnlyList<Payment>)t.Result, TaskScheduler.Default);
+        return await query.OrderBy(p => p.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountByTenantAsync(TenantId tenantId, PaymentStatus? status, CancellationToken cancellationToken)
+    {
+        var query = _db.Payments.Where(p => p.TenantId == tenantId);
+        if (status.HasValue) query = query.Where(p => p.Status == status.Value);
+        return query.CountAsync(cancellationToken);
     }
 
     public Task AddAsync(Payment payment, CancellationToken cancellationToken)

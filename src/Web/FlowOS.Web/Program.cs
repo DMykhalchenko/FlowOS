@@ -69,6 +69,23 @@ builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy("tenant-products", p => p.Expire(TimeSpan.FromSeconds(60)).VaryByValue(ctx =>
+    {
+        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
+            ?? ctx.User.FindFirst("tenantId")?.Value
+            ?? "anon";
+        return new KeyValuePair<string, string>("tenant", tenantId);
+    }));
+    options.AddPolicy("tenant-schedule", p => p.Expire(TimeSpan.FromSeconds(30)).VaryByValue(ctx =>
+    {
+        var tenantId = ctx.User.FindFirst("tenant_id")?.Value
+            ?? ctx.User.FindFirst("tenantId")?.Value
+            ?? "anon";
+        return new KeyValuePair<string, string>("tenant", tenantId);
+    }));
+});
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<PlatformDbContext>("platform-db", tags: ["ready", "deep"])
@@ -108,6 +125,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
+app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseMiddleware<TenantIdEnricherMiddleware>();

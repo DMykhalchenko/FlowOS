@@ -13,8 +13,10 @@ file sealed class FakeProductRepository : IProductRepository
     private readonly List<Product> _store = [];
     public Task<Product?> FindAsync(ProductId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
-    public Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).ToList());
+    public Task<IReadOnlyList<Product>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Product>>(_store.Where(p => p.TenantId == tenantId).Skip(skip).Take(take).ToList());
+    public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.Count(p => p.TenantId == tenantId));
     public Task AddAsync(Product p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -24,8 +26,10 @@ file sealed class FakeOrderRepository : IOrderRepository
     private readonly List<Order> _store = [];
     public Task<Order?> FindAsync(OrderId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
-    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).ToList());
+    public Task<IReadOnlyList<Order>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Order>>(_store.Where(o => o.TenantId == tenantId).Skip(skip).Take(take).ToList());
+    public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.Count(o => o.TenantId == tenantId));
     public Task AddAsync(Order o, CancellationToken ct) { _store.Add(o); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

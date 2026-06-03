@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -14,6 +15,8 @@ internal static class ScheduleEndpoints
         var group = app.MapGroup("/schedule").RequireAuthorization();
 
         group.MapGet("/", async (
+            [FromQuery] int page,
+            [FromQuery] int pageSize,
             ClaimsPrincipal user,
             GetTenantScheduleQueryHandler handler,
             CancellationToken ct) =>
@@ -21,9 +24,9 @@ internal static class ScheduleEndpoints
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
-            var slots = await handler.HandleAsync(new GetTenantScheduleQuery(tenantId), ct);
+            var slots = await handler.HandleAsync(new GetTenantScheduleQuery(tenantId, PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
             return Results.Ok(slots);
-        });
+        }).CacheOutput("tenant-schedule");
 
         group.MapPost("/", async (
             [FromBody] CreateSlotRequest request,

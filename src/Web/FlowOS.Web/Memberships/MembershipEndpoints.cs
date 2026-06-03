@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Memberships.Application.Commands;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Memberships.Domain.ValueObjects;
@@ -15,13 +16,15 @@ internal static class MembershipEndpoints
 
         group.MapGet("/", async (
             [FromQuery] Guid clientId,
+            [FromQuery] int page,
+            [FromQuery] int pageSize,
             ClaimsPrincipal user,
             GetClientMembershipsQueryHandler handler,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
                 return Results.BadRequest(new { error = "tenant.context_required" });
-            var list = await handler.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId)), ct);
+            var list = await handler.HandleAsync(new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
             return Results.Ok(list);
         });
 

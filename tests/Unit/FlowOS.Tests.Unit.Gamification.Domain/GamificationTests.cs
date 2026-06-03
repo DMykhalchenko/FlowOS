@@ -13,8 +13,10 @@ file sealed class FakeAchievementRepository : IAchievementRepository
     private readonly List<Achievement> _store = [];
     public Task<Achievement?> FindAsync(TenantId tenantId, AchievementClientId clientId, AchievementType type, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(a => a.TenantId == tenantId && a.ClientId == clientId && a.Type == type));
-    public Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.TenantId == tenantId && a.ClientId == clientId).ToList());
+    public Task<IReadOnlyList<Achievement>> GetByClientAsync(TenantId tenantId, AchievementClientId clientId, int skip, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Achievement>>(_store.Where(a => a.TenantId == tenantId && a.ClientId == clientId).Skip(skip).Take(take).ToList());
+    public Task<int> CountByClientAsync(TenantId tenantId, AchievementClientId clientId, CancellationToken ct)
+        => Task.FromResult(_store.Count(a => a.TenantId == tenantId && a.ClientId == clientId));
     public Task AddAsync(Achievement a, CancellationToken ct) { _store.Add(a); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -81,9 +83,9 @@ public sealed class GamificationTests
         await handler.HandleAsync(new UnlockAchievementCommand(other, Client, AchievementType.FirstBooking, "b:2"), CancellationToken.None);
 
         var result = await new GetClientAchievementsQueryHandler(repo).HandleAsync(
-            new GetClientAchievementsQuery(Tenant, Client), CancellationToken.None);
+            new GetClientAchievementsQuery(Tenant, Client, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);
 
-        Assert.Equal(2, result.Count);
-        Assert.All(result, dto => Assert.True(dto.IsUnlocked));
+        Assert.Equal(2, result.Items.Count);
+        Assert.All(result.Items, dto => Assert.True(dto.IsUnlocked));
     }
 }

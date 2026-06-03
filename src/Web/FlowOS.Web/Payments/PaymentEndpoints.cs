@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -16,6 +17,8 @@ internal static class PaymentEndpoints
 
         group.MapGet("/", async (
             [FromQuery] string? status,
+            [FromQuery] int page,
+            [FromQuery] int pageSize,
             ClaimsPrincipal user,
             GetTenantPaymentsQueryHandler handler,
             CancellationToken ct) =>
@@ -24,7 +27,7 @@ internal static class PaymentEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             PaymentStatus? filter = Enum.TryParse<PaymentStatus>(status, ignoreCase: true, out var parsed) ? parsed : null;
-            var payments = await handler.HandleAsync(new GetTenantPaymentsQuery(tenantId, filter), ct);
+            var payments = await handler.HandleAsync(new GetTenantPaymentsQuery(tenantId, PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize), filter), ct);
             return Results.Ok(payments);
         });
 

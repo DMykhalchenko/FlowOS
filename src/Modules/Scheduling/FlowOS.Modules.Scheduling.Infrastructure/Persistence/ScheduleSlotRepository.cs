@@ -16,11 +16,11 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         => _db.ScheduleSlots
               .FirstOrDefaultAsync(s => s.Id == id && s.TenantId == tenantId, cancellationToken);
 
-    public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
-        => _db.ScheduleSlots
-              .Where(s => s.TenantId == tenantId)
-              .ToListAsync(cancellationToken)
-              .ContinueWith(t => (IReadOnlyList<ScheduleSlot>)t.Result, TaskScheduler.Default);
+    public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
+        => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId).OrderBy(s => s.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
+
+    public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.ScheduleSlots.CountAsync(s => s.TenantId == tenantId, cancellationToken);
 
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
