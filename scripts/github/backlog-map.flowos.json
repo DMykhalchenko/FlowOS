@@ -79,8 +79,7 @@
       "Relations": [
         { "Parent": 154, "Children": [153, 155, 156, 157, 158, 159], "Notes": "Telegram feature slice. 153 and 156 added 2026-06-02." }
       ]
-    }
-  ],
+    },
     {
       "Name": "M4 SaaS Hardening",
       "Description": "M4 hardening backlog: tenant admin, observability, security, GDPR, performance. Created 2026-06-03.",
@@ -93,6 +92,24 @@
         { "Parent": 304, "Children": [311, 312], "Notes": "Security: rate limiting/headers + JWT/OWASP review." },
         { "Parent": 305, "Children": [313, 314], "Notes": "GDPR: erasure command + retention policy and consent." },
         { "Parent": 306, "Children": [315, 316], "Notes": "Performance: pagination building block + N+1 fix and caching." }
+      ]
+    },
+    {
+      "Name": "UX and Design System",
+      "Description": "UX and Design System backlog: personas, IA, design system, branding, Web UI/Telegram blueprints, cross-channel UX, gamification. Documentation-first — all M2.",
+      "RecommendedMilestone": "M2 - Payments & Memberships",
+      "RecommendedWorkType": "Documentation",
+      "Relations": [
+        { "Parent": 321, "Children": [320, 322, 323, 324, 325, 326, 327, 330], "Notes": "UX Epic root. #320 was TBD parent, resolved to #321. #330 gamification stays under UX (not Growth). #328 moved to Growth (#329)." }
+      ]
+    },
+    {
+      "Name": "Growth and External Integrations",
+      "Description": "Growth and External Integrations backlog: landing page, public site, conversion, analytics, external providers. M3 milestone.",
+      "RecommendedMilestone": "M3 - Engagement, Shop, Analytics",
+      "RecommendedWorkType": "Documentation",
+      "Relations": [
+        { "Parent": 329, "Children": [328], "Notes": "Growth Epic root. #328 (landing/conversion) moved from #321 to #329 — landing is a growth/acquisition concern, not a UX design concern." }
       ]
     }
   ],
