@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Audit;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,9 +19,12 @@ internal static class IssueSyncCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
-        var project = CommandHelper.GetOption(args, "--project") ?? "FlowOS Roadmap";
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
+        var project = CommandHelper.Resolve(args, "--project", config.Project.Title) ?? "FlowOS Roadmap";
+        var projectNodeId = CommandHelper.GetOption(args, "--project-node-id") ?? config.Project.NodeId;
         var auditPath = CommandHelper.GetOption(args, "--audit-out");
         var eventAction = CommandHelper.GetOption(args, "--event-action");
 
@@ -39,7 +43,9 @@ internal static class IssueSyncCommand
             provider.GetRequiredService<IGitHubProjectService>());
 
         var skipNeedsInfoAdd = string.Equals(eventAction, "edited", StringComparison.OrdinalIgnoreCase);
-        var result = await operation.ExecuteAsync(new SyncIssueCommand(repository, issueNumber, project, auditLogger, skipNeedsInfoAdd), CancellationToken.None).ConfigureAwait(false);
+        var result = await operation.ExecuteAsync(
+            new SyncIssueCommand(repository, issueNumber, project, auditLogger, skipNeedsInfoAdd, projectNodeId),
+            CancellationToken.None).ConfigureAwait(false);
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Issue sync failed: " + string.Join(';', result.Errors));

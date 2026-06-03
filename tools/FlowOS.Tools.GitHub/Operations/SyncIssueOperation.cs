@@ -13,7 +13,8 @@ public sealed record SyncIssueCommand(
     int IssueNumber,
     string ProjectTitle,
     AuditLogger? AuditLogger = null,
-    bool SkipNeedsInfoAdd = false);
+    bool SkipNeedsInfoAdd = false,
+    string? ProjectNodeId = null);
 
 public sealed record SyncIssueReport(
     GitHubIssueDetails Issue,
@@ -63,7 +64,8 @@ public sealed class SyncIssueOperation
 
         if (projectItem is null)
         {
-            var project = new GitHubProjectRef(command.Repository.Owner, command.ProjectTitle, null);
+            var nodeId = command.ProjectNodeId is not null ? new GitHubNodeId(command.ProjectNodeId) : null;
+            var project = new GitHubProjectRef(command.Repository.Owner, command.ProjectTitle, nodeId);
             var addResult = await _projectService.AddItemToProjectAsync(project, issue.NodeId, cancellationToken).ConfigureAwait(false);
             if (addResult.IsSuccess)
             {

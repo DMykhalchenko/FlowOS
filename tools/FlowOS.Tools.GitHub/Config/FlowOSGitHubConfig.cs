@@ -16,6 +16,12 @@ public sealed class RepositoryConfig
 public sealed class ProjectConfig
 {
     public string Title { get; init; } = string.Empty;
+
+    /// <summary>
+    /// GitHub Projects v2 node ID (PVT_...). When set, project resolution via user.projectsV2
+    /// is skipped. Required for GITHUB_TOKEN workflows, which cannot query user-level projects.
+    /// </summary>
+    public string? NodeId { get; init; }
 }
 
 public sealed class PathsConfig
