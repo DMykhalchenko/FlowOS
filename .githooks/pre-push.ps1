@@ -84,9 +84,19 @@ else {
 
 Invoke-OptionalGitHubCheck
 
-Write-Host "FlowOS pre-push: running ./dev.ps1 ci"
-& $devScript ci
+$stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
+$headHash = (& git rev-parse HEAD 2>$null).Trim()
+$ciStamp = if (-not [string]::IsNullOrWhiteSpace($headHash)) {
+    Join-Path $stampDir "ci-$headHash.stamp"
+} else { $null }
 
-if ($LASTEXITCODE -ne 0) {
-    throw "FlowOS pre-push checks failed."
+if ($ciStamp -and (Test-Path -LiteralPath $ciStamp)) {
+    Write-Host "FlowOS pre-push: CI stamp found for HEAD — skipping ./dev.ps1 ci (already passed)." -ForegroundColor DarkGray
+} else {
+    Write-Host "FlowOS pre-push: running ./dev.ps1 ci"
+    & $devScript ci
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "FlowOS pre-push checks failed."
+    }
 }

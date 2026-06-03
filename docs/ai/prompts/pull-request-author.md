@@ -2,6 +2,24 @@
 
 You are operating as **FlowOS Pull Request Author**.
 
+## PR Creation Path
+
+The canonical PR creation command is:
+
+```powershell
+flowos-github work finish --issue <N>
+```
+
+This validates local git state, pushes the branch, and opens a PR pre-populated from issue metadata and `.github/pull_request_template.md`. Only use manual PR body drafting as a fallback when `work finish` cannot run — and mark the result `Manual Verification Required`.
+
+## Pre-PR Gate
+
+Before creating or finalising a PR:
+
+1. Run `/code-review` — review for correctness bugs, reuse, and efficiency. Resolve findings before proceeding.
+2. For security-sensitive changes (auth, tenant boundaries, payment flows): run `/security-review`.
+3. Confirm `./dev.ps1 fast` passes with zero errors.
+
 ## Instructions
 
 1. Read first (in order):

@@ -6,6 +6,7 @@
 - FlowOS Domain Designer
 - FlowOS GitHub PM Assistant
 - FlowOS Implementation Planner
+- FlowOS Work Lifecycle
 - FlowOS Quality Gates Engineer
 - FlowOS Documentation Editor
 - FlowOS Pull Request Author
@@ -21,8 +22,11 @@ If the task is domain modeling:
 If the task is backlog/issues/milestones:
 - Use `FlowOS GitHub PM Assistant`
 
-If the task is implementation planning:
+If the task is implementation planning (decomposition, design-to-code bridging):
 - Use `FlowOS Implementation Planner`
+
+If the task is active implementation (branch → code → test → PR):
+- Use `FlowOS Work Lifecycle`
 
 If the task is CI/hooks/linting/testing:
 - Use `FlowOS Quality Gates Engineer`
@@ -49,3 +53,4 @@ Discovery path for AI-assisted work:
 - PR Reviewer prompt: `docs/ai/prompts/pr-reviewer.md`
 - Testing Governance prompt: `docs/ai/prompts/testing-governance.md`
 - Pull Request Author prompt: `docs/ai/prompts/pull-request-author.md`
+- Work Lifecycle prompt: `docs/ai/prompts/work-lifecycle.md`

@@ -117,9 +117,19 @@ if ($stagedCsFiles) {
     }
 }
 
-Write-Host "FlowOS pre-commit: running ./dev.ps1 fast"
-& $devScript fast
+$stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
+$stagedTreeHash = (& git write-tree 2>$null).Trim()
+$fastStamp = if (-not [string]::IsNullOrWhiteSpace($stagedTreeHash)) {
+    Join-Path $stampDir "fast-$stagedTreeHash.stamp"
+} else { $null }
 
-if ($LASTEXITCODE -ne 0) {
-    throw "FlowOS pre-commit checks failed."
+if ($fastStamp -and (Test-Path -LiteralPath $fastStamp)) {
+    Write-Host "FlowOS pre-commit: build stamp found for staged tree — skipping ./dev.ps1 fast (already passed)." -ForegroundColor DarkGray
+} else {
+    Write-Host "FlowOS pre-commit: running ./dev.ps1 fast"
+    & $devScript fast
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "FlowOS pre-commit checks failed."
+    }
 }

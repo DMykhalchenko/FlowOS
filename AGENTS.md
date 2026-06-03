@@ -4,6 +4,12 @@
 
 FlowOS — modular .NET platform for yoga studios and wellness businesses. Single studio first, SaaS-ready from day one.
 
+## Relationship Between This File and `docs/ai/claude-project-instructions.md`
+
+`AGENTS.md` is the **in-repo entry point** for all agents. It is the authoritative rule source and is checked into the repository. Every agent must read it first.
+
+`docs/ai/claude-project-instructions.md` contains **session bootstrap context** for Claude Code (pasted into Project Settings). It extends `AGENTS.md` with specialization routing and PM command mapping. When the two conflict, `AGENTS.md` wins.
+
 ## Operating Rule
 
 For any non-trivial AI-assisted work:
@@ -59,17 +65,98 @@ Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 - For PM/planning work, use `flowos-github` commands when available and report command evidence.
 - Treat `scripts/github/*.json` as local source-of-truth configuration; treat GitHub as an operational projection.
 
+## Implementation Lifecycle (Primary Path)
+
+Every agent-driven implementation task follows this sequence:
+
+1. **`flowos-github work start --issue <N>`** — creates or switches to the correct branch idempotently, detects dirty working trees, writes `.tmp/flowos/work-context/<N>.json` with issue body, project fields, relations, and comments, sets the commit template.
+2. **Implement** — read `docs/process/context-routing.md` for context routing; use only the documentation relevant to the task.
+3. **Run `/code-review`** before committing. For security-sensitive changes run `/security-review`.
+4. **Commit** — stage changes and commit. The pre-commit hook runs `./dev.ps1 fast` as the gate. **Do not run `./dev.ps1 fast` separately before committing** — the hook does it, and duplicate runs are automatically skipped via build stamp cache (see below).
+5. **`flowos-github work finish --issue <N>`** — validates clean working tree, pushes branch (triggering the pre-push CI gate), opens PR. Do not push manually before `work finish`.
+
+`flowos-github dev start` and `flowos-github pr open` remain available as lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
+
+### Build Stamp Cache — Avoiding Duplicate Runs
+
+`dev.ps1` writes a stamp file after each successful `fast` or `ci` run:
+- `fast` stamp: keyed on the current staged tree hash (`git write-tree`) — consumed by the pre-commit hook
+- `ci` stamp: keyed on the current HEAD commit hash — consumed by the pre-push hook
+
+If the same tree/commit was already built and tested, the hook skips the redundant run and prints a "stamp found" message. The stamp is invalidated automatically when staged content or HEAD changes.
+
+**Consequence for agents:** commit immediately after implementation is complete. If you run `./dev.ps1 fast` explicitly (e.g., for a manual check mid-implementation), that is fine — but do not treat it as the pre-commit gate. The hook is the gate, and the stamp ensures it won't re-run the same work twice.
+
 ## Tooling Rules
 
-- Use `FlowOS.Tools.GitHub` (`flowos-github`) for GitHub/project/backlog automation instead of raw `gh api graphql`, plugin-specific issue mutations, or new process-heavy PowerShell scripts.
-- Before starting implementation on an issue, run `flowos-github work start --issue <N>`. This creates or switches to the correct branch, writes a local work context artifact to `.tmp/flowos/work-context/<N>.json`, and sets the commit template. It is idempotent and safe to re-run.
-- When implementation is complete, run `flowos-github work finish --issue <N>` to validate local Git state, push the branch, and open a correctly structured PR. If the command cannot run, fall back to `flowos-github pr open --issue <N>` and mark the path as `Manual Verification Required`.
-- Raw `flowos-github dev start` and `flowos-github pr open` remain available as lower-level fallbacks but `work start` / `work finish` are the primary lifecycle commands for agent-driven implementation.
-- Prefer these read-only commands before making PM conclusions: `flowos-github state export`, `flowos-github drift detect`, `flowos-github drift plan`, `flowos-github backlog normalize`, `flowos-github process audit`, and `flowos-github issue audit --issue <N>`.
-- Use mutation-capable commands only after a dry-run/report review and explicit `--apply --confirm` or `--confirm` flags where the command requires them.
-- Reuse thin launchers in `scripts/github` only as compatibility entry points; do not add new business logic there.
-- When `.tmp/flowos/state/github-state.json` exists, use it as the local GitHub state snapshot before live GitHub queries. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports a specific partial-export warning.
-- For large context selection, use `.tmp/flowos/context-index/flowos-context-guide.md` when available before loading broad documentation folders.
+### CLI (`flowos-github`)
+
+Publish and activate when the binary is stale or newly built:
+
+```powershell
+./dev.ps1 tools
+. ./scripts/tooling/activate.ps1
+```
+
+| Purpose | Command |
+|---------|---------|
+| Start work on an issue | `flowos-github work start --issue <N>` |
+| Finish work and open PR | `flowos-github work finish --issue <N>` |
+| Current GitHub state snapshot | `flowos-github state export` |
+| Backlog/governance overview | `flowos-github backlog normalize` |
+| Drift detection | `flowos-github drift detect` |
+| Drift classification | `flowos-github drift plan` |
+| Issue readiness | `flowos-github issue audit --issue <N>` |
+| Issue normalization preview | `flowos-github issue normalize --issue <N> --dry-run` |
+| Relation repair preview | `flowos-github relation repair` |
+| Project sync preview | `flowos-github project sync --dry-run` |
+| PR validation | `flowos-github pr validate --pr <N>` |
+| PR evidence | `flowos-github pr evidence --pr <N> --out <path>` |
+
+Mutation commands require a dry-run review first, then `--apply --confirm` or `--confirm`.
+
+### GitHub MCP (`mcp__github__*`)
+
+Claude Code in this session has direct GitHub MCP access. Prefer it for:
+- Reading issue/PR details, comments, labels, milestones without publishing the CLI
+- Posting issue comments (e.g., status updates, blockers)
+- Quick label or milestone reads during planning
+
+Use the CLI instead of MCP for:
+- Structured PR creation with template + issue metadata (`work finish`)
+- Project sync, drift detection, governance commands — these require CLI logic
+- Any operation that must be audited to `.flowos-tooling/audit.json`
+
+MCP mutations follow the same safety rules as CLI mutations: no mutations without explicit review, no scheduled workflows calling mutation MCP methods.
+
+### Figma MCP (`mcp__claude_ai_Figma__*`)
+
+Claude Code has access to the Figma MCP server. Use it for design-related work:
+- Reading design context for UI implementation (`get_design_context`, `get_screenshot`)
+- Pushing component or layout implementations into Figma (`use_figma`)
+- Bridging `docs/ui/` specs to Figma files for design review
+
+Always invoke `/figma-use` skill before calling `use_figma`. Use `get_design_context` before implementing any Figma-linked UI component.
+
+### Claude Code Skills
+
+Skills are invoked with `/skill-name`. Expected usage by lifecycle stage:
+
+| Stage | Skills |
+|-------|--------|
+| Pre-implementation | `/figma-use` (if UI work has a Figma link) |
+| Post-implementation, pre-PR | `/code-review`, `/security-review` (for security-sensitive changes), `/verify` (if runtime behaviour changed) |
+| Cleanup pass | `/simplify` (optional, for refactor or cleanup tasks) |
+| PR authoring | `/code-review --comment` to post inline review findings |
+| App validation | `/run`, `/verify` |
+
+Do not invoke skills for one-off lookup tasks. Reserve them for substantive lifecycle gates.
+
+### Local State and Context Index
+
+- **Context guide** — read `.tmp/flowos/context-index/flowos-context-guide.md` at the start of every implementation session. It contains a pre-computed, ranked doc map for every workflow. Use the rank-1 files for the relevant workflow instead of loading broad folders. The index is rebuilt by the pre-commit hook on every commit and validated in CI; it is always current on `main`.
+- **Work context** — when `.tmp/flowos/work-context/<N>.json` exists, read it at the start of implementation for issue #N instead of re-fetching from GitHub.
+- **GitHub state snapshot** — when `.tmp/flowos/state/github-state.json` exists, use it before querying live GitHub. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning.
 
 ## Testing and Quality
 

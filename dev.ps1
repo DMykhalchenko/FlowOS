@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup", "tools", "local-up", "local-down")]
+    [ValidateSet("fast", "build", "test", "coverage", "ci", "format", "setup", "tools", "local-up", "local-down")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -99,6 +99,22 @@ function Invoke-Build {
     }
 }
 
+function Invoke-Format {
+    param(
+        [switch]$VerifyOnly
+    )
+
+    $dotnetArgs = @("format", $solutionPath, "--verbosity", "minimal")
+    if ($VerifyOnly) {
+        $dotnetArgs += "--verify-no-changes"
+    }
+
+    $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
+    Invoke-Step -Name $stepName -Action {
+        Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
 function Invoke-Test {
     param(
         [switch]$NoBuild,
@@ -170,6 +186,39 @@ function Invoke-LocalDown {
     }
 }
 
+function Write-BuildStamp {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Stage
+    )
+
+    $stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
+    if (-not (Test-Path -LiteralPath $stampDir)) {
+        New-Item -ItemType Directory -Path $stampDir -Force | Out-Null
+    }
+
+    $hash = switch ($Stage) {
+        "fast" {
+            # Staged tree hash — matches the exact state the pre-commit hook will see.
+            $tree = & git write-tree 2>$null
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($tree)) { $tree.Trim() } else { $null }
+        }
+        "ci" {
+            # HEAD commit hash — matches what the pre-push hook will see.
+            $head = & git rev-parse HEAD 2>$null
+            if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($head)) { $head.Trim() } else { $null }
+        }
+        default { $null }
+    }
+
+    if ($null -ne $hash) {
+        # Remove stale stamps for this stage before writing the new one.
+        Get-ChildItem -Path $stampDir -Filter "$Stage-*.stamp" -ErrorAction SilentlyContinue | Remove-Item -Force
+        $stampFile = Join-Path $stampDir "$Stage-$hash.stamp"
+        [datetime]::UtcNow.ToString("o") | Set-Content -LiteralPath $stampFile -NoNewline
+    }
+}
+
 function Invoke-Setup {
     Invoke-Step -Name "Configure hooks path" -Action {
         & git config core.hooksPath .githooks
@@ -192,6 +241,7 @@ switch ($Stage) {
     "fast" {
         Invoke-Restore
         Invoke-Build -NoRestore
+        Write-BuildStamp -Stage "fast"
     }
     "build" {
         Invoke-Restore
@@ -206,6 +256,11 @@ switch ($Stage) {
         Invoke-Restore
         Invoke-Build -NoRestore
         Invoke-Test -NoBuild -CollectCoverage
+        Invoke-Format -VerifyOnly
+        Write-BuildStamp -Stage "ci"
+    }
+    "format" {
+        Invoke-Format
     }
     "coverage" {
         Invoke-Restore
