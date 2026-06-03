@@ -56,6 +56,7 @@ The goal is to make architecture and implementation decisions explicit before so
 - `domain/domain-glossary-status.md` - term stability map (stable/provisional/conflict-prone).
 - `domain/traceability-matrix.md` - workflow-to-invariants/commands/events/tests/milestones trace links.
 - `product/ux-ia.md` - required public/client/admin UX structure.
+- `product/personas-and-workflow-journeys.md` - primary personas and cross-channel workflow journeys.
 - `product/branding.md` - product naming and branding rules.
 - `product/search-discovery.md` - SEO/GEO and search discoverability baseline.
 - `product/mvp-scope.md` - what is included and deferred for MVP.
