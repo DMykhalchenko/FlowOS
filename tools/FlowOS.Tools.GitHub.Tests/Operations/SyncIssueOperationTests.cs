@@ -17,7 +17,8 @@ public sealed class SyncIssueOperationTests
         string body,
         string[] labelNames,
         string? milestone = null,
-        GitHubProjectItemInfo? projectItem = null)
+        GitHubProjectItemInfo? projectItem = null,
+        string state = "open")
     {
         var labels = labelNames.Select(n => new GitHubLabelInfo(n, n, "000000", null)).ToArray();
         var milestoneInfo = milestone is not null ? new GitHubMilestoneInfo(milestone, null, "open", null) : null;
@@ -25,7 +26,7 @@ public sealed class SyncIssueOperationTests
             ? (IReadOnlyList<GitHubProjectItemInfo>)[projectItem]
             : [];
         return new GitHubIssueDetails(
-            number, new GitHubNodeId($"ID_{number}"), title, body, "open",
+            number, new GitHubNodeId($"ID_{number}"), title, body, state,
             labels, milestoneInfo, [], Repo,
             DateTimeOffset.MinValue, DateTimeOffset.MinValue, null, projectItems);
     }
@@ -279,6 +280,68 @@ public sealed class SyncIssueOperationTests
         Assert.True(result.IsSuccess);
         Assert.Contains(stubProject.SetCalls, c => c.FieldName == "Priority" && c.Value == "P1");
         Assert.Contains(stubProject.SetCalls, c => c.FieldName == "Domain" && c.Value == "Platform");
+    }
+
+    [Fact]
+    public async Task SetsProjectStatusToBacklog_WhenOpenIssueStatusIsEmpty()
+    {
+        var projectItem = EmptyProjectItem();
+        var issue = MakeIssue(15, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"],
+            projectItem: projectItem);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new SyncIssueCommand(Repo, 15, "FlowOS Roadmap"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains(stubProject.SetCalls, c => c.FieldName == "Status" && c.Value == "Backlog");
+    }
+
+    [Fact]
+    public async Task RestoresProjectStatusFromLifecycleLabel_WhenStatusIsEmpty()
+    {
+        var projectItem = EmptyProjectItem();
+        var issue = MakeIssue(17, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1", "status:in-progress"],
+            projectItem: projectItem);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new SyncIssueCommand(Repo, 17, "FlowOS Roadmap"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains(stubProject.SetCalls, c => c.FieldName == "Status" && c.Value == "In Progress");
+    }
+
+    [Fact]
+    public async Task SkipsProjectStatusSync_WhenStatusAlreadyPopulated()
+    {
+        var projectItem = new GitHubProjectItemInfo("ITEM_1", "FlowOS Roadmap",
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Status"] = "Ready",
+            });
+        var issue = MakeIssue(16, "[Task] Something",
+            "Parent relation: #1\nTrace IDs: TRC-001\nCommand/Query Scope: DoX",
+            ["type:task", "priority:P1"],
+            projectItem: projectItem);
+
+        var stubIssue = new StubIssueService(issue);
+        var stubProject = new StubProjectService();
+        var sut = CreateSut(stubIssue, stubProject);
+
+        await sut.ExecuteAsync(new SyncIssueCommand(Repo, 16, "FlowOS Roadmap"), CancellationToken.None);
+
+        Assert.DoesNotContain(stubProject.SetCalls, c => c.FieldName == "Status");
     }
 
     [Fact]

@@ -1,17 +1,19 @@
 name: FlowOS Metadata Sync
 
 on:
+  schedule:
+    - cron: '20 4 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Dry run — report what would change without applying'
         required: false
-        default: 'false'
+        default: false
         type: boolean
       include_closed:
         description: 'Include closed issues in sync scope'
         required: false
-        default: 'false'
+        default: false
         type: boolean
 
 permissions:
@@ -45,7 +47,7 @@ jobs:
           set -o pipefail
           FLAGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
-          if [ "${{ inputs.include_closed }}" = "true" ]; then FLAGS="$FLAGS --include-closed"; fi
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.include_closed }}" = "true" ]; then FLAGS="$FLAGS --include-closed"; fi
           ./.flowos-tooling/bin/flowos-github backlog sync \
             --project "FlowOS Roadmap" \
             $FLAGS | tee -a "$GITHUB_STEP_SUMMARY"

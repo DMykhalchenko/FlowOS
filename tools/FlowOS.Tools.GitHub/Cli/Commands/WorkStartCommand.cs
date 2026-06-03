@@ -14,6 +14,9 @@ namespace FlowOS.Tools.GitHub.Cli.Commands;
 /// </summary>
 internal static class WorkStartCommand
 {
+    private const string StatusFieldName = "Status";
+    private const string InProgressStatus = "In Progress";
+
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
         if (!CommandHelper.TryGetInt(args, "--issue", out var issueNumber))
@@ -83,12 +86,12 @@ internal static class WorkStartCommand
                 Console.WriteLine($"Manual Verification Required: {item}");
         }
 
-        await TrySetInProgressAsync(provider, issue).ConfigureAwait(false);
+        await TrySetStatusInProgressAsync(provider, issue).ConfigureAwait(false);
 
         return 0;
     }
 
-    private static async Task TrySetInProgressAsync(IServiceProvider provider, GitHubIssueDetails issue)
+    private static async Task TrySetStatusInProgressAsync(IServiceProvider provider, GitHubIssueDetails issue)
     {
         if (!issue.ProjectItems.Any())
             return;
@@ -96,11 +99,11 @@ internal static class WorkStartCommand
         var projectService = provider.GetRequiredService<IGitHubProjectService>();
         foreach (var item in issue.ProjectItems)
         {
-            var result = await projectService.SetProjectFieldValueAsync(item.ItemId, "Readiness", "In Progress", CancellationToken.None).ConfigureAwait(false);
+            var result = await projectService.SetProjectFieldValueAsync(item.ItemId, StatusFieldName, InProgressStatus, CancellationToken.None).ConfigureAwait(false);
             if (result.IsSuccess)
-                Console.WriteLine($"Readiness set to 'In Progress' in '{item.ProjectTitle}'.");
+                Console.WriteLine($"Status set to 'In Progress' in '{item.ProjectTitle}'.");
             else
-                Console.WriteLine($"Could not set Readiness in '{item.ProjectTitle}': {string.Join("; ", result.Errors)}. Set it manually.");
+                Console.WriteLine($"Could not set Status in '{item.ProjectTitle}': {string.Join("; ", result.Errors)}. Set it manually.");
         }
     }
 
