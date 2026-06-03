@@ -209,6 +209,9 @@ internal sealed class GitHubIssueService : IGitHubIssueService
     public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
         => _restClient.FindCommentByMarkerAsync(repository, issueNumber, marker, cancellationToken);
 
+    public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+        => _restClient.ListCommentsAsync(repository, issueNumber, cancellationToken);
+
     private static Result<GitHubIssueDetails> ParseIssueDetails(GitHubRepositoryRef repository, JsonElement issueElement)
     {
         var id = issueElement.GetProperty("id").GetString() ?? string.Empty;

@@ -237,6 +237,9 @@ public sealed class MilestoneNormalizeOperationTests
         public Task<FlowOS.Tools.GitHub.Common.Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<long?>.Success(null));
 
+        public Task<FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>()));
+
         public Task<FlowOS.Tools.GitHub.Common.Result<(int Number, string Url)>> CreatePullRequestAsync(GitHubRepositoryRef repository, string title, string head, string @base, string body, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<(int, string)>.Success((1, "https://github.com/test/pr/1")));
     }

@@ -252,6 +252,9 @@ Command/Query Scope: OpenPullRequestFromIssue
 
         public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef repository, int issueNumber, string marker, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class StubPullRequestService : IGitHubPullRequestService
