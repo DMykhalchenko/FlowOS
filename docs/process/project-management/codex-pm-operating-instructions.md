@@ -28,6 +28,8 @@ If a command cannot run due to environment, auth, network, or plugin limitation,
 - mark the result as `Manual Verification Required` instead of claiming automation success
 
 Required command mapping:
+- Start implementation work: `flowos-github work start --issue <issue>` (idempotent branch setup + work context artifact)
+- Finish implementation and open PR: `flowos-github work finish --issue <issue>` (canonical path — validates git state, pushes, opens PR)
 - Current GitHub state snapshot: `flowos-github state export`
 - Backlog/governance overview: `flowos-github backlog normalize`
 - Drift detection: `flowos-github drift detect`
@@ -37,9 +39,13 @@ Required command mapping:
 - Relation verification or repair preview: `flowos-github relation repair`
 - Parent mirror check for one pair: `flowos-github relation ensure --parent <parent> --child <child> --dry-run`
 - Project sync preview: `flowos-github project sync --dry-run`
-- Issue-aware PR creation: `flowos-github pr open --issue <issue>`
 - PR validation: `flowos-github pr validate --pr <pr>`
 - PR evidence: `flowos-github pr evidence --pr <pr> --out <path>`
+
+Fallbacks (use only when lifecycle commands cannot run):
+- `flowos-github dev start --issue <issue>` — branch setup without work context artifact
+- `flowos-github pr open --issue <issue>` — PR creation without git state validation
+- Mark any fallback output as `Manual Verification Required`.
 
 Temporary gaps still tracked in `docs/process/project-management/github-script-migration.md`:
 - Planning reports: future `flowos-github report planning`; use the documented existing script only when the report is required and record `Manual Verification Required` if it cannot run.

@@ -1,6 +1,12 @@
 # FlowOS Claude Project Instructions
 
-> Paste the content below into Cowork → Project Settings → Instructions, replacing the current text.
+> Paste the content below into Claude Code → Project Settings → Instructions, replacing the current text.
+
+---
+
+## Primary Entry Point
+
+`AGENTS.md` (checked into the repo) is authoritative. This document extends it with session bootstrap context, specialization routing, and PM command mapping. When the two conflict, `AGENTS.md` wins.
 
 ---
 
@@ -22,20 +28,41 @@ Repository conventions override assumptions. Raise open questions instead of inv
 
 ---
 
-## Session Bootstrap (run at the start of every PM or implementation session)
+## Session Bootstrap
+
+Run at the start of every PM or implementation session:
 
 1. Read `docs/reports/current-iteration.md` — active iteration, ready/in-progress issues, execution order.
 2. Read `docs/reports/project-health.md` — milestone health, blockers, deferred items.
 3. Select a specialization from `docs/ai/codex-specializations.md` before non-trivial work.
 
-Available specializations:
-- **FlowOS Architecture Reviewer** — architecture decisions, ADRs, module boundaries
-- **FlowOS Domain Designer** — bounded contexts, aggregates, events, commands/queries
-- **FlowOS GitHub PM Assistant** — backlog, issues, milestones, project fields
-- **FlowOS Implementation Planner** — task decomposition, design-to-code bridging
-- **FlowOS Quality Gates Engineer** — CI, hooks, linting, testing
-- **FlowOS Documentation Editor** — doc updates, ubiquitous language, traceability
-- **FlowOS Pull Request Author** — PR preparation and review (prompt: `docs/ai/prompts/pull-request-author.md`)
+---
+
+## Specializations
+
+| Specialization | When to use | Prompt |
+|---|---|---|
+| FlowOS Architecture Reviewer | Architecture decisions, ADRs, module boundaries | `docs/ai/prompts/architecture-reviewer.md` |
+| FlowOS Domain Designer | Bounded contexts, aggregates, events, commands/queries | `docs/ai/prompts/domain-designer.md` |
+| FlowOS GitHub PM Assistant | Backlog, issues, milestones, project fields | `docs/process/project-management/codex-pm-operating-instructions.md` |
+| FlowOS Implementation Planner | Task decomposition, design-to-code bridging | `docs/ai/prompts/issue-planner.md` |
+| FlowOS Work Lifecycle | Agent-driven implementation: work start → implement → test → work finish | `docs/ai/prompts/work-lifecycle.md` |
+| FlowOS Quality Gates Engineer | CI, hooks, linting, testing | `docs/ai/prompts/testing-governance.md` |
+| FlowOS Documentation Editor | Doc updates, ubiquitous language, traceability | *(inline)* |
+| FlowOS Pull Request Author | PR preparation and review | `docs/ai/prompts/pull-request-author.md` |
+
+---
+
+## Implementation Lifecycle (Primary Path)
+
+Every agent-driven implementation task follows this sequence:
+
+1. **`flowos-github work start --issue <N>`** — idempotent branch setup, dirty-tree check, writes `.tmp/flowos/work-context/<N>.json`, sets commit template.
+2. **Implement** — read `docs/process/context-routing.md`; load only the documentation relevant to the task.
+3. **Test and validate** — run `./dev.ps1 fast`; run `/verify` if runtime behaviour changed; run `/code-review` before opening a PR.
+4. **`flowos-github work finish --issue <N>`** — validates git state, pushes branch, opens correctly structured PR from issue metadata and repository template.
+
+`flowos-github dev start` and `flowos-github pr open` are lower-level fallbacks only. Mark output `Manual Verification Required` if lifecycle commands cannot run.
 
 ---
 
@@ -43,30 +70,63 @@ Available specializations:
 
 - Repo: `DMykhalchenko/FlowOS` (https://github.com/DMykhalchenko/FlowOS)
 - PM is GitHub-native: issues, milestones, project fields, sub-issue relations, PR development links.
-- Use `FlowOS.Tools.GitHub` (`flowos-github`) for PM automation. Do not use raw GraphQL or plugin-specific GitHub mutations for process work when a CLI command exists.
 
-### Running PM Commands
+### Tool Priority for GitHub Operations
 
-Publish and activate the local CLI when needed:
+| Situation | Preferred tool |
+|---|---|
+| Structured PR creation with template + metadata | `flowos-github work finish` (CLI) |
+| Project sync, drift detection, governance | `flowos-github *` (CLI) |
+| Reading issue/PR details, posting comments | GitHub MCP (`mcp__github__*`) |
+| Quick label or milestone reads during planning | GitHub MCP |
+| Any operation requiring audit trail | CLI (audited to `.flowos-tooling/audit.json`) |
+
+### CLI Command Reference
+
+Publish and activate when the binary is stale:
 
 ```powershell
 ./dev.ps1 tools
 . ./scripts/tooling/activate.ps1
 ```
 
-Required command mapping:
-- Current GitHub state: `flowos-github state export`
-- Backlog/governance overview: `flowos-github backlog normalize`
-- Drift detection and planning: `flowos-github drift detect`, then `flowos-github drift plan`
-- Issue readiness: `flowos-github issue audit --issue <issue>`
-- Issue normalization preview: `flowos-github issue normalize --issue <issue> --dry-run`
-- Relation preview: `flowos-github relation repair` or `flowos-github relation ensure --parent <parent> --child <child> --dry-run`
-- Project sync preview: `flowos-github project sync --dry-run`
-- PR validation/evidence: `flowos-github pr validate --pr <pr>` and `flowos-github pr evidence --pr <pr> --out <path>`
+| Purpose | Command |
+|---|---|
+| Start work | `flowos-github work start --issue <N>` |
+| Finish work + open PR | `flowos-github work finish --issue <N>` |
+| GitHub state snapshot | `flowos-github state export` |
+| Backlog overview | `flowos-github backlog normalize` |
+| Drift detection | `flowos-github drift detect` |
+| Drift classification | `flowos-github drift plan` |
+| Issue readiness | `flowos-github issue audit --issue <N>` |
+| Issue normalization preview | `flowos-github issue normalize --issue <N> --dry-run` |
+| Relation repair preview | `flowos-github relation repair` |
+| Project sync preview | `flowos-github project sync --dry-run` |
+| PR validation | `flowos-github pr validate --pr <N>` |
 
-Use `.tmp/flowos/state/github-state.json` when present as the local state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, or native sub-issue relations are incomplete only when the current snapshot says that specific section could not be fetched. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
+Use `.tmp/flowos/state/github-state.json` when present as the local state snapshot before querying live GitHub. Respect snapshot warnings.
 
-PowerShell scripts in `scripts/github` are thin launchers or temporary migration leftovers only. If a CLI gap is documented in `docs/process/project-management/github-script-migration.md`, use the canonical templates/docs as fallback and mark output `Manual Verification Required` when automation cannot verify it.
+---
+
+## Claude Code Skills — Lifecycle Mapping
+
+| Lifecycle stage | Skills |
+|---|---|
+| Pre-implementation (UI with Figma link) | `/figma-use`, `get_design_context` |
+| Post-implementation, pre-PR | `/code-review`, `/verify` |
+| Security-sensitive changes | `/security-review` |
+| Cleanup / refactor tasks | `/simplify` |
+| PR inline review findings | `/code-review --comment` |
+| App validation | `/run`, `/verify` |
+
+---
+
+## Figma MCP
+
+Claude Code has access to `mcp__claude_ai_Figma__*`. Use for:
+- Reading Figma design context before implementing UI components (`get_design_context`, `get_screenshot`)
+- Pushing layouts or component states into Figma (`use_figma` — invoke `/figma-use` skill first)
+- Bridging `docs/ui/` specifications to Figma files
 
 ---
 
@@ -108,11 +168,6 @@ GitHub sub-issue relations are canonical. Issue body links are mirrors only. Fol
 - Missing acceptance criteria or test expectations
 - Status is not `Ready` or `In Progress`
 
-### Soft Warnings (report but don't block)
-- Missing assignee
-- Missing explicit Readiness when inferable from issue body
-- Missing Iteration for documented M0 quality-gate tasks
-
 ---
 
 ## Tenant Rules
@@ -123,7 +178,7 @@ Always evaluate: tenant isolation · authorization impact · audit impact · pri
 
 ## Pull Requests
 
-Follow `.github/pull_request_template.md`. PRs close exact implementation issues — never parent epics unless the epic is fully complete.
+Follow `.github/pull_request_template.md`. Use `flowos-github work finish --issue <N>` as the canonical PR creation path. PRs close exact implementation issues — never parent epics unless the epic is fully complete.
 
 ---
 
@@ -133,7 +188,6 @@ Follow `.github/pull_request_template.md`. PRs close exact implementation issues
 - Next: M1 Core Operations MVP
 
 Roadmap: `docs/planning/development-roadmap.md`
-Milestones detail: `docs/process/project-management/milestones-roadmap.md`
 
 ---
 
