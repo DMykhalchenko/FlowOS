@@ -1,7 +1,7 @@
 # Design System
 
-Trace IDs: FLOWOS-UI-M0-FOUNDATION, FLOWOS-BRANDING-THEMING
-Related: #163, #164
+Trace IDs: FLOWOS-UI-M0-FOUNDATION, FLOWOS-BRANDING-THEMING, TRC-DESIGN-SYSTEM-001
+Related: #163, #164, #324
 
 ## Direction
 
@@ -14,11 +14,35 @@ Two distinct UI contexts with different priorities:
 
 Radzen is the baseline component library for admin and client area. It is **not** used on the public website or landing pages.
 
+Design decisions must follow:
+- `docs/product/personas-and-workflow-journeys.md` for user intent and workflow priority
+- `docs/product/information-architecture.md` for route groups and navigation visibility
+- `docs/product/branding.md` for platform vs tenant brand boundaries
+
 ---
 
 ## Design Tokens
 
 All visual values are expressed as CSS custom properties. Components never use hardcoded colours, font sizes, or spacing values.
+
+### Palette intent
+
+FlowOS uses a restrained, calm, professional palette with tenant-controlled accents. The platform palette must not become one-note or dominated by one hue family.
+
+| Token family | Intent |
+|---|---|
+| Surface | Provide quiet structure for dense operational work without heavy decoration. |
+| Text | Preserve readability across public, client, admin, and notification surfaces. |
+| Border | Separate controls and data regions without visual noise. |
+| Action | Make primary commands visible and consistent; resolves to tenant primary colour on tenant-facing surfaces. |
+| Feedback | Communicate state clearly with colour plus icon/text, never colour alone. |
+| Tenant | Inject tenant identity while keeping accessibility and component structure under FlowOS control. |
+
+Tenant colours:
+- `--color-tenant-primary` is the only required tenant colour.
+- `--color-tenant-accent` is optional.
+- Tenant colours must pass accessibility checks before activation.
+- Tenant colours must not redefine semantic feedback states such as error or warning.
 
 ### Colour tokens
 
@@ -84,6 +108,13 @@ Scale:
 | `--text-2xl` | 34px | 700 | 1.2 | Hero / landing headings |
 | `--text-3xl` | 48px | 800 | 1.1 | Landing hero (large) |
 
+Typography rules:
+- Do not scale font size directly with viewport width.
+- Use compact headings inside admin panels, cards, tables, and sidebars.
+- Reserve hero-scale typography for public hero sections only.
+- Keep letter spacing at `0` unless a specific logo/brand asset requires otherwise.
+- Use sentence case for UI labels and messages unless a domain term requires capitalization.
+
 ### Spacing
 
 Base unit: 4px.
@@ -101,6 +132,12 @@ Base unit: 4px.
 --space-16: 64px
 ```
 
+Spacing rules:
+- Use tighter spacing for admin and client operational surfaces.
+- Use larger vertical rhythm on public content pages only when readability benefits.
+- Fixed-format elements such as boards, toolbars, counters, tiles, and action rows need stable dimensions so content changes do not shift layout unexpectedly.
+- Do not nest UI cards inside other cards.
+
 ### Elevation
 
 ```css
@@ -113,6 +150,27 @@ Base unit: 4px.
 Dark theme overrides shadow opacity to preserve perception at lower contrast.
 
 ---
+
+## Component Principles
+
+All components must be workflow-oriented and authorization-aware.
+
+Rules:
+- Components render state; application services enforce business rules.
+- UI components must not call domain aggregates or repositories directly.
+- Components must expose loading, empty, success, warning, error, disabled, and permission-denied states where the workflow can reach them.
+- Commands use clear buttons with icons where common icons exist.
+- Binary values use toggles or checkboxes.
+- Numeric values use inputs, steppers, or sliders depending on precision.
+- Mode selection uses segmented controls or tabs.
+- Long option sets use searchable lists or dedicated selection pages instead of dropdown-heavy flows.
+- Destructive actions require explicit confirmation copy tied to the affected resource.
+- Repeated items may use cards; page sections should remain unframed layouts or full-width bands.
+
+Component naming:
+- Shared primitives use the `Flow` prefix in code (`FlowButton`, `FlowInput`, `FlowDataGrid`).
+- Public website primitives use explicit public names (`PublicNav`, `PublicButton`, `HeroSection`).
+- Component names should describe UI responsibility, not module internals.
 
 ## Core Components
 
@@ -148,6 +206,147 @@ Base components from Radzen Blazor, wrapped with FlowOS design tokens:
 | `RadzenNotification` | `<FlowToast>` | Wraps Radzen notification service |
 
 Radzen components are wrapped so token overrides are centralised. Business logic must not live inside wrapper components.
+
+---
+
+## Iconography
+
+Use simple line icons that support fast scanning in dense operational surfaces.
+
+Rules:
+- Use a single icon style per surface.
+- Icons in buttons must have accessible names via visible text, `aria-label`, or tooltip.
+- Do not invent custom icons where a standard recognizable icon exists.
+- Pair status icons with text for warning, error, success, and disabled states.
+- Do not use decorative icons to replace required labels in unfamiliar workflows.
+- Use tenant branding assets only for logo/identity placement, not for functional command icons.
+
+Icon sizing:
+- Admin/client toolbar icon: 16-20 px.
+- Navigation icon: 18-22 px.
+- Public feature icon: 24-32 px.
+- Status icon in inline message: align with text line height.
+
+---
+
+## Product Language and Terminology
+
+Product language must be clear, direct, and localization-ready. UI copy should help users decide what to do next, not describe the system implementation.
+
+Canonical terms:
+
+| Use | Avoid |
+|---|---|
+| Studio | Tenant when speaking to studio users or clients |
+| Client | Customer, user, member when the person books or attends classes |
+| Class | Event/session for public/client-facing class offers |
+| Session | A scheduled occurrence of a class in admin/instructor context |
+| Booking | Reservation |
+| Membership | Subscription/pass/package when not legally or commercially precise |
+| Visit | Credit when referring to attendance consumption |
+| Payment | Transaction when speaking to non-technical users |
+| Reward | Bonus when tied to gamification |
+| Settings | Configuration in user-facing navigation |
+| Integration | Connector/provider setup when exposed as a product area |
+
+Role terms:
+- Use `Studio owner`, `Studio admin`, `Receptionist`, `Instructor`, `Client`, and `Platform admin` in user-facing copy.
+- Use code role names such as `StudioOwner` only in technical documentation or permission mapping.
+
+Tenant language:
+- In user-facing UI, say "studio" or the actual studio name.
+- In engineering and architecture docs, use "tenant" when discussing isolation, scope, or data ownership.
+
+Action labels:
+- Prefer verbs: `Book`, `Cancel booking`, `Mark attendance`, `Renew membership`, `Retry payment`.
+- Avoid vague labels: `Submit`, `OK`, `Proceed`, `Manage` when the action can be specific.
+- Confirmation actions should repeat the consequence: `Cancel booking`, `Refund payment`, `Suspend studio`.
+
+---
+
+## User-Facing Message Standards
+
+Messages must identify what happened, why it matters, and what the user can do next.
+
+### Error and validation messages
+
+Rules:
+- State the problem in plain language.
+- Include the next action when one exists.
+- Do not expose internal exception names, stack traces, provider secrets, IDs, or raw policy names.
+- For tenant-scoped failures, do not reveal whether another tenant has a matching resource.
+- Keep validation messages near the affected field or workflow step.
+
+Format:
+
+```text
+<What happened>. <What to do next>.
+```
+
+Examples:
+- `This class is full. Join the waitlist or choose another class.`
+- `This membership cannot be used for the selected class. Choose another membership or buy a new one.`
+- `Payment was not completed. Retry payment or contact the studio.`
+- `Telegram account is not linked yet. Link your account before opening this booking.`
+
+### Success messages
+
+Rules:
+- Confirm the completed outcome, not the button click.
+- Include follow-up context when useful.
+- Avoid excessive celebration in operational/admin surfaces.
+
+Examples:
+- `Booking confirmed. A reminder will be sent before class.`
+- `Attendance saved. Membership visits will be updated automatically.`
+- `Payment received. Membership is active.`
+
+### Warning and confirmation messages
+
+Rules:
+- Warnings must be actionable and tied to risk.
+- Confirmation copy must name the affected resource and consequence.
+- Destructive or financial actions require explicit confirmation.
+
+Examples:
+- `Changing this session affects existing bookings. Review affected clients before saving.`
+- `Cancel booking for Olena Kovalenko? The visit will not be consumed.`
+- `Refund this payment? This does not cancel the related membership automatically.`
+
+### Notification language
+
+Rules:
+- Keep reminders short and useful.
+- Include tenant/studio identity in client-facing notifications.
+- Use one primary action per notification.
+- Do not send noisy engagement copy for operationally important messages.
+- Telegram messages must deep-link to Web UI or Mini App for complex actions.
+
+Examples:
+- `Zen Studio: Your yoga class starts tomorrow at 18:00. View booking.`
+- `Zen Studio: Your membership expires in 3 days. Renew membership.`
+- `Payment link for Zen Studio membership. Pay securely.`
+
+---
+
+## Localization-Ready Standards
+
+Minimum locale: `uk-UA`.
+
+Rules:
+- All user-facing strings must come from localization resources once implemented.
+- Do not concatenate translated sentence fragments.
+- Use placeholders for dynamic values: `{StudioName}`, `{ClassName}`, `{StartTime}`.
+- Keep date, time, currency, and number formatting culture-aware.
+- Avoid idioms, jokes, slang, and culturally dependent metaphors.
+- Avoid hardcoded plural logic in UI components.
+- UI layouts must tolerate text expansion in Ukrainian and future locales.
+- Error codes remain stable technical identifiers; localized messages can change.
+
+Message resource guidance:
+- Resource keys should describe meaning, not English copy.
+- Example: `Booking.ClassFull.Actionable` instead of `ThisClassIsFull`.
+- Channel-specific variants are allowed when length or interaction differs, for example Web vs Telegram.
 
 ---
 
@@ -208,6 +407,11 @@ Additional rules:
 - No colour alone conveys state — pair with icon, pattern, or text label.
 - Interactive elements have clear hover and focus states distinct from default.
 - Reduced-motion fallback required for all scroll-triggered and entrance animations.
+- Touch targets should be at least 44 x 44 px on mobile where layout permits.
+- Text must not overlap adjacent content at mobile or desktop breakpoints.
+- Buttons and compact controls must preserve readable labels in Ukrainian-length strings.
+- Focus order must follow visual/workflow order.
+- Critical workflows must remain usable without hover.
 
 ---
 
@@ -215,5 +419,7 @@ Additional rules:
 
 - `docs/product/branding.md` — brand direction, tenant branding model, light/dark token strategy
 - `docs/product/ux-ia.md` — page inventory, UX principles, landing motion guidelines
+- `docs/product/personas-and-workflow-journeys.md` — role intent and workflow priorities
+- `docs/product/information-architecture.md` — route groups, navigation visibility, and Telegram handoff rules
 - `docs/patterns/blazor-patterns.md` — Blazor component composition and styling patterns
 - `docs/architecture/stack.md` — Radzen listed under UI component library
