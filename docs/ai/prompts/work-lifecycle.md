@@ -63,12 +63,12 @@ If the task has a Figma link or UI specification:
 
 ---
 
-## Step 4: Test
+## Step 4: Validate and Commit
 
-1. Run `./dev.ps1 fast` — build + unit tests.
-2. Every new domain behaviour must have a unit test.
-3. Cover tenant isolation for any tenant-scoped flow.
-4. If the change has observable runtime or UI behaviour, run `/verify` to confirm it works in the live app.
+1. Every new domain behaviour must have a unit test before committing.
+2. Cover tenant isolation for any tenant-scoped flow.
+3. If the change has observable runtime or UI behaviour, run `/verify` to confirm it works in the live app.
+4. **Do not run `./dev.ps1 fast` before committing.** Stage changes and commit directly — the pre-commit hook runs `./dev.ps1 fast` as the gate. If the exact same tree was already built (e.g., you ran `fast` during development), the hook detects a build stamp and skips the duplicate run automatically. Either way, build happens exactly once per tree state.
 
 ---
 

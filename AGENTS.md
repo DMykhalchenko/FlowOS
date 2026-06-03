@@ -71,10 +71,21 @@ Every agent-driven implementation task follows this sequence:
 
 1. **`flowos-github work start --issue <N>`** — creates or switches to the correct branch idempotently, detects dirty working trees, writes `.tmp/flowos/work-context/<N>.json` with issue body, project fields, relations, and comments, sets the commit template.
 2. **Implement** — read `docs/process/context-routing.md` for context routing; use only the documentation relevant to the task.
-3. **Test** — run `./dev.ps1 fast`. Run `/verify` if the change has observable UI or runtime behaviour. Run `/code-review` before opening a PR.
-4. **`flowos-github work finish --issue <N>`** — validates clean working tree, pushes branch, opens a correctly structured PR using issue metadata and the repository template.
+3. **Run `/code-review`** before committing. For security-sensitive changes run `/security-review`.
+4. **Commit** — stage changes and commit. The pre-commit hook runs `./dev.ps1 fast` as the gate. **Do not run `./dev.ps1 fast` separately before committing** — the hook does it, and duplicate runs are automatically skipped via build stamp cache (see below).
+5. **`flowos-github work finish --issue <N>`** — validates clean working tree, pushes branch (triggering the pre-push CI gate), opens PR. Do not push manually before `work finish`.
 
 `flowos-github dev start` and `flowos-github pr open` remain available as lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
+
+### Build Stamp Cache — Avoiding Duplicate Runs
+
+`dev.ps1` writes a stamp file after each successful `fast` or `ci` run:
+- `fast` stamp: keyed on the current staged tree hash (`git write-tree`) — consumed by the pre-commit hook
+- `ci` stamp: keyed on the current HEAD commit hash — consumed by the pre-push hook
+
+If the same tree/commit was already built and tested, the hook skips the redundant run and prints a "stamp found" message. The stamp is invalidated automatically when staged content or HEAD changes.
+
+**Consequence for agents:** commit immediately after implementation is complete. If you run `./dev.ps1 fast` explicitly (e.g., for a manual check mid-implementation), that is fine — but do not treat it as the pre-commit gate. The hook is the gate, and the stamp ensures it won't re-run the same work twice.
 
 ## Tooling Rules
 
