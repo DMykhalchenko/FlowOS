@@ -1,0 +1,22 @@
+name: Setup flowos-context
+description: Restore cache or build the flowos-context CLI. Tests are intentionally omitted — they run in the Build/Test/Lint CI job before any merge.
+
+runs:
+  using: composite
+  steps:
+    - name: Cache flowos-context binary
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: .flowos-tooling/bin/flowos-context*
+        key: flowos-context-${{ hashFiles('tools/FlowOS.Tools.ContextIndex/**/*.cs', 'tools/FlowOS.Tools.ContextIndex/**/*.csproj') }}
+
+    - name: Restore FlowOS Context CLI
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: dotnet restore tools/FlowOS.Tools.ContextIndex/FlowOS.Tools.ContextIndex.csproj
+
+    - name: Publish FlowOS Context CLI
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: dotnet publish tools/FlowOS.Tools.ContextIndex/FlowOS.Tools.ContextIndex.csproj --configuration Release --no-restore --output .flowos-tooling/bin
