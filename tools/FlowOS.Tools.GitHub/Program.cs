@@ -58,6 +58,7 @@ services.AddSingleton<ApplyProjectFieldDriftOperation>();
 services.AddSingleton<ProcessAuditOperation>();
 services.AddSingleton<ProcessReEvaluateOperation>();
 services.AddSingleton<SyncIssueOperation>();
+services.AddSingleton<BulkSyncOperation>();
 services.AddSingleton<ValidatePullRequestBodyOperation>();
 services.AddSingleton<OpenPullRequestOperation>();
 services.AddSingleton<CollectIssueWorkContextOperation>();
@@ -104,6 +105,8 @@ static class CommandDispatcher
                 return await PullRequestOpenCommand.ExecuteAsync(provider, args);
             case "issue sync":
                 return await IssueSyncCommand.ExecuteAsync(provider, args);
+            case "backlog sync":
+                return await BacklogSyncCommand.ExecuteAsync(provider, args);
             case "dev start":
                 return await DevStartCommand.ExecuteAsync(provider, args);
             case "work start":
@@ -155,6 +158,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github pr validate --owner <owner> --repo <repo> --pr <number> [--template <path>] [--out <path>]");
         Console.WriteLine("  flowos-github pr open --owner <owner> --repo <repo> --issue <number> [--branch <b>] [--base <b>] [--template <path>]");
         Console.WriteLine("  flowos-github issue sync --owner <owner> --repo <repo> --issue <number> [--project <title>] [--audit-out <path>]");
+        Console.WriteLine("  flowos-github backlog sync [--owner <o>] [--repo <r>] [--project <title>] [--dry-run] [--include-closed]");
         Console.WriteLine("  flowos-github dev start --owner <owner> --repo <repo> --issue <number> [--base <branch>]");
         Console.WriteLine("  flowos-github work start --owner <owner> --repo <repo> --issue <number> [--base <branch>] [--context-out <path>]");
         Console.WriteLine("  flowos-github work finish --owner <owner> --repo <repo> --issue <number> [--base <branch>] [--template <path>]");

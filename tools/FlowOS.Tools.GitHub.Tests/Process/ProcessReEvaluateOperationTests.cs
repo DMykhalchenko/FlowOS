@@ -41,6 +41,7 @@ public sealed class ProcessReEvaluateOperationTests
         public Task<Result> UpdateCommentAsync(GitHubRepositoryRef r, long id, string b, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<long?>> FindCommentByMarkerAsync(GitHubRepositoryRef r, int n, string m, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef r, int n, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<int>>> ListAllIssueNumbersAsync(GitHubRepositoryRef r, string[]? states, CancellationToken c) => throw new NotSupportedException();
     }
 
     private static ProcessReEvaluateOperation CreateSut(StubIssueService issueService)
