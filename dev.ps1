@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "ci", "setup", "tools", "local-up", "local-down")]
+    [ValidateSet("fast", "build", "test", "coverage", "ci", "format", "setup", "tools", "local-up", "local-down")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -95,6 +95,22 @@ function Invoke-Build {
     }
 
     Invoke-Step -Name "Build ($Configuration)" -Action {
+        Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
+function Invoke-Format {
+    param(
+        [switch]$VerifyOnly
+    )
+
+    $dotnetArgs = @("format", $solutionPath, "--verbosity", "minimal")
+    if ($VerifyOnly) {
+        $dotnetArgs += "--verify-no-changes"
+    }
+
+    $stepName = if ($VerifyOnly) { "Format Check (verify-no-changes)" } else { "Format" }
+    Invoke-Step -Name $stepName -Action {
         Invoke-DotNet -Arguments $dotnetArgs
     }
 }
@@ -240,7 +256,11 @@ switch ($Stage) {
         Invoke-Restore
         Invoke-Build -NoRestore
         Invoke-Test -NoBuild -CollectCoverage
+        Invoke-Format -VerifyOnly
         Write-BuildStamp -Stage "ci"
+    }
+    "format" {
+        Invoke-Format
     }
     "coverage" {
         Invoke-Restore
