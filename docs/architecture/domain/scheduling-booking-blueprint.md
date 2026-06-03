@@ -1,0 +1,364 @@
+# Scheduling, Booking, Availability, Waitlist, and Event Calendar Backend Blueprint
+
+Trace ID: TRC-BOOKING-BACKEND-001
+Parent epic: #370, feature #372
+
+## Purpose
+
+Define the backend architecture for scheduling, booking, availability management, waitlists, recurring events, attendance interactions, and calendar projections before any frontend or channel implementation starts.
+
+All channels (Web, Telegram, Mobile, Public Booking) must use the same application-layer contracts.
+
+---
+
+## Ubiquitous Language
+
+| Term | Definition |
+|------|-----------|
+| Class Type | A named studio activity (e.g. Yoga Flow, Pilates). Tenant-owned template. |
+| Schedule | A planned sequence of class occurrences over a date range. |
+| Schedule Slot | A single bookable class occurrence with start/end time and capacity. |
+| Booking | A client's reservation for a schedule slot. |
+| Waitlist Entry | A queued reservation request for a full slot. |
+| Availability | The number of open spots on a schedule slot at a point in time. |
+| Attendance Record | The outcome of a client's participation in a booked class. |
+| Cancellation Window | The time before a class starts during which a booking can be cancelled without penalty. |
+| Recurring Event | A class that repeats on a schedule (daily, weekly, custom). |
+| Calendar Projection | A read model aggregating slots and bookings for a date range view. |
+
+---
+
+## 1. Bounded Contexts
+
+| Context | Ownership |
+|---------|-----------|
+| Scheduling | Class types, schedules, slot lifecycle, capacity rules. |
+| Booking | Booking and waitlist lifecycle, booking policies. |
+| Attendance | Attendance outcome per booked class. |
+| Notifications | Reminder and confirmation triggers (consumer only). |
+| Memberships | Visit entitlement validation (consumer only). |
+
+Cross-context rule: Scheduling owns capacity numbers; Booking owns reservation state. Attendance does not modify Booking. All cross-context communication goes through domain events or explicit read contracts.
+
+---
+
+## 2. Business Workflows
+
+### 2.1 Publish a Schedule Slot
+
+Trigger: Studio admin creates or publishes a class occurrence.
+
+Actors: StudioAdmin, Instructor.
+
+Preconditions:
+- Tenant is active.
+- Class type exists.
+- Instructor is available (optional at publish time).
+
+Happy path:
+1. Admin selects class type, date, time, instructor, and capacity.
+2. Slot is created in Draft state.
+3. Slot is published.
+4. `ClassScheduled` event is raised.
+5. Calendar projection is updated.
+
+Alternative paths:
+- Recurring slot: each occurrence is created as an individual slot linked to a recurrence group.
+- Slot capacity is edited after publish: `SlotCapacityChanged` is raised and waitlist promotion is re-evaluated.
+
+Failure cases:
+- `scheduling.slot_time_conflict` — instructor double-booked.
+- `scheduling.invalid_capacity` — capacity < 1.
+- `scheduling.past_slot_publish_denied` — slot start time is in the past.
+
+State changes:
+- `ScheduleSlot: Draft -> Published`
+
+Domain events produced:
+- `ClassScheduled`
+- `SlotCapacityChanged`
+- `ScheduleSlotCancelled`
+
+---
+
+### 2.2 Book a Class
+
+Trigger: Client or receptionist requests a booking for a published slot.
+
+Actors: Client, Receptionist.
+
+Preconditions:
+- Tenant is active.
+- Client exists in same tenant.
+- Slot is published and in the future.
+- Client has no existing confirmed booking for the same slot.
+
+Happy path:
+1. Slot availability is checked.
+2. Booking is created in `Confirmed` state.
+3. Slot available capacity is decremented.
+4. `BookingCreated` event is raised.
+5. Notification request is triggered.
+
+Alternative paths:
+- Slot is full → if policy allows waitlist, `WaitlistEntryCreated` is raised.
+- Membership required → membership validation occurs before booking is confirmed.
+
+Failure cases:
+- `booking.class_is_full`
+- `booking.duplicate_booking`
+- `booking.slot_not_published`
+- `membership.visits_exhausted`
+- `membership.expired`
+- `membership.frozen`
+- `tenant.suspended`
+
+State changes:
+- `Booking: (none) -> Confirmed`
+- `WaitlistEntry: (none) -> Queued`
+
+Domain events produced:
+- `BookingCreated`
+- `WaitlistEntryCreated`
+
+---
+
+### 2.3 Cancel a Booking
+
+Trigger: Client cancels a booking or admin cancels on client's behalf.
+
+Preconditions:
+- Booking is in `Confirmed` state.
+- Cancellation is within the allowed window (policy-dependent).
+
+Happy path:
+1. Cancellation window is checked against policy.
+2. Booking is cancelled.
+3. Slot capacity is released.
+4. `BookingCancelled` event is raised.
+5. Waitlist is checked; first eligible entry is promoted if slot now available.
+6. Notification is sent to promoted waitlist client.
+
+Failure cases:
+- `booking.cancellation_window_expired`
+- `booking.already_cancelled`
+
+State changes:
+- `Booking: Confirmed -> Cancelled`
+- `WaitlistEntry: Queued -> Promoted` (if applicable)
+
+Domain events produced:
+- `BookingCancelled`
+- `WaitlistPromoted`
+
+---
+
+### 2.4 Mark Attendance
+
+Trigger: Instructor or receptionist marks attendance after class starts.
+
+Preconditions:
+- Booking is in `Confirmed` state.
+- Class start time has passed (or within grace window).
+
+Happy path:
+1. Attendance record is created with `Present` status.
+2. `AttendanceMarked` event is raised.
+3. Membership visit is consumed via event.
+
+Alternative paths:
+- Mark as `NoShow` → no membership visit consumed (policy-dependent).
+- Mark as `Late` → attendance recorded; visit consumption per policy.
+
+Failure cases:
+- `attendance.already_marked`
+- `attendance.booking_not_confirmed`
+
+State changes:
+- `AttendanceRecord: (none) -> Present / NoShow / Late`
+
+Domain events produced:
+- `AttendanceMarked`
+
+Events consumed (by Memberships context):
+- `AttendanceMarked` → triggers visit consumption.
+
+---
+
+### 2.5 Waitlist Promotion
+
+Trigger: `BookingCancelled` or `SlotCapacityChanged` event.
+
+Happy path:
+1. Booking context receives cancellation or capacity-increase event.
+2. Waitlist for the slot is ordered by queue position.
+3. First eligible entry is promoted to `Confirmed`.
+4. `WaitlistPromoted` event is raised.
+5. Notification is triggered.
+
+Failure cases:
+- Client's membership is no longer valid at promotion time → entry is skipped; next entry is evaluated.
+
+---
+
+## 3. Aggregate Roots
+
+### ScheduleSlot (Scheduling context)
+
+Invariants:
+- Capacity must be > 0.
+- Slot cannot be published in the past.
+- Slot cannot be cancelled if attendees have confirmed bookings (soft-cancel flow required).
+
+Key behaviors:
+- `Publish()`
+- `UpdateCapacity(newCapacity)`
+- `Cancel(reason)`
+
+### Booking (Booking context)
+
+Invariants:
+- One confirmed booking per client per slot.
+- Cancellation window enforced by policy.
+
+Key behaviors:
+- `Confirm()`
+- `Cancel(cancelledBy, reason)`
+
+### WaitlistEntry (Booking context)
+
+Invariants:
+- Ordered by creation time.
+- One entry per client per slot.
+
+Key behaviors:
+- `Promote()`
+- `Remove(reason)`
+
+### AttendanceRecord (Attendance context)
+
+Invariants:
+- One record per booking.
+- Idempotent: re-marking does not create duplicate records.
+
+Key behaviors:
+- `Mark(status, markedBy)`
+- `Correct(newStatus, correctedBy, reason)`
+
+---
+
+## 4. Commands
+
+| Command | Owning Context | Description |
+|---------|---------------|-------------|
+| `CreateScheduleSlotCommand` | Scheduling | Create a new slot (draft). |
+| `PublishScheduleSlotCommand` | Scheduling | Publish a draft slot. |
+| `UpdateSlotCapacityCommand` | Scheduling | Change capacity of published slot. |
+| `CancelScheduleSlotCommand` | Scheduling | Cancel a slot and notify affected bookings. |
+| `CreateBookingCommand` | Booking | Create a confirmed booking or waitlist entry. |
+| `CancelBookingCommand` | Booking | Cancel a confirmed booking. |
+| `MarkAttendanceCommand` | Attendance | Mark attendance for a booking. |
+| `CorrectAttendanceCommand` | Attendance | Correct a previously marked attendance record. |
+
+---
+
+## 5. Queries
+
+| Query | Owning Context | Description |
+|-------|---------------|-------------|
+| `GetAvailableSlotsQuery` | Scheduling | Slots with availability for a date range. |
+| `GetSlotDetailQuery` | Scheduling | Single slot with capacity and booking count. |
+| `GetClientBookingsQuery` | Booking | All bookings for a client, optionally filtered by date. |
+| `GetSlotBookingsQuery` | Booking | All bookings for a slot (admin view). |
+| `GetCalendarProjectionQuery` | Scheduling | Aggregated slot/booking data for a calendar range. |
+| `GetWaitlistPositionQuery` | Booking | Client's current waitlist position for a slot. |
+| `GetAttendanceBySlotQuery` | Attendance | All attendance records for a slot. |
+
+---
+
+## 6. Typed Errors
+
+| Key | Context | Meaning |
+|-----|---------|---------|
+| `scheduling.slot_time_conflict` | Scheduling | Instructor or room already booked. |
+| `scheduling.invalid_capacity` | Scheduling | Capacity value is invalid. |
+| `scheduling.past_slot_publish_denied` | Scheduling | Cannot publish a slot in the past. |
+| `scheduling.slot_not_found` | Scheduling | Slot does not exist for this tenant. |
+| `booking.class_is_full` | Booking | No available capacity. |
+| `booking.duplicate_booking` | Booking | Client already has a confirmed booking for this slot. |
+| `booking.slot_not_published` | Booking | Slot is not in Published state. |
+| `booking.cancellation_window_expired` | Booking | Cancellation deadline has passed. |
+| `booking.already_cancelled` | Booking | Booking is already in Cancelled state. |
+| `attendance.already_marked` | Attendance | Attendance record already exists. |
+| `attendance.booking_not_confirmed` | Attendance | Cannot mark attendance for non-confirmed booking. |
+
+---
+
+## 7. Tenant Rules
+
+- Every `ScheduleSlot`, `Booking`, `WaitlistEntry`, and `AttendanceRecord` is tenant-owned and must carry `TenantId`.
+- Availability queries are always tenant-scoped.
+- Calendar projections are always tenant-scoped.
+- Public booking surfaces read availability without authentication but must scope to the tenant identified by slug/domain.
+- Cross-tenant slot or booking operations are forbidden.
+
+---
+
+## 8. Read Models and Projections
+
+| Read Model | Source | Purpose |
+|-----------|--------|---------|
+| `AvailableSlotReadModel` | `ScheduleSlot`, `Booking` counts | Slot list with live availability for booking surfaces. |
+| `CalendarProjectionReadModel` | `ScheduleSlot` | Date-range calendar view for studio schedule. |
+| `ClientBookingListReadModel` | `Booking` | Client's upcoming and past bookings. |
+| `SlotRosterReadModel` | `Booking`, `AttendanceRecord` | Instructor/admin view of confirmed clients and attendance state. |
+| `WaitlistPositionReadModel` | `WaitlistEntry` | Client-facing waitlist position. |
+
+Projection rules:
+- Availability counts are computed from `Booking` aggregate, not cached separately unless performance requires.
+- Calendar projection is rebuilt from published `ScheduleSlot` records.
+- Read models are tenant-scoped; cross-tenant projections are forbidden.
+
+---
+
+## 9. Public Exposure Boundaries
+
+| Operation | Exposure | Auth Required |
+|-----------|----------|--------------|
+| View available slots | Public (tenant-scoped by slug) | No |
+| View slot detail | Public (tenant-scoped) | No |
+| Create booking | Tenant surface | Yes (client identity) |
+| Cancel booking | Tenant surface | Yes (client identity or admin) |
+| Mark attendance | Admin/instructor surface | Yes (role-gated) |
+| View calendar | Public (tenant-scoped) | No |
+| View waitlist position | Tenant surface | Yes (client identity) |
+
+---
+
+## 10. Persistence Impact
+
+- `ScheduleSlots` table: `Id`, `TenantId`, `ClassTypeId`, `InstructorId`, `StartsAt`, `EndsAt`, `Capacity`, `State`, `RecurrenceGroupId?`.
+- `Bookings` table: `Id`, `TenantId`, `SlotId`, `ClientId`, `State`, `CreatedAt`, `CancelledAt?`, `CancelledBy?`.
+- `WaitlistEntries` table: `Id`, `TenantId`, `SlotId`, `ClientId`, `QueuePosition`, `State`, `CreatedAt`.
+- `AttendanceRecords` table: `Id`, `TenantId`, `BookingId`, `SlotId`, `ClientId`, `Status`, `MarkedBy`, `MarkedAt`, `CorrectedAt?`.
+- `CalendarProjection` read model: denormalized, rebuilt from `ScheduleSlots`; tenant-partitioned.
+
+---
+
+## 11. Test Focus
+
+- Booking invariants: capacity enforcement, duplicate prevention, cancellation window.
+- Waitlist promotion: correct ordering, skip-on-invalid-membership.
+- Tenant isolation: slot and booking queries return only current-tenant data.
+- Attendance idempotency: re-marking does not create duplicates.
+- Availability calculation: consistent under concurrent booking operations.
+- Public surface: availability endpoint is scoped to tenant; cross-tenant access is rejected.
+
+---
+
+## References
+
+- [Domain Design Process](../domain-design-process.md)
+- [Bounded Contexts](../../domain/bounded-contexts.md)
+- [First Vertical Slice Blueprint](first-vertical-slice-blueprint.md)
+- [Notification Pipeline Blueprint](notification-pipeline-blueprint.md)
