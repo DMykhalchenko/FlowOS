@@ -33,7 +33,7 @@ public sealed class SyncIssueOperation
 
     private static readonly HashSet<string> SyncableFields = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Priority", "Domain", "Work Type", "Size", "Risk", "Readiness", "Owner Role", "Team",
+        "Priority", "Domain", "Work Type", "Size", "Risk", "Status", "Readiness", "Owner Role", "Team",
         "Target Milestone", "Trace IDs",
     };
 

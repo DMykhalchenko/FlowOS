@@ -110,7 +110,11 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
             .ToArray();
 
         var milestone = prElement.TryGetProperty("milestone", out var milestoneElement) && milestoneElement.ValueKind == JsonValueKind.Object
-            ? new GitHubMilestoneInfo(milestoneElement.GetProperty("title").GetString() ?? string.Empty, milestoneElement.TryGetProperty("description", out var description) ? description.GetString() : null, milestoneElement.GetProperty("state").GetString() ?? string.Empty, null)
+            ? new GitHubMilestoneInfo(
+                milestoneElement.GetProperty("title").GetString() ?? string.Empty,
+                milestoneElement.TryGetProperty("description", out var description) ? description.GetString() : null,
+                milestoneElement.TryGetProperty("state", out var milestoneState) ? milestoneState.GetString() ?? string.Empty : string.Empty,
+                null)
             : null;
 
         var projectItems = prElement.GetProperty("projectItems").GetProperty("nodes").EnumerateArray()
@@ -129,9 +133,12 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
                 return new GitHubProjectItemInfo(itemId, projectTitle, fieldValues);
             }).ToArray();
 
-        var closingIssues = prElement.GetProperty("closingIssuesReferences").GetProperty("nodes").EnumerateArray()
-            .Select(node => new GitHubIssueRef(repository, node.GetProperty("number").GetInt32()))
-            .ToArray();
+        var closingIssues = prElement.TryGetProperty("closingIssuesReferences", out var closingIssuesElement)
+            && closingIssuesElement.TryGetProperty("nodes", out var closingIssueNodes)
+            ? closingIssueNodes.EnumerateArray()
+                .Select(node => new GitHubIssueRef(repository, node.GetProperty("number").GetInt32()))
+                .ToArray()
+            : Array.Empty<GitHubIssueRef>();
 
         return new GitHubPullRequestDetails(number, new GitHubNodeId(id), title, body, state, labels, milestone, Array.Empty<GitHubRepositoryRef>(), repository, createdAt, updatedAt, author, projectItems, closingIssues);
     }

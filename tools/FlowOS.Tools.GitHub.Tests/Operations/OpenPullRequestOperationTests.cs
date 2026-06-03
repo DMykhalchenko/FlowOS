@@ -140,6 +140,7 @@ Events Affected: ScheduleCreated
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Status" && c.Value == "In Review");
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Work Type" && c.Value == "Task");
         Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Owner Role" && c.Value == "Platform Engineer");
+        Assert.Contains(projectService.SetFieldCalls, c => c.FieldName == "Status" && c.Value == "In Review");
         Assert.Contains(result.Value!.ManualVerificationRequired, item => item.Contains("added to project 'FlowOS Roadmap'"));
     }
 
