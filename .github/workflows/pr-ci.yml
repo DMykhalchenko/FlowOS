@@ -40,6 +40,60 @@ jobs:
             --repo ${{ github.event.repository.name }} \
             --token "$GITHUB_TOKEN"
 
+  context-index:
+    name: Context Index
+    needs: [validate]
+    if: >
+      always() &&
+      (needs.validate.result == 'success' || needs.validate.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build flowos-context
+        run: |
+          dotnet restore tools/FlowOS.Tools.ContextIndex/FlowOS.Tools.ContextIndex.csproj
+          dotnet publish tools/FlowOS.Tools.ContextIndex/FlowOS.Tools.ContextIndex.csproj \
+            --configuration Release --no-restore --output .flowos-tooling/bin
+
+      - name: Build context index and guide
+        run: |
+          ./.flowos-tooling/bin/flowos-context index build
+          ./.flowos-tooling/bin/flowos-context guide build
+
+      - name: Validate context index
+        id: validate
+        run: |
+          ./.flowos-tooling/bin/flowos-context index validate
+
+      - name: Upload context guide
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: context-guide
+          path: .tmp/flowos/context-index/flowos-context-guide.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Context Index Summary
+        if: always()
+        env:
+          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
+        run: |
+          echo "## Context Index" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Validate: $VALIDATE_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f ".tmp/flowos/context-index/flowos-context-index.json" ]; then
+            count=$(python3 -c "import json,sys; d=json.load(open('.tmp/flowos/context-index/flowos-context-index.json')); print(len(d.get('entries', [])))")
+            echo "- Entries indexed: $count" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   build-test-lint:
     name: Build / Test / Lint
     needs: [validate]

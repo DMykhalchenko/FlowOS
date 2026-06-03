@@ -154,9 +154,9 @@ Do not invoke skills for one-off lookup tasks. Reserve them for substantive life
 
 ### Local State and Context Index
 
-- When `.tmp/flowos/state/github-state.json` exists, use it as the local GitHub state snapshot before querying live GitHub. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning.
-- When `.tmp/flowos/work-context/<N>.json` exists, read it at the start of implementation for issue #N instead of re-fetching from GitHub.
-- Use `.tmp/flowos/context-index/flowos-context-guide.md` when available before loading broad documentation folders.
+- **Context guide** — read `.tmp/flowos/context-index/flowos-context-guide.md` at the start of every implementation session. It contains a pre-computed, ranked doc map for every workflow. Use the rank-1 files for the relevant workflow instead of loading broad folders. The index is rebuilt by the pre-commit hook on every commit and validated in CI; it is always current on `main`.
+- **Work context** — when `.tmp/flowos/work-context/<N>.json` exists, read it at the start of implementation for issue #N instead of re-fetching from GitHub.
+- **GitHub state snapshot** — when `.tmp/flowos/state/github-state.json` exists, use it before querying live GitHub. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning.
 
 ## Testing and Quality
 

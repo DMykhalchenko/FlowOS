@@ -32,9 +32,10 @@ Repository conventions override assumptions. Raise open questions instead of inv
 
 Run at the start of every PM or implementation session:
 
-1. Read `docs/reports/current-iteration.md` — active iteration, ready/in-progress issues, execution order.
-2. Read `docs/reports/project-health.md` — milestone health, blockers, deferred items.
-3. Select a specialization from `docs/ai/codex-specializations.md` before non-trivial work.
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** if it exists — pre-computed ranked doc map for every workflow. Use it instead of loading broad documentation folders. If it does not exist, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first).
+2. Read `docs/reports/current-iteration.md` — active iteration, ready/in-progress issues, execution order.
+3. Read `docs/reports/project-health.md` — milestone health, blockers, deferred items.
+4. Select a specialization from `docs/ai/codex-specializations.md` before non-trivial work.
 
 ---
 

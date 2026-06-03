@@ -28,10 +28,10 @@ If `work start` cannot run, fall back to `flowos-github dev start --issue <N>` a
 
 In order:
 
-1. Read `.tmp/flowos/work-context/<N>.json` if it exists.
-2. Read `AGENTS.md`.
-3. Consult `docs/process/context-routing.md` to identify which documentation is relevant.
-4. Load only the documentation relevant to the task. Do not load broad folders.
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — pre-computed ranked doc map. Find the workflow that matches your task and load only the rank-1 files listed there. Do not load broad documentation folders.
+2. Read `.tmp/flowos/work-context/<N>.json` if it exists — issue body, project fields, relations, comments.
+3. Read `AGENTS.md`.
+4. Consult `docs/process/context-routing.md` only if the context guide is absent or the task spans multiple workflows.
 
 Hard blockers before writing any code:
 - Issue does not exist or is not `Ready`/`In Progress`
