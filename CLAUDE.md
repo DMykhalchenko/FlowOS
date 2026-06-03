@@ -100,12 +100,20 @@ Config defaults (owner, repo, project, file paths) are in `scripts/github/flowos
 ### Developer workflow commands
 
 ```sh
-# Start work on an issue — creates branch feat/slug-N and a git commit template
-flowos-github dev start --issue <N>
+# Start work on an issue — creates branch <prefix>/slug-N and a git commit template
+flowos-github work start --issue <N>         # canonical: branch + work context artifact
+flowos-github dev start --issue <N>          # fallback: branch only
+
+# Finish work and open PR — validates git state, pushes branch, opens PR
+flowos-github work finish --issue <N>        # canonical path
 
 # Open a PR with body pre-populated from issue context (scope, AC, trace IDs)
-flowos-github pr open --issue <N>
+flowos-github pr open --issue <N>            # fallback when work finish cannot run
 ```
+
+Branch naming: `<prefix>/<slug>-<issue-number>` where prefix = `task|feat|fix|chore|epic` based on issue type label.
+Never call `gh pr create` directly — always use `work finish` or `pr open`.
+Full PR automation rules: `docs/process/project-management/github-pr-automation.md`
 
 ### CI commands (called from workflows — do not call manually unless debugging)
 
@@ -121,14 +129,17 @@ flowos-github issue sync --issue <N> --project "FlowOS Roadmap"
 
 ```sh
 flowos-github state export                        # read-only GitHub snapshot
-flowos-github drift detect                       # read-only report
-flowos-github drift plan                         # classify findings
-flowos-github relation repair                    # dry-run
-flowos-github relation repair --apply --confirm  # apply
-flowos-github backlog normalize                  # full report, no mutations
+flowos-github drift detect                        # read-only report
+flowos-github drift plan                          # classify findings
+flowos-github relation repair                     # dry-run
+flowos-github relation repair --apply --confirm   # apply
+flowos-github backlog normalize                   # full report, no mutations
 flowos-github process audit
-flowos-github project sync --dry-run             # preview deterministic project sync
-flowos-github project sync                       # apply supported project sync behavior
+flowos-github project sync --dry-run              # preview deterministic project sync
+flowos-github project sync                        # apply supported project sync behavior
+flowos-github backlog sync --dry-run              # preview bulk metadata sync
+flowos-github backlog sync                        # apply bulk metadata sync (also via metadata-sync.yml workflow_dispatch)
+flowos-github backlog sync --include-closed       # include closed issues in sync scope
 ```
 
 Use `.tmp/flowos/state/github-state.json` when present as the local GitHub state snapshot before querying live GitHub. Respect snapshot warnings: Project item details, pull requests, or native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.

@@ -41,11 +41,18 @@ Required command mapping:
 - Project sync preview: `flowos-github project sync --dry-run`
 - PR validation: `flowos-github pr validate --pr <pr>`
 - PR evidence: `flowos-github pr evidence --pr <pr> --out <path>`
+- Bulk metadata sync preview: `flowos-github backlog sync --dry-run` (review before applying)
+- Bulk metadata sync apply: `flowos-github backlog sync` (triggered via `metadata-sync.yml` workflow_dispatch)
 
 Fallbacks (use only when lifecycle commands cannot run):
 - `flowos-github dev start --issue <issue>` — branch setup without work context artifact
 - `flowos-github pr open --issue <issue>` — PR creation without git state validation
 - Mark any fallback output as `Manual Verification Required`.
+
+PR creation and automation conventions:
+- Never call `gh pr create` directly; always use `flowos-github work finish` or `flowos-github pr open`.
+- Branch naming, duplicate prevention, and body generation are enforced by the CLI.
+- Full rules: `docs/process/project-management/github-pr-automation.md`.
 
 Temporary gaps still tracked in `docs/process/project-management/github-script-migration.md`:
 - Planning reports: future `flowos-github report planning`; use the documented existing script only when the report is required and record `Manual Verification Required` if it cannot run.
