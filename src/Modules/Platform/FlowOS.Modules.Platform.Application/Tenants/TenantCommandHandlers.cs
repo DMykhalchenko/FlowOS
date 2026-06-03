@@ -1,0 +1,43 @@
+namespace FlowOS.Modules.Platform.Application.Tenants;
+
+public sealed class SuspendTenantHandler
+{
+    private readonly ITenantRepository _repository;
+    public SuspendTenantHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SuspendTenantCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.Suspend(command.Actor, command.Reason, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class ActivateTenantHandler
+{
+    private readonly ITenantRepository _repository;
+    public ActivateTenantHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(ActivateTenantCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.Activate(command.Actor, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+public sealed class DeactivateTenantHandler
+{
+    private readonly ITenantRepository _repository;
+    public DeactivateTenantHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(DeactivateTenantCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.Deactivate(command.Actor, command.Reason, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

@@ -1,6 +1,8 @@
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -69,6 +71,12 @@ public static class PlatformInfrastructureExtensions
                 options.UseLocalServer();
                 options.UseAspNetCore();
             });
+
+        services.AddScoped<ITenantRepository, TenantRepository>();
+        services.AddScoped<ITenantStatusQuery, TenantRepository>();
+        services.AddScoped<SuspendTenantHandler>();
+        services.AddScoped<ActivateTenantHandler>();
+        services.AddScoped<DeactivateTenantHandler>();
 
         AddSocialProviders(services, configuration);
 
