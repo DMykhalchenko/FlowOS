@@ -2,6 +2,8 @@
 
 ## Core Rule
 
+User personas and workflow journeys are defined in `docs/product/personas-and-workflow-journeys.md`. Future page, navigation, and component decisions must derive from those journeys before optimizing individual screens.
+
 FlowOS public website must be custom and branded.
 
 Do not use generic template-like public pages.
