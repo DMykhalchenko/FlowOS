@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,500;1,400;1,500&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+
+:root {
+  /* Platform — dark, focused */
+  --bg:        #0b0d0c;
+  --bg-1:      #101412;
+  --bg-2:      #161c19;
+  --bg-3:      #1c2420;
+
+  --surface:   #1a221e;
+  --surface-1: #212c27;
+  --surface-2: #283530;
+
+  --border:    rgba(255,255,255,.06);
+  --border-1:  rgba(255,255,255,.1);
+  --border-2:  rgba(255,255,255,.16);
+
+  /* Green — the life in the system */
+  --g:         #3a8a6c;
+  --g-hi:      #4daa86;
+  --g-lo:      rgba(58,138,108,.1);
+  --g-glow:    rgba(58,138,108,.15);
+
+  /* Rose — the human, the teacher */
+  --r:         #b87470;
+  --r-hi:      #cc8e8a;
+  --r-lo:      rgba(184,116,112,.1);
+
+  /* Amber — energy, momentum */
+  --a:         #b8923c;
+  --a-lo:      rgba(184,146,60,.1);
+
+  --text:      rgba(255,255,255,.88);
+  --text-2:    rgba(255,255,255,.45);
+  --text-3:    rgba(255,255,255,.2);
+  --text-4:    rgba(255,255,255,.08);
+
+  --font:  'Sora', system-ui, sans-serif;
+  --serif: 'Lora', Georgia, serif;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+/* ─── NAV ─── */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 58px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px;
+  background: rgba(11,13,12,.85);
+  backdrop-filter: blur(24px) saturate(160%);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  display: flex; align-items: center; gap: 9px;
+  text-decoration: none; font-size: 15px; font-weight: 700;
+  color: var(--text); letter-spacing: -.03em;
+}
+.nav-logo-icon {
+  width: 26px; height: 26px; border-radius: 7px;
+  background: var(--g);
+  display: grid; place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px var(--g-glow);
+}
+.nav-logo-icon svg { display: block; }
+
+.nav-center {
+  display: flex; align-items: center; gap: 2px;
+  position: absolute; left: 50%; transform: translateX(-50%);
+}
+.nav-link {
+  font-size: 13px; font-weight: 400; color: var(--text-2);
+  padding: 5px 12px; border-radius: 7px;
+  text-decoration: none; letter-spacing: -.01em;
+  transition: color .15s, background .15s;
+}
+.nav-link:hover { color: var(--text); background: var(--surface); }
+
+.nav-right { display: flex; align-items: center; gap: 8px; }
+.nav-ghost {
+  font-size: 13px; font-weight: 500; color: var(--text-2);
+  padding: 6px 14px; border-radius: 8px; letter-spacing: -.01em;
+  background: transparent; border: 1px solid var(--border);
+  cursor: pointer; font-family: var(--font); transition: all .15s;
+}
+.nav-ghost:hover { color: var(--text); border-color: var(--border-1); }
+.nav-primary {
+  font-size: 13px; font-weight: 500; color: #fff;
+  padding: 6px 16px; border-radius: 8px; letter-spacing: -.01em;
+  background: var(--g); border: none;
+  cursor: pointer; font-family: var(--font);
+  box-shadow: 0 0 20px var(--g-glow);
+  transition: background .15s;
+}
+.nav-primary:hover { background: var(--g-hi); }
+
+
+/* ─── HERO ─── */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 140px 48px 80px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+
+/* Atmospheric background */
+.hero-atmo {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+/* Radial light source — top center */
+.hero-atmo::before {
+  content: '';
+  position: absolute;
+  width: 900px; height: 500px;
+  top: -200px; left: 50%; transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(58,138,108,.14) 0%, transparent 70%);
+  filter: blur(60px);
+}
+/* Floor light — bottom */
+.hero-atmo::after {
+  content: '';
+  position: absolute;
+  width: 600px; height: 300px;
+  bottom: -100px; left: 50%; transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(184,116,112,.07) 0%, transparent 70%);
+  filter: blur(80px);
+}
+/* Grid */
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, black 0%, transparent 100%);
+}
+
+/* Build in public pill */
+.hero-status {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-size: 12px; font-weight: 500; letter-spacing: -.01em;
+  color: var(--text-2);
+  background: var(--surface); border: 1px solid var(--border-1);
+  border-radius: 100px; padding: 5px 14px 5px 7px;
+  margin-bottom: 40px; position: relative;
+  text-decoration: none; transition: border-color .15s;
+}
+.hero-status:hover { border-color: var(--border-2); }
+.hero-status-dot {
+  width: 20px; height: 20px; border-radius: 100px;
+  background: var(--g-lo); border: 1px solid rgba(58,138,108,.25);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.hero-status-live {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--g-hi);
+  box-shadow: 0 0 6px var(--g);
+  animation: live-pulse 2s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%,100% { opacity:1; }
+  50% { opacity:.4; }
+}
+.hero-status-div { width: 1px; height: 12px; background: var(--border-1); }
+.hero-status-tag {
+  font-size: 10px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--g-hi);
+}
+
+/* Headline */
+.hero-h1 {
+  font-size: clamp(42px, 5.5vw, 76px);
+  font-weight: 700; line-height: 1.04; letter-spacing: -.04em;
+  color: var(--text); margin-bottom: 8px;
+  position: relative;
+}
+/* Italic serif line — warmth */
+.hero-h1-serif {
+  font-family: var(--serif); font-weight: 400; font-style: italic;
+  font-size: clamp(38px, 5vw, 70px); letter-spacing: -.02em;
+  color: var(--g-hi); display: block; line-height: 1.1;
+  margin-bottom: 24px;
+}
+
+.hero-sub {
+  font-size: 18px; font-weight: 300; color: var(--text-2);
+  line-height: 1.65; max-width: 500px; margin: 0 auto 44px;
+  letter-spacing: -.01em;
+}
+.hero-sub strong { color: var(--text); font-weight: 500; }
+
+/* CTA row */
+.hero-cta {
+  display: flex; align-items: center; gap: 12px;
+  justify-content: center; margin-bottom: 72px; flex-wrap: wrap;
+}
+.hero-btn-main {
+  padding: 14px 32px; border-radius: 11px;
+  font-size: 15px; font-weight: 600; letter-spacing: -.02em;
+  background: var(--g); color: white; border: none;
+  cursor: pointer; font-family: var(--font);
+  box-shadow: 0 0 40px var(--g-glow), 0 1px 0 rgba(255,255,255,.1) inset;
+  transition: all .2s;
+}
+.hero-btn-main:hover { background: var(--g-hi); transform: translateY(-1px); box-shadow: 0 0 60px var(--g-glow); }
+.hero-btn-secondary {
+  padding: 14px 24px; border-radius: 11px;
+  font-size: 15px; font-weight: 400; letter-spacing: -.02em;
+  background: transparent; color: var(--text-2);
+  border: 1px solid var(--border-1); cursor: pointer;
+  font-family: var(--font); transition: all .15s;
+  display: flex; align-items: center; gap: 8px;
+}
+.hero-btn-secondary:hover { color: var(--text); border-color: var(--border-2); }
+
+/* Who it's for tags */
+.hero-for {
+  display: flex; align-items: center; gap: 10px;
+  justify-content: center; flex-wrap: wrap;
+}
+.hero-for-label {
+  font-size: 12px; color: var(--text-3); letter-spacing: -.01em;
+}
+.hero-for-tag {
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  padding: 5px 12px; border-radius: 100px;
+  background: var(--surface); border: 1px solid var(--border);
+  letter-spacing: -.01em;
+}
+.hero-for-tag.hi { color: var(--g-hi); background: var(--g-lo); border-color: rgba(58,138,108,.2); }
+
+
+/* ─── PROBLEM / INSIGHT ─── */
+.insight {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.insight-inner {
+  max-width: 1100px; margin: 0 auto;
+  padding: 80px 48px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+}
+.insight-left { }
+.insight-eyebrow {
+  font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--r-hi); margin-bottom: 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.insight-eyebrow::before {
+  content: ''; width: 16px; height: 1px; background: var(--r); flex-shrink: 0;
+}
+.insight-h {
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 700; letter-spacing: -.04em; line-height: 1.1;
+  color: var(--text); margin-bottom: 20px;
+}
+.insight-h em {
+  font-family: var(--serif); font-style: italic;
+  font-weight: 400; color: var(--r-hi); letter-spacing: -.02em;
+}
+.insight-p {
+  font-size: 16px; font-weight: 300; color: var(--text-2);
+  line-height: 1.7; letter-spacing: -.01em;
+}
+
+/* Problem/solution cards */
+.insight-right { display: flex; flex-direction: column; gap: 10px; }
+.insight-card {
+  border-radius: 14px; padding: 20px 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; gap: 14px; align-items: flex-start;
+}
+.insight-card-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: grid; place-items: center; flex-shrink: 0; margin-top: 1px;
+}
+.ic-red   { background: var(--r-lo); border: 1px solid rgba(184,116,112,.2); }
+.ic-green { background: var(--g-lo); border: 1px solid rgba(58,138,108,.2); }
+.insight-card-body { flex: 1; }
+.insight-card-title {
+  font-size: 14px; font-weight: 600; color: var(--text);
+  letter-spacing: -.02em; margin-bottom: 5px;
+}
+.insight-card-desc {
+  font-size: 13px; font-weight: 300; color: var(--text-2);
+  line-height: 1.6; letter-spacing: -.01em;
+}
+.insight-arrow {
+  text-align: center; color: var(--text-3); font-size: 18px;
+  padding: 2px 0; letter-spacing: -.01em;
+}
+
+
+/* ─── TEACHER AS HERO ─── */
+.teacher-section {
+  max-width: 1100px; margin: 0 auto;
+  padding: 100px 48px;
+}
+
+.ts-header { margin-bottom: 60px; }
+.ts-eyebrow {
+  font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--g-hi); margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.ts-eyebrow::before { content: ''; width: 16px; height: 1px; background: var(--g); flex-shrink: 0; }
+.ts-h {
+  font-size: clamp(30px, 3vw, 46px);
+  font-weight: 700; letter-spacing: -.04em; line-height: 1.08;
+  color: var(--text); margin-bottom: 16px;
+}
+.ts-h em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--g-hi); }
+.ts-sub {
+  font-size: 17px; font-weight: 300; color: var(--text-2);
+  line-height: 1.65; max-width: 520px; letter-spacing: -.01em;
+}
+
+/* Brand asset visual */
+.ts-brand-card {
+  border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+  background: var(--bg-2);
+  position: relative;
+}
+.ts-brand-header {
+  padding: 16px 20px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.ts-brand-label {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-3);
+}
+.ts-brand-status {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--g-hi); font-weight: 500;
+}
+.ts-brand-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--g-hi); }
+
+.ts-brand-body {
+  padding: 28px; display: grid;
+  grid-template-columns: 1fr 1fr 1fr; gap: 16px;
+}
+
+/* Teacher profile card */
+.ts-profile {
+  grid-column: 1;
+  border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 20px; text-align: center;
+}
+.ts-profile-av {
+  width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px;
+  background: linear-gradient(135deg, var(--g-lo), var(--g-glow));
+  border: 2px solid rgba(58,138,108,.3);
+  display: grid; place-items: center;
+  font-size: 20px; font-weight: 700; color: var(--g-hi); font-family: var(--font);
+  letter-spacing: -.02em;
+}
+.ts-profile-name {
+  font-size: 15px; font-weight: 600; color: var(--text);
+  letter-spacing: -.02em; margin-bottom: 3px;
+}
+.ts-profile-role {
+  font-size: 12px; color: var(--text-3); margin-bottom: 14px;
+  font-weight: 400; letter-spacing: -.01em;
+}
+.ts-profile-stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
+}
+.ts-ps {
+  background: var(--surface-2); border-radius: 8px; padding: 8px;
+  border: 1px solid var(--border);
+}
+.ts-ps-val {
+  font-size: 18px; font-weight: 700; color: var(--text);
+  letter-spacing: -.03em; line-height: 1;
+}
+.ts-ps-label { font-size: 10px; color: var(--text-3); margin-top: 2px; letter-spacing: .02em; }
+.ts-profile-btn {
+  width: 100%; padding: 9px; border-radius: 8px;
+  font-family: var(--font); font-size: 12px; font-weight: 500;
+  background: var(--g); color: white; border: none; cursor: pointer;
+  letter-spacing: -.01em;
+}
+
+/* Brand assets panel */
+.ts-assets {
+  grid-column: 2; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 18px; display: flex; flex-direction: column; gap: 10px;
+}
+.ts-assets-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-3); margin-bottom: 4px;
+}
+.ts-asset-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border);
+}
+.ts-asset-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.tai-logo { background: var(--g-lo); }
+.tai-color { background: var(--r-lo); }
+.tai-type { background: var(--a-lo); }
+.tai-page { background: var(--surface-1); }
+.ts-asset-info { flex: 1; }
+.ts-asset-name { font-size: 12px; font-weight: 500; color: var(--text); letter-spacing: -.01em; }
+.ts-asset-sub { font-size: 10px; color: var(--text-3); margin-top: 1px; }
+.ts-asset-badge {
+  font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 4px;
+  background: var(--g-lo); color: var(--g-hi); border: 1px solid rgba(58,138,108,.2);
+}
+.ts-asset-badge.ready { background: var(--g-lo); color: var(--g-hi); }
+.ts-asset-badge.edit { background: var(--a-lo); color: var(--a); border-color: rgba(184,146,60,.2); }
+
+/* Studio collab panel */
+.ts-studios {
+  grid-column: 3; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 18px;
+}
+.ts-studios-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--text-3); margin-bottom: 14px;
+}
+.ts-studio-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; margin-bottom: 6px;
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.ts-studio-av {
+  width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 10px; font-weight: 700;
+  font-family: var(--font);
+}
+.sa-1 { background: rgba(58,138,108,.2); color: var(--g-hi); }
+.sa-2 { background: rgba(184,116,112,.15); color: var(--r-hi); }
+.sa-3 { background: rgba(184,146,60,.12); color: var(--a); }
+.ts-studio-info { flex: 1; }
+.ts-studio-name { font-size: 12px; font-weight: 500; color: var(--text); letter-spacing: -.01em; }
+.ts-studio-meta { font-size: 10px; color: var(--text-3); margin-top: 1px; }
+.ts-studio-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.sd-active { background: var(--g-hi); box-shadow: 0 0 4px var(--g); }
+.sd-collab { background: var(--a); }
+.sd-pending { background: var(--text-4); border: 1px solid var(--border-1); }
+
+.ts-studios-footer {
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--g-hi); cursor: pointer; font-weight: 500;
+  letter-spacing: -.01em;
+}
+
+
+/* Feature list */
+.ts-features {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 12px;
+}
+.ts-feat {
+  border-radius: 14px; padding: 24px 22px;
+  background: var(--surface); border: 1px solid var(--border);
+  transition: border-color .2s;
+}
+.ts-feat:hover { border-color: var(--border-1); }
+.ts-feat-icon {
+  width: 36px; height: 36px; border-radius: 9px; margin-bottom: 18px;
+  display: grid; place-items: center;
+}
+.tfi-g { background: var(--g-lo); border: 1px solid rgba(58,138,108,.2); }
+.tfi-r { background: var(--r-lo); border: 1px solid rgba(184,116,112,.2); }
+.tfi-a { background: var(--a-lo); border: 1px solid rgba(184,146,60,.2); }
+.ts-feat-h { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -.02em; margin-bottom: 8px; }
+.ts-feat-p { font-size: 13px; font-weight: 300; color: var(--text-2); line-height: 1.65; letter-spacing: -.01em; }
+
+
+/* ─── NETWORK ─── */
+.network-section {
+  border-top: 1px solid var(--border);
+  background: var(--bg-1);
+}
+.network-inner {
+  max-width: 1100px; margin: 0 auto; padding: 100px 48px;
+}
+.network-h {
+  font-size: clamp(30px, 3vw, 46px); font-weight: 700;
+  letter-spacing: -.04em; line-height: 1.08; color: var(--text);
+  margin-bottom: 16px; text-align: center;
+}
+.network-h em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--g-hi); }
+.network-sub {
+  font-size: 17px; font-weight: 300; color: var(--text-2);
+  line-height: 1.65; max-width: 500px; margin: 0 auto 64px;
+  text-align: center; letter-spacing: -.01em;
+}
+
+/* Flow diagram */
+.network-diagram {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 0;
+  align-items: center; margin-bottom: 64px;
+}
+.nd-col { display: flex; flex-direction: column; gap: 10px; }
+.nd-card {
+  border-radius: 14px; padding: 18px 20px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.nd-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.nd-av { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; font-family: var(--font); }
+.nd-av-g { background: rgba(58,138,108,.2); color: var(--g-hi); }
+.nd-av-r { background: rgba(184,116,112,.15); color: var(--r-hi); }
+.nd-card-name { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -.02em; }
+.nd-card-role { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.nd-card-stat { display: flex; gap: 8px; flex-wrap: wrap; }
+.nd-stat-chip {
+  font-size: 11px; padding: 3px 9px; border-radius: 5px;
+  font-weight: 500; letter-spacing: -.01em;
+}
+.nsc-g { background: var(--g-lo); color: var(--g-hi); border: 1px solid rgba(58,138,108,.2); }
+.nsc-r { background: var(--r-lo); color: var(--r-hi); border: 1px solid rgba(184,116,112,.2); }
+.nsc-n { background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border); }
+
+/* Center node */
+.nd-center {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; padding: 0 32px;
+}
+.nd-center-node {
+  width: 64px; height: 64px; border-radius: 16px;
+  background: var(--g); display: grid; place-items: center;
+  box-shadow: 0 0 40px var(--g-glow);
+  position: relative;
+}
+.nd-center-node::before {
+  content: '';
+  position: absolute; inset: -8px;
+  border-radius: 22px;
+  border: 1px solid rgba(58,138,108,.2);
+  animation: ring-pulse 3s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%,100% { opacity:.5; transform:scale(1); }
+  50% { opacity:.15; transform:scale(1.08); }
+}
+.nd-center-label {
+  font-size: 12px; font-weight: 700; color: var(--text-2);
+  letter-spacing: -.01em; text-align: center;
+}
+.nd-arrow {
+  font-size: 20px; color: var(--border-1);
+  display: flex; align-items: center;
+}
+
+/* Network value props */
+.network-props { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+.np-card {
+  border-radius: 14px; padding: 24px 22px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.np-num {
+  font-size: 32px; font-weight: 700; color: var(--g-hi);
+  letter-spacing: -.04em; line-height: 1; margin-bottom: 8px;
+  font-family: var(--serif); font-style: italic;
+}
+.np-h { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -.02em; margin-bottom: 8px; }
+.np-p { font-size: 13px; font-weight: 300; color: var(--text-2); line-height: 1.65; letter-spacing: -.01em; }
+
+
+/* ─── BUILD IN PUBLIC ─── */
+.bip-section {
+  border-top: 1px solid var(--border);
+  max-width: 1100px; margin: 0 auto; padding: 100px 48px;
+}
+.bip-inner {
+  border-radius: 20px; background: var(--bg-2); border: 1px solid var(--border);
+  overflow: hidden;
+}
+.bip-header {
+  padding: 28px 32px;
+  background: var(--bg-1); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: gap;
+}
+.bip-title-row { display: flex; align-items: center; gap: 12px; }
+.bip-h { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -.03em; }
+.bip-stage {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 6px;
+  background: var(--a-lo); color: var(--a); border: 1px solid rgba(184,146,60,.2);
+}
+.bip-sub { font-size: 14px; font-weight: 300; color: var(--text-2); letter-spacing: -.01em; }
+
+.bip-body { padding: 28px 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* Roadmap */
+.bip-roadmap { display: flex; flex-direction: column; gap: 8px; }
+.bip-roadmap-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-3); margin-bottom: 8px;
+}
+.bip-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+  border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+}
+.bip-item-status { flex-shrink: 0; margin-top: 2px; }
+.bip-dot-done  { width: 8px; height: 8px; border-radius: 50%; background: var(--g-hi); margin: 4px; }
+.bip-dot-wip   { width: 8px; height: 8px; border-radius: 50%; background: var(--a); margin: 4px; box-shadow: 0 0 6px var(--a); animation: live-pulse 2s ease-in-out infinite; }
+.bip-dot-next  { width: 8px; height: 8px; border-radius: 50%; background: transparent; border: 1.5px solid var(--border-1); margin: 4px; }
+.bip-item-title { font-size: 13px; font-weight: 500; color: var(--text); letter-spacing: -.01em; }
+.bip-item-desc  { font-size: 12px; font-weight: 300; color: var(--text-3); margin-top: 2px; letter-spacing: -.01em; }
+.bip-item-meta  { font-size: 10px; font-weight: 500; margin-top: 4px; display: flex; gap: 8px; }
+.bim-done  { color: var(--g-hi); }
+.bim-wip   { color: var(--a); }
+.bim-next  { color: var(--text-3); }
+
+/* Stats */
+.bip-stats { display: flex; flex-direction: column; gap: 8px; }
+.bip-stats-title {
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-3); margin-bottom: 8px;
+}
+.bip-stat-card {
+  padding: 16px 18px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px;
+}
+.bip-stat-val {
+  font-size: 28px; font-weight: 700; color: var(--text);
+  letter-spacing: -.04em; line-height: 1; flex-shrink: 0;
+  font-family: var(--serif); font-style: italic;
+}
+.bip-stat-val.g { color: var(--g-hi); }
+.bip-stat-val.a { color: var(--a); }
+.bip-stat-label { font-size: 13px; font-weight: 400; color: var(--text-2); letter-spacing: -.01em; }
+.bip-stat-sub   { font-size: 11px; font-weight: 300; color: var(--text-3); margin-top: 2px; letter-spacing: -.01em; }
+
+.bip-cta {
+  padding: 20px 32px; border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.bip-cta-text { font-size: 14px; color: var(--text-2); letter-spacing: -.01em; }
+.bip-cta-text strong { color: var(--text); font-weight: 500; }
+.bip-cta-actions { display: flex; gap: 10px; }
+.bip-btn-gh {
+  padding: 9px 18px; border-radius: 8px; font-family: var(--font);
+  font-size: 13px; font-weight: 500; letter-spacing: -.01em;
+  background: var(--surface-2); color: var(--text-2);
+  border: 1px solid var(--border-1); cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  transition: all .15s;
+}
+.bip-btn-gh:hover { color: var(--text); border-color: var(--border-2); }
+.bip-btn-early {
+  padding: 9px 18px; border-radius: 8px; font-family: var(--font);
+  font-size: 13px; font-weight: 500; letter-spacing: -.01em;
+  background: var(--g); color: white; border: none; cursor: pointer;
+}
+
+
+/* ─── FINAL CTA ─── */
+.final-cta {
+  border-top: 1px solid var(--border);
+  padding: 120px 48px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.final-cta::before {
+  content: '';
+  position: absolute;
+  width: 800px; height: 400px;
+  top: -200px; left: 50%; transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(58,138,108,.1) 0%, transparent 70%);
+  filter: blur(60px); pointer-events: none;
+}
+.final-cta-h {
+  font-size: clamp(36px, 4.5vw, 64px); font-weight: 700;
+  letter-spacing: -.04em; line-height: 1.06; color: var(--text);
+  margin-bottom: 20px; position: relative;
+}
+.final-cta-h em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--g-hi); }
+.final-cta-sub {
+  font-size: 18px; font-weight: 300; color: var(--text-2);
+  line-height: 1.6; max-width: 460px; margin: 0 auto 44px;
+  letter-spacing: -.01em; position: relative;
+}
+.final-cta-actions { display: flex; align-items: center; gap: 12px; justify-content: center; position: relative; flex-wrap: wrap; }
+.final-btn-main {
+  padding: 15px 36px; border-radius: 11px;
+  font-size: 16px; font-weight: 600; letter-spacing: -.02em;
+  background: var(--g); color: white; border: none;
+  cursor: pointer; font-family: var(--font);
+  box-shadow: 0 0 48px var(--g-glow);
+}
+.final-btn-sec {
+  padding: 15px 24px; border-radius: 11px;
+  font-size: 16px; font-weight: 400; letter-spacing: -.02em;
+  background: transparent; color: var(--text-2);
+  border: 1px solid var(--border-1); cursor: pointer;
+  font-family: var(--font);
+}
+
+
+/* ─── FOOTER ─── */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 56px 48px 32px;
+  max-width: 1100px; margin: 0 auto;
+}
+.footer-top {
+  display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 40px; margin-bottom: 48px;
+}
+.footer-logo-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.footer-logo-icon { width: 22px; height: 22px; border-radius: 6px; background: var(--g); display: grid; place-items: center; }
+.footer-logo-name { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: -.03em; }
+.footer-tagline { font-size: 13px; font-weight: 300; color: var(--text-3); line-height: 1.6; letter-spacing: -.01em; max-width: 220px; margin-bottom: 16px; }
+.footer-oss-note {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--text-3);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 5px 10px; letter-spacing: -.01em;
+}
+.footer-oss-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--g-hi); }
+.footer-col-h { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 14px; }
+.footer-links { display: flex; flex-direction: column; gap: 9px; }
+.footer-link { font-size: 13px; font-weight: 300; color: var(--text-3); text-decoration: none; letter-spacing: -.01em; transition: color .15s; }
+.footer-link:hover { color: var(--text-2); }
+.footer-bottom {
+  border-top: 1px solid var(--border); padding-top: 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-copy { font-size: 12px; color: var(--text-3); letter-spacing: -.01em; }
+.footer-bottom-links { display: flex; gap: 20px; }
+.footer-bl { font-size: 12px; color: var(--text-3); text-decoration: none; transition: color .15s; }
+.footer-bl:hover { color: var(--text-2); }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .nav { padding: 0 24px; }
+  .nav-center { display: none; }
+  .hero { padding: 100px 24px 60px; }
+  .insight-inner { grid-template-columns: 1fr; gap: 40px; padding: 60px 24px; }
+  .teacher-section { padding: 60px 24px; }
+  .ts-brand-body { grid-template-columns: 1fr; }
+  .ts-profile, .ts-assets, .ts-studios { grid-column: 1; }
+  .ts-features { grid-template-columns: 1fr; }
+  .network-inner { padding: 60px 24px; }
+  .network-diagram { grid-template-columns: 1fr; gap: 16px; }
+  .nd-arrow { display: none; }
+  .nd-center { padding: 0; }
+  .network-props { grid-template-columns: 1fr; }
+  .bip-section { padding: 60px 24px; }
+  .bip-body { grid-template-columns: 1fr; }
+  .final-cta { padding: 80px 24px; }
+  .footer { padding: 40px 24px 24px; }
+  .footer-top { grid-template-columns: 1fr 1fr; }
+  .footer-bottom { flex-direction: column; gap: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-logo" href="#">
+    <div class="nav-logo-icon">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <path d="M2.5 2.5h8M2.5 6.5h5M2.5 10.5h3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    FlowOS
+  </a>
+  <div class="nav-center">
+    <a class="nav-link" href="#">For teachers</a>
+    <a class="nav-link" href="#">For studios</a>
+    <a class="nav-link" href="#">How it works</a>
+    <a class="nav-link" href="#">Docs</a>
+    <a class="nav-link" href="#">GitHub</a>
+  </div>
+  <div class="nav-right">
+    <button class="nav-ghost">Sign in</button>
+    <button class="nav-primary">Get started free</button>
+  </div>
+</nav>
+
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-atmo"></div>
+  <div class="hero-grid"></div>
+
+  <a href="#" class="hero-status">
+    <div class="hero-status-dot"><div class="hero-status-live"></div></div>
+    Building in public · Early access open
+    <div class="hero-status-div"></div>
+    <span class="hero-status-tag">v0.1</span>
+  </a>
+
+  <h1 class="hero-h1">
+    Your teaching practice,
+    <span class="hero-h1-serif">ready to present.</span>
+  </h1>
+
+  <p class="hero-sub">
+    FlowOS gives movement teachers a <strong>complete professional brand</strong> — booking page, client area, payments, and scheduling — so you can focus on teaching, not admin.
+  </p>
+
+  <div class="hero-cta">
+    <button class="hero-btn-main">Start for free — no card needed</button>
+    <button class="hero-btn-secondary">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path fill-rule="evenodd" d="M7 .5a6.5 6.5 0 0 0-2.05 12.67c.32.06.44-.14.44-.31v-1.12c-1.8.39-2.18-.87-2.18-.87-.3-.75-.72-.95-.72-.95-.59-.4.05-.39.05-.39.65.05 1 .67 1 .67.58 1 1.51.71 1.88.54.06-.42.23-.71.41-.87-1.43-.16-2.94-.72-2.94-3.2 0-.71.25-1.29.67-1.74-.07-.17-.29-.82.06-1.71 0 0 .54-.17 1.78.66A6.2 6.2 0 0 1 7 5.3c.54 0 1.08.07 1.59.21 1.24-.84 1.78-.67 1.78-.67.35.9.13 1.55.06 1.71.42.45.67 1.03.67 1.74 0 2.49-1.52 3.04-2.96 3.2.23.2.44.59.44 1.2v1.79c0 .17.12.37.44.31A6.5 6.5 0 0 0 7 .5z"/></svg>
+      View on GitHub
+    </button>
+  </div>
+
+  <div class="hero-for">
+    <span class="hero-for-label">Built for</span>
+    <span class="hero-for-tag hi">Yoga teachers</span>
+    <span class="hero-for-tag">Pilates instructors</span>
+    <span class="hero-for-tag">Dance coaches</span>
+    <span class="hero-for-tag">Movement studios</span>
+    <span class="hero-for-tag">Wellness centres</span>
+  </div>
+</section>
+
+
+<!-- PROBLEM / INSIGHT -->
+<div class="insight">
+  <div class="insight-inner">
+    <div class="insight-left">
+      <div class="insight-eyebrow">The real problem</div>
+      <h2 class="insight-h">The studio owns the brand.<br>You provide the <em>value.</em></h2>
+      <p class="insight-p">Right now, when you teach at a studio — their name is on the booking, their platform holds your clients, and if you leave, you start from zero. Your expertise becomes their asset. FlowOS flips that.</p>
+    </div>
+    <div class="insight-right">
+      <div class="insight-card">
+        <div class="insight-card-icon ic-red">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--r-hi)" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 5v3M8 11v.5"/></svg>
+        </div>
+        <div class="insight-card-body">
+          <div class="insight-card-title">Before FlowOS</div>
+          <div class="insight-card-desc">You build a following at Studio A. You leave — clients stay, your booking history disappears, your brand resets.</div>
+        </div>
+      </div>
+      <div class="insight-arrow">↓</div>
+      <div class="insight-card">
+        <div class="insight-card-icon ic-green">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="var(--g-hi)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M5 8l2 2 4-4"/></svg>
+        </div>
+        <div class="insight-card-body">
+          <div class="insight-card-title">With FlowOS</div>
+          <div class="insight-card-desc">Your profile, your clients, your booking history — portable. You bring your audience to any studio you work with.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- TEACHER AS HERO -->
+<section class="teacher-section">
+  <div class="ts-header">
+    <div class="ts-eyebrow">Your brand as an asset</div>
+    <h2 class="ts-h">Everything you need to<br>look like <em>you mean business</em></h2>
+    <p class="ts-sub">FlowOS gives you a complete professional presence out of the box — no designer, no dev, no weeks of setup. Your brand is live in minutes.</p>
+  </div>
+
+  <!-- Brand card -->
+  <div class="ts-brand-card">
+    <div class="ts-brand-header">
+      <div class="ts-brand-label">Teacher workspace</div>
+      <div class="ts-brand-status">
+        <div class="ts-brand-status-dot"></div>
+        Your brand is live
+      </div>
+    </div>
+    <div class="ts-brand-body">
+      <!-- Profile -->
+      <div class="ts-profile">
+        <div class="ts-profile-av">MK</div>
+        <div class="ts-profile-name">Maria Kovalenko</div>
+        <div class="ts-profile-role">Yoga · Vinyasa · Kyiv</div>
+        <div class="ts-profile-stats">
+          <div class="ts-ps">
+            <div class="ts-ps-val">247</div>
+            <div class="ts-ps-label">Clients</div>
+          </div>
+          <div class="ts-ps">
+            <div class="ts-ps-val">4.9</div>
+            <div class="ts-ps-label">Rating</div>
+          </div>
+          <div class="ts-ps">
+            <div class="ts-ps-val">3</div>
+            <div class="ts-ps-label">Studios</div>
+          </div>
+          <div class="ts-ps">
+            <div class="ts-ps-val">12</div>
+            <div class="ts-ps-label">Classes/wk</div>
+          </div>
+        </div>
+        <button class="ts-profile-btn">View public profile →</button>
+      </div>
+
+      <!-- Brand assets -->
+      <div class="ts-assets">
+        <div class="ts-assets-title">Brand assets</div>
+        <div class="ts-asset-row">
+          <div class="ts-asset-icon tai-logo">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--g-hi)" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="2" width="10" height="10" rx="2.5"/><path d="M5 5h4M5 7h2.5"/></svg>
+          </div>
+          <div class="ts-asset-info">
+            <div class="ts-asset-name">Logo & wordmark</div>
+            <div class="ts-asset-sub">Auto-generated, exportable SVG</div>
+          </div>
+          <div class="ts-asset-badge ready">Ready</div>
+        </div>
+        <div class="ts-asset-row">
+          <div class="ts-asset-icon tai-color">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" fill="var(--r)" opacity=".4"/><circle cx="4.5" cy="7" r="3" fill="var(--g)" opacity=".5"/><circle cx="9.5" cy="7" r="3" fill="var(--a)" opacity=".4"/></svg>
+          </div>
+          <div class="ts-asset-info">
+            <div class="ts-asset-name">Color palette</div>
+            <div class="ts-asset-sub">Primary + accent auto-picked</div>
+          </div>
+          <div class="ts-asset-badge edit">Editing</div>
+        </div>
+        <div class="ts-asset-row">
+          <div class="ts-asset-icon tai-type">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--a)" stroke-width="1.4" stroke-linecap="round"><path d="M2 4h10M7 4v7M4.5 11h5"/></svg>
+          </div>
+          <div class="ts-asset-info">
+            <div class="ts-asset-name">Typography</div>
+            <div class="ts-asset-sub">Heading + body font pair</div>
+          </div>
+          <div class="ts-asset-badge ready">Ready</div>
+        </div>
+        <div class="ts-asset-row">
+          <div class="ts-asset-icon tai-page">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--text-2)" stroke-width="1.4" stroke-linecap="round"><rect x="2" y="1.5" width="10" height="11" rx="2"/><path d="M4.5 5h5M4.5 7h3.5M4.5 9h2.5"/></svg>
+          </div>
+          <div class="ts-asset-info">
+            <div class="ts-asset-name">Public booking page</div>
+            <div class="ts-asset-sub">mariakovalenko.flowos.app</div>
+          </div>
+          <div class="ts-asset-badge ready">Live</div>
+        </div>
+      </div>
+
+      <!-- Studio collabs -->
+      <div class="ts-studios">
+        <div class="ts-studios-title">Studio collaborations</div>
+        <div class="ts-studio-item">
+          <div class="ts-studio-av sa-1">ZS</div>
+          <div class="ts-studio-info">
+            <div class="ts-studio-name">Zen Studio</div>
+            <div class="ts-studio-meta">Mon · Wed · Fri · 08:00</div>
+          </div>
+          <div class="ts-studio-dot sd-active"></div>
+        </div>
+        <div class="ts-studio-item">
+          <div class="ts-studio-av sa-2">BP</div>
+          <div class="ts-studio-info">
+            <div class="ts-studio-name">Body Practice</div>
+            <div class="ts-studio-meta">Sat · Sun · workshops</div>
+          </div>
+          <div class="ts-studio-dot sd-collab"></div>
+        </div>
+        <div class="ts-studio-item">
+          <div class="ts-studio-av sa-3">MF</div>
+          <div class="ts-studio-info">
+            <div class="ts-studio-name">Move Free</div>
+            <div class="ts-studio-meta">Invited · pending</div>
+          </div>
+          <div class="ts-studio-dot sd-pending"></div>
+        </div>
+        <div class="ts-studios-footer">+ Browse studios on FlowOS →</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature list -->
+  <div class="ts-features">
+    <div class="ts-feat">
+      <div class="ts-feat-icon tfi-g">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--g-hi)" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M2 8h14M6 2v3M12 2v3"/><path d="M5 12l2 2 5-4" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="ts-feat-h">Booking page, live in minutes</div>
+      <div class="ts-feat-p">Your own URL, your branding, your schedule. Clients book online — you get notified, reminders go out automatically.</div>
+    </div>
+    <div class="ts-feat">
+      <div class="ts-feat-icon tfi-r">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--r-hi)" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="6" r="3.5"/><path d="M3 17c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M13 4l1.5 1.5L17 3" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="ts-feat-h">Your clients, actually yours</div>
+      <div class="ts-feat-p">Client profiles, visit history, and contact info belong to you — not the studio. Move between venues without losing your audience.</div>
+    </div>
+    <div class="ts-feat">
+      <div class="ts-feat-icon tfi-a">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--a)" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="5" width="14" height="9" rx="2"/><path d="M2 9h14"/><circle cx="7" cy="13" r="1" fill="var(--a)" stroke="none"/></svg>
+      </div>
+      <div class="ts-feat-h">Payments go to you, directly</div>
+      <div class="ts-feat-p">Memberships, class packs, drop-ins. Zero platform fee on self-hosted. Cloud plan takes nothing from your revenue.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- NETWORK -->
+<div class="network-section">
+  <div class="network-inner">
+    <div class="section-eyebrow" style="justify-content:center;margin-bottom:16px;">
+      <span style="width:16px;height:1px;background:var(--g);display:block;"></span>
+      The network effect
+    </div>
+    <h2 class="network-h">Studios want <em>great teachers.</em><br>Teachers want great spaces.</h2>
+    <p class="network-sub">FlowOS is the layer that makes this work for both — without either side giving up control.</p>
+
+    <div class="network-diagram">
+      <div class="nd-col">
+        <div class="nd-card">
+          <div class="nd-card-top">
+            <div class="nd-av nd-av-g">MK</div>
+            <div><div class="nd-card-name">Maria K.</div><div class="nd-card-role">Independent yoga teacher</div></div>
+          </div>
+          <div class="nd-card-stat">
+            <span class="nd-stat-chip nsc-g">247 clients</span>
+            <span class="nd-stat-chip nsc-n">Portable brand</span>
+          </div>
+        </div>
+        <div class="nd-card">
+          <div class="nd-card-top">
+            <div class="nd-av nd-av-r">OB</div>
+            <div><div class="nd-card-name">Oleksiy B.</div><div class="nd-card-role">Pilates instructor</div></div>
+          </div>
+          <div class="nd-card-stat">
+            <span class="nd-stat-chip nsc-g">183 clients</span>
+            <span class="nd-stat-chip nsc-n">3 studios</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="nd-center">
+        <div class="nd-arrow">→</div>
+        <div class="nd-center-node">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <path d="M4 4h20M4 11h13M4 18h8" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="nd-center-label">FlowOS</div>
+        <div class="nd-arrow">→</div>
+      </div>
+
+      <div class="nd-col">
+        <div class="nd-card">
+          <div class="nd-card-top">
+            <div class="nd-av" style="background:rgba(58,138,108,.15);color:var(--g-hi);font-size:9px;">ZS</div>
+            <div><div class="nd-card-name">Zen Studio</div><div class="nd-card-role">Yoga & wellness · Kyiv</div></div>
+          </div>
+          <div class="nd-card-stat">
+            <span class="nd-stat-chip nsc-r">Needs: instructors</span>
+            <span class="nd-stat-chip nsc-n">Offers: space</span>
+          </div>
+        </div>
+        <div class="nd-card">
+          <div class="nd-card-top">
+            <div class="nd-av" style="background:rgba(184,146,60,.12);color:var(--a);font-size:9px;">BP</div>
+            <div><div class="nd-card-name">Body Practice</div><div class="nd-card-role">Movement studio · Kyiv</div></div>
+          </div>
+          <div class="nd-card-stat">
+            <span class="nd-stat-chip nsc-r">Needs: instructors</span>
+            <span class="nd-stat-chip nsc-n">Workshops</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="network-props">
+      <div class="np-card">
+        <div class="np-num">01</div>
+        <div class="np-h">Teachers build portable brands</div>
+        <div class="np-p">Your profile, clients, and reviews follow you across every studio you work with. You're the brand — the studio is the venue.</div>
+      </div>
+      <div class="np-card">
+        <div class="np-num">02</div>
+        <div class="np-h">Studios compete on quality, not lock-in</div>
+        <div class="np-p">The best teachers choose studios that offer the best space, community, and split. Not the ones with the most data silos.</div>
+      </div>
+      <div class="np-card">
+        <div class="np-num">03</div>
+        <div class="np-h">Clients follow the teacher</div>
+        <div class="np-p">When a great teacher moves to a new studio or adds a new venue, their clients follow. Everyone wins except the mediocre studio.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- BUILD IN PUBLIC -->
+<section class="bip-section">
+  <div class="bip-inner">
+    <div class="bip-header">
+      <div class="bip-title-row">
+        <div class="bip-h">Built in public</div>
+        <div class="bip-stage">Early stage</div>
+      </div>
+      <div class="bip-sub">No fake social proof. Here's exactly where we are.</div>
+    </div>
+
+    <div class="bip-body">
+      <div class="bip-roadmap">
+        <div class="bip-roadmap-title">Roadmap</div>
+
+        <div class="bip-item">
+          <div class="bip-item-status"><div class="bip-dot-done"></div></div>
+          <div>
+            <div class="bip-item-title">Core domain model</div>
+            <div class="bip-item-desc">Bookings, memberships, payments, attendance, tenancy</div>
+            <div class="bip-item-meta"><span class="bim-done">✓ Shipped · M0</span></div>
+          </div>
+        </div>
+        <div class="bip-item">
+          <div class="bip-item-status"><div class="bip-dot-done"></div></div>
+          <div>
+            <div class="bip-item-title">Admin shell & auth</div>
+            <div class="bip-item-desc">Multi-tenant admin area, role-based access</div>
+            <div class="bip-item-meta"><span class="bim-done">✓ Shipped · M1</span></div>
+          </div>
+        </div>
+        <div class="bip-item">
+          <div class="bip-item-status"><div class="bip-dot-wip"></div></div>
+          <div>
+            <div class="bip-item-title">Teacher profile & brand</div>
+            <div class="bip-item-desc">Portable identity, public booking page, brand assets</div>
+            <div class="bip-item-meta"><span class="bim-wip">⟳ In progress · M1</span></div>
+          </div>
+        </div>
+        <div class="bip-item">
+          <div class="bip-item-status"><div class="bip-dot-next"></div></div>
+          <div>
+            <div class="bip-item-title">Studio marketplace</div>
+            <div class="bip-item-desc">Teachers browse and connect with studios on FlowOS</div>
+            <div class="bip-item-meta"><span class="bim-next">Planned · M2</span></div>
+          </div>
+        </div>
+        <div class="bip-item">
+          <div class="bip-item-status"><div class="bip-dot-next"></div></div>
+          <div>
+            <div class="bip-item-title">Telegram bot & mini app</div>
+            <div class="bip-item-desc">Client booking, reminders, attendance via Telegram</div>
+            <div class="bip-item-meta"><span class="bim-next">Planned · M2</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bip-stats">
+        <div class="bip-stats-title">Current status</div>
+        <div class="bip-stat-card">
+          <div class="bip-stat-val g">1</div>
+          <div><div class="bip-stat-label">Active contributor</div><div class="bip-stat-sub">Solo founder · looking for co-builders</div></div>
+        </div>
+        <div class="bip-stat-card">
+          <div class="bip-stat-val a">428</div>
+          <div><div class="bip-stat-label">GitHub issues created</div><div class="bip-stat-sub">Fully tracked, open roadmap</div></div>
+        </div>
+        <div class="bip-stat-card">
+          <div class="bip-stat-val">v0.1</div>
+          <div><div class="bip-stat-label">Current version</div><div class="bip-stat-sub">.NET 10 · Blazor · PostgreSQL · MIT</div></div>
+        </div>
+        <div class="bip-stat-card">
+          <div class="bip-stat-val g">0</div>
+          <div><div class="bip-stat-label">VC funding</div><div class="bip-stat-sub">Bootstrapped. Community-driven.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bip-cta">
+      <div class="bip-cta-text">
+        <strong>Looking for early contributors and beta studios.</strong>
+        If you build .NET, design systems, or run a movement studio — let's talk.
+      </div>
+      <div class="bip-cta-actions">
+        <button class="bip-btn-gh">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="currentColor"><path fill-rule="evenodd" d="M6.5.5a6 6 0 0 0-1.9 11.69c.3.06.41-.13.41-.29v-1.03c-1.67.36-2.02-.81-2.02-.81-.27-.7-.67-.88-.67-.88-.55-.37.04-.36.04-.36.61.04.93.62.93.62.54.93 1.41.66 1.75.5.05-.39.21-.66.38-.81-1.33-.15-2.73-.67-2.73-2.97 0-.65.23-1.19.62-1.61-.06-.15-.27-.76.06-1.58 0 0 .51-.16 1.66.62A5.8 5.8 0 0 1 6.5 5c.5 0 1 .07 1.47.2 1.15-.78 1.65-.62 1.65-.62.33.82.13 1.43.06 1.58.39.42.62.96.62 1.61 0 2.31-1.4 2.82-2.74 2.97.21.18.41.55.41 1.11v1.65c0 .16.11.35.41.29A6 6 0 0 0 6.5.5z"/></svg>
+          Star on GitHub
+        </button>
+        <button class="bip-btn-early">Join early access</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FINAL CTA -->
+<section class="final-cta">
+  <h2 class="final-cta-h">Your practice deserves<br>a <em>real platform.</em></h2>
+  <p class="final-cta-sub">Start free. Bring your brand. Keep your clients. No lock-in — it's open source.</p>
+  <div class="final-cta-actions">
+    <button class="final-btn-main">Get started free</button>
+    <button class="final-btn-sec">Read the docs</button>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer">
+    <div class="footer-top">
+      <div>
+        <div class="footer-logo-row">
+          <div class="footer-logo-icon">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M2 2h7M2 5.5h4.5M2 9h3" stroke="white" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="footer-logo-name">FlowOS</div>
+        </div>
+        <div class="footer-tagline">The professional platform for movement teachers and studios. Open source, community-driven.</div>
+        <div class="footer-oss-note">
+          <div class="footer-oss-dot"></div>
+          MIT License · Open Source
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-h">Product</div>
+        <div class="footer-links">
+          <a href="#" class="footer-link">For teachers</a>
+          <a href="#" class="footer-link">For studios</a>
+          <a href="#" class="footer-link">Pricing</a>
+          <a href="#" class="footer-link">Changelog</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-h">Developers</div>
+        <div class="footer-links">
+          <a href="#" class="footer-link">GitHub</a>
+          <a href="#" class="footer-link">Documentation</a>
+          <a href="#" class="footer-link">Self-hosting</a>
+          <a href="#" class="footer-link">Contributing</a>
+          <a href="#" class="footer-link">API reference</a>
+        </div>
+      </div>
+      <div>
+        <div class="footer-col-h">Community</div>
+        <div class="footer-links">
+          <a href="#" class="footer-link">Discord</a>
+          <a href="#" class="footer-link">Discussions</a>
+          <a href="#" class="footer-link">Roadmap</a>
+          <a href="#" class="footer-link">Blog</a>
+          <a href="#" class="footer-link">Early access</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 FlowOS · Open source under MIT license</div>
+      <div class="footer-bottom-links">
+        <a href="#" class="footer-bl">Privacy</a>
+        <a href="#" class="footer-bl">Terms</a>
+        <a href="#" class="footer-bl">Security</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
