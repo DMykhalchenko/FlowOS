@@ -37,6 +37,10 @@ Domain aggregates, command/query handlers, and REST API endpoints are fully impl
 | `#427` Booking admin pages | `/admin/bookings` | `#24` |
 | `#428` Attendance admin page | `/admin/attendance` | `#25` |
 | `#429` Notifications admin page | `/admin/notifications` | `#26` |
+| `#430` Memberships admin pages | `/admin/memberships` | `#26` |
+| `#431` Payments admin pages | `/admin/payments` | `#26` |
+| `#432` Shop admin pages | `/admin/shop` | `#26` |
+| `#433` Gamification admin page | `/admin/gamification` | `#26` |
 
 Native GitHub sub-issue relations are used where available (all tasks above are linked as sub-issues to their parent features). Body-mirror `Parent relation:` links are included in each task as fallback evidence.
 
