@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.Defaults;
 using FlowOS.Tools.GitHub.GraphQL;
 using FlowOS.Tools.GitHub.LocalRules;
 using FlowOS.Tools.GitHub.LocalRules.Models;
@@ -14,7 +15,7 @@ namespace FlowOS.Tools.GitHub.Operations;
 public sealed record DetectProjectFieldDriftCommand(
     GitHubRepositoryRef Repository,
     string ProjectTitle,
-    string ProjectFieldMapPath);
+    string? ProjectFieldMapPath);
 
 public sealed class DetectProjectFieldDriftOperation
 {
@@ -41,11 +42,18 @@ public sealed class DetectProjectFieldDriftOperation
     public async Task<Result<ProjectFieldDriftReport>> ExecuteAsync(
         DetectProjectFieldDriftCommand command, CancellationToken cancellationToken)
     {
-        var mapResult = await _fieldMapReader.ReadAsync(command.ProjectFieldMapPath, cancellationToken).ConfigureAwait(false);
-        if (mapResult.IsFailure)
-            return Result<ProjectFieldDriftReport>.Failure(mapResult.Errors);
-
-        var fieldMap = mapResult.Value!;
+        FlowOSProjectFieldMap fieldMap;
+        if (command.ProjectFieldMapPath is not null && File.Exists(command.ProjectFieldMapPath))
+        {
+            var mapResult = await _fieldMapReader.ReadAsync(command.ProjectFieldMapPath, cancellationToken).ConfigureAwait(false);
+            if (mapResult.IsFailure)
+                return Result<ProjectFieldDriftReport>.Failure(mapResult.Errors);
+            fieldMap = mapResult.Value!;
+        }
+        else
+        {
+            fieldMap = FlowOSProjectFieldDefaults.Build();
+        }
 
         var projectResult = await _projectService.ResolveProjectAsync(
             command.Repository.Owner, command.ProjectTitle, cancellationToken).ConfigureAwait(false);

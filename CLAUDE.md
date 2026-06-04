@@ -190,17 +190,17 @@ Use `flowos-github pr open --issue <N>` to generate a correctly-structured body.
 
 GitHub is a **projection** of these files. Never treat GitHub as the source of truth.
 
-| File | Purpose |
-|------|---------|
-| `scripts/github/flowos-github.config.json` | CLI defaults |
-| `scripts/github/label-taxonomy.flowos.json` | Canonical label definitions |
-| `scripts/github/milestones.flowos.json` | M0–M4 milestone roadmap |
-| `scripts/github/project-fields.flowos.json` | Project field definitions |
-| `scripts/github/backlog-map.flowos.json` | Parent/child issue hierarchy |
-| `.github/pull_request_template.md` | PR body contract (source for `pr validate` and `pr open`) |
-| `.github/ISSUE_TEMPLATE/*.yml` | Required fields per issue type |
+| Artifact | Owner | Purpose |
+|----------|-------|---------|
+| `tools/FlowOS.Tools.GitHub/Defaults/*.cs` | Tool code | **Canonical** label taxonomy, milestone roadmap, project field schema |
+| `scripts/github/flowos-github.config.json` | Repo config | CLI defaults (owner, repo, project); override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE` env vars |
+| `scripts/github/backlog-map.flowos.json` | Bootstrap seed only | One-time parent/child issue hierarchy seed; GitHub native relations are canonical after seeding |
+| `.github/pull_request_template.md` | Repo config | PR body contract (source for `pr validate` and `pr open`) |
+| `.github/ISSUE_TEMPLATE/*.yml` | Repo config | Required fields per issue type |
 
-Use generated artifacts in `.tmp/flowos/` as evidence and routing inputs, not as replacement policy. For example, `github-state.json` can show current open issue/label/milestone state, while `scripts/github/*.json` and the process docs decide what state is correct.
+`scripts/github/label-taxonomy.flowos.json`, `milestones.flowos.json`, and `project-fields.flowos.json` are **optional override shims only** — the tool uses tool-embedded defaults when they are absent. Do not treat them as long-term sources of truth.
+
+Use generated artifacts in `.tmp/flowos/` as evidence and routing inputs, not as replacement policy. For example, `github-state.json` can show current open issue/label/milestone state, while `Defaults/*.cs` and the process docs decide what state is correct.
 
 ## Mutation Safety Rules
 

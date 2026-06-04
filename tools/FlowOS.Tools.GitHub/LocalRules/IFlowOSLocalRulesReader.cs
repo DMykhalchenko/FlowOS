@@ -33,7 +33,9 @@ public sealed record LocalRulesReaderOptions
     public string IssueTemplatesDirectory { get; init; } = ".github/ISSUE_TEMPLATE";
     public string PullRequestTemplatePath { get; init; } = ".github/pull_request_template.md";
     public string BacklogMapPath { get; init; } = "scripts/github/backlog-map.flowos.json";
-    public string? LabelTaxonomyPath { get; init; } = "scripts/github/label-taxonomy.flowos.json";
-    public string? MilestoneRoadmapPath { get; init; } = "scripts/github/milestones.flowos.json";
-    public string? ProjectFieldMapPath { get; init; } = "scripts/github/project-fields.flowos.json";
+
+    // Null means "use tool-embedded defaults". Set to a file path to override with an external JSON file.
+    public string? LabelTaxonomyPath { get; init; }
+    public string? MilestoneRoadmapPath { get; init; }
+    public string? ProjectFieldMapPath { get; init; }
 }

@@ -25,7 +25,7 @@ internal static class ProcessAuditCommand
         var project      = CommandHelper.Resolve(args, "--project",        config.Project.Title);
         var backlogMap   = CommandHelper.Resolve(args, "--backlog-map",    config.Paths.BacklogMap,      "scripts/github/backlog-map.flowos.json");
         var templates    = CommandHelper.Resolve(args, "--issue-templates",config.Paths.IssueTemplates, ".github/ISSUE_TEMPLATE");
-        var fieldMap     = CommandHelper.Resolve(args, "--field-map",      config.Paths.ProjectFieldMap, "scripts/github/project-fields.flowos.json");
+        var fieldMap     = CommandHelper.Resolve(args, "--field-map",      config.Paths.ProjectFieldMap);
         var outDir       = CommandHelper.Resolve(args, "--out",            config.Paths.OutputRoot,      ".tmp/flowos");
 
         if (owner is null || repo is null)
@@ -46,7 +46,7 @@ internal static class ProcessAuditCommand
                     BacklogMapPath = backlogMap!,
                 },
                 project,
-                fieldMap!,
+                fieldMap,
                 outDir!),
             CancellationToken.None).ConfigureAwait(false);
 

@@ -37,10 +37,12 @@ public sealed class PathsConfig
     public string DriftPlanOutput { get; init; } = ".tmp/flowos/drift/backlog-drift-apply-plan.md";
     public string NormalizeOutput { get; init; } = ".tmp/flowos/backlog-normalization";
     public string RelationRepairOutput { get; init; } = ".tmp/flowos/relations/relation-repair-plan.json";
-    public string MilestoneRoadmap { get; init; } = "scripts/github/milestones.flowos.json";
+    // Null means "use tool-embedded defaults". Set to a file path to override with an external JSON.
+    public string? MilestoneRoadmap { get; init; }
     public string MilestoneNormalizeOutput { get; init; } = ".tmp/flowos/milestones";
     public string AuthCapabilityOutput { get; init; } = ".tmp/flowos/auth/capabilities";
-    public string ProjectFieldMap { get; init; } = "scripts/github/project-fields.flowos.json";
+    // Null means "use tool-embedded defaults". Set to a file path to override with an external JSON.
+    public string? ProjectFieldMap { get; init; }
     public string ProjectFieldsDriftOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-drift.json";
     public string ProjectFieldsDriftMdOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-drift.md";
     public string ProjectFieldsPlanOutput { get; init; } = ".tmp/flowos/project-fields/project-fields-plan.md";

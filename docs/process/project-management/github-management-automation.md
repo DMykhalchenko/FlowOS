@@ -55,16 +55,16 @@ Existing PowerShell scripts with business logic are being migrated. See [`github
 
 ### Source of Truth (local)
 
-| File | Purpose |
-|------|---------|
-| `docs/process/project-management/*.md` | Process rules, milestone roadmap, label taxonomy |
-| `.github/ISSUE_TEMPLATE/*.yml` | Required fields per issue type |
-| `.github/pull_request_template.md` | Required PR structure |
-| `scripts/github/backlog-map.flowos.json` | Parent/child relation map |
-| `scripts/github/flowos-github.config.json` | CLI defaults (owner, repo, project, paths) |
-| `scripts/github/label-taxonomy.flowos.json` | Machine-readable label definitions (optional) |
-| `scripts/github/milestones.flowos.json` | Machine-readable milestone definitions (optional) |
-| `scripts/github/project-fields.flowos.json` | Machine-readable project field definitions (optional) |
+| Artifact | Owner | Purpose |
+|----------|-------|---------|
+| `docs/process/project-management/*.md` | Process docs | Process rules and human-readable policy |
+| `.github/ISSUE_TEMPLATE/*.yml` | Repo config | Required fields per issue type |
+| `.github/pull_request_template.md` | Repo config | Required PR structure |
+| `tools/FlowOS.Tools.GitHub/Defaults/*.cs` | Tool code | Label taxonomy, milestone roadmap, project field schema |
+| `scripts/github/flowos-github.config.json` | Repo config | CLI defaults (owner, repo, project); override via env vars |
+| `scripts/github/backlog-map.flowos.json` | Bootstrap seed only | One-time parent/child relation seed; GitHub native relations are canonical after initial seeding |
+
+**`scripts/github/label-taxonomy.flowos.json`, `milestones.flowos.json`, and `project-fields.flowos.json` are no longer sources of truth.** These files are optional override shims — the tool uses its embedded defaults (`Defaults/*.cs`) when they are absent. To update the canonical schema, edit the `Defaults/` source files and rebuild the tool.
 
 ### Operational Projection (GitHub)
 

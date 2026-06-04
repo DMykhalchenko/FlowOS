@@ -37,8 +37,7 @@ internal static class ProjectFieldsCommand
         var owner      = CommandHelper.Resolve(args, "--owner",      config.Repository.Owner);
         var repo       = CommandHelper.Resolve(args, "--repo",       config.Repository.Name);
         var project    = CommandHelper.Resolve(args, "--project",    config.Project.Title);
-        var fieldMap   = CommandHelper.Resolve(args, "--field-map",  config.Paths.ProjectFieldMap,
-                             "scripts/github/project-fields.flowos.json");
+        var fieldMap   = CommandHelper.Resolve(args, "--field-map",  config.Paths.ProjectFieldMap);
         var outJson    = CommandHelper.Resolve(args, "--out",        config.Paths.ProjectFieldsDriftOutput);
         var outMd      = CommandHelper.Resolve(args, "--out-md",     config.Paths.ProjectFieldsDriftMdOutput);
 
@@ -58,7 +57,7 @@ internal static class ProjectFieldsCommand
         var command = new DetectProjectFieldDriftCommand(
             new GitHubRepositoryRef(owner, repo),
             project,
-            fieldMap!);
+            fieldMap);
 
         var result = await operation.ExecuteAsync(command, CancellationToken.None).ConfigureAwait(false);
 

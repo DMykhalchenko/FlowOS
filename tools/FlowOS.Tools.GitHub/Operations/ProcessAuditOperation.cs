@@ -8,7 +8,7 @@ public sealed record ProcessAuditParams(
     GitHubRepositoryRef Repository,
     LocalRulesReaderOptions LocalRulesOptions,
     string? ProjectTitle,
-    string ProjectFieldMapPath,
+    string? ProjectFieldMapPath,
     string OutputDirectory);
 
 public sealed class ProcessAuditOperation
