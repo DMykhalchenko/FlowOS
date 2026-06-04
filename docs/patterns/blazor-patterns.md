@@ -50,6 +50,7 @@ Radzen Blazor is used exclusively in the admin and client areas. It is not used 
 - Do not use Radzen built-in theme presets — FlowOS design tokens are the single source of truth.
 - When a Radzen component cannot be token-overridden to match the design spec, replace it with a custom component and add a comment: `// Workaround: Radzen <Component> does not support X — replaced with custom implementation`.
 - Keep Radzen version pinned; upgrade explicitly with a changelog review. Radzen API changes may silently break token overrides.
+- Current pin: `Radzen.Blazor` `10.4.7` in `src/Web/FlowOS.Web/FlowOS.Web.csproj`; wrapper and token override changes must be reviewed against that package version.
 
 **Radzen IS NOT used for:**
 - Public website, landing pages, or any page with custom brand motion requirements

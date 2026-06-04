@@ -1,0 +1,52 @@
+@typeparam TItem where TItem : notnull
+
+<RadzenDataGrid TItem="TItem"
+                Data="@Items"
+                AllowPaging="@AllowPaging"
+                PageSize="@PageSize"
+                AllowSorting="@AllowSorting"
+                EmptyText="@EmptyText"
+                class="@CssClass">
+    <Columns>
+        @foreach (var column in Columns)
+        {
+            <RadzenDataGridColumn TItem="TItem" Title="@column.Header">
+                <Template Context="item">
+                    @if (column.Template is not null)
+                    {
+                        @column.Template(item)
+                    }
+                    else
+                    {
+                        <span>@column.GetText(item)</span>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+        }
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    [Parameter]
+    public IEnumerable<TItem> Items { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<FlowDataGridColumn<TItem>> Columns { get; set; } = [];
+
+    [Parameter]
+    public bool AllowPaging { get; set; } = true;
+
+    [Parameter]
+    public int PageSize { get; set; } = 10;
+
+    [Parameter]
+    public bool AllowSorting { get; set; } = true;
+
+    [Parameter]
+    public string EmptyText { get; set; } = "No records found.";
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private string CssClass => string.Join(' ', new[] { "flow-data-grid", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+}
