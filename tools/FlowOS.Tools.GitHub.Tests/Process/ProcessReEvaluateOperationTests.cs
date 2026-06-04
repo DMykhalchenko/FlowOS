@@ -140,4 +140,19 @@ public sealed class ProcessReEvaluateOperationTests
         Assert.Single(result.Value!.FalsePositives);
         Assert.Empty(result.Value!.GenuineGaps);
     }
+
+    [Fact]
+    public async Task Should_IdentifyFalsePositive_When_TaskUsesGitHubFormHeadingFormat()
+    {
+        // GitHub issue form templates render fields as H3 headings, not inline "Key: value" pairs.
+        var body = "## Parent relation\nhttps://github.com/owner/repo/issues/10\n\n## Trace IDs\nTRC-001, TRC-002\n\n## Command/Query Scope\nDoSomething, GetSomething\n";
+        var stub = new StubIssueService([
+            MakeIssue(7, "[Task] Form-format task", body, "type:task", "priority:P1", "status:needs-info")
+        ]);
+
+        var result = await CreateSut(stub).ExecuteAsync(new ProcessReEvaluateParams(Repo, Apply: false, DryRun: false), CancellationToken.None);
+
+        Assert.Single(result.Value!.FalsePositives);
+        Assert.Empty(result.Value!.GenuineGaps);
+    }
 }

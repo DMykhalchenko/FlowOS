@@ -68,6 +68,23 @@ public sealed class ProjectFieldDetectionTests
         Assert.Equal("TRC-001, TRC-002", value);
     }
 
+    [Theory]
+    [InlineData("## Trace IDs\nTRC-001, TRC-002\n", "TRC-001, TRC-002")]
+    [InlineData("### Trace IDs\n\nTRC-003\n", "TRC-003")]
+    [InlineData("## Trace IDs\n\nTRC-001\n## Next Section\n", "TRC-001")]
+    public void ExtractTraceIds_ReturnsValue_WhenPresentAsHeading(string body, string expected)
+    {
+        Assert.Equal(expected, IssueFieldValueInferrer.ExtractTraceIds(body));
+    }
+
+    [Fact]
+    public void ExtractTraceIds_ReturnsNull_WhenHeadingValueIsTrcTbd()
+    {
+        var body = "## Trace IDs\nTRC-TBD\n";
+
+        Assert.Null(IssueFieldValueInferrer.ExtractTraceIds(body));
+    }
+
     [Fact]
     public void ExtractTraceIds_ReturnsNull_WhenValueIsTrcTbd()
     {
