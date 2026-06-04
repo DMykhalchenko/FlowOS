@@ -119,7 +119,6 @@ public sealed class ProjectFieldDetectionTests
 
     [Theory]
     [InlineData("status:blocked",     "Blocked")]
-    [InlineData("status:in-progress", "In Progress")]
     [InlineData("status:ready",       "Ready")]
     [InlineData("status:needs-info",  "Needs Info")]
     [InlineData("status:deferred",    "Needs Refinement")]
@@ -129,6 +128,26 @@ public sealed class ProjectFieldDetectionTests
 
         Assert.True(result.TryGetValue("Readiness", out var value));
         Assert.Equal(expected, value);
+    }
+
+    [Theory]
+    [InlineData("status:blocked",     "Blocked")]
+    [InlineData("status:in-progress", "In Progress")]
+    [InlineData("status:ready",       "Ready")]
+    public void Infer_MapsLifecycleStatusLabel_ToStatusField(string label, string expected)
+    {
+        var result = IssueFieldValueInferrer.Infer([label], null, null);
+
+        Assert.True(result.TryGetValue("Status", out var value));
+        Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void Infer_DoesNotMapInProgress_ToReadinessField()
+    {
+        var result = IssueFieldValueInferrer.Infer(["status:in-progress"], null, null);
+
+        Assert.False(result.ContainsKey("Readiness"));
     }
 
     [Fact]

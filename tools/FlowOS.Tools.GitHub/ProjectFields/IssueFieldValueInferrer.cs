@@ -36,7 +36,11 @@ public static class IssueFieldValueInferrer
         if (riskValue is not null)
             result["Risk"] = riskValue;
 
-        // Phase 2B: Readiness from status labels
+        // Phase 2B: lifecycle Status and planning Readiness from status labels.
+        var statusValue = InferStatus(labels);
+        if (statusValue is not null)
+            result["Status"] = statusValue;
+
         var readinessValue = InferReadiness(labels);
         if (readinessValue is not null)
             result["Readiness"] = readinessValue;
@@ -96,7 +100,7 @@ public static class IssueFieldValueInferrer
         if (labels.Any(l => l.Equals("status:blocked", StringComparison.OrdinalIgnoreCase)))
             return "Blocked";
         if (labels.Any(l => l.Equals("status:in-progress", StringComparison.OrdinalIgnoreCase)))
-            return "In Progress";
+            return null;
         if (labels.Any(l => l.Equals("status:ready", StringComparison.OrdinalIgnoreCase)))
             return "Ready";
         if (labels.Any(l => l.Equals("status:needs-info", StringComparison.OrdinalIgnoreCase)))
@@ -105,6 +109,17 @@ public static class IssueFieldValueInferrer
             return "Needs Refinement";
         // Default: any issue with no explicit status signal has not been classified yet.
         return "Triage";
+    }
+
+    private static string? InferStatus(IReadOnlyList<string> labels)
+    {
+        if (labels.Any(l => l.Equals("status:blocked", StringComparison.OrdinalIgnoreCase)))
+            return "Blocked";
+        if (labels.Any(l => l.Equals("status:in-progress", StringComparison.OrdinalIgnoreCase)))
+            return "In Progress";
+        if (labels.Any(l => l.Equals("status:ready", StringComparison.OrdinalIgnoreCase)))
+            return "Ready";
+        return null;
     }
 
     private static string? InferOwnerRole(IReadOnlyList<string> labels)
