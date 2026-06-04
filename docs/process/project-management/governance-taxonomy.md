@@ -10,7 +10,8 @@ This document is the single authoritative reference for FlowOS governance taxono
 
 ## Canonical Label Taxonomy
 
-**Config file (authoritative):** `scripts/github/label-taxonomy.flowos.json`
+**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/LabelDefaults.cs` (tool-embedded)
+**Optional override shim:** `scripts/github/label-taxonomy.flowos.json` (used only when present; tool defaults apply when absent)
 **Human reference:** `docs/process/project-management/label-taxonomy.md`
 
 ### Format rule
@@ -31,7 +32,7 @@ All canonical labels use compact format: `type:feature`, `priority:P1`, `severit
 
 ### Color and description standard
 
-The `label-taxonomy.flowos.json` config is canonical for colors and descriptions. The `flowos-github label sync` command applies these to GitHub. After label sync, all labels match the config. Future label additions must be added to the config first, then synced.
+The tool's embedded defaults in `Defaults/LabelDefaults.cs` are canonical for colors and descriptions. The `flowos-github label sync` command applies them to GitHub. The `label-taxonomy.flowos.json` file is an optional override shim — if absent, the tool uses its embedded defaults. Future label additions must be made in `Defaults/LabelDefaults.cs` first (and optionally mirrored to the shim), then synced.
 
 ---
 
@@ -66,7 +67,8 @@ The following legacy labels are present in the repository for historical reasons
 
 ## Milestone Roadmap Configuration Policy
 
-**Config file (authoritative):** `scripts/github/milestones.flowos.json`
+**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` (tool-embedded)
+**Optional override shim:** `scripts/github/milestones.flowos.json` (used only when present; tool defaults apply when absent)
 **Human reference:** `docs/process/project-management/milestones-roadmap.md`
 
 ### Canonical milestones
@@ -83,7 +85,7 @@ The following legacy labels are present in the repository for historical reasons
 
 - Every issue must be assigned to a milestone.
 - Milestone dates are planning targets and may be revised via an explicit update with owner approval.
-- Milestone configuration is updated in `milestones.flowos.json` first; GitHub milestone is then synced via `flowos-github milestone normalize --apply --confirm` after owner review.
+- Milestone configuration is updated in `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` first (and optionally mirrored to `milestones.flowos.json`); GitHub milestone is then synced via `flowos-github milestone normalize --apply --confirm` after owner review.
 - Do not create ad-hoc GitHub milestones outside this config.
 
 ---
@@ -103,7 +105,8 @@ The following legacy labels are present in the repository for historical reasons
 
 ## Project Field Policy
 
-**Config file (authoritative):** `scripts/github/project-fields.flowos.json`
+**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` (tool-embedded)
+**Optional override shim:** `scripts/github/project-fields.flowos.json` (used only when present; tool defaults apply when absent)
 
 ### Canonical field mapping
 
@@ -230,13 +233,16 @@ All mutations follow this sequence:
 
 ## Required Local Governance Config Files
 
-| File | Purpose | Authoritative for |
-|------|---------|-------------------|
-| `scripts/github/label-taxonomy.flowos.json` | Canonical label definitions (name, color, description) | All label sync operations |
-| `scripts/github/milestones.flowos.json` | M0–M4 milestone roadmap | Milestone normalization |
-| `scripts/github/project-fields.flowos.json` | FlowOS Roadmap project field definitions and valid options | Project field detect/plan/apply |
+| Artifact | Purpose | Authoritative for |
+|----------|---------|-------------------|
+| `tools/FlowOS.Tools.GitHub/Defaults/LabelDefaults.cs` | Canonical label definitions (name, color, description) | All label sync operations |
+| `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` | M0–M4 milestone roadmap | Milestone normalization |
+| `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` | FlowOS Roadmap project field definitions and valid options | Project field detect/plan/apply |
 | `scripts/github/backlog-map.flowos.json` | Canonical parent/child hierarchy | Relation repair and drift detection |
 | `scripts/github/flowos-github.config.json` | CLI global config (owner, repo, project) | All `flowos-github` commands |
+| `scripts/github/label-taxonomy.flowos.json` | Optional override shim for label definitions | Override only — absent = tool defaults apply |
+| `scripts/github/milestones.flowos.json` | Optional override shim for milestone roadmap | Override only — absent = tool defaults apply |
+| `scripts/github/project-fields.flowos.json` | Optional override shim for project field definitions | Override only — absent = tool defaults apply |
 
 These files must be kept in sync with the corresponding GitHub state. Config is the source of truth; GitHub is the projection.
 
@@ -263,7 +269,5 @@ These files must be kept in sync with the corresponding GitHub state. Config is 
 - `docs/process/project-management/label-taxonomy.md` — canonical label list (human-readable)
 - `docs/process/project-management/milestones-roadmap.md` — milestone definitions
 - `docs/process/project-management/github-workflow-policy-audit.md` — per-workflow classification detail
-- `docs/process/project-management/backlog-normalization-plan.md` — current drift state and history
-- `docs/process/project-management/backlog-governance-recovery-plan.md` — recovery sequence and tool gaps
 - `docs/process/project-management/github-management-automation.md` — CLI command reference
 - `docs/process/project-management/issue-traceability-rules.md` — Trace ID strategy, trace graph model, coverage rules, and release traceability requirements

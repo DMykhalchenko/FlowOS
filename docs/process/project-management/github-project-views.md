@@ -5,21 +5,21 @@ All views and charts must be created manually in the GitHub Projects UI — the 
 
 ## Project Fields Available
 
-All views below rely only on fields already defined in `scripts/github/project-fields.flowos.json` plus GitHub built-in fields.
+All views below rely only on fields defined in `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` (canonical, tool-embedded) plus GitHub built-in fields.
 
 | Field | Type | Source |
 |-------|------|--------|
 | Status | Single-select (built-in) | GitHub Projects |
-| Priority | Single-select | `project-fields.flowos.json` |
-| Size | Single-select | `project-fields.flowos.json` |
-| Domain | Single-select | `project-fields.flowos.json` |
-| Risk | Single-select | `project-fields.flowos.json` |
-| Work Type | Single-select | `project-fields.flowos.json` |
-| Target Milestone | Text | `project-fields.flowos.json` |
-| Readiness | Single-select | `project-fields.flowos.json` |
-| Owner Role | Single-select | `project-fields.flowos.json` |
-| Team | Single-select | `project-fields.flowos.json` |
-| Trace IDs | Text | `project-fields.flowos.json` |
+| Priority | Single-select | `ProjectFieldDefaults.cs` |
+| Size | Single-select | `ProjectFieldDefaults.cs` |
+| Domain | Single-select | `ProjectFieldDefaults.cs` |
+| Risk | Single-select | `ProjectFieldDefaults.cs` |
+| Work Type | Single-select | `ProjectFieldDefaults.cs` |
+| Target Milestone | Text | `ProjectFieldDefaults.cs` |
+| Readiness | Single-select | `ProjectFieldDefaults.cs` |
+| Owner Role | Single-select | `ProjectFieldDefaults.cs` |
+| Team | Single-select | `ProjectFieldDefaults.cs` |
+| Trace IDs | Text | `ProjectFieldDefaults.cs` |
 | Iteration | Iteration (built-in) | GitHub Projects |
 | Milestone | Milestone (built-in) | GitHub Projects |
 

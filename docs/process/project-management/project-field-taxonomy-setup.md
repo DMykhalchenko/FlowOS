@@ -10,7 +10,7 @@
 
 This document defines the exact GitHub Project field option configuration required for Owner Role and Team. These options must exist in the live **FlowOS Roadmap** project before `project fields apply` can resolve them for Phase 2B issues.
 
-The canonical source of truth is [`scripts/github/project-fields.flowos.json`](../../../scripts/github/project-fields.flowos.json).
+The canonical source of truth is `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` (tool-embedded defaults). [`scripts/github/project-fields.flowos.json`](../../../scripts/github/project-fields.flowos.json) is an optional override shim — the tool uses its embedded defaults when this file is absent.
 
 ---
 
@@ -122,6 +122,7 @@ Issues without a `domain:*` label will not have Owner Role or Team set by the in
 
 ## References
 
-- [`scripts/github/project-fields.flowos.json`](../../../scripts/github/project-fields.flowos.json) — canonical field definitions
+- `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` — canonical field definitions (tool-embedded)
+- [`scripts/github/project-fields.flowos.json`](../../../scripts/github/project-fields.flowos.json) — optional override shim
 - [`tools/FlowOS.Tools.GitHub/ProjectFields/IssueFieldValueInferrer.cs`](../../../tools/FlowOS.Tools.GitHub/ProjectFields/IssueFieldValueInferrer.cs) — inference logic
 - [Project-field-first planning policy](./project-field-first-planning-policy.md)

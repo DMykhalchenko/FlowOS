@@ -87,54 +87,55 @@ Purpose:
 
 ## Required Automation Per Phase
 
+> **Tooling gap:** Phase-level automation commands (`flowos-github report planning`, `flowos-github issue audit --phase`) are not yet implemented. The PowerShell scripts that previously covered these phases have been deleted. Until the CLI commands are available, apply the manual fallback procedure for every phase and mark all phase outputs `Manual Verification Required`.
+
 ### Quarterly Planning
 
-- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase QuarterPlan -Milestone "<milestone>"`
+- planned CLI command: `flowos-github report planning --phase QuarterPlan --milestone "<milestone>"` *(not yet implemented)*
 - expected output: quarter planning report with milestone scope, risks, and candidate refinement backlog
 - mutation: read-only
-- fallback: if GitHub Project/Relations access is unavailable, follow `docs/process/tooling-limitations.md`, record failure reason, and mark output `Manual Verification Required`
+- fallback: manually review open issues in the milestone; record findings; mark output `Manual Verification Required`
 
 ### Monthly Refinement
 
-- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase MonthlyRefinement -Milestone "<milestone>"`
+- planned CLI command: `flowos-github report planning --phase MonthlyRefinement --milestone "<milestone>"` *(not yet implemented)*
 - expected output: monthly refinement report with decomposition, readiness gaps, and dependency notes
 - mutation: read-only
-- fallback: if GitHub Project/Relations access is unavailable, use manual checklist fallback and mark result `Manual Verification Required`
+- fallback: manually review issue readiness gaps; mark result `Manual Verification Required`
 
 ### Iteration Planning
 
-- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase IterationPlanning -Iteration "<iteration>"`
+- planned CLI command: `flowos-github issue audit --phase IterationPlanning --iteration "<iteration>"` *(not yet implemented)*
 - expected output: PASS/WARN/BLOCKED iteration readiness summary and blockers
 - mutation: read-only
-- fallback: if project data is unavailable, apply the tooling limitation fallback and explicitly list manual checks still required
+- fallback: manually verify each candidate issue against DoR; list manual checks performed
 
 ### Design
 
-- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Design -Issue <issue>`
+- planned CLI command: `flowos-github issue audit --phase Design --issue <issue>` *(not yet implemented)*
 - expected output: PASS/WARN/BLOCKED design readiness result for the issue
 - mutation: read-only
-- fallback: use manual readiness verification steps and mark as `Manual Verification Required` when automation cannot complete
+- fallback: manually verify design readiness; mark as `Manual Verification Required`
 
 ### Implementation
 
-- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase Implementation -Issue <issue>`
+- planned CLI command: `flowos-github issue audit --phase Implementation --issue <issue>` *(not yet implemented)*
+- available now: `flowos-github issue sync --issue <N>` — syncs metadata and posts advisory comment
 - expected output: PASS/WARN/BLOCKED implementation readiness result including missing PM metadata
-- mutation: read-only
-- fallback: follow tooling fallback steps; for eligible M0 cases, treat warnings as non-blocking unless hard blockers are present
+- fallback: use `flowos-github issue sync` output; treat warnings as non-blocking for M0 unless hard blockers are present
 
 ### PR Review
 
-- required command: `pwsh -NoProfile ./scripts/github/Test-DeliveryPhase.ps1 -Phase PRReview -Issue <issue>`
+- planned CLI command: `flowos-github issue audit --phase PRReview --issue <issue>` *(not yet implemented)*
+- available now: `flowos-github pr validate --pr <N>` — blocking PR body completeness check (runs in CI)
 - expected output: PASS/WARN/BLOCKED PR review readiness with exact issue-traceability checks
-- mutation: read-only
-- fallback: record command failure and execute documented manual verification checks before merge
+- fallback: rely on `pr validate` output and manual verification before merge
 
 ### Iteration Closeout
 
-- required command: `pwsh -NoProfile ./scripts/github/New-PlanningReport.ps1 -Phase Closeout -Iteration "<iteration>"`
+- planned CLI command: `flowos-github report planning --phase Closeout --iteration "<iteration>"` *(not yet implemented)*
 - expected output: closeout report listing completed items, carry-over, blockers, and follow-up actions
-- mutation: read-only
-- fallback: produce manual closeout evidence and mark report `Manual Verification Required` when automation is unavailable
+- fallback: manually review iteration items; produce closeout evidence; mark `Manual Verification Required`
 
 ## Phase 8: Milestone Closeout
 

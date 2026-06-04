@@ -279,7 +279,7 @@ Recommendation: **Option A** is now correct given Phase 2A completion. The body 
 
 ## 6. Canonical Owner Role and Team Taxonomy (Phase 2B)
 
-Defined in `scripts/github/project-fields.flowos.json`. Inferred automatically from `domain:*` labels by the CLI. Manually assignable options are noted.
+Defined in `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` (canonical, tool-embedded). Inferred automatically from `domain:*` labels by the CLI. Manually assignable options are noted.
 
 ### Owner Role
 
@@ -319,12 +319,12 @@ For the manual GitHub Project option configuration steps, see [`project-field-ta
 
 ## References
 
-- `backlog-normalization-plan.md` — Phase 2A completion state and canonical field mapping
 - `github-workflow-policy-audit.md` — Per-workflow classification (pre-Phase 2A)
 - `github-workflow-simplification-roadmap.md` — Wave 1–4 roadmap; Wave 2 items W2-1 and W2-2 are prerequisites
 - `issue-traceability-rules.md` — Trace ID format, placeholder, graph, coverage, and release-readiness policy
 - `governance-documentation-review.md` — Cross-doc findings, including F-10 (TRC-TBD policy)
-- `scripts/github/project-fields.flowos.json` — Canonical Project field definitions
+- `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` — Canonical Project field definitions (tool-embedded)
+- `scripts/github/project-fields.flowos.json` — Optional override shim for project field definitions
 - `project-field-taxonomy-setup.md` — Manual GitHub Project option configuration steps
 - Issue #197 — Phase 2B taxonomy alignment
 - Issue #194 — parent task

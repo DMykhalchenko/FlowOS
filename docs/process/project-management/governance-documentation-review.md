@@ -19,10 +19,9 @@ Identify contradictions, outdated references, and duplicate guidance across gove
 | CLI reference | `docs/process/project-management/github-management-automation.md` | All CLI commands, mutation safety rules, workflow integration |
 | Script migration | `docs/process/project-management/github-script-migration.md` | Migration status of all PowerShell scripts |
 | Backlog map | `scripts/github/backlog-map.flowos.json` | Canonical parent/child hierarchy |
-| Label taxonomy | `scripts/github/label-taxonomy.flowos.json` | Canonical label definitions |
-| Milestone roadmap | `scripts/github/milestones.flowos.json` | M0–M4 milestones |
-| Project fields | `scripts/github/project-fields.flowos.json` | FlowOS Roadmap field definitions |
-| Recovery plan | `docs/process/project-management/backlog-governance-recovery-plan.md` | Current recovery sequence and open decisions |
+| Label taxonomy | `tools/FlowOS.Tools.GitHub/Defaults/LabelDefaults.cs` | Canonical label definitions (JSON shim is optional override) |
+| Milestone roadmap | `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` | M0–M4 milestones (JSON shim is optional override) |
+| Project fields | `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` | FlowOS Roadmap field definitions (JSON shim is optional override) |
 | Workflow audit | `docs/process/project-management/github-workflow-policy-audit.md` | Per-workflow classification |
 
 **GitHub is a projection.** All state is derived from the sources above, not the reverse.

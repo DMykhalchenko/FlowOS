@@ -296,22 +296,11 @@ Exit codes: `0` = clean, `2` = manual-only items found, `1` = failure.
 
 ---
 
-## Thin Launchers (PowerShell)
+## PowerShell Thin Launchers
 
-Three thin launchers exist as compatibility entry points. They forward directly to the CLI:
+All PowerShell scripts have been deleted. Use the CLI commands directly.
 
-```powershell
-.\scripts\github\Export-FlowOSGitHubState.ps1          [-Token <token>]
-.\scripts\github\Test-FlowOSBacklogDrift.ps1            [-Token <token>]
-.\scripts\github\New-FlowOSDriftApplyPlan.ps1
-.\scripts\github\Test-BacklogCapabilities.ps1           [-Owner <o>] [-Repo <r>] [-OutDir <dir>]
-.\scripts\github\Set-RoadmapMilestones.ps1              [-Owner <o>] [-Repo <r>] [-Apply] [-Confirm]
-.\scripts\github\flowos-github.ps1                      [<args>...]
-```
-
-These wrappers contain no business logic. All behavior is in the CLI.
-
-> **Note:** `Test-BacklogRelations.ps1`, `Set-BacklogRelations.ps1`, `Repair-BacklogRelationBodyMirrors.ps1`, `Apply-BacklogRelationsGh.ps1`, `Invoke-BacklogNormalization.ps1`, and `Invoke-BacklogNormalizationAll.ps1` have been deleted — use CLI commands directly.
+Previously there were thin launcher wrappers for common CLI commands; these are no longer needed. Call `flowos-github` directly (see CLI Reference above).
 
 ---
 
@@ -362,14 +351,9 @@ dotnet run --project tools/FlowOS.Tools.GitHub --configuration Release --no-buil
 
 ## Migration Status
 
-PowerShell scripts with business logic are tracked in [`github-script-migration.md`](./github-script-migration.md).
+**Current state:** All PowerShell scripts in `scripts/github/` have been deleted. The directory contains only JSON config/seed files and `README.md`. Full inventory: [`github-script-migration.md`](./github-script-migration.md).
 
-**Current state (2026-05-31):**
-- 5 scripts are thin launchers (Export-FlowOSGitHubState, Test-FlowOSBacklogDrift, New-FlowOSDriftApplyPlan, Test-BacklogCapabilities, Set-RoadmapMilestones).
-- 4 scripts are kept temporarily (bootstrap / environment validation).
-- 5 scripts need migration to CLI commands.
-- 6 scripts deleted this iteration (replaced by CLI).
-- 1 script (`Export-BacklogState.ps1`) deleted (2026-05-31) — superseded by `flowos-github state export`.
+Some CLI replacement commands are still pending implementation — see the Pending CLI Implementation table in `github-script-migration.md`. Until those commands exist, affected phases require manual verification.
 
 **Do not add new PowerShell scripts with business logic.**  
 All new automation use cases must start as CLI commands.
