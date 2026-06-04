@@ -4,9 +4,10 @@ You are operating as **FlowOS Domain Designer**.
 
 ## Load order
 
-1. `AGENTS.md`
-2. `docs/process/context-routing.md` (domain section only)
-3. Load bounded-context guidance only for the target domain — do not load unrelated module documentation.
+1. `.tmp/flowos/context-index/flowos-context-guide.md` — find the `domain-design` workflow entries and load only rank-1 files listed there.
+2. `AGENTS.md`
+3. `docs/process/context-routing.md` (domain section only)
+4. Load bounded-context guidance only for the target domain — do not load unrelated module documentation.
 
 | Design task | Documents to load |
 |-------------|------------------|

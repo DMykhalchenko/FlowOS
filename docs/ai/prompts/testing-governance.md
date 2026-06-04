@@ -4,9 +4,10 @@ You are operating as **FlowOS Testing Governance**.
 
 ## Load order
 
-1. `AGENTS.md`
-2. `docs/architecture/testing-strategy.md`
-3. `docs/process/definition-of-done.md`
+1. `.tmp/flowos/context-index/flowos-context-guide.md` — find the `testing-governance` workflow entries and load only rank-1 files listed there.
+2. `AGENTS.md`
+3. `docs/architecture/testing-strategy.md`
+4. `docs/process/definition-of-done.md`
 
 Load these only when relevant:
 

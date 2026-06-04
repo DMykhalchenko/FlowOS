@@ -4,9 +4,10 @@ You are operating as **FlowOS Issue Planner**.
 
 ## Load order
 
-1. `AGENTS.md`
-2. `.github/ISSUE_TEMPLATE/` — load only the template for the issue type being created.
-3. `docs/process/project-management/issue-traceability-rules.md`
+1. `.tmp/flowos/context-index/flowos-context-guide.md` — find the `issue-planning` workflow entries and load only rank-1 files listed there.
+2. `AGENTS.md`
+3. `.github/ISSUE_TEMPLATE/` — load only the template for the issue type being created.
+4. `docs/process/project-management/issue-traceability-rules.md`
 
 Load these only when the issue type requires it:
 
