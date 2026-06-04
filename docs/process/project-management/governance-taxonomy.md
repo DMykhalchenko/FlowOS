@@ -249,7 +249,7 @@ These files must be kept in sync with the corresponding GitHub state. Config is 
 | FU-1 | Implement `flowos-github project assign` command | #174 | P2 |
 | FU-2 | Assign issues #174 and #175 to FlowOS Roadmap project (manual) | #174 | P2 |
 | FU-3 | Decide Target Milestone field type (Text vs SingleSelect) and apply | #174 | P2 |
-| FU-4 | Resolve TRC-TBD-* placeholder Trace IDs; apply Trace IDs field | #174 | P2 |
+| FU-4 | Resolve `TRC-TBD-*` placeholder Trace IDs according to `issue-traceability-rules.md`; apply Trace IDs field | #174 | P2 |
 | FU-5 | Define inference rules for Readiness, Risk, Owner Role, Team fields | #174 | P3 |
 | FU-6 | Implement `flowos-github relation apply --native` for native sub-issue links | deferred | P3 |
 | FU-7 | Decide `issue-process.yml` mutation model (keep inline or split report/apply) | #183 | P2 |
@@ -266,3 +266,4 @@ These files must be kept in sync with the corresponding GitHub state. Config is 
 - `docs/process/project-management/backlog-normalization-plan.md` — current drift state and history
 - `docs/process/project-management/backlog-governance-recovery-plan.md` — recovery sequence and tool gaps
 - `docs/process/project-management/github-management-automation.md` — CLI command reference
+- `docs/process/project-management/issue-traceability-rules.md` — Trace ID strategy, trace graph model, coverage rules, and release traceability requirements

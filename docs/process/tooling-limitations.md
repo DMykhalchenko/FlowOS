@@ -11,10 +11,11 @@ This document covers execution limitations in local automation, CI-adjacent auto
 ## Current Known Limitations
 
 1. Network-restricted execution contexts may block GitHub API/CLI operations by default.
-2. Some tasks require explicit escalation/approval before `gh` or remote API calls succeed.
+2. Some sessions start with conservative sandbox permissions even for trusted workspaces.
 3. Long batched automation commands may time out and need smaller idempotent retries.
 4. MCP/plugin capability for issue/project mutation may be unavailable in some sessions; CLI fallback is required.
 5. CLI output schemas can differ between commands (`issue`, `project`, `item-list`) and require command-specific parsing.
+6. User-profile NuGet caches/configuration can be locked or inaccessible in local agent sessions; repo-local tooling isolation is the preferred mitigation.
 
 ## Required Fallback Behavior
 
@@ -25,6 +26,26 @@ When a preferred automation path is unavailable:
 3. Apply changes in small batches to reduce timeout risk.
 4. Verify post-conditions explicitly (labels, milestones, links, project fields).
 5. Record limitations and workaround in PR/issue notes when they affected execution.
+
+Sandbox and permission fallback rules:
+
+1. Do not immediately classify a sandbox failure as a manual verification blocker.
+2. First prefer repository-local tooling entrypoints that already bootstrap deterministic state:
+   - `./dev.ps1 tools`
+   - `./dev.ps1 fast`
+   - `./dev.ps1 ci`
+   - `.flowos-tooling/bin/flowos-github.exe <command>`
+3. For GitHub read operations, prefer `flowos-github` and approved `gh` commands before manual UI verification.
+4. If a required command fails only because the current Codex session is sandboxed, rerun with the session's approved escalation path or start a trusted local session with network/full-access permissions.
+5. Mark `Manual Verification Required` only after the repository-local command and the approved escalation/session path both cannot provide the required evidence.
+
+NuGet and .NET restore fallback rules:
+
+1. Prefer the repo-local environment from `docs/process/local-tooling-environment.md` over user-profile NuGet state.
+2. Use `.nuget/NuGet.Config` and `.flowos-tooling/nuget/*` caches for restore/build/test execution.
+3. Treat user-profile `NuGet.Config`, `%TEMP%/NuGetScratch`, or global package cache lock failures as local environment issues, not product/build failures.
+4. If NuGet lock/config errors persist, stop parallel `dotnet` processes, delete `.flowos-tooling/`, and rerun through `./dev.ps1`.
+5. Escalation is appropriate only when the repo-local environment cannot be created or network package restore is blocked by the active sandbox.
 
 Relation-specific fallback rules:
 
@@ -42,12 +63,12 @@ Rules:
 4. Scripts must not trust exit code alone for GraphQL / Project relation operations.
 5. `.env.example` is the source for local defaults.
 6. Codex must prefer wrapper scripts over one-off `gh` / GraphQL commands.
-7. Backlog normalization must use repository scripts, not ad-hoc GitHub CLI or UI commands.
+7. Backlog normalization must use `flowos-github` commands, not ad-hoc GitHub CLI or UI commands.
 8. If Project v2 or relation mutation is unavailable, scripts must print manual steps.
-8. Every planning phase must provide a read-only audit command and a manual fallback checklist.
-9. Prefer repository scripts over ad-hoc GitHub manipulation.
-10. Repeated planning operations must be implemented as script/module functions.
-11. If automation cannot mutate Project fields, return exact manual steps and `manual-verification-required` status.
+9. Every planning phase must provide a read-only audit command and a manual fallback checklist.
+10. Prefer repository scripts or `flowos-github` over ad-hoc GitHub manipulation.
+11. Repeated planning operations must be implemented as script/module functions.
+12. If automation cannot mutate Project fields, return exact manual steps and `manual-verification-required` status.
 
 ## Verification Expectations
 
@@ -83,7 +104,7 @@ If recurring tooling limitations materially affect flow, update this file in the
 Observed limitations and mitigations from live Project normalization:
 
 1. Sandbox/network restriction blocked some `gh` GraphQL calls with socket access errors.
-   - Mitigation: rerun required commands with explicit escalation/approval.
+   - Mitigation: prefer `flowos-github` read/report commands first; rerun required commands with explicit escalation/approval only when the sandbox blocks the supported path.
 2. Large batched `gh` reads timed out.
    - Mitigation: split execution into smaller idempotent batches and retry targeted subsets.
 3. GitHub GraphQL connection limit rejected oversized `first` requests.
@@ -109,8 +130,10 @@ Observed limitations and mitigations from live Project normalization:
 13. Missing Project v2 fields can represent warning-level risk rather than blocker-level risk for eligible M0 quality-gate tasks.
    - Mitigation: Codex must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
 14. Local quality-gate runs can fail due to inaccessible user-profile NuGet config/lock state.
-   - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution.
+   - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution. This should be treated as the normal first mitigation, not an exceptional manual-verification path.
 15. In sandboxed sessions, `gh` API calls may fail with socket permission errors even when a token is present.
-   - Mitigation: rerun required read-only PM commands with escalation approval, then record both sandbox failure and escalated result as command evidence.
+   - Mitigation: use `flowos-github` for repository PM operations where possible; rerun required read-only PM commands with escalation approval only when the current sandbox blocks network access. Record both the sandbox failure and the successful rerun as command evidence.
 16. `Test-IssueReadiness.ps1` returns non-zero (`1`) for `WARN` states by design, which can look like a command failure in automation logs.
    - Mitigation: treat exit code `1` as warning-state evidence, not execution failure; use command output state (`PASS/WARN/BLOCKED`) as readiness source of truth.
+17. Codex desktop/runtime permission state can override user config and keep a session in read-only or workspace-write mode even when the project is trusted.
+   - Mitigation: do not edit repository docs or product code to work around session state. Start the session with full-access/network permissions when that is the intended operating mode, or use the explicit escalation path for the affected command.
