@@ -12,7 +12,15 @@ internal sealed class SecurityHeadersMiddleware
         headers["X-Content-Type-Options"] = "nosniff";
         headers["X-Frame-Options"] = "DENY";
         headers["Referrer-Policy"] = "no-referrer";
-        headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+        headers["Content-Security-Policy"] =
+            "default-src 'none'; " +
+            "base-uri 'self'; " +
+            "style-src 'self'; " +
+            "script-src 'self'; " +
+            "connect-src 'self'; " +
+            "img-src 'self' data:; " +
+            "font-src 'self'; " +
+            "frame-ancestors 'none'";
         headers["X-Permitted-Cross-Domain-Policies"] = "none";
 
         await _next(context);

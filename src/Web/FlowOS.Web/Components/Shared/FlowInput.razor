@@ -1,0 +1,47 @@
+@if (Password)
+{
+    <RadzenPassword @bind-Value="CurrentValue"
+                    Name="@Name"
+                    Placeholder="@Placeholder"
+                    Disabled="@Disabled"
+                    class="@CssClass" />
+}
+else
+{
+    <RadzenTextBox @bind-Value="CurrentValue"
+                   Name="@Name"
+                   Placeholder="@Placeholder"
+                   Disabled="@Disabled"
+                   class="@CssClass" />
+}
+
+@code {
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    [Parameter]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public string? Placeholder { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public bool Password { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private string? CurrentValue
+    {
+        get => Value;
+        set => _ = ValueChanged.InvokeAsync(value);
+    }
+
+    private string CssClass => string.Join(' ', new[] { "flow-input", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+}

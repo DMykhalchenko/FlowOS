@@ -39,7 +39,9 @@ using FlowOS.Web.Shop;
 using FlowOS.Web.Payments;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
+using FlowOS.Web.Components;
 using Microsoft.EntityFrameworkCore;
+using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,6 +69,11 @@ builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapte
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+builder.Services.AddCascadingAuthenticationState();
+builder.Services.AddAuthorization();
+builder.Services.AddRadzenComponents();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>
@@ -121,6 +128,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
 }
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseStaticFiles();
 app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
@@ -129,9 +137,9 @@ app.UseRateLimiter();
 app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
-app.MapGet("/", () => "FlowOS.Web");
 app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapScheduleEndpoints();
@@ -148,5 +156,7 @@ app.MapGdprEndpoints();
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 app.MapHealthChecks("/health/deep", new() { Predicate = check => check.Tags.Contains("deep") });
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
 
 app.Run();

@@ -1,0 +1,100 @@
+@inherits LayoutComponentBase
+
+<div class="flow-shell">
+    <aside class="flow-sidebar" aria-label="Main navigation">
+        <a class="flow-brand" href="/">
+            <span class="flow-brand-mark" aria-hidden="true">F</span>
+            <span>FlowOS</span>
+        </a>
+
+        <nav class="flow-nav">
+            @foreach (var item in NavItems)
+            {
+                <a class="flow-nav-link" href="@item.Href">
+                    <span aria-hidden="true">@item.Icon</span>
+                    <span>@item.Label</span>
+                </a>
+            }
+        </nav>
+    </aside>
+
+    <div class="flow-main">
+        <header class="flow-header">
+            <div>
+                <span class="flow-header-label">Studio context</span>
+                <strong>@TenantLabel</strong>
+            </div>
+            <AuthorizeView>
+                <Authorized>
+                    <span class="flow-user-pill">@UserLabel(context.User)</span>
+                </Authorized>
+                <NotAuthorized>
+                    <span class="flow-user-pill">Signed out</span>
+                </NotAuthorized>
+            </AuthorizeView>
+        </header>
+
+        <main class="flow-content">
+            <ErrorBoundary>
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <section class="flow-page-empty" role="alert">
+                        <h1>Something went wrong</h1>
+                        <p>Refresh the page or return to the workspace.</p>
+                    </section>
+                </ErrorContent>
+            </ErrorBoundary>
+        </main>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string TenantLabel { get; set; } = "No studio selected";
+
+    private static readonly IReadOnlyList<NavItem> NavItems =
+    [
+        new("Dashboard", "/", "D"),
+        new("CRM", "/crm", "C"),
+        new("Schedule", "/schedule", "S"),
+        new("Classes", "/classes", "L"),
+        new("Memberships", "/memberships", "M"),
+        new("Payments", "/payments", "P"),
+        new("Settings", "/settings", "G")
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            TenantLabel = "No studio selected";
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        TenantLabel = ResolveTenantLabel(authState.User);
+    }
+
+    private static string ResolveTenantLabel(ClaimsPrincipal user)
+    {
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            return "No studio selected";
+        }
+
+        return user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value
+            ?? "Studio claim missing";
+    }
+
+    private static string UserLabel(ClaimsPrincipal user)
+        => user.Identity?.Name
+            ?? user.FindFirst(ClaimTypes.Email)?.Value
+            ?? "Signed in";
+
+    private sealed record NavItem(string Label, string Href, string Icon);
+}
