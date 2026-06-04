@@ -188,6 +188,38 @@ Use this log to prevent implicit decisions and silent drift.
 - Risks if Delayed: inconsistent commercial behavior
 - Next Action: define accounting and user-notification implications
 
+## DEC-011
+- Title: TeacherProfile tenancy scope
+- Status: Open
+- Priority: P0
+- Owner: Architecture lead + Domain lead
+- Decision Deadline: 2026-07-04
+- Context: The vision (TRC-VISION-001) positions TeacherProfile as a portable cross-studio identity. This conflicts with the universal `ITenantOwned` rule that all aggregates must carry a TenantId. If TeacherProfile is platform-scoped (no TenantId), it requires a new persistence boundary, new auth/authorization rules (no tenant context when querying), and a new pattern in `tenant-patterns.md`. If it stays tenant-scoped, portability must be achieved via a replication/migration mechanism when a teacher moves.
+- Options:
+  - A: platform-scoped aggregate — no TenantId, separate DbContext, platform-level auth scope. Full portability by design. Breaks ITenantOwned universal rule.
+  - B: tenant-scoped with portability export — TeacherProfile is created per-tenant, export/import when moving. Simpler persistence, complex migration UX.
+  - C: hybrid — TeacherProfile at platform scope, InstructorAssignment (linking entity) at tenant scope. TeacherProfile readable platform-wide; operational data stays tenant-scoped.
+- Current Direction: C (hybrid) — aligns with how domain is documented in aggregates.md. Requires new pattern.
+- Impacted Docs: `domain/aggregates.md`, `domain/bounded-contexts.md`, `patterns/tenant-patterns.md`, `architecture/tenant-strategy.md`, `architecture/authorization-model.md`
+- Risks if Delayed: all Teacher-context implementation tasks blocked; InstructorAssignment cannot be correctly modelled.
+- Next Action: ADR draft for hybrid model; define platform-scoped aggregate pattern in `patterns/tenant-patterns.md`
+
+## DEC-012
+- Title: Client portability model
+- Status: Open
+- Priority: P1
+- Owner: Product + CRM lead
+- Decision Deadline: 2026-07-11
+- Context: The vision says "clients follow great teachers across venues". Currently `ClientProfile` is tenant-scoped in CRM. When a teacher moves to a new studio, their client relationship needs to follow. Options differ in privacy implications, data ownership, and implementation cost.
+- Options:
+  - A: client is purely tenant-scoped, teacher carries a portable contact list — clients must re-register at each studio. Teacher gets export of contact info they captured.
+  - B: client has a platform-level account, books directly with teacher regardless of studio — client is platform-scoped like TeacherProfile.
+  - C: client stays tenant-scoped, but teacher's `StudioCollaboration` carries a `ClientLink` set — a lightweight cross-reference that allows teacher-initiated re-invitation to new studio.
+- Current Direction: C for MVP — minimal platform change, respects tenant data ownership, gives teacher practical portability without rebuilding auth model.
+- Impacted Docs: `domain/aggregates.md` (Client), `domain/bounded-contexts.md` (CRM), `product/vision.md`
+- Risks if Delayed: MVP `TeacherPublicPage` booking flow unclear (who owns the booking — teacher or studio?); client data ownership legal question unresolved.
+- Next Action: product decision on client data ownership; define ClientLink as a CRM concept if option C chosen
+
 ---
 
 ## Operating Rules
