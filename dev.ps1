@@ -285,3 +285,4 @@ switch ($Stage) {
 }
 
 Write-Host "Stage '$Stage' completed successfully." -ForegroundColor Green
+
