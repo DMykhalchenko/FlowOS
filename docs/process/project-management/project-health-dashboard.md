@@ -49,13 +49,12 @@ When health checks fail, report for each failure:
 - Recommended correction
 - Whether implementation is blocked
 
-## Script-backed Health Checks
+## Automation-backed Health Checks
 
-- Missing Project / Iteration / Readiness: `Test-DeliveryPhase.ps1`
-- Missing Trace IDs / milestone / parent relation: `Test-IssueReadiness.ps1`
 - Backlog normalization and relation audit: `flowos-github backlog normalize` / `flowos-github relation repair`
-- Phase reports: `New-PlanningReport.ps1`
-- Issue body consistency: `New-DeliveryIssueBody.ps1`
+- Issue metadata sync and advisory: `flowos-github issue sync --issue <N>`
+- Missing Project / Iteration / Readiness: `flowos-github issue audit --phase` *(not yet implemented — manual verification required)*
+- Phase reports: `flowos-github report planning` *(not yet implemented — manual verification required)*
 
 ## References
 
