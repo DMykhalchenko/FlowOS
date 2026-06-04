@@ -6,7 +6,21 @@ namespace FlowOS.Tools.GitHub.Tests.Cli;
 public sealed class ProgramHostTests
 {
     [Fact]
-    public void ResolveToken_PrefersFlowOsTokenOverActionsToken()
+    public void ResolveRepoToken_PrefersGitHubTokenOverFlowOsToken()
+    {
+        using var env = new EnvironmentScope(
+            ("GITHUB_TOKEN", "actions-token"),
+            ("FLOWOS_GITHUB_TOKEN", "flowos-token"),
+            ("GH_TOKEN", null),
+            ("GITHUB_PAT", null));
+
+        var token = FlowOSGitHubProgram.ResolveRepoToken([]);
+
+        Assert.Equal("actions-token", token);
+    }
+
+    [Fact]
+    public void ResolveProjectToken_PrefersFlowOsTokenOverActionsToken()
     {
         using var env = new EnvironmentScope(
             ("FLOWOS_GITHUB_TOKEN", "flowos-token"),
@@ -14,7 +28,7 @@ public sealed class ProgramHostTests
             ("GH_TOKEN", null),
             ("GITHUB_PAT", null));
 
-        var token = FlowOSGitHubProgram.ResolveToken([]);
+        var token = FlowOSGitHubProgram.ResolveProjectToken([]);
 
         Assert.Equal("flowos-token", token);
     }

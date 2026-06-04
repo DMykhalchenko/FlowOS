@@ -757,7 +757,7 @@ public sealed class ProjectFieldDetectionTests
     {
         var projectService = new FakeProjectService(graphQl);
         var reader = new FakeFieldMapReader(fieldMap);
-        return new DetectProjectFieldDriftOperation(projectService, graphQl, reader);
+        return new DetectProjectFieldDriftOperation(projectService, graphQl, graphQl, reader);
     }
 
     private static string WriteTempFieldMap(FlowOSProjectFieldMap fieldMap)
