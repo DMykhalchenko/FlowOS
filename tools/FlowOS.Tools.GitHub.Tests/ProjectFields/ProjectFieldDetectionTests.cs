@@ -151,21 +151,19 @@ public sealed class ProjectFieldDetectionTests
     }
 
     [Fact]
-    public void Infer_DefaultsReadiness_ToTriage_WhenNoStatusLabel()
+    public void Infer_OmitsReadiness_WhenNoStatusLabel()
     {
         var result = IssueFieldValueInferrer.Infer(["priority:P2", "type:feature"], null, null);
 
-        Assert.True(result.TryGetValue("Readiness", out var value));
-        Assert.Equal("Triage", value);
+        Assert.False(result.ContainsKey("Readiness"));
     }
 
     [Fact]
-    public void Infer_DefaultsReadiness_ToTriage_WhenNoLabelsAtAll()
+    public void Infer_OmitsReadiness_WhenNoLabelsAtAll()
     {
         var result = IssueFieldValueInferrer.Infer([], null, null);
 
-        Assert.True(result.TryGetValue("Readiness", out var value));
-        Assert.Equal("Triage", value);
+        Assert.False(result.ContainsKey("Readiness"));
     }
 
     [Fact]
@@ -648,6 +646,9 @@ public sealed class ProjectFieldDetectionTests
             milestone: null,
             body: null,
             fieldValues: []));
+        graphQl.SetupQuery("IssueMetadataBatch", IssueMetadataResponse(
+            issueNumber: 10, title: "Test issue",
+            labels: ["priority:P1", "type:task"], milestone: null, body: null));
 
         var fieldMap = new FlowOSProjectFieldMap
         {
@@ -684,6 +685,9 @@ public sealed class ProjectFieldDetectionTests
             milestone: null,
             body: null,
             fieldValues: [("Priority", "P3")]));
+        graphQl.SetupQuery("IssueMetadataBatch", IssueMetadataResponse(
+            issueNumber: 20, title: "Mismatch issue",
+            labels: ["priority:P1"], milestone: null, body: null));
 
         var fieldMap = new FlowOSProjectFieldMap
         {
@@ -721,6 +725,9 @@ public sealed class ProjectFieldDetectionTests
             milestone: null,
             body: null,
             fieldValues: []));
+        graphQl.SetupQuery("IssueMetadataBatch", IssueMetadataResponse(
+            issueNumber: 30, title: "Unsupported issue",
+            labels: [], milestone: null, body: null));
 
         var fieldMap = new FlowOSProjectFieldMap
         {
@@ -772,9 +779,6 @@ public sealed class ProjectFieldDetectionTests
         string[] labels, string? milestone, string? body,
         (string name, string value)[] fieldValues)
     {
-        var labelJson = string.Join(",", labels.Select(l => $$$"""{"name":"{{{l}}}"}"""));
-        var milestoneJson = milestone is not null ? $$$"""{"title":"{{{milestone}}}"}""" : "null";
-        var bodyJson = body is not null ? $$$""""{{{body.Replace("\"", "\\\"")}}}"""" : "null";
         var fvJson = string.Join(",", fieldValues.Select(fv => $$$"""
             {"field":{"name":"{{{fv.name}}}"},"name":"{{{fv.value}}}"}
             """));
@@ -787,17 +791,31 @@ public sealed class ProjectFieldDetectionTests
                   "nodes": [
                     {
                       "id": "PVTI_1",
-                      "content": {
-                        "number": {{issueNumber}},
-                        "title": "{{title}}",
-                        "state": "OPEN",
-                        "body": {{bodyJson}},
-                        "labels": { "nodes": [{{labelJson}}] },
-                        "milestone": {{milestoneJson}}
-                      },
+                      "content": { "__typename": "Issue", "number": {{issueNumber}} },
                       "fieldValues": { "nodes": [{{fvJson}}] }
                     }
                   ]
+                }
+              }
+            }
+            """;
+    }
+
+    private static string IssueMetadataResponse(
+        int issueNumber, string title, string[] labels, string? milestone, string? body)
+    {
+        var labelJson = string.Join(",", labels.Select(l => $$$"""{"name":"{{{l}}}"}"""));
+        var milestoneJson = milestone is not null ? $$$"""{"title":"{{{milestone}}}"}""" : "null";
+        var bodyJson = body is not null ? $$$""""{{{body.Replace("\"", "\\\"")}}}"""" : "null";
+        return $$"""
+            {
+              "repository": {
+                "i{{issueNumber}}": {
+                  "number": {{issueNumber}},
+                  "title": "{{title}}",
+                  "body": {{bodyJson}},
+                  "labels": { "nodes": [{{labelJson}}] },
+                  "milestone": {{milestoneJson}}
                 }
               }
             }
@@ -846,6 +864,8 @@ public sealed class ProjectFieldDetectionTests
             => Task.FromResult(Common.Result.Success());
         public Task<Common.Result> ValidateProjectAssignmentAsync(Models.GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
             => Task.FromResult(Common.Result.Success());
+        public Task<Common.Result<bool>> CheckProjectWriteCapabilityAsync(Models.GitHubProjectRef project, CancellationToken cancellationToken)
+            => Task.FromResult(Common.Result<bool>.Success(true));
     }
 
     private sealed class FakeFieldMapReader : FlowOS.Tools.GitHub.LocalRules.IFlowOSProjectFieldMapReader

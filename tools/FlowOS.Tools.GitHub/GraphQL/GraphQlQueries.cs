@@ -84,24 +84,8 @@ public static class GraphQlQueries
         nodes {
           id
           content {
-            ... on Issue {
-              __typename
-              number
-              title
-              state
-              body
-              labels(first: 20) { nodes { name } }
-              milestone { title }
-            }
-            ... on PullRequest {
-              __typename
-              number
-              title
-              state
-              body
-              labels(first: 20) { nodes { name } }
-              milestone { title }
-            }
+            ... on Issue { __typename number }
+            ... on PullRequest { __typename number }
           }
           fieldValues(first: 30) {
             nodes {

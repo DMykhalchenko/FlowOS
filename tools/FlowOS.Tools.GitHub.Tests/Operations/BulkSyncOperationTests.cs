@@ -107,6 +107,7 @@ public sealed class BulkSyncOperationTests
                 ? Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Success(_projectItems)
                 : Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Failure(_projectLookupFailure));
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef r, int n, string t, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef p, CancellationToken c) => Task.FromResult(Result<bool>.Success(true));
     }
 
     private static BulkSyncOperation CreateSut(StubIssueService issueService, StubProjectService projectService)

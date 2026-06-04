@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
@@ -37,8 +38,6 @@ public sealed class DetectProjectFieldDriftOperation
     public async Task<Result<ProjectFieldDriftReport>> ExecuteAsync(
         DetectProjectFieldDriftCommand command, CancellationToken cancellationToken)
     {
-        var warnings = new List<string>();
-
         var mapResult = await _fieldMapReader.ReadAsync(command.ProjectFieldMapPath, cancellationToken).ConfigureAwait(false);
         if (mapResult.IsFailure)
             return Result<ProjectFieldDriftReport>.Failure(mapResult.Errors);
@@ -53,13 +52,41 @@ public sealed class DetectProjectFieldDriftOperation
 
         var project = projectResult.Value!;
 
-        var items = await FetchAllProjectItemsAsync(project.NodeId!.Value, warnings, cancellationToken).ConfigureAwait(false);
+        // Fetch lean project items — hard fail; do not infer absence from an empty result.
+        var leanItemsResult = await FetchLeanProjectItemsAsync(
+            project.NodeId!.Value, cancellationToken).ConfigureAwait(false);
+
+        if (leanItemsResult.IsFailure)
+            return Result<ProjectFieldDriftReport>.Failure(leanItemsResult.Errors);
+
+        var leanItems = leanItemsResult.Value!;
+        var issueNumbers = leanItems.Select(i => i.IssueNumber).Distinct().ToArray();
+
+        // Fetch issue metadata separately and join by issue number.
+        var metadataResult = await FetchIssueMetadataAsync(
+            command.Repository.Owner, command.Repository.Name, issueNumbers, cancellationToken).ConfigureAwait(false);
+
+        if (metadataResult.IsFailure)
+            return Result<ProjectFieldDriftReport>.Failure(metadataResult.Errors);
+
+        var metadata = metadataResult.Value!;
+
         var findings = new List<ProjectFieldDriftFinding>();
 
-        foreach (var item in items)
+        foreach (var lean in leanItems)
         {
-            var issueFindings = DetectFieldDrift(item, fieldMap.Fields);
-            findings.AddRange(issueFindings);
+            metadata.TryGetValue(lean.IssueNumber, out var meta);
+
+            var item = new ProjectItemData(
+                lean.IssueNumber,
+                meta?.Title ?? string.Empty,
+                meta?.Body,
+                meta?.Milestone,
+                meta?.Labels ?? [],
+                lean.FieldValues,
+                lean.NodeId);
+
+            findings.AddRange(DetectFieldDrift(item, fieldMap.Fields));
         }
 
         var report = new ProjectFieldDriftReport
@@ -70,7 +97,7 @@ public sealed class DetectProjectFieldDriftOperation
             ProjectTitle = command.ProjectTitle,
             ProjectNodeId = project.NodeId?.Value,
             Findings = findings.OrderBy(f => f.IssueNumber).ThenBy(f => f.FieldName).ToArray(),
-            Warnings = warnings,
+            Warnings = [],
         };
 
         return Result<ProjectFieldDriftReport>.Success(report);
@@ -140,10 +167,12 @@ public sealed class DetectProjectFieldDriftOperation
         return findings;
     }
 
-    private async Task<List<ProjectItemData>> FetchAllProjectItemsAsync(
-        string projectNodeId, List<string> warnings, CancellationToken cancellationToken)
+    // ---- Project items (lean) ----
+
+    private async Task<Result<List<LeanProjectItem>>> FetchLeanProjectItemsAsync(
+        string projectNodeId, CancellationToken cancellationToken)
     {
-        var items = new List<ProjectItemData>();
+        var items = new List<LeanProjectItem>();
         string? cursor = null;
 
         while (true)
@@ -155,16 +184,11 @@ public sealed class DetectProjectFieldDriftOperation
                 cancellationToken).ConfigureAwait(false);
 
             if (result.IsFailure)
-            {
-                warnings.Add($"Failed to fetch project items: {string.Join("; ", result.Errors)}");
-                break;
-            }
+                return Result<List<LeanProjectItem>>.Failure(result.Errors);
 
             if (result.Value!.HasErrors)
-            {
-                warnings.Add($"GraphQL errors fetching project items: {string.Join("; ", result.Value.Errors.Select(e => e.Message))}");
-                break;
-            }
+                return Result<List<LeanProjectItem>>.Failure(
+                    result.Value.Errors.Select(e => e.Message));
 
             var itemsNode = result.Value.Data
                 .GetProperty("node")
@@ -176,7 +200,7 @@ public sealed class DetectProjectFieldDriftOperation
 
             foreach (var node in itemsNode.GetProperty("nodes").EnumerateArray())
             {
-                var parsed = ParseProjectItem(node);
+                var parsed = ParseLeanProjectItem(node);
                 if (parsed is not null)
                     items.Add(parsed);
             }
@@ -185,27 +209,93 @@ public sealed class DetectProjectFieldDriftOperation
                 break;
         }
 
-        return items;
+        return Result<List<LeanProjectItem>>.Success(items);
     }
 
-    private static ProjectItemData? ParseProjectItem(JsonElement node)
+    private static LeanProjectItem? ParseLeanProjectItem(JsonElement node)
     {
         if (!node.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Object)
+            return null;
+
+        if (!content.TryGetProperty("__typename", out var typeEl)
+            || !string.Equals(typeEl.GetString(), "Issue", StringComparison.Ordinal))
             return null;
 
         if (!content.TryGetProperty("number", out var numberEl))
             return null;
 
-        var issueNumber = numberEl.GetInt32();
-        var title = content.TryGetProperty("title", out var titleEl) ? titleEl.GetString() ?? string.Empty : string.Empty;
-        var body = content.TryGetProperty("body", out var bodyEl) ? bodyEl.GetString() : null;
-        string? milestone = null;
+        var nodeId = node.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
+        if (string.IsNullOrWhiteSpace(nodeId))
+            return null;
 
-        if (content.TryGetProperty("milestone", out var milestoneEl) && milestoneEl.ValueKind == JsonValueKind.Object)
-            milestone = milestoneEl.TryGetProperty("title", out var mtEl) ? mtEl.GetString() : null;
+        var fieldValues = ParseFieldValues(node);
+        return new LeanProjectItem(nodeId, numberEl.GetInt32(), fieldValues);
+    }
+
+    // ---- Issue metadata (separate fetch, joined by number) ----
+
+    private const int MetadataBatchSize = 50;
+
+    private async Task<Result<Dictionary<int, IssueMetadata>>> FetchIssueMetadataAsync(
+        string owner, string repo, int[] numbers, CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<int, IssueMetadata>();
+
+        for (var i = 0; i < numbers.Length; i += MetadataBatchSize)
+        {
+            var batch = numbers.Skip(i).Take(MetadataBatchSize).ToArray();
+            var query = BuildIssueMetadataBatchQuery(batch);
+
+            var queryResult = await _graphQlClient.QueryAsync(
+                "IssueMetadataBatch",
+                query,
+                new { owner, name = repo },
+                cancellationToken).ConfigureAwait(false);
+
+            if (queryResult.IsFailure)
+                return Result<Dictionary<int, IssueMetadata>>.Failure(queryResult.Errors);
+
+            if (queryResult.Value!.HasErrors)
+                return Result<Dictionary<int, IssueMetadata>>.Failure(
+                    queryResult.Value.Errors.Select(e => e.Message));
+
+            var repoEl = queryResult.Value.Data.GetProperty("repository");
+
+            foreach (var n in batch)
+            {
+                if (!repoEl.TryGetProperty($"i{n}", out var issueEl)
+                    || issueEl.ValueKind != JsonValueKind.Object)
+                    continue;
+
+                result[n] = ParseIssueMetadata(issueEl);
+            }
+        }
+
+        return Result<Dictionary<int, IssueMetadata>>.Success(result);
+    }
+
+    private static string BuildIssueMetadataBatchQuery(int[] numbers)
+    {
+        var sb = new StringBuilder();
+        sb.Append("query IssueMetadataBatch($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {");
+        foreach (var n in numbers)
+            sb.Append($" i{n}: issue(number: {n}) {{ number title body labels(first: 20) {{ nodes {{ name }} }} milestone {{ title }} }}");
+        sb.Append(" } }");
+        return sb.ToString();
+    }
+
+    private static IssueMetadata ParseIssueMetadata(JsonElement issueEl)
+    {
+        var title = issueEl.TryGetProperty("title", out var tEl) ? tEl.GetString() ?? string.Empty : string.Empty;
+        var body = issueEl.TryGetProperty("body", out var bEl) ? bEl.GetString() : null;
+
+        string? milestone = null;
+        if (issueEl.TryGetProperty("milestone", out var mEl) && mEl.ValueKind == JsonValueKind.Object)
+            milestone = mEl.TryGetProperty("title", out var mtEl) ? mtEl.GetString() : null;
 
         var labels = new List<string>();
-        if (content.TryGetProperty("labels", out var labelsEl) && labelsEl.TryGetProperty("nodes", out var labelNodes))
+        if (issueEl.TryGetProperty("labels", out var labelsEl)
+            && labelsEl.TryGetProperty("nodes", out var labelNodes))
         {
             foreach (var lNode in labelNodes.EnumerateArray())
             {
@@ -215,41 +305,53 @@ public sealed class DetectProjectFieldDriftOperation
             }
         }
 
+        return new IssueMetadata(title, body, milestone, labels);
+    }
+
+    // ---- Field value parsing (shared) ----
+
+    private static Dictionary<string, string> ParseFieldValues(JsonElement node)
+    {
         var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (node.TryGetProperty("fieldValues", out var fvEl) && fvEl.TryGetProperty("nodes", out var fvNodes))
+
+        if (!node.TryGetProperty("fieldValues", out var fvEl)
+            || !fvEl.TryGetProperty("nodes", out var fvNodes))
+            return fieldValues;
+
+        foreach (var fvNode in fvNodes.EnumerateArray())
         {
-            foreach (var fvNode in fvNodes.EnumerateArray())
-            {
-                if (!fvNode.TryGetProperty("field", out var fieldEl))
-                    continue;
+            if (!fvNode.TryGetProperty("field", out var fieldEl))
+                continue;
 
-                string? fieldName = null;
-                foreach (var nameProp in new[] { "name" })
-                {
-                    if (fieldEl.TryGetProperty(nameProp, out var fnEl))
-                    {
-                        fieldName = fnEl.GetString();
-                        break;
-                    }
-                }
+            string? fieldName = null;
+            if (fieldEl.TryGetProperty("name", out var fnEl))
+                fieldName = fnEl.GetString();
 
-                if (fieldName is null)
-                    continue;
+            if (fieldName is null)
+                continue;
 
-                string? value = null;
-                if (fvNode.TryGetProperty("text", out var textEl))
-                    value = textEl.GetString();
-                else if (fvNode.TryGetProperty("name", out var nameEl))
-                    value = nameEl.GetString();
+            string? value = null;
+            if (fvNode.TryGetProperty("text", out var textEl))
+                value = textEl.GetString();
+            else if (fvNode.TryGetProperty("name", out var nameEl))
+                value = nameEl.GetString();
 
-                if (value is not null)
-                    fieldValues[fieldName] = value;
-            }
+            if (value is not null)
+                fieldValues[fieldName] = value;
         }
 
-        var nodeId = node.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
-        return new ProjectItemData(issueNumber, title, body, milestone, labels, fieldValues, nodeId);
+        return fieldValues;
     }
+
+    // ---- Models ----
+
+    private sealed record LeanProjectItem(string NodeId, int IssueNumber, Dictionary<string, string> FieldValues);
+
+    private sealed record IssueMetadata(
+        string Title,
+        string? Body,
+        string? Milestone,
+        IReadOnlyList<string> Labels);
 
     private sealed record ProjectItemData(
         int IssueNumber,

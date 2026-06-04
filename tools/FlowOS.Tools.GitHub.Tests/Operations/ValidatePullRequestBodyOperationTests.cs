@@ -313,5 +313,7 @@ Command/Query Scope: OpenPullRequestFromIssue
 
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }

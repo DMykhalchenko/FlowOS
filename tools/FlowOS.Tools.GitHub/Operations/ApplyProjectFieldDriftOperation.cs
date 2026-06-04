@@ -72,20 +72,22 @@ public sealed class ApplyProjectFieldDriftOperation
         var fieldDefs = resolveResult.Value!;
 
         // --- Partition actions ---
+        // SafeToApply: always eligible. RequiresConfirmation: eligible only when --confirm is explicit.
+        // ManualOnly: never auto-applied regardless of flags.
         var candidates = plan.Actions
             .Where(a => a.Classification == ProjectFieldActionClassification.SafeToApply
-                     && PlanProjectFieldDriftOperation.IsApprovedForApply(a.FieldName)
+                     || (command.Confirm && a.Classification == ProjectFieldActionClassification.RequiresConfirmation))
+            .Where(a => PlanProjectFieldDriftOperation.IsApprovedForApply(a.FieldName)
                      && !string.IsNullOrWhiteSpace(a.ExpectedValue))
             .ToArray();
 
         var policySkipped = plan.Actions
-            .Where(a => !(a.Classification == ProjectFieldActionClassification.SafeToApply
-                       && PlanProjectFieldDriftOperation.IsApprovedForApply(a.FieldName)))
+            .Except(candidates)
             .ToArray();
 
         var results = new List<ProjectFieldApplyResult>();
 
-        // --- Process policy-skipped (ManualOnly, RequiresConfirmation, non-Phase2A) ---
+        // --- Process policy-skipped (ManualOnly, and RequiresConfirmation without --confirm) ---
         foreach (var action in policySkipped)
         {
             results.Add(new ProjectFieldApplyResult
