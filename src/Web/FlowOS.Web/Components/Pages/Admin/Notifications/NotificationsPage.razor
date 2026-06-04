@@ -1,0 +1,301 @@
+@page "/admin/notifications"
+@using System.Globalization
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Notifications
+@inject INotificationsAdminClient NotificationsClient
+
+<PageTitle>Notifications - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="notifications-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Notifications</p>
+            <h1 id="notifications-title">Operational notifications</h1>
+        </div>
+        <span class="flow-status-badge">@StatusLabel</span>
+    </header>
+
+    @if (State == NotificationsPageState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading pending notifications...</p>
+        </section>
+    }
+    else if (State == NotificationsPageState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Notifications can be managed by studio owners, studio admins, and receptionists with a selected studio.</p>
+        </section>
+    }
+    else if (State == NotificationsPageState.Error)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Notifications unavailable</h2>
+            <p>@_message</p>
+            <FlowButton Text="Retry" Icon="refresh" Style="FlowButtonStyle.Secondary" Click="@ReloadAsync" />
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel flow-notification-form" aria-label="Request notification">
+            <label>
+                Channel
+                <select class="flow-select" @bind="_channelText" disabled="@_isSubmitting">
+                    @foreach (var channel in Channels)
+                    {
+                        <option value="@channel.ToString()">@channel</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Template key
+                <FlowInput Name="notification-template-key"
+                           Value="@_templateKey"
+                           ValueChanged="@((value) => _templateKey = value)"
+                           Disabled="@_isSubmitting"
+                           Placeholder="attendance.present" />
+            </label>
+            <label>
+                Recipient
+                <FlowInput Name="notification-recipient-ref"
+                           Value="@_recipientRef"
+                           ValueChanged="@((value) => _recipientRef = value)"
+                           Disabled="@_isSubmitting"
+                           Placeholder="client:123" />
+            </label>
+            <label>
+                Correlation key
+                <FlowInput Name="notification-correlation-key"
+                           Value="@_correlationKey"
+                           ValueChanged="@((value) => _correlationKey = value)"
+                           Disabled="@_isSubmitting"
+                           Placeholder="booking:abc" />
+            </label>
+            <FlowButton Text="@SubmitText"
+                        Icon="send"
+                        Disabled="@(!CanSubmit)"
+                        Click="@RequestNotificationAsync" />
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <section class="@MessageClass" role="status">
+                <p>@_message</p>
+            </section>
+        }
+
+        @if (_pending.Count == 0)
+        {
+            <section class="flow-panel flow-state-panel" aria-label="No pending notifications">
+                <h2>No pending notifications</h2>
+                <p>New operational notification requests will appear here until delivery processing advances them.</p>
+            </section>
+        }
+        else
+        {
+            <FlowDataGrid Items="@_pending"
+                          Columns="@Columns"
+                          EmptyText="No pending notifications."
+                          PageSize="10"
+                          Class="flow-notifications-grid" />
+        }
+    }
+</section>
+
+@code {
+    private static readonly IReadOnlySet<string> AllowedRoles = new HashSet<string>(StringComparer.Ordinal)
+    {
+        FlowOSRoles.StudioOwner,
+        FlowOSRoles.StudioAdmin,
+        FlowOSRoles.Receptionist
+    };
+
+    private static readonly IReadOnlyList<NotificationChannel> Channels = Enum.GetValues<NotificationChannel>();
+
+    private static readonly IReadOnlyList<FlowDataGridColumn<NotificationDto>> Columns =
+    [
+        new() { Header = "Template", Value = row => row.TemplateKey },
+        new() { Header = "Recipient", Value = row => row.RecipientRef },
+        new() { Header = "Channel", Value = row => row.Channel },
+        new() { Header = "Correlation", Value = row => row.CorrelationKey },
+        new() { Header = "Requested", Value = row => row.RequestedAtUtc.ToString("u", CultureInfo.InvariantCulture) },
+        new() { Header = "Status", Template = RenderStatus }
+    ];
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<NotificationDto> _pending = [];
+    private Guid? _tenantId;
+    private string? _message;
+    private string? _templateKey;
+    private string? _recipientRef;
+    private string? _correlationKey;
+    private string _channelText = NotificationChannel.Telegram.ToString();
+    private bool _isSubmitting;
+    private NotificationsPageState State { get; set; } = NotificationsPageState.Loading;
+
+    private string StatusLabel => State switch
+    {
+        NotificationsPageState.Forbidden => "Forbidden",
+        NotificationsPageState.Error => "Error",
+        _ => $"{_pending.Count} pending"
+    };
+
+    private string SubmitText => _isSubmitting ? "Requesting..." : "Request notification";
+
+    private bool CanSubmit =>
+        !_isSubmitting
+        && Enum.TryParse<NotificationChannel>(_channelText, out _)
+        && !string.IsNullOrWhiteSpace(_templateKey)
+        && !string.IsNullOrWhiteSpace(_recipientRef)
+        && !string.IsNullOrWhiteSpace(_correlationKey);
+
+    private string MessageClass => State == NotificationsPageState.ValidationError
+        ? "flow-inline-message flow-inline-message-warning"
+        : "flow-inline-message flow-inline-message-success";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        State = NotificationsPageState.Loading;
+
+        var user = await GetUserAsync();
+        if (!CanManageNotifications(user) || !TryGetTenantId(user, out var tenantId))
+        {
+            State = NotificationsPageState.Forbidden;
+            return;
+        }
+
+        _tenantId = tenantId;
+        await LoadPendingAsync();
+    }
+
+    private async Task ReloadAsync(MouseEventArgs args)
+    {
+        if (_tenantId is null)
+        {
+            return;
+        }
+
+        _message = null;
+        State = NotificationsPageState.Loading;
+        await LoadPendingAsync();
+    }
+
+    private async Task RequestNotificationAsync(MouseEventArgs args)
+    {
+        if (_tenantId is null || !CanSubmit)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _message = null;
+
+        try
+        {
+            var input = new NotificationRequestInput(
+                Enum.Parse<NotificationChannel>(_channelText),
+                _templateKey!,
+                _recipientRef!,
+                _correlationKey!);
+
+            var result = await NotificationsClient.RequestAsync(_tenantId.Value, input, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+            {
+                _message = $"Notification requested for {result.Value!.RecipientRef}.";
+                ClearForm();
+                await LoadPendingAsync();
+            }
+            else
+            {
+                State = NotificationsPageState.ValidationError;
+                _message = result.Message ?? "Notification request could not be created.";
+            }
+        }
+        catch (Exception)
+        {
+            State = NotificationsPageState.ValidationError;
+            _message = "Notification request could not be created.";
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private async Task LoadPendingAsync()
+    {
+        try
+        {
+            var result = await NotificationsClient.GetPendingAsync(_tenantId!.Value, CancellationToken.None);
+            if (result.Kind == NotificationsAdminResultKind.Success)
+            {
+                _pending = result.Value ?? [];
+                State = NotificationsPageState.Ready;
+                return;
+            }
+
+            _message = result.Message ?? "Pending notifications could not be loaded.";
+            State = NotificationsPageState.Error;
+        }
+        catch (Exception)
+        {
+            _message = "Pending notifications could not be loaded.";
+            State = NotificationsPageState.Error;
+        }
+    }
+
+    private void ClearForm()
+    {
+        _templateKey = null;
+        _recipientRef = null;
+        _correlationKey = null;
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        }
+
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private static bool CanManageNotifications(ClaimsPrincipal user)
+        => user.Identity?.IsAuthenticated == true
+           && AllowedRoles.Any(user.IsInRole);
+
+    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+
+        return Guid.TryParse(value, out tenantId);
+    }
+
+    private static RenderFragment<NotificationDto> RenderStatus => notification => builder =>
+    {
+        var cssClass = $"flow-status-badge flow-status-badge-{notification.Status.ToLowerInvariant()}";
+        builder.OpenElement(0, "span");
+        builder.AddAttribute(1, "class", cssClass);
+        builder.AddContent(2, notification.Status);
+        builder.CloseElement();
+    };
+
+    private enum NotificationsPageState
+    {
+        Loading,
+        Ready,
+        ValidationError,
+        Forbidden,
+        Error
+    }
+}
