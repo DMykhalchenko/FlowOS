@@ -74,6 +74,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization();
 builder.Services.AddRadzenComponents();
+builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>
