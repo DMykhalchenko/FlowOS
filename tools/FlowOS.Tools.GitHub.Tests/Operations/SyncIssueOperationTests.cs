@@ -98,6 +98,7 @@ public sealed class SyncIssueOperationTests
 
         public Task<Result<GitHubProjectRef>> ResolveProjectAsync(string o, string t, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<GitHubProjectIssueItemInfo>>> ListIssueProjectItemsAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef r, int n, string t, CancellationToken c) => throw new NotSupportedException();
     }
 

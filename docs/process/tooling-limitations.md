@@ -137,3 +137,5 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: treat exit code `1` as warning-state evidence, not execution failure; use command output state (`PASS/WARN/BLOCKED`) as readiness source of truth.
 17. Codex desktop/runtime permission state can override user config and keep a session in read-only or workspace-write mode even when the project is trusted.
    - Mitigation: do not edit repository docs or product code to work around session state. Start the session with full-access/network permissions when that is the intended operating mode, or use the explicit escalation path for the affected command.
+18. GitHub Actions repository `GITHUB_TOKEN` may not be able to read/write user-owned Project v2 metadata even when issue permissions are sufficient.
+   - Mitigation: `flowos-github` resolves `FLOWOS_GITHUB_TOKEN`/PAT before the repository `GITHUB_TOKEN`. Bulk metadata sync must read existing Project v2 items first, skip already-correct fields, and avoid bulk `addProjectV2ItemById` attempts when project membership cannot be verified.

@@ -15,6 +15,8 @@ public sealed record SyncIssueCommand(
     AuditLogger? AuditLogger = null,
     bool SkipNeedsInfoAdd = false,
     string? ProjectNodeId = null,
+    IReadOnlyDictionary<int, GitHubProjectItemInfo>? ProjectItemsByIssueNumber = null,
+    string? ProjectLookupFailure = null,
     bool DryRun = false);
 
 public sealed record SyncIssueReport(
@@ -75,12 +77,23 @@ public sealed class SyncIssueOperation
         }
 
         // --- auto-onboard issue into project if not already assigned (SafeToApply) ---
-        var projectItem = issue.ProjectItems.FirstOrDefault(p =>
-            p.ProjectTitle.Equals(command.ProjectTitle, StringComparison.OrdinalIgnoreCase));
+        var projectItem = command.ProjectItemsByIssueNumber is not null
+                && command.ProjectItemsByIssueNumber.TryGetValue(issue.Number, out var knownProjectItem)
+            ? knownProjectItem
+            : issue.ProjectItems.FirstOrDefault(p =>
+                p.ProjectTitle.Equals(command.ProjectTitle, StringComparison.OrdinalIgnoreCase));
 
         if (projectItem is null)
         {
-            if (command.DryRun)
+            if (!string.IsNullOrWhiteSpace(command.ProjectLookupFailure))
+            {
+                pipeline.Add(
+                    code: "ProjectLookupFailed",
+                    message: $"Could not verify whether #{issue.Number} is already in project '{command.ProjectTitle}': {command.ProjectLookupFailure}. Skipped project onboarding to avoid duplicate or unauthorized project mutations.",
+                    @class: ProcessFindingClass.ManualOnly,
+                    field: "project");
+            }
+            else if (command.DryRun)
             {
                 pipeline.Add(
                     code: "OnboardToProject",

@@ -123,13 +123,28 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
                 var itemId = node.GetProperty("id").GetString() ?? string.Empty;
                 var projectTitle = node.GetProperty("project").GetProperty("title").GetString() ?? string.Empty;
                 var fieldValues = node.GetProperty("fieldValues").GetProperty("nodes").EnumerateArray()
+                    .Where(fieldNode => fieldNode.TryGetProperty("field", out var fieldEl) && fieldEl.ValueKind == JsonValueKind.Object)
                     .Select(fieldNode =>
                     {
-                        var fieldName = fieldNode.GetProperty("field").GetProperty("name").GetString() ?? string.Empty;
-                        var value = fieldNode.TryGetProperty("text", out var textElement) ? textElement.GetString() : fieldNode.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : string.Empty;
+                        var fieldName = fieldNode.GetProperty("field").TryGetProperty("name", out var nameEl)
+                            ? nameEl.GetString() ?? string.Empty
+                            : string.Empty;
+                        var value = fieldNode.TryGetProperty("text", out var textElement)
+                            ? textElement.GetString()
+                            : fieldNode.TryGetProperty("name", out var nameElement)
+                                ? nameElement.GetString()
+                                : fieldNode.TryGetProperty("title", out var titleElement)
+                                    ? titleElement.GetString()
+                                    : fieldNode.TryGetProperty("date", out var dateElement)
+                                        ? dateElement.GetString()
+                                        : fieldNode.TryGetProperty("number", out var numberElement)
+                                            ? numberElement.GetRawText()
+                                            : string.Empty;
                         return KeyValuePair.Create(fieldName, value ?? string.Empty);
                     })
-                    .ToDictionary(k => k.Key, v => v.Value, StringComparer.OrdinalIgnoreCase);
+                    .Where(kv => !string.IsNullOrEmpty(kv.Key))
+                    .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.OrdinalIgnoreCase);
                 return new GitHubProjectItemInfo(itemId, projectTitle, fieldValues);
             }).ToArray();
 

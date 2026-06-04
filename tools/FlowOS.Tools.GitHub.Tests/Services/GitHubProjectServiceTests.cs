@@ -125,6 +125,65 @@ public sealed class GitHubProjectServiceTests
         Assert.False(result.IsSuccess);
     }
 
+    [Fact]
+    public async Task ListIssueProjectItemsAsync_ParsesIssueItemsAndSkipsEmptyFieldNodes()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectItemsWithFieldValues", @"{
+  ""node"": {
+    ""items"": {
+      ""pageInfo"": { ""hasNextPage"": false, ""endCursor"": null },
+      ""nodes"": [
+        {
+          ""id"": ""PVTI_1"",
+          ""content"": {
+            ""__typename"": ""Issue"",
+            ""number"": 42,
+            ""title"": ""Issue"",
+            ""state"": ""OPEN"",
+            ""body"": ""Body"",
+            ""labels"": { ""nodes"": [] },
+            ""milestone"": null
+          },
+          ""fieldValues"": {
+            ""nodes"": [
+              {},
+              { ""field"": { ""name"": ""Status"" }, ""name"": ""Backlog"" },
+              { ""field"": { ""name"": ""Trace IDs"" }, ""text"": ""TRC-001"" }
+            ]
+          }
+        },
+        {
+          ""id"": ""PVTI_2"",
+          ""content"": {
+            ""__typename"": ""PullRequest"",
+            ""number"": 7,
+            ""title"": ""PR"",
+            ""state"": ""OPEN"",
+            ""body"": ""Body"",
+            ""labels"": { ""nodes"": [] },
+            ""milestone"": null
+          },
+          ""fieldValues"": { ""nodes"": [] }
+        }
+      ]
+    }
+  }
+}");
+        var service = BuildService(graphQl);
+
+        var result = await service.ListIssueProjectItemsAsync(
+            new GitHubProjectRef("org", "FlowOS Roadmap", new GitHubNodeId("PVT_1")),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var item = Assert.Single(result.Value!);
+        Assert.Equal(42, item.IssueNumber);
+        Assert.Equal("PVTI_1", item.ProjectItem.ItemId);
+        Assert.Equal("Backlog", item.ProjectItem.FieldValues["Status"]);
+        Assert.Equal("TRC-001", item.ProjectItem.FieldValues["Trace IDs"]);
+    }
+
     private static GitHubProjectService BuildService(FakeGraphQlClient graphQl)
     {
         var rest = new FakeRestClient();
