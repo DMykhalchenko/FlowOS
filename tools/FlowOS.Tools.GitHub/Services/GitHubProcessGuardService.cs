@@ -97,12 +97,12 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
         switch (issueType)
         {
             case FlowOSIssueType.Epic:
-                if (!Regex.IsMatch(body, @"Trace Scope\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Trace Scope"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingTraceScope", "Epic is missing 'Trace Scope:' field in body.", "body"));
                     fixes.Add("Add 'Trace Scope: <scope description>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Coverage Goal\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Coverage Goal"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingCoverageGoal", "Epic is missing 'Coverage Goal:' field in body.", "body"));
                     fixes.Add("Add 'Coverage Goal: <goal description>' to the issue body.");
@@ -115,17 +115,17 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
                     violations.Add(new FlowOSProcessViolation("MissingParentRelation", "Feature is missing 'Parent relation' or 'Parent Epic link' in body.", "body"));
                     fixes.Add("Add 'Parent relation: #<number>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Trace IDs\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Trace IDs"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingTraceIds", "Feature is missing 'Trace IDs:' field in body.", "body"));
                     fixes.Add("Add 'Trace IDs: TRC-<id>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Invariants Covered\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Invariants Covered"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingInvariantsCovered", "Feature is missing 'Invariants Covered:' field in body.", "body"));
                     fixes.Add("Add 'Invariants Covered: <invariants or N/A>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Events Affected\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Events Affected"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingEventsAffected", "Feature is missing 'Events Affected:' field in body.", "body"));
                     fixes.Add("Add 'Events Affected: <events or None>' to the issue body.");
@@ -138,12 +138,12 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
                     violations.Add(new FlowOSProcessViolation("MissingParentRelation", "Task is missing 'Parent relation' or 'Parent issue link' in body.", "body"));
                     fixes.Add("Add 'Parent relation: #<number>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Trace IDs\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Trace IDs"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingTraceIds", "Task is missing 'Trace IDs:' field in body.", "body"));
                     fixes.Add("Add 'Trace IDs: TRC-<id>' to the issue body.");
                 }
-                if (!Regex.IsMatch(body, @"Command/Query Scope\s*:", RegexOptions.IgnoreCase))
+                if (!ContainsField(body, "Command/Query Scope"))
                 {
                     violations.Add(new FlowOSProcessViolation("MissingCommandQueryScope", "Task is missing 'Command/Query Scope:' field in body.", "body"));
                     fixes.Add("Add 'Command/Query Scope: <commands>' to the issue body.");
@@ -200,6 +200,10 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
             RequiresManualVerification = violations.Any()
         });
     }
+
+    // Matches both inline format ("Field Name: value") and GitHub form heading format ("## Field Name" / "### Field Name").
+    private static bool ContainsField(string body, string fieldName) =>
+        Regex.IsMatch(body, @$"(^#+\s*{Regex.Escape(fieldName)}\s*$|{Regex.Escape(fieldName)}\s*:)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
     private static FlowOSIssueType ParseIssueType(string title, string? typeLabel)
     {

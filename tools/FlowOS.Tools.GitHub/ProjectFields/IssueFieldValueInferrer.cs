@@ -168,22 +168,41 @@ public static class IssueFieldValueInferrer
         if (string.IsNullOrWhiteSpace(body))
             return null;
 
-        foreach (var line in body.Split('\n'))
+        var lines = body.Split('\n');
+        for (var i = 0; i < lines.Length; i++)
         {
-            var trimmed = line.Trim();
-            if (!trimmed.StartsWith("Trace IDs:", StringComparison.OrdinalIgnoreCase))
-                continue;
+            var trimmed = lines[i].Trim();
 
-            var value = trimmed["Trace IDs:".Length..].Trim();
-            if (string.IsNullOrWhiteSpace(value)
-                || value.Equals("TRC-TBD", StringComparison.OrdinalIgnoreCase)
-                || value.StartsWith("TRC-TBD-", StringComparison.OrdinalIgnoreCase)
-                || value.StartsWith("N/A", StringComparison.OrdinalIgnoreCase))
-                return null;
+            // Inline format: "Trace IDs: TRC-001"
+            if (trimmed.StartsWith("Trace IDs:", StringComparison.OrdinalIgnoreCase))
+            {
+                var value = trimmed["Trace IDs:".Length..].Trim();
+                return IsValidTraceIdsValue(value) ? value : null;
+            }
 
-            return value;
+            // GitHub form heading format: "## Trace IDs" or "### Trace IDs" — value is on the next non-empty line
+            if (trimmed.TrimStart('#').Trim().Equals("Trace IDs", StringComparison.OrdinalIgnoreCase)
+                && trimmed.StartsWith("#", StringComparison.Ordinal))
+            {
+                for (var j = i + 1; j < lines.Length; j++)
+                {
+                    var next = lines[j].Trim();
+                    if (string.IsNullOrWhiteSpace(next))
+                        continue;
+                    // Stop if we hit another heading
+                    if (next.StartsWith("#", StringComparison.Ordinal))
+                        break;
+                    return IsValidTraceIdsValue(next) ? next : null;
+                }
+            }
         }
 
         return null;
     }
+
+    private static bool IsValidTraceIdsValue(string value) =>
+        !string.IsNullOrWhiteSpace(value)
+        && !value.Equals("TRC-TBD", StringComparison.OrdinalIgnoreCase)
+        && !value.StartsWith("TRC-TBD-", StringComparison.OrdinalIgnoreCase)
+        && !value.StartsWith("N/A", StringComparison.OrdinalIgnoreCase);
 }
