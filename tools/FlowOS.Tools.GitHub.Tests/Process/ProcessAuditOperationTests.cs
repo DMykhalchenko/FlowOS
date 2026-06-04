@@ -234,7 +234,7 @@ public sealed class ProcessAuditOperationTests
         var backlogNorm  = new BacklogNormalizeOperation(driftDetect, driftPlan, repairPlan);
 
         var fieldMapReader  = new FlowOSProjectFieldMapReader();
-        var fieldDetect     = new DetectProjectFieldDriftOperation(projectService, graphQl, fieldMapReader);
+        var fieldDetect     = new DetectProjectFieldDriftOperation(projectService, graphQl, graphQl, fieldMapReader);
         var fieldPlan       = new PlanProjectFieldDriftOperation();
 
         return new ProcessAuditOperation(backlogNorm, fieldDetect, fieldPlan);

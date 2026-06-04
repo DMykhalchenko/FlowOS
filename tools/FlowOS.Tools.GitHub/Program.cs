@@ -20,21 +20,30 @@ if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
     return 0;
 }
 
-var token = FlowOSGitHubProgram.ResolveToken(normalizedArgs);
-if (string.IsNullOrWhiteSpace(token))
+// Repo token: GITHUB_TOKEN first — always has repository access in CI.
+var repoToken = FlowOSGitHubProgram.ResolveRepoToken(normalizedArgs);
+if (string.IsNullOrWhiteSpace(repoToken))
 {
     Console.Error.WriteLine("GitHub token is required. Provide --token or set one of: GITHUB_TOKEN, GH_TOKEN, FLOWOS_GITHUB_TOKEN, GITHUB_PAT.");
     return 1;
 }
 
+// Project token: FLOWOS_GITHUB_TOKEN first — needs project scope for Projects v2 mutations.
+// Falls back to repoToken when no project-scoped PAT is configured.
+var projectToken = FlowOSGitHubProgram.ResolveProjectToken(normalizedArgs) ?? repoToken;
+
 var services = new ServiceCollection();
 services.AddSingleton(config);
-services.AddSingleton<IGitHubGraphQlClient>(_ => new GitHubGraphQlClient(new HttpClient(), token));
-services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient(), token));
+services.AddSingleton<IGitHubGraphQlClient>(_ => new GitHubGraphQlClient(new HttpClient(), repoToken));
+services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient(), repoToken));
 services.AddSingleton<IGitHubProcessGuardService, GitHubProcessGuardService>();
 services.AddSingleton<IGitHubNodeIdResolver, GitHubNodeIdResolver>();
 services.AddSingleton<IGitHubIssueService, GitHubIssueService>();
-services.AddSingleton<IGitHubProjectService, GitHubProjectService>();
+// Project service uses projectToken — needs project scope for ProjectV2 queries and mutations.
+services.AddSingleton<IGitHubProjectService>(sp =>
+    new GitHubProjectService(
+        new GitHubGraphQlClient(new HttpClient(), projectToken),
+        sp.GetRequiredService<IGitHubNodeIdResolver>()));
 services.AddSingleton<IGitHubLabelService, GitHubLabelService>();
 services.AddSingleton<IGitHubMilestoneService, GitHubMilestoneService>();
 services.AddSingleton<IGitHubRelationService, GitHubRelationService>();
@@ -52,9 +61,16 @@ services.AddSingleton<ApplyRelationRepairOperation>();
 services.AddSingleton<BacklogNormalizeOperation>();
 services.AddSingleton<AuthCapabilityCheckOperation>();
 services.AddSingleton<MilestoneNormalizeOperation>();
-services.AddSingleton<DetectProjectFieldDriftOperation>();
+// Project field operations use projectToken for ProjectV2 queries/mutations.
+services.AddSingleton<DetectProjectFieldDriftOperation>(sp =>
+    new DetectProjectFieldDriftOperation(
+        sp.GetRequiredService<IGitHubProjectService>(),
+        new GitHubGraphQlClient(new HttpClient(), repoToken),
+        new GitHubGraphQlClient(new HttpClient(), projectToken),
+        sp.GetRequiredService<IFlowOSProjectFieldMapReader>()));
 services.AddSingleton<PlanProjectFieldDriftOperation>();
-services.AddSingleton<ApplyProjectFieldDriftOperation>();
+services.AddSingleton<ApplyProjectFieldDriftOperation>(_ =>
+    new ApplyProjectFieldDriftOperation(new GitHubGraphQlClient(new HttpClient(), projectToken)));
 services.AddSingleton<ProcessAuditOperation>();
 services.AddSingleton<ProcessReEvaluateOperation>();
 services.AddSingleton<SyncIssueOperation>();

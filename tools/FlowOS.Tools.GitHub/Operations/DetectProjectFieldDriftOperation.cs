@@ -19,7 +19,8 @@ public sealed record DetectProjectFieldDriftCommand(
 public sealed class DetectProjectFieldDriftOperation
 {
     private readonly IGitHubProjectService _projectService;
-    private readonly IGitHubGraphQlClient _graphQlClient;
+    private readonly IGitHubGraphQlClient _repoGraphQlClient;
+    private readonly IGitHubGraphQlClient _projectGraphQlClient;
     private readonly IFlowOSProjectFieldMapReader _fieldMapReader;
 
     private static readonly HashSet<string> SupportedFieldTypes =
@@ -27,11 +28,13 @@ public sealed class DetectProjectFieldDriftOperation
 
     public DetectProjectFieldDriftOperation(
         IGitHubProjectService projectService,
-        IGitHubGraphQlClient graphQlClient,
+        IGitHubGraphQlClient repoGraphQlClient,
+        IGitHubGraphQlClient projectGraphQlClient,
         IFlowOSProjectFieldMapReader fieldMapReader)
     {
         _projectService = projectService;
-        _graphQlClient = graphQlClient;
+        _repoGraphQlClient = repoGraphQlClient;
+        _projectGraphQlClient = projectGraphQlClient;
         _fieldMapReader = fieldMapReader;
     }
 
@@ -177,7 +180,7 @@ public sealed class DetectProjectFieldDriftOperation
 
         while (true)
         {
-            var result = await _graphQlClient.QueryAsync(
+            var result = await _projectGraphQlClient.QueryAsync(
                 "ProjectItemsWithFieldValues",
                 GraphQlQueries.ProjectItemsWithFieldValues,
                 new { projectId = projectNodeId, after = cursor },
@@ -246,7 +249,7 @@ public sealed class DetectProjectFieldDriftOperation
             var batch = numbers.Skip(i).Take(MetadataBatchSize).ToArray();
             var query = BuildIssueMetadataBatchQuery(batch);
 
-            var queryResult = await _graphQlClient.QueryAsync(
+            var queryResult = await _repoGraphQlClient.QueryAsync(
                 "IssueMetadataBatch",
                 query,
                 new { owner, name = repo },

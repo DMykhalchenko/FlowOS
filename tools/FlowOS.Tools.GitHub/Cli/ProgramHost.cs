@@ -34,22 +34,48 @@ internal static class FlowOSGitHubProgram
     }
 
     internal static string? ResolveToken(string[] args)
+        => ResolveRepoToken(args);
+
+    /// <summary>
+    /// Token for repository-level GraphQL queries (issues, PRs, labels, milestones).
+    /// Prefers GITHUB_TOKEN — the automatic Actions token always has repository access in CI.
+    /// </summary>
+    internal static string? ResolveRepoToken(string[] args)
     {
-        for (var index = 0; index < args.Length; index++)
+        for (var i = 0; i < args.Length; i++)
         {
-            if (args[index] == "--token" && index + 1 < args.Length)
-            {
-                return args[index + 1];
-            }
+            if (args[i] == "--token" && i + 1 < args.Length)
+                return args[i + 1];
         }
 
-        foreach (var variableName in new[] { "FLOWOS_GITHUB_TOKEN", "GITHUB_PAT", "GH_TOKEN", "GITHUB_TOKEN" })
+        foreach (var v in new[] { "GITHUB_TOKEN", "GH_TOKEN", "FLOWOS_GITHUB_TOKEN", "GITHUB_PAT" })
         {
-            var env = Environment.GetEnvironmentVariable(variableName);
+            var env = Environment.GetEnvironmentVariable(v);
             if (!string.IsNullOrWhiteSpace(env))
-            {
                 return env;
-            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Token for GitHub Projects v2 queries and mutations.
+    /// Prefers FLOWOS_GITHUB_TOKEN — a PAT with project scope.
+    /// Falls back to GITHUB_TOKEN when no project-scoped PAT is configured.
+    /// </summary>
+    internal static string? ResolveProjectToken(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--token" && i + 1 < args.Length)
+                return args[i + 1];
+        }
+
+        foreach (var v in new[] { "FLOWOS_GITHUB_TOKEN", "GITHUB_PAT", "GH_TOKEN", "GITHUB_TOKEN" })
+        {
+            var env = Environment.GetEnvironmentVariable(v);
+            if (!string.IsNullOrWhiteSpace(env))
+                return env;
         }
 
         return null;
