@@ -1,0 +1,116 @@
+using System.Security.Claims;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Notifications;
+using FlowOS.Web.Notifications;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Radzen;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class NotificationsPageTests : BunitContext
+{
+    private readonly FakeNotificationsAdminClient _notificationsClient = new();
+
+    public NotificationsPageTests()
+    {
+        Services.AddRadzenComponents();
+        Services.AddSingleton<INotificationsAdminClient>(_notificationsClient);
+    }
+
+    [Fact]
+    public void Should_Render_Empty_State_When_No_Pending_Notifications()
+    {
+        var tenantId = Guid.NewGuid();
+
+        var cut = RenderNotificationsPage(tenantId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("No pending notifications", cut.Markup);
+            Assert.Equal(tenantId, _notificationsClient.LastTenantId);
+        });
+    }
+
+    [Fact]
+    public void Should_Render_Only_Pending_Notifications_For_Current_Tenant()
+    {
+        var tenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        _notificationsClient.PendingByTenant[tenantId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(),
+                NotificationChannel.Email.ToString(),
+                "attendance.present",
+                "client:1",
+                "booking:1",
+                "Requested",
+                DateTimeOffset.UtcNow)
+        ];
+        _notificationsClient.PendingByTenant[otherTenantId] =
+        [
+            new NotificationDto(
+                Guid.NewGuid(),
+                NotificationChannel.Telegram.ToString(),
+                "payment.failed",
+                "client:2",
+                "payment:2",
+                "Requested",
+                DateTimeOffset.UtcNow)
+        ];
+
+        var cut = RenderNotificationsPage(tenantId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("attendance.present", cut.Markup);
+            Assert.Contains("client:1", cut.Markup);
+            Assert.DoesNotContain("payment.failed", cut.Markup);
+            Assert.DoesNotContain("client:2", cut.Markup);
+            Assert.Equal(tenantId, _notificationsClient.LastTenantId);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderNotificationsPage(Guid tenantId)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Receptionist"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Receptionist),
+            new Claim("tenant_id", tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<NotificationsPage>());
+    }
+
+    private sealed class FakeNotificationsAdminClient : INotificationsAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<NotificationDto>> PendingByTenant { get; } = [];
+
+        public Guid? LastTenantId { get; private set; }
+
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(
+            Guid tenantId,
+            CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId;
+            PendingByTenant.TryGetValue(tenantId, out var pending);
+
+            return Task.FromResult(
+                NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success(pending ?? []));
+        }
+
+        public Task<NotificationsAdminResult<NotificationDto>> RequestAsync(
+            Guid tenantId,
+            NotificationRequestInput input,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException("Request mutation is not used by these tests.");
+    }
+}
