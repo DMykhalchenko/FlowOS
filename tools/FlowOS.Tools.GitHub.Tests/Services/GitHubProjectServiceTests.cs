@@ -184,6 +184,22 @@ public sealed class GitHubProjectServiceTests
         Assert.Equal("TRC-001", item.ProjectItem.FieldValues["Trace IDs"]);
     }
 
+    [Fact]
+    public async Task AddItemToProjectAsync_SurfacesTokenScopeGuidance_WhenContentNodeCannotBeResolved()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectV2ByTitle", @"{""user"":{""projectsV2"":{""nodes"":[{""id"":""PVT_1"",""title"":""FlowOS Roadmap""}]}}}");
+        graphQl.SetupMutation("AddProjectItem", _ => FakeGraphQlClient.ErrorResponse(
+            "Could not resolve to a node with the global id of 'I_abc123'."));
+        var service = BuildService(graphQl);
+
+        var project = new GitHubProjectRef("owner", "FlowOS Roadmap", new GitHubNodeId("PVT_1"));
+        var result = await service.AddItemToProjectAsync(project, new GitHubNodeId("I_abc123"), CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains(result.Errors, e => e.Contains("repo") && e.Contains("scope"));
+    }
+
     private static GitHubProjectService BuildService(FakeGraphQlClient graphQl)
     {
         var rest = new FakeRestClient();

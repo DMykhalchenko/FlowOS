@@ -55,3 +55,4 @@ podman-compose.override.yml
 
 .claude
 docs/.tmp.driveupload/
+.github/.tmp.driveupload

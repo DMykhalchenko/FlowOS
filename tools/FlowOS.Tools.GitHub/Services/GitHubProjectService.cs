@@ -152,7 +152,15 @@ internal sealed class GitHubProjectService : IGitHubProjectService
 
         if (mutation.Value!.HasErrors)
         {
-            return Result<string>.Failure(mutation.Value.Errors.Select(e => e.Message));
+            var errors = mutation.Value.Errors.Select(e => e.Message).ToList();
+            // "Could not resolve to a node with the global id of '...'" means the token can
+            // look up the project but cannot read the issue content — it needs both `project`
+            // AND `repo` (or `public_repo`) scopes. Surface an actionable message.
+            if (errors.Any(e => e.Contains("Could not resolve to a node with the global id", StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.Add("FLOWOS_GITHUB_TOKEN lacks `repo` or `public_repo` scope. The addProjectV2ItemById mutation requires both `project` and `repo` scopes. Update the PAT at github.com/settings/tokens.");
+            }
+            return Result<string>.Failure(errors);
         }
 
         var itemId = mutation.Value.Data
