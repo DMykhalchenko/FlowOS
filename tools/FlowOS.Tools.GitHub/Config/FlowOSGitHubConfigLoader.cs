@@ -14,22 +14,56 @@ public static class FlowOSGitHubConfigLoader
 
     public static FlowOSGitHubConfig Load(string[] args)
     {
+        FlowOSGitHubConfig base_ = new();
+
         var explicitPath = GetConfigArgValue(args);
         if (explicitPath is not null)
         {
-            return LoadFromPath(explicitPath) ?? new FlowOSGitHubConfig();
+            base_ = LoadFromPath(explicitPath) ?? base_;
         }
-
-        foreach (var candidate in DefaultSearchPaths)
+        else
         {
-            var loaded = LoadFromPath(candidate);
-            if (loaded is not null)
+            foreach (var candidate in DefaultSearchPaths)
             {
-                return loaded;
+                var loaded = LoadFromPath(candidate);
+                if (loaded is not null)
+                {
+                    base_ = loaded;
+                    break;
+                }
             }
         }
 
-        return new FlowOSGitHubConfig();
+        return ApplyEnvOverrides(base_);
+    }
+
+    private static FlowOSGitHubConfig ApplyEnvOverrides(FlowOSGitHubConfig config)
+    {
+        var owner        = Environment.GetEnvironmentVariable("FLOWOS_REPO_OWNER");
+        var name         = Environment.GetEnvironmentVariable("FLOWOS_REPO_NAME");
+        var nodeId       = Environment.GetEnvironmentVariable("FLOWOS_PROJECT_NODE_ID");
+        var projectTitle = Environment.GetEnvironmentVariable("FLOWOS_PROJECT_TITLE");
+
+        if (string.IsNullOrWhiteSpace(owner) && string.IsNullOrWhiteSpace(name)
+            && string.IsNullOrWhiteSpace(nodeId) && string.IsNullOrWhiteSpace(projectTitle))
+        {
+            return config;
+        }
+
+        return new FlowOSGitHubConfig
+        {
+            Repository = new RepositoryConfig
+            {
+                Owner = string.IsNullOrWhiteSpace(owner) ? config.Repository.Owner : owner,
+                Name  = string.IsNullOrWhiteSpace(name)  ? config.Repository.Name  : name,
+            },
+            Project = new ProjectConfig
+            {
+                Title  = string.IsNullOrWhiteSpace(projectTitle) ? config.Project.Title  : projectTitle,
+                NodeId = string.IsNullOrWhiteSpace(nodeId)       ? config.Project.NodeId : nodeId,
+            },
+            Paths = config.Paths,
+        };
     }
 
     private static FlowOSGitHubConfig? LoadFromPath(string path)

@@ -2,17 +2,34 @@
 
 All GitHub process and backlog automation runs through the `flowos-github` CLI tool (`tools/FlowOS.Tools.GitHub`).
 
-This directory contains **configuration files only** — no scripts.
+This directory contains configuration files only — no scripts.
 
-## Config files
+## Configuration ownership model
 
-| File | Purpose |
-|------|---------|
-| `flowos-github.config.json` | CLI global defaults (owner, repo, project title) |
-| `label-taxonomy.flowos.json` | Canonical label definitions (name, color, description) |
-| `milestones.flowos.json` | M0–M4 milestone roadmap |
-| `project-fields.flowos.json` | FlowOS Roadmap project field definitions and valid options |
-| `backlog-map.flowos.json` | Canonical parent/child issue hierarchy |
+| File | Lifecycle | Owner |
+|------|-----------|-------|
+| `flowos-github.config.json` | Active — CLI defaults | Repo config (override via env vars) |
+| `backlog-map.flowos.json` | Bootstrap seed only | GitHub native relations (canonical after initial seeding) |
+| `label-taxonomy.flowos.json` | Compatibility override | Tool-embedded in `FlowOS.Tools.GitHub` (file is optional override) |
+| `milestones.flowos.json` | Compatibility override | Tool-embedded in `FlowOS.Tools.GitHub` (file is optional override) |
+| `project-fields.flowos.json` | Compatibility override | Tool-embedded in `FlowOS.Tools.GitHub` (file is optional override) |
+
+**The tool-embedded defaults in `tools/FlowOS.Tools.GitHub/Defaults/` are the canonical source for label taxonomy, milestones, and project field schema.** The JSON files in this directory are optional overrides — they are loaded only when present and will not cause errors when absent.
+
+## `flowos-github.config.json`
+
+Supplies CLI global defaults. The following values can also be set via environment variables, which take precedence over the file:
+
+| Config field | Environment variable |
+|---|---|
+| `repository.owner` | `FLOWOS_REPO_OWNER` |
+| `repository.name` | `FLOWOS_REPO_NAME` |
+| `project.title` | `FLOWOS_PROJECT_TITLE` |
+| `project.nodeId` | `FLOWOS_PROJECT_NODE_ID` |
+
+## `backlog-map.flowos.json`
+
+**Bootstrap seed only.** Used once to establish GitHub native sub-issue relations. After the initial seeding pass, GitHub Relations/Sub-issues are canonical — this file should not be updated to reflect ongoing changes. When the backlog relation seed is complete, this file may be archived or removed.
 
 ## CLI quick reference
 
@@ -21,22 +38,19 @@ This directory contains **configuration files only** — no scripts.
 dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Release --output .flowos-tooling/bin
 
 # Validate a PR body
-./.flowos-tooling/bin/flowos-github pr validate --pr <N> --owner <o> --repo <r>
+./.flowos-tooling/bin/flowos-github pr validate --pr <N>
 
 # Open a PR pre-populated from issue context
-./.flowos-tooling/bin/flowos-github pr open --issue <N> --owner <o> --repo <r>
+./.flowos-tooling/bin/flowos-github pr open --issue <N>
 
 # Start a dev branch for an issue
-./.flowos-tooling/bin/flowos-github dev start --issue <N> --owner <o> --repo <r>
+./.flowos-tooling/bin/flowos-github dev start --issue <N>
 
-# Sync issue metadata (label → project fields, empty project Status → board column, status:needs-info)
-./.flowos-tooling/bin/flowos-github issue sync --issue <N> --owner <o> --repo <r>
+# Sync issue metadata
+./.flowos-tooling/bin/flowos-github issue sync --issue <N>
 
-# Bulk backlog metadata sync — preview (dry-run)
+# Bulk backlog metadata sync — preview
 ./.flowos-tooling/bin/flowos-github backlog sync --dry-run
-
-# Bulk backlog metadata sync — apply (daily metadata-sync.yml schedule includes closed issues)
-./.flowos-tooling/bin/flowos-github backlog sync
 
 # Detect backlog drift
 ./.flowos-tooling/bin/flowos-github drift detect
@@ -57,3 +71,5 @@ To add a new process check or automation:
 3. Add a CLI command in `Cli/Commands/` and register in `Program.cs`.
 4. Wire the command in the relevant GitHub Actions workflow step.
 5. Do not add inline validation logic to workflow YAML.
+
+To update the canonical label taxonomy, milestone roadmap, or project field schema, edit the corresponding `Defaults/*.cs` file in `tools/FlowOS.Tools.GitHub/Defaults/` and rebuild the tool.

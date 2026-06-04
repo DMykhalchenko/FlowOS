@@ -102,7 +102,7 @@ body:
     }
 
     [Fact]
-    public async Task ReadAsync_ProducesWarning_WhenOptionalLabelTaxonomyMissing()
+    public async Task ReadAsync_UsesEmbeddedDefaults_WhenOptionalLabelTaxonomyPathPointsToMissingFile()
     {
         var tempDir = CreateTempDir();
         try
@@ -124,7 +124,9 @@ body:
 
             Assert.True(result.IsSuccess);
             Assert.NotNull(result.Value);
-            Assert.Contains(result.Value!.Warnings, w => w.Contains("Optional configuration file not found"));
+            Assert.Empty(result.Value!.Warnings);
+            Assert.NotNull(result.Value.LabelTaxonomy);
+            Assert.NotEmpty(result.Value.LabelTaxonomy!.Labels);
         }
         finally
         {

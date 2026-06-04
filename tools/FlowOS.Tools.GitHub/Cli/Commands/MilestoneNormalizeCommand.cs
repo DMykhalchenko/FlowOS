@@ -21,7 +21,7 @@ internal static class MilestoneNormalizeCommand
 
         var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
         var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
-        var roadmapPath = CommandHelper.Resolve(args, "--roadmap", config.Paths.MilestoneRoadmap, "scripts/github/milestones.flowos.json");
+        var roadmapPath = CommandHelper.Resolve(args, "--roadmap", config.Paths.MilestoneRoadmap);
         var outDir = CommandHelper.Resolve(args, "--out", config.Paths.MilestoneNormalizeOutput, ".tmp/flowos/milestones");
         var apply = CommandHelper.HasFlag(args, "--apply");
         var confirm = CommandHelper.HasFlag(args, "--confirm");
@@ -41,18 +41,16 @@ internal static class MilestoneNormalizeCommand
         var dryRun = !(apply && confirm);
         Console.WriteLine($"Milestone normalize ({(dryRun ? "dry-run" : "APPLY")}): {owner}/{repo}");
 
-        if (!File.Exists(roadmapPath))
+        if (roadmapPath is not null && !File.Exists(roadmapPath))
         {
-            Console.WriteLine($"[WARN] Milestone roadmap not found: {roadmapPath}");
-            Console.WriteLine("Create a milestones.flowos.json file to define expected milestones.");
-            Console.WriteLine("Listing GitHub milestones only.");
+            Console.WriteLine($"[WARN] Milestone roadmap not found: {roadmapPath} — falling back to tool-embedded defaults.");
         }
 
         var operation = provider.GetRequiredService<MilestoneNormalizeOperation>();
         var result = await operation.ExecuteAsync(
             new MilestoneNormalizeParams(
                 new GitHubRepositoryRef(owner, repo),
-                roadmapPath!,
+                roadmapPath,
                 outDir!,
                 apply,
                 confirm),

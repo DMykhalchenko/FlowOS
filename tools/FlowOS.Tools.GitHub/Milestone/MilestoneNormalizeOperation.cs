@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.Defaults;
 using FlowOS.Tools.GitHub.LocalRules;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
@@ -8,7 +9,7 @@ namespace FlowOS.Tools.GitHub.Milestone;
 
 public sealed record MilestoneNormalizeParams(
     GitHubRepositoryRef Repository,
-    string MilestoneRoadmapPath,
+    string? MilestoneRoadmapPath,
     string OutputDir,
     bool Apply,
     bool Confirm
@@ -27,8 +28,8 @@ public sealed class MilestoneNormalizeOperation
 
     public async Task<Result<MilestoneNormalizeReport>> ExecuteAsync(MilestoneNormalizeParams p, CancellationToken cancellationToken)
     {
-        FlowOSMilestoneRoadmap? roadmap = null;
-        if (File.Exists(p.MilestoneRoadmapPath))
+        FlowOSMilestoneRoadmap roadmap;
+        if (p.MilestoneRoadmapPath is not null && File.Exists(p.MilestoneRoadmapPath))
         {
             var roadmapResult = await _roadmapReader.ReadAsync(p.MilestoneRoadmapPath, cancellationToken).ConfigureAwait(false);
             if (roadmapResult.IsFailure)
@@ -36,7 +37,11 @@ public sealed class MilestoneNormalizeOperation
                 return Result<MilestoneNormalizeReport>.Failure(roadmapResult.Errors);
             }
 
-            roadmap = roadmapResult.Value;
+            roadmap = roadmapResult.Value!;
+        }
+        else
+        {
+            roadmap = FlowOSMilestoneDefaults.Build();
         }
 
         var githubResult = await _restClient.ListMilestonesRestAsync(p.Repository, cancellationToken).ConfigureAwait(false);
@@ -46,7 +51,7 @@ public sealed class MilestoneNormalizeOperation
         }
 
         var githubMilestones = githubResult.Value!;
-        var configuredMilestones = roadmap?.Milestones ?? Array.Empty<FlowOSMilestoneDefinition>();
+        var configuredMilestones = roadmap.Milestones;
 
         var actions = ClassifyActions(configuredMilestones, githubMilestones);
         var dryRun = !(p.Apply && p.Confirm);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FlowOS.Tools.GitHub.Common;
+using FlowOS.Tools.GitHub.Defaults;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 
 namespace FlowOS.Tools.GitHub.LocalRules;
@@ -31,15 +32,15 @@ public sealed class FlowOSLocalRulesReader : IFlowOSLocalRulesReader
         var issueTemplates = await ReadIssueTemplatesAsync(options.IssueTemplatesDirectory, warnings, errors, cancellationToken).ConfigureAwait(false);
         var prTemplate = await ReadPullRequestTemplateAsync(options.PullRequestTemplatePath, warnings, errors, cancellationToken).ConfigureAwait(false);
         var backlogMap = await ReadBacklogMapAsync(options.BacklogMapPath, warnings, errors, required: true, cancellationToken).ConfigureAwait(false);
-        var labelTaxonomy = options.LabelTaxonomyPath is not null
+        var labelTaxonomy = options.LabelTaxonomyPath is not null && File.Exists(options.LabelTaxonomyPath)
             ? await ReadLabelTaxonomyAsync(options.LabelTaxonomyPath, warnings, errors, required: false, cancellationToken).ConfigureAwait(false)
-            : null;
-        var milestoneRoadmap = options.MilestoneRoadmapPath is not null
+            : FlowOSLabelTaxonomyDefaults.Build();
+        var milestoneRoadmap = options.MilestoneRoadmapPath is not null && File.Exists(options.MilestoneRoadmapPath)
             ? await ReadMilestoneRoadmapAsync(options.MilestoneRoadmapPath, warnings, errors, required: false, cancellationToken).ConfigureAwait(false)
-            : null;
-        var projectFieldMap = options.ProjectFieldMapPath is not null
+            : FlowOSMilestoneDefaults.Build();
+        var projectFieldMap = options.ProjectFieldMapPath is not null && File.Exists(options.ProjectFieldMapPath)
             ? await ReadProjectFieldMapAsync(options.ProjectFieldMapPath, warnings, errors, required: false, cancellationToken).ConfigureAwait(false)
-            : null;
+            : FlowOSProjectFieldDefaults.Build();
 
         var source = new FlowOSLocalRulesSource
         {

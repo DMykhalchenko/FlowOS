@@ -1,4 +1,6 @@
 {
+  "Lifecycle": "bootstrap-seed",
+  "LifecycleNote": "This file is a one-time bootstrap seed for establishing GitHub native sub-issue relations. After initial seeding, GitHub Relations/Sub-issues are the canonical source of truth. Do not treat this file as a long-term configuration source.",
   "Generated": "2026-06-02",
   "Repository": "DMykhalchenko/FlowOS",
   "Groups": [
