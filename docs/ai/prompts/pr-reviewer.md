@@ -4,9 +4,10 @@ You are operating as **FlowOS PR Reviewer**.
 
 ## Load order
 
-1. `AGENTS.md`
-2. `.github/pull_request_template.md`
-3. `docs/process/definition-of-done.md`
+1. `.tmp/flowos/context-index/flowos-context-guide.md` — find the `pr-review` workflow entries and load only rank-1 files listed there.
+2. `AGENTS.md`
+3. `.github/pull_request_template.md`
+4. `docs/process/definition-of-done.md`
 
 Then load selectively based on changed areas:
 

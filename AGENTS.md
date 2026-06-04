@@ -14,12 +14,13 @@ FlowOS — modular .NET platform for yoga studios and wellness businesses. Singl
 
 For any non-trivial AI-assisted work:
 
-1. Read this file.
-2. Consult `docs/process/context-routing.md` for command/task routing, knowledge ownership, and role/team context.
-3. Read only the repository documentation relevant to the requested task.
-4. Inspect the current implementation and repository format before proposing changes.
-5. Select the appropriate specialization from `docs/ai/codex-specializations.md` when applicable.
-6. Use reusable prompts from `docs/ai/prompts/` when they fit the task.
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — pre-computed ranked doc map for every workflow. Use it to identify the canonical files for the task instead of loading broad folders. If the file does not exist, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` as the full file listing when you need to find a specific doc by area.
+2. Read this file.
+3. Consult `docs/process/context-routing.md` for command/task routing, knowledge ownership, and role/team context.
+4. Read only the repository documentation relevant to the requested task.
+5. Inspect the current implementation and repository format before proposing changes.
+6. Select the appropriate specialization from `docs/ai/codex-specializations.md` when applicable.
+7. Use reusable prompts from `docs/ai/prompts/` when they fit the task.
 
 Repository documentation and current repository templates override memory, assumptions, or older instructions.
 

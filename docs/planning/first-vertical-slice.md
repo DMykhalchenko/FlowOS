@@ -15,19 +15,34 @@ Planning epics and features (closed — design complete):
   - Epic `#17` Core Scheduling and Booking Slice
   - Epic `#18` Notifications and Reminders Baseline
 
-M1 slice implementation hierarchy (open tasks — implementation work):
+M1 slice implementation state (as of 2026-06-04):
 
-| Slice | Feature (design) | Implementation tasks |
+Domain aggregates, command/query handlers, and REST API endpoints are fully implemented for all 5 slices. Open tasks cover application layer gaps and Blazor UI.
+
+**Application layer gaps (open):**
+
+| Task | Scope | Parent |
 |---|---|---|
-| Client baseline | `#74` Client lifecycle baseline → `#68` | `#408` aggregate, `#409` command handlers, `#410` read model |
-| Scheduling baseline | `#23` Scheduling aggregate → `#17` / `#68` | `#411` aggregate, `#412` command handlers, `#413` read model |
-| Booking baseline | `#24` Booking lifecycle → `#17` / `#68` | `#414` aggregate, `#415` command handlers |
-| Attendance baseline | `#25` Attendance marking → `#17` / `#68` | `#416` aggregate, `#417` command handlers |
-| Notifications baseline | `#26` Notification pipeline → `#18` / `#68` | `#418` aggregate + pipeline, `#419` event handlers + delivery |
+| `#421` UpdateClientProfile command + handler + endpoint | CRM | `#74` |
+| `#422` SearchClients query + handler + endpoint | CRM | `#74` |
+| `#423` GetClassAvailability query + handler + endpoint | Scheduling | `#23` |
+
+**Blazor UI tasks (open — blocked by #424):**
+
+| Task | Pages | Parent |
+|---|---|---|
+| `#424` Blazor Web App bootstrap — layout, auth, wrapper components | `FlowOS.Web` shell | `#68` |
+| `#425` CRM admin pages | `/admin/crm/*` | `#74` |
+| `#426` Schedule admin pages | `/admin/schedule` | `#23` |
+| `#427` Booking admin pages | `/admin/bookings` | `#24` |
+| `#428` Attendance admin page | `/admin/attendance` | `#25` |
+| `#429` Notifications admin page | `/admin/notifications` | `#26` |
+| `#430` Memberships admin pages | `/admin/memberships` | `#26` |
+| `#431` Payments admin pages | `/admin/payments` | `#26` |
+| `#432` Shop admin pages | `/admin/shop` | `#26` |
+| `#433` Gamification admin page | `/admin/gamification` | `#26` |
 
 Native GitHub sub-issue relations are used where available (all tasks above are linked as sub-issues to their parent features). Body-mirror `Parent relation:` links are included in each task as fallback evidence.
-
-Relation tooling limitation: native sub-issue write via MCP is supported; native sub-issue reads via `get_sub_issues` confirmed working. No tooling gap blocks current hierarchy maintenance.
 
 Milestone: `M1 - Core Operations MVP`
 
@@ -153,15 +168,17 @@ Process gates:
 
 ## M1 Slice Readiness (as of 2026-06-04)
 
-| Slice | Can start? | Reason |
+| Slice | Backend | UI |
 |---|---|---|
-| **Client baseline** | **Yes — start here** | No upstream domain dependency. `TenantId`/`ITenantOwned` from M0 is the only prerequisite. Tasks `#408`–`#410` are ready to pick up. |
-| Scheduling baseline | Yes (parallel) | Also has no blocking domain dependency. Can proceed in parallel with Client. Tasks `#411`–`#413`. |
-| Booking baseline | After scheduling | Requires `GetClassAvailabilityQuery` from Scheduling read model (`#413`). Tasks `#414`–`#415`. |
-| Attendance baseline | After booking | Requires `BookingCreated`/`BookingConfirmed` events from Booking module. Tasks `#416`–`#417`. |
-| Notifications baseline | After attendance | Requires `AttendanceMarked` and `BookingCreated` events. Tasks `#418`–`#419`. |
+| Client baseline | Done. Gap: `#421` UpdateClientProfile, `#422` SearchClients | `#425` — blocked by `#424` and `#421`/`#422` |
+| Scheduling baseline | Done. Gap: `#423` GetClassAvailability | `#426` — blocked by `#424` and `#423` |
+| Booking baseline | Done | `#427` — blocked by `#424` and `#423` |
+| Attendance baseline | Done | `#428` — blocked by `#424` |
+| Notifications baseline | Done | `#429` — blocked by `#424` |
 
-Frontend/API tasks for each slice must not move to Ready before backend contract (aggregate + command handlers) is complete.
+Start order: `#421`, `#422`, `#423` (parallel) → `#424` → `#425`–`#429` (parallel once shell is done).
+
+Blazor UI pages must not start before `#424` (app shell) is complete. Per `docs/architecture/ux-backend-readiness-checklist.md`: frontend is gated on backend-ready checklist — all required commands and queries must exist before page implementation begins.
 
 See also:
 - `docs/domain/commands-and-queries.md` (command/query contracts)

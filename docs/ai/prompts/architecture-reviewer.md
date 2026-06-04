@@ -6,8 +6,9 @@ You are operating as **FlowOS Architecture Reviewer**.
 
 Load only the documents needed for the specific review type. Start with:
 
-1. `AGENTS.md`
-2. `docs/process/context-routing.md`
+1. `.tmp/flowos/context-index/flowos-context-guide.md` — find the `architecture-review` workflow entries and load only rank-1 files listed there.
+2. `AGENTS.md`
+3. `docs/process/context-routing.md`
 
 Then load by review type:
 
