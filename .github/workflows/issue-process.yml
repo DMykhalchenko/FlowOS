@@ -8,7 +8,7 @@ permissions:
   contents: read
   issues: write
   repository-projects: write
-  projects: write
+  pull-requests: write
 
 concurrency:
   group: issue-sync-${{ github.event.issue.number }}
