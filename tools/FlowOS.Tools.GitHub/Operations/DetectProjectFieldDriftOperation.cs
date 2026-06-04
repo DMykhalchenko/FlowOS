@@ -55,13 +55,24 @@ public sealed class DetectProjectFieldDriftOperation
             fieldMap = FlowOSProjectFieldDefaults.Build();
         }
 
-        var projectResult = await _projectService.ResolveProjectAsync(
-            command.Repository.Owner, command.ProjectTitle, cancellationToken).ConfigureAwait(false);
+        GitHubProjectRef project;
+        if (!string.IsNullOrWhiteSpace(fieldMap.ProjectNodeId))
+        {
+            project = new GitHubProjectRef(
+                command.Repository.Owner,
+                command.ProjectTitle,
+                new GitHubNodeId(fieldMap.ProjectNodeId));
+        }
+        else
+        {
+            var projectResult = await _projectService.ResolveProjectAsync(
+                command.Repository.Owner, command.ProjectTitle, cancellationToken).ConfigureAwait(false);
 
-        if (projectResult.IsFailure)
-            return Result<ProjectFieldDriftReport>.Failure(projectResult.Errors);
+            if (projectResult.IsFailure)
+                return Result<ProjectFieldDriftReport>.Failure(projectResult.Errors);
 
-        var project = projectResult.Value!;
+            project = projectResult.Value!;
+        }
 
         // Fetch lean project items — hard fail; do not infer absence from an empty result.
         var leanItemsResult = await FetchLeanProjectItemsAsync(
@@ -156,6 +167,8 @@ public sealed class DetectProjectFieldDriftOperation
                     ExpectedValue = expectedValue,
                     ActualValue = null,
                     Message = $"Field '{field.Name}' is empty; expected '{expectedValue}' inferred from issue metadata.",
+                    FieldNodeId = field.FieldNodeId,
+                    OptionNodeIds = field.OptionNodeIds,
                 });
             }
             else if (!string.Equals(actualValue, expectedValue, StringComparison.OrdinalIgnoreCase))
@@ -171,6 +184,8 @@ public sealed class DetectProjectFieldDriftOperation
                     ExpectedValue = expectedValue,
                     ActualValue = actualValue,
                     Message = $"Field '{field.Name}' is '{actualValue}'; expected '{expectedValue}' inferred from issue metadata.",
+                    FieldNodeId = field.FieldNodeId,
+                    OptionNodeIds = field.OptionNodeIds,
                 });
             }
         }

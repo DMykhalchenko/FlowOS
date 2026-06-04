@@ -25,6 +25,17 @@ public sealed record ProjectFieldDriftAction
     public string? ActualValue { get; init; }
     public string Description { get; init; } = string.Empty;
     public string? ClassificationReason { get; init; }
+    /// <summary>
+    /// GitHub Projects V2 field node ID, carried from the drift finding.
+    /// When set on all candidates, apply skips the ProjectFieldsWithOptions API call.
+    /// </summary>
+    public string? FieldNodeId { get; init; }
+    /// <summary>
+    /// Option name → GitHub Projects V2 option ID, carried from the drift finding.
+    /// Only populated for SingleSelect fields.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> OptionNodeIds { get; init; } =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 public enum ProjectFieldActionClassification

@@ -768,6 +768,136 @@ public sealed class ProjectFieldDetectionTests
         Assert.Equal(ProjectFieldFindingType.Unsupported, finding.FindingType);
     }
 
+    // ---- embedded ID shortcuts ----
+
+    [Fact]
+    public async Task Detect_SkipsProjectResolve_WhenProjectNodeIdEmbeddedInFieldMap()
+    {
+        var graphQl = new FakeGraphQlClient();
+        // ProjectV2ByTitle is NOT set up — the test asserts it is never called
+        graphQl.SetupQuery("ProjectItemsWithFieldValues", SingleItemPage(
+            issueNumber: 10, title: "T",
+            labels: ["priority:P1", "type:task"],
+            milestone: null, body: null, fieldValues: []));
+        graphQl.SetupQuery("IssueMetadataBatch", IssueMetadataResponse(
+            issueNumber: 10, title: "T",
+            labels: ["priority:P1", "type:task"], milestone: null, body: null));
+
+        var fieldMap = new FlowOSProjectFieldMap
+        {
+            ProjectTitle = "FlowOS Roadmap",
+            ProjectNodeId = "PVT_EMBEDDED",
+            Fields = [new FlowOSProjectFieldDefinition { Name = "Priority", FieldType = "SingleSelect" }],
+        };
+
+        var op = BuildOperation(graphQl, fieldMap);
+        var result = await op.ExecuteAsync(
+            new DetectProjectFieldDriftCommand(
+                new GitHubRepositoryRef("org", "repo"),
+                "FlowOS Roadmap",
+                WriteTempFieldMap(fieldMap)),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.DoesNotContain("ProjectV2ByTitle", graphQl.QueryCalls.Select(c => c.OperationName));
+    }
+
+    [Fact]
+    public async Task Detect_PropagatesFieldNodeId_IntoFinding()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectV2ByTitle", ProjectJson("PVT_1", "FlowOS Roadmap"));
+        graphQl.SetupQuery("ProjectItemsWithFieldValues", SingleItemPage(
+            issueNumber: 10, title: "T",
+            labels: ["priority:P1"], milestone: null, body: null, fieldValues: []));
+        graphQl.SetupQuery("IssueMetadataBatch", IssueMetadataResponse(
+            issueNumber: 10, title: "T",
+            labels: ["priority:P1"], milestone: null, body: null));
+
+        var fieldMap = new FlowOSProjectFieldMap
+        {
+            ProjectTitle = "FlowOS Roadmap",
+            Fields =
+            [
+                new FlowOSProjectFieldDefinition
+                {
+                    Name = "Priority", FieldType = "SingleSelect",
+                    FieldNodeId = "PVTSSF_PRIORITY",
+                    OptionNodeIds = new Dictionary<string, string> { ["P1"] = "OPT_P1" },
+                },
+            ],
+        };
+
+        var op = BuildOperation(graphQl, fieldMap);
+        var result = await op.ExecuteAsync(
+            new DetectProjectFieldDriftCommand(
+                new GitHubRepositoryRef("org", "repo"),
+                "FlowOS Roadmap",
+                WriteTempFieldMap(fieldMap)),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var finding = result.Value!.Findings.Single(f => f.FieldName == "Priority");
+        Assert.Equal("PVTSSF_PRIORITY", finding.FieldNodeId);
+        Assert.Equal("OPT_P1", finding.OptionNodeIds["P1"]);
+    }
+
+    [Fact]
+    public async Task Apply_SkipsFieldResolutionQuery_WhenAllActionsHaveEmbeddedIds()
+    {
+        var graphQl = new FakeGraphQlClient();
+        // ProjectFieldsWithOptions is NOT set up — the test asserts it is never queried
+        graphQl.SetupMutation("UpdateProjectFieldValue",
+            """{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_1"}}}}""");
+
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1,
+            ProjectItemId = "PVTI_1",
+            FieldName = "Priority",
+            FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+            FieldNodeId = "PVTSSF_PRIORITY",
+            OptionNodeIds = new Dictionary<string, string> { ["P1"] = "OPT_P1" },
+        }, projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value!.Applied);
+        Assert.DoesNotContain("ProjectFieldsWithOptions", graphQl.QueryCalls.Select(c => c.OperationName));
+    }
+
+    [Fact]
+    public async Task Apply_FallsBackToApiResolution_WhenAnyActionLacksEmbeddedFieldId()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupQuery("ProjectFieldsWithOptions", ProjectFieldsJson(
+            ("PVTSSF_P", "Priority", "SINGLE_SELECT", [("PVTSO_P1", "P1")])));
+        graphQl.SetupMutation("UpdateProjectFieldValue",
+            """{"data":{"updateProjectV2ItemFieldValue":{"projectV2Item":{"id":"PVTI_1"}}}}""");
+
+        var plan = MakePlan(new ProjectFieldDriftAction
+        {
+            IssueNumber = 1,
+            ProjectItemId = "PVTI_1",
+            FieldName = "Priority",
+            FindingType = ProjectFieldFindingType.Missing,
+            Classification = ProjectFieldActionClassification.SafeToApply,
+            ExpectedValue = "P1",
+            // FieldNodeId deliberately absent → should fall back to API
+        }, projectNodeId: "PVT_1");
+
+        var op = new ApplyProjectFieldDriftOperation(graphQl);
+        var result = await op.ExecuteAsync(new ApplyProjectFieldDriftCommand(plan, Confirm: true), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, result.Value!.Applied);
+        Assert.Contains("ProjectFieldsWithOptions", graphQl.QueryCalls.Select(c => c.OperationName));
+    }
+
     // ---- helpers ----
 
     private static DetectProjectFieldDriftOperation BuildOperation(FakeGraphQlClient graphQl, FlowOSProjectFieldMap fieldMap)
