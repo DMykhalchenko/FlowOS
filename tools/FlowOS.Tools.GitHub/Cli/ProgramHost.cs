@@ -43,7 +43,7 @@ internal static class FlowOSGitHubProgram
             }
         }
 
-        foreach (var variableName in new[] { "GITHUB_TOKEN", "GH_TOKEN", "FLOWOS_GITHUB_TOKEN", "GITHUB_PAT" })
+        foreach (var variableName in new[] { "FLOWOS_GITHUB_TOKEN", "GITHUB_PAT", "GH_TOKEN", "GITHUB_TOKEN" })
         {
             var env = Environment.GetEnvironmentVariable(variableName);
             if (!string.IsNullOrWhiteSpace(env))

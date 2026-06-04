@@ -72,6 +72,66 @@ internal sealed class GitHubProjectService : IGitHubProjectService
         return Result<IReadOnlyList<GitHubProjectFieldDefinition>>.Success(fields);
     }
 
+    public async Task<Result<IReadOnlyList<GitHubProjectIssueItemInfo>>> ListIssueProjectItemsAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+    {
+        if (project.NodeId is null)
+        {
+            var projectResolve = await ResolveProjectAsync(project.Owner, project.Title, cancellationToken).ConfigureAwait(false);
+            if (projectResolve.IsFailure)
+            {
+                return Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Failure(projectResolve.Errors);
+            }
+
+            project = projectResolve.Value!;
+        }
+
+        var items = new List<GitHubProjectIssueItemInfo>();
+        string? cursor = null;
+
+        while (true)
+        {
+            var request = await _graphQlClient.QueryAsync(
+                "ProjectItemsWithFieldValues",
+                GraphQlQueries.ProjectItemsWithFieldValues,
+                new { projectId = project.NodeId!.Value, after = cursor },
+                cancellationToken).ConfigureAwait(false);
+
+            if (request.IsFailure)
+            {
+                return Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Failure(request.Errors);
+            }
+
+            if (request.Value!.HasErrors)
+            {
+                return Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Failure(request.Value.Errors.Select(e => e.Message));
+            }
+
+            var itemsNode = request.Value.Data.GetProperty("node").GetProperty("items");
+            foreach (var node in itemsNode.GetProperty("nodes").EnumerateArray())
+            {
+                var parsed = ParseIssueProjectItem(project.Title, node);
+                if (parsed is not null)
+                {
+                    items.Add(parsed);
+                }
+            }
+
+            var pageInfo = itemsNode.GetProperty("pageInfo");
+            if (!pageInfo.GetProperty("hasNextPage").GetBoolean())
+            {
+                break;
+            }
+
+            cursor = pageInfo.GetProperty("endCursor").GetString();
+            if (string.IsNullOrWhiteSpace(cursor))
+            {
+                break;
+            }
+        }
+
+        return Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Success(items);
+    }
+
     public async Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken)
     {
         if (project.NodeId is null)
@@ -261,5 +321,75 @@ internal sealed class GitHubProjectService : IGitHubProjectService
         }
 
         return null;
+    }
+
+    private static GitHubProjectIssueItemInfo? ParseIssueProjectItem(string projectTitle, JsonElement node)
+    {
+        if (!node.TryGetProperty("content", out var content)
+            || content.ValueKind != JsonValueKind.Object
+            || !content.TryGetProperty("__typename", out var typeElement)
+            || !string.Equals(typeElement.GetString(), "Issue", StringComparison.Ordinal)
+            || !content.TryGetProperty("number", out var numberElement))
+        {
+            return null;
+        }
+
+        var itemId = node.TryGetProperty("id", out var idElement)
+            ? idElement.GetString() ?? string.Empty
+            : string.Empty;
+        if (string.IsNullOrWhiteSpace(itemId))
+        {
+            return null;
+        }
+
+        var fieldValues = ParseProjectFieldValues(node);
+        return new GitHubProjectIssueItemInfo(
+            numberElement.GetInt32(),
+            new GitHubProjectItemInfo(itemId, projectTitle, fieldValues));
+    }
+
+    private static Dictionary<string, string> ParseProjectFieldValues(JsonElement node)
+    {
+        var fieldValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!node.TryGetProperty("fieldValues", out var fieldValuesElement)
+            || !fieldValuesElement.TryGetProperty("nodes", out var fieldNodes))
+        {
+            return fieldValues;
+        }
+
+        foreach (var fieldNode in fieldNodes.EnumerateArray())
+        {
+            if (!fieldNode.TryGetProperty("field", out var fieldElement)
+                || fieldElement.ValueKind != JsonValueKind.Object
+                || !fieldElement.TryGetProperty("name", out var fieldNameElement))
+            {
+                continue;
+            }
+
+            var fieldName = fieldNameElement.GetString();
+            if (string.IsNullOrWhiteSpace(fieldName))
+            {
+                continue;
+            }
+
+            string? value = null;
+            if (fieldNode.TryGetProperty("text", out var textElement))
+                value = textElement.GetString();
+            else if (fieldNode.TryGetProperty("name", out var nameElement))
+                value = nameElement.GetString();
+            else if (fieldNode.TryGetProperty("title", out var titleElement))
+                value = titleElement.GetString();
+            else if (fieldNode.TryGetProperty("date", out var dateElement))
+                value = dateElement.GetString();
+            else if (fieldNode.TryGetProperty("number", out var numberElement))
+                value = numberElement.GetRawText();
+
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                fieldValues[fieldName] = value;
+            }
+        }
+
+        return fieldValues;
     }
 }

@@ -165,15 +165,13 @@ Both were fixed in #184.
 
 **File:** `docs/process/project-management/issue-traceability-rules.md` (and issues #180–#183)
 
-**Issue:** The traceability rules specify that trace IDs like `TRC-00X` must be present, but the governance issues (#180–#183) use `TRC-TBD-GOVERNANCE-NORMALIZATION` as a placeholder. There is no actual trace ID registry or document defining what constitutes a valid trace ID.
+**Status:** Addressed by #134. `issue-traceability-rules.md` now defines Trace ID families, placeholder policy, trace graph model, coverage states, and release traceability requirements. Existing `TRC-TBD-*` issue values still require a separate replacement/apply pass.
 
-**Recommendation:** Either:
-1. Assign real trace IDs from `docs/domain/traceability-matrix.md` (if it exists), or
-2. Explicitly document that governance/process issues use a `TRC-PROCESS-*` namespace as a special case.
+**Historical issue:** The traceability rules specified that trace IDs like `TRC-00X` must be present, but the governance issues (#180–#183) used `TRC-TBD-GOVERNANCE-NORMALIZATION` as a placeholder. There was no actual trace ID registry or document defining what constitutes a valid Trace ID.
 
-This is a POLICY-FIRST item blocked by #134 (Trace ID strategy).
+**Recommendation:** Follow `issue-traceability-rules.md`: use real Trace IDs for release-grade work, keep `TRC-TBD-*` only as a temporary planning placeholder, and resolve placeholders through a separate planning/apply pass before release readiness.
 
-**Risk:** Medium — process guard validation requires valid trace IDs; `TRC-TBD` format may fail future validation.
+**Risk:** Medium — unresolved `TRC-TBD-*` placeholders can be mistaken for release-grade traceability unless the replacement pass runs before release readiness.
 
 ---
 
@@ -189,7 +187,7 @@ This is a POLICY-FIRST item blocked by #134 (Trace ID strategy).
 | Low | Update `github-management-automation.md` migration count (F-01) |
 | Low | Tag migration TODOs with safety model (F-07) |
 | Defer | Rephrase deleted-script comment in automation doc (F-05) |
-| Defer | Resolve TRC-TBD placeholders — blocked by #134 (F-10) |
+| Defer | Resolve existing `TRC-TBD-*` placeholders using the #134 policy (F-10 follow-up) |
 
 ---
 

@@ -74,6 +74,17 @@ public sealed class BulkSyncOperationTests
 
     private sealed class StubProjectService : IGitHubProjectService
     {
+        private readonly IReadOnlyList<GitHubProjectIssueItemInfo> _projectItems;
+        private readonly string? _projectLookupFailure;
+
+        public StubProjectService(
+            IReadOnlyList<GitHubProjectIssueItemInfo>? projectItems = null,
+            string? projectLookupFailure = null)
+        {
+            _projectItems = projectItems ?? Array.Empty<GitHubProjectIssueItemInfo>();
+            _projectLookupFailure = projectLookupFailure;
+        }
+
         public List<(string ItemId, string FieldName, string Value)> SetCalls { get; } = [];
         public List<string> AddCalls { get; } = [];
 
@@ -91,13 +102,17 @@ public sealed class BulkSyncOperationTests
 
         public Task<Result<GitHubProjectRef>> ResolveProjectAsync(string o, string t, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<GitHubProjectIssueItemInfo>>> ListIssueProjectItemsAsync(GitHubProjectRef p, CancellationToken c)
+            => Task.FromResult(_projectLookupFailure is null
+                ? Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Success(_projectItems)
+                : Result<IReadOnlyList<GitHubProjectIssueItemInfo>>.Failure(_projectLookupFailure));
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef r, int n, string t, CancellationToken c) => throw new NotSupportedException();
     }
 
     private static BulkSyncOperation CreateSut(StubIssueService issueService, StubProjectService projectService)
     {
         var syncOp = new SyncIssueOperation(issueService, new GitHubProcessGuardService(), projectService);
-        return new BulkSyncOperation(issueService, syncOp);
+        return new BulkSyncOperation(issueService, projectService, syncOp);
     }
 
     [Fact]
@@ -133,6 +148,47 @@ public sealed class BulkSyncOperationTests
         Assert.Equal(2, result.Value!.Changed);
         Assert.Equal(0, result.Value.Planned);
         Assert.Equal(0, result.Value.Unchanged);
+    }
+
+    [Fact]
+    public async Task UsesProjectSnapshot_WhenIssuePayloadDoesNotContainProjectItems()
+    {
+        var projectItem = new GitHubProjectItemInfo("ITEM_FROM_PROJECT", ProjectTitle,
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Priority"] = "P1",
+                ["Status"] = "Backlog",
+            });
+        var issueNumbers = new[] { 1 };
+        var stubIssue = new StubIssueService(issueNumbers, n => MakeIssue(n));
+        var stubProject = new StubProjectService([
+            new GitHubProjectIssueItemInfo(1, projectItem),
+        ]);
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new BulkSyncCommand(Repo, ProjectTitle), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(stubProject.AddCalls);
+        Assert.DoesNotContain(stubProject.SetCalls, c => c.FieldName == "Priority");
+    }
+
+    [Fact]
+    public async Task DoesNotBulkOnboard_WhenProjectSnapshotCannotBeVerified()
+    {
+        var issueNumbers = new[] { 1 };
+        var stubIssue = new StubIssueService(issueNumbers, n => MakeIssue(n));
+        var stubProject = new StubProjectService(projectLookupFailure: "Resource not accessible by integration");
+        var sut = CreateSut(stubIssue, stubProject);
+
+        var result = await sut.ExecuteAsync(
+            new BulkSyncCommand(Repo, ProjectTitle), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(stubProject.AddCalls);
+        Assert.Equal(1, result.Value!.ManualOnly);
+        Assert.Contains(result.Value.Details, d => d.ManualOnly.Any(m => m.Contains("Skipped project onboarding", StringComparison.Ordinal)));
     }
 
     [Fact]

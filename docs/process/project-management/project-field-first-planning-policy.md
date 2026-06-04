@@ -311,7 +311,7 @@ For the manual GitHub Project option configuration steps, see [`project-field-ta
 
 - Issue body mutation. No body rewriting in this pass.
 - Label taxonomy or label application.
-- Trace ID policy or TRC-TBD resolution.
+- Trace ID replacement. Placeholder semantics are defined in `issue-traceability-rules.md`, but replacing existing `TRC-TBD-*` values remains a separate planning/apply pass.
 - Native sub-issue hierarchy (body mirrors remain the fallback).
 - Scheduled workflow behavior.
 
@@ -322,6 +322,7 @@ For the manual GitHub Project option configuration steps, see [`project-field-ta
 - `backlog-normalization-plan.md` — Phase 2A completion state and canonical field mapping
 - `github-workflow-policy-audit.md` — Per-workflow classification (pre-Phase 2A)
 - `github-workflow-simplification-roadmap.md` — Wave 1–4 roadmap; Wave 2 items W2-1 and W2-2 are prerequisites
+- `issue-traceability-rules.md` — Trace ID format, placeholder, graph, coverage, and release-readiness policy
 - `governance-documentation-review.md` — Cross-doc findings, including F-10 (TRC-TBD policy)
 - `scripts/github/project-fields.flowos.json` — Canonical Project field definitions
 - `project-field-taxonomy-setup.md` — Manual GitHub Project option configuration steps

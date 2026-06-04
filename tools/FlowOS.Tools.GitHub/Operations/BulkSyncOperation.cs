@@ -32,11 +32,13 @@ public sealed record BulkSyncIssueDetail(
 public sealed class BulkSyncOperation
 {
     private readonly IGitHubIssueService _issueService;
+    private readonly IGitHubProjectService _projectService;
     private readonly SyncIssueOperation _syncIssue;
 
-    public BulkSyncOperation(IGitHubIssueService issueService, SyncIssueOperation syncIssue)
+    public BulkSyncOperation(IGitHubIssueService issueService, IGitHubProjectService projectService, SyncIssueOperation syncIssue)
     {
         _issueService = issueService;
+        _projectService = projectService;
         _syncIssue = syncIssue;
     }
 
@@ -58,6 +60,24 @@ public sealed class BulkSyncOperation
         var manualOnly = 0;
         var details = new List<BulkSyncIssueDetail>();
         var errors = new List<(int, string)>();
+        IReadOnlyDictionary<int, GitHubProjectItemInfo>? projectItemsByIssueNumber = null;
+        string? projectLookupFailure = null;
+
+        var project = new GitHubProjectRef(
+            command.Repository.Owner,
+            command.ProjectTitle,
+            string.IsNullOrWhiteSpace(command.ProjectNodeId) ? null : new GitHubNodeId(command.ProjectNodeId));
+        var projectItemsResult = await _projectService.ListIssueProjectItemsAsync(project, cancellationToken).ConfigureAwait(false);
+        if (projectItemsResult.IsSuccess)
+        {
+            projectItemsByIssueNumber = projectItemsResult.Value!
+                .GroupBy(i => i.IssueNumber)
+                .ToDictionary(g => g.Key, g => g.First().ProjectItem);
+        }
+        else
+        {
+            projectLookupFailure = string.Join("; ", projectItemsResult.Errors);
+        }
 
         foreach (var number in issueNumbers)
         {
@@ -68,6 +88,8 @@ public sealed class BulkSyncOperation
                 AuditLogger: null,
                 SkipNeedsInfoAdd: true,
                 ProjectNodeId: command.ProjectNodeId,
+                ProjectItemsByIssueNumber: projectItemsByIssueNumber,
+                ProjectLookupFailure: projectLookupFailure,
                 DryRun: command.DryRun);
 
             var result = await _syncIssue.ExecuteAsync(syncCommand, cancellationToken).ConfigureAwait(false);

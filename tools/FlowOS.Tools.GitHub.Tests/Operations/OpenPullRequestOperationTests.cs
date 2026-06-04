@@ -246,6 +246,8 @@ Events Affected: ScheduleCreated
             => throw new NotSupportedException();
         public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef project, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+        public Task<Result<IReadOnlyList<GitHubProjectIssueItemInfo>>> ListIssueProjectItemsAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
