@@ -1,0 +1,252 @@
+@page "/admin/attendance"
+@page "/admin/attendance/{BookingId:guid}"
+@using FlowOS.Modules.Attendance.Application.Commands
+@using FlowOS.Modules.Attendance.Application.Queries
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Attendance
+@inject IAttendanceAdminClient AttendanceClient
+@inject NavigationManager Navigation
+
+<PageTitle>Attendance - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="attendance-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Attendance</p>
+            <h1 id="attendance-title">Mark attendance</h1>
+        </div>
+        <span class="@StatusBadgeClass">@StatusLabel</span>
+    </header>
+
+    @if (State == AttendancePageState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading attendance record...</p>
+        </section>
+    }
+    else if (State == AttendancePageState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Attendance can be managed by instructors, receptionists, and studio admins with a selected studio.</p>
+        </section>
+    }
+    else
+    {
+        @if (State == AttendancePageState.SelectBooking)
+        {
+            <section class="flow-panel flow-attendance-lookup" aria-label="Find attendance record">
+                <label>
+                    Booking ID
+                    <FlowInput Name="attendance-booking-id"
+                               Value="@_bookingIdText"
+                               ValueChanged="@OnBookingIdChanged"
+                               Placeholder="Paste booking ID" />
+                </label>
+                <FlowButton Text="Open record"
+                            Icon="search"
+                            Disabled="@(!CanOpenBooking)"
+                            Click="@OpenBookingAsync" />
+            </section>
+        }
+        else
+        {
+            <section class="flow-panel flow-attendance-summary" aria-label="Attendance record">
+                <dl>
+                    <div>
+                        <dt>Booking</dt>
+                        <dd>@BookingId</dd>
+                    </div>
+                    <div>
+                        <dt>Record</dt>
+                        <dd>@(_record?.Id.ToString() ?? "Not created yet")</dd>
+                    </div>
+                    <div>
+                        <dt>Current status</dt>
+                        <dd>@StatusLabel</dd>
+                    </div>
+                </dl>
+            </section>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <section class="@MessageClass" role="status">
+                    <p>@_message</p>
+                </section>
+            }
+
+            <section class="flow-panel flow-attendance-actions" aria-label="Mark attendance">
+                <FlowButton Text="@ActionText("Present")"
+                            Icon="check"
+                            Disabled="@IsActionDisabled("Present")"
+                            Click="@(() => MarkAsync(AttendanceMark.Present))" />
+                <FlowButton Text="@ActionText("No-show")"
+                            Icon="close"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@IsActionDisabled("NoShow")"
+                            Click="@(() => MarkAsync(AttendanceMark.NoShow))" />
+            </section>
+        }
+    }
+</section>
+
+@code {
+    private static readonly IReadOnlySet<string> AllowedRoles = new HashSet<string>(StringComparer.Ordinal)
+    {
+        FlowOSRoles.Instructor,
+        FlowOSRoles.Receptionist,
+        FlowOSRoles.StudioAdmin
+    };
+
+    [Parameter]
+    public Guid? BookingId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private AttendanceDto? _record;
+    private Guid? _tenantId;
+    private string? _message;
+    private string? _bookingIdText;
+    private AttendanceMark? _pendingMark;
+    private AttendancePageState State { get; set; } = AttendancePageState.Loading;
+
+    private string StatusLabel => State switch
+    {
+        AttendancePageState.NotFound => "Not found",
+        AttendancePageState.Forbidden => "Forbidden",
+        _ => _record?.Status ?? "Pending"
+    };
+
+    private string StatusBadgeClass =>
+        $"flow-status-badge flow-status-badge-{StatusLabel.ToLowerInvariant().Replace(" ", "-")}";
+
+    private string MessageClass => State == AttendancePageState.AlreadyMarked
+        ? "flow-inline-message flow-inline-message-warning"
+        : "flow-inline-message flow-inline-message-success";
+
+    private bool CanOpenBooking => Guid.TryParse(_bookingIdText, out var parsed) && parsed != Guid.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        _record = null;
+        State = AttendancePageState.Loading;
+
+        var user = await GetUserAsync();
+        if (!CanManageAttendance(user) || !TryGetTenantId(user, out var tenantId))
+        {
+            State = AttendancePageState.Forbidden;
+            return;
+        }
+
+        _tenantId = tenantId;
+        if (BookingId is null || BookingId == Guid.Empty)
+        {
+            _bookingIdText = null;
+            State = AttendancePageState.SelectBooking;
+            return;
+        }
+
+        _bookingIdText = BookingId.Value.ToString();
+        var result = await AttendanceClient.GetByBookingAsync(tenantId, BookingId.Value, CancellationToken.None);
+
+        ApplyResult(result, notFoundMessage: "No attendance record exists yet. Mark attendance to create it.");
+    }
+
+    private async Task MarkAsync(AttendanceMark mark)
+    {
+        if (_tenantId is null || _pendingMark is not null)
+        {
+            return;
+        }
+
+        _pendingMark = mark;
+        _message = null;
+
+        var result = await AttendanceClient.MarkAsync(_tenantId.Value, BookingId!.Value, mark, CancellationToken.None);
+
+        ApplyResult(result, notFoundMessage: "Attendance record could not be found.");
+        if (result.Kind == AttendanceAdminResultKind.Success)
+        {
+            _message = $"Attendance marked as {result.Record!.Status}.";
+        }
+
+        _pendingMark = null;
+    }
+
+    private void ApplyResult(AttendanceAdminResult result, string notFoundMessage)
+    {
+        if (result.Kind == AttendanceAdminResultKind.Success)
+        {
+            _record = result.Record;
+            State = AttendancePageState.Ready;
+            return;
+        }
+
+        if (result.Kind == AttendanceAdminResultKind.AlreadyMarked)
+        {
+            State = AttendancePageState.AlreadyMarked;
+            _message = "This booking already has a different attendance mark. Refresh the record before changing it.";
+            return;
+        }
+
+        State = AttendancePageState.NotFound;
+        _message = notFoundMessage;
+    }
+
+    private bool IsActionDisabled(string status)
+        => _pendingMark is not null || string.Equals(_record?.Status, status, StringComparison.OrdinalIgnoreCase);
+
+    private string ActionText(string label)
+        => _pendingMark is null ? $"Mark {label}" : "Saving...";
+
+    private Task OnBookingIdChanged(string? value)
+    {
+        _bookingIdText = value;
+        return Task.CompletedTask;
+    }
+
+    private Task OpenBookingAsync(MouseEventArgs args)
+    {
+        if (Guid.TryParse(_bookingIdText, out var bookingId) && bookingId != Guid.Empty)
+        {
+            Navigation.NavigateTo($"/admin/attendance/{bookingId}");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        }
+
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private static bool CanManageAttendance(ClaimsPrincipal user)
+        => user.Identity?.IsAuthenticated == true
+           && AllowedRoles.Any(user.IsInRole);
+
+    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+
+        return Guid.TryParse(value, out tenantId);
+    }
+
+    private enum AttendancePageState
+    {
+        Loading,
+        SelectBooking,
+        Ready,
+        NotFound,
+        AlreadyMarked,
+        Forbidden
+    }
+}
