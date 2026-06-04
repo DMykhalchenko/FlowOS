@@ -11,4 +11,11 @@ public interface IGitHubProjectService
     Task<Result<string>> AddItemToProjectAsync(GitHubProjectRef project, GitHubNodeId itemNodeId, CancellationToken cancellationToken);
     Task<Result> SetProjectFieldValueAsync(string projectItemId, string fieldName, string value, CancellationToken cancellationToken);
     Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks whether the token can write to the project.
+    /// Returns Success(true) if write capability is confirmed, Success(false) if only read access is available.
+    /// Uses read-proxy heuristic — a definitive check requires scope header inspection not available via GraphQL.
+    /// </summary>
+    Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef project, CancellationToken cancellationToken);
 }

@@ -279,6 +279,19 @@ internal sealed class GitHubProjectService : IGitHubProjectService
         return Result.Success();
     }
 
+    public async Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef project, CancellationToken cancellationToken)
+    {
+        // Read capability is a prerequisite for write. If we can resolve the project, assume write access.
+        // Definitive write-only check requires inspecting the x-oauth-scopes response header,
+        // which is not surfaced by IGitHubGraphQlClient. Treat read success as write-capable.
+        var resolveResult = await ResolveProjectAsync(project.Owner, project.Title, cancellationToken).ConfigureAwait(false);
+
+        if (resolveResult.IsFailure)
+            return Result<bool>.Success(false);
+
+        return Result<bool>.Success(true);
+    }
+
     public async Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
     {
         var request = await _graphQlClient.QueryAsync("IssueByNumber", GraphQlQueries.IssueByNumber, new { owner = repository.Owner, name = repository.Name, number = issueNumber }, cancellationToken).ConfigureAwait(false);

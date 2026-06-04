@@ -16,7 +16,7 @@ public sealed class PlanProjectFieldDriftOperation
     // Fields approved for automatic apply in Phase 2B (planning fields, label-derived).
     internal static readonly HashSet<string> Phase2BAllowList = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Target Milestone", "Readiness", "Risk", "Owner Role", "Team",
+        "Target Milestone", "Readiness", "Risk", "Owner Role", "Team", "Status",
     };
 
     internal static bool IsApprovedForApply(string fieldName) =>

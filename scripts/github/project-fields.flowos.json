@@ -27,7 +27,8 @@
         "Platform", "CRM", "Scheduling", "Booking", "Attendance",
         "Memberships", "Payments", "Notifications", "Gamification",
         "Shop", "Analytics", "Auth", "UI", "Integrations",
-        "Architecture", "Documentation", "Quality", "Security"
+        "Architecture", "Documentation", "Quality", "Security",
+        "Telegram", "Project-management"
       ]
     },
     {
@@ -52,7 +53,7 @@
       "Name": "Readiness",
       "FieldType": "SingleSelect",
       "Required": false,
-      "AllowedValues": ["Ready", "Blocked", "Needs Info", "Needs Refinement", "Triage"]
+      "AllowedValues": ["Ready", "Blocked", "Needs Info", "Needs Refinement", "Triage", "Draft"]
     },
     {
       "Name": "Owner Role",

@@ -100,6 +100,7 @@ public sealed class SyncIssueOperationTests
         public Task<Result<IReadOnlyList<GitHubProjectFieldDefinition>>> ListProjectFieldsAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
         public Task<Result<IReadOnlyList<GitHubProjectIssueItemInfo>>> ListIssueProjectItemsAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef r, int n, string t, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef p, CancellationToken c) => throw new NotSupportedException();
     }
 
     private static SyncIssueOperation CreateSut(StubIssueService issueService, StubProjectService projectService)
