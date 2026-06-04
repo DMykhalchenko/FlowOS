@@ -10,10 +10,26 @@ Validate core architecture with a real end-to-end domain flow before broad featu
 
 ## Canonical GitHub Scope (M1)
 
-- Epic: `#17` Core Scheduling and Booking Slice
-- Epic: `#18` Notifications and Reminders Baseline
-- Features: `#23`, `#24`, `#25`, `#26`
-- Milestone: `M1 - Core Operations MVP`
+Planning epics and features (closed — design complete):
+- Epic `#68` First vertical slice domain design and implementation alignment
+  - Epic `#17` Core Scheduling and Booking Slice
+  - Epic `#18` Notifications and Reminders Baseline
+
+M1 slice implementation hierarchy (open tasks — implementation work):
+
+| Slice | Feature (design) | Implementation tasks |
+|---|---|---|
+| Client baseline | `#74` Client lifecycle baseline → `#68` | `#408` aggregate, `#409` command handlers, `#410` read model |
+| Scheduling baseline | `#23` Scheduling aggregate → `#17` / `#68` | `#411` aggregate, `#412` command handlers, `#413` read model |
+| Booking baseline | `#24` Booking lifecycle → `#17` / `#68` | `#414` aggregate, `#415` command handlers |
+| Attendance baseline | `#25` Attendance marking → `#17` / `#68` | `#416` aggregate, `#417` command handlers |
+| Notifications baseline | `#26` Notification pipeline → `#18` / `#68` | `#418` aggregate + pipeline, `#419` event handlers + delivery |
+
+Native GitHub sub-issue relations are used where available (all tasks above are linked as sub-issues to their parent features). Body-mirror `Parent relation:` links are included in each task as fallback evidence.
+
+Relation tooling limitation: native sub-issue write via MCP is supported; native sub-issue reads via `get_sub_issues` confirmed working. No tooling gap blocks current hierarchy maintenance.
+
+Milestone: `M1 - Core Operations MVP`
 
 ## Bounded contexts involved
 
@@ -134,6 +150,18 @@ Process gates:
 - issue traceability fields are complete (`Trace IDs`, invariants/events, tests)
 - tenant isolation checks are green for critical flows
 - impacted documentation is updated in the same PR
+
+## M1 Slice Readiness (as of 2026-06-04)
+
+| Slice | Can start? | Reason |
+|---|---|---|
+| **Client baseline** | **Yes — start here** | No upstream domain dependency. `TenantId`/`ITenantOwned` from M0 is the only prerequisite. Tasks `#408`–`#410` are ready to pick up. |
+| Scheduling baseline | Yes (parallel) | Also has no blocking domain dependency. Can proceed in parallel with Client. Tasks `#411`–`#413`. |
+| Booking baseline | After scheduling | Requires `GetClassAvailabilityQuery` from Scheduling read model (`#413`). Tasks `#414`–`#415`. |
+| Attendance baseline | After booking | Requires `BookingCreated`/`BookingConfirmed` events from Booking module. Tasks `#416`–`#417`. |
+| Notifications baseline | After attendance | Requires `AttendanceMarked` and `BookingCreated` events. Tasks `#418`–`#419`. |
+
+Frontend/API tasks for each slice must not move to Ready before backend contract (aggregate + command handlers) is complete.
 
 See also:
 - `docs/domain/commands-and-queries.md` (command/query contracts)
