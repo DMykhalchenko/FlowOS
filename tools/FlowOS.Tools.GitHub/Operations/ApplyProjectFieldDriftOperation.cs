@@ -62,15 +62,6 @@ public sealed class ApplyProjectFieldDriftOperation
             return Result<ProjectFieldApplySummary>.Failure(
                 "Plan does not carry a ProjectNodeId. Re-run 'project fields detect' and 'project fields plan' to regenerate a plan that includes the project node ID.");
 
-        // --- Resolve field + option IDs once for the whole project ---
-        var resolveResult = await ResolveFieldDefinitionsAsync(plan.ProjectNodeId, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (resolveResult.IsFailure)
-            return Result<ProjectFieldApplySummary>.Failure(resolveResult.Errors);
-
-        var fieldDefs = resolveResult.Value!;
-
         // --- Partition actions ---
         // SafeToApply: always eligible. RequiresConfirmation: eligible only when --confirm is explicit.
         // ManualOnly: never auto-applied regardless of flags.
@@ -84,6 +75,19 @@ public sealed class ApplyProjectFieldDriftOperation
         var policySkipped = plan.Actions
             .Except(candidates)
             .ToArray();
+
+        // --- Resolve field + option IDs — use embedded defaults when available ---
+        // When every candidate action carries a FieldNodeId (populated by detect from defaults),
+        // build the lookup directly and skip the ProjectFieldsWithOptions API call.
+        var fieldDefs = TryBuildFieldDefsFromEmbedded(candidates);
+        if (fieldDefs is null)
+        {
+            var resolveResult = await ResolveFieldDefinitionsAsync(plan.ProjectNodeId, cancellationToken)
+                .ConfigureAwait(false);
+            if (resolveResult.IsFailure)
+                return Result<ProjectFieldApplySummary>.Failure(resolveResult.Errors);
+            fieldDefs = resolveResult.Value!;
+        }
 
         var results = new List<ProjectFieldApplyResult>();
 
@@ -217,6 +221,25 @@ public sealed class ApplyProjectFieldDriftOperation
         string FieldId,
         string DataType,
         IReadOnlyDictionary<string, string> Options);
+
+    // Returns null when any candidate lacks an embedded FieldNodeId, triggering API fallback.
+    private static Dictionary<string, FieldDefinition>? TryBuildFieldDefsFromEmbedded(
+        IEnumerable<ProjectFieldDriftAction> candidates)
+    {
+        var lookup = new Dictionary<string, FieldDefinition>(StringComparer.OrdinalIgnoreCase);
+        foreach (var action in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(action.FieldNodeId))
+                return null;
+
+            if (!lookup.ContainsKey(action.FieldName))
+            {
+                var dataType = action.OptionNodeIds.Count > 0 ? "SINGLE_SELECT" : "TEXT";
+                lookup[action.FieldName] = new FieldDefinition(action.FieldNodeId, dataType, action.OptionNodeIds);
+            }
+        }
+        return lookup;
+    }
 
     private async Task<Result<Dictionary<string, FieldDefinition>>> ResolveFieldDefinitionsAsync(
         string projectNodeId, CancellationToken cancellationToken)

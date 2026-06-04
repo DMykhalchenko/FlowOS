@@ -66,6 +66,8 @@ public sealed class PlanProjectFieldDriftOperation
             ActualValue = finding.ActualValue,
             Description = finding.Message,
             ClassificationReason = reason,
+            FieldNodeId = finding.FieldNodeId,
+            OptionNodeIds = finding.OptionNodeIds,
         };
     }
 
