@@ -56,6 +56,32 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.NotFound] = "Платіж не знайдено.",
         [DomainErrorCodes.Payment.InvalidTransition] = "Неприпустимий стан платежу для цієї операції.",
         [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Повернення можливе лише для завершеного платежу.",
+
+        [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
+        [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
+        [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Профіль практика не перебуває у стані чернетки.",
+        [DomainErrorCodes.Practitioner.ProfileNotActive] = "Профіль практика не активний.",
+        [DomainErrorCodes.Practitioner.ProfileCannotBeSuspended] = "Профіль практика не може бути призупинено у поточному стані.",
+        [DomainErrorCodes.Practitioner.ProfileAlreadyDeleted] = "Профіль практика вже видалено.",
+        [DomainErrorCodes.Practitioner.ProfileDeleted] = "Профіль практика видалено.",
+        [DomainErrorCodes.Practitioner.ReasonCodeRequired] = "Код причини є обов'язковим.",
+        [DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired] = "Для активації потрібна хоча б одна дисципліна.",
+        [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "Ця дисципліна вже додана до профілю.",
+        [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Дисципліну не знайдено в профілі.",
+        [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Неможливо видалити останню дисципліну з активного профілю.",
+
+        [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Книга довіри вже відкрита.",
+        [DomainErrorCodes.Trust.LedgerNotFound] = "Книгу довіри не знайдено.",
+        [DomainErrorCodes.Trust.SignallerMustBeParticipant] = "Підписант повинен бути учасником акту.",
+        [DomainErrorCodes.Trust.SharedActRequiresTwoParticipants] = "Спільний акт потребує щонайменше двох учасників.",
+        [DomainErrorCodes.Trust.MultiplierCannotBeZero] = "Множник акту не може дорівнювати нулю.",
+
+        [DomainErrorCodes.StudioCollaboration.NotInvited] = "Колаборація не перебуває у стані запрошення.",
+        [DomainErrorCodes.StudioCollaboration.NotActive] = "Колаборація не активна.",
+        [DomainErrorCodes.StudioCollaboration.NotPaused] = "Колаборація не призупинена.",
+        [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Колаборація вже завершена.",
+        [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "Код причини завершення є обов'язковим.",
+        [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Поруку вже надано для цієї колаборації.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -108,6 +134,32 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.NotFound] = "Payment not found.",
         [DomainErrorCodes.Payment.InvalidTransition] = "Invalid payment state for this operation.",
         [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Refund is only possible for completed payments.",
+
+        [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
+        [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
+        [DomainErrorCodes.Practitioner.ProfileNotInDraft] = "Practitioner profile is not in draft state.",
+        [DomainErrorCodes.Practitioner.ProfileNotActive] = "Practitioner profile is not active.",
+        [DomainErrorCodes.Practitioner.ProfileCannotBeSuspended] = "Practitioner profile cannot be suspended in its current state.",
+        [DomainErrorCodes.Practitioner.ProfileAlreadyDeleted] = "Practitioner profile has already been deleted.",
+        [DomainErrorCodes.Practitioner.ProfileDeleted] = "Practitioner profile has been deleted.",
+        [DomainErrorCodes.Practitioner.ReasonCodeRequired] = "A reason code is required.",
+        [DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired] = "At least one discipline is required to activate the profile.",
+        [DomainErrorCodes.Practitioner.DisciplineAlreadyAdded] = "This discipline has already been added to the profile.",
+        [DomainErrorCodes.Practitioner.DisciplineNotFound] = "Discipline not found in profile.",
+        [DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive] = "Cannot remove the last discipline from an active profile.",
+
+        [DomainErrorCodes.Trust.LedgerAlreadyExists] = "Trust ledger is already open.",
+        [DomainErrorCodes.Trust.LedgerNotFound] = "Trust ledger not found.",
+        [DomainErrorCodes.Trust.SignallerMustBeParticipant] = "Signaller must be a participant in the act.",
+        [DomainErrorCodes.Trust.SharedActRequiresTwoParticipants] = "A shared act requires at least two participants.",
+        [DomainErrorCodes.Trust.MultiplierCannotBeZero] = "Act multiplier cannot be zero.",
+
+        [DomainErrorCodes.StudioCollaboration.NotInvited] = "Collaboration is not in invited state.",
+        [DomainErrorCodes.StudioCollaboration.NotActive] = "Collaboration is not active.",
+        [DomainErrorCodes.StudioCollaboration.NotPaused] = "Collaboration is not paused.",
+        [DomainErrorCodes.StudioCollaboration.AlreadyTerminal] = "Collaboration is already in a terminal state.",
+        [DomainErrorCodes.StudioCollaboration.ReasonCodeRequired] = "A reason code is required to end the collaboration.",
+        [DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted] = "Poruka has already been granted for this collaboration.",
     };
 
     public static string Localize(string errorCode, string? culture = null)
@@ -130,6 +182,10 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Shop.OrderNotFound => 404,
         DomainErrorCodes.Payment.NotFound => 404,
         DomainErrorCodes.Payment.InvalidSignature => 400,
+        DomainErrorCodes.Practitioner.ProfileNotFound => 404,
+        DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,
+        DomainErrorCodes.Practitioner.ProfileDeleted => 404,
+        DomainErrorCodes.Trust.LedgerNotFound => 404,
         _ => 422
     };
 
