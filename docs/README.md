@@ -159,6 +159,10 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/ai-assisted-engineering/context-index-research.md` — research context index for AI-assisted work
 - `process/ai-assisted-engineering/documentation-freshness.md` — documentation freshness policy and staleness detection
 
+### Process — Constitution Governance
+
+- `process/constitution-governance.md` — quorum rules for amending the Product Constitution; owner expansion policy; amendment history (TRC-CONSTITUTION-GOV-001)
+
 ### Process — Project Management
 
 - `process/project-management/github-project-management.md` — GitHub project workflow, hierarchy, and operating model
