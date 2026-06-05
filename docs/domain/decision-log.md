@@ -556,6 +556,46 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-027
+- Title: Act weight governance is a community prerogative
+- Status: Proposed
+- Priority: P1
+- Owner: Platform Domain Lead → Community (post-MVP)
+- Decision Deadline: Before trust delta implementation
+- Context: DEC-024 and DEC-026 left multiplier M values and milestone thresholds
+  as open items "to be decided." The question is: decided by whom? If the platform
+  sets these unilaterally, it contradicts the core logic of the system — trust
+  is formed by participant acts and evaluated by participants, so the weights that
+  determine how much those acts are worth should also be a participant prerogative,
+  not a platform decision imposed on the community.
+  This is the same logic applied one level up: just as no actor can affect another's
+  Довіра without a shared act, the platform should not set the rules of Довіра
+  formation without community participation.
+- Proposed decision: Act weight parameters (base deltas per act type, multiplier M
+  values, milestone threshold values) are community-governed:
+  - Parameters live in a versioned, publicly auditable configuration
+  - Changes require a quorum of actors who have reached Майстер щабель or above
+  - The platform implements the weights; the community decides them
+  - The platform retains veto only over proposals that would violate constitutional
+    invariants (Довіра non-purchasable, non-negative floor, system non-actor rule)
+  Pre-community phase: founding team proposes initial values openly, publishes them
+  for community review before activation. No value is a hidden parameter.
+- Rationale: Consistency with the system's own logic. A platform that claims trust
+  is participant-driven but then sets the trust parameters centrally is structurally
+  dishonest. Community weight governance is also the best protection against the
+  platform optimising weights for engagement or revenue rather than genuine trust.
+- Impacted Docs: `product/trust-economy.md §Weight governance`,
+  `process/constitution-governance.md` (quorum model extends to weight governance),
+  DEC-024, DEC-026
+- Risks if Delayed: initial weights set by founding team may be treated as permanent
+  if governance mechanism is not built in from the start; community may not trust
+  the system if parameters feel opaque or arbitrary.
+- Next Action: design the weight governance mechanism in parallel with milestone
+  governance (DEC-026); ensure weight config files are in repo and covered by
+  CODEOWNERS community-owner rules once first community owners are added
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

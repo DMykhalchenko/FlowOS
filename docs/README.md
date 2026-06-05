@@ -56,6 +56,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ### Architecture — Domain Blueprints
 
+- `architecture/domain/integration-ownership-blueprint.md` — **Integration ownership model**: platform-scoped (practitioner) vs tenant-scoped (studio); Google Calendar, Meta, provider classification table (TRC-INTEGRATIONS-OWNERSHIP-001)
 - `architecture/domain/practitioner-first-blueprint.md` — **Practitioner context**: PractitionerProfile (IPlatformOwned), TrustLedger, StudioCollaboration state machine, cross-context event flow (TRC-PRACTITIONER-FIRST-001) ← **start here for Epic #452**
 - `architecture/domain/first-vertical-slice-blueprint.md` — domain-first blueprint for the M1 core operations slice (TRC-001)
 - `architecture/domain/scheduling-booking-blueprint.md` — domain blueprint for scheduling and booking slice

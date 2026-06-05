@@ -116,6 +116,33 @@ This constitution is the tiebreaker.
 
 ---
 
+## Article III-B — Trust weight governance is a community prerogative
+
+The numerical parameters of the trust system — act base deltas, multiplier values,
+milestone thresholds — are **not set unilaterally by the platform**.
+
+A platform that claims trust is participant-driven but sets the rules of trust
+formation centrally contradicts itself. The weights that determine how much an
+act is worth must be governed by the community of actors who earn and spend that
+trust, not by the platform that benefits from operating it.
+
+**III-B.1** — All act weight parameters are published openly in a versioned,
+auditable configuration. No trust parameter is a hidden implementation detail.
+
+**III-B.2** — Changes to weight parameters require a quorum of actors who have
+reached Майстер щабель or above, using the same governance mechanism as
+constitutional amendments.
+
+**III-B.3** — The platform retains veto only over proposals that would violate
+Articles I–II of this constitution (e.g. making Довіра purchasable, eliminating
+the non-negative floor, allowing system-emitted trust deltas).
+
+**III-B.4** — During the pre-community phase (before sufficient Майстер-level
+actors exist), the founding team proposes initial values openly and publishes
+them for community review before activation. No value is activated silently.
+
+---
+
 ## Article IV — The positive-sum obligation
 
 The platform is built on a positive-sum model: when one actor benefits through
