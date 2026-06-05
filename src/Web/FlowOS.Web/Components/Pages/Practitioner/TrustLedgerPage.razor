@@ -1,0 +1,145 @@
+@page "/practitioner/trust"
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Practitioner
+@inject ITrustLedgerClient TrustLedgerClient
+@inject NavigationManager Navigation
+
+<PageTitle>My Trust Ledger - FlowOS</PageTitle>
+
+<section class="flow-page" aria-labelledby="trust-title">
+    <header class="flow-page-header">
+        <div>
+            <p class="flow-eyebrow">Practitioner</p>
+            <h1 id="trust-title">Trust Ledger</h1>
+        </div>
+        @if (State == TrustLedgerPageState.Active)
+        {
+            <span class="flow-status-badge flow-status-badge-active">Active</span>
+        }
+    </header>
+
+    @if (State == TrustLedgerPageState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading trust ledger...</p>
+        </section>
+    }
+    else if (State == TrustLedgerPageState.NoLedger)
+    {
+        <section class="flow-panel flow-state-panel" aria-label="Open your trust ledger">
+            <h2>Your trust ledger is not open yet</h2>
+            <p class="flow-muted">The trust ledger records acts of practice and shared accountability. Open it to start building trust on FlowOS.</p>
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+            <FlowButton Text="@(_saving ? "Opening..." : "Open ledger")"
+                        Icon="auto_awesome"
+                        Disabled="@_saving"
+                        Click="@OpenLedgerAsync" />
+        </section>
+    }
+    else if (State == TrustLedgerPageState.Active)
+    {
+        <section class="flow-panel" aria-label="Trust summary">
+            <dl class="flow-trust-summary">
+                <div>
+                    <dt>Balance</dt>
+                    <dd class="flow-trust-balance">@_ledger!.Balance.ToString("F2")</dd>
+                </div>
+                <div>
+                    <dt>Milestone</dt>
+                    <dd>@_ledger.CurrentMilestone</dd>
+                </div>
+                <div>
+                    <dt>Acts recorded</dt>
+                    <dd>@_ledger.EntryCount</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="flow-panel flow-state-panel flow-trust-info" aria-label="About trust">
+            <p class="flow-muted">Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</p>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TrustLedgerSummaryDto? _ledger;
+    private string? _message;
+    private bool _saving;
+    private TrustLedgerPageState State { get; set; } = TrustLedgerPageState.Loading;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        State = TrustLedgerPageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var ledger = await TrustLedgerClient.GetOwnLedgerAsync(actorId.Value, CancellationToken.None);
+        ApplyLedger(ledger);
+    }
+
+    private async Task OpenLedgerAsync(MouseEventArgs _)
+    {
+        if (_saving)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null)
+                return;
+
+            var ledger = await TrustLedgerClient.OpenLedgerAsync(actorId.Value, CancellationToken.None);
+            ApplyLedger(ledger);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void ApplyLedger(TrustLedgerSummaryDto? ledger)
+    {
+        _ledger = ledger;
+        State = ledger is null ? TrustLedgerPageState.NoLedger : TrustLedgerPageState.Active;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        return value is not null && Guid.TryParse(value, out var guid)
+            ? new PlatformActorId(guid)
+            : null;
+    }
+
+    private enum TrustLedgerPageState
+    {
+        Loading,
+        NoLedger,
+        Active
+    }
+}
