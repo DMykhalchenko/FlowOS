@@ -20,6 +20,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddDbContext<PractitionerDbContext>(options => options.UseNpgsql(connectionString));
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
+        services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
+        services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
 
         services.AddScoped<CreatePractitionerProfileHandler>();
         services.AddScoped<ActivatePractitionerProfileHandler>();
