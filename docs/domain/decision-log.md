@@ -479,6 +479,83 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-025
+- Title: Participant-evaluated act context — deception as a negative multiplier
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: The altruism multiplier (DEC-024) raised the question of who verifies
+  whether a declared act context (e.g. "free community session") reflects reality.
+  Self-declaration is gameable. System-evaluation violates the "system has no
+  subjectivity" invariant (DEC-023). The only remaining evaluator is participants.
+- Decision: Evaluation of whether a declared intention matched the actual act is the
+  exclusive prerogative of the direct participants in that act. This is an extension
+  of the shared-act invariant: just as only participants can cause trust change, only
+  participants can evaluate the context of an act they were part of.
+  Intentional deception — a declared act context that participants consistently
+  signal as misrepresented — is a distinct, explicitly-weighted act category carrying
+  a **negative multiplier** on the base delta. Deception is treated as worse than
+  simply not acting, because it deliberately abuses the trust of participants and
+  the integrity of the platform signal.
+  Participant evaluation signals are themselves acts subject to the same invariants:
+  a participant who signals deception without having been directly involved in the
+  act carries the deception multiplier themselves.
+- Rationale: This closes the altruism verification loop without involving the system
+  as a judge. It also creates a deterrent that scales with intent: honest mistakes
+  receive base negative deltas; deliberate misrepresentation receives a multiplied
+  negative delta. The system remains a recorder; participants remain the evaluators.
+- Impacted Docs: `product/trust-economy.md §Act Weight Model`,
+  act taxonomy spec (Epic #452)
+- Risks if Delayed: without this, the altruism multiplier creates a direct incentive
+  to misrepresent act context, which poisons the signal from day one.
+- Next Action: define deception signal taxonomy (what signals count, threshold for
+  "consistent pattern") in the TrustLedger aggregate spec
+
+---
+
+## DEC-026
+- Title: Trust milestones (Щаблі) — portable waypoints and GDPR portability resolution
+- Status: Proposed
+- Priority: P1
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: Before trust delta implementation
+- Context: Two open problems converged:
+  (a) The GDPR portability gap — an actor leaving the platform has no way to take
+      their trust history with them under the anonymise-on-erasure approach.
+  (b) The need for a qualitative trust signal that outlasts individual act scores —
+      something that marks stages, not just accumulates points.
+  The karate belt analogy: stages from intention to mastery are earned, irreversible,
+  and meaningful independent of the underlying score.
+- Proposed Decision: Introduce **Щаблі** (trust milestones) — durable waypoints
+  issued when an actor crosses a significant Довіра threshold. Stages (proposed):
+  Намір → Учень → Практик → Майстер → Наставник.
+  Milestones are:
+  - Issued as portable credentials (design target: W3C Verifiable Credentials)
+  - Owned by the actor, not by the platform
+  - Not revocable once earned (historical fact)
+  - Not public by default (actor controls display)
+  GDPR resolution: on erasure, the ledger is anonymised; earned milestone credentials
+  remain in actor possession as portable proof. The platform retains only the
+  anonymised issuance fact (date, milestone level, no personal identifier).
+  This satisfies both Art. 17 (erasure of personal data) and Art. 20 (data portability)
+  without breaking ledger integrity.
+- Open questions:
+  - Exact Довіра threshold values per milestone stage
+  - Credential format and issuance infrastructure (pre-MVP: structured JSON export;
+    post-MVP: W3C VC)
+  - Whether Studios and Students have the same milestone stages or distinct tracks
+  - Nastavnik (Contributor) stage: how to verify "investment in others' growth"
+- Impacted Docs: `product/trust-economy.md §Щаблі`,
+  `architecture/privacy-and-compliance.md`, TrustLedger aggregate spec
+- Risks if Delayed: if milestone issuance is built on a non-portable format, actors
+  cannot exercise GDPR Art. 20 rights and migration to VC later requires a breaking
+  change to the credential model.
+- Next Action: resolve threshold values and credential format in practitioner-first
+  blueprint session (#452); defer VC implementation to post-MVP ADR
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

@@ -109,57 +109,100 @@ The complete act taxonomy and their delta weights are defined in the domain blue
 ## Act Weight Model — Additive and Multiplicative Factors
 
 Not all acts are equal in trust weight. The model distinguishes two orthogonal
-dimensions of an act's trust impact:
+dimensions of an act's trust impact.
 
 ### Additive factor — the base delta
 
 Every act produces a base trust delta determined by its type and outcome.
 This is the additive layer: performing more acts accumulates more Довіра linearly.
 
-### Multiplicative factor — the altruism signal
+### Multiplicative factor — participant-evaluated context
 
-The context of an act can amplify its base delta through a multiplier.
+The context of an act can amplify or reduce its base delta through a multiplier.
 
-The core insight: **an act performed without financial incentive is a stronger
-signal of genuine intent than the same act performed for compensation.**
-Sincere altruism is worth more than professional obligation — not because the
-act is different, but because the motivation reveals something about the actor
-that cannot be purchased.
+**Evaluation is the exclusive prerogative of participants.** Whether a declared
+intention matched the actual act is judged only by the actors directly connected
+to it — never by the system. The declaration of Намір is itself an act; whether
+that intention was honoured is assessed by the other participants who were present.
 
-| Act context | Multiplier direction | Examples |
+This closes the verification loop for altruism: a practitioner can mark a session
+as community, but the participants signal whether that framing was genuine. The
+system records the signals; participants supply the judgment.
+
+| Act context | Multiplier direction | Verification |
 |---|---|---|
-| Act with financial component (paid session, booking fee present) | Base ×1.0 — no amplification | Paid class, booked session with fee |
-| Act without financial component (free, community, charitable) | Base ×M where M > 1.0 | Free community class, pro-bono mentoring, charity event |
-| Act that benefits an actor at personal cost (e.g. covering a session without pay at short notice) | Highest multiplier | Emergency substitution, waived cancellation fee for hardship |
+| Act with financial component (fee confirmed by payment layer) | ×1.0 — base | System-derived from payment record |
+| Act without financial component (fee = 0, confirmed by payment layer) | ×M > 1.0 | System-derived + participant signal |
+| Act at personal cost to the actor (emergency cover, waived fee for hardship) | ×M >> 1.0 | System-derived cost evidence + participant signal |
+| **Intentional deception** — declared intention contradicted by participant signals | **Negative multiplier** | Participant signals diverge from declared act context |
 
-The multiplier is **system-verifiable**: it is derived from objective facts in the
-act record — whether a fee was charged, whether the session was marked as community
-or charitable, whether the actor incurred a measurable cost. The system does not
-infer intent; it reads the facts of the act.
+### Intentional deception as a negative multiplier
+
+Declaring an act as altruistic and having participants signal the opposite is not
+a neutral non-event — it is a worse act than simply doing nothing. Deception of
+declared intention is treated as a distinct act category carrying a negative
+multiplier on the base delta.
+
+This is not about mistakes or mismatches of expectation. It requires a pattern:
+a declared context that participants consistently experience as misrepresented.
+
+The deception multiplier is the system's only mechanism for distinguishing
+low-quality actors from genuinely malicious ones. It is correspondingly weighted.
+
+### Порука — endorsement with the same multiplier logic
+
+Порука (studio endorsement of a practitioner) is subject to the same multiplicative
+model. A studio that endorses an emerging practitioner — someone with low Довіра,
+unproven track record, genuine potential — performs an altruistic act:
+it accepts reputational risk to give someone a fair start.
+
+This act earns the studio a trust multiplier: studios that develop talent are
+recognized differently from studios that only endorse the already-successful.
+The environment rewards giving opportunities, not just associating with safety.
+
+Conversely, a studio that endorses fraudulently (endorsing someone they know to be
+unreliable) carries the deception multiplier if participants later signal the
+mismatch. Порука is costly when abused — and rewarding when genuine.
+
+### Student Довіра — the collective threshold
+
+Student trust is not merely a points counter. It is an **access credential**.
+
+High-trust practitioners and studios set implicit trust thresholds — not
+administratively, but through the natural mechanics of the system. A student
+without Довіра is visible but does not pass the signal that attracts high-trust
+practitioners to accept them. The environment itself creates a filtering effect:
+
+```
+High-trust environment  →  rewards reliable students
+                        →  discourages unreliable ones
+                        →  practitioners and studios in high-trust environments
+                           attract students who want to belong there
+```
+
+This is collective upbringing, not exclusion. A student at zero Довіра is not
+blocked — they start at Намір level and earn access through consistent acts.
+The environment does not allow mixing of genuinely reliable actors with
+demonstrably unreliable ones at the higher trust tiers.
 
 ### Design principle
 
-This creates a flywheel of genuine contribution:
-
 ```
-Commercial acts     → build Довіра linearly (×1.0)
-Altruistic acts     → build Довіра faster   (×M > 1.0)
-Costly altruism     → build Довіра fastest  (×M >> 1.0)
+Commercial acts         → Довіра grows linearly      (×1.0)
+Altruistic acts         → Довіра grows faster        (×M > 1.0)
+Costly altruism         → Довіра grows fastest       (×M >> 1.0)
+Порука of emerging talent → Studio Довіра multiplied  (×M > 1.0)
+Declared deception      → Довіра penalised           (×negative)
 ```
-
-The result: actors who invest in community and help others without expectation of
-return accumulate trust faster than those who only operate commercially.
-This is intentional — the platform is designed to reward authentic contribution,
-not transactional volume.
 
 ### Boundary conditions
 
-- The multiplier applies only to acts that have already met the shared-act and
-  actor-only invariants (constitutional invariants #2 and #3). The multiplier is
-  an amplifier of a valid act, not a bypass of the invariants.
+- The multiplier applies only after constitutional invariants #2 and #3 are met.
+  It is an amplifier of a valid act, not a bypass.
 - Multiplier thresholds and exact M values are open design items (see DEC-024).
-- A practitioner cannot self-declare altruism. The system derives the multiplier
-  from verifiable act attributes, not from actor claims.
+- Participant signals are themselves acts — they carry the same shared-act invariant.
+  A participant who signals deception without having been directly involved in the
+  act is themselves subject to the deception multiplier.
 
 ---
 
@@ -238,6 +281,71 @@ This creates genuine accountability: studios endorse carefully because their own
 - It does not increase the practitioner's platform-level Довіра balance.
 - It cannot substitute for earned acts on the platform.
 - It is not a financial instrument.
+
+---
+
+## Trust Milestones — Щаблі
+
+**Щаблі** (steps/rungs) are durable, portable trust waypoints issued when an actor
+crosses a significant Довіра threshold. They are the durable record of the trust
+journey — analogous to belt ranks in martial arts: not a score, but a stage.
+
+### Purpose
+
+A milestone is issued not to display a number, but to mark a qualitative transition:
+from intention to reliability, from reliability to mastery, from mastery to
+community contribution. Each stage reflects a meaningfully different actor profile.
+
+### Milestone stages (proposed — see DEC-026 for final thresholds)
+
+| Stage | Ukrainian term | Meaning |
+|---|---|---|
+| Presence | **Намір** | Actor has declared intention. Discoverable. |
+| Apprentice | **Учень** | Early consistent acts. Reliable enough to collaborate. |
+| Practitioner | **Практик** | Established track record. Acts across multiple contexts. |
+| Master | **Майстер** | Deep, long-term contribution. Community reference point. |
+| Contributor | **Наставник** | Demonstrated investment in others' growth (mentoring, Порука acts). |
+
+Stages are not revocable by the platform once earned — they are a historical fact.
+An actor whose subsequent acts reduce their Довіра balance does not lose earned
+milestones; they simply stop progressing to the next stage.
+
+### Milestones and GDPR portability
+
+Milestones solve the intersection of the immutable ledger and GDPR rights:
+
+- **Right to erasure (Art. 17):** The underlying act ledger is anonymised on request
+  (actor UUID replaced with sentinel). Earned milestones belong to the actor and
+  are issued as portable credentials — the platform holds only the issuance fact,
+  not the personal data.
+
+- **Right to portability (Art. 20):** An actor can export their milestone credentials
+  in a structured format. A practitioner who leaves the platform takes their earned
+  Щаблі with them as proof of their history — independent of FlowOS.
+
+- **Immutable ledger integrity:** Anonymising the ledger does not retroactively
+  remove milestones from the actor's possession. The credential was issued; the
+  actor holds it. The platform's anonymised ledger records only that *some actor*
+  reached this milestone on this date.
+
+### Design direction: Verifiable Credentials
+
+Milestones are designed to be issued as **W3C Verifiable Credentials** — a standard
+for portable, cryptographically verifiable attestations that an actor controls.
+This aligns with the blockchain-ready ledger design: when the infrastructure layer
+is ready, milestone credentials become on-chain attestations.
+
+No VC implementation is in scope before MVP. The design constraint is:
+**do not issue milestones in a format that would require migration to become portable.**
+
+### What milestones are not
+
+- They are not a substitute for the Довіра balance. Balance drives ranking; milestones
+  mark stages.
+- They are not gamification badges. They have no expiry and cannot be purchased,
+  granted administratively, or transferred.
+- They are not public by default. An actor chooses which milestones to display
+  on their public profile.
 
 ---
 
@@ -344,7 +452,11 @@ The following require future ADR or decision-log entries before implementation:
 |---|---|
 | Complete act taxonomy and delta weights | Before Practitioner context blueprint |
 | Altruism multiplier thresholds and M values (DEC-024) | Before trust delta implementation |
+| Deception signal taxonomy — threshold for "consistent pattern" (DEC-025) | Before trust delta implementation |
+| Milestone stage thresholds and credential format (DEC-026) | Before trust delta implementation |
 | Tier label thresholds (new / established / trusted) | Before public discovery implementation |
 | Порука credit magnitude and expiry within tenant context | Before StudioCollaboration feature |
+| Nastavnik stage verification — "investment in others' growth" definition | Before milestone implementation |
+| W3C Verifiable Credentials ADR | Post-MVP |
 | Blockchain ADR | Post-MVP |
 | Cross-border GDPR scope for anonymised ledger | Before M4 compliance work |

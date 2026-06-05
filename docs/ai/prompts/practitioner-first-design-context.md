@@ -50,7 +50,9 @@ docs/adr/0006-scenario-and-blueprint-visualization-strategy.md
 | 021 | Privacy-first: aggregated public signals, no individual act exposure | **Decided** |
 | 022 | GDPR erasure = anonymise actor UUID in ledger, not delete | **Decided** |
 | 023 | Shared act + system has no subjectivity: only human actors cause trust changes | **Decided** |
-| 024 | Altruism multiplier: additive (×1.0) for commercial acts, multiplicative (×M>1) for altruistic | **Open** |
+| 024 | Altruism multiplier: ×1.0 commercial, ×M>1 altruistic, ×M>>1 costly altruism | **Open** |
+| 025 | Participant evaluation is exclusive; deception = negative multiplier | **Decided** |
+| 026 | Trust milestones (Щаблі): Намір→Учень→Практик→Майстер→Наставник; portable VC | **Proposed** |
 
 ---
 
@@ -113,6 +115,8 @@ This is a doc update only — no new file, no new epic.
 - `TrustLedger` is append-only — balance derived, never mutable field
 - Довіра cannot be purchased or administratively corrected (DEC-019)
 - The system itself is not an actor — no automated process may emit a trust delta as its own act (DEC-023)
+- Deception of declared act context is a negative multiplier, not a neutral event (DEC-025)
+- Milestones (Щаблі) are portable, actor-owned credentials — not platform-held data (DEC-026)
 - Every blueprint must have Mermaid diagrams (ADR-0006)
 - Blueprint before Feature before Task before Code — always
 
