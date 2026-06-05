@@ -1,0 +1,44 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+
+namespace FlowOS.Tests.Unit.Practitioner.Application;
+
+internal sealed class FakeStudioCollaborationRepository : IStudioCollaborationRepository
+{
+    private readonly Dictionary<CollaborationId, StudioCollaboration> _store = [];
+    public bool SaveChangesCalled { get; private set; }
+
+    public Task<StudioCollaboration?> FindAsync(CollaborationId id, CancellationToken cancellationToken)
+    {
+        _store.TryGetValue(id, out var c);
+        return Task.FromResult(c);
+    }
+
+    public Task<IReadOnlyList<StudioCollaboration>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<StudioCollaboration> results = _store.Values
+            .Where(c => c.TenantId == tenantId).Skip(skip).Take(take).ToList();
+        return Task.FromResult(results);
+    }
+
+    public Task<IReadOnlyList<StudioCollaboration>> GetByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<StudioCollaboration> results = _store.Values
+            .Where(c => c.PractitionerActorId == actorId).ToList();
+        return Task.FromResult(results);
+    }
+
+    public Task AddAsync(StudioCollaboration collaboration, CancellationToken cancellationToken)
+    {
+        _store[collaboration.Id] = collaboration;
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        SaveChangesCalled = true;
+        return Task.CompletedTask;
+    }
+}
