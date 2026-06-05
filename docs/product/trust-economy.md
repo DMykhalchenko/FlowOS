@@ -106,6 +106,63 @@ The complete act taxonomy and their delta weights are defined in the domain blue
 
 ---
 
+## Act Weight Model — Additive and Multiplicative Factors
+
+Not all acts are equal in trust weight. The model distinguishes two orthogonal
+dimensions of an act's trust impact:
+
+### Additive factor — the base delta
+
+Every act produces a base trust delta determined by its type and outcome.
+This is the additive layer: performing more acts accumulates more Довіра linearly.
+
+### Multiplicative factor — the altruism signal
+
+The context of an act can amplify its base delta through a multiplier.
+
+The core insight: **an act performed without financial incentive is a stronger
+signal of genuine intent than the same act performed for compensation.**
+Sincere altruism is worth more than professional obligation — not because the
+act is different, but because the motivation reveals something about the actor
+that cannot be purchased.
+
+| Act context | Multiplier direction | Examples |
+|---|---|---|
+| Act with financial component (paid session, booking fee present) | Base ×1.0 — no amplification | Paid class, booked session with fee |
+| Act without financial component (free, community, charitable) | Base ×M where M > 1.0 | Free community class, pro-bono mentoring, charity event |
+| Act that benefits an actor at personal cost (e.g. covering a session without pay at short notice) | Highest multiplier | Emergency substitution, waived cancellation fee for hardship |
+
+The multiplier is **system-verifiable**: it is derived from objective facts in the
+act record — whether a fee was charged, whether the session was marked as community
+or charitable, whether the actor incurred a measurable cost. The system does not
+infer intent; it reads the facts of the act.
+
+### Design principle
+
+This creates a flywheel of genuine contribution:
+
+```
+Commercial acts     → build Довіра linearly (×1.0)
+Altruistic acts     → build Довіра faster   (×M > 1.0)
+Costly altruism     → build Довіра fastest  (×M >> 1.0)
+```
+
+The result: actors who invest in community and help others without expectation of
+return accumulate trust faster than those who only operate commercially.
+This is intentional — the platform is designed to reward authentic contribution,
+not transactional volume.
+
+### Boundary conditions
+
+- The multiplier applies only to acts that have already met the shared-act and
+  actor-only invariants (constitutional invariants #2 and #3). The multiplier is
+  an amplifier of a valid act, not a bypass of the invariants.
+- Multiplier thresholds and exact M values are open design items (see DEC-024).
+- A practitioner cannot self-declare altruism. The system derives the multiplier
+  from verifiable act attributes, not from actor claims.
+
+---
+
 ## Намір — The First Act
 
 **Намір** (Intention) is the minimum public act required for an actor to become
@@ -266,7 +323,7 @@ The `TrustLedger` aggregate and `ReputationScore` read model live in the
 - Studios with high Довіра attract high-Довіра practitioners → self-reinforcing loop.
 - Student Довіра unlocks perks and priority access → retention incentive.
 
-Довіра itself is never sold or purchasable (constitutional invariant #2).
+Довіра itself is never sold or purchasable (constitutional invariant #4).
 
 See `product/licensing-and-monetization.md` for the free/paid tier boundary.
 
@@ -285,6 +342,7 @@ The following require future ADR or decision-log entries before implementation:
 | Item | When to resolve |
 |---|---|
 | Complete act taxonomy and delta weights | Before Practitioner context blueprint |
+| Altruism multiplier thresholds and M values (DEC-024) | Before trust delta implementation |
 | Tier label thresholds (new / established / trusted) | Before public discovery implementation |
 | Порука credit magnitude and expiry within tenant context | Before StudioCollaboration feature |
 | Blockchain ADR | Post-MVP |

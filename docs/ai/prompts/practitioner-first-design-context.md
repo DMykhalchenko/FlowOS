@@ -50,6 +50,7 @@ docs/adr/0006-scenario-and-blueprint-visualization-strategy.md
 | 021 | Privacy-first: aggregated public signals, no individual act exposure | **Decided** |
 | 022 | GDPR erasure = anonymise actor UUID in ledger, not delete | **Decided** |
 | 023 | Shared act + system has no subjectivity: only human actors cause trust changes | **Decided** |
+| 024 | Altruism multiplier: additive (×1.0) for commercial acts, multiplicative (×M>1) for altruistic | **Open** |
 
 ---
 

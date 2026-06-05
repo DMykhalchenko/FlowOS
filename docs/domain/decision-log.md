@@ -443,6 +443,42 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-024
+- Title: Altruism multiplier — additive vs multiplicative trust factors
+- Status: Open
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: Before trust delta implementation
+- Context: Not all acts should carry equal trust weight. An act performed without
+  financial incentive signals a stronger genuine commitment than the same act
+  performed for compensation. The platform should reward authentic contribution —
+  charity, community work, mentoring — more generously than pure commercial activity.
+  A mechanism is needed to differentiate act contexts without relying on actor
+  self-declaration (which would be gameable).
+- Proposed model: Two-layer trust weight:
+  1. **Additive factor** — base delta determined by act type (applies to all acts).
+  2. **Multiplicative factor (M)** — a system-derived multiplier based on verifiable
+     act attributes:
+     - Fee present → M = 1.0 (no amplification)
+     - No fee / community / charitable marker → M > 1.0
+     - Actor incurred personal cost (e.g. emergency substitution without pay) → M >> 1.0
+  The multiplier is derived from objective act record attributes, never from actor
+  claims. A practitioner cannot self-declare altruism; the system reads the facts.
+- Open questions:
+  - Exact M values and thresholds for each act context category
+  - How to prevent gaming via fake "community" session markers
+  - Whether Studios and Students have a parallel multiplier model or only Practitioners
+  - Whether Порука endorsements are eligible for multiplicative amplification
+- Impacted Docs: `product/trust-economy.md §Act Weight Model`, act taxonomy spec
+  (Epic #452), TrustLedger aggregate spec
+- Risks if Delayed: if base delta implementation ships without the multiplicative
+  layer, early adopters who build altruistic reputations will be underrewarded
+  and the signal value of commercial vs community contribution will be indistinguishable.
+- Next Action: resolve open questions in practitioner-first blueprint session (#452)
+  before trust delta implementation begins
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
