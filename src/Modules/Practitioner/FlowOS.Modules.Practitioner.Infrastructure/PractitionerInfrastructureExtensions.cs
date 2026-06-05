@@ -17,7 +17,7 @@ public static class PractitionerInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Platform' is required but not configured.");
 
-        services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<PractitionerDbContext>(options => options.UseNpgsql(connectionString));
 
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
 
@@ -26,6 +26,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SuspendPractitionerProfileHandler>();
         services.AddScoped<AddDisciplineHandler>();
         services.AddScoped<RemoveDisciplineHandler>();
+        services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetPractitionerProfileHandler>();
         services.AddScoped<GetPractitionersByDisciplineHandler>();
 

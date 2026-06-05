@@ -8,9 +8,9 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 
 internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepository
 {
-    private readonly PlatformDbContext _db;
+    private readonly PractitionerDbContext _db;
 
-    public EfPractitionerProfileRepository(PlatformDbContext db) => _db = db;
+    public EfPractitionerProfileRepository(PractitionerDbContext db) => _db = db;
 
     public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken)
         => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);

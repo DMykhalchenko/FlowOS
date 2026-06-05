@@ -40,6 +40,9 @@ using FlowOS.Web.Payments;
 using FlowOS.Web.Notifications;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
+using FlowOS.Modules.Practitioner.Infrastructure;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Web.Practitioner;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
 
@@ -62,6 +65,7 @@ builder.Services.AddMembershipsInfrastructure(builder.Configuration);
 builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
+builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
@@ -74,6 +78,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization();
 builder.Services.AddRadzenComponents();
+builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
@@ -107,7 +112,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<MembershipsDbContext>("memberships-db", tags: ["ready", "deep"])
     .AddDbContextCheck<PaymentsDbContext>("payments-db", tags: ["ready", "deep"])
     .AddDbContextCheck<GamificationDbContext>("gamification-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
@@ -127,6 +133,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<PaymentsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<GamificationDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
 }
 
 app.UseMiddleware<SecurityHeadersMiddleware>();
@@ -154,6 +161,7 @@ app.MapPaymentEndpoints();
 app.MapAchievementEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
+app.MapPractitionerEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

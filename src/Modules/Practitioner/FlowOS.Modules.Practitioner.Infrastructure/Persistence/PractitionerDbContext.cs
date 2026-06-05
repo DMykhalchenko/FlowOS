@@ -12,9 +12,9 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 // PractitionerProfile and TrustLedger implement IPlatformOwned (no TenantId).
 // StudioCollaboration implements ITenantOwned and lives here because the Practitioner
 // module owns its persistence, but it carries TenantId for cross-tenant queries.
-public sealed class PlatformDbContext : DbContext
+public sealed class PractitionerDbContext : DbContext
 {
-    public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options) { }
+    public PractitionerDbContext(DbContextOptions<PractitionerDbContext> options) : base(options) { }
 
     public DbSet<PractitionerProfile> PractitionerProfiles => Set<PractitionerProfile>();
     public DbSet<TrustLedger> TrustLedgers => Set<TrustLedger>();
