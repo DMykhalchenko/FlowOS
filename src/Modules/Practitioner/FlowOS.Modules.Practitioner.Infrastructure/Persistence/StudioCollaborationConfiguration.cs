@@ -1,0 +1,43 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+
+internal sealed class StudioCollaborationConfiguration : IEntityTypeConfiguration<StudioCollaboration>
+{
+    public void Configure(EntityTypeBuilder<StudioCollaboration> b)
+    {
+        b.ToTable("studio_collaborations", "practitioner");
+        b.HasKey(x => x.Id);
+
+        b.Property(x => x.Id)
+         .HasConversion(id => id.Value, raw => CollaborationId.From(raw))
+         .HasColumnName("id");
+
+        b.Property(x => x.TenantId)
+         .HasConversion(id => id.Value, raw => new TenantId(raw))
+         .HasColumnName("tenant_id");
+
+        b.Property(x => x.PractitionerActorId)
+         .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+         .HasColumnName("practitioner_actor_id");
+
+        b.Property(x => x.ProfileId)
+         .HasConversion(id => id.Value, raw => PractitionerProfileId.From(raw))
+         .HasColumnName("practitioner_profile_id");
+
+        b.Property(x => x.Status).HasColumnName("status");
+        b.Property(x => x.PorukaGranted).HasColumnName("poruka_granted");
+
+        b.Ignore(x => x.DomainEvents);
+
+        b.HasIndex(nameof(StudioCollaboration.TenantId))
+         .HasDatabaseName("ix_studio_collaborations_tenant_id");
+        b.HasIndex(nameof(StudioCollaboration.TenantId), nameof(StudioCollaboration.PractitionerActorId))
+         .HasDatabaseName("ix_studio_collaborations_tenant_actor");
+    }
+}

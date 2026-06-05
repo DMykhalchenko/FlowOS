@@ -1,0 +1,30 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+
+// Platform-scoped context — no TenantId global filter.
+// PractitionerProfile and TrustLedger implement IPlatformOwned (no TenantId).
+// StudioCollaboration implements ITenantOwned and lives here because the Practitioner
+// module owns its persistence, but it carries TenantId for cross-tenant queries.
+public sealed class PlatformDbContext : DbContext
+{
+    public PlatformDbContext(DbContextOptions<PlatformDbContext> options) : base(options) { }
+
+    public DbSet<PractitionerProfile> PractitionerProfiles => Set<PractitionerProfile>();
+    public DbSet<TrustLedger> TrustLedgers => Set<TrustLedger>();
+    public DbSet<StudioCollaboration> StudioCollaborations => Set<StudioCollaboration>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.ApplyConfiguration(new PractitionerProfileConfiguration());
+        builder.ApplyConfiguration(new TrustLedgerConfiguration());
+        builder.ApplyConfiguration(new StudioCollaborationConfiguration());
+    }
+}

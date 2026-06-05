@@ -1,0 +1,40 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+
+internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepository
+{
+    private readonly PlatformDbContext _db;
+
+    public EfPractitionerProfileRepository(PlatformDbContext db) => _db = db;
+
+    public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken)
+        => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.ActorId == actorId, cancellationToken);
+
+    public async Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
+        string disciplineName, int skip, int take, CancellationToken cancellationToken)
+    {
+        return await _db.PractitionerProfiles
+            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
+            .OrderBy(p => p.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken)
+    {
+        _db.PractitionerProfiles.Add(profile);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}
