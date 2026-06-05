@@ -61,6 +61,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/domain/first-vertical-slice-blueprint.md` — domain-first blueprint for the M1 core operations slice (TRC-001)
 - `architecture/domain/scheduling-booking-blueprint.md` — domain blueprint for scheduling and booking slice
 - `architecture/domain/notification-pipeline-blueprint.md` — domain blueprint for notification pipeline
+- `architecture/domain/domain-scenarios-blueprint.md` — **Domain scenarios**: 6 practitioner-first scenarios with trust event chains, Mermaid sequence diagrams, notification trigger map, and constitutional invariant validation (TRC-SCENARIOS-001)
 
 ---
 
