@@ -13,6 +13,7 @@ public static class FlowOSMilestoneDefaults
             new() { Title = "M2 - Payments & Memberships",       Description = "Memberships lifecycle, LiqPay checkout, payment audit and failure handling, internal credits.",                          DueDate = "2026-10-31" },
             new() { Title = "M3 - Engagement, Shop, Analytics",  Description = "Gamification baseline, mini shop, analytics dashboards v1, SEO/GEO public site readiness.",                             DueDate = "2026-12-15" },
             new() { Title = "M4 - SaaS Hardening",               Description = "Tenant admin hardening, observability, security and GDPR readiness, performance improvements.",                         DueDate = "2027-02-28" },
+            new() { Title = "M5 - Practitioner Platform",        Description = "Practitioner-first domain implementation: PractitionerProfile, TrustLedger (Довіра), StudioCollaboration, PractitionerPublicPage. Based on TRC-PRACTITIONER-FIRST-001.", DueDate = "2027-05-31" },
         ],
     };
 }
