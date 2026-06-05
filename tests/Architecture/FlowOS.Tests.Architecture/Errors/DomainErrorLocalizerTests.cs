@@ -42,6 +42,14 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Booking.ClassIsFull, 422)]
     [InlineData(DomainErrorCodes.Booking.CancellationWindowExpired, 422)]
     [InlineData(DomainErrorCodes.Attendance.InvalidStateTransition, 422)]
+    [InlineData(DomainErrorCodes.Practitioner.ProfileNotFound, 404)]
+    [InlineData(DomainErrorCodes.Practitioner.ProfileDeleted, 404)]
+    [InlineData(DomainErrorCodes.Trust.LedgerNotFound, 404)]
+    [InlineData(DomainErrorCodes.Practitioner.ProfileNotInDraft, 422)]
+    [InlineData(DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired, 422)]
+    [InlineData(DomainErrorCodes.Trust.MultiplierCannotBeZero, 422)]
+    [InlineData(DomainErrorCodes.StudioCollaboration.NotInvited, 422)]
+    [InlineData(DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted, 422)]
     public void HttpStatusFor_KnownCode_ReturnsExpectedStatus(string code, int expectedStatus)
     {
         Assert.Equal(expectedStatus, DomainErrorLocalizer.HttpStatusFor(code));
@@ -62,6 +70,18 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,
             DomainErrorCodes.Attendance.InvalidStateTransition,
             DomainErrorCodes.Notification.ChannelNotConfigured, DomainErrorCodes.Notification.DuplicateRequest,
+            DomainErrorCodes.Practitioner.DisplayNameRequired, DomainErrorCodes.Practitioner.ProfileNotFound,
+            DomainErrorCodes.Practitioner.ProfileNotInDraft, DomainErrorCodes.Practitioner.ProfileNotActive,
+            DomainErrorCodes.Practitioner.ProfileCannotBeSuspended, DomainErrorCodes.Practitioner.ProfileAlreadyDeleted,
+            DomainErrorCodes.Practitioner.ProfileDeleted, DomainErrorCodes.Practitioner.ReasonCodeRequired,
+            DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired, DomainErrorCodes.Practitioner.DisciplineAlreadyAdded,
+            DomainErrorCodes.Practitioner.DisciplineNotFound, DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive,
+            DomainErrorCodes.Trust.LedgerAlreadyExists, DomainErrorCodes.Trust.LedgerNotFound,
+            DomainErrorCodes.Trust.SignallerMustBeParticipant, DomainErrorCodes.Trust.SharedActRequiresTwoParticipants,
+            DomainErrorCodes.Trust.MultiplierCannotBeZero,
+            DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
+            DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
+            DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,
         };
 
         foreach (var code in codes)
@@ -86,6 +106,18 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,
             DomainErrorCodes.Attendance.InvalidStateTransition,
             DomainErrorCodes.Notification.ChannelNotConfigured, DomainErrorCodes.Notification.DuplicateRequest,
+            DomainErrorCodes.Practitioner.DisplayNameRequired, DomainErrorCodes.Practitioner.ProfileNotFound,
+            DomainErrorCodes.Practitioner.ProfileNotInDraft, DomainErrorCodes.Practitioner.ProfileNotActive,
+            DomainErrorCodes.Practitioner.ProfileCannotBeSuspended, DomainErrorCodes.Practitioner.ProfileAlreadyDeleted,
+            DomainErrorCodes.Practitioner.ProfileDeleted, DomainErrorCodes.Practitioner.ReasonCodeRequired,
+            DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired, DomainErrorCodes.Practitioner.DisciplineAlreadyAdded,
+            DomainErrorCodes.Practitioner.DisciplineNotFound, DomainErrorCodes.Practitioner.CannotRemoveLastDisciplineWhileActive,
+            DomainErrorCodes.Trust.LedgerAlreadyExists, DomainErrorCodes.Trust.LedgerNotFound,
+            DomainErrorCodes.Trust.SignallerMustBeParticipant, DomainErrorCodes.Trust.SharedActRequiresTwoParticipants,
+            DomainErrorCodes.Trust.MultiplierCannotBeZero,
+            DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
+            DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
+            DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,
         };
 
         foreach (var code in codes)

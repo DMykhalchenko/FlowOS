@@ -80,4 +80,39 @@ public static class DomainErrorCodes
         public const string AlreadyExpired = "membership.already_expired";
         public const string NotFound = "membership.not_found";
     }
+
+    public static class Practitioner
+    {
+        public const string DisplayNameRequired = "practitioner.display_name_required";
+        public const string ProfileNotFound = "practitioner.profile_not_found";
+        public const string ProfileNotInDraft = "practitioner.profile_not_in_draft";
+        public const string ProfileNotActive = "practitioner.profile_not_active";
+        public const string ProfileCannotBeSuspended = "practitioner.profile_cannot_be_suspended";
+        public const string ProfileAlreadyDeleted = "practitioner.profile_already_deleted";
+        public const string ProfileDeleted = "practitioner.profile_deleted";
+        public const string ReasonCodeRequired = "practitioner.reason_code_required";
+        public const string AtLeastOneDisciplineRequired = "practitioner.at_least_one_discipline_required";
+        public const string DisciplineAlreadyAdded = "practitioner.discipline_already_added";
+        public const string DisciplineNotFound = "practitioner.discipline_not_found";
+        public const string CannotRemoveLastDisciplineWhileActive = "practitioner.cannot_remove_last_discipline_while_active";
+    }
+
+    public static class Trust
+    {
+        public const string LedgerAlreadyExists = "trust.ledger_already_exists";
+        public const string LedgerNotFound = "trust.ledger_not_found";
+        public const string SignallerMustBeParticipant = "trust.signaller_must_be_participant";
+        public const string SharedActRequiresTwoParticipants = "trust.shared_act_requires_two_participants";
+        public const string MultiplierCannotBeZero = "trust.multiplier_cannot_be_zero";
+    }
+
+    public static class StudioCollaboration
+    {
+        public const string NotInvited = "studio_collaboration.not_invited";
+        public const string NotActive = "studio_collaboration.not_active";
+        public const string NotPaused = "studio_collaboration.not_paused";
+        public const string AlreadyTerminal = "studio_collaboration.already_terminal";
+        public const string ReasonCodeRequired = "studio_collaboration.reason_code_required";
+        public const string PorukaAlreadyGranted = "studio_collaboration.poruka_already_granted";
+    }
 }
