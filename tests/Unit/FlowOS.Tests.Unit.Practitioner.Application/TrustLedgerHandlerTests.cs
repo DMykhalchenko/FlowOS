@@ -125,4 +125,62 @@ public sealed class TrustLedgerHandlerTests
         Assert.Equal(5m, summary.Balance);
         Assert.Equal(1, summary.EntryCount);
     }
+
+    [Fact]
+    public async Task RecordAct_SignallerNotInParticipants_Throws()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var outsider = PlatformActorId.New();
+        var participants = new List<PlatformActorId> { Actor, Signaller };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RecordActHandler(repo)
+                .HandleAsync(new RecordActCommand(
+                    Actor, TrustActType.SessionCompleted, 10m, 1m,
+                    outsider, participants, Weights),
+                    CancellationToken.None));
+
+        Assert.Equal("trust.signaller_must_be_participant", ex.Message);
+    }
+
+    [Fact]
+    public async Task RecordAct_SingleParticipant_Throws()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var participants = new List<PlatformActorId> { Actor };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RecordActHandler(repo)
+                .HandleAsync(new RecordActCommand(
+                    Actor, TrustActType.SessionCompleted, 10m, 1m,
+                    Actor, participants, Weights),
+                    CancellationToken.None));
+
+        Assert.Equal("trust.shared_act_requires_two_participants", ex.Message);
+    }
+
+    [Fact]
+    public async Task RecordAct_ZeroMultiplier_Throws()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var participants = new List<PlatformActorId> { Actor, Signaller };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RecordActHandler(repo)
+                .HandleAsync(new RecordActCommand(
+                    Actor, TrustActType.SessionCompleted, 10m, 0m,
+                    Signaller, participants, Weights),
+                    CancellationToken.None));
+
+        Assert.Equal("trust.multiplier_cannot_be_zero", ex.Message);
+    }
 }
