@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
 
@@ -20,6 +21,27 @@ public sealed class GetCollaborationHandler
             .ConfigureAwait(false);
 
         return collaboration is null ? null : CollaborationDto.From(collaboration);
+    }
+}
+
+public sealed record GetCollaborationsByActorQuery(PlatformActorId ActorId);
+
+public sealed class GetCollaborationsByActorHandler
+{
+    private readonly IStudioCollaborationRepository _repository;
+
+    public GetCollaborationsByActorHandler(IStudioCollaborationRepository repository)
+        => _repository = repository;
+
+    public async Task<IReadOnlyList<CollaborationDto>> HandleAsync(
+        GetCollaborationsByActorQuery query,
+        CancellationToken cancellationToken)
+    {
+        var collaborations = await _repository
+            .GetByActorAsync(query.ActorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return collaborations.Select(CollaborationDto.From).ToList();
     }
 }
 
