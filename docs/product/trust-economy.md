@@ -195,11 +195,35 @@ Costly altruism         → Довіра grows fastest       (×M >> 1.0)
 Declared deception      → Довіра penalised           (×negative)
 ```
 
+### Weight governance — a community prerogative
+
+The specific values of M, the base delta weights per act type, and the milestone
+thresholds are **not set by the platform**. They are set and adjusted by the
+community of actors who have earned standing to participate in governance.
+
+This is consistent with the deeper logic of the system: if trust is formed by
+participant acts and evaluated by participants, then the weights that determine
+how much those acts are worth should also be a participant prerogative — not a
+platform decision made unilaterally and imposed on the community.
+
+The practical mechanism mirrors the constitutional governance model
+(`docs/process/constitution-governance.md`):
+- Act weight parameters live in a versioned, community-owned configuration
+- Changes require a quorum of actors who have reached Майстер щабель or above
+- The platform implements the weights; the community decides them
+- The platform retains veto only over changes that would violate constitutional
+  invariants (e.g. making Довіра purchasable, creating negative balance floors)
+
+This is a post-MVP governance milestone. Before the community is large enough,
+initial weights are proposed by the founding team and published openly for
+community review. No weights are "hidden parameters" — all values are public,
+versioned, and auditable. See DEC-027.
+
 ### Boundary conditions
 
 - The multiplier applies only after constitutional invariants #2 and #3 are met.
   It is an amplifier of a valid act, not a bypass.
-- Multiplier thresholds and exact M values are open design items (see DEC-024).
+- Multiplier thresholds and exact M values are governed by the community (DEC-027).
 - Participant signals are themselves acts — they carry the same shared-act invariant.
   A participant who signals deception without having been directly involved in the
   act is themselves subject to the deception multiplier.
@@ -451,9 +475,10 @@ The following require future ADR or decision-log entries before implementation:
 | Item | When to resolve |
 |---|---|
 | Complete act taxonomy and delta weights | Before Practitioner context blueprint |
-| Altruism multiplier thresholds and M values (DEC-024) | Before trust delta implementation |
-| Deception signal taxonomy — threshold for "consistent pattern" (DEC-025) | Before trust delta implementation |
-| Milestone stage thresholds and credential format (DEC-026) | Before trust delta implementation |
+| Act weight governance mechanism — community quorum design (DEC-027) | Before trust delta implementation |
+| Altruism multiplier M values (DEC-024) | Community-governed per DEC-027 |
+| Deception signal threshold — "consistent pattern" definition (DEC-025) | Community-governed per DEC-027 |
+| Milestone stage thresholds and credential format (DEC-026) | Community-governed per DEC-027 |
 | Tier label thresholds (new / established / trusted) | Before public discovery implementation |
 | Порука credit magnitude and expiry within tenant context | Before StudioCollaboration feature |
 | Nastavnik stage verification — "investment in others' growth" definition | Before milestone implementation |
