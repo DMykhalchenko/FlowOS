@@ -404,6 +404,45 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-023
+- Title: Shared act requirement — reputation signals require direct participation
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: There is a risk that reputation signals could be gamed through indirect
+  acts — for example, a studio rating a practitioner they never actually worked with,
+  or a student reviewing a session they did not attend. Without an explicit invariant,
+  the trust economy becomes a hearsay system vulnerable to coordinated manipulation.
+- Decision: A Довіра signal (positive or negative delta) is valid only if the actor
+  emitting the signal was a **direct participant** in the act that produces it.
+  "Direct participant" means the actor is an attributed party in the act event record.
+  An actor cannot cause a trust change for another actor through an act to which they
+  had no direct connection. There are no third-party reputation signals. There is no
+  hearsay.
+  A further corollary: **the system itself is not an actor**. A trust-affecting act
+  requires subjectivity — it must be attributable to a human actor (Practitioner,
+  Studio, or Student). The platform infrastructure records and derives; it does not
+  judge. No background job, scoring algorithm, or automated pipeline may emit a
+  trust delta as its own act. Automated processes may record the facts of an act
+  (e.g. a session completion), but the trust delta flows from the participation of
+  the human actors in that act, not from the system's evaluation of it.
+  This invariant is constitutional — it cannot be overridden by tenant config,
+  admin action, or business rule.
+- Rationale: Trust is only meaningful if it reflects real shared experience. Allowing
+  indirect signals creates a social manipulation attack surface and undermines the
+  «public act» foundation of the trust economy (see DEC-017).
+- Impacted Docs: `product/trust-economy.md` (constitutional invariant #2),
+  `architecture/domain/practitioner-first-blueprint.md` (TrustLedger act validation),
+  all future act event specs
+- Risks if Delayed: if implemented without this constraint, early trust data will be
+  poisoned with hearsay signals and cannot be retroactively cleaned from an immutable
+  ledger.
+- Next Action: encode as an explicit invariant in TrustLedger aggregate spec; add
+  validation in act event handler that checks actor participation before applying delta
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

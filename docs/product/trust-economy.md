@@ -30,13 +30,24 @@ admin action, or future commercial decision:
 
 1. **Acts only.** Довіра changes exclusively as a consequence of a public act.
    No background jobs, no time-based decay, no administrative correction.
-2. **Non-convertibility.** Довіра cannot be bought, sold, gifted, or converted into
+2. **Shared act required.** A reputation signal is valid only if the signalling actor
+   was a direct participant in the act that produced it. An actor cannot affect
+   another actor's Довіра through an act they were not directly connected to.
+   There are no third-party reputation signals. No hearsay.
+3. **Actors only — the system has no subjectivity.** A trust-affecting act requires a
+   human actor (Practitioner, Studio, or Student). Changing reputation is itself a
+   kind of act; an act requires a subject. The platform infrastructure records facts
+   and derives balances — it does not judge. No automated process, background job, or
+   scoring algorithm may emit a trust delta as its own act. Automated processes may
+   record that an act occurred, but the resulting trust delta flows from the
+   participation of the human actors in that act, not from the system's evaluation of it.
+4. **Non-convertibility.** Довіра cannot be bought, sold, gifted, or converted into
    any currency — internal or external. Paying for a plan does not grant Довіра.
-3. **Non-negative.** Довіра ≥ 0 at all times. Negative deltas that would push the
+5. **Non-negative.** Довіра ≥ 0 at all times. Negative deltas that would push the
    balance below zero are absorbed; the balance stays at zero.
-4. **Immutable ledger.** Every trust-affecting act is recorded as an immutable entry.
+6. **Immutable ledger.** Every trust-affecting act is recorded as an immutable entry.
    The balance is always derived from the ledger, never stored as a mutable field.
-5. **Privacy by default.** An actor's detailed act history is visible only to
+7. **Privacy by default.** An actor's detailed act history is visible only to
    themselves. Public signals are aggregated and indirect.
 
 ### What Довіра is not

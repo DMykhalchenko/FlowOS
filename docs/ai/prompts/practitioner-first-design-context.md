@@ -24,9 +24,9 @@ context blueprint.
 
 ```
 docs/product/vision.md                          — teacher-first vision (TRC-VISION-001)
-docs/product/trust-economy.md                   — «Довіра» currency, all 6 decisions resolved
+docs/product/trust-economy.md                   — «Довіра» currency, all 7 invariants resolved
 docs/product/licensing-and-monetization.md      — Open Core model (needs practitioner-first update)
-docs/domain/decision-log.md                     — DEC-001…DEC-022 (DEC-011–022 are new)
+docs/domain/decision-log.md                     — DEC-001…DEC-023 (DEC-011–023 are new)
 docs/domain/ubiquitous-language.md              — current language (still teacher-specific, pending DEC-013)
 docs/domain/bounded-contexts.md                 — current contexts (no Practitioner context yet)
 docs/architecture/domain-design-process.md      — blueprint-first process, §16 Mermaid required
@@ -49,6 +49,7 @@ docs/adr/0006-scenario-and-blueprint-visualization-strategy.md
 | 020 | Порука = tenant-level endorsement, not platform trust transfer | **Decided** |
 | 021 | Privacy-first: aggregated public signals, no individual act exposure | **Decided** |
 | 022 | GDPR erasure = anonymise actor UUID in ledger, not delete | **Decided** |
+| 023 | Shared act + system has no subjectivity: only human actors cause trust changes | **Decided** |
 
 ---
 
@@ -110,6 +111,7 @@ This is a doc update only — no new file, no new epic.
 - `PractitionerProfile` has no `TenantId` — it is `IPlatformOwned`
 - `TrustLedger` is append-only — balance derived, never mutable field
 - Довіра cannot be purchased or administratively corrected (DEC-019)
+- The system itself is not an actor — no automated process may emit a trust delta as its own act (DEC-023)
 - Every blueprint must have Mermaid diagrams (ADR-0006)
 - Blueprint before Feature before Task before Code — always
 
