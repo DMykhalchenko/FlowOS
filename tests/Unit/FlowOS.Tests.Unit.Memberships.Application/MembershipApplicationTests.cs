@@ -65,6 +65,9 @@ file sealed class FakeMembershipValidationPort : IMembershipValidationPort
         if (ShouldThrow) throw new InvalidOperationException("membership.expired");
         return Task.FromResult(true);
     }
+
+    public Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+        => Task.FromResult(!ShouldThrow);
 }
 
 file sealed class FakeMembershipConsumePort : IMembershipConsumePort

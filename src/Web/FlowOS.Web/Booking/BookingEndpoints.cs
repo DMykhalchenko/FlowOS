@@ -69,9 +69,52 @@ internal static class BookingEndpoints
             return Results.Ok(booking);
         });
 
+        var waitlist = app.MapGroup("/bookings/waitlist").RequireAuthorization();
+
+        waitlist.MapPost("/", async (
+            [FromBody] JoinWaitlistRequest request,
+            ClaimsPrincipal user,
+            JoinWaitlistHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var entry = await handler.HandleAsync(
+                new JoinWaitlistCommand(tenantId, new ClientId(request.ClientId), new SlotId(request.SlotId), request.SlotCapacity), ct);
+            return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
+        });
+
+        waitlist.MapGet("/{id:guid}", async (
+            Guid id,
+            ClaimsPrincipal user,
+            GetWaitlistPositionHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var entry = await handler.HandleAsync(new GetWaitlistPositionQuery(tenantId, new WaitlistEntryId(id)), ct);
+            return entry is null ? Results.NotFound() : Results.Ok(entry);
+        });
+
+        waitlist.MapDelete("/{id:guid}", async (
+            Guid id,
+            ClaimsPrincipal user,
+            LeaveWaitlistHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            await handler.HandleAsync(new LeaveWaitlistCommand(tenantId, new WaitlistEntryId(id)), ct);
+            return Results.NoContent();
+        });
+
         return app;
     }
 }
 
 internal sealed record CreateBookingRequest(Guid ClientId, Guid SlotId, int SlotCapacity);
 internal sealed record CancelBookingRequest(DateTimeOffset ClassStartUtc, TimeSpan CancellationWindow, string ReasonCode);
+internal sealed record JoinWaitlistRequest(Guid ClientId, Guid SlotId, int SlotCapacity);

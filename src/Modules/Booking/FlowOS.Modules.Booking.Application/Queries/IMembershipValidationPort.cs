@@ -15,4 +15,10 @@ public interface IMembershipValidationPort
     /// Returns true when membershipId is null (membership gate disabled).
     /// </summary>
     Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Returns true when the client has any active, non-expired membership.
+    /// Used during waitlist promotion — a false result causes the entry to be skipped, not removed.
+    /// </summary>
+    Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
 }

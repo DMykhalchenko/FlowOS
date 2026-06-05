@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using BookingAggregate = FlowOS.Modules.Booking.Domain.Entities.Booking;
@@ -10,6 +11,7 @@ public sealed class BookingDbContext : DbContext
     public BookingDbContext(DbContextOptions<BookingDbContext> options) : base(options) { }
 
     public DbSet<BookingAggregate> Bookings => Set<BookingAggregate>();
+    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -41,6 +43,36 @@ public sealed class BookingDbContext : DbContext
             b.HasIndex(nameof(BookingAggregate.TenantId)).HasDatabaseName("ix_bookings_tenant_id");
             b.HasIndex(nameof(BookingAggregate.TenantId), nameof(BookingAggregate.ClientId))
              .HasDatabaseName("ix_bookings_tenant_client");
+        });
+
+        builder.Entity<WaitlistEntry>(b =>
+        {
+            b.ToTable("waitlist_entries", "booking");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id)
+             .HasConversion(id => id.Value, raw => new WaitlistEntryId(raw))
+             .HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.ClientId)
+             .HasConversion(id => id.Value, raw => new ClientId(raw))
+             .HasColumnName("client_id");
+            b.Property(x => x.SlotId)
+             .HasConversion(id => id.Value, raw => new SlotId(raw))
+             .HasColumnName("slot_id");
+            b.Property(x => x.Status).HasColumnName("status");
+            b.Property(x => x.Position).HasColumnName("position");
+            b.Property(x => x.JoinedAtUtc).HasColumnName("joined_at_utc");
+            b.Property(x => x.PromotedAtUtc).HasColumnName("promoted_at_utc");
+            b.Property(x => x.RemovedAtUtc).HasColumnName("removed_at_utc");
+            b.Property(x => x.RemovalReasonCode).HasColumnName("removal_reason_code");
+            b.Ignore(x => x.DomainEvents);
+
+            b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.SlotId))
+             .HasDatabaseName("ix_waitlist_entries_tenant_slot");
+            b.HasIndex(nameof(WaitlistEntry.TenantId), nameof(WaitlistEntry.ClientId))
+             .HasDatabaseName("ix_waitlist_entries_tenant_client");
         });
     }
 }

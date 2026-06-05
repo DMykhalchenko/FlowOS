@@ -70,6 +70,59 @@ namespace FlowOS.Modules.Booking.Infrastructure.Persistence.Migrations
 
                     b.ToTable("bookings", "booking");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Booking.Domain.Entities.WaitlistEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<DateTimeOffset?>("PromotedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("promoted_at_utc");
+
+                    b.Property<string>("RemovalReasonCode")
+                        .HasColumnType("text")
+                        .HasColumnName("removal_reason_code");
+
+                    b.Property<DateTimeOffset?>("RemovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("removed_at_utc");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_waitlist_entries_tenant_client");
+
+                    b.HasIndex("TenantId", "SlotId")
+                        .HasDatabaseName("ix_waitlist_entries_tenant_slot");
+
+                    b.ToTable("waitlist_entries", "booking");
+                });
 #pragma warning restore 612, 618
         }
     }
