@@ -12,7 +12,7 @@ public sealed class TenantTests
     [Fact]
     public void Suspend_ActiveTenant_RaisesTenantSuspended()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         tenant.Suspend("admin@flowos.app", "policy violation", Now);
 
@@ -23,7 +23,7 @@ public sealed class TenantTests
     [Fact]
     public void Suspend_IsIdempotent()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Suspend("admin@flowos.app", "reason", Now);
 
         tenant.Suspend("admin@flowos.app", "reason2", Now);
@@ -34,7 +34,7 @@ public sealed class TenantTests
     [Fact]
     public void Activate_SuspendedTenant_RaisesTenantActivated()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Suspend("admin@flowos.app", "reason", Now);
 
         tenant.Activate("admin@flowos.app", Now);
@@ -46,7 +46,7 @@ public sealed class TenantTests
     [Fact]
     public void Activate_IsIdempotent()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         tenant.Activate("admin@flowos.app", Now);
 
@@ -57,7 +57,7 @@ public sealed class TenantTests
     [Fact]
     public void Deactivate_SuspendedTenant_RaisesTenantDeactivated()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Suspend("admin@flowos.app", "reason", Now);
 
         tenant.Deactivate("admin@flowos.app", "permanently closed", Now);
@@ -69,7 +69,7 @@ public sealed class TenantTests
     [Fact]
     public void Suspend_DeactivatedTenant_Throws()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Deactivate("admin@flowos.app", "reason", Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => tenant.Suspend("admin@flowos.app", "r", Now));
@@ -79,7 +79,7 @@ public sealed class TenantTests
     [Fact]
     public void Activate_DeactivatedTenant_Throws()
     {
-        var tenant = Tenant.Create(Id, "Studio A");
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
         tenant.Deactivate("admin@flowos.app", "reason", Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() => tenant.Activate("admin@flowos.app", Now));

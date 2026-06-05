@@ -25,6 +25,8 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<OpenSlotForBookingHandler>();
         services.AddScoped<CancelSlotHandler>();
         services.AddScoped<GetTenantScheduleQueryHandler>();
+        services.AddScoped<GetAvailableSlotsHandler>();
+        services.AddScoped<GetCalendarProjectionHandler>();
 
         return services;
     }

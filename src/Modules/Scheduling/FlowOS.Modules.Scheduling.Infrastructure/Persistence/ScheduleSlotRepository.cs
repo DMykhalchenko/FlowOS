@@ -22,6 +22,18 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
     public Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.ScheduleSlots.CountAsync(s => s.TenantId == tenantId, cancellationToken);
 
+    public async Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(
+        TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+        => await _db.ScheduleSlots
+                    .Where(s =>
+                        s.TenantId == tenantId &&
+                        s.Status == ScheduleSlotStatus.BookingOpen &&
+                        s.TimeRange.StartUtc >= from &&
+                        s.TimeRange.StartUtc < to)
+                    .OrderBy(s => s.TimeRange.StartUtc)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         _db.ScheduleSlots.Add(slot);

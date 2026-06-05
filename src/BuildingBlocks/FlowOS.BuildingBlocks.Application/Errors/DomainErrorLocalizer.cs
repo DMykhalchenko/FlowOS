@@ -10,6 +10,7 @@ public static class DomainErrorLocalizer
     {
         [DomainErrorCodes.Tenant.Suspended] = "Обліковий запис тенанта призупинено.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Контекст тенанта не визначено.",
+        [DomainErrorCodes.Tenant.SlugNotFound] = "Студію не знайдено.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
@@ -92,6 +93,7 @@ public static class DomainErrorLocalizer
     {
         [DomainErrorCodes.Tenant.Suspended] = "Tenant account is suspended.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
+        [DomainErrorCodes.Tenant.SlugNotFound] = "Studio not found.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
@@ -182,6 +184,7 @@ public static class DomainErrorLocalizer
     {
         DomainErrorCodes.Tenant.Suspended => 403,
         DomainErrorCodes.Tenant.ContextRequired => 401,
+        DomainErrorCodes.Tenant.SlugNotFound => 404,
         DomainErrorCodes.Booking.NotFound => 404,
         DomainErrorCodes.Crm.ClientNotFound => 404,
         DomainErrorCodes.Schedule.SlotNotFound => 404,

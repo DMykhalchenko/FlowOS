@@ -155,6 +155,7 @@ app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
+app.MapPublicBookingEndpoints();
 app.MapClientEndpoints();
 app.MapAttendanceEndpoints();
 app.MapNotificationEndpoints();
