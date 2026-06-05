@@ -25,6 +25,9 @@ public sealed class TrustLedger : IPlatformOwned
     // §7 — balance derived on demand, not stored as a mutable field.
     public decimal Balance => _entries.Sum(e => e.EffectiveDelta);
 
+    // Aggregated count — safe to expose publicly (§7: count ≠ raw history).
+    public int EntryCount => _entries.Count;
+
     public TrustMilestone CurrentMilestone => _currentMilestone;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();

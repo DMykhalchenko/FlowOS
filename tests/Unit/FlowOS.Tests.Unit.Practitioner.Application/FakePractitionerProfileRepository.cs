@@ -1,0 +1,45 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+
+namespace FlowOS.Tests.Unit.Practitioner.Application;
+
+internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRepository
+{
+    private readonly Dictionary<PractitionerProfileId, PractitionerProfile> _store = [];
+    public bool SaveChangesCalled { get; private set; }
+
+    public Task<PractitionerProfile?> FindAsync(PractitionerProfileId id, CancellationToken cancellationToken)
+    {
+        _store.TryGetValue(id, out var profile);
+        return Task.FromResult(profile);
+    }
+
+    public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var profile = _store.Values.FirstOrDefault(p => p.ActorId == actorId);
+        return Task.FromResult(profile);
+    }
+
+    public Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
+        string disciplineName, int skip, int take, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PractitionerProfile> results = _store.Values
+            .Where(p => p.Disciplines.Any(d => d.Name == disciplineName))
+            .Skip(skip).Take(take).ToList();
+        return Task.FromResult(results);
+    }
+
+    public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken)
+    {
+        _store[profile.Id] = profile;
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        SaveChangesCalled = true;
+        return Task.CompletedTask;
+    }
+}
