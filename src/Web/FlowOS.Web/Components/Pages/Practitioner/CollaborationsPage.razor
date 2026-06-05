@@ -1,0 +1,285 @@
+@page "/practitioner/collaborations"
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.Collaborations
+@using FlowOS.Web.Practitioner
+@inject ICollaborationClient CollaborationClient
+@inject NavigationManager Navigation
+
+<PageTitle>My Collaborations - FlowOS</PageTitle>
+
+<section class="flow-page" aria-labelledby="collab-title">
+    <header class="flow-page-header">
+        <div>
+            <p class="flow-eyebrow">Practitioner</p>
+            <h1 id="collab-title">Studio Collaborations</h1>
+        </div>
+    </header>
+
+    @if (State == CollaborationsPageState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading collaborations...</p>
+        </section>
+    }
+    else if (State == CollaborationsPageState.Empty)
+    {
+        <section class="flow-panel flow-state-panel">
+            <h2>No collaborations yet</h2>
+            <p class="flow-muted">Studios can invite you to collaborate once your profile is active.</p>
+        </section>
+    }
+    else if (State == CollaborationsPageState.Loaded)
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <ul class="flow-collaboration-list" aria-label="Your studio collaborations">
+            @foreach (var c in _collaborations)
+            {
+                <li class="flow-panel flow-collaboration-item">
+                    <div class="flow-collaboration-header">
+                        <span class="flow-muted">Studio @c.TenantId.ToString()[..8]…</span>
+                        <span class="@BadgeClass(c.Status)">@c.Status</span>
+                        @if (c.PorukaGranted)
+                        {
+                            <span class="flow-poruka-badge" title="Poruka granted">⭐</span>
+                        }
+                    </div>
+
+                    @if (c.Status == "Invited")
+                    {
+                        <div class="flow-collaboration-actions">
+                            <FlowButton Text="@ActionText("Accept", c.Id)"
+                                        Icon="check"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => AcceptAsync(c.Id))" />
+                            <FlowButton Text="@ActionText("Decline", c.Id)"
+                                        Icon="close"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => DeclineAsync(c.Id))" />
+                            <FlowButton Text="@ActionText("Withdraw", c.Id)"
+                                        Icon="undo"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => WithdrawAsync(c.Id))" />
+                        </div>
+                    }
+                    else if (c.Status == "Active")
+                    {
+                        <div class="flow-collaboration-actions">
+                            <FlowButton Text="@ActionText("Pause", c.Id)"
+                                        Icon="pause"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => PauseAsync(c.Id))" />
+                            <FlowButton Text="@ActionText("End", c.Id)"
+                                        Icon="stop"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => PromptEndAsync(c.Id))" />
+                            @if (!c.PorukaGranted)
+                            {
+                                <FlowButton Text="@ActionText("Grant Poruka", c.Id)"
+                                            Icon="auto_awesome"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@IsBusy(c.Id)"
+                                            Click="@(() => GrantPorukaAsync(c.Id))" />
+                            }
+                        </div>
+                    }
+                    else if (c.Status == "Paused")
+                    {
+                        <div class="flow-collaboration-actions">
+                            <FlowButton Text="@ActionText("Resume", c.Id)"
+                                        Icon="play_arrow"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => ResumeAsync(c.Id))" />
+                            <FlowButton Text="@ActionText("End", c.Id)"
+                                        Icon="stop"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@IsBusy(c.Id)"
+                                        Click="@(() => PromptEndAsync(c.Id))" />
+                        </div>
+                    }
+
+                    @if (_endingId == c.Id)
+                    {
+                        <div class="flow-end-reason" aria-label="End collaboration">
+                            <label>
+                                Reason
+                                <FlowInput Name="@($"end-reason-{c.Id}")"
+                                           Value="@_endReason"
+                                           ValueChanged="@(v => _endReason = v)"
+                                           Placeholder="e.g. studio.closed" />
+                            </label>
+                            <FlowButton Text="Confirm end"
+                                        Icon="stop"
+                                        Disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
+                                        Click="@(() => EndAsync(c.Id))" />
+                            <FlowButton Text="Cancel"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Click="@CancelEnd" />
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<CollaborationDto> _collaborations = [];
+    private string? _message;
+    private bool _isSuccess;
+    private Guid? _busyId;
+    private Guid? _endingId;
+    private string? _endReason;
+    private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    private bool IsBusy(Guid id) => _busyId == id;
+
+    private string ActionText(string label, Guid id) =>
+        _busyId == id ? "Saving..." : label;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        State = CollaborationsPageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var list = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+        _collaborations = list.ToList();
+        State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
+    }
+
+    private async Task AcceptAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.AcceptAsync(CollaborationId.From(id), CancellationToken.None));
+        _message = "Collaboration accepted.";
+    }
+
+    private async Task DeclineAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.DeclineAsync(CollaborationId.From(id), CancellationToken.None));
+        _message = "Collaboration declined.";
+    }
+
+    private async Task WithdrawAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.WithdrawAsync(CollaborationId.From(id), CancellationToken.None));
+        _message = "Collaboration withdrawn.";
+    }
+
+    private async Task PauseAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.PauseAsync(CollaborationId.From(id), CancellationToken.None));
+        _message = "Collaboration paused.";
+    }
+
+    private async Task ResumeAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.ResumeAsync(CollaborationId.From(id), CancellationToken.None));
+        _message = "Collaboration resumed.";
+    }
+
+    private void PromptEndAsync(Guid id)
+    {
+        _endingId = id;
+        _endReason = null;
+    }
+
+    private void CancelEnd(MouseEventArgs _)
+    {
+        _endingId = null;
+        _endReason = null;
+    }
+
+    private async Task EndAsync(Guid id)
+    {
+        if (string.IsNullOrWhiteSpace(_endReason))
+            return;
+
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, CancellationToken.None));
+        _endingId = null;
+        _endReason = null;
+        _message = "Collaboration ended.";
+    }
+
+    private async Task GrantPorukaAsync(Guid id)
+    {
+        await RunTransitionAsync(id, async () =>
+            await CollaborationClient.GrantPorukaAsync(CollaborationId.From(id), false, CancellationToken.None));
+        _message = "Poruka granted.";
+    }
+
+    private async Task RunTransitionAsync(Guid id, Func<Task<CollaborationDto>> transition)
+    {
+        _busyId = id;
+        _message = null;
+        _isSuccess = false;
+
+        try
+        {
+            var updated = await transition();
+            var index = _collaborations.FindIndex(c => c.Id == id);
+            if (index >= 0)
+                _collaborations[index] = updated;
+            _isSuccess = true;
+            State = CollaborationsPageState.Loaded;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _busyId = null;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        return value is not null && Guid.TryParse(value, out var guid)
+            ? new PlatformActorId(guid)
+            : null;
+    }
+
+    private enum CollaborationsPageState
+    {
+        Loading,
+        Empty,
+        Loaded
+    }
+}

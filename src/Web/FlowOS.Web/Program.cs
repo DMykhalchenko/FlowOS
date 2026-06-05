@@ -80,6 +80,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
+builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
@@ -164,6 +165,7 @@ app.MapShopEndpoints();
 app.MapGdprEndpoints();
 app.MapPractitionerEndpoints();
 app.MapTrustLedgerEndpoints();
+app.MapCollaborationEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
