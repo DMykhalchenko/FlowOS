@@ -175,4 +175,79 @@ public sealed class StudioCollaborationHandlerTests
         Assert.Single(results);
         Assert.Equal(Tenant.Value, results[0].TenantId);
     }
+
+    [Fact]
+    public async Task Withdraw_NotInvited_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new WithdrawCollaborationHandler(collabRepo)
+                .HandleAsync(new WithdrawCollaborationCommand(id), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.not_invited", ex.Message);
+    }
+
+    [Fact]
+    public async Task End_EmptyReasonCode_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new EndCollaborationHandler(collabRepo)
+                .HandleAsync(new EndCollaborationCommand(id, ""), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.reason_code_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task End_AlreadyTerminal_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+        await new EndCollaborationHandler(collabRepo)
+            .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new EndCollaborationHandler(collabRepo)
+                .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.already_terminal", ex.Message);
+    }
+
+    [Fact]
+    public async Task Resume_NotPaused_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ResumeCollaborationHandler(collabRepo)
+                .HandleAsync(new ResumeCollaborationCommand(id), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.not_paused", ex.Message);
+    }
+
+    [Fact]
+    public async Task GrantPoruka_NotActive_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new GrantPorukaHandler(collabRepo)
+                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.not_active", ex.Message);
+    }
 }

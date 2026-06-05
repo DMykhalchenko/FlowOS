@@ -119,4 +119,161 @@ public sealed class PractitionerProfileHandlerTests
 
         Assert.Single(results);
     }
+
+    [Fact]
+    public async Task CreatePractitionerProfile_EmptyDisplayName_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var handler = new CreatePractitionerProfileHandler(repo);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new CreatePractitionerProfileCommand(Actor, ""), CancellationToken.None));
+
+        Assert.Equal("practitioner.display_name_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task ActivatePractitionerProfile_NoDisciplines_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ActivatePractitionerProfileHandler(repo)
+                .HandleAsync(new ActivatePractitionerProfileCommand(
+                    PractitionerProfileId.From(created.Id)), CancellationToken.None));
+
+        Assert.Equal("practitioner.at_least_one_discipline_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task ActivatePractitionerProfile_AlreadyActive_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ActivatePractitionerProfileHandler(repo)
+                .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None));
+
+        Assert.Equal("practitioner.profile_not_in_draft", ex.Message);
+    }
+
+    [Fact]
+    public async Task SuspendPractitionerProfile_ActiveProfile_ReturnsSuspended()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+
+        var result = await new SuspendPractitionerProfileHandler(repo)
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None);
+
+        Assert.Equal("Suspended", result.Status);
+    }
+
+    [Fact]
+    public async Task SuspendPractitionerProfile_EmptyReasonCode_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SuspendPractitionerProfileHandler(repo)
+                .HandleAsync(new SuspendPractitionerProfileCommand(id, ""), CancellationToken.None));
+
+        Assert.Equal("practitioner.reason_code_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task SuspendPractitionerProfile_AlreadySuspended_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+        await new SuspendPractitionerProfileHandler(repo)
+            .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SuspendPractitionerProfileHandler(repo)
+                .HandleAsync(new SuspendPractitionerProfileCommand(id, "policy.violation"), CancellationToken.None));
+
+        Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
+    }
+
+    [Fact]
+    public async Task AddDiscipline_Duplicate_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AddDisciplineHandler(repo)
+                .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None));
+
+        Assert.Equal("practitioner.discipline_already_added", ex.Message);
+    }
+
+    [Fact]
+    public async Task RemoveDiscipline_NotFound_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RemoveDisciplineHandler(repo)
+                .HandleAsync(new RemoveDisciplineCommand(id, "Vinyasa", "Yoga"), CancellationToken.None));
+
+        Assert.Equal("practitioner.discipline_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task RemoveDiscipline_LastDisciplineWhileActive_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+        await new AddDisciplineHandler(repo)
+            .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+        await new ActivatePractitionerProfileHandler(repo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RemoveDisciplineHandler(repo)
+                .HandleAsync(new RemoveDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None));
+
+        Assert.Equal("practitioner.cannot_remove_last_discipline_while_active", ex.Message);
+    }
 }
