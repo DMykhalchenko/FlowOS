@@ -39,3 +39,4 @@ Each ADR must include:
 | [0003](0003-use-wolverine-for-application-messaging.md) | Use Wolverine for Application Messaging | Accepted |
 | [0004](0004-define-module-boundary-and-contract-model.md) | Define Module Boundary and Contract Model | Accepted |
 | [0005](0005-telegram-channel-adapter-architecture.md) | Telegram Channel Adapter Architecture | Accepted |
+| [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted |

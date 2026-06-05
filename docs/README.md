@@ -101,6 +101,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `product/out-of-scope.md` — explicitly excluded architecture/product scope
 - `product/risks-and-assumptions.md` — product, technical, and operational risk baseline
 - `product/licensing-and-monetization.md` — licensing, editions, SaaS, and monetization strategy
+- `product/trust-economy.md` — «Довіра» platform-level reputation currency: concept, formation events, bootstrap credit, and relationship to gamification and monetisation
 - `product/growth-and-external-integrations.md` — growth funnel, SEO, analytics, attribution, provider integration, consent, revocation, and tenant-scoped integration blueprint
 
 ---
@@ -225,6 +226,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `adr/0003-use-wolverine-for-application-messaging.md` — Wolverine as mediator and messaging backbone
 - `adr/0004-define-module-boundary-and-contract-model.md` — module boundary and cross-module contract model
 - `adr/0005-telegram-channel-adapter-architecture.md` — Telegram channel adapter architecture decision
+- `adr/0006-scenario-and-blueprint-visualization-strategy.md` — two-level visualization strategy: Structurizr DSL for C4 architecture diagrams, Mermaid for scenario and workflow diagrams in blueprints
 
 ---
 

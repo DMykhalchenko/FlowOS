@@ -190,6 +190,188 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-017
+- Title: Довіра formation model — acts only, no decay, append-only ledger
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: Needed a formation model for the platform-level trust currency that is
+  tamper-resistant, incentive-compatible, and blockchain-migration-ready.
+- Options:
+  - A: Time-based decay (score decreases passively during inactivity)
+  - B: Acts only — trust changes exclusively as a consequence of a public act
+- Current Direction: B
+- Decision: Довіра changes only when a verifiable, observable, attributable public
+  act event occurs. There is no background decay, no cron-based adjustment, no
+  admin correction. The balance is always derived from an append-only immutable
+  ledger of act entries, never stored as a mutable field.
+- Rationale: Decay punishes inactivity rather than bad behaviour. An acts-only model
+  keeps the signal honest and the ledger blockchain-migration-compatible without
+  architectural rework.
+- Impacted Docs: `product/trust-economy.md`, `domain/aggregates.md` (TrustLedger),
+  future Practitioner context blueprint
+- Risks if Delayed: implementing a mutable balance field now would require a
+  breaking migration to derive-from-ledger later.
+- Next Action: define act taxonomy with delta weights in Practitioner context blueprint
+
+## DEC-018
+- Title: Намір — minimum public act required for discovery visibility
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Product
+- Decision Deadline: —
+- Context: Needed a clear zero-to-one moment that separates registered-but-dormant
+  actors from actors genuinely present on the platform, without creating a hard
+  trust gate that blocks newcomers.
+- Options:
+  - A: No gate — all registered actors are visible
+  - B: Намір gate — a minimum first act is required for discovery visibility
+  - C: Earned trust gate — visible only after N non-bootstrap trust events
+- Current Direction: B
+- Decision: An actor must declare Намір — a specific minimum first act — before
+  appearing in platform discovery. Намір grants a small initial trust delta.
+  After Намір the actor is visible but ranked at the floor until further acts
+  accumulate. Намір is actor-type specific:
+  - Practitioner: completed public profile with at least one availability window or published page.
+  - Studio: published studio profile with at least one active schedule.
+  - Student: completed registration and made a first booking attempt.
+- Rationale: Option A floods discovery with empty profiles. Option C is too harsh
+  for cold start. Намір threads the needle: it requires genuine engagement while
+  remaining achievable in a single session.
+- Impacted Docs: `product/trust-economy.md`, future public discovery feature spec
+- Risks if Delayed: cold-start UX undefined; discovery could surface ghost profiles.
+- Next Action: define Намір act events per actor type in Practitioner context blueprint
+
+## DEC-019
+- Title: Довіра non-convertibility and non-correctability — constitutional invariant
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: A reputation currency is only valuable if it cannot be gamed by financial
+  means or administrative override.
+- Options:
+  - A: Allow tenant admins to grant trust credits manually
+  - B: Allow purchase of trust boosts as a premium feature
+  - C: Hard invariant — no conversion, no purchase, no admin correction, ever
+- Current Direction: C
+- Decision: Buying, selling, gifting, administratively correcting, or converting
+  Довіра into or from any currency (internal or external) is forbidden at the
+  platform level. Paying for a commercial plan does not grant Довіра. This rule
+  cannot be overridden by any tenant configuration, commercial agreement, or
+  future product decision without a platform-level architectural decision record.
+  The only source of Довіра is a public act event (DEC-017).
+- Rationale: Once trust can be bought the signal is worthless. This invariant is
+  the core of why the trust economy has value for practitioners and studios.
+- Impacted Docs: `product/trust-economy.md`, `product/licensing-and-monetization.md`,
+  future TrustLedger aggregate invariants
+- Risks if Delayed: commercial pressure could lead to ad-hoc "trust top-up" features
+  that permanently devalue the currency.
+- Next Action: encode as an aggregate invariant in TrustLedger; reference from
+  OSS/commercial boundary ADR
+
+## DEC-020
+- Title: Порука — tenant-level endorsement, not platform-level trust transfer
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Tenant Domain Lead
+- Decision Deadline: —
+- Context: Studios need a mechanism to vouch for new practitioners in their context.
+  Practitioners need a mechanism to express confidence in studios. This must not
+  create a backdoor for trust transfer that violates DEC-019.
+- Options:
+  - A: Platform-level trust delegation (A's trust temporarily boosts B's platform score)
+  - B: Tenant-level endorsement signal (visible within tenant context only, not a
+    platform Довіра transfer)
+- Current Direction: B
+- Decision: Порука is a tenant-scoped endorsement. A studio can grant a Порука
+  credit to a practitioner it collaborates with; this boosts the practitioner's
+  local visibility within that studio's context, not their platform Довіра balance.
+  A practitioner can signal trust in a studio through acts (active promotion, accepting
+  collaboration terms publicly). If a Порука-endorsed practitioner behaves badly,
+  that act is attributable to both the practitioner and the endorsing studio,
+  affecting the studio's own platform Довіра via the act event model.
+- Rationale: Platform-level delegation creates sybil attack vectors and violates
+  DEC-019. Tenant-level Порука gives studios meaningful tools while keeping
+  platform trust clean. Accountability through shared act attribution incentivises
+  careful endorsement.
+- Impacted Docs: `product/trust-economy.md`, future StudioCollaboration feature spec,
+  `domains/gamification.md` (Порука credit lives in tenant gamification layer)
+- Risks if Delayed: studios lack tools to help new practitioners; cold-start
+  problem persists within individual studio contexts.
+- Next Action: define Порука credit magnitude, expiry, and attribution model in
+  StudioCollaboration blueprint
+
+## DEC-021
+- Title: Довіра privacy model — aggregated public signals, no individual act exposure
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: —
+- Context: Trust signals are only valuable if they are meaningful. But exposing
+  individual actor acts creates abuse vectors, GDPR exposure, and chilling effects
+  on platform participation.
+- Options:
+  - A: Fully public ledger — all acts visible to all actors
+  - B: Numeric score visible between actors
+  - C: Aggregated public signals only; full ledger visible only to the actor themselves
+- Current Direction: C
+- Decision: Each actor's full act ledger and numeric Довіра balance are visible
+  only to themselves. Public signals are aggregated and carry no individual act
+  attribution (e.g., a practitioner's session completion rate is derived from their
+  own acts — it does not expose which student attended or cancelled). An optional
+  tier label (new / established / trusted) may be displayed publicly on a per-actor
+  opt-in basis. No actor can access the individual acts or numeric balance of another
+  actor through any platform surface.
+- Rationale: Full public ledgers create surveillance dynamics and discriminatory
+  patterns (e.g., studios filtering students by score). Privacy-first keeps the
+  platform safe for newcomers and compliant with GDPR without sacrificing the
+  incentive value of Довіра.
+- Impacted Docs: `product/trust-economy.md`, future discovery and public page specs,
+  `architecture/privacy-and-compliance.md`
+- Risks if Delayed: building public-facing score displays before this decision is
+  recorded risks shipping a design that is hard to retract.
+- Next Action: propagate into public discovery feature spec and Practitioner public
+  page spec
+
+## DEC-022
+- Title: GDPR erasure in the immutable trust ledger — anonymisation strategy
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: —
+- Context: The immutable append-only ledger (DEC-017) conflicts with GDPR Article 17
+  right to erasure if ledger entries contain personal identifiers.
+- Options:
+  - A: Delete ledger entries on erasure request (breaks immutability)
+  - B: Anonymise actor identity reference in entries; retain act type, timestamp,
+    delta (immutability preserved, personal data removed)
+  - C: Store no personal identifiers in the ledger from day one; use opaque
+    correlation IDs only
+- Current Direction: B and C combined — C as the build-time constraint,
+  B as the erasure procedure for any residual references.
+- Decision: Ledger entries must never contain directly personal fields (name, email,
+  etc.) — only opaque actor identifiers (UUIDs). On an erasure request, the actor
+  UUID in ledger entries is replaced with a platform-level anonymous sentinel value.
+  The act record itself (type, timestamp, delta, correlation ID) is retained.
+  Aggregated signals derived from anonymised entries remain valid and are not
+  recalculated. Legal basis: anonymised data is outside GDPR scope (Recital 26).
+  Acts co-attributed to multiple actors are anonymised only for the requesting party;
+  the other party's record is unaffected.
+- Rationale: Hard deletion breaks the ledger and violates DEC-017. Storing only
+  opaque IDs from day one means anonymisation is a cheap UUID swap, not a
+  destructive migration. This approach is defensible under GDPR Recital 26 and
+  compatible with future blockchain migration.
+- Impacted Docs: `product/trust-economy.md`, `architecture/privacy-and-compliance.md`,
+  `architecture/data-retention.md`, future TrustLedger aggregate spec
+- Risks if Delayed: if personal data leaks into ledger entries during implementation
+  there is no clean erasure path without ledger integrity damage.
+- Next Action: encode opaque-ID constraint as a mandatory invariant in TrustLedger
+  aggregate spec; reference from GDPR compliance checklist
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
