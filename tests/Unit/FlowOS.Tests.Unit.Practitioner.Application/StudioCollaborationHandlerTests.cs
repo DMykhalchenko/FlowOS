@@ -1,0 +1,178 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Practitioner.Application;
+
+public sealed class StudioCollaborationHandlerTests
+{
+    private static readonly TenantId Tenant = new(Guid.NewGuid());
+    private static readonly PlatformActorId Actor = PlatformActorId.New();
+
+    private static async Task<(FakePractitionerProfileRepository profileRepo, FakeStudioCollaborationRepository collabRepo, CollaborationDto invited)>
+        SetupActiveProfileAndInviteAsync()
+    {
+        var profileRepo = new FakePractitionerProfileRepository();
+        var collabRepo = new FakeStudioCollaborationRepository();
+
+        var profile = await new CreatePractitionerProfileHandler(profileRepo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var profileId = PractitionerProfileId.From(profile.Id);
+
+        await new AddDisciplineHandler(profileRepo)
+            .HandleAsync(new AddDisciplineCommand(profileId, "Hatha Yoga", "Yoga"), CancellationToken.None);
+
+        await new ActivatePractitionerProfileHandler(profileRepo)
+            .HandleAsync(new ActivatePractitionerProfileCommand(profileId), CancellationToken.None);
+
+        var invited = await new InviteCollaborationHandler(collabRepo, profileRepo)
+            .HandleAsync(new InviteCollaborationCommand(Tenant, Actor, profileId), CancellationToken.None);
+
+        return (profileRepo, collabRepo, invited);
+    }
+
+    [Fact]
+    public async Task Invite_ActiveProfile_CreatesInvitedCollaboration()
+    {
+        var (_, _, invited) = await SetupActiveProfileAndInviteAsync();
+
+        Assert.Equal("Invited", invited.Status);
+        Assert.Equal(Tenant.Value, invited.TenantId);
+        Assert.Equal(Actor.Value, invited.PractitionerActorId);
+    }
+
+    [Fact]
+    public async Task Invite_DraftProfile_Throws()
+    {
+        var profileRepo = new FakePractitionerProfileRepository();
+        var collabRepo = new FakeStudioCollaborationRepository();
+
+        var profile = await new CreatePractitionerProfileHandler(profileRepo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new InviteCollaborationHandler(collabRepo, profileRepo)
+                .HandleAsync(new InviteCollaborationCommand(
+                    Tenant, Actor, PractitionerProfileId.From(profile.Id)),
+                    CancellationToken.None));
+
+        Assert.Equal("practitioner.profile_not_active", ex.Message);
+    }
+
+    [Fact]
+    public async Task Accept_InvitedCollaboration_ReturnsActive()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+
+        var result = await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(
+                CollaborationId.From(invited.Id)), CancellationToken.None);
+
+        Assert.Equal("Active", result.Status);
+    }
+
+    [Fact]
+    public async Task Decline_InvitedCollaboration_ReturnsDeclined()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+
+        var result = await new DeclineCollaborationHandler(collabRepo)
+            .HandleAsync(new DeclineCollaborationCommand(
+                CollaborationId.From(invited.Id)), CancellationToken.None);
+
+        Assert.Equal("Declined", result.Status);
+    }
+
+    [Fact]
+    public async Task PauseAndResume_ActiveCollaboration_CyclesStatus()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var paused = await new PauseCollaborationHandler(collabRepo)
+            .HandleAsync(new PauseCollaborationCommand(id), CancellationToken.None);
+        Assert.Equal("Paused", paused.Status);
+
+        var resumed = await new ResumeCollaborationHandler(collabRepo)
+            .HandleAsync(new ResumeCollaborationCommand(id), CancellationToken.None);
+        Assert.Equal("Active", resumed.Status);
+    }
+
+    [Fact]
+    public async Task End_ActiveCollaboration_ReturnsEnded()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var result = await new EndCollaborationHandler(collabRepo)
+            .HandleAsync(new EndCollaborationCommand(id, "studio.closed"), CancellationToken.None);
+
+        Assert.Equal("Ended", result.Status);
+    }
+
+    [Fact]
+    public async Task GrantPoruka_ActiveCollaboration_SetsPorukaGranted()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+
+        var result = await new GrantPorukaHandler(collabRepo)
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+
+        Assert.True(result.PorukaGranted);
+    }
+
+    [Fact]
+    public async Task GrantPoruka_Twice_Throws()
+    {
+        var (_, collabRepo, invited) = await SetupActiveProfileAndInviteAsync();
+        var id = CollaborationId.From(invited.Id);
+
+        await new AcceptCollaborationHandler(collabRepo)
+            .HandleAsync(new AcceptCollaborationCommand(id), CancellationToken.None);
+        await new GrantPorukaHandler(collabRepo)
+            .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new GrantPorukaHandler(collabRepo)
+                .HandleAsync(new GrantPorukaCommand(id, IsEmergingTalent: false), CancellationToken.None));
+
+        Assert.Equal("studio_collaboration.poruka_already_granted", ex.Message);
+    }
+
+    [Fact]
+    public async Task GetCollaboration_ReturnsNullForUnknownId()
+    {
+        var collabRepo = new FakeStudioCollaborationRepository();
+
+        var result = await new GetCollaborationHandler(collabRepo)
+            .HandleAsync(new GetCollaborationQuery(CollaborationId.New()), CancellationToken.None);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public async Task GetCollaborationsByTenant_ReturnsMatchingCollaborations()
+    {
+        var (_, collabRepo, _) = await SetupActiveProfileAndInviteAsync();
+
+        var results = await new GetCollaborationsByTenantHandler(collabRepo)
+            .HandleAsync(new GetCollaborationsByTenantQuery(Tenant), CancellationToken.None);
+
+        Assert.Single(results);
+        Assert.Equal(Tenant.Value, results[0].TenantId);
+    }
+}
