@@ -1,10 +1,27 @@
 # FlowOS
 
-FlowOS is a modular .NET platform for yoga studios and wellness businesses.
+FlowOS is a platform for stable, sustainable human interaction — grounded in trust,
+intention, and personal responsibility. It gives practitioners, studios, and students
+tools to build real relationships based on earned reputation, not lock-in.
+
+See [Product Constitution](docs/product/product-constitution.md) for the platform's
+public commitments and [Mission](docs/product/mission.md) for the philosophical foundation.
 
 ## Repository Status
 
-This repository is currently in pre-scaffold architecture phase: documentation-first, with implementation to follow.
+Design phase: practitioner-first pivot complete, domain blueprints in progress.
+Implementation begins with Epic #452 (Practitioner context).
+
+## Start Here
+
+| What you need | Where to look |
+|---|---|
+| Why this exists | [Mission](docs/product/mission.md) · [Vision](docs/product/vision.md) · [Constitution](docs/product/product-constitution.md) |
+| Trust economy mechanics | [Довіра](docs/product/trust-economy.md) |
+| Domain design rules | [Domain Design Process](docs/architecture/domain-design-process.md) |
+| Practitioner context (current focus) | [Practitioner-First Blueprint](docs/architecture/domain/practitioner-first-blueprint.md) |
+| All decisions | [Decision Log](docs/domain/decision-log.md) |
+| Full doc index | [docs/README.md](docs/README.md) |
 
 ## Core References
 

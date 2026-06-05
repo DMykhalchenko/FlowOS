@@ -136,6 +136,9 @@ but amendment is not a light act.
 
 **V.1** — All changes must be made via a pull request with a documented rationale
 that explains how the change serves the people the platform exists for.
+The technical enforcement mechanism is defined in `docs/process/constitution-governance.md`
+and implemented via `.github/CODEOWNERS`. Every listed constitution owner must
+approve before a constitutional amendment can merge.
 
 **V.2** — No article may be weakened, narrowed, or removed to accommodate a
 revenue opportunity, an investor requirement, or a growth target.

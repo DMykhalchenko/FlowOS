@@ -56,6 +56,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ### Architecture — Domain Blueprints
 
+- `architecture/domain/practitioner-first-blueprint.md` — **Practitioner context**: PractitionerProfile (IPlatformOwned), TrustLedger, StudioCollaboration state machine, cross-context event flow (TRC-PRACTITIONER-FIRST-001) ← **start here for Epic #452**
 - `architecture/domain/first-vertical-slice-blueprint.md` — domain-first blueprint for the M1 core operations slice (TRC-001)
 - `architecture/domain/scheduling-booking-blueprint.md` — domain blueprint for scheduling and booking slice
 - `architecture/domain/notification-pipeline-blueprint.md` — domain blueprint for notification pipeline
@@ -157,6 +158,10 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/ai-assisted-engineering/context-index-ai-usage.md` — AI usage guidelines and context routing
 - `process/ai-assisted-engineering/context-index-research.md` — research context index for AI-assisted work
 - `process/ai-assisted-engineering/documentation-freshness.md` — documentation freshness policy and staleness detection
+
+### Process — Constitution Governance
+
+- `process/constitution-governance.md` — quorum rules for amending the Product Constitution; owner expansion policy; amendment history (TRC-CONSTITUTION-GOV-001)
 
 ### Process — Project Management
 

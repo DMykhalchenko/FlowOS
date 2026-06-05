@@ -1,0 +1,35 @@
+# CODEOWNERS — FlowOS
+#
+# Defines who must approve changes to specific files or directories.
+# GitHub requires listed owners to review PRs that modify matched paths.
+# Rules are evaluated top-to-bottom; last match wins.
+#
+# Constitution governance rule:
+#   Changes to the Product Constitution require approval from ALL constitution
+#   owners listed below. As the platform community grows, practitioners and
+#   studio representatives will be added here. This file itself is
+#   constitution-owned — changing it requires the same quorum.
+#
+# See: docs/product/product-constitution.md §Article V
+# See: docs/process/constitution-governance.md
+
+# ── Constitution and Mission (quorum required) ──────────────────────────────
+docs/product/product-constitution.md  @DMykhalchenko
+docs/product/mission.md               @DMykhalchenko
+.github/CODEOWNERS                    @DMykhalchenko
+
+# ── Architecture Decision Records (ADR author + Architecture lead) ───────────
+docs/adr/                             @DMykhalchenko
+
+# ── Domain blueprints (Domain lead required) ────────────────────────────────
+docs/architecture/domain/            @DMykhalchenko
+
+# ── BuildingBlocks kernel (Architecture lead required) ──────────────────────
+src/BuildingBlocks/                   @DMykhalchenko
+
+# ── Trust economy mechanics ──────────────────────────────────────────────────
+docs/product/trust-economy.md         @DMykhalchenko
+docs/domain/decision-log.md           @DMykhalchenko
+
+# ── Default: all other files ─────────────────────────────────────────────────
+*                                     @DMykhalchenko
