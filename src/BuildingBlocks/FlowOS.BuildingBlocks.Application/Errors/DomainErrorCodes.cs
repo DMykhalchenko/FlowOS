@@ -26,6 +26,10 @@ public static class DomainErrorCodes
         public const string InvalidTransition = "booking.invalid_transition";
         public const string CancellationWindowExpired = "booking.cancellation_window_expired";
         public const string NotFound = "booking.not_found";
+        public const string DuplicateWaitlistEntry = "booking.duplicate_waitlist_entry";
+        public const string SlotNotAtCapacity = "booking.slot_not_at_capacity";
+        public const string WaitlistEntryNotFound = "booking.waitlist_entry_not_found";
+        public const string InvalidWaitlistTransition = "booking.invalid_waitlist_transition";
     }
 
     public static class Crm

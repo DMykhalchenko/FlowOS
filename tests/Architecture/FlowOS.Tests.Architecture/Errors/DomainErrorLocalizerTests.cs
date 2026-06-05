@@ -37,6 +37,10 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Tenant.Suspended, 403)]
     [InlineData(DomainErrorCodes.Tenant.ContextRequired, 401)]
     [InlineData(DomainErrorCodes.Booking.NotFound, 404)]
+    [InlineData(DomainErrorCodes.Booking.WaitlistEntryNotFound, 404)]
+    [InlineData(DomainErrorCodes.Booking.DuplicateWaitlistEntry, 422)]
+    [InlineData(DomainErrorCodes.Booking.SlotNotAtCapacity, 422)]
+    [InlineData(DomainErrorCodes.Booking.InvalidWaitlistTransition, 422)]
     [InlineData(DomainErrorCodes.Crm.ClientNotFound, 404)]
     [InlineData(DomainErrorCodes.Schedule.SlotNotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.ClassIsFull, 422)]
@@ -66,6 +70,8 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Booking.ClassIsFull, DomainErrorCodes.Booking.DuplicateActiveBooking,
             DomainErrorCodes.Booking.InvalidTransition, DomainErrorCodes.Booking.CancellationWindowExpired,
             DomainErrorCodes.Booking.NotFound,
+            DomainErrorCodes.Booking.DuplicateWaitlistEntry, DomainErrorCodes.Booking.SlotNotAtCapacity,
+            DomainErrorCodes.Booking.WaitlistEntryNotFound, DomainErrorCodes.Booking.InvalidWaitlistTransition,
             DomainErrorCodes.Crm.ClientNameRequired, DomainErrorCodes.Crm.ClientEmailRequired,
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,
             DomainErrorCodes.Attendance.InvalidStateTransition,
@@ -102,6 +108,8 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Booking.ClassIsFull, DomainErrorCodes.Booking.DuplicateActiveBooking,
             DomainErrorCodes.Booking.InvalidTransition, DomainErrorCodes.Booking.CancellationWindowExpired,
             DomainErrorCodes.Booking.NotFound,
+            DomainErrorCodes.Booking.DuplicateWaitlistEntry, DomainErrorCodes.Booking.SlotNotAtCapacity,
+            DomainErrorCodes.Booking.WaitlistEntryNotFound, DomainErrorCodes.Booking.InvalidWaitlistTransition,
             DomainErrorCodes.Crm.ClientNameRequired, DomainErrorCodes.Crm.ClientEmailRequired,
             DomainErrorCodes.Crm.ClientBlocked, DomainErrorCodes.Crm.ClientNotFound,
             DomainErrorCodes.Attendance.InvalidStateTransition,

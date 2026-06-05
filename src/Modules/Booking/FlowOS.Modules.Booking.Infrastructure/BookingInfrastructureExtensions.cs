@@ -21,9 +21,14 @@ public static class BookingInfrastructureExtensions
         services.AddDbContext<BookingDbContext>(options => options.UseNpgsql(connectionString));
 
         services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<CreateBookingHandler>();
         services.AddScoped<CancelBookingHandler>();
         services.AddScoped<GetClientBookingsQueryHandler>();
+        services.AddScoped<JoinWaitlistHandler>();
+        services.AddScoped<LeaveWaitlistHandler>();
+        services.AddScoped<PromoteFromWaitlistHandler>();
+        services.AddScoped<GetWaitlistPositionHandler>();
 
         return services;
     }

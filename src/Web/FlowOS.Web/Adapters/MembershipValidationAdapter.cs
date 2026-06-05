@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
@@ -11,16 +12,22 @@ namespace FlowOS.Web.Adapters;
 /// </summary>
 internal sealed class MembershipValidationAdapter : IMembershipValidationPort
 {
-    private readonly GetActiveMembershipQueryHandler _handler;
+    private readonly GetActiveMembershipQueryHandler _activeMembership;
+    private readonly GetClientMembershipsQueryHandler _clientMemberships;
 
-    public MembershipValidationAdapter(GetActiveMembershipQueryHandler handler)
-        => _handler = handler;
+    public MembershipValidationAdapter(
+        GetActiveMembershipQueryHandler activeMembership,
+        GetClientMembershipsQueryHandler clientMemberships)
+    {
+        _activeMembership = activeMembership;
+        _clientMemberships = clientMemberships;
+    }
 
     public async Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken cancellationToken)
     {
         if (membershipId is null) return true;
 
-        var membership = await _handler.HandleAsync(
+        var membership = await _activeMembership.HandleAsync(
             new GetActiveMembershipQuery(tenantId, new MembershipId(membershipId.Value)),
             cancellationToken).ConfigureAwait(false);
 
@@ -28,5 +35,14 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
             throw new InvalidOperationException("membership.expired");
 
         return true;
+    }
+
+    public async Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var result = await _clientMemberships.HandleAsync(
+            new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), new PageRequest(0, 10)),
+            cancellationToken).ConfigureAwait(false);
+
+        return result.Items.Any(m => m.Status == "Active");
     }
 }
