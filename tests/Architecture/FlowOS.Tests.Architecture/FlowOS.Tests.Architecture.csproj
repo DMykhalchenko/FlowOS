@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Application\FlowOS.Modules.Platform.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Platform\FlowOS.Modules.Platform.Infrastructure\FlowOS.Modules.Platform.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Web\FlowOS.Web\FlowOS.Web.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Domain\FlowOS.Modules.Practitioner.Domain.csproj" />
   </ItemGroup>
 
 </Project>
