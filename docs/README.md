@@ -101,6 +101,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `product/out-of-scope.md` — explicitly excluded architecture/product scope
 - `product/risks-and-assumptions.md` — product, technical, and operational risk baseline
 - `product/licensing-and-monetization.md` — licensing, editions, SaaS, and monetization strategy
+- `product/product-constitution.md` — public product commitments: what FlowOS will never do, financial honesty clause, positive-sum obligation, governance of the constitution itself (TRC-CONSTITUTION-001)
 - `product/mission.md` — philosophical foundation: trust, intention, responsibility as design constraints; the implicit layer beneath all product decisions (TRC-MISSION-001)
 - `product/trust-economy.md` — «Довіра» platform-level reputation currency: concept, formation events, bootstrap credit, and relationship to gamification and monetisation
 - `product/growth-and-external-integrations.md` — growth funnel, SEO, analytics, attribution, provider integration, consent, revocation, and tenant-scoped integration blueprint

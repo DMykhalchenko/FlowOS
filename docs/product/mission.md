@@ -61,6 +61,46 @@ A trust score that anyone can acquire by default is not a trust score.
 
 ---
 
+## The positive-sum foundation
+
+The dominant model of digital platforms is zero-sum or close to it: my market share
+grows at your expense, my engagement metric rises when you spend more time scrolling,
+my data asset grows when you reveal more about yourself.
+
+FlowOS is built on a different game.
+
+When a practitioner helps a student, both gain: the student gains capability, the
+practitioner gains Довіра. When a studio gives an emerging practitioner their first
+real opportunity, both gain: the practitioner gains a platform for their first acts,
+the studio gains a trust multiplier and a future loyal collaborator. When a student
+shows up consistently, their practitioner trusts them more, which unlocks better
+access, which deepens the relationship. The sum grows with every genuine act.
+
+This is not an accident of design — it is the point. **A trust economy is structurally
+positive-sum.** The mechanism that rewards altruism with a multiplier is not a
+moral statement; it is a reflection of economic reality: altruistic acts generate
+more aggregate value than equivalent transactional ones, and the system should
+price them accordingly.
+
+The further implication: **everyone is simultaneously a teacher and a student.**
+A yoga instructor is a student of anatomy, of her students' struggles, of the studio
+owner's operational constraints. A studio owner learns from watching practitioners
+thrive or leave. A student who has practiced for ten years knows things a new teacher
+does not. The platform does not fix roles — it records acts. The Щаблі (milestone)
+system reflects this: Наставник is the highest stage not because of personal mastery
+but because of demonstrated investment in others' growth.
+
+Different actors accumulate different forms of capital through their acts:
+- Some accumulate **people** — community, loyalty, a network that follows them
+- Some accumulate **knowledge** — craft deepened through practice and teaching
+- Some accumulate **understanding** — the harder-to-measure capacity to help others
+  find their own path
+
+None of these is more valuable than the others. All are recognised by the platform
+through the acts that produce them.
+
+---
+
 ## The implicit layer
 
 This foundation is **not** for direct user-facing communication.
@@ -125,6 +165,7 @@ these values, this document is the tiebreaker.
 
 ## Trace IDs
 
+- `TRC-CONSTITUTION-001` — public product commitments (`product/product-constitution.md`)
 - `TRC-MISSION-001` — this document
 - `TRC-VISION-001` — platform vision and positioning
 - `TRC-TRUST-ECONOMY-001` — trust economy mechanics
