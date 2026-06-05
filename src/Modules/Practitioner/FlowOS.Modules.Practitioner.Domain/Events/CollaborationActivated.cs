@@ -1,0 +1,11 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
+
+namespace FlowOS.Modules.Practitioner.Domain.Events;
+
+public sealed record CollaborationActivated(
+    CollaborationId CollaborationId,
+    TenantId TenantId,
+    PlatformActorId PractitionerActorId,
+    DateTimeOffset OccurredAt);
