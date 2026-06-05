@@ -1,0 +1,19 @@
+namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
+
+public readonly record struct PractitionerDiscipline
+{
+    public string Name { get; }
+    public string Category { get; }
+
+    public PractitionerDiscipline(string name, string category)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new InvalidOperationException("practitioner.discipline_name_required");
+
+        if (string.IsNullOrWhiteSpace(category))
+            throw new InvalidOperationException("practitioner.discipline_category_required");
+
+        Name = name;
+        Category = category;
+    }
+}

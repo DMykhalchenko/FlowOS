@@ -1,0 +1,192 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.Events;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Practitioner.Domain;
+
+public sealed class PractitionerProfileTests
+{
+    private static readonly PlatformActorId ActorId = PlatformActorId.New();
+
+    [Fact]
+    public void Create_WithValidArgs_CreatesProfileInDraftStatus()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        Assert.Equal(PractitionerStatus.Draft, profile.Status);
+        Assert.Equal(ActorId, profile.ActorId);
+        Assert.Equal("Olena Kovalenko", profile.DisplayName);
+    }
+
+    [Fact]
+    public void Create_EmitsProfileCreatedEvent()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+
+        var evt = Assert.Single(profile.DomainEvents.OfType<PractitionerProfileCreated>());
+        Assert.Equal(ActorId, evt.ActorId);
+        Assert.Equal(profile.Id, evt.ProfileId);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithBlankDisplayName_Throws(string name)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            PractitionerProfile.Create(ActorId, name));
+
+        Assert.Equal("practitioner.display_name_required", ex.Message);
+    }
+
+    [Fact]
+    public void Activate_WithDiscipline_TransitionsToActive()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+
+        profile.Activate();
+
+        Assert.Equal(PractitionerStatus.Active, profile.Status);
+    }
+
+    [Fact]
+    public void Activate_WithoutDisciplines_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+
+        var ex = Assert.Throws<InvalidOperationException>(profile.Activate);
+
+        Assert.Equal("practitioner.at_least_one_discipline_required", ex.Message);
+    }
+
+    [Fact]
+    public void Activate_WhenAlreadyActive_Throws()
+    {
+        var profile = CreateActiveProfile();
+
+        var ex = Assert.Throws<InvalidOperationException>(profile.Activate);
+
+        Assert.Equal("practitioner.profile_not_in_draft", ex.Message);
+    }
+
+    [Fact]
+    public void Activate_EmitsActivatedEvent()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+        profile.Activate();
+
+        Assert.Single(profile.DomainEvents.OfType<PractitionerProfileActivated>());
+    }
+
+    [Fact]
+    public void Suspend_ActiveProfile_TransitionsToSuspended()
+    {
+        var profile = CreateActiveProfile();
+
+        profile.Suspend("platform.policy_violation");
+
+        Assert.Equal(PractitionerStatus.Suspended, profile.Status);
+    }
+
+    [Fact]
+    public void Suspend_DeletedProfile_Throws()
+    {
+        var profile = CreateActiveProfile();
+        profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.Suspend("reason"));
+
+        Assert.Equal("practitioner.profile_cannot_be_suspended", ex.Message);
+    }
+
+    [Fact]
+    public void Delete_ActiveProfile_TransitionsToDeleted()
+    {
+        var profile = CreateActiveProfile();
+
+        profile.Delete();
+
+        Assert.Equal(PractitionerStatus.Deleted, profile.Status);
+    }
+
+    [Fact]
+    public void Delete_IsIdempotentOnRepeat_Throws()
+    {
+        var profile = CreateActiveProfile();
+        profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(profile.Delete);
+
+        Assert.Equal("practitioner.profile_already_deleted", ex.Message);
+    }
+
+    [Fact]
+    public void AddDiscipline_NewDiscipline_AppendsToCollection()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+
+        profile.AddDiscipline(discipline);
+
+        Assert.Contains(discipline, profile.Disciplines);
+    }
+
+    [Fact]
+    public void AddDiscipline_Duplicate_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+        profile.AddDiscipline(discipline);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.AddDiscipline(discipline));
+
+        Assert.Equal("practitioner.discipline_already_added", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveDiscipline_LastDisciplineWhileActive_Throws()
+    {
+        var profile = CreateActiveProfile();
+        var discipline = profile.Disciplines.Single();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline(discipline));
+
+        Assert.Equal("practitioner.cannot_remove_last_discipline_while_active", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveDiscipline_OnDeletedProfile_Throws()
+    {
+        var profile = CreateActiveProfile();
+        profile.Delete();
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline(discipline));
+
+        Assert.Equal("practitioner.profile_deleted", ex.Message);
+    }
+
+    [Fact]
+    public void AddDiscipline_OnDeletedProfile_Throws()
+    {
+        var profile = CreateActiveProfile();
+        profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Yoga")));
+
+        Assert.Equal("practitioner.profile_deleted", ex.Message);
+    }
+
+    private static PractitionerProfile CreateActiveProfile()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+        profile.Activate();
+        return profile;
+    }
+}

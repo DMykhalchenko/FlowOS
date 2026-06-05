@@ -1,0 +1,106 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Domain.Events;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Practitioner.Domain.Aggregates;
+
+public sealed class PractitionerProfile : IPlatformOwned
+{
+    private readonly List<object> _domainEvents = [];
+    private readonly List<PractitionerDiscipline> _disciplines = [];
+
+    public PractitionerProfileId Id { get; private set; }
+    public PlatformActorId ActorId { get; private set; }
+    public string DisplayName { get; private set; } = null!;
+    public PractitionerStatus Status { get; private set; }
+    public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private PractitionerProfile() { }
+
+    private PractitionerProfile(PractitionerProfileId id, PlatformActorId actorId, string displayName)
+    {
+        Id = id;
+        ActorId = actorId;
+        DisplayName = displayName;
+        Status = PractitionerStatus.Draft;
+    }
+
+    public static PractitionerProfile Create(PlatformActorId actorId, string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new InvalidOperationException("practitioner.display_name_required");
+
+        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, displayName);
+        profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
+
+        return profile;
+    }
+
+    public void Activate()
+    {
+        if (Status != PractitionerStatus.Draft)
+            throw new InvalidOperationException("practitioner.profile_not_in_draft");
+
+        if (_disciplines.Count == 0)
+            throw new InvalidOperationException("practitioner.at_least_one_discipline_required");
+
+        Status = PractitionerStatus.Active;
+        AddDomainEvent(new PractitionerProfileActivated(ActorId, Id, DateTimeOffset.UtcNow));
+    }
+
+    public void Suspend(string reasonCode)
+    {
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new InvalidOperationException("practitioner.reason_code_required");
+
+        if (Status is not (PractitionerStatus.Draft or PractitionerStatus.Active))
+            throw new InvalidOperationException("practitioner.profile_cannot_be_suspended");
+
+        Status = PractitionerStatus.Suspended;
+        AddDomainEvent(new PractitionerProfileSuspended(ActorId, Id, reasonCode, DateTimeOffset.UtcNow));
+    }
+
+    public void Delete()
+    {
+        if (Status == PractitionerStatus.Deleted)
+            throw new InvalidOperationException("practitioner.profile_already_deleted");
+
+        Status = PractitionerStatus.Deleted;
+        AddDomainEvent(new PractitionerProfileDeleted(ActorId, Id, DateTimeOffset.UtcNow));
+    }
+
+    public void AddDiscipline(PractitionerDiscipline discipline)
+    {
+        EnsureNotDeleted();
+
+        if (_disciplines.Contains(discipline))
+            throw new InvalidOperationException("practitioner.discipline_already_added");
+
+        _disciplines.Add(discipline);
+        AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+    }
+
+    public void RemoveDiscipline(PractitionerDiscipline discipline)
+    {
+        EnsureNotDeleted();
+
+        if (!_disciplines.Contains(discipline))
+            throw new InvalidOperationException("practitioner.discipline_not_found");
+
+        if (_disciplines.Count == 1 && Status == PractitionerStatus.Active)
+            throw new InvalidOperationException("practitioner.cannot_remove_last_discipline_while_active");
+
+        _disciplines.Remove(discipline);
+        AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+    }
+
+    private void EnsureNotDeleted()
+    {
+        if (Status == PractitionerStatus.Deleted)
+            throw new InvalidOperationException("practitioner.profile_deleted");
+    }
+
+    private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
+}

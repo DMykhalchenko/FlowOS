@@ -48,6 +48,8 @@ public static class FlowOSLabelTaxonomyDefaults
             new() { Category = "domain", Name = "domain:telegram",       Color = "ededed", Description = "Telegram integration domain." },
             new() { Category = "domain", Name = "domain:telegram-bot",   Color = "ededed", Description = "Telegram Bot adapter sub-domain." },
             new() { Category = "domain", Name = "domain:telegram-miniapp", Color = "ededed", Description = "Telegram Mini App sub-domain." },
+            new() { Category = "domain", Name = "domain:practitioner",  Color = "0ea5e9", Description = "Practitioner domain: PractitionerProfile, PublicPage, StudioCollaboration." },
+            new() { Category = "domain", Name = "domain:trust",         Color = "8b5cf6", Description = "Trust economy domain: TrustLedger, Довіра acts, Щаблі milestones." },
 
             new() { Category = "risk", Name = "risk:tenant-isolation", Color = "b60205", Description = "Risk: cross-tenant data leakage or isolation breach." },
             new() { Category = "risk", Name = "risk:security",         Color = "b60205", Description = "Risk: security or authentication concern." },
