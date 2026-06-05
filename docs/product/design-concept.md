@@ -242,6 +242,65 @@ Tenant icon size: 24–28px (cards), 16–18px (inline).
 
 ---
 
+## Logo Concept — Interlocking Rings
+
+### Core idea
+
+The logo depicts **interlocking rings** — evocative of chainmail or a chain link
+structure. Not a literal chain (which reads as constraint) but a field of connected
+rings where each is both independent and load-bearing.
+
+### Symbolic layers
+
+**Theory of Constraints reading:**
+The weakest link does not invalidate the system — it identifies where attention is
+needed most. The goal is not to remove weak links or reduce connections, but to
+strengthen them. A ring that is reinforced becomes as reliable as any other.
+This mirrors the platform's purpose: not to filter out imperfect actors, but to
+give them a path to become stronger ones.
+
+**Trust and Довіра reading:**
+Each ring is an actor — a practitioner, a studio, a student. The connection between
+rings is the shared act. A Довіра relationship requires contact: two rings can only
+interlock if they have touched. No ring can connect to another at a distance.
+This is constitutional invariant #2 in the logo itself.
+
+**Positive-sum reading:**
+In chainmail, adding a ring strengthens the whole fabric — it does not take capacity
+from adjacent rings. Each new connection increases structural integrity.
+This reflects the platform's flywheel: every genuine act adds to the aggregate trust.
+
+### Visual direction
+
+- **Form:** rings rendered with weight — not thin wireframe, not heavy solid.
+  The gap between rings is as important as the rings themselves. Space = breath.
+- **Arrangement:** not a straight chain (linear, hierarchical) but a cluster or
+  fabric — suggesting a network, not a hierarchy.
+- **Key visual tension:** rings are distinct objects that choose to interlock.
+  Independence and connection coexist. No ring is fused to another.
+- **Scale:** logo works at icon size (16px favicon) and large format alike.
+  At small scale, 2–3 interlocked rings. At large scale, the fabric expands.
+
+### What to avoid
+
+- Literal chain metaphor (reads as bondage, obligation, constraint)
+- Infinity symbol (overused, different meaning)
+- Olympic rings (five rings, specific cultural weight)
+- Gradients or complexity at icon scale — must be legible as monochrome
+
+### Palette application
+
+Platform palette applies: dark background, `--green` as the primary ring stroke,
+`--rose` as an accent ring to suggest the human element within the structure.
+At tenant layer, rings adapt to tenant palette.
+
+### Open design question
+
+Whether the logo includes letterform (wordmark integrated) or is purely symbolic
+(standalone mark + separate wordmark) — to resolve in brand identity session.
+
+---
+
 ## What this design deliberately avoids
 
 - **Generic SaaS gradients** — purple/blue gradients on white, overused in the category
