@@ -331,6 +331,7 @@ See `product/licensing-and-monetization.md` for the free/paid tier boundary.
 
 ## Trace IDs
 
+- `TRC-MISSION-001` — philosophical foundation (`product/mission.md`)
 - `TRC-TRUST-ECONOMY-001` — this document
 - `TRC-REPUTATION-001` — reputation event matrix (referenced in Epic #451)
 - `TRC-PRACTITIONER-FIRST-001` — practitioner domain model (Epic #452)

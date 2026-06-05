@@ -136,6 +136,7 @@ This is the foundation. Everything else builds from here.
 
 ## References
 
+- `docs/product/mission.md` — philosophical foundation that grounds this vision (TRC-MISSION-001)
 - `docs/product/personas-and-workflow-journeys.md` — detailed persona definitions
 - `docs/product/mvp-scope.md` — M1 feature scope
 - `docs/product/ux-ia.md` — information architecture baseline
