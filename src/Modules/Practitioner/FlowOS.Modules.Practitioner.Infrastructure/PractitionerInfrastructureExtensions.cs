@@ -1,0 +1,34 @@
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure;
+
+public static class PractitionerInfrastructureExtensions
+{
+    public static IServiceCollection AddPractitionerInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Platform' is required but not configured.");
+
+        services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
+
+        services.AddScoped<CreatePractitionerProfileHandler>();
+        services.AddScoped<ActivatePractitionerProfileHandler>();
+        services.AddScoped<SuspendPractitionerProfileHandler>();
+        services.AddScoped<AddDisciplineHandler>();
+        services.AddScoped<RemoveDisciplineHandler>();
+        services.AddScoped<GetPractitionerProfileHandler>();
+        services.AddScoped<GetPractitionersByDisciplineHandler>();
+
+        return services;
+    }
+}

@@ -1,0 +1,55 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Text.Json;
+
+namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+
+internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguration<PractitionerProfile>
+{
+    private static readonly JsonSerializerOptions JsonOptions = new();
+
+    public void Configure(EntityTypeBuilder<PractitionerProfile> b)
+    {
+        b.ToTable("practitioner_profiles", "practitioner");
+        b.HasKey(x => x.Id);
+
+        b.Property(x => x.Id)
+         .HasConversion(id => id.Value, raw => PractitionerProfileId.From(raw))
+         .HasColumnName("id");
+
+        b.Property(x => x.ActorId)
+         .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
+         .HasColumnName("actor_id");
+
+        b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
+        b.Property(x => x.Status).HasColumnName("status");
+
+        // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
+        b.Property(x => x.Disciplines)
+         .HasConversion(
+             disciplines => JsonSerializer.Serialize(
+                 disciplines.Select(d => new { d.Name, d.Category }).ToArray(),
+                 JsonOptions),
+             json => (IReadOnlyCollection<PractitionerDiscipline>)JsonSerializer
+                 .Deserialize<DisciplineJson[]>(json, JsonOptions)!
+                 .Select(d => new PractitionerDiscipline(d.Name, d.Category))
+                 .ToList())
+         .HasColumnName("disciplines")
+         .HasColumnType("jsonb");
+
+        b.Ignore(x => x.DomainEvents);
+
+        b.HasIndex(nameof(PractitionerProfile.ActorId))
+         .IsUnique()
+         .HasDatabaseName("ix_practitioner_profiles_actor_id");
+    }
+
+    private sealed class DisciplineJson
+    {
+        public string Name { get; set; } = null!;
+        public string Category { get; set; } = null!;
+    }
+}
