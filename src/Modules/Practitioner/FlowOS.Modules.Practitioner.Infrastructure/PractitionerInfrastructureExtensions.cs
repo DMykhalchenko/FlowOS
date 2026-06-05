@@ -32,6 +32,21 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPractitionerProfileHandler>();
         services.AddScoped<GetPractitionersByDisciplineHandler>();
 
+        services.AddScoped<OpenTrustLedgerHandler>();
+        services.AddScoped<RecordActHandler>();
+        services.AddScoped<GetTrustLedgerHandler>();
+
+        services.AddScoped<InviteCollaborationHandler>();
+        services.AddScoped<AcceptCollaborationHandler>();
+        services.AddScoped<DeclineCollaborationHandler>();
+        services.AddScoped<WithdrawCollaborationHandler>();
+        services.AddScoped<PauseCollaborationHandler>();
+        services.AddScoped<ResumeCollaborationHandler>();
+        services.AddScoped<EndCollaborationHandler>();
+        services.AddScoped<GrantPorukaHandler>();
+        services.AddScoped<GetCollaborationHandler>();
+        services.AddScoped<GetCollaborationsByTenantHandler>();
+
         return services;
     }
 }

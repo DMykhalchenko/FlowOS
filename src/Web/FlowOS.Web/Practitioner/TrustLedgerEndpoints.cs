@@ -1,0 +1,52 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Web.Components;
+
+namespace FlowOS.Web.Practitioner;
+
+internal static class TrustLedgerEndpoints
+{
+    internal static IEndpointRouteBuilder MapTrustLedgerEndpoints(this IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("/practitioner/trust").RequireAuthorization();
+
+        group.MapGet("/", async (
+            ClaimsPrincipal user,
+            ITrustLedgerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var ledger = await client.GetOwnLedgerAsync(actorId, ct);
+            return ledger is null ? Results.NotFound() : Results.Ok(ledger);
+        });
+
+        group.MapPost("/open", async (
+            ClaimsPrincipal user,
+            ITrustLedgerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var ledger = await client.OpenLedgerAsync(actorId, ct);
+            return Results.Ok(ledger);
+        });
+
+        return app;
+    }
+
+    private static bool TryGetActorId(ClaimsPrincipal user, out PlatformActorId actorId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is not null && Guid.TryParse(value, out var guid))
+        {
+            actorId = new PlatformActorId(guid);
+            return true;
+        }
+
+        actorId = default;
+        return false;
+    }
+}
