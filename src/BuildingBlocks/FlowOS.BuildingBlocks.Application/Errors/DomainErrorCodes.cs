@@ -9,6 +9,7 @@ public static class DomainErrorCodes
     {
         public const string Suspended = "tenant.suspended";
         public const string ContextRequired = "tenant.context_required";
+        public const string SlugNotFound = "tenant.slug_not_found";
     }
 
     public static class Schedule

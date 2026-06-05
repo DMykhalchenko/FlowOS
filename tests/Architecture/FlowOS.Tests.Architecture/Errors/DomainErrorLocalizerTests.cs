@@ -36,6 +36,7 @@ public sealed class DomainErrorLocalizerTests
     [Theory]
     [InlineData(DomainErrorCodes.Tenant.Suspended, 403)]
     [InlineData(DomainErrorCodes.Tenant.ContextRequired, 401)]
+    [InlineData(DomainErrorCodes.Tenant.SlugNotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.NotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.WaitlistEntryNotFound, 404)]
     [InlineData(DomainErrorCodes.Booking.DuplicateWaitlistEntry, 422)]
@@ -64,7 +65,7 @@ public sealed class DomainErrorLocalizerTests
     {
         var codes = new[]
         {
-            DomainErrorCodes.Tenant.Suspended, DomainErrorCodes.Tenant.ContextRequired,
+            DomainErrorCodes.Tenant.Suspended, DomainErrorCodes.Tenant.ContextRequired, DomainErrorCodes.Tenant.SlugNotFound,
             DomainErrorCodes.Schedule.SlotInvalidTimeRange, DomainErrorCodes.Schedule.CapacityInvalid,
             DomainErrorCodes.Schedule.ClassCancelled, DomainErrorCodes.Schedule.SlotNotFound,
             DomainErrorCodes.Booking.ClassIsFull, DomainErrorCodes.Booking.DuplicateActiveBooking,
@@ -102,7 +103,7 @@ public sealed class DomainErrorLocalizerTests
     {
         var codes = new[]
         {
-            DomainErrorCodes.Tenant.Suspended, DomainErrorCodes.Tenant.ContextRequired,
+            DomainErrorCodes.Tenant.Suspended, DomainErrorCodes.Tenant.ContextRequired, DomainErrorCodes.Tenant.SlugNotFound,
             DomainErrorCodes.Schedule.SlotInvalidTimeRange, DomainErrorCodes.Schedule.CapacityInvalid,
             DomainErrorCodes.Schedule.ClassCancelled, DomainErrorCodes.Schedule.SlotNotFound,
             DomainErrorCodes.Booking.ClassIsFull, DomainErrorCodes.Booking.DuplicateActiveBooking,

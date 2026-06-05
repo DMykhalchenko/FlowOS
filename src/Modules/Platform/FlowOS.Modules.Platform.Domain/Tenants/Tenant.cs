@@ -8,24 +8,29 @@ public sealed class Tenant
 
     public TenantId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
+    public string Slug { get; private set; } = string.Empty;
     public TenantStatus Status { get; private set; } = TenantStatus.Active;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
     private Tenant() { }
 
-    private Tenant(TenantId id, string name)
+    private Tenant(TenantId id, string name, string slug)
     {
         Id = id;
         Name = name;
+        Slug = slug;
     }
 
-    public static Tenant Create(TenantId id, string name)
+    public static Tenant Create(TenantId id, string name, string slug)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("tenant.name_required");
 
-        return new Tenant(id, name.Trim());
+        if (string.IsNullOrWhiteSpace(slug))
+            throw new InvalidOperationException("tenant.slug_required");
+
+        return new Tenant(id, name.Trim(), slug.Trim().ToLowerInvariant());
     }
 
     public void Suspend(string actor, string reason, DateTimeOffset now)

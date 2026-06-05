@@ -14,6 +14,9 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
     public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken)
         => _db.Tenants.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
 
+    public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+        => _db.Tenants.FirstOrDefaultAsync(t => t.Slug == slug, cancellationToken);
+
     public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Tenants
               .Where(t => t.Id == tenantId)
