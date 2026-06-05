@@ -1,0 +1,330 @@
+@page "/practitioner/profile"
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Practitioner
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Navigation
+
+<PageTitle>My Practitioner Profile - FlowOS</PageTitle>
+
+<section class="flow-page" aria-labelledby="profile-title">
+    <header class="flow-page-header">
+        <div>
+            <p class="flow-eyebrow">Practitioner</p>
+            <h1 id="profile-title">My Profile</h1>
+        </div>
+        @if (State is ProfilePageState.Draft or ProfilePageState.Active or ProfilePageState.Suspended)
+        {
+            <span class="@StatusBadgeClass">@StatusLabel</span>
+        }
+    </header>
+
+    @if (State == ProfilePageState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading profile...</p>
+        </section>
+    }
+    else if (State == ProfilePageState.NoProfile)
+    {
+        <section class="flow-panel flow-state-panel" aria-label="Create your practitioner profile">
+            <h2>Create your practitioner profile</h2>
+            <p class="flow-muted">Set up your profile to start offering sessions on FlowOS.</p>
+            <label>
+                Display name
+                <FlowInput Name="display-name"
+                           Value="@_displayName"
+                           ValueChanged="@(v => _displayName = v)"
+                           Placeholder="Your public name" />
+            </label>
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+            }
+            <FlowButton Text="@(_saving ? "Creating..." : "Create profile")"
+                        Icon="person_add"
+                        Disabled="@(!CanCreate)"
+                        Click="@CreateProfileAsync" />
+        </section>
+    }
+    else if (State == ProfilePageState.Draft)
+    {
+        <section class="flow-panel" aria-label="Profile details">
+            <dl>
+                <div><dt>Display name</dt><dd>@_profile!.DisplayName</dd></div>
+                <div><dt>Status</dt><dd>Draft — add disciplines, then activate</dd></div>
+            </dl>
+        </section>
+
+        <section class="flow-panel" aria-label="Disciplines">
+            <h2>Disciplines</h2>
+            @if (_profile!.Disciplines.Count == 0)
+            {
+                <p class="flow-muted">No disciplines added yet.</p>
+            }
+            else
+            {
+                <ul class="flow-discipline-list">
+                    @foreach (var d in _profile.Disciplines)
+                    {
+                        <li>
+                            <span>@d.Name</span>
+                            <span class="flow-muted">@d.Category</span>
+                            <FlowButton Text="Remove"
+                                        Icon="close"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Click="@(() => RemoveDisciplineAsync(d.Name, d.Category))" />
+                        </li>
+                    }
+                </ul>
+            }
+            <div class="flow-add-discipline">
+                <label>
+                    Name
+                    <FlowInput Name="discipline-name"
+                               Value="@_disciplineName"
+                               ValueChanged="@(v => _disciplineName = v)"
+                               Placeholder="e.g. Vinyasa Yoga" />
+                </label>
+                <label>
+                    Category
+                    <FlowInput Name="discipline-category"
+                               Value="@_disciplineCategory"
+                               ValueChanged="@(v => _disciplineCategory = v)"
+                               Placeholder="e.g. Yoga" />
+                </label>
+                <FlowButton Text="Add"
+                            Icon="add"
+                            Disabled="@(!CanAddDiscipline)"
+                            Click="@AddDisciplineAsync" />
+            </div>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel flow-actions" aria-label="Profile actions">
+            <FlowButton Text="@(_saving ? "Activating..." : "Activate profile")"
+                        Icon="check_circle"
+                        Disabled="@(_saving || _profile.Disciplines.Count == 0)"
+                        Click="@ActivateAsync" />
+        </section>
+    }
+    else if (State == ProfilePageState.Active)
+    {
+        <section class="flow-panel" aria-label="Profile details">
+            <dl>
+                <div><dt>Display name</dt><dd>@_profile!.DisplayName</dd></div>
+            </dl>
+        </section>
+
+        <section class="flow-panel" aria-label="Disciplines">
+            <h2>Disciplines</h2>
+            <ul class="flow-discipline-list">
+                @foreach (var d in _profile!.Disciplines)
+                {
+                    <li>
+                        <span>@d.Name</span>
+                        <span class="flow-muted">@d.Category</span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    else if (State == ProfilePageState.Suspended)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Profile suspended</h2>
+            <p>Your profile has been suspended. Contact support for assistance.</p>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PractitionerProfileDto? _profile;
+    private string? _displayName;
+    private string? _disciplineName;
+    private string? _disciplineCategory;
+    private string? _message;
+    private bool _saving;
+    private ProfilePageState State { get; set; } = ProfilePageState.Loading;
+
+    private string StatusLabel => State switch
+    {
+        ProfilePageState.Draft => "Draft",
+        ProfilePageState.Active => "Active",
+        ProfilePageState.Suspended => "Suspended",
+        _ => string.Empty
+    };
+
+    private string StatusBadgeClass =>
+        $"flow-status-badge flow-status-badge-{StatusLabel.ToLowerInvariant()}";
+
+    private string MessageClass => "flow-inline-message flow-inline-message-success";
+
+    private bool CanCreate => !_saving && !string.IsNullOrWhiteSpace(_displayName);
+
+    private bool CanAddDiscipline =>
+        !_saving
+        && !string.IsNullOrWhiteSpace(_disciplineName)
+        && !string.IsNullOrWhiteSpace(_disciplineCategory);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _message = null;
+        State = ProfilePageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        ApplyProfile(profile);
+    }
+
+    private async Task CreateProfileAsync(MouseEventArgs _)
+    {
+        if (!CanCreate)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null)
+                return;
+
+            var profile = await PractitionerClient.CreateProfileAsync(actorId.Value, _displayName!, CancellationToken.None);
+            ApplyProfile(profile);
+            _displayName = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task ActivateAsync(MouseEventArgs _)
+    {
+        if (_profile is null || _saving)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var profile = await PractitionerClient.ActivateProfileAsync(
+                PractitionerProfileId.From(_profile.Id), CancellationToken.None);
+            ApplyProfile(profile);
+            _message = "Profile activated.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task AddDisciplineAsync(MouseEventArgs _)
+    {
+        if (!CanAddDiscipline || _profile is null)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var profile = await PractitionerClient.AddDisciplineAsync(
+                PractitionerProfileId.From(_profile.Id), _disciplineName!, _disciplineCategory!, CancellationToken.None);
+            ApplyProfile(profile);
+            _disciplineName = null;
+            _disciplineCategory = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task RemoveDisciplineAsync(string name, string category)
+    {
+        if (_profile is null || _saving)
+            return;
+
+        _saving = true;
+        _message = null;
+
+        try
+        {
+            var profile = await PractitionerClient.RemoveDisciplineAsync(
+                PractitionerProfileId.From(_profile.Id), name, category, CancellationToken.None);
+            ApplyProfile(profile);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void ApplyProfile(PractitionerProfileDto? profile)
+    {
+        _profile = profile;
+        State = profile switch
+        {
+            null => ProfilePageState.NoProfile,
+            { Status: "Active" } => ProfilePageState.Active,
+            { Status: "Suspended" } => ProfilePageState.Suspended,
+            _ => ProfilePageState.Draft
+        };
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return null;
+
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+
+        return value is not null && Guid.TryParse(value, out var guid)
+            ? new PlatformActorId(guid)
+            : null;
+    }
+
+    private enum ProfilePageState
+    {
+        Loading,
+        NoProfile,
+        Draft,
+        Active,
+        Suspended
+    }
+}

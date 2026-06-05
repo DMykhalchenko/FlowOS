@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
 {
-    [DbContext(typeof(PlatformDbContext))]
+    [DbContext(typeof(PractitionerDbContext))]
     [Migration("20260605174739_AddPractitionerPlatformSchema")]
     partial class AddPractitionerPlatformSchema
     {
