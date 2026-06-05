@@ -37,6 +37,63 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - TenantSettingsConfigured
   - TenantSuspended
 
+### Aggregate: TenantBranding
+- Purpose: manage tenant's visual identity configuration and enforce WCAG compliance before activation.
+- Scope: tenant-scoped (owns TenantId).
+- Invariants:
+  - primary colour must pass WCAG AA contrast against white (#ffffff) and near-black (#1a1a1a) before activation
+  - tenant colours must not redefine semantic feedback tokens (error, warning, success)
+  - logo variants (light/dark) must both be provided before branding can be activated
+- Behaviors:
+  - draft branding configuration
+  - validate colour contrast (domain service — not infrastructure)
+  - activate branding
+  - revert to platform defaults
+- Domain events:
+  - TenantBrandingDrafted
+  - TenantBrandingActivated
+  - TenantBrandingReverted
+
+---
+
+## Teacher
+
+### Aggregate: TeacherProfile
+- Purpose: portable professional identity — persists independently of any studio relationship.
+- Scope: platform-scoped. Does NOT implement ITenantOwned. See DEC-003.
+- Invariants:
+  - slug is globally unique across the platform
+  - a TeacherProfile must be bound to exactly one UserAccount (1:1)
+  - profile cannot be deleted while any StudioCollaboration is Active
+- Behaviors:
+  - create profile (bound to user)
+  - update bio / specialties / avatar
+  - publish profile (make publicly discoverable)
+  - unpublish profile
+- Domain events:
+  - TeacherProfileCreated
+  - TeacherProfilePublished
+  - TeacherProfileUpdated
+
+### Aggregate: StudioCollaboration
+- Purpose: manage the working relationship between a TeacherProfile and a Tenant.
+- Scope: references both TeacherProfileId (platform-scoped) and TenantId (tenant-scoped). Stored in Teacher context, indexed by both.
+- Invariants:
+  - one active collaboration per Teacher+Tenant pair at a time
+  - only an Active collaboration permits the teacher to be assigned as Instructor in that tenant's scheduling
+  - collaboration cannot transition to Active without tenant-side acceptance
+- State machine: `Invited → Active → Paused → Ended`
+- Behaviors:
+  - invite teacher to studio
+  - accept/decline invitation
+  - pause / resume collaboration
+  - end collaboration
+- Domain events:
+  - StudioCollaborationInvited
+  - StudioCollaborationStarted
+  - StudioCollaborationPaused
+  - StudioCollaborationEnded
+
 ---
 
 ## CRM

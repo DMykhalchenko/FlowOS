@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FlowOS — Tenant Mobile-First</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,600&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap');
+
+/* ─────────────────────────────────────
+   RESET & BASE
+───────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+:root {
+  /* Tenant palette — forest + rose + copper */
+  --forest:     #1c4a38;
+  --forest-mid: #245c46;
+  --forest-lit: #2e7558;
+  --forest-pale: #d6e8e1;
+  --rose:       #c07873;
+  --rose-mid:   #cc8f8a;
+  --rose-pale:  #f2e0de;
+  --copper:     #b07030;
+  --copper-pale:#f0e0c8;
+  --cream:      #f6f2ec;
+  --warm-white: #faf8f4;
+  --warm-mid:   #ece8e0;
+  --warm-dark:  #e0dbd0;
+  --ink:        #181614;
+  --ink-2:      #3a3530;
+  --ink-3:      #7a736a;
+  --ink-4:      #b0a898;
+
+  /* Typography */
+  --serif:  'Cormorant Garamond', Georgia, serif;
+  --sans:   'Instrument Sans', system-ui, sans-serif;
+
+  /* Spacing (4px base) */
+  --sp-1: 4px;  --sp-2: 8px;   --sp-3: 12px;
+  --sp-4: 16px; --sp-5: 20px;  --sp-6: 24px;
+  --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* Radii */
+  --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+}
+
+body {
+  font-family: var(--sans);
+  background: #1a0e08;
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+}
+
+/* ─────────────────────────────────────
+   DEVICE FRAME
+───────────────────────────────────── */
+.device-wrap {
+  display: flex;
+  gap: 40px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.device-label {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.28);
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.phone {
+  width: 390px;
+  background: #0a0806;
+  border-radius: 48px;
+  padding: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.08),
+    0 40px 80px rgba(0,0,0,.6),
+    0 0 120px rgba(28,74,56,.15);
+}
+
+.phone-inner {
+  border-radius: 38px;
+  overflow: hidden;
+  background: var(--cream);
+  position: relative;
+}
+
+/* Notch */
+.phone-notch {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 34px; background: #0a0806;
+  border-radius: 0 0 20px 20px; z-index: 100;
+}
+
+/* Grain texture overlay */
+.phone-inner::after {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none; z-index: 200;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: .5; mix-blend-mode: multiply;
+}
+
+/* Scrollable screen content */
+.screen {
+  height: 780px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  padding-top: 0;
+}
+.screen::-webkit-scrollbar { display: none; }
+
+/* ─────────────────────────────────────
+   SCREEN 1 — TENANT LANDING (mobile)
+───────────────────────────────────── */
+
+/* Nav */
+.m-nav {
+  position: sticky; top: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 44px var(--sp-5) var(--sp-4);
+  background: linear-gradient(to bottom, rgba(246,242,236,1) 70%, rgba(246,242,236,0));
+}
+.m-nav-logo {
+  font-family: var(--serif);
+  font-size: 20px; font-weight: 500; color: var(--forest);
+  letter-spacing: .02em; line-height: 1;
+}
+.m-nav-logo small {
+  display: block; font-family: var(--sans);
+  font-size: 9px; font-weight: 400; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--ink-4); margin-top: 1px;
+}
+.m-nav-menu {
+  width: 36px; height: 36px; border-radius: var(--r-sm);
+  background: var(--forest); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 4px;
+}
+.m-nav-menu span {
+  display: block; width: 14px; height: 1.5px;
+  background: rgba(246,242,236,.8); border-radius: 2px;
+}
+.m-nav-menu span:last-child { width: 10px; margin-right: -4px; }
+
+/* Hero */
+.m-hero {
+  padding: var(--sp-2) var(--sp-5) 0;
+  position: relative;
+}
+
+.m-hero-eyebrow {
+  font-size: 10px; font-weight: 500; letter-spacing: .13em;
+  text-transform: uppercase; color: var(--copper);
+  margin-bottom: var(--sp-3);
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+.m-hero-eyebrow::before {
+  content: '';
+  display: block; width: 20px; height: 1px;
+  background: var(--copper); flex-shrink: 0;
+}
+
+.m-hero-h1 {
+  font-family: var(--serif);
+  font-size: 52px; font-weight: 400; line-height: .97;
+  letter-spacing: -.02em; color: var(--ink);
+  margin-bottom: var(--sp-2);
+}
+.m-hero-h1 em {
+  font-style: italic; color: var(--forest);
+  display: block;
+}
+
+.m-hero-desc {
+  font-size: 14px; font-weight: 400; color: var(--ink-3);
+  line-height: 1.65; margin-bottom: var(--sp-6);
+  max-width: 280px;
+}
+
+/* Hero visual — organic card */
+.m-hero-visual {
+  position: relative; margin: 0 calc(var(--sp-5) * -1);
+  height: 320px; overflow: hidden;
+}
+.m-hero-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 60% 40%, rgba(46,117,88,.35) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 80% at 20% 80%, rgba(192,120,115,.2) 0%, transparent 60%),
+    linear-gradient(160deg, #1c4a38 0%, #162e24 50%, #1a0e08 100%);
+}
+/* Organic shape overlays */
+.m-hero-blob {
+  position: absolute;
+  border-radius: 60% 40% 70% 30% / 50% 60% 40% 50%;
+  background: rgba(176,112,48,.12);
+  filter: blur(24px);
+}
+.m-hero-blob-1 { width: 200px; height: 200px; top: -40px; right: -40px; animation: blobmove 8s ease-in-out infinite alternate; }
+.m-hero-blob-2 { width: 160px; height: 160px; bottom: 20px; left: 20px; background: rgba(192,120,115,.1); animation: blobmove 10s ease-in-out infinite alternate-reverse; }
+@keyframes blobmove { to { border-radius: 40% 60% 30% 70% / 60% 40% 60% 40%; transform: translate(8px, -12px); } }
+
+.m-hero-visual-inner {
+  position: absolute; inset: 0; display: flex;
+  flex-direction: column; justify-content: flex-end;
+  padding: var(--sp-6) var(--sp-5);
+}
+.m-hero-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(246,242,236,.12); backdrop-filter: blur(12px);
+  border: 1px solid rgba(246,242,236,.15); border-radius: var(--r-pill);
+  padding: 6px 14px; font-size: 11px; font-weight: 500;
+  color: rgba(246,242,236,.8); letter-spacing: .04em;
+  margin-bottom: var(--sp-4); width: fit-content;
+}
+.m-hero-tag-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rose-mid); flex-shrink: 0; animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.5; transform:scale(1.3); } }
+
+.m-hero-quote {
+  font-family: var(--serif);
+  font-size: 32px; font-weight: 300; font-style: italic;
+  color: rgba(246,242,236,.9); line-height: 1.15;
+  letter-spacing: -.01em;
+}
+.m-hero-quote span { color: var(--rose-mid); }
+
+/* CTA bar */
+.m-cta-bar {
+  display: flex; gap: var(--sp-3); padding: var(--sp-5);
+  background: var(--cream);
+}
+.m-btn-primary {
+  flex: 1; padding: 15px var(--sp-4); border-radius: var(--r-pill);
+  background: var(--forest); color: var(--warm-white);
+  font-family: var(--sans); font-size: 14px; font-weight: 500;
+  letter-spacing: .03em; border: none; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(28,74,56,.3), 0 2px 4px rgba(28,74,56,.2);
+  position: relative; overflow: hidden;
+}
+.m-btn-primary::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 40%; background: rgba(255,255,255,.06);
+  border-radius: var(--r-pill) var(--r-pill) 0 0;
+}
+.m-btn-ghost {
+  padding: 15px var(--sp-5); border-radius: var(--r-pill);
+  background: transparent; border: 1.5px solid rgba(28,74,56,.2);
+  color: var(--forest); font-family: var(--sans); font-size: 14px;
+  font-weight: 500; cursor: pointer; letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+/* Next class card */
+.m-next-class {
+  margin: 0 var(--sp-5) var(--sp-5);
+  background: white;
+  border-radius: var(--r-xl);
+  padding: var(--sp-5);
+  box-shadow:
+    0 2px 0 rgba(28,74,56,.06),
+    0 8px 24px rgba(28,74,56,.06),
+    0 1px 0 rgba(255,255,255,.8) inset;
+  border: 1px solid rgba(28,74,56,.06);
+  position: relative; overflow: hidden;
+}
+/* Texture line */
+.m-next-class::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px; background: linear-gradient(to bottom, var(--forest), var(--rose));
+  border-radius: 0 2px 2px 0;
+}
+.m-nc-label {
+  font-size: 10px; font-weight: 500; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--ink-4); margin-bottom: var(--sp-3);
+}
+.m-nc-name {
+  font-family: var(--serif); font-size: 24px; font-weight: 500;
+  color: var(--ink); line-height: 1.1; margin-bottom: var(--sp-2);
+}
+.m-nc-meta {
+  font-size: 13px; color: var(--ink-3); display: flex;
+  align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4);
+  flex-wrap: wrap;
+}
+.m-nc-meta-item { display: flex; align-items: center; gap: 5px; }
+.m-nc-row {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.m-nc-spots {
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+.m-nc-spots-bar {
+  width: 60px; height: 4px; border-radius: 2px;
+  background: var(--warm-mid); overflow: hidden;
+}
+.m-nc-spots-fill {
+  height: 100%; width: 80%;
+  background: linear-gradient(90deg, var(--forest), var(--forest-lit));
+  border-radius: 2px;
+}
+.m-nc-spots-text { font-size: 11px; color: var(--forest); font-weight: 500; }
+.m-nc-btn {
+  padding: 9px 20px; border-radius: var(--r-pill);
+  background: var(--forest); color: white; font-family: var(--sans);
+  font-size: 13px; font-weight: 500; border: none; cursor: pointer;
+  letter-spacing: .03em;
+}
+
+/* Section heading */
+.m-section-head {
+  padding: var(--sp-2) var(--sp-5) var(--sp-4);
+}
+.m-section-pre {
+  font-size: 10px; font-weight: 500; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--copper); margin-bottom: var(--sp-2);
+}
+.m-section-h2 {
+  font-family: var(--serif); font-size: 36px; font-weight: 400;
+  line-height: 1.1; letter-spacing: -.01em; color: var(--ink);
+}
+.m-section-h2 em { font-style: italic; color: var(--forest); }
+
+/* Class cards horizontal scroll */
+.m-class-scroll {
+  display: flex; gap: var(--sp-3);
+  overflow-x: auto; padding: 0 var(--sp-5) var(--sp-6);
+  scrollbar-width: none;
+}
+.m-class-scroll::-webkit-scrollbar { display: none; }
+
+.m-class-card {
+  flex-shrink: 0; width: 200px; border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(28,74,56,.1), 0 1px 0 rgba(255,255,255,.6) inset;
+  border: 1px solid rgba(28,74,56,.06);
+  background: white;
+}
+.m-class-img {
+  height: 140px; position: relative; overflow: hidden;
+}
+.m-class-img-inner {
+  position: absolute; inset: 0;
+}
+.ci-1 {
+  background:
+    radial-gradient(ellipse 70% 70% at 70% 30%, rgba(46,117,88,.5) 0%, transparent 60%),
+    linear-gradient(145deg, #1c4a38 0%, #0f2a1e 100%);
+}
+.ci-2 {
+  background:
+    radial-gradient(ellipse 70% 70% at 30% 70%, rgba(192,120,115,.5) 0%, transparent 60%),
+    linear-gradient(145deg, #6a2a28 0%, #3a1010 100%);
+}
+.ci-3 {
+  background:
+    radial-gradient(ellipse 70% 70% at 60% 40%, rgba(176,112,48,.4) 0%, transparent 60%),
+    linear-gradient(145deg, #3a2a10 0%, #1a1408 100%);
+}
+.m-class-img-badge {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(246,242,236,.15); backdrop-filter: blur(8px);
+  border: 1px solid rgba(246,242,236,.2); border-radius: var(--r-pill);
+  padding: 4px 10px; font-size: 10px; font-weight: 500;
+  color: rgba(246,242,236,.9); letter-spacing: .04em;
+}
+.m-class-body { padding: 14px; }
+.m-class-name { font-family: var(--serif); font-size: 18px; font-weight: 500; color: var(--ink); margin-bottom: 4px; line-height: 1.1; }
+.m-class-meta { font-size: 11px; color: var(--ink-3); line-height: 1.5; }
+
+/* Instructor strip */
+.m-inst-section {
+  background: var(--forest);
+  margin: 0 0 var(--sp-6);
+  padding: var(--sp-8) var(--sp-5);
+  position: relative; overflow: hidden;
+}
+.m-inst-section::before {
+  content: '';
+  position: absolute; top: -60px; right: -60px;
+  width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(192,120,115,.1); filter: blur(30px);
+}
+.m-inst-pre { font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: rgba(192,120,115,.7); margin-bottom: var(--sp-3); }
+.m-inst-h2 { font-family: var(--serif); font-size: 32px; font-weight: 400; color: rgba(246,242,236,.95); line-height: 1.1; margin-bottom: var(--sp-6); }
+.m-inst-h2 em { font-style: italic; color: var(--rose-mid); }
+.m-inst-list { display: flex; flex-direction: column; gap: var(--sp-4); }
+.m-inst-item {
+  display: flex; align-items: center; gap: var(--sp-4);
+  padding: var(--sp-4);
+  background: rgba(255,255,255,.05); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.06); border-radius: var(--r-md);
+}
+.m-inst-avatar {
+  width: 52px; height: 52px; border-radius: var(--r-md);
+  flex-shrink: 0; position: relative; overflow: hidden;
+}
+.m-inst-avatar::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.12'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+.ia-1 { background: linear-gradient(135deg, var(--rose) 0%, #8a3830 100%); }
+.ia-2 { background: linear-gradient(135deg, #3a7a5a 0%, var(--forest) 100%); }
+.ia-3 { background: linear-gradient(135deg, var(--copper) 0%, #7a4a10 100%); }
+.m-inst-info { flex: 1; }
+.m-inst-name { font-family: var(--serif); font-size: 18px; font-weight: 500; color: rgba(246,242,236,.95); margin-bottom: 2px; line-height: 1; }
+.m-inst-role { font-size: 11px; color: rgba(246,242,236,.4); letter-spacing: .06em; text-transform: uppercase; }
+.m-inst-tag {
+  padding: 4px 10px; border-radius: var(--r-pill);
+  background: rgba(192,120,115,.2); color: var(--rose-mid);
+  font-size: 10px; font-weight: 500; letter-spacing: .04em;
+}
+
+/* Pricing */
+.m-pricing { padding: 0 var(--sp-5) var(--sp-8); }
+.m-price-cards { display: flex; flex-direction: column; gap: var(--sp-3); }
+.m-price-card {
+  border-radius: var(--r-xl); padding: var(--sp-6);
+  background: white;
+  border: 1.5px solid rgba(28,74,56,.08);
+  box-shadow: 0 2px 8px rgba(28,74,56,.04), 0 1px 0 rgba(255,255,255,.8) inset;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+}
+.m-price-card.feat {
+  background: var(--forest);
+  border-color: var(--forest);
+  box-shadow: 0 8px 24px rgba(28,74,56,.3), 0 2px 4px rgba(28,74,56,.2);
+}
+.m-price-left { flex: 1; }
+.m-price-name { font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); margin-bottom: var(--sp-1); }
+.m-price-card.feat .m-price-name { color: rgba(246,242,236,.4); }
+.m-price-plan { font-family: var(--serif); font-size: 22px; font-weight: 500; color: var(--ink); margin-bottom: var(--sp-2); line-height: 1; }
+.m-price-card.feat .m-price-plan { color: rgba(246,242,236,.95); }
+.m-price-features { display: flex; flex-wrap: wrap; gap: 4px; }
+.m-price-feat {
+  font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill);
+  background: var(--cream); color: var(--ink-3);
+}
+.m-price-card.feat .m-price-feat { background: rgba(255,255,255,.1); color: rgba(246,242,236,.6); }
+.m-price-right { text-align: right; flex-shrink: 0; }
+.m-price-val { font-family: var(--serif); font-size: 32px; font-weight: 400; color: var(--ink); line-height: 1; }
+.m-price-card.feat .m-price-val { color: rgba(246,242,236,.95); }
+.m-price-period { font-size: 11px; color: var(--ink-4); margin-bottom: var(--sp-3); }
+.m-price-card.feat .m-price-period { color: rgba(246,242,236,.35); }
+.m-price-btn {
+  padding: 9px 18px; border-radius: var(--r-pill);
+  font-family: var(--sans); font-size: 12px; font-weight: 500;
+  border: 1.5px solid rgba(28,74,56,.2); color: var(--forest);
+  background: transparent; cursor: pointer; letter-spacing: .03em;
+  white-space: nowrap;
+}
+.m-price-card.feat .m-price-btn { background: var(--rose); border-color: var(--rose); color: white; }
+
+/* Bottom CTA */
+.m-bottom-cta {
+  margin: 0 var(--sp-5) var(--sp-8);
+  border-radius: var(--r-xl); padding: var(--sp-8) var(--sp-6);
+  background: linear-gradient(145deg, var(--forest) 0%, #122e20 100%);
+  text-align: center; position: relative; overflow: hidden;
+}
+.m-bottom-cta::before {
+  content: '';
+  position: absolute; bottom: -80px; right: -80px;
+  width: 240px; height: 240px; border-radius: 50%;
+  background: rgba(192,120,115,.12); filter: blur(40px);
+}
+.m-bottom-cta::after {
+  content: '';
+  position: absolute; top: -60px; left: -60px;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(176,112,48,.1); filter: blur(30px);
+}
+.m-cta-h { font-family: var(--serif); font-size: 36px; font-weight: 400; color: rgba(246,242,236,.95); line-height: 1.1; margin-bottom: var(--sp-3); position: relative; z-index: 1; }
+.m-cta-h em { font-style: italic; color: var(--rose-mid); display: block; }
+.m-cta-desc { font-size: 13px; color: rgba(246,242,236,.45); font-weight: 400; margin-bottom: var(--sp-6); line-height: 1.6; position: relative; z-index: 1; }
+.m-cta-btn {
+  display: inline-block; padding: 15px 40px; border-radius: var(--r-pill);
+  background: var(--rose); color: white; font-family: var(--sans);
+  font-size: 14px; font-weight: 500; border: none; cursor: pointer;
+  letter-spacing: .04em; position: relative; z-index: 1;
+  box-shadow: 0 8px 20px rgba(192,120,115,.4);
+}
+
+/* Bottom nav */
+.m-bottom-nav {
+  position: sticky; bottom: 0; z-index: 50;
+  background: rgba(250,248,244,.96); backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(28,74,56,.08);
+  display: flex; justify-content: space-around;
+  padding: var(--sp-3) var(--sp-4);
+  padding-bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+}
+.m-nav-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer;
+}
+.m-nav-icon {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+}
+.m-nav-text {
+  font-size: 10px; font-weight: 500; letter-spacing: .04em;
+  color: var(--ink-4);
+}
+.m-nav-item.active .m-nav-text { color: var(--forest); }
+.m-nav-item.active .m-nav-icon svg { stroke: var(--forest); }
+.m-nav-item:not(.active) .m-nav-icon svg { stroke: var(--ink-4); }
+
+
+
+/* ─────────────────────────────────────
+   SCREEN 2 — CLIENT AREA (logged in)
+───────────────────────────────────── */
+.s2 { background: var(--cream); }
+
+/* Client header */
+.s2-header {
+  background: var(--forest);
+  padding: 44px var(--sp-5) var(--sp-6);
+  position: relative; overflow: hidden;
+}
+.s2-header::before {
+  content: '';
+  position: absolute; bottom: -60px; right: -40px;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(192,120,115,.15); filter: blur(30px);
+}
+.s2-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-4); }
+.s2-greeting { font-family: var(--serif); font-size: 28px; font-weight: 400; color: rgba(246,242,236,.95); line-height: 1.1; }
+.s2-greeting em { font-style: italic; color: var(--rose-mid); }
+.s2-studio { font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgba(246,242,236,.35); margin-top: 4px; }
+.s2-avatar {
+  width: 40px; height: 40px; border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--rose) 0%, #8a3030 100%);
+  border: 1.5px solid rgba(255,255,255,.15);
+  position: relative; z-index: 1;
+}
+
+/* Quick stats strip */
+.s2-stats {
+  display: flex; gap: var(--sp-3);
+  margin-top: var(--sp-5); position: relative; z-index: 1;
+}
+.s2-stat {
+  flex: 1; background: rgba(255,255,255,.08); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,.07); border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-3);
+  text-align: center;
+}
+.s2-stat-val { font-family: var(--serif); font-size: 24px; font-weight: 400; color: rgba(246,242,236,.95); line-height: 1; margin-bottom: 2px; }
+.s2-stat-label { font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgba(246,242,236,.35); }
+
+/* Body */
+.s2-body { padding: var(--sp-5); display: flex; flex-direction: column; gap: var(--sp-4); }
+
+/* Next booking card */
+.s2-next-card {
+  background: white; border-radius: var(--r-xl);
+  border: 1px solid rgba(28,74,56,.07);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(28,74,56,.07), 0 1px 0 rgba(255,255,255,.9) inset;
+}
+.s2-next-header {
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  background: linear-gradient(135deg, rgba(28,74,56,.04) 0%, rgba(192,120,115,.03) 100%);
+  border-bottom: 1px solid rgba(28,74,56,.06);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.s2-next-label { font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); }
+.s2-next-badge {
+  padding: 3px 10px; border-radius: var(--r-pill);
+  background: rgba(28,74,56,.08); color: var(--forest);
+  font-size: 10px; font-weight: 500; letter-spacing: .04em;
+}
+.s2-next-body { padding: var(--sp-5); }
+.s2-next-time {
+  font-size: 11px; font-weight: 500; letter-spacing: .08em;
+  color: var(--copper); text-transform: uppercase; margin-bottom: var(--sp-2);
+  display: flex; align-items: center; gap: var(--sp-2);
+}
+.s2-next-time::before {
+  content: '';
+  display: block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--copper);
+}
+.s2-next-name { font-family: var(--serif); font-size: 28px; font-weight: 500; color: var(--ink); line-height: 1.05; margin-bottom: var(--sp-3); }
+.s2-next-instructor { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.s2-inst-mini {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: linear-gradient(135deg, var(--rose) 0%, #8a3030 100%);
+}
+.s2-inst-name { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.s2-inst-role { font-size: 10px; color: var(--ink-4); }
+.s2-next-actions { display: flex; gap: var(--sp-3); }
+.s2-btn-cancel {
+  padding: 10px 16px; border-radius: var(--r-pill); font-family: var(--sans);
+  font-size: 12px; font-weight: 500; border: 1.5px solid rgba(28,74,56,.15);
+  color: var(--ink-3); background: transparent; cursor: pointer;
+}
+.s2-btn-view {
+  flex: 1; padding: 10px 16px; border-radius: var(--r-pill); font-family: var(--sans);
+  font-size: 12px; font-weight: 500; border: none;
+  background: var(--forest); color: white; cursor: pointer;
+  box-shadow: 0 4px 12px rgba(28,74,56,.25);
+}
+
+/* Membership card */
+.s2-membership {
+  border-radius: var(--r-xl); padding: var(--sp-5);
+  background: linear-gradient(135deg, #1c4a38 0%, #122e22 100%);
+  position: relative; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(28,74,56,.25);
+}
+.s2-membership::before {
+  content: '';
+  position: absolute; top: -40px; right: -40px;
+  width: 160px; height: 160px; border-radius: 50%;
+  background: rgba(192,120,115,.12); filter: blur(20px);
+}
+.s2-mem-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-4); }
+.s2-mem-label { font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: rgba(246,242,236,.35); }
+.s2-mem-badge { padding: 3px 10px; border-radius: var(--r-pill); background: rgba(192,120,115,.25); color: var(--rose-mid); font-size: 10px; font-weight: 500; }
+.s2-mem-name { font-family: var(--serif); font-size: 22px; font-weight: 500; color: rgba(246,242,236,.95); margin-bottom: var(--sp-2); line-height: 1; }
+.s2-mem-visits { font-size: 13px; color: rgba(246,242,236,.5); margin-bottom: var(--sp-4); }
+.s2-mem-bar-wrap { background: rgba(255,255,255,.1); border-radius: var(--r-pill); height: 6px; margin-bottom: var(--sp-2); overflow: hidden; }
+.s2-mem-bar { height: 100%; width: 80%; background: linear-gradient(90deg, var(--rose-mid), var(--copper)); border-radius: var(--r-pill); }
+.s2-mem-bottom { display: flex; justify-content: space-between; align-items: center; }
+.s2-mem-exp { font-size: 11px; color: rgba(246,242,236,.35); }
+.s2-mem-renew { padding: 7px 16px; border-radius: var(--r-pill); background: rgba(255,255,255,.12); color: rgba(246,242,236,.8); font-family: var(--sans); font-size: 11px; font-weight: 500; border: none; cursor: pointer; }
+
+/* Rewards card */
+.s2-rewards {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3);
+}
+.s2-rew-card {
+  border-radius: var(--r-lg); padding: var(--sp-4);
+  background: white; border: 1px solid rgba(28,74,56,.07);
+  box-shadow: 0 2px 8px rgba(28,74,56,.04), 0 1px 0 rgba(255,255,255,.9) inset;
+}
+.s2-rew-icon {
+  width: 36px; height: 36px; border-radius: var(--r-sm); margin-bottom: var(--sp-3);
+  display: flex; align-items: center; justify-content: center;
+}
+.s2-rew-icon-1 { background: rgba(176,112,48,.12); }
+.s2-rew-icon-2 { background: rgba(192,120,115,.1); }
+.s2-rew-val { font-family: var(--serif); font-size: 26px; font-weight: 400; color: var(--ink); line-height: 1; margin-bottom: 2px; }
+.s2-rew-label { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+
+/* Upcoming list */
+.s2-upcoming { }
+.s2-up-title { font-size: 10px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-4); margin-bottom: var(--sp-4); }
+.s2-up-list { display: flex; flex-direction: column; gap: var(--sp-2); }
+.s2-up-item {
+  display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-4);
+  background: white; border-radius: var(--r-md);
+  border: 1px solid rgba(28,74,56,.06);
+  box-shadow: 0 1px 4px rgba(28,74,56,.04);
+}
+.s2-up-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.s2-up-dot-g { background: var(--forest-lit); }
+.s2-up-dot-r { background: var(--rose); }
+.s2-up-dot-c { background: var(--copper); }
+.s2-up-info { flex: 1; }
+.s2-up-name { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.2; }
+.s2-up-meta { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+.s2-up-time { font-size: 12px; font-weight: 500; color: var(--ink-2); text-align: right; }
+
+</style>
+</head>
+<body>
+
+<div class="device-wrap">
+
+  <!-- ═══ PHONE 1 — TENANT LANDING ═══ -->
+  <div>
+    <div class="device-label">Tenant landing · /</div>
+    <div class="phone">
+      <div class="phone-inner">
+        <div class="phone-notch"></div>
+        <div class="screen">
+
+          <!-- Nav -->
+          <nav class="m-nav">
+            <div class="m-nav-logo">
+              Zen Studio
+              <small>yoga · kyiv</small>
+            </div>
+            <div class="m-nav-menu">
+              <span></span><span></span><span style="width:10px;margin-left:4px;"></span>
+            </div>
+          </nav>
+
+          <!-- Hero text -->
+          <div class="m-hero">
+            <div class="m-hero-eyebrow">Summer 2026</div>
+            <h1 class="m-hero-h1">
+              Find your
+              <em>flow.</em>
+            </h1>
+            <p class="m-hero-desc">Morning yoga, evening pilates, and weekend vinyasa in the heart of Kyiv.</p>
+          </div>
+
+          <!-- Hero visual -->
+          <div class="m-hero-visual">
+            <div class="m-hero-bg"></div>
+            <div class="m-hero-blob m-hero-blob-1"></div>
+            <div class="m-hero-blob m-hero-blob-2"></div>
+            <div class="m-hero-visual-inner">
+              <div class="m-hero-tag">
+                <div class="m-hero-tag-dot"></div>
+                3 spots left · Morning Yoga
+              </div>
+              <div class="m-hero-quote">
+                Move with <span>intention.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- CTA -->
+          <div class="m-cta-bar">
+            <button class="m-btn-primary">Book a class</button>
+            <button class="m-btn-ghost">Schedule</button>
+          </div>
+
+          <!-- Next class -->
+          <div class="m-next-class" style="margin:0 20px 24px;">
+            <div class="m-nc-label">Next available</div>
+            <div class="m-nc-name">Morning Vinyasa</div>
+            <div class="m-nc-meta">
+              <div class="m-nc-meta-item">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#7a736a" stroke-width="1.4" stroke-linecap="round"><circle cx="6" cy="6" r="4.5"/><path d="M6 3.5v2.5l1.5 1"/></svg>
+                Tomorrow · 08:00
+              </div>
+              <div class="m-nc-meta-item">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#7a736a" stroke-width="1.4" stroke-linecap="round"><circle cx="5" cy="4" r="2"/><path d="M2 10c0-2 1.3-3 3-3s3 1 3 3"/><circle cx="9" cy="5" r="1.5" stroke-dasharray="1 1"/></svg>
+                Maria K. · 60 min
+              </div>
+            </div>
+            <div class="m-nc-row">
+              <div class="m-nc-spots">
+                <div class="m-nc-spots-bar"><div class="m-nc-spots-fill"></div></div>
+                <div class="m-nc-spots-text">3 left</div>
+              </div>
+              <button class="m-nc-btn">Book now</button>
+            </div>
+          </div>
+
+          <!-- Classes -->
+          <div class="m-section-head">
+            <div class="m-section-pre">What we offer</div>
+            <h2 class="m-section-h2">Our <em>classes</em></h2>
+          </div>
+          <div class="m-class-scroll">
+            <div class="m-class-card">
+              <div class="m-class-img"><div class="m-class-img-inner ci-1"></div><div class="m-class-img-badge">All levels</div></div>
+              <div class="m-class-body">
+                <div class="m-class-name">Morning Yoga</div>
+                <div class="m-class-meta">60 min · Mon Wed Fri</div>
+              </div>
+            </div>
+            <div class="m-class-card">
+              <div class="m-class-img"><div class="m-class-img-inner ci-2"></div><div class="m-class-img-badge">Beginner</div></div>
+              <div class="m-class-body">
+                <div class="m-class-name">Pilates Flow</div>
+                <div class="m-class-meta">50 min · Tue Thu Sat</div>
+              </div>
+            </div>
+            <div class="m-class-card">
+              <div class="m-class-img"><div class="m-class-img-inner ci-3"></div><div class="m-class-img-badge">Advanced</div></div>
+              <div class="m-class-body">
+                <div class="m-class-name">Vinyasa Flow</div>
+                <div class="m-class-meta">75 min · Sat Sun</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Instructors -->
+          <div class="m-inst-section">
+            <div class="m-inst-pre">The people who guide you</div>
+            <h2 class="m-inst-h2">Meet our <em>instructors</em></h2>
+            <div class="m-inst-list">
+              <div class="m-inst-item">
+                <div class="m-inst-avatar ia-1"></div>
+                <div class="m-inst-info">
+                  <div class="m-inst-name">Maria Kovalenko</div>
+                  <div class="m-inst-role">Yoga · Vinyasa</div>
+                </div>
+                <div class="m-inst-tag">7 yrs</div>
+              </div>
+              <div class="m-inst-item">
+                <div class="m-inst-avatar ia-2"></div>
+                <div class="m-inst-info">
+                  <div class="m-inst-name">Oleksiy Bondar</div>
+                  <div class="m-inst-role">Pilates · Core</div>
+                </div>
+                <div class="m-inst-tag">5 yrs</div>
+              </div>
+              <div class="m-inst-item">
+                <div class="m-inst-avatar ia-3"></div>
+                <div class="m-inst-info">
+                  <div class="m-inst-name">Oksana Shevchenko</div>
+                  <div class="m-inst-role">Flow · Meditation</div>
+                </div>
+                <div class="m-inst-tag">9 yrs</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pricing -->
+          <div class="m-section-head">
+            <div class="m-section-pre">Simple pricing</div>
+            <h2 class="m-section-h2">Choose your <em>membership</em></h2>
+          </div>
+          <div class="m-pricing">
+            <div class="m-price-cards">
+              <div class="m-price-card">
+                <div class="m-price-left">
+                  <div class="m-price-name">Drop-in</div>
+                  <div class="m-price-plan">Single class</div>
+                  <div class="m-price-features">
+                    <span class="m-price-feat">Any class</span>
+                    <span class="m-price-feat">No commitment</span>
+                  </div>
+                </div>
+                <div class="m-price-right">
+                  <div class="m-price-val">₴350</div>
+                  <div class="m-price-period">per class</div>
+                  <button class="m-price-btn">Book</button>
+                </div>
+              </div>
+              <div class="m-price-card feat">
+                <div class="m-price-left">
+                  <div class="m-price-name">Most popular</div>
+                  <div class="m-price-plan">Unlimited</div>
+                  <div class="m-price-features">
+                    <span class="m-price-feat">All classes</span>
+                    <span class="m-price-feat">Priority booking</span>
+                    <span class="m-price-feat">Rewards</span>
+                  </div>
+                </div>
+                <div class="m-price-right">
+                  <div class="m-price-val">₴2400</div>
+                  <div class="m-price-period">/ month</div>
+                  <button class="m-price-btn">Get started</button>
+                </div>
+              </div>
+              <div class="m-price-card">
+                <div class="m-price-left">
+                  <div class="m-price-name">Flexible</div>
+                  <div class="m-price-plan">Class Pack</div>
+                  <div class="m-price-features">
+                    <span class="m-price-feat">10 visits</span>
+                    <span class="m-price-feat">3 months</span>
+                  </div>
+                </div>
+                <div class="m-price-right">
+                  <div class="m-price-val">₴2800</div>
+                  <div class="m-price-period">10 visits</div>
+                  <button class="m-price-btn">Buy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom CTA -->
+          <div class="m-bottom-cta">
+            <div class="m-cta-h">First class<br><em>on us.</em></div>
+            <div class="m-cta-desc">Join Zen Studio and try your first class free. No commitment.</div>
+            <button class="m-cta-btn">Book free class</button>
+          </div>
+
+          <!-- Bottom nav -->
+          <nav class="m-bottom-nav">
+            <div class="m-nav-item active">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9L11 3l8 6v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/></svg></div>
+              <span class="m-nav-text">Home</span>
+            </div>
+            <div class="m-nav-item">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="16" height="16" rx="2"/><path d="M3 9h16M8 2v4M14 2v4"/></svg></div>
+              <span class="m-nav-text">Schedule</span>
+            </div>
+            <div class="m-nav-item">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="8" r="4"/><path d="M4 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+              <span class="m-nav-text">Profile</span>
+            </div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PHONE 2 — CLIENT AREA ═══ -->
+  <div>
+    <div class="device-label">Client area · /app</div>
+    <div class="phone">
+      <div class="phone-inner s2">
+        <div class="phone-notch"></div>
+        <div class="screen">
+
+          <!-- Header -->
+          <div class="s2-header">
+            <div class="s2-header-top">
+              <div>
+                <div class="s2-greeting">Good morning,<br><em>Olena.</em></div>
+                <div class="s2-studio">Zen Studio · Kyiv</div>
+              </div>
+              <div class="s2-avatar"></div>
+            </div>
+            <div class="s2-stats">
+              <div class="s2-stat">
+                <div class="s2-stat-val">8</div>
+                <div class="s2-stat-label">Visits left</div>
+              </div>
+              <div class="s2-stat">
+                <div class="s2-stat-val">3</div>
+                <div class="s2-stat-label">Bookings</div>
+              </div>
+              <div class="s2-stat">
+                <div class="s2-stat-val">240</div>
+                <div class="s2-stat-label">Points</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div class="s2-body">
+
+            <!-- Next booking -->
+            <div class="s2-next-card">
+              <div class="s2-next-header">
+                <div class="s2-next-label">Next booking</div>
+                <div class="s2-next-badge">Tomorrow</div>
+              </div>
+              <div class="s2-next-body">
+                <div class="s2-next-time">08:00 · 60 min</div>
+                <div class="s2-next-name">Morning Vinyasa</div>
+                <div class="s2-next-instructor">
+                  <div class="s2-inst-mini"></div>
+                  <div>
+                    <div class="s2-inst-name">Maria Kovalenko</div>
+                    <div class="s2-inst-role">Yoga instructor</div>
+                  </div>
+                </div>
+                <div class="s2-next-actions">
+                  <button class="s2-btn-cancel">Cancel</button>
+                  <button class="s2-btn-view">View details</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Membership -->
+            <div class="s2-membership">
+              <div class="s2-mem-top">
+                <div class="s2-mem-label">Active membership</div>
+                <div class="s2-mem-badge">Active</div>
+              </div>
+              <div class="s2-mem-name">Monthly Unlimited</div>
+              <div class="s2-mem-visits">8 visits remaining this month</div>
+              <div class="s2-mem-bar-wrap"><div class="s2-mem-bar"></div></div>
+              <div class="s2-mem-bottom">
+                <div class="s2-mem-exp">Expires 30 June 2026</div>
+                <button class="s2-mem-renew">Renew</button>
+              </div>
+            </div>
+
+            <!-- Rewards -->
+            <div class="s2-rewards">
+              <div class="s2-rew-card">
+                <div class="s2-rew-icon s2-rew-icon-1">
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M9 2l1.8 5.4H16l-4.5 3.3 1.7 5.3L9 13l-4.2 3 1.7-5.3L2 7.4h5.2z" stroke="#b07030" stroke-width="1.3" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="s2-rew-val">240</div>
+                <div class="s2-rew-label">Reward points</div>
+              </div>
+              <div class="s2-rew-card">
+                <div class="s2-rew-icon s2-rew-icon-2">
+                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <circle cx="9" cy="9" r="7" stroke="#c07873" stroke-width="1.3"/>
+                    <path d="M6 9l2 2 4-4" stroke="#c07873" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="s2-rew-val">4</div>
+                <div class="s2-rew-label">Achievements</div>
+              </div>
+            </div>
+
+            <!-- Upcoming -->
+            <div class="s2-upcoming">
+              <div class="s2-up-title">Upcoming classes</div>
+              <div class="s2-up-list">
+                <div class="s2-up-item">
+                  <div class="s2-up-dot s2-up-dot-g"></div>
+                  <div class="s2-up-info">
+                    <div class="s2-up-name">Morning Yoga</div>
+                    <div class="s2-up-meta">Wednesday · Maria K.</div>
+                  </div>
+                  <div class="s2-up-time">08:00</div>
+                </div>
+                <div class="s2-up-item">
+                  <div class="s2-up-dot s2-up-dot-r"></div>
+                  <div class="s2-up-info">
+                    <div class="s2-up-name">Pilates Flow</div>
+                    <div class="s2-up-meta">Thursday · Oleksiy B.</div>
+                  </div>
+                  <div class="s2-up-time">19:00</div>
+                </div>
+                <div class="s2-up-item">
+                  <div class="s2-up-dot s2-up-dot-c"></div>
+                  <div class="s2-up-info">
+                    <div class="s2-up-name">Vinyasa Flow</div>
+                    <div class="s2-up-meta">Saturday · Oksana S.</div>
+                  </div>
+                  <div class="s2-up-time">10:30</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom nav -->
+          <nav class="m-bottom-nav">
+            <div class="m-nav-item active">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9L11 3l8 6v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/></svg></div>
+              <span class="m-nav-text">Home</span>
+            </div>
+            <div class="m-nav-item">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="16" height="16" rx="2"/><path d="M3 9h16M8 2v4M14 2v4"/></svg></div>
+              <span class="m-nav-text">Book</span>
+            </div>
+            <div class="m-nav-item">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="5" width="16" height="12" rx="2"/><path d="M3 10h16"/><circle cx="8" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg></div>
+              <span class="m-nav-text">Membership</span>
+            </div>
+            <div class="m-nav-item">
+              <div class="m-nav-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="8" r="4"/><path d="M4 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg></div>
+              <span class="m-nav-text">Profile</span>
+            </div>
+          </nav>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

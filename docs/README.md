@@ -103,6 +103,8 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `product/licensing-and-monetization.md` — licensing, editions, SaaS, and monetization strategy
 - `product/trust-economy.md` — «Довіра» platform-level reputation currency: concept, formation events, bootstrap credit, and relationship to gamification and monetisation
 - `product/growth-and-external-integrations.md` — growth funnel, SEO, analytics, attribution, provider integration, consent, revocation, and tenant-scoped integration blueprint
+- `product/vision.md` — platform vision, teacher-first positioning, and network model
+- `product/design-concept.md` — design language, palette, typography, and surface reference
 
 ---
 
@@ -119,6 +121,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `ui/telegram-experience.md` — Telegram conversational UX, commands, message templates, confirmations, notification preferences
 - `ui/landing-page-blueprint.md` — public website and landing page blueprint (TRC-LANDING-001)
 - `ui/accessibility-responsive.md` — accessibility and responsive behavior baseline
+- `ui/brand-assets/` — interactive HTML reference mockups for platform and tenant surfaces
 
 ---
 
