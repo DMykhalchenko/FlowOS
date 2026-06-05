@@ -1,0 +1,22 @@
+using FlowOS.Modules.Practitioner.Domain.Aggregates;
+
+namespace FlowOS.Modules.Practitioner.Application.Queries;
+
+public sealed record PractitionerProfileDto(
+    Guid Id,
+    Guid ActorId,
+    string DisplayName,
+    string Status,
+    IReadOnlyList<DisciplineDto> Disciplines)
+{
+    public static PractitionerProfileDto From(PractitionerProfile profile) => new(
+        profile.Id.Value,
+        profile.ActorId.Value,
+        profile.DisplayName,
+        profile.Status.ToString(),
+        profile.Disciplines
+            .Select(d => new DisciplineDto(d.Name, d.Category))
+            .ToList());
+}
+
+public sealed record DisciplineDto(string Name, string Category);
