@@ -45,11 +45,48 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Example: "Lead converted to client after trial session."
 
 ## Instructor
-- Meaning: staff role delivering classes.
+- Meaning: role assignment linking a TeacherProfile (or a plain User) to a specific Tenant for the purpose of delivering classes. Tenant-scoped.
 - Context: Scheduling, Attendance, Identity & Access.
-- Related terms: Class, Attendance, User.
-- Must not be confused with: Receptionist.
-- Example: "Instructor marked attendance for slot #A12."
+- Related terms: TeacherProfile, Class, Attendance, User.
+- Must not be confused with: TeacherProfile (portable identity), Receptionist.
+- Example: "Instructor assignment active at Zen Studio for Maria K."
+
+## TeacherProfile
+- Meaning: portable professional identity for a movement teacher — independent of any specific studio. Carries bio, specialties, public slug, published class history, and brand asset references. Platform-scoped (no TenantId).
+- Context: Teacher.
+- Related terms: Instructor, StudioCollaboration, TeacherPublicPage.
+- Must not be confused with: Instructor (tenant-scoped role assignment), User (auth identity).
+- Example: "TeacherProfile for Maria Kovalenko with 247 clients and 3 active studio collaborations."
+- Architectural note: the only aggregate in FlowOS that does not implement ITenantOwned. See DEC-003.
+
+## StudioCollaboration
+- Meaning: working relationship between a TeacherProfile and a Tenant. Has lifecycle (Invited → Active → Paused → Ended) and schedule scope (days, times).
+- Context: Teacher.
+- Related terms: TeacherProfile, Tenant, Instructor.
+- Must not be confused with: Instructor assignment (operational role inside a session).
+- Example: "StudioCollaboration between Maria K. and Zen Studio is Active, Monday/Wednesday/Friday 08:00."
+
+## TeacherPublicPage
+- Meaning: the teacher's own branded public booking page, hosted at their FlowOS slug. Independent of any studio's public website. Clients book directly with the teacher.
+- Context: Teacher, Website / Public Experience.
+- Related terms: TeacherProfile, Booking, TenantBranding.
+- Must not be confused with: Studio's public website (which is tenant-branded and studio-scoped).
+- Example: "mariakovalenko.flowos.app — TeacherPublicPage with live classes and booking."
+
+## TenantBranding
+- Meaning: tenant's visual identity configuration — primary colour, accent colour, logo variants, favicon. Subject to WCAG AA contrast validation before activation.
+- Context: Platform / Tenancy.
+- Related terms: Tenant, TenantSettings.
+- Must not be confused with: TenantSettings (operational config) or TeacherProfile branding.
+- Invariant: primary colour must pass WCAG AA contrast against white and near-black before activation.
+- Example: "TenantBranding activated with primary #2d6a4f after passing contrast check."
+
+## RewardBalance
+- Meaning: accumulated points total on a client's account within a tenant. Derived from granted Rewards; consumed for redemptions.
+- Context: Gamification, CRM.
+- Related terms: Reward, Achievement, Client.
+- Must not be confused with: Reward (individual grant event) or Visit Package (visit credits).
+- Example: "Client has RewardBalance of 240 points; 10 points redeemed."
 
 ## Receptionist
 - Meaning: staff role managing front-desk operations.

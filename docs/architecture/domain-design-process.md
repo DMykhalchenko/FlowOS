@@ -46,11 +46,11 @@ When adding a new product area or module, follow this order:
 
 ```text
 1. Ubiquitous Language
-2. Business Workflows
+2. Business Workflows  ← include scenario diagrams (Mermaid)
 3. Bounded Context
-4. Aggregate Roots
+4. Aggregate Roots     ← include state machine diagrams (Mermaid)
 5. Entities and Value Objects
-6. Domain Events
+6. Domain Events       ← include event flow diagrams (Mermaid)
 7. Application Commands / Queries
 8. Data Model
 9. API Contracts
@@ -609,6 +609,80 @@ Persistence impact:
 Tests:
 Open questions:
 ```
+
+---
+
+# 16. Blueprint Visualization Requirements
+
+Every domain blueprint (`docs/architecture/domain/*.md`) must include visual diagrams.
+Diagrams are not optional — a blueprint without diagrams is incomplete.
+
+See `docs/adr/0006-scenario-and-blueprint-visualization-strategy.md` for the full
+tooling decision. Summary:
+
+## Mermaid — required in every blueprint
+
+Embed diagrams directly in the `.md` file using fenced code blocks:
+
+````text
+```mermaid
+sequenceDiagram
+    actor Student
+    participant Booking
+    ...
+```
+````
+
+### Required diagrams per blueprint
+
+| Blueprint element | Required diagram type |
+|---|---|
+| Primary scenario (actor interaction) | `sequenceDiagram` |
+| Aggregate with non-trivial lifecycle | `stateDiagram-v2` |
+| Cross-context event flow | `sequenceDiagram` with context labels |
+| Decision / policy flow | `flowchart TD` |
+
+At minimum, every blueprint must include a `sequenceDiagram` for the happy path
+and a `stateDiagram-v2` for each aggregate with more than two states.
+
+### Example — aggregate state machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Active : Activate
+    Active --> Suspended : Suspend
+    Active --> Archived : Archive
+    Suspended --> Active : Reactivate
+    Suspended --> Archived : Archive
+    Archived --> [*]
+```
+
+### Example — scenario sequence
+
+```mermaid
+sequenceDiagram
+    actor Practitioner
+    participant Scheduling
+    participant Booking
+    participant Notifications
+
+    Practitioner->>Scheduling: PublishSession
+    Scheduling-->>Booking: SessionPublished
+    Booking->>Booking: OpenForBooking
+    Booking-->>Notifications: BookingOpened
+```
+
+## Structurizr DSL — for C4 architecture diagrams
+
+Use Structurizr DSL for system-level structural diagrams (Context, Container,
+Component). Source files live in `docs/architecture/diagrams/*.dsl`.
+Structurizr is **not** used for scenario or workflow diagrams.
+
+## FigJam — for discovery workshops only
+
+EventStorming, actor journey mapping, and scenario brainstorming sessions may use
+FigJam. FigJam output feeds blueprint authoring; it is not the durable artefact.
 
 ---
 

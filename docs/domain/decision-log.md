@@ -188,6 +188,372 @@ Use this log to prevent implicit decisions and silent drift.
 - Risks if Delayed: inconsistent commercial behavior
 - Next Action: define accounting and user-notification implications
 
+## DEC-011
+- Title: TeacherProfile tenancy scope
+- Status: Open
+- Priority: P0
+- Owner: Architecture lead + Domain lead
+- Decision Deadline: 2026-07-04
+- Context: The vision (TRC-VISION-001) positions TeacherProfile as a portable cross-studio identity. This conflicts with the universal `ITenantOwned` rule that all aggregates must carry a TenantId. If TeacherProfile is platform-scoped (no TenantId), it requires a new persistence boundary, new auth/authorization rules (no tenant context when querying), and a new pattern in `tenant-patterns.md`. If it stays tenant-scoped, portability must be achieved via a replication/migration mechanism when a teacher moves.
+- Options:
+  - A: platform-scoped aggregate — no TenantId, separate DbContext, platform-level auth scope. Full portability by design. Breaks ITenantOwned universal rule.
+  - B: tenant-scoped with portability export — TeacherProfile is created per-tenant, export/import when moving. Simpler persistence, complex migration UX.
+  - C: hybrid — TeacherProfile at platform scope, InstructorAssignment (linking entity) at tenant scope. TeacherProfile readable platform-wide; operational data stays tenant-scoped.
+- Current Direction: C (hybrid) — aligns with how domain is documented in aggregates.md. Requires new pattern.
+- Impacted Docs: `domain/aggregates.md`, `domain/bounded-contexts.md`, `patterns/tenant-patterns.md`, `architecture/tenant-strategy.md`, `architecture/authorization-model.md`
+- Risks if Delayed: all Teacher-context implementation tasks blocked; InstructorAssignment cannot be correctly modelled.
+- Next Action: ADR draft for hybrid model; define platform-scoped aggregate pattern in `patterns/tenant-patterns.md`
+
+## DEC-012
+- Title: Client portability model
+- Status: Open
+- Priority: P1
+- Owner: Product + CRM lead
+- Decision Deadline: 2026-07-11
+- Context: The vision says "clients follow great teachers across venues". Currently `ClientProfile` is tenant-scoped in CRM. When a teacher moves to a new studio, their client relationship needs to follow. Options differ in privacy implications, data ownership, and implementation cost.
+- Options:
+  - A: client is purely tenant-scoped, teacher carries a portable contact list — clients must re-register at each studio. Teacher gets export of contact info they captured.
+  - B: client has a platform-level account, books directly with teacher regardless of studio — client is platform-scoped like TeacherProfile.
+  - C: client stays tenant-scoped, but teacher's `StudioCollaboration` carries a `ClientLink` set — a lightweight cross-reference that allows teacher-initiated re-invitation to new studio.
+- Current Direction: C for MVP — minimal platform change, respects tenant data ownership, gives teacher practical portability without rebuilding auth model.
+- Impacted Docs: `domain/aggregates.md` (Client), `domain/bounded-contexts.md` (CRM), `product/vision.md`
+- Risks if Delayed: MVP `TeacherPublicPage` booking flow unclear (who owns the booking — teacher or studio?); client data ownership legal question unresolved.
+- Next Action: product decision on client data ownership; define ClientLink as a CRM concept if option C chosen
+
+---
+
+## DEC-017
+- Title: Довіра formation model — acts only, no decay, append-only ledger
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: Needed a formation model for the platform-level trust currency that is
+  tamper-resistant, incentive-compatible, and blockchain-migration-ready.
+- Options:
+  - A: Time-based decay (score decreases passively during inactivity)
+  - B: Acts only — trust changes exclusively as a consequence of a public act
+- Current Direction: B
+- Decision: Довіра changes only when a verifiable, observable, attributable public
+  act event occurs. There is no background decay, no cron-based adjustment, no
+  admin correction. The balance is always derived from an append-only immutable
+  ledger of act entries, never stored as a mutable field.
+- Rationale: Decay punishes inactivity rather than bad behaviour. An acts-only model
+  keeps the signal honest and the ledger blockchain-migration-compatible without
+  architectural rework.
+- Impacted Docs: `product/trust-economy.md`, `domain/aggregates.md` (TrustLedger),
+  future Practitioner context blueprint
+- Risks if Delayed: implementing a mutable balance field now would require a
+  breaking migration to derive-from-ledger later.
+- Next Action: define act taxonomy with delta weights in Practitioner context blueprint
+
+## DEC-018
+- Title: Намір — minimum public act required for discovery visibility
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Product
+- Decision Deadline: —
+- Context: Needed a clear zero-to-one moment that separates registered-but-dormant
+  actors from actors genuinely present on the platform, without creating a hard
+  trust gate that blocks newcomers.
+- Options:
+  - A: No gate — all registered actors are visible
+  - B: Намір gate — a minimum first act is required for discovery visibility
+  - C: Earned trust gate — visible only after N non-bootstrap trust events
+- Current Direction: B
+- Decision: An actor must declare Намір — a specific minimum first act — before
+  appearing in platform discovery. Намір grants a small initial trust delta.
+  After Намір the actor is visible but ranked at the floor until further acts
+  accumulate. Намір is actor-type specific:
+  - Practitioner: completed public profile with at least one availability window or published page.
+  - Studio: published studio profile with at least one active schedule.
+  - Student: completed registration and made a first booking attempt.
+- Rationale: Option A floods discovery with empty profiles. Option C is too harsh
+  for cold start. Намір threads the needle: it requires genuine engagement while
+  remaining achievable in a single session.
+- Impacted Docs: `product/trust-economy.md`, future public discovery feature spec
+- Risks if Delayed: cold-start UX undefined; discovery could surface ghost profiles.
+- Next Action: define Намір act events per actor type in Practitioner context blueprint
+
+## DEC-019
+- Title: Довіра non-convertibility and non-correctability — constitutional invariant
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: A reputation currency is only valuable if it cannot be gamed by financial
+  means or administrative override.
+- Options:
+  - A: Allow tenant admins to grant trust credits manually
+  - B: Allow purchase of trust boosts as a premium feature
+  - C: Hard invariant — no conversion, no purchase, no admin correction, ever
+- Current Direction: C
+- Decision: Buying, selling, gifting, administratively correcting, or converting
+  Довіра into or from any currency (internal or external) is forbidden at the
+  platform level. Paying for a commercial plan does not grant Довіра. This rule
+  cannot be overridden by any tenant configuration, commercial agreement, or
+  future product decision without a platform-level architectural decision record.
+  The only source of Довіра is a public act event (DEC-017).
+- Rationale: Once trust can be bought the signal is worthless. This invariant is
+  the core of why the trust economy has value for practitioners and studios.
+- Impacted Docs: `product/trust-economy.md`, `product/licensing-and-monetization.md`,
+  future TrustLedger aggregate invariants
+- Risks if Delayed: commercial pressure could lead to ad-hoc "trust top-up" features
+  that permanently devalue the currency.
+- Next Action: encode as an aggregate invariant in TrustLedger; reference from
+  OSS/commercial boundary ADR
+
+## DEC-020
+- Title: Порука — tenant-level endorsement, not platform-level trust transfer
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Tenant Domain Lead
+- Decision Deadline: —
+- Context: Studios need a mechanism to vouch for new practitioners in their context.
+  Practitioners need a mechanism to express confidence in studios. This must not
+  create a backdoor for trust transfer that violates DEC-019.
+- Options:
+  - A: Platform-level trust delegation (A's trust temporarily boosts B's platform score)
+  - B: Tenant-level endorsement signal (visible within tenant context only, not a
+    platform Довіра transfer)
+- Current Direction: B
+- Decision: Порука is a tenant-scoped endorsement. A studio can grant a Порука
+  credit to a practitioner it collaborates with; this boosts the practitioner's
+  local visibility within that studio's context, not their platform Довіра balance.
+  A practitioner can signal trust in a studio through acts (active promotion, accepting
+  collaboration terms publicly). If a Порука-endorsed practitioner behaves badly,
+  that act is attributable to both the practitioner and the endorsing studio,
+  affecting the studio's own platform Довіра via the act event model.
+- Rationale: Platform-level delegation creates sybil attack vectors and violates
+  DEC-019. Tenant-level Порука gives studios meaningful tools while keeping
+  platform trust clean. Accountability through shared act attribution incentivises
+  careful endorsement.
+- Impacted Docs: `product/trust-economy.md`, future StudioCollaboration feature spec,
+  `domains/gamification.md` (Порука credit lives in tenant gamification layer)
+- Risks if Delayed: studios lack tools to help new practitioners; cold-start
+  problem persists within individual studio contexts.
+- Next Action: define Порука credit magnitude, expiry, and attribution model in
+  StudioCollaboration blueprint
+
+## DEC-021
+- Title: Довіра privacy model — aggregated public signals, no individual act exposure
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: —
+- Context: Trust signals are only valuable if they are meaningful. But exposing
+  individual actor acts creates abuse vectors, GDPR exposure, and chilling effects
+  on platform participation.
+- Options:
+  - A: Fully public ledger — all acts visible to all actors
+  - B: Numeric score visible between actors
+  - C: Aggregated public signals only; full ledger visible only to the actor themselves
+- Current Direction: C
+- Decision: Each actor's full act ledger and numeric Довіра balance are visible
+  only to themselves. Public signals are aggregated and carry no individual act
+  attribution (e.g., a practitioner's session completion rate is derived from their
+  own acts — it does not expose which student attended or cancelled). An optional
+  tier label (new / established / trusted) may be displayed publicly on a per-actor
+  opt-in basis. No actor can access the individual acts or numeric balance of another
+  actor through any platform surface.
+- Rationale: Full public ledgers create surveillance dynamics and discriminatory
+  patterns (e.g., studios filtering students by score). Privacy-first keeps the
+  platform safe for newcomers and compliant with GDPR without sacrificing the
+  incentive value of Довіра.
+- Impacted Docs: `product/trust-economy.md`, future discovery and public page specs,
+  `architecture/privacy-and-compliance.md`
+- Risks if Delayed: building public-facing score displays before this decision is
+  recorded risks shipping a design that is hard to retract.
+- Next Action: propagate into public discovery feature spec and Practitioner public
+  page spec
+
+## DEC-022
+- Title: GDPR erasure in the immutable trust ledger — anonymisation strategy
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: —
+- Context: The immutable append-only ledger (DEC-017) conflicts with GDPR Article 17
+  right to erasure if ledger entries contain personal identifiers.
+- Options:
+  - A: Delete ledger entries on erasure request (breaks immutability)
+  - B: Anonymise actor identity reference in entries; retain act type, timestamp,
+    delta (immutability preserved, personal data removed)
+  - C: Store no personal identifiers in the ledger from day one; use opaque
+    correlation IDs only
+- Current Direction: B and C combined — C as the build-time constraint,
+  B as the erasure procedure for any residual references.
+- Decision: Ledger entries must never contain directly personal fields (name, email,
+  etc.) — only opaque actor identifiers (UUIDs). On an erasure request, the actor
+  UUID in ledger entries is replaced with a platform-level anonymous sentinel value.
+  The act record itself (type, timestamp, delta, correlation ID) is retained.
+  Aggregated signals derived from anonymised entries remain valid and are not
+  recalculated. Legal basis: anonymised data is outside GDPR scope (Recital 26).
+  Acts co-attributed to multiple actors are anonymised only for the requesting party;
+  the other party's record is unaffected.
+- Rationale: Hard deletion breaks the ledger and violates DEC-017. Storing only
+  opaque IDs from day one means anonymisation is a cheap UUID swap, not a
+  destructive migration. This approach is defensible under GDPR Recital 26 and
+  compatible with future blockchain migration.
+- Impacted Docs: `product/trust-economy.md`, `architecture/privacy-and-compliance.md`,
+  `architecture/data-retention.md`, future TrustLedger aggregate spec
+- Risks if Delayed: if personal data leaks into ledger entries during implementation
+  there is no clean erasure path without ledger integrity damage.
+- Next Action: encode opaque-ID constraint as a mandatory invariant in TrustLedger
+  aggregate spec; reference from GDPR compliance checklist
+
+---
+
+## DEC-023
+- Title: Shared act requirement — reputation signals require direct participation
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: There is a risk that reputation signals could be gamed through indirect
+  acts — for example, a studio rating a practitioner they never actually worked with,
+  or a student reviewing a session they did not attend. Without an explicit invariant,
+  the trust economy becomes a hearsay system vulnerable to coordinated manipulation.
+- Decision: A Довіра signal (positive or negative delta) is valid only if the actor
+  emitting the signal was a **direct participant** in the act that produces it.
+  "Direct participant" means the actor is an attributed party in the act event record.
+  An actor cannot cause a trust change for another actor through an act to which they
+  had no direct connection. There are no third-party reputation signals. There is no
+  hearsay.
+  A further corollary: **the system itself is not an actor**. A trust-affecting act
+  requires subjectivity — it must be attributable to a human actor (Practitioner,
+  Studio, or Student). The platform infrastructure records and derives; it does not
+  judge. No background job, scoring algorithm, or automated pipeline may emit a
+  trust delta as its own act. Automated processes may record the facts of an act
+  (e.g. a session completion), but the trust delta flows from the participation of
+  the human actors in that act, not from the system's evaluation of it.
+  This invariant is constitutional — it cannot be overridden by tenant config,
+  admin action, or business rule.
+- Rationale: Trust is only meaningful if it reflects real shared experience. Allowing
+  indirect signals creates a social manipulation attack surface and undermines the
+  «public act» foundation of the trust economy (see DEC-017).
+- Impacted Docs: `product/trust-economy.md` (constitutional invariant #2),
+  `architecture/domain/practitioner-first-blueprint.md` (TrustLedger act validation),
+  all future act event specs
+- Risks if Delayed: if implemented without this constraint, early trust data will be
+  poisoned with hearsay signals and cannot be retroactively cleaned from an immutable
+  ledger.
+- Next Action: encode as an explicit invariant in TrustLedger aggregate spec; add
+  validation in act event handler that checks actor participation before applying delta
+
+---
+
+## DEC-024
+- Title: Altruism multiplier — additive vs multiplicative trust factors
+- Status: Open
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: Before trust delta implementation
+- Context: Not all acts should carry equal trust weight. An act performed without
+  financial incentive signals a stronger genuine commitment than the same act
+  performed for compensation. The platform should reward authentic contribution —
+  charity, community work, mentoring — more generously than pure commercial activity.
+  A mechanism is needed to differentiate act contexts without relying on actor
+  self-declaration (which would be gameable).
+- Proposed model: Two-layer trust weight:
+  1. **Additive factor** — base delta determined by act type (applies to all acts).
+  2. **Multiplicative factor (M)** — a system-derived multiplier based on verifiable
+     act attributes:
+     - Fee present → M = 1.0 (no amplification)
+     - No fee / community / charitable marker → M > 1.0
+     - Actor incurred personal cost (e.g. emergency substitution without pay) → M >> 1.0
+  The multiplier is derived from objective act record attributes, never from actor
+  claims. A practitioner cannot self-declare altruism; the system reads the facts.
+- Open questions:
+  - Exact M values and thresholds for each act context category
+  - How to prevent gaming via fake "community" session markers
+  - Whether Studios and Students have a parallel multiplier model or only Practitioners
+  - Whether Порука endorsements are eligible for multiplicative amplification
+- Impacted Docs: `product/trust-economy.md §Act Weight Model`, act taxonomy spec
+  (Epic #452), TrustLedger aggregate spec
+- Risks if Delayed: if base delta implementation ships without the multiplicative
+  layer, early adopters who build altruistic reputations will be underrewarded
+  and the signal value of commercial vs community contribution will be indistinguishable.
+- Next Action: resolve open questions in practitioner-first blueprint session (#452)
+  before trust delta implementation begins
+
+---
+
+## DEC-025
+- Title: Participant-evaluated act context — deception as a negative multiplier
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: —
+- Context: The altruism multiplier (DEC-024) raised the question of who verifies
+  whether a declared act context (e.g. "free community session") reflects reality.
+  Self-declaration is gameable. System-evaluation violates the "system has no
+  subjectivity" invariant (DEC-023). The only remaining evaluator is participants.
+- Decision: Evaluation of whether a declared intention matched the actual act is the
+  exclusive prerogative of the direct participants in that act. This is an extension
+  of the shared-act invariant: just as only participants can cause trust change, only
+  participants can evaluate the context of an act they were part of.
+  Intentional deception — a declared act context that participants consistently
+  signal as misrepresented — is a distinct, explicitly-weighted act category carrying
+  a **negative multiplier** on the base delta. Deception is treated as worse than
+  simply not acting, because it deliberately abuses the trust of participants and
+  the integrity of the platform signal.
+  Participant evaluation signals are themselves acts subject to the same invariants:
+  a participant who signals deception without having been directly involved in the
+  act carries the deception multiplier themselves.
+- Rationale: This closes the altruism verification loop without involving the system
+  as a judge. It also creates a deterrent that scales with intent: honest mistakes
+  receive base negative deltas; deliberate misrepresentation receives a multiplied
+  negative delta. The system remains a recorder; participants remain the evaluators.
+- Impacted Docs: `product/trust-economy.md §Act Weight Model`,
+  act taxonomy spec (Epic #452)
+- Risks if Delayed: without this, the altruism multiplier creates a direct incentive
+  to misrepresent act context, which poisons the signal from day one.
+- Next Action: define deception signal taxonomy (what signals count, threshold for
+  "consistent pattern") in the TrustLedger aggregate spec
+
+---
+
+## DEC-026
+- Title: Trust milestones (Щаблі) — portable waypoints and GDPR portability resolution
+- Status: Proposed
+- Priority: P1
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: Before trust delta implementation
+- Context: Two open problems converged:
+  (a) The GDPR portability gap — an actor leaving the platform has no way to take
+      their trust history with them under the anonymise-on-erasure approach.
+  (b) The need for a qualitative trust signal that outlasts individual act scores —
+      something that marks stages, not just accumulates points.
+  The karate belt analogy: stages from intention to mastery are earned, irreversible,
+  and meaningful independent of the underlying score.
+- Proposed Decision: Introduce **Щаблі** (trust milestones) — durable waypoints
+  issued when an actor crosses a significant Довіра threshold. Stages (proposed):
+  Намір → Учень → Практик → Майстер → Наставник.
+  Milestones are:
+  - Issued as portable credentials (design target: W3C Verifiable Credentials)
+  - Owned by the actor, not by the platform
+  - Not revocable once earned (historical fact)
+  - Not public by default (actor controls display)
+  GDPR resolution: on erasure, the ledger is anonymised; earned milestone credentials
+  remain in actor possession as portable proof. The platform retains only the
+  anonymised issuance fact (date, milestone level, no personal identifier).
+  This satisfies both Art. 17 (erasure of personal data) and Art. 20 (data portability)
+  without breaking ledger integrity.
+- Open questions:
+  - Exact Довіра threshold values per milestone stage
+  - Credential format and issuance infrastructure (pre-MVP: structured JSON export;
+    post-MVP: W3C VC)
+  - Whether Studios and Students have the same milestone stages or distinct tracks
+  - Nastavnik (Contributor) stage: how to verify "investment in others' growth"
+- Impacted Docs: `product/trust-economy.md §Щаблі`,
+  `architecture/privacy-and-compliance.md`, TrustLedger aggregate spec
+- Risks if Delayed: if milestone issuance is built on a non-portable format, actors
+  cannot exercise GDPR Art. 20 rights and migration to VC later requires a breaking
+  change to the credential model.
+- Next Action: resolve threshold values and credential format in practitioner-first
+  blueprint session (#452); defer VC implementation to post-MVP ADR
+
 ---
 
 ## Operating Rules

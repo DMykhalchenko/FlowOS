@@ -1,14 +1,26 @@
 ﻿# Bounded Contexts
 
 ## Platform / Tenancy
-- Purpose: tenant lifecycle, tenant isolation, tenant configuration.
-- Core responsibilities: TenantId boundaries, tenant status/settings, plan and feature toggles.
-- Main concepts: Platform, Tenant, Studio, TenantSettings.
-- Owned entities: Tenant, TenantSettings, TenantFeatureState.
+- Purpose: tenant lifecycle, tenant isolation, tenant configuration, and tenant visual identity.
+- Core responsibilities: TenantId boundaries, tenant status/settings, plan and feature toggles, TenantBranding with WCAG validation.
+- Main concepts: Platform, Tenant, Studio, TenantSettings, TenantBranding.
+- Owned entities: Tenant, TenantSettings, TenantFeatureState, TenantBranding.
 - External dependencies: Identity & Access, Analytics.
-- Events published: TenantCreated, TenantUpdated, TenantSuspended.
+- Events published: TenantCreated, TenantUpdated, TenantSuspended, TenantBrandingActivated.
 - Events consumed: PlatformBillingStatusChanged (if introduced).
-- Must not own: CRM leads/clients, booking/attendance logic.
+- Must not own: CRM leads/clients, booking/attendance logic, TeacherProfile.
+
+## Teacher
+- Purpose: portable professional identity for movement teachers across studios.
+- Core responsibilities: TeacherProfile lifecycle, StudioCollaboration management, TeacherPublicPage configuration.
+- Main concepts: TeacherProfile, StudioCollaboration, TeacherPublicPage.
+- Owned entities: TeacherProfile, StudioCollaboration, TeacherPublicPage.
+- Scope: platform-scoped — no TenantId on TeacherProfile. StudioCollaboration references both TeacherProfileId and TenantId.
+- External dependencies: Identity & Access (User → TeacherProfile binding), Website / Public Experience.
+- Events published: TeacherProfileCreated, TeacherProfileUpdated, StudioCollaborationStarted, StudioCollaborationEnded.
+- Events consumed: TenantCreated (to resolve collaboration invites).
+- Must not own: class scheduling, bookings, payments, or client CRM records.
+- Architectural note: TeacherProfile does not implement ITenantOwned. See DEC-003 for the platform-scoped aggregate decision.
 
 ## Identity & Access
 - Purpose: authentication, authorization, role/claim boundaries.

@@ -505,3 +505,73 @@ This balances:
 - SaaS expansion potential
 - maintainability
 - realistic execution for a small team
+
+---
+
+## 16. Practitioner-First Freemium Layer
+
+*Added post-pivot. See TRC-VISION-001, TRC-TRUST-ECONOMY-001, TRC-CONSTITUTION-001.*
+
+The editions above (§3) are studio-centric: they assume a tenant (studio) is the
+primary paying customer. The practitioner-first pivot adds a parallel tier structure
+whose primary actor is the individual practitioner — independent of any studio.
+
+### The free tier is the trust-building layer
+
+A practitioner can use FlowOS for free, indefinitely, without a studio relationship.
+The free tier is not a trial. It is the foundation of the Довіра flywheel:
+
+| Free (Practitioner Kernel) | What it provides |
+|---|---|
+| PractitionerProfile | Portable professional identity, platform-scoped |
+| PublicPage | Bookable public page under the practitioner's brand |
+| ClientBase | Full client list, owned by the practitioner |
+| Довіра ledger | Acts recorded, reputation built, Щаблі earned |
+| Basic scheduling | Session publication, availability windows |
+| Basic notifications | Booking confirmations, reminders |
+
+These tools are open-source (Apache 2.0) and free to use hosted or self-hosted.
+This is a constitutional commitment (TRC-CONSTITUTION-001 §II.5) — the kernel
+will never be made proprietary or paywalled.
+
+### The paid tier is the organisational collaboration layer
+
+Money enters when a practitioner wants to collaborate with studios at scale,
+or when a studio wants to attract and manage multiple practitioners:
+
+| Paid features | Who pays | Why |
+|---|---|---|
+| StudioCollaboration tools | Studio (tenant plan, §3) | Managing multiple practitioners, schedules, spaces |
+| Multi-practitioner scheduling | Studio | Coordination across practitioners and rooms |
+| Advanced analytics | Studio or Practitioner | Business insights beyond personal practice |
+| White-label / custom domain | Studio | Brand separation from FlowOS |
+| Priority support | Either | SLA-grade response |
+
+A practitioner who works independently — with their own clients, outside any
+studio relationship — never needs to pay. Their value is in their Довіра, not in
+their subscription.
+
+### The flywheel
+
+```
+Practitioner joins free
+    → builds Довіра through acts (free tools)
+    → attracts students → attracts studio collaboration requests
+    → studio activates paid plan to manage collaboration
+    → practitioner may optionally upgrade for advanced personal tooling
+    → high-Довіра practitioners attract high-Довіра studios
+    → self-reinforcing loop
+```
+
+The practitioner's free tier is the engine that drives studio revenue.
+Studios pay because high-trust practitioners chose to work with them —
+and those practitioners chose FlowOS because it never extracted from them.
+
+### Revenue model constraint (constitutional)
+
+FlowOS earns a flat fee for organisational tooling. It never earns a percentage
+of practitioner revenue. It never sells trust signals. It never charges for
+Довіра accumulation. These are Article II commitments in TRC-CONSTITUTION-001.
+
+See `product/product-constitution.md` for the full set of unconditional constraints
+that govern all future monetisation decisions.

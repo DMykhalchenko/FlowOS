@@ -78,3 +78,41 @@ Every critical tenant-scoped query requires a tenant-isolation test:
 
 - positive case for current tenant
 - negative case for different tenant
+
+---
+
+## Platform-Scoped Aggregate Pattern
+
+Some aggregates are platform-owned and carry no TenantId — they exist above the tenant boundary. `TeacherProfile` is the canonical example (see DEC-011).
+
+Rules for platform-scoped aggregates:
+
+- **Do not implement `ITenantOwned`**. Mark with `IPlatformOwned` marker interface instead.
+- **Separate DbContext**: platform-scoped aggregates belong in a dedicated `PlatformDbContext`, not in any tenant-specific module DbContext.
+- **Authorization scope**: queries against platform-scoped aggregates require a platform-level auth scope, not a tenant claim. Use `[RequireScope("platform.read")]` rather than `[RequireTenant]`.
+- **No tenant filter at repository level**: the repository must not apply any TenantId filter. Queries are filtered by explicit identity (e.g. `TeacherProfileId`, `Slug`).
+- **Linking entities stay tenant-scoped**: the bridge between a platform aggregate and a tenant aggregate (`StudioCollaboration`, `InstructorAssignment`) is tenant-scoped and implements `ITenantOwned`. The platform aggregate is referenced by ID only.
+
+```csharp
+// Marker for platform-scoped aggregates — no TenantId
+public interface IPlatformOwned { }
+
+// Example
+public sealed class TeacherProfile : AggregateRoot, IPlatformOwned
+{
+    public TeacherProfileId Id { get; }
+    public UserId UserId { get; }         // bound 1:1 to auth identity
+    public string Slug { get; private set; }
+    // no TenantId
+}
+
+// Linking entity — tenant-scoped, references platform aggregate by ID
+public sealed class StudioCollaboration : AggregateRoot, ITenantOwned
+{
+    public TenantId TenantId { get; }
+    public TeacherProfileId TeacherProfileId { get; }
+    public CollaborationStatus Status { get; private set; }
+}
+```
+
+**Testing rule**: platform-scoped aggregate tests must assert that no TenantId filter is applied and that cross-tenant reads of the same aggregate return consistent data.
