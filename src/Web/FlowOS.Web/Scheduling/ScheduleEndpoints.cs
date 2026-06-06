@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -69,6 +70,23 @@ internal static class ScheduleEndpoints
             var slot = await handler.HandleAsync(
                 new CancelSlotCommand(tenantId, new ScheduleSlotId(id), request.ReasonCode), ct);
             return Results.Ok(slot);
+        });
+
+        group.MapGet("/{id:guid}/availability", async (
+            Guid id,
+            ClaimsPrincipal user,
+            GetClassAvailabilityQueryHandler handler,
+            IBookingRepository bookingRepository,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var availability = await handler.HandleAsync(
+                new GetClassAvailabilityQuery(tenantId, new ScheduleSlotId(id)),
+                slotId => bookingRepository.CountConfirmedForSlotAsync(tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.SlotId(slotId), ct),
+                ct);
+            return availability is null ? Results.NotFound() : Results.Ok(availability);
         });
 
         return app;
