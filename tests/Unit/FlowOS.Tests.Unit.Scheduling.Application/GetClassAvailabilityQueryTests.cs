@@ -1,0 +1,65 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+public sealed class GetClassAvailabilityQueryTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Later = Now.AddHours(1);
+
+    [Fact]
+    public async Task ReturnsCorrectRemainingCapacity()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var createHandler = new CreateScheduleSlotHandler(repo);
+        var dto = await createHandler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, Now, Later, 10), CancellationToken.None);
+
+        var handler = new GetClassAvailabilityQueryHandler(repo);
+        var availability = await handler.HandleAsync(
+            new GetClassAvailabilityQuery(Tenant, new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(dto.Id)),
+            _ => Task.FromResult(3),
+            CancellationToken.None);
+
+        Assert.NotNull(availability);
+        Assert.Equal(10, availability.Capacity);
+        Assert.Equal(3, availability.BookedCount);
+        Assert.True(availability.IsOpen);
+    }
+
+    [Fact]
+    public async Task ReturnsNotOpen_WhenAtCapacity()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var createHandler = new CreateScheduleSlotHandler(repo);
+        var dto = await createHandler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, Now, Later, 5), CancellationToken.None);
+
+        var handler = new GetClassAvailabilityQueryHandler(repo);
+        var availability = await handler.HandleAsync(
+            new GetClassAvailabilityQuery(Tenant, new FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId(dto.Id)),
+            _ => Task.FromResult(5),
+            CancellationToken.None);
+
+        Assert.NotNull(availability);
+        Assert.False(availability.IsOpen);
+    }
+
+    [Fact]
+    public async Task ReturnsNull_WhenSlotNotFound()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new GetClassAvailabilityQueryHandler(repo);
+
+        var availability = await handler.HandleAsync(
+            new GetClassAvailabilityQuery(Tenant, FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId.New()),
+            _ => Task.FromResult(0),
+            CancellationToken.None);
+
+        Assert.Null(availability);
+    }
+}
