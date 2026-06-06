@@ -1,0 +1,244 @@
+@page "/admin/crm/{ClientId:guid}"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.CRM
+@inject ICrmAdminClient CrmClient
+@inject NavigationManager Navigation
+
+<PageTitle>Client - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="client-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">CRM</p>
+            <h1 id="client-title">Client detail</h1>
+        </div>
+        <FlowButton Text="Back to clients"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/crm"))" />
+    </header>
+
+    @if (State == ClientDetailState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Client management requires a selected studio context.</p>
+        </section>
+    }
+    else if (State == ClientDetailState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading client...</p>
+        </section>
+    }
+    else if (State == ClientDetailState.NotFound)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Not found</h2>
+            <p>Client not found or does not belong to this studio.</p>
+        </section>
+    }
+    else if (_client is not null)
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Client info">
+            <dl class="flow-detail-list">
+                <div><dt>Name</dt><dd>@_client.FirstName @_client.LastName</dd></div>
+                <div><dt>Email</dt><dd>@_client.Email</dd></div>
+                <div><dt>Phone</dt><dd>@(_client.Phone ?? "—")</dd></div>
+                <div><dt>Status</dt><dd><span class="@BadgeClass(_client.Status)">@_client.Status</span></dd></div>
+                <div><dt>GDPR consent</dt><dd>@(_client.GdprConsentGiven ? "Yes" : "No")</dd></div>
+                <div><dt>Erased</dt><dd>@(_client.IsErased ? "Yes" : "No")</dd></div>
+            </dl>
+
+            @if (!_client.IsErased && _client.Status == "Active")
+            {
+                <div class="flow-action-row">
+                    <FlowButton Text="@(_showEditForm ? "Cancel edit" : "Edit profile")"
+                                Icon="@(_showEditForm ? "close" : "edit")"
+                                Style="FlowButtonStyle.Secondary"
+                                Click="@ToggleEditForm" />
+                    <FlowButton Text="@(_isLoading ? "Inactivating..." : "Inactivate")"
+                                Icon="person_off"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_isLoading"
+                                Click="@InactivateAsync" />
+                </div>
+            }
+        </section>
+
+        @if (_showEditForm)
+        {
+            <section class="flow-panel" aria-label="Edit client profile">
+                <h2>Edit profile</h2>
+                <div class="flow-form-col">
+                    <label>
+                        First name
+                        <FlowInput Name="edit-first-name"
+                                   Value="@_editFirstName"
+                                   ValueChanged="@(v => _editFirstName = v)"
+                                   Placeholder="First name" />
+                    </label>
+                    <label>
+                        Last name
+                        <FlowInput Name="edit-last-name"
+                                   Value="@_editLastName"
+                                   ValueChanged="@(v => _editLastName = v)"
+                                   Placeholder="Last name" />
+                    </label>
+                    <label>
+                        Email
+                        <FlowInput Name="edit-email"
+                                   Value="@_editEmail"
+                                   ValueChanged="@(v => _editEmail = v)"
+                                   Placeholder="Email" />
+                    </label>
+                    <label>
+                        Phone
+                        <FlowInput Name="edit-phone"
+                                   Value="@_editPhone"
+                                   ValueChanged="@(v => _editPhone = v)"
+                                   Placeholder="Phone (optional)" />
+                    </label>
+                    <FlowButton Text="@(_isLoading ? "Saving..." : "Save changes")"
+                                Icon="save"
+                                Disabled="@(!CanSaveEdit || _isLoading)"
+                                Click="@SaveEditAsync" />
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [Parameter]
+    public Guid ClientId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private ClientDto? _client;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _showEditForm;
+
+    private string _editFirstName = string.Empty;
+    private string _editLastName = string.Empty;
+    private string _editEmail = string.Empty;
+    private string _editPhone = string.Empty;
+
+    private TenantId? _tenantId;
+    private ClientDetailState State { get; set; } = ClientDetailState.Loading;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanSaveEdit =>
+        !string.IsNullOrWhiteSpace(_editFirstName) &&
+        !string.IsNullOrWhiteSpace(_editLastName) &&
+        !string.IsNullOrWhiteSpace(_editEmail);
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            State = ClientDetailState.Forbidden;
+            return;
+        }
+
+        State = ClientDetailState.Loading;
+        _client = await CrmClient.GetClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
+        State = _client is null ? ClientDetailState.NotFound : ClientDetailState.Ready;
+    }
+
+    private Task ToggleEditForm(MouseEventArgs _)
+    {
+        _showEditForm = !_showEditForm;
+        if (_showEditForm && _client is not null)
+        {
+            _editFirstName = _client.FirstName;
+            _editLastName = _client.LastName;
+            _editEmail = _client.Email;
+            _editPhone = _client.Phone ?? string.Empty;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveEditAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _client is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            _client = await CrmClient.UpdateClientAsync(
+                _tenantId.Value, ClientId,
+                _editFirstName, _editLastName, _editEmail,
+                string.IsNullOrWhiteSpace(_editPhone) ? null : _editPhone,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = "Profile updated.";
+            _showEditForm = false;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task InactivateAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            _client = await CrmClient.InactivateClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Client inactivated.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private enum ClientDetailState { Loading, Ready, NotFound, Forbidden }
+}
