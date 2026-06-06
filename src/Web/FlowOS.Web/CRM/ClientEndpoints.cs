@@ -14,7 +14,7 @@ internal static class ClientEndpoints
     {
         var group = app.MapGroup("/clients").RequireAuthorization();
 
-        group.MapGet("/", async (
+        group.MapGet("", async (
             [FromQuery] string? search,
             [FromQuery] int page,
             [FromQuery] int pageSize,
