@@ -28,7 +28,7 @@ Each future page spec must include:
 | Access denied | `/account/forbidden` | Explain missing permission without leaking resource data. | forbidden, support/contact action |
 | Tenant unavailable | `/account/tenant-unavailable` | Explain suspended/inactive tenant state. | suspended, setup incomplete, support contact |
 | Public landing | `/` or tenant host | Present tenant-branded studio public entry. | loading public tenant, public content unavailable, lead capture success |
-| Public booking | `/book` | Start booking from public context. | slot selected, auth required, membership required, payment required |
+| Public booking | `/book` | Start booking from public context. See `docs/ui/booking-flow-waitlist-availability.md`. | slot available, slot full, waitlist open, slot selected, auth required, membership required, payment required |
 
 ## Application Shell
 
@@ -45,7 +45,7 @@ Each future page spec must include:
 | Page group | Route group | Primary roles | Data dependencies | Primary actions |
 |---|---|---|---|---|
 | Dashboard | `/admin/dashboard` | StudioOwner, StudioAdmin | tenant summary, today schedule, payment exceptions, lead counts | review, navigate to exception queues |
-| Scheduling/bookings | `/admin/schedule`, `/admin/bookings` | StudioAdmin, Receptionist, Instructor | slots, classes, bookings, instructor assignment | create/update session, book, cancel, waitlist |
+| Scheduling/bookings | `/admin/schedule`, `/admin/bookings` | StudioAdmin, Receptionist, Instructor | slots, classes, bookings, instructor assignment, availability, waitlist queue | create/update session, book, cancel, waitlist |
 | Clients/CRM | `/admin/crm/*` | StudioAdmin, Receptionist | leads, clients, contact consent, source attribution | create lead/client, qualify, convert |
 | Attendance | `/admin/attendance` | Instructor, Receptionist, StudioAdmin | sessions, expected participants, attendance records | mark present/no-show, request correction |
 | Memberships/payments | `/admin/memberships`, `/admin/payments` | StudioOwner, StudioAdmin, Receptionist | membership offers, client memberships, payment status | sell/renew, retry payment, review exceptions |
@@ -57,7 +57,7 @@ Each future page spec must include:
 | Page | Route | Purpose | Primary actions |
 |---|---|---|---|
 | Client overview | `/app` | Show next booking, membership status, payment prompts, rewards, notifications. | book class, renew membership, view booking |
-| Bookings | `/app/bookings` | List own bookings and upcoming classes. | view, cancel, reschedule where allowed |
+| Bookings | `/app/bookings` | List own bookings, upcoming classes, and active waitlist entries. See `docs/ui/booking-flow-waitlist-availability.md`. | view, cancel, join/leave waitlist, reschedule where allowed |
 | Memberships | `/app/memberships` | Show active/expired memberships and visits. | renew, buy, view usage |
 | Payments | `/app/payments` | Show own payment history and pending payment links. | retry payment, view receipt |
 | Rewards | `/app/rewards`, `/app/achievements` | Show engagement progress. | view reward detail |

@@ -142,14 +142,17 @@ Use this template when defining or refining any query:
 - RequestBooking
 - ConfirmBooking
 - CancelBooking
-- AddToWaitlist
-- PromoteWaitlistEntry
+- JoinWaitlist
+- LeaveWaitlist
+- PromoteFromWaitlist
 - CompleteBooking
 
 ### Queries
 - GetBookingById
 - GetClientBookings
 - GetSlotBookings
+- GetClientWaitlistEntry
+- GetWaitlistPosition
 - GetWaitlistBySlot
 
 ### Typical errors
@@ -533,8 +536,35 @@ For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification
 - Purpose: request reservation for class slot.
 - Preconditions: tenant active; slot open; client eligible.
 - State Transition: `Booking: Requested` (or waitlisted alternative)
-- Events Produced: `BookingCreated` or `BookingWaitlisted`
+- Events Produced: `BookingCreated` or `WaitlistEntryCreated`
 - Error Codes: `booking.class_is_full`, `booking.membership_invalid`, `tenant.suspended`
+
+### JoinWaitlist
+- Owning Context: Booking
+- Aggregate: WaitlistEntry
+- Purpose: add a client to the queue for a full class slot.
+- Preconditions: tenant active; slot is at capacity; client has no active booking or queued waitlist entry for the slot.
+- State Transition: `WaitlistEntry: (none) -> Queued`
+- Events Produced: `WaitlistEntryCreated`
+- Error Codes: `booking.duplicate_waitlist_entry`, `booking.slot_not_at_capacity`, `tenant.suspended`
+
+### LeaveWaitlist
+- Owning Context: Booking
+- Aggregate: WaitlistEntry
+- Purpose: remove a queued waitlist entry when requested by the client or an authorized operator.
+- Preconditions: waitlist entry exists in the tenant and is queued.
+- State Transition: `WaitlistEntry: Queued -> Removed`
+- Events Produced: none
+- Error Codes: `booking.waitlist_entry_not_found`, `booking.invalid_waitlist_transition`
+
+### PromoteFromWaitlist
+- Owning Context: Booking
+- Aggregate: WaitlistEntry
+- Purpose: promote the first eligible queued client when slot capacity becomes available.
+- Preconditions: capacity is available; waitlist entry is queued; membership eligibility is valid at promotion time.
+- State Transition: `WaitlistEntry: Queued -> Promoted`
+- Events Produced: `WaitlistPromoted`
+- Error Codes: `booking.invalid_waitlist_transition`, `membership.expired`, `membership.frozen`
 
 ### ConfirmBooking
 - Owning Context: Booking

@@ -223,7 +223,7 @@ Handle reservation lifecycle from request to completion.
 
 ### Alternative Paths
 - Booking cancelled.
-- Booking waitlisted when capacity is full.
+- Waitlist entry created when capacity is full.
 
 ### Failure Cases
 - Class full.
@@ -232,13 +232,14 @@ Handle reservation lifecycle from request to completion.
 
 ### State Changes
 - `Booking: Requested -> Confirmed -> Completed`
-- Alternative: `Requested -> Waitlisted` or `Confirmed -> Cancelled`
+- Alternative: `WaitlistEntry: (none) -> Queued -> Promoted` or `Booking: Confirmed -> Cancelled`
 
 ### Domain Events Produced
 - BookingCreated
 - BookingConfirmed
 - BookingCancelled
-- BookingWaitlisted
+- WaitlistEntryCreated
+- WaitlistPromoted
 - BookingCompleted
 
 ### External Integrations Involved

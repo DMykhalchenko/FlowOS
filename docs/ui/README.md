@@ -18,6 +18,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Brand and visual assets | `docs/product/branding.md` |
 | Design tokens and product language | `docs/ui/design-system.md` |
 | Page behavior blueprint | `docs/ui/page-specifications.md` |
+| Booking flow, waitlist, and availability UX | `docs/ui/booking-flow-waitlist-availability.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |

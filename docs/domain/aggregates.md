@@ -176,7 +176,7 @@ Scope is pragmatic DDD for a modular monolith with tenant-aware behavior.
   - promote from waitlist
   - remove waitlist entry
 - Events:
-  - BookingWaitlisted
+  - WaitlistEntryCreated
   - WaitlistPromoted
 
 ---
