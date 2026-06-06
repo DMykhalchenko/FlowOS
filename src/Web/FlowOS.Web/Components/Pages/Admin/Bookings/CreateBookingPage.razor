@@ -1,0 +1,258 @@
+@page "/admin/bookings/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Booking
+@inject IBookingAdminClient BookingClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Booking - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-booking-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Bookings</p>
+            <h1 id="create-booking-title">New booking</h1>
+        </div>
+        <FlowButton Text="Back to bookings"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/bookings"))" />
+    </header>
+
+    @if (State == CreateBookingState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Booking management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Check slot availability">
+            <h2>Check slot availability</h2>
+            <div class="flow-form-row">
+                <label>
+                    Slot ID
+                    <FlowInput Name="slot-id"
+                               Value="@_slotIdText"
+                               ValueChanged="@(v => _slotIdText = v)"
+                               Placeholder="Slot GUID" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Checking..." : "Check availability")"
+                            Icon="event_available"
+                            Disabled="@(!CanCheckSlot || _isLoading)"
+                            Click="@CheckSlotAsync" />
+            </div>
+        </section>
+
+        @if (_slotAvailability is not null)
+        {
+            <section class="flow-panel" aria-label="Slot availability">
+                <h2>Slot details</h2>
+                <dl class="flow-detail-list">
+                    <div>
+                        <dt>Slot</dt>
+                        <dd>@_slotAvailability.SlotId</dd>
+                    </div>
+                    <div>
+                        <dt>Start</dt>
+                        <dd>@_slotAvailability.StartUtc.ToString("g")</dd>
+                    </div>
+                    <div>
+                        <dt>End</dt>
+                        <dd>@_slotAvailability.EndUtc.ToString("g")</dd>
+                    </div>
+                    <div>
+                        <dt>Capacity</dt>
+                        <dd>@_slotAvailability.BookedCount / @_slotAvailability.Capacity booked</dd>
+                    </div>
+                    <div>
+                        <dt>Status</dt>
+                        <dd>
+                            @if (_slotAvailability.IsOpen)
+                            {
+                                <span class="flow-status-badge flow-status-badge-confirmed">Open</span>
+                            }
+                            else
+                            {
+                                <span class="flow-status-badge flow-status-badge-cancelled">Full</span>
+                            }
+                        </dd>
+                    </div>
+                </dl>
+
+                @if (!_slotAvailability.IsOpen)
+                {
+                    <p class="flow-inline-message flow-inline-message-warning" role="alert">
+                        This slot is at capacity. The client can be added to the waitlist instead.
+                    </p>
+                }
+            </section>
+        }
+
+        <section class="flow-panel" aria-label="Create booking">
+            <h2>Create booking</h2>
+            <div class="flow-form-row">
+                <label>
+                    Client ID
+                    <FlowInput Name="client-id"
+                               Value="@_clientIdText"
+                               ValueChanged="@(v => _clientIdText = v)"
+                               Placeholder="Client GUID" />
+                </label>
+                <label>
+                    Slot ID
+                    <FlowInput Name="booking-slot-id"
+                               Value="@_bookingSlotIdText"
+                               ValueChanged="@OnBookingSlotIdChanged"
+                               Placeholder="Slot GUID" />
+                </label>
+                <label>
+                    Slot capacity
+                    <FlowInput Name="slot-capacity"
+                               Value="@_slotCapacityText"
+                               ValueChanged="@(v => _slotCapacityText = v)"
+                               Placeholder="e.g. 12" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Creating..." : "Create booking")"
+                            Icon="add"
+                            Disabled="@(!CanCreate || _isLoading)"
+                            Click="@CreateAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private ClassAvailabilityDto? _slotAvailability;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+
+    private string _slotIdText = string.Empty;
+    private string _clientIdText = string.Empty;
+    private string _bookingSlotIdText = string.Empty;
+    private string _slotCapacityText = string.Empty;
+
+    private TenantId? _tenantId;
+    private CreateBookingState State { get; set; } = CreateBookingState.Ready;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanCheckSlot => Guid.TryParse(_slotIdText, out _);
+
+    private bool CanCreate =>
+        Guid.TryParse(_clientIdText, out _) &&
+        Guid.TryParse(_bookingSlotIdText, out _) &&
+        int.TryParse(_slotCapacityText, out var cap) && cap > 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        State = _tenantId is null ? CreateBookingState.Forbidden : CreateBookingState.Ready;
+    }
+
+    private async Task CheckSlotAsync(MouseEventArgs _)
+    {
+        if (!Guid.TryParse(_slotIdText, out var slotGuid)) return;
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+        _slotAvailability = null;
+
+        try
+        {
+            _slotAvailability = await BookingClient.GetSlotAvailabilityAsync(
+                _tenantId.Value, slotGuid, CancellationToken.None);
+
+            if (_slotAvailability is null)
+            {
+                _isSuccess = false;
+                _message = "Slot not found.";
+            }
+            else
+            {
+                _bookingSlotIdText = _slotAvailability.SlotId.ToString();
+                _slotCapacityText = _slotAvailability.Capacity.ToString();
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task OnBookingSlotIdChanged(string? value)
+    {
+        _bookingSlotIdText = value ?? string.Empty;
+        if (_slotAvailability is not null && _bookingSlotIdText != _slotAvailability.SlotId.ToString())
+            _slotAvailability = null;
+        return Task.CompletedTask;
+    }
+
+    private async Task CreateAsync(MouseEventArgs _)
+    {
+        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return;
+        if (!Guid.TryParse(_bookingSlotIdText, out var slotGuid)) return;
+        if (!int.TryParse(_slotCapacityText, out var capacity) || capacity <= 0) return;
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var booking = await BookingClient.CreateBookingAsync(
+                _tenantId.Value, clientGuid, slotGuid, capacity, CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Booking {booking.Id} created ({booking.Status}).";
+            _clientIdText = string.Empty;
+            _bookingSlotIdText = string.Empty;
+            _slotCapacityText = string.Empty;
+            _slotAvailability = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private enum CreateBookingState
+    {
+        Ready,
+        Forbidden
+    }
+}
