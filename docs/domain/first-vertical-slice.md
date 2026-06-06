@@ -172,13 +172,13 @@ The following terms are canonical within this slice. Use these names in code, te
 
 1. Booking request is created. Capacity is checked.
 2. If slot has capacity: Booking is confirmed.
-3. If slot is full: Booking is added to the Waitlist.
+3. If slot is full: a WaitlistEntry is created.
 4. When a confirmed booking is cancelled, the next Waitlist entry is promoted.
 5. Booking lifecycle closes after attendance is marked (Present or NoShow).
 
-**State transitions:** `Booking: Requested → Confirmed → Completed` or `Requested → Waitlisted → Confirmed`
+**State transitions:** `Booking: Requested -> Confirmed -> Completed` or `WaitlistEntry: (none) -> Queued -> Promoted`
 
-**Events emitted:** `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `BookingWaitlisted`, `BookingCompleted`
+**Events emitted:** `BookingCreated`, `BookingConfirmed`, `BookingCancelled`, `WaitlistEntryCreated`, `WaitlistPromoted`, `BookingCompleted`
 
 **Failure cases:**
 - Slot full and no waitlist policy → `booking.class_is_full`
@@ -361,7 +361,8 @@ Events in this slice with their producing context and primary consumers.
 | `BookingCreated` | Booking | Attendance, Notifications |
 | `BookingConfirmed` | Booking | Notifications |
 | `BookingCancelled` | Booking | Attendance, Notifications |
-| `BookingWaitlisted` | Booking | Notifications |
+| `WaitlistEntryCreated` | Booking | Notifications |
+| `WaitlistPromoted` | Booking | Notifications |
 | `BookingCompleted` | Booking | Analytics |
 
 ### Attendance
@@ -414,9 +415,9 @@ Events in this slice with their producing context and primary consumers.
 
 ### Booking
 
-**Commands:** `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `AddToWaitlist`, `PromoteWaitlistEntry`, `CompleteBooking`
+**Commands:** `RequestBooking`, `ConfirmBooking`, `CancelBooking`, `JoinWaitlist`, `LeaveWaitlist`, `PromoteFromWaitlist`, `CompleteBooking`
 
-**Queries:** `GetBookingById`, `GetClientBookings`, `GetSlotBookings`, `GetWaitlistBySlot`
+**Queries:** `GetBookingById`, `GetClientBookings`, `GetSlotBookings`, `GetClientWaitlistEntry`, `GetWaitlistPosition`, `GetWaitlistBySlot`
 
 ### Attendance
 
@@ -676,4 +677,4 @@ The following open issues are the planned implementation areas that this documen
 **Invariants covered:**
 INV-TEN-001, INV-TEN-002, INV-TEN-003, INV-CRM-002, INV-SCH-001, INV-SCH-002, INV-BKG-001, INV-BKG-002, INV-BKG-003, INV-BKG-004, INV-ATT-001, INV-ATT-002, INV-MEM-001, INV-MEM-002, INV-MEM-003, INV-NTF-001, INV-NTF-002, INV-X-001, INV-X-002, INV-X-003, INV-X-004
 
-**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, BookingWaitlisted, BookingCompleted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipExpired, NotificationRequested, NotificationSent, NotificationFailed
+**Events documented:** TenantCreated, TenantActivated, TenantSettingsConfigured, ClientCreated, ScheduleCreated, BookingOpened, ClassCancelled, BookingCreated, BookingConfirmed, BookingCancelled, WaitlistEntryCreated, WaitlistPromoted, BookingCompleted, AttendanceMarked, NoShowRecorded, AttendanceRemoved, VisitConsumed, MembershipActivated, MembershipExpired, NotificationRequested, NotificationSent, NotificationFailed

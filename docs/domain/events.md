@@ -152,14 +152,23 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: cancellation idempotent per booking
 
-### BookingWaitlisted
-- Classification: Integration Event
-- Description: Booking request moved to waitlist.
+### WaitlistEntryCreated
+- Classification: Domain Event
+- Description: Waitlist entry created for a full schedule slot.
 - Producer Context: Booking
 - Consumer Contexts: Notifications, Analytics
 - Required Data: TenantId, WaitlistEntryId, ClientId, SlotId, CreatedAtUtc
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by WaitlistEntryId
+
+### WaitlistPromoted
+- Classification: Domain Event
+- Description: Waitlist entry promoted after capacity became available.
+- Producer Context: Booking
+- Consumer Contexts: Notifications, Analytics
+- Required Data: TenantId, WaitlistEntryId, ClientId, SlotId, PromotedAtUtc
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: promote transition applied once per waitlist entry
 
 ### BookingCompleted
 - Classification: Domain Event
