@@ -1,0 +1,146 @@
+@page "/admin/schedule/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Scheduling
+@inject IScheduleAdminClient ScheduleClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Slot - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-slot-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Scheduling</p>
+            <h1 id="create-slot-title">New slot</h1>
+        </div>
+        <FlowButton Text="Back to schedule"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/schedule"))" />
+    </header>
+
+    @if (State == CreateSlotState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Schedule management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Create schedule slot">
+            <h2>Slot details</h2>
+            <div class="flow-form-col">
+                <label>
+                    Start (UTC)
+                    <FlowInput Name="slot-start"
+                               Value="@_startText"
+                               ValueChanged="@(v => _startText = v)"
+                               Placeholder="e.g. 2025-06-10T09:00:00Z" />
+                </label>
+                <label>
+                    End (UTC)
+                    <FlowInput Name="slot-end"
+                               Value="@_endText"
+                               ValueChanged="@(v => _endText = v)"
+                               Placeholder="e.g. 2025-06-10T10:00:00Z" />
+                </label>
+                <label>
+                    Capacity
+                    <FlowInput Name="slot-capacity"
+                               Value="@_capacityText"
+                               ValueChanged="@(v => _capacityText = v)"
+                               Placeholder="e.g. 12" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
+                            Icon="add"
+                            Disabled="@(!CanCreate || _isLoading)"
+                            Click="@CreateAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+
+    private string _startText = string.Empty;
+    private string _endText = string.Empty;
+    private string _capacityText = string.Empty;
+
+    private TenantId? _tenantId;
+    private CreateSlotState State { get; set; } = CreateSlotState.Ready;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanCreate =>
+        DateTimeOffset.TryParse(_startText, out var start) &&
+        DateTimeOffset.TryParse(_endText, out var end) &&
+        end > start &&
+        int.TryParse(_capacityText, out var cap) && cap > 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        State = _tenantId is null ? CreateSlotState.Forbidden : CreateSlotState.Ready;
+    }
+
+    private async Task CreateAsync(MouseEventArgs _)
+    {
+        if (!DateTimeOffset.TryParse(_startText, out var start)) return;
+        if (!DateTimeOffset.TryParse(_endText, out var end) || end <= start) return;
+        if (!int.TryParse(_capacityText, out var capacity) || capacity <= 0) return;
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var slot = await ScheduleClient.CreateSlotAsync(
+                _tenantId.Value, start, end, capacity, CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Slot {slot.Id} created ({slot.Status}).";
+            _startText = string.Empty;
+            _endText = string.Empty;
+            _capacityText = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private enum CreateSlotState
+    {
+        Ready,
+        Forbidden
+    }
+}
