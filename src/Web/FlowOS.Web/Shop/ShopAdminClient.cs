@@ -1,0 +1,54 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Shop.Application.Commands;
+using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Modules.Shop.Domain.ValueObjects;
+
+namespace FlowOS.Web.Shop;
+
+public interface IShopAdminClient
+{
+    Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
+    Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, CancellationToken cancellationToken);
+    Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
+    Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken cancellationToken);
+    Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken);
+}
+
+public sealed class ShopAdminClient : IShopAdminClient
+{
+    private readonly GetTenantProductsQueryHandler _getProducts;
+    private readonly CreateProductHandler _createProduct;
+    private readonly GetTenantOrdersQueryHandler _getOrders;
+    private readonly PlaceOrderHandler _placeOrder;
+    private readonly CancelOrderHandler _cancelOrder;
+
+    public ShopAdminClient(
+        GetTenantProductsQueryHandler getProducts,
+        CreateProductHandler createProduct,
+        GetTenantOrdersQueryHandler getOrders,
+        PlaceOrderHandler placeOrder,
+        CancelOrderHandler cancelOrder)
+    {
+        _getProducts = getProducts;
+        _createProduct = createProduct;
+        _getOrders = getOrders;
+        _placeOrder = placeOrder;
+        _cancelOrder = cancelOrder;
+    }
+
+    public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+        => _getProducts.HandleAsync(new GetTenantProductsQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken);
+
+    public Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, CancellationToken cancellationToken)
+        => _createProduct.HandleAsync(new CreateProductCommand(tenantId, name, category, priceKopecks, stock), cancellationToken);
+
+    public Task<PagedResult<OrderDto>> GetOrdersAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
+        => _getOrders.HandleAsync(new GetTenantOrdersQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken);
+
+    public Task<OrderDto> PlaceOrderAsync(TenantId tenantId, Guid clientId, IReadOnlyList<OrderItemRequest> items, CancellationToken cancellationToken)
+        => _placeOrder.HandleAsync(new PlaceOrderCommand(tenantId, new ShopClientId(clientId), items), cancellationToken);
+
+    public Task<OrderDto> CancelOrderAsync(TenantId tenantId, Guid orderId, CancellationToken cancellationToken)
+        => _cancelOrder.HandleAsync(new CancelOrderCommand(tenantId, new OrderId(orderId)), cancellationToken);
+}
