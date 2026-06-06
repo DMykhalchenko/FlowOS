@@ -72,6 +72,20 @@ internal static class ScheduleEndpoints
             return Results.Ok(slot);
         });
 
+        group.MapGet("/calendar", async (
+            [FromQuery] DateTimeOffset from,
+            [FromQuery] DateTimeOffset to,
+            ClaimsPrincipal user,
+            GetCalendarProjectionHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var calendar = await handler.HandleAsync(new GetCalendarProjectionQuery(tenantId, from, to), ct);
+            return Results.Ok(calendar);
+        });
+
         group.MapGet("/{id:guid}/availability", async (
             Guid id,
             ClaimsPrincipal user,
