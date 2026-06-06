@@ -1,0 +1,261 @@
+@page "/admin/memberships/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.CRM
+@using FlowOS.Web.Memberships
+@inject IMembershipAdminClient MembershipClient
+@inject ICrmAdminClient CrmClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Membership - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-membership-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Memberships</p>
+            <h1 id="create-membership-title">New membership</h1>
+        </div>
+        <FlowButton Text="Back to memberships"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/memberships"))" />
+    </header>
+
+    @if (State == CreateMembershipState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Membership management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Select client">
+            <h2>Select client</h2>
+            <div class="flow-form-row">
+                <label>
+                    Search
+                    <FlowInput Name="membership-client-search"
+                               Value="@_clientSearch"
+                               ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
+                               Placeholder="Name or email" />
+                </label>
+                <FlowButton Text="@(_isSearchingClients ? "Searching..." : "Search")"
+                            Icon="search"
+                            Disabled="@_isSearchingClients"
+                            Click="@SearchClientsAsync" />
+            </div>
+
+            @if (_selectedClient is not null)
+            {
+                <p class="flow-inline-message flow-inline-message-success" role="status">
+                    Selected @_selectedClient.FirstName @_selectedClient.LastName.
+                </p>
+            }
+
+            @if (_clientResults.Count > 0)
+            {
+                <FlowDataGrid TItem="ClientDto"
+                              Items="@_clientResults"
+                              Columns="@ClientColumns"
+                              AllowPaging="false"
+                              EmptyText="No clients found." />
+            }
+        </section>
+
+        <section class="flow-panel" aria-label="Create membership">
+            <h2>Membership details</h2>
+            <div class="flow-form-row">
+                <label>
+                    Plan name
+                    <FlowInput Name="membership-plan-name"
+                               Value="@_planName"
+                               ValueChanged="@(v => _planName = v ?? string.Empty)"
+                               Placeholder="e.g. 10-class pass" />
+                </label>
+                <label>
+                    Visit count
+                    <FlowInput Name="membership-visits"
+                               Value="@_visitsText"
+                               ValueChanged="@(v => _visitsText = v ?? string.Empty)"
+                               Placeholder="e.g. 10" />
+                </label>
+                <label>
+                    Valid from (UTC)
+                    <FlowInput Name="membership-valid-from"
+                               Value="@_validFromText"
+                               ValueChanged="@(v => _validFromText = v ?? string.Empty)"
+                               Placeholder="e.g. 2026-06-06T09:00:00Z" />
+                </label>
+                <label>
+                    Valid until (UTC)
+                    <FlowInput Name="membership-valid-until"
+                               Value="@_validUntilText"
+                               ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
+                               Placeholder="e.g. 2026-07-06T09:00:00Z" />
+                </label>
+                <FlowButton Text="@(_isCreating ? "Creating..." : "Create membership")"
+                            Icon="add"
+                            Disabled="@(!CanCreate || _isCreating)"
+                            Click="@CreateAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<ClientDto> _clientResults = [];
+    private ClientDto? _selectedClient;
+    private string _clientSearch = string.Empty;
+    private string _planName = string.Empty;
+    private string _visitsText = string.Empty;
+    private string _validFromText = string.Empty;
+    private string _validUntilText = string.Empty;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isSearchingClients;
+    private bool _isCreating;
+    private TenantId? _tenantId;
+    private const int ClientSearchPageSize = 10;
+
+    private CreateMembershipState State { get; set; } = CreateMembershipState.Ready;
+
+    private IReadOnlyList<FlowDataGridColumn<ClientDto>> ClientColumns => _clientColumns ??= BuildClientColumns();
+    private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _clientColumns;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanCreate =>
+        _selectedClient is not null &&
+        !string.IsNullOrWhiteSpace(_planName) &&
+        int.TryParse(_visitsText, out var visits) && visits > 0 &&
+        DateTimeOffset.TryParse(_validFromText, out var validFrom) &&
+        DateTimeOffset.TryParse(_validUntilText, out var validUntil) &&
+        validUntil > validFrom;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
+    }
+
+    private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildClientColumns() =>
+    [
+        new() { Header = "Name", Value = c => $"{c.FirstName} {c.LastName}" },
+        new() { Header = "Email", Value = c => c.Email },
+        new() { Header = "Status", Value = c => c.Status, Template = c => @<span class="@BadgeClass(c.Status)">@c.Status</span> },
+        new()
+        {
+            Header = string.Empty,
+            Template = c => @<FlowButton Text="Select"
+                                         Icon="check"
+                                         Style="FlowButtonStyle.Secondary"
+                                         Click="@(() => SelectClient(c))" />
+        }
+    ];
+
+    private async Task SearchClientsAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isSearchingClients = true;
+        _message = null;
+
+        try
+        {
+            var result = await CrmClient.SearchClientsAsync(
+                _tenantId.Value,
+                string.IsNullOrWhiteSpace(_clientSearch) ? null : _clientSearch,
+                1,
+                ClientSearchPageSize,
+                CancellationToken.None);
+
+            _clientResults = [.. result.Items];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isSearchingClients = false;
+        }
+    }
+
+    private Task SelectClient(ClientDto client)
+    {
+        _selectedClient = client;
+        _clientSearch = $"{client.FirstName} {client.LastName}";
+        return Task.CompletedTask;
+    }
+
+    private async Task CreateAsync(MouseEventArgs _)
+    {
+        if (_selectedClient is null) return;
+        if (!int.TryParse(_visitsText, out var visits) || visits <= 0) return;
+        if (!DateTimeOffset.TryParse(_validFromText, out var validFrom)) return;
+        if (!DateTimeOffset.TryParse(_validUntilText, out var validUntil) || validUntil <= validFrom) return;
+        if (_tenantId is null) return;
+
+        _isCreating = true;
+        _message = null;
+
+        try
+        {
+            var membership = await MembershipClient.CreateMembershipAsync(
+                _tenantId.Value,
+                _selectedClient.Id,
+                _planName,
+                visits,
+                validFrom,
+                validUntil,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Membership {membership.Id} created for {_selectedClient.FirstName} {_selectedClient.LastName}.";
+            _planName = string.Empty;
+            _visitsText = string.Empty;
+            _validFromText = string.Empty;
+            _validUntilText = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isCreating = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    private enum CreateMembershipState
+    {
+        Ready,
+        Forbidden
+    }
+}

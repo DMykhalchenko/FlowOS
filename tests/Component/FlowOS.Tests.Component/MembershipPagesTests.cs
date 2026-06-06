@@ -1,0 +1,263 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Memberships;
+using FlowOS.Web.CRM;
+using FlowOS.Web.Memberships;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Radzen;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class MembershipPagesTests : BunitContext
+{
+    private readonly FakeMembershipAdminClient _membershipClient = new();
+    private readonly FakeCrmAdminClient _crmClient = new();
+
+    public MembershipPagesTests()
+    {
+        Services.AddRadzenComponents();
+        Services.AddSingleton<IMembershipAdminClient>(_membershipClient);
+        Services.AddSingleton<ICrmAdminClient>(_crmClient);
+    }
+
+    [Fact]
+    public void Should_Render_Tenant_Scoped_Memberships_For_Selected_Client()
+    {
+        var tenantId = Guid.NewGuid();
+        var otherTenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var otherClientId = Guid.NewGuid();
+        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
+        [
+            new MembershipDto(
+                Guid.NewGuid(),
+                clientId,
+                "10-class pass",
+                8,
+                "Active",
+                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
+                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
+        ];
+        _membershipClient.MembershipsByTenantAndClient[(otherTenantId, otherClientId)] =
+        [
+            new MembershipDto(
+                Guid.NewGuid(),
+                otherClientId,
+                "Other tenant pass",
+                3,
+                "Active",
+                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
+                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
+        ];
+
+        var cut = RenderMembershipListPage(tenantId);
+        cut.Find("input").Change(clientId.ToString());
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("10-class pass", cut.Markup);
+            Assert.DoesNotContain("Other tenant pass", cut.Markup);
+            Assert.Equal(tenantId, _membershipClient.LastTenantId);
+            Assert.Equal(clientId, _membershipClient.LastClientId);
+        });
+    }
+
+    [Fact]
+    public void Should_Create_Membership_For_Selected_Tenant_Client()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] =
+        [
+            new ClientDto(
+                clientId,
+                "Marta",
+                "Doroshenko",
+                "marta@example.com",
+                null,
+                "Active",
+                GdprConsentGiven: true,
+                IsErased: false)
+        ];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        var inputs = cut.FindAll("input");
+        inputs.Single(i => i.GetAttribute("name") == "membership-plan-name").Change("Founders pass");
+        inputs.Single(i => i.GetAttribute("name") == "membership-visits").Change("12");
+        inputs.Single(i => i.GetAttribute("name") == "membership-valid-from").Change("2026-06-06T09:00:00Z");
+        inputs.Single(i => i.GetAttribute("name") == "membership-valid-until").Change("2026-08-06T09:00:00Z");
+        cut.FindAll("button").First(b => b.TextContent.Contains("Create membership", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Founders pass", _membershipClient.CreatedPlanName);
+            Assert.Contains("Membership", cut.Markup);
+            Assert.Equal(tenantId, _membershipClient.LastTenantId);
+            Assert.Equal(clientId, _membershipClient.CreatedClientId);
+            Assert.Equal(12, _membershipClient.CreatedVisits);
+        });
+    }
+
+    [Fact]
+    public void Should_Suspend_Membership_With_Reason_For_Current_Tenant()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
+        [
+            new MembershipDto(
+                membershipId,
+                clientId,
+                "Unlimited monthly",
+                99,
+                "Active",
+                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
+                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
+        ];
+
+        var cut = RenderMembershipListPage(tenantId);
+        cut.Find("input").Change(clientId.ToString());
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.FindAll("input").Single(i => i.GetAttribute("name") == "suspend-reason").Change("client.request");
+        cut.FindAll("button").First(b => b.TextContent.Contains("Confirm suspend", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("suspended", cut.Markup, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(tenantId, _membershipClient.LastTenantId);
+            Assert.Equal(membershipId, _membershipClient.SuspendedMembershipId);
+            Assert.Equal("client.request", _membershipClient.SuspendedReasonCode);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderMembershipListPage(Guid tenantId)
+    {
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<MembershipListPage>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateMembershipPage(Guid tenantId)
+    {
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateMembershipPage>());
+    }
+
+    private static ClaimsPrincipal BuildUser(Guid tenantId) =>
+        new(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Receptionist"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Receptionist),
+            new Claim("tenant_id", tenantId.ToString())
+        ], "test"));
+
+    private sealed class FakeMembershipAdminClient : IMembershipAdminClient
+    {
+        public Dictionary<(Guid TenantId, Guid ClientId), IReadOnlyList<MembershipDto>> MembershipsByTenantAndClient { get; } = [];
+
+        public Guid? LastTenantId { get; private set; }
+        public Guid? LastClientId { get; private set; }
+        public Guid? CreatedClientId { get; private set; }
+        public string CreatedPlanName { get; private set; } = string.Empty;
+        public int CreatedVisits { get; private set; }
+        public Guid? SuspendedMembershipId { get; private set; }
+        public string SuspendedReasonCode { get; private set; } = string.Empty;
+
+        public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(
+            TenantId tenantId,
+            Guid clientId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            LastClientId = clientId;
+            MembershipsByTenantAndClient.TryGetValue((tenantId.Value, clientId), out var memberships);
+            memberships ??= [];
+            return Task.FromResult(new PagedResult<MembershipDto>(memberships, memberships.Count, page, pageSize));
+        }
+
+        public Task<MembershipDto> CreateMembershipAsync(
+            TenantId tenantId,
+            Guid clientId,
+            string planName,
+            int visits,
+            DateTimeOffset validFrom,
+            DateTimeOffset validUntil,
+            CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            CreatedClientId = clientId;
+            CreatedPlanName = planName;
+            CreatedVisits = visits;
+            return Task.FromResult(new MembershipDto(Guid.NewGuid(), clientId, planName, visits, "Active", validFrom, validUntil));
+        }
+
+        public Task<MembershipDto> SuspendMembershipAsync(
+            TenantId tenantId,
+            Guid membershipId,
+            string reasonCode,
+            CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            SuspendedMembershipId = membershipId;
+            SuspendedReasonCode = reasonCode;
+
+            var membership = MembershipsByTenantAndClient.Values
+                .SelectMany(m => m)
+                .Single(m => m.Id == membershipId);
+
+            return Task.FromResult(membership with { Status = "Suspended" });
+        }
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(
+            TenantId tenantId,
+            string? searchTerm,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken)
+        {
+            ClientsByTenant.TryGetValue(tenantId.Value, out var clients);
+            clients ??= [];
+            return Task.FromResult(new PagedResult<ClientDto>(clients, clients.Count, page, pageSize));
+        }
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Detail reads are not used by this test.");
+
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Create mutation is not used by this test.");
+
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Update mutation is not used by this test.");
+
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Inactivate mutation is not used by this test.");
+    }
+}
