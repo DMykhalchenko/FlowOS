@@ -30,6 +30,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/tenant-context.md` — tenant context abstractions, scoped guards, and middleware
 - `architecture/saas-readiness.md` — tenant-aware and SaaS-evolution checklist
 - `architecture/notification-architecture.md` — notification model, channels, retries, and deduplication
+- `architecture/backend-capability-architecture.md` — backend capability coverage matrix for UX, channels, public exposure, integrations, analytics, and product extensions (#370)
 - `architecture/state-machines.md` — state transition strategy for critical domain lifecycles
 - `architecture/extensibility.md` — provider-based extensibility strategy and constraints
 - `architecture/feature-flags.md` — feature-flag strategy with Microsoft.FeatureManagement
