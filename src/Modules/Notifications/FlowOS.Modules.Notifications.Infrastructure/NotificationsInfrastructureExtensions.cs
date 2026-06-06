@@ -21,8 +21,11 @@ public static class NotificationsInfrastructureExtensions
         services.AddDbContext<NotificationsDbContext>(options => options.UseNpgsql(connectionString));
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<RequestNotificationHandler>();
         services.AddScoped<GetPendingNotificationsQueryHandler>();
+        services.AddScoped<SetNotificationPreferenceHandler>();
+        services.AddScoped<GetNotificationPreferencesQueryHandler>();
 
         return services;
     }

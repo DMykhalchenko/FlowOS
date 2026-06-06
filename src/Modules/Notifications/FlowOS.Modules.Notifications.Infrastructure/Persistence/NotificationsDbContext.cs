@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,7 @@ public sealed class NotificationsDbContext : DbContext
     public NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : base(options) { }
 
     public DbSet<NotificationRequest> Notifications => Set<NotificationRequest>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -41,6 +43,31 @@ public sealed class NotificationsDbContext : DbContext
             b.HasIndex(nameof(NotificationRequest.TenantId)).HasDatabaseName("ix_notification_requests_tenant_id");
             b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.CorrelationKey))
              .HasDatabaseName("ix_notification_requests_tenant_correlation");
+        });
+
+        builder.Entity<NotificationPreference>(b =>
+        {
+            b.ToTable("notification_preferences", "notifications");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new NotificationPreferenceId(raw))
+             .HasColumnName("id");
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.RecipientId).HasColumnName("recipient_id").HasMaxLength(256);
+            b.Property(p => p.NotificationType).HasColumnName("notification_type").HasMaxLength(128);
+            b.Property(p => p.Channel).HasColumnName("channel");
+            b.Property(p => p.IsEnabled).HasColumnName("is_enabled");
+            b.Ignore(p => p.DomainEvents);
+
+            b.HasIndex(
+                nameof(NotificationPreference.TenantId),
+                nameof(NotificationPreference.RecipientId),
+                nameof(NotificationPreference.NotificationType),
+                nameof(NotificationPreference.Channel))
+             .IsUnique()
+             .HasDatabaseName("ix_notification_preferences_unique");
         });
     }
 }
