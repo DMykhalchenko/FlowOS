@@ -7,7 +7,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Unit.CRM.Application;
 
-file sealed class FakeClientRepository : IClientRepository
+internal sealed class FakeClientRepository : IClientRepository
 {
     private readonly List<Client> _store = [];
 
