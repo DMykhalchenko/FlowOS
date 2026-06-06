@@ -1,0 +1,155 @@
+@page "/admin/shop/orders/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Shop.Application.Commands
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Shop
+@inject IShopAdminClient ShopClient
+@inject NavigationManager Navigation
+
+<PageTitle>Place Order - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="place-order-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Shop</p>
+            <h1 id="place-order-title">Place Order</h1>
+        </div>
+        <FlowButton Text="Back to orders"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/shop/orders"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Shop management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Place order form">
+            <div class="flow-form-stack">
+                <label>
+                    Client ID
+                    <FlowInput Name="order-client-id" Value="@_clientId" ValueChanged="@(v => _clientId = v)" Placeholder="Client GUID" />
+                </label>
+            </div>
+
+            <h2>Line Items</h2>
+            @foreach (var (item, index) in _lineItems.Select((x, i) => (x, i)))
+            {
+                <div class="flow-form-row">
+                    <label>
+                        Product ID
+                        <FlowInput Name="@($"item-product-{index}")"
+                                   Value="@item.ProductId"
+                                   ValueChanged="@(v => item.ProductId = v)"
+                                   Placeholder="Product GUID" />
+                    </label>
+                    <label>
+                        Qty
+                        <FlowInput Name="@($"item-qty-{index}")"
+                                   Value="@item.QuantityText"
+                                   ValueChanged="@(v => item.QuantityText = v)"
+                                   Placeholder="1" />
+                    </label>
+                    <FlowButton Text="Remove"
+                                Icon="remove"
+                                Style="FlowButtonStyle.Destructive"
+                                Click="@(_ => _lineItems.RemoveAt(index))" />
+                </div>
+            }
+
+            <div class="flow-action-row">
+                <FlowButton Text="Add line item" Icon="add" Style="FlowButtonStyle.Secondary" Click="@(_ => _lineItems.Add(new()))" />
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="@MessageClass" role="status">@_message</p>
+            }
+
+            <div class="flow-action-row">
+                <FlowButton Text="@(_isLoading ? "Placing..." : "Place order")"
+                            Icon="shopping_cart"
+                            Disabled="@(!CanSubmit || _isLoading)"
+                            Click="@SubmitAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private sealed class LineItemModel
+    {
+        public string ProductId { get; set; } = string.Empty;
+        public string QuantityText { get; set; } = "1";
+    }
+
+    private string _clientId = string.Empty;
+    private List<LineItemModel> _lineItems = [new()];
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanSubmit =>
+        Guid.TryParse(_clientId, out _) &&
+        _lineItems.Count > 0 &&
+        _lineItems.All(l => Guid.TryParse(l.ProductId, out _) && int.TryParse(l.QuantityText, out var q) && q > 0);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    private async Task SubmitAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+        if (!Guid.TryParse(_clientId, out var clientGuid)) return;
+
+        var items = _lineItems
+            .Select(l => new OrderItemRequest(Guid.Parse(l.ProductId), int.Parse(l.QuantityText)))
+            .ToList();
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, clientGuid, items, CancellationToken.None);
+            _isSuccess = true;
+            _message = $"Order {order.Id} placed. Total: {order.TotalKopecks / 100m:F2} UAH.";
+            _clientId = string.Empty;
+            _lineItems = [new()];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+}
