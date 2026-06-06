@@ -83,11 +83,13 @@ builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
+builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
+builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>
