@@ -85,6 +85,21 @@ internal static class BookingEndpoints
             return Results.Created($"/bookings/waitlist/{entry.Id}", entry);
         });
 
+        waitlist.MapGet("/", async (
+            [FromQuery] Guid clientId,
+            [FromQuery] Guid slotId,
+            ClaimsPrincipal user,
+            GetClientWaitlistEntryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var entry = await handler.HandleAsync(
+                new GetClientWaitlistEntryQuery(tenantId, new ClientId(clientId), new SlotId(slotId)), ct);
+            return entry is null ? Results.NotFound() : Results.Ok(entry);
+        });
+
         waitlist.MapGet("/{id:guid}", async (
             Guid id,
             ClaimsPrincipal user,
