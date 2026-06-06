@@ -1,0 +1,291 @@
+@page "/admin/bookings/waitlist"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Admin
+@inject IWaitlistClient WaitlistClient
+@inject NavigationManager Navigation
+
+<PageTitle>Waitlist - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="waitlist-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Bookings</p>
+            <h1 id="waitlist-title">Waitlist</h1>
+        </div>
+    </header>
+
+    @if (State == WaitlistPageState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Waitlist management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Look up waitlist entry">
+            <h2>Look up entry</h2>
+            <div class="flow-form-row">
+                <label>
+                    Client ID
+                    <FlowInput Name="waitlist-client-id"
+                               Value="@_clientIdText"
+                               ValueChanged="@(v => _clientIdText = v)"
+                               Placeholder="Client GUID" />
+                </label>
+                <label>
+                    Slot ID
+                    <FlowInput Name="waitlist-slot-id"
+                               Value="@_slotIdText"
+                               ValueChanged="@(v => _slotIdText = v)"
+                               Placeholder="Slot GUID" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Looking up..." : "Look up")"
+                            Icon="search"
+                            Disabled="@(!CanLookup || _isLoading)"
+                            Click="@LookupAsync" />
+            </div>
+        </section>
+
+        @if (_entry is not null)
+        {
+            <section class="flow-panel" aria-label="Waitlist entry">
+                <h2>Waitlist entry</h2>
+                <dl class="flow-detail-list">
+                    <div>
+                        <dt>Status</dt>
+                        <dd><span class="@BadgeClass(_entry.Status)">@_entry.Status</span></dd>
+                    </div>
+                    <div>
+                        <dt>Position</dt>
+                        <dd>#@_entry.Position in queue</dd>
+                    </div>
+                    <div>
+                        <dt>Joined</dt>
+                        <dd>@_entry.JoinedAtUtc.ToString("g")</dd>
+                    </div>
+                    @if (_entry.PromotedAtUtc.HasValue)
+                    {
+                        <div>
+                            <dt>Promoted</dt>
+                            <dd>@_entry.PromotedAtUtc.Value.ToString("g")</dd>
+                        </div>
+                    }
+                    @if (_entry.RemovedAtUtc.HasValue)
+                    {
+                        <div>
+                            <dt>Removed</dt>
+                            <dd>@_entry.RemovedAtUtc.Value.ToString("g") (@_entry.RemovalReasonCode)</dd>
+                        </div>
+                    }
+                </dl>
+
+                @if (_entry.Status == "Queued")
+                {
+                    <div class="flow-action-row">
+                        <FlowButton Text="@(_isLoading ? "Saving..." : "Leave waitlist")"
+                                    Icon="exit_to_app"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Disabled="@_isLoading"
+                                    Click="@LeaveAsync" />
+                    </div>
+                }
+            </section>
+        }
+
+        <section class="flow-panel" aria-label="Join waitlist for a slot">
+            <h2>Add to waitlist</h2>
+            <div class="flow-form-row">
+                <label>
+                    Client ID
+                    <FlowInput Name="join-client-id"
+                               Value="@_joinClientIdText"
+                               ValueChanged="@(v => _joinClientIdText = v)"
+                               Placeholder="Client GUID" />
+                </label>
+                <label>
+                    Slot ID
+                    <FlowInput Name="join-slot-id"
+                               Value="@_joinSlotIdText"
+                               ValueChanged="@(v => _joinSlotIdText = v)"
+                               Placeholder="Slot GUID" />
+                </label>
+                <label>
+                    Slot capacity
+                    <FlowInput Name="join-capacity"
+                               Value="@_joinCapacityText"
+                               ValueChanged="@(v => _joinCapacityText = v)"
+                               Placeholder="e.g. 12" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Saving..." : "Join waitlist")"
+                            Icon="playlist_add"
+                            Disabled="@(!CanJoin || _isLoading)"
+                            Click="@JoinAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private WaitlistDto? _entry;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+
+    private string _clientIdText = string.Empty;
+    private string _slotIdText = string.Empty;
+    private string _joinClientIdText = string.Empty;
+    private string _joinSlotIdText = string.Empty;
+    private string _joinCapacityText = string.Empty;
+
+    private TenantId? _tenantId;
+
+    private WaitlistPageState State { get; set; } = WaitlistPageState.Ready;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanLookup =>
+        Guid.TryParse(_clientIdText, out _) && Guid.TryParse(_slotIdText, out _);
+
+    private bool CanJoin =>
+        Guid.TryParse(_joinClientIdText, out _) &&
+        Guid.TryParse(_joinSlotIdText, out _) &&
+        int.TryParse(_joinCapacityText, out var cap) && cap > 0;
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        State = _tenantId is null ? WaitlistPageState.Forbidden : WaitlistPageState.Ready;
+    }
+
+    private async Task LookupAsync(MouseEventArgs _)
+    {
+        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return;
+        if (!Guid.TryParse(_slotIdText, out var slotGuid)) return;
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+        _entry = null;
+
+        try
+        {
+            _entry = await WaitlistClient.GetEntryAsync(
+                _tenantId.Value,
+                new ClientId(clientGuid),
+                new SlotId(slotGuid),
+                CancellationToken.None);
+
+            if (_entry is null)
+            {
+                _isSuccess = false;
+                _message = "No queued waitlist entry found for this client and slot.";
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task JoinAsync(MouseEventArgs _)
+    {
+        if (!Guid.TryParse(_joinClientIdText, out var clientGuid)) return;
+        if (!Guid.TryParse(_joinSlotIdText, out var slotGuid)) return;
+        if (!int.TryParse(_joinCapacityText, out var capacity) || capacity <= 0) return;
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var entry = await WaitlistClient.JoinAsync(
+                _tenantId.Value,
+                new ClientId(clientGuid),
+                new SlotId(slotGuid),
+                capacity,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Joined waitlist at position #{entry.Position}.";
+            _joinClientIdText = string.Empty;
+            _joinSlotIdText = string.Empty;
+            _joinCapacityText = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task LeaveAsync(MouseEventArgs _)
+    {
+        if (_entry is null || _tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            await WaitlistClient.LeaveAsync(
+                _tenantId.Value,
+                new WaitlistEntryId(_entry.Id),
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = "Removed from waitlist.";
+            _entry = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private enum WaitlistPageState
+    {
+        Ready,
+        Forbidden
+    }
+}
