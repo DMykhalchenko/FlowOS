@@ -46,6 +46,36 @@ internal static class NotificationEndpoints
             return Results.Created($"/notifications/{notification.Id}", notification);
         });
 
+        group.MapGet("/preferences", async (
+            [FromQuery] string recipientId,
+            ClaimsPrincipal user,
+            GetNotificationPreferencesQueryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var preferences = await handler.HandleAsync(
+                new GetNotificationPreferencesQuery(tenantId, recipientId), ct);
+            return Results.Ok(preferences);
+        });
+
+        group.MapPut("/preferences", async (
+            [FromBody] SetPreferenceRequest request,
+            ClaimsPrincipal user,
+            SetNotificationPreferenceHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var preference = await handler.HandleAsync(
+                new SetNotificationPreferenceCommand(
+                    tenantId, request.RecipientId, request.NotificationType,
+                    request.Channel, request.IsEnabled, IsMandatory: false), ct);
+            return Results.Ok(preference);
+        });
+
         return app;
     }
 }
@@ -55,3 +85,9 @@ internal sealed record RequestNotificationRequest(
     string TemplateKey,
     string RecipientRef,
     string CorrelationKey);
+
+internal sealed record SetPreferenceRequest(
+    string RecipientId,
+    string NotificationType,
+    NotificationChannel Channel,
+    bool IsEnabled);

@@ -1,0 +1,133 @@
+@page "/admin/shop/products/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Shop
+@inject IShopAdminClient ShopClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Product - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-product-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Shop</p>
+            <h1 id="create-product-title">New Product</h1>
+        </div>
+        <FlowButton Text="Back to products"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/shop/products"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Shop management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Create product form">
+            <div class="flow-form-stack">
+                <label>
+                    Name
+                    <FlowInput Name="product-name" Value="@_name" ValueChanged="@(v => _name = v)" Placeholder="Product name" />
+                </label>
+                <label>
+                    Category
+                    <FlowInput Name="product-category" Value="@_category" ValueChanged="@(v => _category = v)" Placeholder="e.g. Apparel" />
+                </label>
+                <label>
+                    Price (UAH)
+                    <FlowInput Name="product-price" Value="@_priceText" ValueChanged="@(v => _priceText = v)" Placeholder="e.g. 150.00" />
+                </label>
+                <label>
+                    Stock
+                    <FlowInput Name="product-stock" Value="@_stockText" ValueChanged="@(v => _stockText = v)" Placeholder="e.g. 10" />
+                </label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="@MessageClass" role="status">@_message</p>
+            }
+
+            <div class="flow-action-row">
+                <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
+                            Icon="add"
+                            Disabled="@(!CanSubmit || _isLoading)"
+                            Click="@SubmitAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string _name = string.Empty;
+    private string _category = string.Empty;
+    private string _priceText = string.Empty;
+    private string _stockText = string.Empty;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanSubmit =>
+        !string.IsNullOrWhiteSpace(_name) &&
+        !string.IsNullOrWhiteSpace(_category) &&
+        decimal.TryParse(_priceText, out var p) && p > 0 &&
+        int.TryParse(_stockText, out var s) && s >= 0;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    private async Task SubmitAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+        if (!decimal.TryParse(_priceText, out var priceUah)) return;
+        if (!int.TryParse(_stockText, out var stock)) return;
+
+        var priceKopecks = (long)(priceUah * 100);
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var product = await ShopClient.CreateProductAsync(
+                _tenantId.Value, _name, _category, priceKopecks, stock, CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Product \"{product.Name}\" created.";
+            _name = _category = _priceText = _stockText = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+}
