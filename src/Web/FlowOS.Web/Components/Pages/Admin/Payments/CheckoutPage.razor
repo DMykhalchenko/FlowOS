@@ -1,0 +1,187 @@
+@page "/admin/payments/checkout"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Payments.Application.Commands
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Payments
+@inject IPaymentAdminClient PaymentClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Payment Checkout - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="checkout-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Payments</p>
+            <h1 id="checkout-title">New Checkout</h1>
+        </div>
+        <FlowButton Text="Back to payments"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/payments"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Payment management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Checkout form">
+            <h2>Payment details</h2>
+            <div class="flow-form-stack">
+                <label>
+                    Client ID
+                    <FlowInput Name="checkout-client-id"
+                               Value="@_clientId"
+                               ValueChanged="@(v => _clientId = v)"
+                               Placeholder="Client GUID" />
+                </label>
+                <label>
+                    Order ID
+                    <FlowInput Name="checkout-order-id"
+                               Value="@_orderId"
+                               ValueChanged="@(v => _orderId = v)"
+                               Placeholder="Unique order identifier" />
+                </label>
+                <label>
+                    Amount (kopecks)
+                    <FlowInput Name="checkout-amount"
+                               Value="@_amountText"
+                               ValueChanged="@(v => _amountText = v)"
+                               Placeholder="e.g. 10000 = 100.00 UAH" />
+                </label>
+                <label>
+                    Description
+                    <FlowInput Name="checkout-description"
+                               Value="@_description"
+                               ValueChanged="@(v => _description = v)"
+                               Placeholder="Payment description" />
+                </label>
+                <label>
+                    Callback URL
+                    <FlowInput Name="checkout-callback"
+                               Value="@_callbackUrl"
+                               ValueChanged="@(v => _callbackUrl = v)"
+                               Placeholder="https://..." />
+                </label>
+                <label>
+                    Return URL
+                    <FlowInput Name="checkout-return"
+                               Value="@_returnUrl"
+                               ValueChanged="@(v => _returnUrl = v)"
+                               Placeholder="https://..." />
+                </label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="@MessageClass" role="status">@_message</p>
+            }
+
+            @if (_checkoutResult is not null)
+            {
+                <div class="flow-panel flow-state-panel" aria-label="Checkout result">
+                    <p class="flow-inline-message flow-inline-message-success">Checkout generated. Payment ID: @_checkoutResult.PaymentId</p>
+                    <p class="flow-muted">Redirect the client to LiqPay using the data and signature below.</p>
+                    <div class="flow-form-stack">
+                        <label>
+                            Data
+                            <textarea class="flow-textarea" readonly>@_checkoutResult.Data</textarea>
+                        </label>
+                        <label>
+                            Signature
+                            <textarea class="flow-textarea" readonly>@_checkoutResult.Signature</textarea>
+                        </label>
+                    </div>
+                </div>
+            }
+
+            <div class="flow-action-row">
+                <FlowButton Text="@(_isLoading ? "Generating..." : "Generate checkout")"
+                            Icon="payment"
+                            Disabled="@(!CanSubmit || _isLoading)"
+                            Click="@SubmitAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string _clientId = string.Empty;
+    private string _orderId = string.Empty;
+    private string _amountText = string.Empty;
+    private string _description = string.Empty;
+    private string _callbackUrl = string.Empty;
+    private string _returnUrl = string.Empty;
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private LiqPayCheckoutResult? _checkoutResult;
+    private TenantId? _tenantId;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanSubmit =>
+        Guid.TryParse(_clientId, out _) &&
+        !string.IsNullOrWhiteSpace(_orderId) &&
+        long.TryParse(_amountText, out var amount) && amount > 0 &&
+        !string.IsNullOrWhiteSpace(_description) &&
+        !string.IsNullOrWhiteSpace(_callbackUrl) &&
+        !string.IsNullOrWhiteSpace(_returnUrl);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    private async Task SubmitAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+        if (!Guid.TryParse(_clientId, out var clientGuid)) return;
+        if (!long.TryParse(_amountText, out var amountKopecks)) return;
+
+        _isLoading = true;
+        _message = null;
+        _checkoutResult = null;
+
+        try
+        {
+            _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
+                _tenantId.Value, clientGuid, _orderId, amountKopecks,
+                _description, _callbackUrl, _returnUrl,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = null;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+}
