@@ -15,6 +15,38 @@ public sealed class ClientRepository : IClientRepository
     public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantId, cancellationToken);
 
+    public async Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken)
+    {
+        var query = _db.Clients.Where(c => c.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLowerInvariant();
+            query = query.Where(c =>
+                c.FirstName.ToLower().Contains(term) ||
+                c.LastName.ToLower().Contains(term) ||
+                c.Email.Contains(term));
+        }
+
+        return await query.OrderBy(c => c.LastName).ThenBy(c => c.FirstName)
+            .Skip(skip).Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken cancellationToken)
+    {
+        var query = _db.Clients.Where(c => c.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLowerInvariant();
+            query = query.Where(c =>
+                c.FirstName.ToLower().Contains(term) ||
+                c.LastName.ToLower().Contains(term) ||
+                c.Email.Contains(term));
+        }
+
+        return query.CountAsync(cancellationToken);
+    }
+
     public Task AddAsync(Client client, CancellationToken cancellationToken)
     {
         _db.Clients.Add(client);

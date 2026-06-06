@@ -1,0 +1,150 @@
+@page "/admin/crm/new"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.CRM
+@inject ICrmAdminClient CrmClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Client - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-client-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">CRM</p>
+            <h1 id="create-client-title">New client</h1>
+        </div>
+        <FlowButton Text="Back to clients"
+                    Icon="arrow_back"
+                    Style="FlowButtonStyle.Secondary"
+                    Click="@(() => Navigation.NavigateTo("/admin/crm"))" />
+    </header>
+
+    @if (State == CreateClientState.Forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Client management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Create client">
+            <h2>Client details</h2>
+            <div class="flow-form-col">
+                <label>
+                    First name
+                    <FlowInput Name="first-name"
+                               Value="@_firstName"
+                               ValueChanged="@(v => _firstName = v)"
+                               Placeholder="First name" />
+                </label>
+                <label>
+                    Last name
+                    <FlowInput Name="last-name"
+                               Value="@_lastName"
+                               ValueChanged="@(v => _lastName = v)"
+                               Placeholder="Last name" />
+                </label>
+                <label>
+                    Email
+                    <FlowInput Name="email"
+                               Value="@_email"
+                               ValueChanged="@(v => _email = v)"
+                               Placeholder="email@example.com" />
+                </label>
+                <label>
+                    Phone
+                    <FlowInput Name="phone"
+                               Value="@_phone"
+                               ValueChanged="@(v => _phone = v)"
+                               Placeholder="Phone (optional)" />
+                </label>
+                <p class="flow-muted">GDPR consent is recorded on behalf of the client at creation.</p>
+                <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
+                            Icon="person_add"
+                            Disabled="@(!CanCreate || _isLoading)"
+                            Click="@CreateAsync" />
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+
+    private string _firstName = string.Empty;
+    private string _lastName = string.Empty;
+    private string _email = string.Empty;
+    private string _phone = string.Empty;
+
+    private TenantId? _tenantId;
+    private CreateClientState State { get; set; } = CreateClientState.Ready;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanCreate =>
+        !string.IsNullOrWhiteSpace(_firstName) &&
+        !string.IsNullOrWhiteSpace(_lastName) &&
+        !string.IsNullOrWhiteSpace(_email);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        State = _tenantId is null ? CreateClientState.Forbidden : CreateClientState.Ready;
+    }
+
+    private async Task CreateAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var client = await CrmClient.CreateClientAsync(
+                _tenantId.Value, _firstName, _lastName, _email,
+                string.IsNullOrWhiteSpace(_phone) ? null : _phone,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Client {client.FirstName} {client.LastName} created.";
+            _firstName = string.Empty;
+            _lastName = string.Empty;
+            _email = string.Empty;
+            _phone = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId)
+            ? tenantId
+            : null;
+    }
+
+    private enum CreateClientState { Ready, Forbidden }
+}

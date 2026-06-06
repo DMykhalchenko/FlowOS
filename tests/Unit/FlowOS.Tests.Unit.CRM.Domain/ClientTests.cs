@@ -156,4 +156,27 @@ public sealed class ClientTests
         Assert.Equal(tenant, evt.TenantId);
         Assert.Equal(tenant, client.TenantId);
     }
+
+    [Fact]
+    public void UpdateProfile_ChangesContactDetails()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.UpdateProfile("Olena", "Koval", "Olena@Example.COM", "+380501234567");
+
+        Assert.Equal("Olena", client.FirstName);
+        Assert.Equal("Koval", client.LastName);
+        Assert.Equal("olena@example.com", client.Email);
+        Assert.Equal("+380501234567", client.Phone);
+    }
+
+    [Fact]
+    public void UpdateProfile_ErasedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Erase(DateTimeOffset.UtcNow);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            client.UpdateProfile("Olena", "Koval", "olena@example.com", null));
+    }
 }
