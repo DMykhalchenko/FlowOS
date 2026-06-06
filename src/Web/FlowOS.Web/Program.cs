@@ -79,6 +79,7 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorization();
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
+builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
