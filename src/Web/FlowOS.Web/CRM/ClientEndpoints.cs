@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
@@ -12,6 +13,22 @@ internal static class ClientEndpoints
     internal static IEndpointRouteBuilder MapClientEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/clients").RequireAuthorization();
+
+        group.MapGet("/", async (
+            [FromQuery] string? search,
+            [FromQuery] int page,
+            [FromQuery] int pageSize,
+            ClaimsPrincipal user,
+            SearchClientsQueryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var clients = await handler.HandleAsync(
+                new SearchClientsQuery(tenantId, search, PageRequest.Of(page, pageSize == 0 ? PageRequest.DefaultPageSize : pageSize)), ct);
+            return Results.Ok(clients);
+        });
 
         group.MapGet("/{id:guid}", async (
             Guid id,
@@ -40,6 +57,21 @@ internal static class ClientEndpoints
             return Results.Created($"/clients/{client.Id}", client);
         });
 
+        group.MapPut("/{id:guid}", async (
+            Guid id,
+            [FromBody] UpdateClientProfileRequest request,
+            ClaimsPrincipal user,
+            UpdateClientProfileHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var client = await handler.HandleAsync(
+                new UpdateClientProfileCommand(tenantId, new ClientId(id), request.FirstName, request.LastName, request.Email, request.Phone), ct);
+            return Results.Ok(client);
+        });
+
         group.MapPost("/{id:guid}/inactivate", async (
             Guid id,
             ClaimsPrincipal user,
@@ -58,3 +90,4 @@ internal static class ClientEndpoints
 }
 
 internal sealed record CreateClientRequest(string FirstName, string LastName, string Email, string? Phone, bool GdprConsentGiven = false);
+internal sealed record UpdateClientProfileRequest(string FirstName, string LastName, string Email, string? Phone);

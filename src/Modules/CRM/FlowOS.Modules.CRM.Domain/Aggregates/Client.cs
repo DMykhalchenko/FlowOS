@@ -87,6 +87,23 @@ public sealed class Client : ITenantOwned
         _events.Add(new ClientInactivated(TenantId, Id, DateTimeOffset.UtcNow));
     }
 
+    public void UpdateProfile(string firstName, string lastName, string email, string? phone)
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+        if (string.IsNullOrWhiteSpace(firstName))
+            throw new InvalidOperationException("crm.client_name_required");
+        if (string.IsNullOrWhiteSpace(lastName))
+            throw new InvalidOperationException("crm.client_name_required");
+        if (string.IsNullOrWhiteSpace(email))
+            throw new InvalidOperationException("crm.client_email_required");
+
+        FirstName = firstName.Trim();
+        LastName = lastName.Trim();
+        Email = email.Trim().ToLowerInvariant();
+        Phone = phone?.Trim();
+    }
+
     public void Block()
     {
         if (Status == ClientStatus.Blocked)

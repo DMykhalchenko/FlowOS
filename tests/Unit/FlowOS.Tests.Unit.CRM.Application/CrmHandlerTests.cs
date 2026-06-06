@@ -10,8 +10,40 @@ namespace FlowOS.Tests.Unit.CRM.Application;
 file sealed class FakeClientRepository : IClientRepository
 {
     private readonly List<Client> _store = [];
+
     public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(c => c.Id == id && c.TenantId == tenantId));
+
+    public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct)
+    {
+        var q = _store.Where(c => c.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLowerInvariant();
+            q = q.Where(c =>
+                c.FirstName.ToLower().Contains(term) ||
+                c.LastName.ToLower().Contains(term) ||
+                c.Email.Contains(term));
+        }
+
+        return Task.FromResult<IReadOnlyList<Client>>(q.Skip(skip).Take(take).ToList());
+    }
+
+    public Task<int> CountAsync(TenantId tenantId, string? searchTerm, CancellationToken ct)
+    {
+        var q = _store.Where(c => c.TenantId == tenantId);
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var term = searchTerm.Trim().ToLowerInvariant();
+            q = q.Where(c =>
+                c.FirstName.ToLower().Contains(term) ||
+                c.LastName.ToLower().Contains(term) ||
+                c.Email.Contains(term));
+        }
+
+        return Task.FromResult(q.Count());
+    }
+
     public Task AddAsync(Client client, CancellationToken ct) { _store.Add(client); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -97,5 +129,61 @@ public sealed class CrmHandlerTests
             new GetClientQuery(TenantId.New(), new ClientId(created.Id)), CancellationToken.None);
 
         Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_ChangesContactDetails()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var dto = await new UpdateClientProfileHandler(repo).HandleAsync(
+            new UpdateClientProfileCommand(Tenant, new ClientId(created.Id), "Olena", "Koval", "Olena@example.com", "+380501234567"), CancellationToken.None);
+
+        Assert.Equal("Olena", dto.FirstName);
+        Assert.Equal("olena@example.com", dto.Email);
+        Assert.Equal("+380501234567", dto.Phone);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_NotFound_Throws()
+    {
+        var repo = new FakeClientRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateClientProfileHandler(repo).HandleAsync(
+                new UpdateClientProfileCommand(Tenant, ClientId.New(), "A", "B", "a@b.com", null), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task SearchClients_ReturnsOnlyTenantClients()
+    {
+        var repo = new FakeClientRepository();
+        await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+        await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(TenantId.New(), "Other", "Tenant", "other@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var result = await new SearchClientsQueryHandler(repo).HandleAsync(
+            new SearchClientsQuery(Tenant, null, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 20)), CancellationToken.None);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("ana@example.com", result.Items[0].Email);
+    }
+
+    [Fact]
+    public async Task SearchClients_FiltersBySearchTerm()
+    {
+        var repo = new FakeClientRepository();
+        await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+        await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Bohdan", "Melnyk", "bohdan@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var result = await new SearchClientsQueryHandler(repo).HandleAsync(
+            new SearchClientsQuery(Tenant, "ana", FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 20)), CancellationToken.None);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("ana@example.com", result.Items[0].Email);
     }
 }
