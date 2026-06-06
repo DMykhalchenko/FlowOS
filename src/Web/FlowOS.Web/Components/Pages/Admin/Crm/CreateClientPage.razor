@@ -65,6 +65,12 @@
                                Placeholder="Phone (optional)" />
                 </label>
                 <p class="flow-muted">GDPR consent is recorded on behalf of the client at creation.</p>
+                @if (!CanCreate && HasInput)
+                {
+                    <p class="flow-inline-message flow-inline-message-warning" role="status">
+                        First name, last name, and email are required.
+                    </p>
+                }
                 <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
                             Icon="person_add"
                             Disabled="@(!CanCreate || _isLoading)"
@@ -98,6 +104,12 @@
         !string.IsNullOrWhiteSpace(_firstName) &&
         !string.IsNullOrWhiteSpace(_lastName) &&
         !string.IsNullOrWhiteSpace(_email);
+
+    private bool HasInput =>
+        !string.IsNullOrWhiteSpace(_firstName) ||
+        !string.IsNullOrWhiteSpace(_lastName) ||
+        !string.IsNullOrWhiteSpace(_email) ||
+        !string.IsNullOrWhiteSpace(_phone);
 
     protected override async Task OnParametersSetAsync()
     {

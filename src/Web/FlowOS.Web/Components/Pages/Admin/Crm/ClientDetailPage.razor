@@ -40,6 +40,18 @@
             <p>Client not found or does not belong to this studio.</p>
         </section>
     }
+    else if (State == ClientDetailState.Error)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Client could not load</h2>
+            <p>@(_message ?? "Retry the page or contact the studio support team.")</p>
+            <FlowButton Text="Retry"
+                        Icon="refresh"
+                        Style="FlowButtonStyle.Secondary"
+                        Disabled="@_isLoading"
+                        Click="@RetryAsync" />
+        </section>
+    }
     else if (_client is not null)
     {
         @if (!string.IsNullOrWhiteSpace(_message))
@@ -68,10 +80,30 @@
                                 Icon="person_off"
                                 Style="FlowButtonStyle.Destructive"
                                 Disabled="@_isLoading"
-                                Click="@InactivateAsync" />
+                                Click="@ShowInactivateConfirmation" />
                 </div>
             }
         </section>
+
+        @if (_showInactivateConfirmation && _client.Status == "Active")
+        {
+            <section class="flow-panel flow-state-panel" role="alert" aria-label="Confirm client inactivation">
+                <h2>Inactivate @_client.FirstName @_client.LastName?</h2>
+                <p>This keeps the client profile available for history but removes the client from active CRM workflows.</p>
+                <div class="flow-action-row">
+                    <FlowButton Text="@(_isLoading ? "Inactivating..." : "Inactivate client")"
+                                Icon="person_off"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_isLoading"
+                                Click="@InactivateAsync" />
+                    <FlowButton Text="Keep active"
+                                Icon="close"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isLoading"
+                                Click="@CancelInactivateConfirmation" />
+                </div>
+            </section>
+        }
 
         @if (_showEditForm)
         {
@@ -128,6 +160,7 @@
     private bool _isSuccess;
     private bool _isLoading;
     private bool _showEditForm;
+    private bool _showInactivateConfirmation;
 
     private string _editFirstName = string.Empty;
     private string _editLastName = string.Empty;
@@ -159,8 +192,7 @@
         }
 
         State = ClientDetailState.Loading;
-        _client = await CrmClient.GetClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
-        State = _client is null ? ClientDetailState.NotFound : ClientDetailState.Ready;
+        await LoadClientAsync();
     }
 
     private Task ToggleEditForm(MouseEventArgs _)
@@ -172,8 +204,49 @@
             _editLastName = _client.LastName;
             _editEmail = _client.Email;
             _editPhone = _client.Phone ?? string.Empty;
+            _showInactivateConfirmation = false;
         }
 
+        return Task.CompletedTask;
+    }
+
+    private async Task LoadClientAsync()
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            _client = await CrmClient.GetClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
+            State = _client is null ? ClientDetailState.NotFound : ClientDetailState.Ready;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = ex.Message;
+            State = ClientDetailState.Error;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private Task RetryAsync(MouseEventArgs _) => LoadClientAsync();
+
+    private Task ShowInactivateConfirmation(MouseEventArgs _)
+    {
+        _showInactivateConfirmation = true;
+        _showEditForm = false;
+        _message = null;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelInactivateConfirmation(MouseEventArgs _)
+    {
+        _showInactivateConfirmation = false;
         return Task.CompletedTask;
     }
 
@@ -219,6 +292,7 @@
             _client = await CrmClient.InactivateClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
             _isSuccess = true;
             _message = "Client inactivated.";
+            _showInactivateConfirmation = false;
         }
         catch (InvalidOperationException ex)
         {
@@ -240,5 +314,5 @@
             : null;
     }
 
-    private enum ClientDetailState { Loading, Ready, NotFound, Forbidden }
+    private enum ClientDetailState { Loading, Ready, NotFound, Error, Forbidden }
 }

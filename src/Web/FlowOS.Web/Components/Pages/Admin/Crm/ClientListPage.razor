@@ -49,12 +49,31 @@
             <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
         }
 
-        @if (State == ClientListState.Results)
+        @if (State == ClientListState.Loading)
+        {
+            <section class="flow-panel flow-state-panel" aria-busy="true">
+                <p class="flow-muted">Loading clients...</p>
+            </section>
+        }
+        else if (State == ClientListState.Error)
+        {
+            <section class="flow-panel flow-state-panel" role="alert">
+                <h2>Clients could not load</h2>
+                <p>Retry the search or contact the studio support team.</p>
+                <FlowButton Text="Retry"
+                            Icon="refresh"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@_isLoading"
+                            Click="@RetryAsync" />
+            </section>
+        }
+        else if (State == ClientListState.Results)
         {
             @if (_clients.Count == 0)
             {
                 <section class="flow-panel flow-state-panel">
-                    <p class="flow-muted">No clients found.</p>
+                    <h2>No clients found</h2>
+                    <p>Adjust the search or create a new client for this studio.</p>
                 </section>
             }
             else
@@ -151,6 +170,7 @@
 
         _isLoading = true;
         _message = null;
+        State = _clients.Count == 0 ? ClientListState.Loading : ClientListState.Results;
 
         try
         {
@@ -165,12 +185,15 @@
         catch (InvalidOperationException ex)
         {
             _message = ex.Message;
+            State = ClientListState.Error;
         }
         finally
         {
             _isLoading = false;
         }
     }
+
+    private Task RetryAsync(MouseEventArgs _) => LoadPageAsync();
 
     private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
     private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
@@ -184,5 +207,5 @@
             : null;
     }
 
-    private enum ClientListState { Ready, Results, Forbidden }
+    private enum ClientListState { Ready, Loading, Results, Error, Forbidden }
 }
