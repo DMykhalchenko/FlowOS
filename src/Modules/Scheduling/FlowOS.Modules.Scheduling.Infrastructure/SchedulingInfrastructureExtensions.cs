@@ -2,6 +2,7 @@ using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,7 +19,9 @@ public static class SchedulingInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Scheduling' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<SchedulingDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<SchedulingDbContext>(options => options
+            .UseNpgsql(connectionString)
+            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
