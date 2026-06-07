@@ -18,6 +18,9 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
     public Task<PractitionerProfile?> FindByActorAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.ActorId == actorId, cancellationToken);
 
+    public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+        => _db.PractitionerProfiles.FirstOrDefaultAsync(p => p.Slug == PractitionerSlug.From(slug), cancellationToken);
+
     public async Task<IReadOnlyList<PractitionerProfile>> GetByDisciplineAsync(
         string disciplineName, int skip, int take, CancellationToken cancellationToken)
     {

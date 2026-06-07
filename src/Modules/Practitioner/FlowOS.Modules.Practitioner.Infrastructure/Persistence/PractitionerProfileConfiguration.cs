@@ -27,6 +27,15 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
         b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
         b.Property(x => x.Status).HasColumnName("status");
 
+        b.Property(x => x.Slug)
+         .HasConversion(slug => slug.Value, raw => PractitionerSlug.From(raw))
+         .HasColumnName("slug")
+         .HasMaxLength(60);
+
+        b.HasIndex(nameof(PractitionerProfile.Slug))
+         .IsUnique()
+         .HasDatabaseName("ix_practitioner_profiles_slug");
+
         // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
         b.Property(x => x.Disciplines)
          .HasConversion(

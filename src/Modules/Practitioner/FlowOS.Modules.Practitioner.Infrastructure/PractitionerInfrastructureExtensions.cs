@@ -31,6 +31,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetOwnPractitionerProfileHandler>();
         services.AddScoped<GetPractitionerProfileHandler>();
         services.AddScoped<GetPractitionersByDisciplineHandler>();
+        services.AddScoped<GetPublicProfileBySlugHandler>();
+        services.AddScoped<SetSlugHandler>();
 
         services.AddScoped<OpenTrustLedgerHandler>();
         services.AddScoped<RecordActHandler>();
