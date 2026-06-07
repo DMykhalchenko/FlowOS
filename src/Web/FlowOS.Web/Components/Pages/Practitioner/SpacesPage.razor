@@ -1,0 +1,318 @@
+@page "/practitioner/spaces"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Practitioner
+@inject ICollaborationClient CollaborationClient
+@inject NavigationManager Navigation
+
+<PageTitle>My spaces — FlowOS</PageTitle>
+
+<div class="sp-shell">
+    <header class="sp-header">
+        <h1 class="sp-title">My spaces</h1>
+    </header>
+
+    @if (State == SpacesPageState.Loading)
+    {
+        <div class="sp-grid sp-grid--skeleton" aria-busy="true">
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="sp-tile sp-tile--skeleton"></div>
+            }
+        </div>
+    }
+    else if (State == SpacesPageState.Empty)
+    {
+        <div class="sp-empty-state">
+            <div class="sp-empty-icon">忍</div>
+            <p class="sp-empty-title">No active studio collaborations</p>
+            <p class="sp-empty-hint">Studios where you have an active collaboration will appear here as spaces you can schedule from.</p>
+            <a class="sp-link" href="/practitioner/collaborations">View collaborations</a>
+        </div>
+    }
+    else if (State == SpacesPageState.Loaded)
+    {
+        <div class="sp-grid">
+            @foreach (var tile in _tiles)
+            {
+                <div class="sp-tile">
+                    <div class="sp-tile-header">
+                        <div class="sp-tile-mark" aria-hidden="true">忍</div>
+                        <div class="sp-tile-name-wrap">
+                            <div class="sp-tile-name">@tile.StudioLabel</div>
+                            <div class="sp-tile-meta">Platform studio · Active</div>
+                        </div>
+                    </div>
+
+                    <div class="sp-tile-indicators">
+                        <div class="sp-tile-indicator">
+                            <span class="sp-indicator-dot sp-indicator-dot--take" aria-hidden="true"></span>
+                            <span class="sp-indicator-text">Collaboration active</span>
+                        </div>
+                        @if (tile.PorukaGranted)
+                        {
+                            <div class="sp-tile-indicator">
+                                <span class="sp-indicator-dot sp-indicator-dot--ouchre" aria-hidden="true"></span>
+                                <span class="sp-indicator-text">Poruka granted</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="sp-tile-actions">
+                        <a class="sp-action-btn sp-action-btn--primary"
+                           href="/practitioner/schedule"
+                           aria-label="View my schedule at @tile.StudioLabel">
+                            View my schedule
+                        </a>
+                        <button class="sp-action-btn sp-action-btn--secondary" disabled
+                                title="Slot selection coming soon">
+                            Take a slot
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .sp-shell {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .sp-header { margin-bottom: 4px; }
+
+    .sp-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .sp-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 14px;
+    }
+
+    .sp-grid--skeleton { pointer-events: none; }
+
+    .sp-tile {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 14px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .sp-tile--skeleton {
+        height: 200px;
+        opacity: .45;
+        animation: sp-pulse 1.4s ease-in-out infinite;
+    }
+
+    @@keyframes sp-pulse {
+        0%, 100% { opacity: .45; }
+        50% { opacity: .2; }
+    }
+
+    .sp-tile-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .sp-tile-mark {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 24px;
+        color: var(--take, #5e7a3f);
+        opacity: .5;
+        line-height: 1;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .sp-tile-name-wrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+    .sp-tile-name {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sp-tile-meta {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .sp-tile-indicators {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 14px;
+        background: var(--paper-3, #e8ddc8);
+        border-radius: 10px;
+    }
+
+    .sp-tile-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-2, #5a5047);
+    }
+
+    .sp-indicator-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .sp-indicator-dot--take { background: var(--take, #5e7a3f); }
+    .sp-indicator-dot--ouchre { background: var(--ouchre, #b8923c); }
+    .sp-indicator-dot--sumi { background: var(--sumi-3, #897e6c); }
+
+    .sp-indicator-text { font-weight: 600; }
+
+    .sp-tile-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .sp-action-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        text-decoration: none;
+        min-height: 44px;
+        transition: opacity .15s;
+    }
+
+    .sp-action-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    .sp-action-btn--primary {
+        background: var(--take, #5e7a3f);
+        color: #fff;
+    }
+
+    .sp-action-btn--secondary {
+        background: var(--paper-3, #e8ddc8);
+        color: var(--sumi, #2a2620);
+        border: 1px solid var(--line-1, rgba(42,38,32,.15));
+    }
+
+    .sp-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 48px 0;
+        text-align: center;
+    }
+
+    .sp-empty-icon {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 40px;
+        color: var(--take, #5e7a3f);
+        opacity: .4;
+        line-height: 1;
+    }
+
+    .sp-empty-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .sp-empty-hint {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+        max-width: 360px;
+        line-height: 1.5;
+    }
+
+    .sp-link {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+    }
+
+    @@media (max-width: 480px) {
+        .sp-shell { padding: 20px 14px max(20px, env(safe-area-inset-bottom)); }
+        .sp-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<SpaceTileVm> _tiles = [];
+    private SpacesPageState State { get; set; } = SpacesPageState.Loading;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        State = SpacesPageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+
+        _tiles = collaborations
+            .Where(c => c.Status == "Active")
+            .Select((c, i) => new SpaceTileVm(
+                c.Id,
+                c.TenantId,
+                $"Studio {(char)('A' + i)}",
+                c.PorukaGranted))
+            .ToList();
+
+        State = _tiles.Count == 0 ? SpacesPageState.Empty : SpacesPageState.Loaded;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private sealed record SpaceTileVm(Guid CollaborationId, Guid TenantId, string StudioLabel, bool PorukaGranted);
+
+    private enum SpacesPageState { Loading, Empty, Loaded }
+}

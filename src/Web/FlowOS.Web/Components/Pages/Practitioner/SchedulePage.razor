@@ -1,0 +1,680 @@
+@page "/practitioner/schedule"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
+@inject ICollaborationClient CollaborationClient
+@inject IPractitionerScheduleClient ScheduleClient
+@inject NavigationManager Navigation
+
+<PageTitle>My schedule — FlowOS</PageTitle>
+
+<div class="sc-shell">
+    <header class="sc-header">
+        <h1 class="sc-title">My schedule</h1>
+        @if (State == SchedulePageState.Loaded)
+        {
+            <div class="sc-nav">
+                <button class="sc-nav-btn" disabled="@(_weekOffset <= -52)" @onclick="PrevWeek">&#8249;</button>
+                <span class="sc-nav-label">@WeekLabel</span>
+                <button class="sc-nav-btn" @onclick="NextWeek">&#8250;</button>
+            </div>
+        }
+    </header>
+
+    @if (State != SchedulePageState.Loaded)
+    {
+        <div class="sc-view-switcher sc-view-switcher--skeleton">
+            <span class="sc-view-btn sc-view-btn--active">Week</span>
+        </div>
+    }
+    else
+    {
+        <div class="sc-view-switcher" role="tablist" aria-label="Calendar view">
+            <button class="sc-view-btn @(View == CalendarView.Day ? "sc-view-btn--active" : "")"
+                    role="tab" aria-selected="@(View == CalendarView.Day)"
+                    @onclick="@(() => SetView(CalendarView.Day))">Day</button>
+            <button class="sc-view-btn @(View == CalendarView.Week ? "sc-view-btn--active" : "")"
+                    role="tab" aria-selected="@(View == CalendarView.Week)"
+                    @onclick="@(() => SetView(CalendarView.Week))">Week</button>
+            <button class="sc-view-btn @(View == CalendarView.Month ? "sc-view-btn--active" : "")"
+                    role="tab" aria-selected="@(View == CalendarView.Month)"
+                    @onclick="@(() => SetView(CalendarView.Month))">Month</button>
+        </div>
+    }
+
+    @if (State == SchedulePageState.Loading)
+    {
+        <div class="sc-skeleton" aria-busy="true">
+            @for (int i = 0; i < 5; i++)
+            {
+                <div class="sc-skeleton-block"></div>
+            }
+        </div>
+    }
+    else if (State == SchedulePageState.NoCollaborations)
+    {
+        <div class="sc-empty-state">
+            <div class="sc-empty-icon">忍</div>
+            <p class="sc-empty-title">No studio collaborations yet</p>
+            <p class="sc-empty-hint">Accept a studio invitation to see your schedule here.</p>
+            <a class="sc-link" href="/practitioner/collaborations">View collaborations</a>
+        </div>
+    }
+    else if (State == SchedulePageState.Loaded)
+    {
+        @if (View == CalendarView.Day)
+        {
+            <div class="sc-day-view" role="region" aria-label="Day view">
+                @{ var daySlots = GetSlotsForDay(_selectedDay); }
+                <div class="sc-day-heading">
+                    <button class="sc-day-nav" @onclick="PrevDay">&#8249;</button>
+                    <span class="sc-day-label">@_selectedDay.ToString("dddd, MMMM d")</span>
+                    <button class="sc-day-nav" @onclick="NextDay">&#8250;</button>
+                </div>
+                @if (daySlots.Count == 0)
+                {
+                    <p class="sc-empty">No sessions on this day.</p>
+                }
+                else
+                {
+                    <div class="sc-slot-list">
+                        @foreach (var slot in daySlots)
+                        {
+                            <div class="sc-slot-card sc-slot-card--@StatusClass(slot.Status)">
+                                <div class="sc-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                                <div class="sc-slot-title">@slot.Title</div>
+                                <div class="sc-slot-meta">
+                                    <span class="sc-slot-studio">@StudioLabel(slot.StudioTenantId)</span>
+                                    <span class="sc-slot-cap">@slot.Capacity seats</span>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else if (View == CalendarView.Week)
+        {
+            <div class="sc-week-view" role="region" aria-label="Week view">
+                @foreach (var day in WeekDays)
+                {
+                    var slots = GetSlotsForDay(day);
+                    <div class="sc-week-col">
+                        <div class="sc-week-col-header @(day == DateOnly.FromDateTime(DateTime.Today) ? "sc-week-col-header--today" : "")">
+                            <div class="sc-week-dow">@day.ToString("ddd")</div>
+                            <div class="sc-week-date @(day == DateOnly.FromDateTime(DateTime.Today) ? "sc-week-date--today" : "")">@day.Day</div>
+                        </div>
+                        <div class="sc-week-col-slots">
+                            @if (slots.Count == 0)
+                            {
+                                <div class="sc-week-empty"></div>
+                            }
+                            else
+                            {
+                                @foreach (var slot in slots)
+                                {
+                                    <button class="sc-week-slot sc-week-slot--@StudioColorIndex(slot.StudioTenantId)"
+                                            @onclick="@(() => DrillToDay(day))"
+                                            title="@slot.Title — @StudioLabel(slot.StudioTenantId)">
+                                        <span class="sc-week-slot-title">@slot.Title</span>
+                                        <span class="sc-week-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm")</span>
+                                    </button>
+                                }
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="sc-month-view" role="region" aria-label="Month view">
+                <div class="sc-month-dow-row">
+                    @foreach (var dow in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                    {
+                        <div class="sc-month-dow">@dow</div>
+                    }
+                </div>
+                <div class="sc-month-grid">
+                    @foreach (var cell in MonthCells)
+                    {
+                        @if (cell is null)
+                        {
+                            <div class="sc-month-cell sc-month-cell--filler"></div>
+                        }
+                        else
+                        {
+                            var cellDate = cell.Value;
+                            var count = GetSlotsForDay(cellDate).Count;
+                            <button class="sc-month-cell @(cellDate == DateOnly.FromDateTime(DateTime.Today) ? "sc-month-cell--today" : "") @(count > 0 ? "sc-month-cell--has-sessions" : "")"
+                                    @onclick="@(() => DrillToDay(cellDate))"
+                                    aria-label="@cellDate.ToString("MMMM d"), @(count == 0 ? "no sessions" : count + " session" + (count == 1 ? "" : "s"))">
+                                <span class="sc-month-day">@cellDate.Day</span>
+                                @if (count > 0)
+                                {
+                                    <span class="sc-month-count" aria-hidden="true">@count</span>
+                                }
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .sc-shell {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .sc-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 4px;
+    }
+
+    .sc-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .sc-nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .sc-nav-btn, .sc-day-nav {
+        background: none;
+        border: 1px solid var(--line-1, rgba(42,38,32,.15));
+        border-radius: 6px;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: var(--sumi-2, #5a5047);
+        cursor: pointer;
+        line-height: 1;
+    }
+
+    .sc-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+    .sc-nav-btn:not(:disabled):hover, .sc-day-nav:hover { background: var(--paper-3, #e8ddc8); }
+
+    .sc-nav-label {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-2, #5a5047);
+        font-weight: 600;
+        min-width: 120px;
+        text-align: center;
+    }
+
+    .sc-view-switcher {
+        display: flex;
+        gap: 4px;
+        background: var(--paper-3, #e8ddc8);
+        border-radius: 10px;
+        padding: 4px;
+        align-self: flex-start;
+    }
+
+    .sc-view-switcher--skeleton { opacity: .45; pointer-events: none; }
+
+    .sc-view-btn {
+        padding: 6px 18px;
+        border-radius: 7px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        background: none;
+        color: var(--sumi-3, #897e6c);
+        transition: background .12s, color .12s;
+    }
+
+    .sc-view-btn--active {
+        background: var(--paper, #f7f0e3);
+        color: var(--sumi, #2a2620);
+        box-shadow: 0 1px 3px rgba(42,38,32,.1);
+    }
+
+    .sc-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .sc-skeleton-block {
+        height: 64px;
+        border-radius: 10px;
+        background: var(--paper-3, #e8ddc8);
+        opacity: .5;
+        animation: sc-pulse 1.4s ease-in-out infinite;
+    }
+
+    @@keyframes sc-pulse {
+        0%, 100% { opacity: .5; }
+        50% { opacity: .25; }
+    }
+
+    .sc-empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 48px 0;
+        text-align: center;
+    }
+
+    .sc-empty-icon {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 40px;
+        color: var(--take, #5e7a3f);
+        opacity: .4;
+        line-height: 1;
+    }
+
+    .sc-empty-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .sc-empty-hint, .sc-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .sc-link {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+    }
+
+    /* Day view */
+    .sc-day-view { display: flex; flex-direction: column; gap: 12px; }
+
+    .sc-day-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 0;
+    }
+
+    .sc-day-label {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        flex: 1;
+        text-align: center;
+    }
+
+    .sc-slot-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .sc-slot-card {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-left-width: 3px;
+        border-radius: 10px;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .sc-slot-card--bookingopen { border-left-color: var(--take, #5e7a3f); }
+    .sc-slot-card--draft { border-left-color: var(--ouchre, #b8923c); }
+    .sc-slot-card--cancelled { border-left-color: var(--sumi-3, #897e6c); opacity: .55; }
+
+    .sc-slot-time {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .sc-slot-title {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .sc-slot-meta {
+        display: flex;
+        gap: 12px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    /* Week view */
+    .sc-week-view {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+        overflow-x: auto;
+        min-width: 0;
+    }
+
+    .sc-week-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .sc-week-col-header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 6px 4px;
+        border-radius: 8px;
+    }
+
+    .sc-week-col-header--today { background: var(--paper-3, #e8ddc8); }
+
+    .sc-week-dow {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--sumi-3, #897e6c);
+        text-transform: uppercase;
+        letter-spacing: .06em;
+    }
+
+    .sc-week-date {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1;
+    }
+
+    .sc-week-date--today {
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--take, #5e7a3f);
+        color: #fff;
+        border-radius: 50%;
+        font-size: 14px;
+    }
+
+    .sc-week-col-slots { display: flex; flex-direction: column; gap: 3px; }
+    .sc-week-empty { height: 8px; }
+
+    .sc-week-slot {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        text-align: left;
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .sc-week-slot--0 { background: rgba(94,122,63,.12); color: var(--take, #5e7a3f); }
+    .sc-week-slot--1 { background: rgba(184,146,60,.12); color: var(--ouchre, #b8923c); }
+    .sc-week-slot--2 { background: rgba(80,130,170,.12); color: #4682a0; }
+    .sc-week-slot--3 { background: rgba(150,80,150,.12); color: #965096; }
+    .sc-week-slot--4 { background: rgba(170,80,80,.12); color: #b87470; }
+
+    .sc-week-slot-title {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .sc-week-slot-time {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 10px;
+        font-weight: 600;
+        opacity: .75;
+    }
+
+    /* Month view */
+    .sc-month-dow-row {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 2px;
+        margin-bottom: 4px;
+    }
+
+    .sc-month-dow {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--sumi-3, #897e6c);
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        padding: 4px 0;
+    }
+
+    .sc-month-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+
+    .sc-month-cell {
+        aspect-ratio: 1;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: none;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 0;
+        min-height: 44px;
+    }
+
+    .sc-month-cell--filler { cursor: default; opacity: 0; pointer-events: none; }
+
+    .sc-month-cell:not(.sc-month-cell--filler):hover {
+        background: var(--paper-3, #e8ddc8);
+    }
+
+    .sc-month-cell--today {
+        border-color: var(--take, #5e7a3f);
+    }
+
+    .sc-month-cell--has-sessions {
+        background: var(--paper-2, #f3ecdd);
+    }
+
+    .sc-month-day {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1;
+    }
+
+    .sc-month-count {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 9px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        line-height: 1;
+    }
+
+    @@media (max-width: 600px) {
+        .sc-shell { padding: 20px 12px max(20px, env(safe-area-inset-bottom)); }
+        .sc-week-slot-title { -webkit-line-clamp: 1; }
+        .sc-week-dow { font-size: 9px; }
+        .sc-week-date { font-size: 14px; }
+    }
+</style>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<PractitionerCalendarDayDto> _days = [];
+    private List<Guid> _studioTenantIds = [];
+    private SchedulePageState State { get; set; } = SchedulePageState.Loading;
+    private CalendarView View { get; set; } = CalendarView.Week;
+    private int _weekOffset;
+    private DateOnly _selectedDay = DateOnly.FromDateTime(DateTime.Today);
+
+    private DateOnly WeekStart => DateOnly.FromDateTime(
+        DateTime.Today.AddDays(-(int)DateTime.Today.DayOfWeek == 0 ? 6 : (int)DateTime.Today.DayOfWeek - 1)
+                      .AddDays(_weekOffset * 7));
+
+    private IEnumerable<DateOnly> WeekDays => Enumerable.Range(0, 7).Select(i => WeekStart.AddDays(i));
+
+    private string WeekLabel
+    {
+        get
+        {
+            var start = WeekStart;
+            var end = start.AddDays(6);
+            return start.Month == end.Month
+                ? $"{start.ToString("MMM d")} – {end.Day}"
+                : $"{start.ToString("MMM d")} – {end.ToString("MMM d")}";
+        }
+    }
+
+    private IEnumerable<DateOnly?> MonthCells
+    {
+        get
+        {
+            var pivot = DateOnly.FromDateTime(DateTime.Today.AddDays(_weekOffset * 7));
+            var first = new DateOnly(pivot.Year, pivot.Month, 1);
+            var startDow = (int)first.DayOfWeek == 0 ? 6 : (int)first.DayOfWeek - 1;
+            var daysInMonth = DateTime.DaysInMonth(pivot.Year, pivot.Month);
+
+            for (int i = 0; i < startDow; i++)
+                yield return null;
+
+            for (int d = 1; d <= daysInMonth; d++)
+                yield return new DateOnly(pivot.Year, pivot.Month, d);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        State = SchedulePageState.Loading;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+        var activeTenants = collaborations
+            .Where(c => c.Status == "Active")
+            .Select(c => new TenantId(c.TenantId))
+            .ToList();
+
+        _studioTenantIds = activeTenants.Select(t => t.Value).ToList();
+
+        if (activeTenants.Count == 0)
+        {
+            State = SchedulePageState.NoCollaborations;
+            return;
+        }
+
+        await LoadCalendarAsync(activeTenants);
+    }
+
+    private async Task LoadCalendarAsync(List<TenantId> tenants)
+    {
+        var from = DateTimeOffset.UtcNow.AddMonths(-1);
+        var to = DateTimeOffset.UtcNow.AddMonths(3);
+
+        _days = (await ScheduleClient.GetCalendarAsync(tenants, from, to, CancellationToken.None)).ToList();
+        State = SchedulePageState.Loaded;
+    }
+
+    private List<PractitionerCalendarSlotDto> GetSlotsForDay(DateOnly date)
+        => _days.FirstOrDefault(d => d.Date == date)?.Slots.ToList() ?? [];
+
+    private void SetView(CalendarView view)
+    {
+        View = view;
+        if (view == CalendarView.Day)
+            _selectedDay = DateOnly.FromDateTime(DateTime.Today);
+    }
+
+    private void PrevWeek() => _weekOffset--;
+    private void NextWeek() => _weekOffset++;
+
+    private void PrevDay() => _selectedDay = _selectedDay.AddDays(-1);
+    private void NextDay() => _selectedDay = _selectedDay.AddDays(1);
+
+    private void DrillToDay(DateOnly day)
+    {
+        _selectedDay = day;
+        View = CalendarView.Day;
+    }
+
+    private string StudioLabel(Guid tenantId)
+    {
+        var idx = _studioTenantIds.IndexOf(tenantId);
+        return idx >= 0 ? $"Studio {(char)('A' + idx)}" : $"Studio {tenantId.ToString()[..6]}";
+    }
+
+    private string StudioColorIndex(Guid tenantId)
+    {
+        var idx = _studioTenantIds.IndexOf(tenantId);
+        return (idx < 0 ? 0 : idx % 5).ToString();
+    }
+
+    private static string StatusClass(string status) => status.ToLowerInvariant().Replace(" ", "");
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private enum SchedulePageState { Loading, NoCollaborations, Loaded }
+    private enum CalendarView { Day, Week, Month }
+}

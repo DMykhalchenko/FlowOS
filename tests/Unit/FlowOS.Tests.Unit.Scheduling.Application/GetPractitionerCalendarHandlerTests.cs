@@ -1,0 +1,100 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+public sealed class GetPractitionerCalendarHandlerTests
+{
+    private static readonly TenantId TenantA = TenantId.New();
+    private static readonly TenantId TenantB = TenantId.New();
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+
+    [Fact]
+    public async Task GetPractitionerCalendar_NoTenants_ReturnsEmpty()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new GetPractitionerCalendarHandler(repo);
+
+        var result = await handler.HandleAsync(
+            new GetPractitionerCalendarQuery([], Now.AddDays(-1), Now.AddDays(7)),
+            CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetPractitionerCalendar_WithOpenSlots_GroupsByDay()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var create = new CreateScheduleSlotHandler(repo);
+        var open = new OpenSlotForBookingHandler(repo);
+
+        var slotA = await create.HandleAsync(
+            new CreateScheduleSlotCommand(TenantA, "Morning Flow", Now.AddHours(1), Now.AddHours(2), 10),
+            CancellationToken.None);
+
+        var slotB = await create.HandleAsync(
+            new CreateScheduleSlotCommand(TenantB, "Evening Yin", Now.AddHours(3), Now.AddHours(4), 8),
+            CancellationToken.None);
+
+        await open.HandleAsync(new OpenSlotForBookingCommand(TenantA, new(slotA.Id)), CancellationToken.None);
+        await open.HandleAsync(new OpenSlotForBookingCommand(TenantB, new(slotB.Id)), CancellationToken.None);
+
+        var handler = new GetPractitionerCalendarHandler(repo);
+        var result = await handler.HandleAsync(
+            new GetPractitionerCalendarQuery([TenantA, TenantB], Now, Now.AddDays(1)),
+            CancellationToken.None);
+
+        Assert.Single(result);
+        var day = result[0];
+        Assert.Equal(2, day.Slots.Count);
+        Assert.Contains(day.Slots, s => s.StudioTenantId == TenantA.Value);
+        Assert.Contains(day.Slots, s => s.StudioTenantId == TenantB.Value);
+    }
+
+    [Fact]
+    public async Task GetPractitionerCalendar_DraftSlotsExcluded()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var create = new CreateScheduleSlotHandler(repo);
+
+        await create.HandleAsync(
+            new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5),
+            CancellationToken.None);
+
+        var handler = new GetPractitionerCalendarHandler(repo);
+        var result = await handler.HandleAsync(
+            new GetPractitionerCalendarQuery([TenantA], Now, Now.AddDays(1)),
+            CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetPractitionerCalendar_OnlyIncludesRequestedTenants()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var create = new CreateScheduleSlotHandler(repo);
+        var open = new OpenSlotForBookingHandler(repo);
+
+        var slotA = await create.HandleAsync(
+            new CreateScheduleSlotCommand(TenantA, "Studio A", Now.AddHours(1), Now.AddHours(2), 5),
+            CancellationToken.None);
+
+        await create.HandleAsync(
+            new CreateScheduleSlotCommand(TenantB, "Studio B", Now.AddHours(1), Now.AddHours(2), 5),
+            CancellationToken.None);
+
+        await open.HandleAsync(new OpenSlotForBookingCommand(TenantA, new(slotA.Id)), CancellationToken.None);
+
+        var handler = new GetPractitionerCalendarHandler(repo);
+        var result = await handler.HandleAsync(
+            new GetPractitionerCalendarQuery([TenantA], Now, Now.AddDays(1)),
+            CancellationToken.None);
+
+        Assert.Single(result);
+        Assert.All(result.SelectMany(d => d.Slots), s => Assert.Equal(TenantA.Value, s.StudioTenantId));
+    }
+}
