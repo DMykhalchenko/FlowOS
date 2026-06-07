@@ -10,13 +10,23 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-
+            migrationBuilder.AddColumn<string>(
+                name: "title",
+                schema: "scheduling",
+                table: "schedule_slots",
+                type: "character varying(120)",
+                maxLength: 120,
+                nullable: false,
+                defaultValue: "");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-
+            migrationBuilder.DropColumn(
+                name: "title",
+                schema: "scheduling",
+                table: "schedule_slots");
         }
     }
 }

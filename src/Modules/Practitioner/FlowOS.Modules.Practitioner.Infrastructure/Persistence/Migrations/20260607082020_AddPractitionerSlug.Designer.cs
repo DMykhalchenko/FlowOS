@@ -46,6 +46,12 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("display_name");
 
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("slug");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -55,6 +61,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                     b.HasIndex("ActorId")
                         .IsUnique()
                         .HasDatabaseName("ix_practitioner_profiles_actor_id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_practitioner_profiles_slug");
 
                     b.ToTable("practitioner_profiles", "practitioner");
                 });
