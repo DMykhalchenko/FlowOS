@@ -86,6 +86,7 @@ builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
+builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
