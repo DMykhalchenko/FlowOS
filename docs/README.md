@@ -240,6 +240,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `adr/0004-define-module-boundary-and-contract-model.md` — module boundary and cross-module contract model
 - `adr/0005-telegram-channel-adapter-architecture.md` — Telegram channel adapter architecture decision
 - `adr/0006-scenario-and-blueprint-visualization-strategy.md` — two-level visualization strategy: Structurizr DSL for C4 architecture diagrams, Mermaid for scenario and workflow diagrams in blueprints
+- `adr/0007-documentation-system-and-methodology.md` — docs-as-code system & methodology: Diátaxis + arc42 + MADR + Material for MkDocs + Structurizr Lite + governance-as-code (Vale/lychee), all free/OSS
 
 ---
 
