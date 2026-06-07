@@ -30,6 +30,7 @@ public static class BookingInfrastructureExtensions
         services.AddScoped<PromoteFromWaitlistHandler>();
         services.AddScoped<GetWaitlistPositionHandler>();
         services.AddScoped<GetClientWaitlistEntryHandler>();
+        services.AddScoped<GetSlotBookingsQueryHandler>();
 
         return services;
     }

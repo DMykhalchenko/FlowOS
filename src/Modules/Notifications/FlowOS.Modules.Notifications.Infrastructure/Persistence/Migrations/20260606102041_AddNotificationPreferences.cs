@@ -11,6 +11,9 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "notifications");
+
             migrationBuilder.CreateTable(
                 name: "notification_preferences",
                 schema: "notifications",
