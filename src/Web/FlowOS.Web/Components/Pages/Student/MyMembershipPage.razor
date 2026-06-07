@@ -1,0 +1,247 @@
+@page "/me/membership"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Memberships.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Memberships
+@inject IStudentMembershipClient MembershipClient
+
+<PageTitle>My membership — FlowOS</PageTitle>
+
+<div class="me-shell">
+    <header class="me-header">
+        <h1 class="me-title">My membership</h1>
+        <nav class="me-tabs" aria-label="Personal area">
+            <a class="me-tab" href="/me/bookings">Upcoming</a>
+            <a class="me-tab" href="/me/history">History</a>
+            <a class="me-tab me-tab--active" href="/me/membership" aria-current="page">Membership</a>
+        </nav>
+    </header>
+
+    @if (_state == PageState.NoContext)
+    {
+        <p class="me-empty">No studio context. Please sign in through a studio link.</p>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <p class="me-empty" aria-busy="true">Loading…</p>
+    }
+    else if (_membership is null)
+    {
+        <div class="me-empty-state">
+            <p class="me-empty">No active membership.</p>
+            <p class="me-empty-hint">Contact your studio to purchase a membership plan.</p>
+        </div>
+    }
+    else
+    {
+        <div class="me-card me-card--membership">
+            <div class="me-card-plan">@_membership.PlanName</div>
+            <div class="me-card-status">
+                <span class="me-status-pill me-status-pill--active">Active</span>
+            </div>
+            <div class="me-card-stats">
+                <div class="me-stat">
+                    <span class="me-stat-value">@_membership.RemainingVisits</span>
+                    <span class="me-stat-label">visits left</span>
+                </div>
+                <div class="me-stat-divider"></div>
+                <div class="me-stat">
+                    <span class="me-stat-value">@_membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")</span>
+                    <span class="me-stat-label">valid until</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .me-shell {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .me-header {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .me-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .me-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 1px solid var(--line-1, rgba(42,38,32,.12));
+    }
+
+    .me-tab {
+        padding: 8px 16px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sumi-3, #897e6c);
+        text-decoration: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+    }
+
+    .me-tab--active {
+        color: var(--take, #5e7a3f);
+        border-bottom-color: var(--take, #5e7a3f);
+    }
+
+    .me-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .me-empty-state {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 32px 0;
+        align-items: center;
+        text-align: center;
+    }
+
+    .me-empty-hint {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-4, #b3a68d);
+    }
+
+    .me-card {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 20px 20px;
+        border-radius: 12px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .me-card--membership {
+        border-color: var(--take-line, rgba(94,122,63,.25));
+        background: linear-gradient(135deg, var(--paper-2, #f3ecdd) 0%, var(--take-lo, rgba(94,122,63,.06)) 100%);
+    }
+
+    .me-card-plan {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.2;
+    }
+
+    .me-card-status {
+        display: flex;
+    }
+
+    .me-status-pill {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: 100px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .me-status-pill--active {
+        background: var(--take-lo, rgba(94,122,63,.1));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+    }
+
+    .me-card-stats {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 4px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .me-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .me-stat-value {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.1;
+    }
+
+    .me-stat-label {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .me-stat-divider {
+        width: 1px;
+        height: 32px;
+        background: var(--line-1, rgba(42,38,32,.12));
+    }
+
+    @@media (max-width: 480px) {
+        .me-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }
+</style>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private MembershipDto? _membership;
+    private PageState _state = PageState.Loading;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _state = PageState.Loading;
+
+        if (AuthenticationStateTask is null)
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        var auth = await AuthenticationStateTask;
+        if (!TenantIntegrationAdminEndpoints.TryGetTenantId(auth.User, out var tenantId))
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userId is null)
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        _membership = await MembershipClient.GetActiveMembershipAsync(
+            tenantId, Guid.Parse(userId), CancellationToken.None);
+
+        _state = PageState.Loaded;
+    }
+
+    private enum PageState { Loading, NoContext, Loaded }
+}
