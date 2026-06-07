@@ -18,6 +18,17 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .DisableAntiforgery();
 
+        app.MapPost("/account/forgot-password", HandleForgotPassword)
+           .AllowAnonymous()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/reset-password", HandleResetPassword)
+           .AllowAnonymous()
+           .DisableAntiforgery();
+
+        app.MapGet("/account/verify-email", HandleVerifyEmail)
+           .AllowAnonymous();
+
         return app;
     }
 
@@ -80,6 +91,69 @@ public static class AccountEndpoints
         return Results.Redirect("/admin/schedule");
     }
 
+    private static async Task<IResult> HandleForgotPassword(
+        UserManager<FlowOSUser> userManager,
+        IPasswordResetMailer mailer,
+        [Microsoft.AspNetCore.Mvc.FromForm] ForgotPasswordRequest request)
+    {
+        if (!string.IsNullOrWhiteSpace(request.Email))
+        {
+            var user = await userManager.FindByEmailAsync(request.Email.Trim());
+            if (user is not null)
+            {
+                var token = await userManager.GeneratePasswordResetTokenAsync(user);
+                await mailer.SendAsync(user.Email!, token);
+            }
+        }
+
+        // Always redirect to the same "sent" state to avoid user enumeration.
+        return Results.Redirect("/account/forgot-password?sent=true");
+    }
+
+    private static async Task<IResult> HandleResetPassword(
+        UserManager<FlowOSUser> userManager,
+        [Microsoft.AspNetCore.Mvc.FromForm] ResetPasswordRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.Token) ||
+            string.IsNullOrWhiteSpace(request.Password) ||
+            string.IsNullOrWhiteSpace(request.ConfirmPassword))
+            return Results.Redirect("/account/reset-password?error=missing");
+
+        if (request.Password != request.ConfirmPassword)
+            return Results.Redirect(
+                $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=mismatch");
+
+        var user = await userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is null)
+            return Results.Redirect("/account/reset-password?error=failed");
+
+        var result = await userManager.ResetPasswordAsync(user, request.Token, request.Password);
+        if (!result.Succeeded)
+            return Results.Redirect(
+                $"/account/reset-password?email={Uri.EscapeDataString(request.Email)}&token={Uri.EscapeDataString(request.Token)}&error=failed");
+
+        return Results.Redirect("/account/reset-password?done=true");
+    }
+
+    private static async Task<IResult> HandleVerifyEmail(
+        UserManager<FlowOSUser> userManager,
+        string? userId,
+        string? token)
+    {
+        if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(token))
+            return Results.Redirect("/account/verify-email?failed=true");
+
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+            return Results.Redirect("/account/verify-email?failed=true");
+
+        var result = await userManager.ConfirmEmailAsync(user, token);
+        return result.Succeeded
+            ? Results.Redirect("/account/verify-email?success=true")
+            : Results.Redirect("/account/verify-email?failed=true");
+    }
+
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
     {
@@ -106,3 +180,5 @@ public static class AccountEndpoints
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
 internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
+internal sealed record ForgotPasswordRequest(string? Email);
+internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
