@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — Washi Admin</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500;700&family=Zen+Old+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+Antique:wght@400;500;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+:root {
+  --sans: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --serif: 'Zen Old Mincho', Georgia, serif;
+  --num: 'Zen Kaku Gothic Antique', system-ui, sans-serif;
+}
+
+.washi-light {
+  --paper:#e9e1d1; --paper-1:#efe8da; --paper-2:#f4eee2; --paper-deep:#ddd2bd;
+  --sumi:#2b2823; --sumi-2:#5a5349; --sumi-3:#8a8074; --sumi-4:#b3a892;
+  --line:rgba(43,40,35,.10); --line-1:rgba(43,40,35,.18);
+  --shu:#b8392f; --shu-hi:#c84a3f; --shu-lo:rgba(184,57,47,.10);
+  --pine:#5a6e54; --pine-hi:#6a8062; --pine-lo:rgba(90,110,84,.12);
+  --ai:#3a5466; --ai-lo:rgba(58,84,102,.1);
+  --kincha:#a67c3d; --kincha-lo:rgba(166,124,61,.14);
+  --sakura:#c77b85;
+  --grain-opacity:.5; --grain-blend:multiply;
+}
+.washi-dark {
+  --paper:#1a1814; --paper-1:#221f1a; --paper-2:#2a2620; --paper-deep:#141210;
+  --sumi:#ece4d4; --sumi-2:#b0a791; --sumi-3:#7d7565; --sumi-4:#524c42;
+  --line:rgba(236,228,212,.08); --line-1:rgba(236,228,212,.14);
+  --shu:#c4453a; --shu-hi:#d65a4e; --shu-lo:rgba(196,69,58,.14);
+  --pine:#7a9270; --pine-hi:#8fa784; --pine-lo:rgba(122,146,112,.14);
+  --ai:#6a8aa0; --ai-lo:rgba(106,138,160,.12);
+  --kincha:#c9a456; --kincha-lo:rgba(201,164,86,.14);
+  --sakura:#c77b85;
+  --grain-opacity:.35; --grain-blend:overlay;
+}
+
+body {
+  font-family: var(--sans);
+  background:#0a0908;
+  padding:32px; display:flex; flex-direction:column; gap:32px;
+  align-items:center; min-height:100vh;
+}
+.theme-label {
+  font-family:var(--serif); font-size:13px; font-weight:500;
+  color:rgba(255,255,255,.4); letter-spacing:.04em; align-self:flex-start;
+  margin-left:max(0px, calc(50% - 540px));
+}
+.theme-label span { color:rgba(255,255,255,.25); font-size:11px; }
+
+/* ── app frame ── */
+.app {
+  width:1080px; height:680px;
+  display:flex; border-radius:16px; overflow:hidden;
+  background:var(--paper); position:relative;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.app::before {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:var(--grain-opacity); mix-blend-mode:var(--grain-blend);
+}
+
+/* ── sidebar ── */
+.sidebar {
+  width:220px; background:var(--paper-deep);
+  border-right:1px solid var(--line);
+  padding:20px 14px; display:flex; flex-direction:column;
+  position:relative; z-index:2;
+}
+.sb-brand {
+  display:flex; align-items:center; gap:9px;
+  font-family:var(--serif); font-size:17px; font-weight:600; color:var(--sumi);
+  padding:0 8px 22px; letter-spacing:.02em;
+}
+.sb-seal {
+  width:28px; height:28px; border-radius:7px; background:var(--shu);
+  display:grid; place-items:center; flex-shrink:0;
+}
+.sb-seal::after { content:'忍'; font-family:var(--serif); font-size:15px; color:var(--paper); }
+.washi-dark .sb-seal::after { color:#1a1814; }
+.sb-nav { display:flex; flex-direction:column; gap:2px; }
+.nav-item {
+  display:flex; align-items:center; gap:11px;
+  padding:9px 12px; border-radius:8px;
+  font-size:13.5px; font-weight:400; color:var(--sumi-2);
+  cursor:pointer; border-left:2px solid transparent;
+}
+.nav-item:hover { background:var(--paper-1); }
+.nav-item.active {
+  background:var(--shu-lo); color:var(--shu);
+  border-left-color:var(--shu); font-weight:500;
+}
+.nav-item svg { width:17px; height:17px; flex-shrink:0; }
+.sb-foot {
+  margin-top:auto; padding:12px 8px 0;
+  font-size:11px; color:var(--sumi-4);
+  border-top:1px solid var(--line);
+}
+
+/* ── main ── */
+.main {
+  flex:1; display:flex; flex-direction:column;
+  position:relative; z-index:2; min-width:0;
+}
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 24px; border-bottom:1px solid var(--line);
+}
+.page-title {
+  font-family:var(--serif); font-size:22px; font-weight:600;
+  color:var(--sumi); letter-spacing:-.01em;
+}
+.tabs { display:flex; gap:4px; }
+.tab {
+  padding:6px 14px; border-radius:7px; font-size:13px; font-weight:400;
+  color:var(--sumi-3); cursor:pointer;
+}
+.tab.active { background:var(--paper-1); color:var(--sumi); font-weight:500; }
+
+.content {
+  flex:1; display:flex; gap:20px; padding:22px 24px; min-height:0;
+}
+
+/* ── leaderboard ── */
+.board { flex:1; display:flex; flex-direction:column; min-width:0; }
+.board-label {
+  font-family:var(--serif); font-size:11px; font-weight:600;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3);
+  margin-bottom:14px;
+}
+.board-list {
+  display:flex; flex-direction:column; gap:2px;
+  overflow-y:auto; scrollbar-width:none;
+}
+.board-list::-webkit-scrollbar { display:none; }
+.lb-row {
+  display:flex; align-items:center; gap:13px;
+  padding:10px 12px; border-radius:9px;
+}
+.lb-row:hover { background:var(--paper-1); }
+.lb-rank {
+  width:22px; text-align:center; flex-shrink:0;
+  font-family:var(--num); font-size:13px; color:var(--sumi-4); font-weight:500;
+}
+.lb-row.top .lb-rank { color:var(--shu); font-weight:700; }
+.lb-av {
+  width:34px; height:34px; border-radius:50%; flex-shrink:0;
+  background:var(--paper-2); border:1px solid var(--line-1);
+  display:grid; place-items:center;
+  font-family:var(--num); font-size:11px; font-weight:700; color:var(--sumi-2);
+}
+.lb-row.top .lb-av { border-color:var(--shu); color:var(--shu); background:var(--shu-lo); }
+.lb-info { flex:1; min-width:0; }
+.lb-name { font-size:14px; font-weight:500; color:var(--sumi); line-height:1.2; }
+.lb-streak {
+  display:flex; align-items:center; gap:4px;
+  font-size:11px; color:var(--kincha); margin-top:2px; font-weight:500;
+}
+.lb-pts { text-align:right; flex-shrink:0; }
+.lb-pts-val {
+  font-family:var(--num); font-size:16px; font-weight:700; color:var(--sumi);
+  letter-spacing:.01em; line-height:1;
+}
+.lb-pts-delta {
+  display:inline-block; margin-top:5px;
+  font-family:var(--num); font-size:10px; font-weight:500;
+  color:var(--pine); background:var(--pine-lo);
+  padding:2px 7px; border-radius:4px; letter-spacing:.02em;
+}
+
+/* ── right rail ── */
+.rail { width:240px; display:flex; flex-direction:column; gap:12px; flex-shrink:0; }
+.metric {
+  background:var(--paper-1); border:1px solid var(--line);
+  border-radius:12px; padding:18px 18px;
+}
+.metric-label {
+  font-family:var(--serif); font-size:10px; font-weight:600;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3);
+  margin-bottom:10px;
+}
+.metric-val {
+  font-family:var(--num); font-size:32px; font-weight:700; color:var(--sumi);
+  letter-spacing:-.02em; line-height:1;
+}
+.metric-sub { font-size:11px; color:var(--sumi-3); margin-top:5px; }
+.metric.accent { background:var(--shu-lo); border-color:var(--shu); }
+.metric.accent .metric-val { color:var(--shu); }
+
+.grant {
+  background:var(--paper-1); border:1px solid var(--line);
+  border-radius:12px; padding:18px; margin-top:auto;
+}
+.grant-label {
+  font-family:var(--serif); font-size:10px; font-weight:600;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3);
+  margin-bottom:12px;
+}
+.grant-field { margin-bottom:10px; }
+.grant-flabel { font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--sumi-4); margin-bottom:5px; }
+.grant-input {
+  width:100%; padding:9px 11px; border-radius:8px;
+  background:var(--paper-2); border:1px solid var(--line-1);
+  font-family:var(--sans); font-size:13px; color:var(--sumi);
+}
+.grant-input::placeholder { color:var(--sumi-4); }
+.grant-btn {
+  width:100%; padding:10px; border-radius:8px; margin-top:4px;
+  background:var(--shu); color:var(--paper);
+  font-family:var(--sans); font-size:13px; font-weight:600;
+  border:none; cursor:pointer; letter-spacing:.02em;
+}
+.washi-dark .grant-btn { color:#1a1814; }
+
+</style>
+</head>
+<body>
+
+<!-- LIGHT -->
+<div class="theme-label">和紙 · Washi (light) <span>— admin · gamification</span></div>
+<div class="app washi-light">
+  <div class="sidebar">
+    <div class="sb-brand"><div class="sb-seal"></div>FlowOS</div>
+    <div class="sb-nav">
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg>Dashboard</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="13" rx="2"/><path d="M2 7h14M6 1.5v3M12 1.5v3"/></svg>Schedule</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h12M3 9h8M3 14h5"/></svg>Bookings</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="6" r="3"/><path d="M3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Clients</div>
+      <div class="nav-item active"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1.5l2 4.5 5 .4-3.8 3.3 1.2 4.8L9 12l-4.4 2.5 1.2-4.8L2 6.4l5-.4z"/></svg>Gamification</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6l6-3 6 3v7l-6 3-6-3z"/></svg>Shop</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="3"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2"/></svg>Settings</div>
+    </div>
+    <div class="sb-foot">Zen Studio · workspace</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title">Gamification</div>
+      <div class="tabs">
+        <div class="tab active">Leaderboard</div>
+        <div class="tab">Rewards</div>
+        <div class="tab">Activity</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="board">
+        <div class="board-label">Top clients this month</div>
+        <div class="board-list">
+          <div class="lb-row top"><div class="lb-rank">1</div><div class="lb-av">ОБ</div><div class="lb-info"><div class="lb-name">Olena Bondarenko</div><div class="lb-streak">🔥 14 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 840</div><div class="lb-pts-delta">+240 wk</div></div></div>
+          <div class="lb-row top"><div class="lb-rank">2</div><div class="lb-av">МС</div><div class="lb-info"><div class="lb-name">Mykola Savchenko</div><div class="lb-streak">🔥 9 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 210</div><div class="lb-pts-delta">+127 wk</div></div></div>
+          <div class="lb-row top"><div class="lb-rank">3</div><div class="lb-av">АК</div><div class="lb-info"><div class="lb-name">Anna Kovalchuk</div><div class="lb-streak">🔥 6 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">2 875</div><div class="lb-pts-delta">+98 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">4</div><div class="lb-av">ДМ</div><div class="lb-info"><div class="lb-name">Dmytro Marchenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 540</div><div class="lb-pts-delta">+76 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">5</div><div class="lb-av">ІГ</div><div class="lb-info"><div class="lb-name">Iryna Hrytsenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 210</div><div class="lb-pts-delta">+64 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">6</div><div class="lb-av">ВП</div><div class="lb-info"><div class="lb-name">Vasyl Petrenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 990</div><div class="lb-pts-delta">+52 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">7</div><div class="lb-av">НТ</div><div class="lb-info"><div class="lb-name">Natalia Tkachenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 780</div><div class="lb-pts-delta">+48 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">8</div><div class="lb-av">СК</div><div class="lb-info"><div class="lb-name">Serhii Klymenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 590</div><div class="lb-pts-delta">+39 wk</div></div></div>
+        </div>
+      </div>
+
+      <div class="rail">
+        <div class="metric accent">
+          <div class="metric-label">Points distributed</div>
+          <div class="metric-val">48 320</div>
+          <div class="metric-sub">all time</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Active clients</div>
+          <div class="metric-val">127</div>
+          <div class="metric-sub">last 30 days</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Rewards granted</div>
+          <div class="metric-val">34</div>
+          <div class="metric-sub">this month</div>
+        </div>
+        <div class="grant">
+          <div class="grant-label">Grant reward</div>
+          <div class="grant-field"><div class="grant-flabel">Client</div><input class="grant-input" placeholder="Search by name…"></div>
+          <div class="grant-field"><div class="grant-flabel">Reward</div><input class="grant-input" value="Free class pass"></div>
+          <button class="grant-btn">Grant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- DARK -->
+<div class="theme-label">墨 · Sumi (dark) <span>— admin · gamification</span></div>
+<div class="app washi-dark">
+  <div class="sidebar">
+    <div class="sb-brand"><div class="sb-seal"></div>FlowOS</div>
+    <div class="sb-nav">
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg>Dashboard</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="14" height="13" rx="2"/><path d="M2 7h14M6 1.5v3M12 1.5v3"/></svg>Schedule</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h12M3 9h8M3 14h5"/></svg>Bookings</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="6" r="3"/><path d="M3 16c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>Clients</div>
+      <div class="nav-item active"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 1.5l2 4.5 5 .4-3.8 3.3 1.2 4.8L9 12l-4.4 2.5 1.2-4.8L2 6.4l5-.4z"/></svg>Gamification</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6l6-3 6 3v7l-6 3-6-3z"/></svg>Shop</div>
+      <div class="nav-item"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="3"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2"/></svg>Settings</div>
+    </div>
+    <div class="sb-foot">Zen Studio · workspace</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title">Gamification</div>
+      <div class="tabs">
+        <div class="tab active">Leaderboard</div>
+        <div class="tab">Rewards</div>
+        <div class="tab">Activity</div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="board">
+        <div class="board-label">Top clients this month</div>
+        <div class="board-list">
+          <div class="lb-row top"><div class="lb-rank">1</div><div class="lb-av">ОБ</div><div class="lb-info"><div class="lb-name">Olena Bondarenko</div><div class="lb-streak">🔥 14 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 840</div><div class="lb-pts-delta">+240 wk</div></div></div>
+          <div class="lb-row top"><div class="lb-rank">2</div><div class="lb-av">МС</div><div class="lb-info"><div class="lb-name">Mykola Savchenko</div><div class="lb-streak">🔥 9 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 210</div><div class="lb-pts-delta">+127 wk</div></div></div>
+          <div class="lb-row top"><div class="lb-rank">3</div><div class="lb-av">АК</div><div class="lb-info"><div class="lb-name">Anna Kovalchuk</div><div class="lb-streak">🔥 6 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">2 875</div><div class="lb-pts-delta">+98 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">4</div><div class="lb-av">ДМ</div><div class="lb-info"><div class="lb-name">Dmytro Marchenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 540</div><div class="lb-pts-delta">+76 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">5</div><div class="lb-av">ІГ</div><div class="lb-info"><div class="lb-name">Iryna Hrytsenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 210</div><div class="lb-pts-delta">+64 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">6</div><div class="lb-av">ВП</div><div class="lb-info"><div class="lb-name">Vasyl Petrenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 990</div><div class="lb-pts-delta">+52 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">7</div><div class="lb-av">НТ</div><div class="lb-info"><div class="lb-name">Natalia Tkachenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 780</div><div class="lb-pts-delta">+48 wk</div></div></div>
+          <div class="lb-row"><div class="lb-rank">8</div><div class="lb-av">СК</div><div class="lb-info"><div class="lb-name">Serhii Klymenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 590</div><div class="lb-pts-delta">+39 wk</div></div></div>
+        </div>
+      </div>
+
+      <div class="rail">
+        <div class="metric accent">
+          <div class="metric-label">Points distributed</div>
+          <div class="metric-val">48 320</div>
+          <div class="metric-sub">all time</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Active clients</div>
+          <div class="metric-val">127</div>
+          <div class="metric-sub">last 30 days</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Rewards granted</div>
+          <div class="metric-val">34</div>
+          <div class="metric-sub">this month</div>
+        </div>
+        <div class="grant">
+          <div class="grant-label">Grant reward</div>
+          <div class="grant-field"><div class="grant-flabel">Client</div><input class="grant-input" placeholder="Search by name…"></div>
+          <div class="grant-field"><div class="grant-flabel">Reward</div><input class="grant-input" value="Free class pass"></div>
+          <button class="grant-btn">Grant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
