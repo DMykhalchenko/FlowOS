@@ -1,0 +1,27 @@
+@inject NavigationManager Navigation
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await IsAuthenticatedAsync())
+        {
+            Navigation.NavigateTo("/error/403");
+            return;
+        }
+
+        var returnUrl = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        Navigation.NavigateTo($"/account/sign-in?returnUrl={Uri.EscapeDataString(returnUrl)}");
+    }
+
+    private async Task<bool> IsAuthenticatedAsync()
+    {
+        if (AuthenticationState is null)
+            return false;
+
+        var state = await AuthenticationState;
+        return state.User.Identity?.IsAuthenticated == true;
+    }
+}
