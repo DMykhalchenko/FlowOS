@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — Washi v2 (bamboo)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@300;400;500;700&family=Zen+Old+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+Antique:wght@400;500;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; }
+
+:root {
+  --sans: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --serif: 'Zen Old Mincho', Georgia, serif;
+  --num: 'Zen Kaku Gothic Antique', system-ui, sans-serif;
+}
+
+/* ════════════════════════════════════════
+   WASHI v2 — bamboo green primary
+   Palette from the tiger silk painting:
+   ochre earth · sumi ink · living bamboo green
+════════════════════════════════════════ */
+
+.washi-light {
+  --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+
+  /* bamboo green — primary action, life */
+  --take:#5e7a3f; --take-hi:#6e8c4a; --take-lo:rgba(94,122,63,.13);
+  --take-glow:rgba(94,122,63,.18);
+
+  /* ochre/amber — warm secondary, the tiger's coat */
+  --ouchre:#b87333; --ouchre-hi:#c9843f; --ouchre-lo:rgba(184,115,51,.13);
+
+  /* sumi accent for deep contrast moments */
+  --shu:#a8472f; --shu-lo:rgba(168,71,47,.1);  /* rusty earth-red, not vermilion */
+
+  --ai:#3a5466; --ai-lo:rgba(58,84,102,.1);
+  --sakura:#c08a7a;
+
+  --grain-opacity:.5; --grain-blend:multiply;
+}
+.washi-dark {
+  --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+  --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+  --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
+
+  --take:#88a55f; --take-hi:#9bb872; --take-lo:rgba(136,165,95,.14);
+  --take-glow:rgba(136,165,95,.18);
+
+  --ouchre:#c98843; --ouchre-hi:#d89a52; --ouchre-lo:rgba(201,136,67,.14);
+
+  --shu:#c25a40; --shu-lo:rgba(194,90,64,.14);
+
+  --ai:#6a8aa0; --ai-lo:rgba(106,138,160,.12);
+  --sakura:#c08a7a;
+
+  --grain-opacity:.35; --grain-blend:overlay;
+}
+
+body {
+  font-family:var(--sans); background:#0a0907;
+  padding:32px; display:flex; flex-direction:column; gap:32px;
+  align-items:center; min-height:100vh;
+}
+.theme-label {
+  font-family:var(--serif); font-size:13px; font-weight:500;
+  color:rgba(255,255,255,.4); letter-spacing:.04em; align-self:center; margin-bottom:-12px;
+}
+.theme-label span { color:rgba(255,255,255,.25); font-size:11px; }
+.pair { display:flex; gap:32px; flex-wrap:wrap; justify-content:center; }
+
+/* ── profile surface ── */
+.surface {
+  width:440px; background:var(--paper); border-radius:16px;
+  overflow:hidden; position:relative; box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.surface::before, .app::before {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:var(--grain-opacity); mix-blend-mode:var(--grain-blend);
+}
+.surface-inner, .app-inner { position:relative; z-index:2; }
+
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 22px; border-bottom:1px solid var(--line);
+}
+.brand { display:flex; align-items:center; gap:9px; font-family:var(--serif); font-size:16px; font-weight:600; color:var(--sumi); }
+.brand-seal { width:26px; height:26px; border-radius:6px; background:var(--take); display:grid; place-items:center; }
+.brand-seal::after { content:'忍'; font-family:var(--serif); font-size:14px; color:var(--paper); }
+.washi-dark .brand-seal::after { color:#181712; }
+.share-btn { width:32px; height:32px; border-radius:8px; background:var(--paper-2); border:1px solid var(--line); display:grid; place-items:center; }
+
+.hero { padding:32px 22px 24px; text-align:center; position:relative; }
+.hero-disc {
+  position:absolute; top:18px; left:50%; transform:translateX(-50%);
+  width:150px; height:150px; border-radius:50%;
+  background:radial-gradient(circle, var(--take-lo) 0%, transparent 70%);
+}
+.avatar {
+  width:84px; height:84px; border-radius:50%; margin:0 auto 18px;
+  background:var(--paper-2); border:1.5px solid var(--ouchre);
+  display:grid; place-items:center; font-family:var(--serif);
+  font-size:28px; font-weight:600; color:var(--ouchre);
+  box-shadow:0 0 0 4px var(--paper), 0 4px 16px rgba(0,0,0,.1);
+}
+.name { font-family:var(--serif); font-size:30px; font-weight:600; color:var(--sumi); line-height:1.1; margin-bottom:8px; }
+.disciplines { font-size:13px; color:var(--sumi-2); margin-bottom:16px; letter-spacing:.02em; }
+.disciplines .dot { color:var(--sumi-4); margin:0 6px; }
+.meta-row { display:flex; align-items:center; justify-content:center; gap:12px; }
+.location { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--sumi-3); }
+.tier-badge {
+  display:inline-flex; align-items:center; gap:7px;
+  background:var(--take-lo); border:1px solid var(--take); border-radius:100px;
+  padding:5px 13px; font-size:12px; font-weight:500; color:var(--take);
+}
+.tier-dot { width:6px; height:6px; border-radius:50%; background:var(--take); }
+
+.brush-divider { height:1px; margin:8px 22px 0; background:linear-gradient(90deg, transparent, var(--line-1) 20%, var(--line-1) 80%, transparent); }
+
+.section { padding:24px 22px; }
+.section-label {
+  font-family:var(--serif); font-size:12px; font-weight:600;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3);
+  margin-bottom:16px; display:flex; align-items:center; gap:10px;
+}
+.section-label::before { content:''; width:14px; height:2px; background:var(--take); }
+
+.class-list { display:flex; flex-direction:column; gap:10px; }
+.class-card { display:flex; align-items:center; gap:14px; padding:14px; background:var(--paper-1); border:1px solid var(--line); border-radius:12px; }
+.class-card.full { opacity:.55; }
+.date-tile { width:46px; height:46px; border-radius:9px; background:var(--paper-2); border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; }
+.date-day { font-family:var(--serif); font-size:18px; font-weight:600; color:var(--sumi); line-height:1; }
+.date-mon { font-size:9px; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--sumi-3); margin-top:2px; }
+.class-info { flex:1; min-width:0; }
+.class-time { font-size:11px; color:var(--sumi-3); margin-bottom:3px; }
+.class-name { font-size:15px; font-weight:500; color:var(--sumi); line-height:1.2; }
+.class-studio { font-size:12px; color:var(--sumi-2); margin-top:2px; }
+.class-action { text-align:right; flex-shrink:0; }
+.book-btn { padding:7px 16px; border-radius:8px; background:var(--take); color:var(--paper); font-family:var(--sans); font-size:13px; font-weight:500; border:none; cursor:pointer; }
+.washi-dark .book-btn { color:#181712; }
+.book-btn.disabled { background:var(--paper-deep); color:var(--sumi-3); }
+.spots { font-size:11px; color:var(--take); margin-top:6px; font-weight:500; }
+.spots.few { color:var(--ouchre); }
+.spots.full { color:var(--sumi-3); }
+
+.collab-row { display:flex; gap:8px; flex-wrap:wrap; }
+.collab-chip { display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:100px; background:var(--paper-1); border:1px solid var(--line); font-size:12px; font-weight:500; color:var(--sumi-2); }
+.collab-dot { width:6px; height:6px; border-radius:50%; }
+.cd-active { background:var(--take); }
+.cd-collab { background:var(--ouchre); }
+.cd-pending { background:var(--sumi-4); }
+
+.cta-wrap { padding:8px 22px 28px; }
+.cta-btn {
+  width:100%; max-width:400px; margin:0 auto;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  padding:14px; border-radius:11px; background:var(--take); color:var(--paper);
+  font-family:var(--sans); font-size:15px; font-weight:600; border:none; cursor:pointer;
+  box-shadow:0 4px 16px var(--take-glow);
+}
+.washi-dark .cta-btn { color:#181712; }
+
+.palette { display:flex; padding:0 22px 22px; }
+.swatch { flex:1; height:26px; }
+.sw1{background:var(--paper)} .sw2{background:var(--sumi)} .sw3{background:var(--take)} .sw4{background:var(--ouchre)} .sw5{background:var(--shu)} .sw6{background:var(--ai)} .sw7{background:var(--sakura)}
+
+/* ── admin app ── */
+.app { width:600px; height:480px; display:flex; border-radius:16px; overflow:hidden; background:var(--paper); position:relative; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+.sidebar { width:150px; background:var(--paper-deep); border-right:1px solid var(--line); padding:16px 10px; display:flex; flex-direction:column; position:relative; z-index:2; }
+.sb-brand { display:flex; align-items:center; gap:7px; font-family:var(--serif); font-size:14px; font-weight:600; color:var(--sumi); padding:0 6px 18px; }
+.sb-seal { width:24px; height:24px; border-radius:6px; background:var(--take); display:grid; place-items:center; flex-shrink:0; }
+.sb-seal::after { content:'忍'; font-family:var(--serif); font-size:13px; color:var(--paper); }
+.washi-dark .sb-seal::after { color:#181712; }
+.sb-nav { display:flex; flex-direction:column; gap:2px; }
+.nav-item { display:flex; align-items:center; gap:9px; padding:8px 10px; border-radius:7px; font-size:12px; color:var(--sumi-2); border-left:2px solid transparent; }
+.nav-item.active { background:var(--take-lo); color:var(--take); border-left-color:var(--take); font-weight:500; }
+.nav-item svg { width:15px; height:15px; flex-shrink:0; }
+.main { flex:1; display:flex; flex-direction:column; position:relative; z-index:2; min-width:0; }
+.app-top { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
+.app-title { font-family:var(--serif); font-size:18px; font-weight:600; color:var(--sumi); }
+.app-tabs { display:flex; gap:3px; }
+.app-tab { padding:5px 11px; border-radius:6px; font-size:12px; color:var(--sumi-3); }
+.app-tab.active { background:var(--paper-1); color:var(--sumi); font-weight:500; }
+.app-content { flex:1; display:flex; gap:16px; padding:16px 18px; min-height:0; }
+.board { flex:1; display:flex; flex-direction:column; min-width:0; }
+.board-label { font-family:var(--serif); font-size:10px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3); margin-bottom:10px; }
+.board-list { display:flex; flex-direction:column; gap:1px; overflow-y:auto; scrollbar-width:none; }
+.board-list::-webkit-scrollbar { display:none; }
+.lb-row { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; }
+.lb-rank { width:16px; text-align:center; font-family:var(--num); font-size:12px; color:var(--sumi-4); font-weight:500; flex-shrink:0; }
+.lb-row.top .lb-rank { color:var(--ouchre); font-weight:700; }
+.lb-av { width:28px; height:28px; border-radius:50%; background:var(--paper-2); border:1px solid var(--line-1); display:grid; place-items:center; font-family:var(--num); font-size:10px; font-weight:700; color:var(--sumi-2); flex-shrink:0; }
+.lb-row.top .lb-av { border-color:var(--ouchre); color:var(--ouchre); background:var(--ouchre-lo); }
+.lb-info { flex:1; min-width:0; }
+.lb-name { font-size:13px; font-weight:500; color:var(--sumi); line-height:1.2; }
+.lb-streak { display:flex; align-items:center; gap:4px; font-size:10px; color:var(--ouchre); margin-top:1px; font-weight:500; }
+.lb-pts { text-align:right; flex-shrink:0; }
+.lb-pts-val { font-family:var(--num); font-size:14px; font-weight:700; color:var(--sumi); line-height:1; }
+.lb-pts-delta { display:inline-block; margin-top:4px; font-family:var(--num); font-size:9px; font-weight:500; color:var(--take); background:var(--take-lo); padding:2px 6px; border-radius:4px; }
+.rail { width:160px; display:flex; flex-direction:column; gap:10px; flex-shrink:0; }
+.metric { background:var(--paper-1); border:1px solid var(--line); border-radius:11px; padding:14px; }
+.metric.accent { background:var(--take-lo); border-color:var(--take); }
+.metric-label { font-family:var(--serif); font-size:9px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3); margin-bottom:8px; }
+.metric-val { font-family:var(--num); font-size:26px; font-weight:700; color:var(--sumi); letter-spacing:-.02em; line-height:1; }
+.metric.accent .metric-val { color:var(--take); }
+.metric-sub { font-size:10px; color:var(--sumi-3); margin-top:4px; }
+
+</style>
+</head>
+<body>
+
+<div class="theme-label">和紙 · Washi v2 <span>— bamboo green primary · ochre warm</span></div>
+
+<!-- ═══ LIGHT PAIR ═══ -->
+<div class="pair">
+  <!-- profile -->
+  <div class="surface washi-light">
+    <div class="surface-inner">
+      <div class="topbar"><div class="brand"><div class="brand-seal"></div>FlowOS</div><div class="share-btn"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="var(--sumi-2)" stroke-width="1.4"><circle cx="3.5" cy="7.5" r="1.8"/><circle cx="11" cy="3.5" r="1.8"/><circle cx="11" cy="11.5" r="1.8"/><path d="M5 6.5l4.5-2.5M5 8.5l4.5 2.5"/></svg></div></div>
+      <div class="hero">
+        <div class="hero-disc"></div>
+        <div class="avatar">МК</div>
+        <div class="name">Maria Kovalenko</div>
+        <div class="disciplines">Yoga<span class="dot">·</span>Vinyasa<span class="dot">·</span>Yin</div>
+        <div class="meta-row">
+          <div class="location"><svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5.5 1a3.5 3.5 0 0 1 3.5 3.5c0 2.3-3.5 6-3.5 6S2 6.8 2 4.5A3.5 3.5 0 0 1 5.5 1z"/><circle cx="5.5" cy="4.5" r="1.2"/></svg>Kyiv</div>
+          <div class="tier-badge"><span class="tier-dot"></span>Щабель 3 · 847 Довіра</div>
+        </div>
+      </div>
+      <div class="brush-divider"></div>
+      <div class="section">
+        <div class="section-label">Upcoming classes</div>
+        <div class="class-list">
+          <div class="class-card"><div class="date-tile"><div class="date-day">14</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">09:30 — 11:00</div><div class="class-name">Morning Vinyasa Flow</div><div class="class-studio">Zen Studio</div></div><div class="class-action"><button class="book-btn">Book</button><div class="spots">8 spots</div></div></div>
+          <div class="class-card"><div class="date-tile"><div class="date-day">15</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">18:00 — 19:30</div><div class="class-name">Yin &amp; Restore</div><div class="class-studio">Body Practice</div></div><div class="class-action"><button class="book-btn">Book</button><div class="spots few">2 spots</div></div></div>
+          <div class="class-card full"><div class="date-tile"><div class="date-day">17</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">10:00 — 11:30</div><div class="class-name">Deep Stretch Workshop</div><div class="class-studio">Move Free</div></div><div class="class-action"><button class="book-btn disabled">Full</button><div class="spots full">0 spots</div></div></div>
+        </div>
+      </div>
+      <div class="brush-divider"></div>
+      <div class="section">
+        <div class="section-label">Studio collaborations</div>
+        <div class="collab-row"><div class="collab-chip"><span class="collab-dot cd-active"></span>Zen Studio</div><div class="collab-chip"><span class="collab-dot cd-collab"></span>Body Practice</div><div class="collab-chip"><span class="collab-dot cd-pending"></span>Move Free</div></div>
+      </div>
+      <div class="cta-wrap"><button class="cta-btn"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Book a class</button></div>
+      <div class="palette"><div class="swatch sw1"></div><div class="swatch sw2"></div><div class="swatch sw3"></div><div class="swatch sw4"></div><div class="swatch sw5"></div><div class="swatch sw6"></div><div class="swatch sw7"></div></div>
+    </div>
+  </div>
+
+  <!-- admin -->
+  <div class="app washi-light">
+    <div class="app-inner" style="display:flex;width:100%;">
+      <div class="sidebar">
+        <div class="sb-brand"><div class="sb-seal"></div>FlowOS</div>
+        <div class="sb-nav">
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Dashboard</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6h12"/></svg>Schedule</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5"/></svg>Clients</div>
+          <div class="nav-item active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5l1.8 4 4.2.3-3.2 2.8 1 4L8 10.5 4.2 12.6l1-4L2 5.8l4.2-.3z"/></svg>Gamification</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg>Settings</div>
+        </div>
+      </div>
+      <div class="main">
+        <div class="app-top"><div class="app-title">Gamification</div><div class="app-tabs"><div class="app-tab active">Leaderboard</div><div class="app-tab">Rewards</div></div></div>
+        <div class="app-content">
+          <div class="board">
+            <div class="board-label">Top clients</div>
+            <div class="board-list">
+              <div class="lb-row top"><div class="lb-rank">1</div><div class="lb-av">ОБ</div><div class="lb-info"><div class="lb-name">Olena Bondarenko</div><div class="lb-streak">🔥 14 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 840</div><div class="lb-pts-delta">+240</div></div></div>
+              <div class="lb-row top"><div class="lb-rank">2</div><div class="lb-av">МС</div><div class="lb-info"><div class="lb-name">Mykola Savchenko</div><div class="lb-streak">🔥 9 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 210</div><div class="lb-pts-delta">+127</div></div></div>
+              <div class="lb-row top"><div class="lb-rank">3</div><div class="lb-av">АК</div><div class="lb-info"><div class="lb-name">Anna Kovalchuk</div><div class="lb-streak">🔥 6 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">2 875</div><div class="lb-pts-delta">+98</div></div></div>
+              <div class="lb-row"><div class="lb-rank">4</div><div class="lb-av">ДМ</div><div class="lb-info"><div class="lb-name">Dmytro Marchenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 540</div><div class="lb-pts-delta">+76</div></div></div>
+              <div class="lb-row"><div class="lb-rank">5</div><div class="lb-av">ІГ</div><div class="lb-info"><div class="lb-name">Iryna Hrytsenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 210</div><div class="lb-pts-delta">+64</div></div></div>
+              <div class="lb-row"><div class="lb-rank">6</div><div class="lb-av">ВП</div><div class="lb-info"><div class="lb-name">Vasyl Petrenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 990</div><div class="lb-pts-delta">+52</div></div></div>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="metric accent"><div class="metric-label">Points</div><div class="metric-val">48 320</div><div class="metric-sub">all time</div></div>
+            <div class="metric"><div class="metric-label">Active</div><div class="metric-val">127</div><div class="metric-sub">30 days</div></div>
+            <div class="metric"><div class="metric-label">Rewards</div><div class="metric-val">34</div><div class="metric-sub">this month</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ DARK PAIR ═══ -->
+<div class="pair">
+  <div class="surface washi-dark">
+    <div class="surface-inner">
+      <div class="topbar"><div class="brand"><div class="brand-seal"></div>FlowOS</div><div class="share-btn"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="var(--sumi-2)" stroke-width="1.4"><circle cx="3.5" cy="7.5" r="1.8"/><circle cx="11" cy="3.5" r="1.8"/><circle cx="11" cy="11.5" r="1.8"/><path d="M5 6.5l4.5-2.5M5 8.5l4.5 2.5"/></svg></div></div>
+      <div class="hero">
+        <div class="hero-disc"></div>
+        <div class="avatar">МК</div>
+        <div class="name">Maria Kovalenko</div>
+        <div class="disciplines">Yoga<span class="dot">·</span>Vinyasa<span class="dot">·</span>Yin</div>
+        <div class="meta-row">
+          <div class="location"><svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M5.5 1a3.5 3.5 0 0 1 3.5 3.5c0 2.3-3.5 6-3.5 6S2 6.8 2 4.5A3.5 3.5 0 0 1 5.5 1z"/><circle cx="5.5" cy="4.5" r="1.2"/></svg>Kyiv</div>
+          <div class="tier-badge"><span class="tier-dot"></span>Щабель 3 · 847 Довіра</div>
+        </div>
+      </div>
+      <div class="brush-divider"></div>
+      <div class="section">
+        <div class="section-label">Upcoming classes</div>
+        <div class="class-list">
+          <div class="class-card"><div class="date-tile"><div class="date-day">14</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">09:30 — 11:00</div><div class="class-name">Morning Vinyasa Flow</div><div class="class-studio">Zen Studio</div></div><div class="class-action"><button class="book-btn">Book</button><div class="spots">8 spots</div></div></div>
+          <div class="class-card"><div class="date-tile"><div class="date-day">15</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">18:00 — 19:30</div><div class="class-name">Yin &amp; Restore</div><div class="class-studio">Body Practice</div></div><div class="class-action"><button class="book-btn">Book</button><div class="spots few">2 spots</div></div></div>
+          <div class="class-card full"><div class="date-tile"><div class="date-day">17</div><div class="date-mon">Jun</div></div><div class="class-info"><div class="class-time">10:00 — 11:30</div><div class="class-name">Deep Stretch Workshop</div><div class="class-studio">Move Free</div></div><div class="class-action"><button class="book-btn disabled">Full</button><div class="spots full">0 spots</div></div></div>
+        </div>
+      </div>
+      <div class="brush-divider"></div>
+      <div class="section">
+        <div class="section-label">Studio collaborations</div>
+        <div class="collab-row"><div class="collab-chip"><span class="collab-dot cd-active"></span>Zen Studio</div><div class="collab-chip"><span class="collab-dot cd-collab"></span>Body Practice</div><div class="collab-chip"><span class="collab-dot cd-pending"></span>Move Free</div></div>
+      </div>
+      <div class="cta-wrap"><button class="cta-btn"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>Book a class</button></div>
+      <div class="palette"><div class="swatch sw1"></div><div class="swatch sw2"></div><div class="swatch sw3"></div><div class="swatch sw4"></div><div class="swatch sw5"></div><div class="swatch sw6"></div><div class="swatch sw7"></div></div>
+    </div>
+  </div>
+
+  <div class="app washi-dark">
+    <div class="app-inner" style="display:flex;width:100%;">
+      <div class="sidebar">
+        <div class="sb-brand"><div class="sb-seal"></div>FlowOS</div>
+        <div class="sb-nav">
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Dashboard</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6h12"/></svg>Schedule</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-2.8 2.2-5 5-5s5 2.2 5 5"/></svg>Clients</div>
+          <div class="nav-item active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1.5l1.8 4 4.2.3-3.2 2.8 1 4L8 10.5 4.2 12.6l1-4L2 5.8l4.2-.3z"/></svg>Gamification</div>
+          <div class="nav-item"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2"/></svg>Settings</div>
+        </div>
+      </div>
+      <div class="main">
+        <div class="app-top"><div class="app-title">Gamification</div><div class="app-tabs"><div class="app-tab active">Leaderboard</div><div class="app-tab">Rewards</div></div></div>
+        <div class="app-content">
+          <div class="board">
+            <div class="board-label">Top clients</div>
+            <div class="board-list">
+              <div class="lb-row top"><div class="lb-rank">1</div><div class="lb-av">ОБ</div><div class="lb-info"><div class="lb-name">Olena Bondarenko</div><div class="lb-streak">🔥 14 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 840</div><div class="lb-pts-delta">+240</div></div></div>
+              <div class="lb-row top"><div class="lb-rank">2</div><div class="lb-av">МС</div><div class="lb-info"><div class="lb-name">Mykola Savchenko</div><div class="lb-streak">🔥 9 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">3 210</div><div class="lb-pts-delta">+127</div></div></div>
+              <div class="lb-row top"><div class="lb-rank">3</div><div class="lb-av">АК</div><div class="lb-info"><div class="lb-name">Anna Kovalchuk</div><div class="lb-streak">🔥 6 day streak</div></div><div class="lb-pts"><div class="lb-pts-val">2 875</div><div class="lb-pts-delta">+98</div></div></div>
+              <div class="lb-row"><div class="lb-rank">4</div><div class="lb-av">ДМ</div><div class="lb-info"><div class="lb-name">Dmytro Marchenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 540</div><div class="lb-pts-delta">+76</div></div></div>
+              <div class="lb-row"><div class="lb-rank">5</div><div class="lb-av">ІГ</div><div class="lb-info"><div class="lb-name">Iryna Hrytsenko</div></div><div class="lb-pts"><div class="lb-pts-val">2 210</div><div class="lb-pts-delta">+64</div></div></div>
+              <div class="lb-row"><div class="lb-rank">6</div><div class="lb-av">ВП</div><div class="lb-info"><div class="lb-name">Vasyl Petrenko</div></div><div class="lb-pts"><div class="lb-pts-val">1 990</div><div class="lb-pts-delta">+52</div></div></div>
+            </div>
+          </div>
+          <div class="rail">
+            <div class="metric accent"><div class="metric-label">Points</div><div class="metric-val">48 320</div><div class="metric-sub">all time</div></div>
+            <div class="metric"><div class="metric-label">Active</div><div class="metric-val">127</div><div class="metric-sub">30 days</div></div>
+            <div class="metric"><div class="metric-label">Rewards</div><div class="metric-val">34</div><div class="metric-sub">this month</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

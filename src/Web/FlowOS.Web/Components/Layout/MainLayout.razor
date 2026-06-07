@@ -1,17 +1,21 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Nav
 
 <div class="flow-shell">
     <aside class="flow-sidebar" aria-label="Main navigation">
         <a class="flow-brand" href="/">
-            <span class="flow-brand-mark" aria-hidden="true">F</span>
+            <FlowOSSeal Size="FlowSealSize.Nav" />
             <span>FlowOS</span>
         </a>
 
         <nav class="flow-nav">
             @foreach (var item in NavItems)
             {
-                <a class="flow-nav-link" href="@item.Href">
-                    <span aria-hidden="true">@item.Icon</span>
+                var isActive = IsActive(item.Href);
+                <a class="flow-nav-link @(isActive ? "active" : "")"
+                   href="@item.Href"
+                   aria-current="@(isActive ? "page" : null)">
+                    <FlowIcon Name="@item.Icon" Size="16" />
                     <span>@item.Label</span>
                 </a>
             }
@@ -21,17 +25,20 @@
     <div class="flow-main">
         <header class="flow-header">
             <div>
-                <span class="flow-header-label">Studio context</span>
+                <span class="flow-header-label">Studio</span>
                 <strong>@TenantLabel</strong>
             </div>
-            <AuthorizeView>
-                <Authorized>
-                    <span class="flow-user-pill">@UserLabel(context.User)</span>
-                </Authorized>
-                <NotAuthorized>
-                    <span class="flow-user-pill">Signed out</span>
-                </NotAuthorized>
-            </AuthorizeView>
+            <div style="display:flex;align-items:center;gap:8px">
+                <AuthorizeView>
+                    <Authorized>
+                        <span class="flow-user-pill">@UserLabel(context.User)</span>
+                    </Authorized>
+                    <NotAuthorized>
+                        <span class="flow-user-pill">Signed out</span>
+                    </NotAuthorized>
+                </AuthorizeView>
+                <FlowThemeSwitch />
+            </div>
         </header>
 
         <main class="flow-content">
@@ -58,17 +65,17 @@
 
     private static readonly IReadOnlyList<NavItem> NavItems =
     [
-        new("Dashboard", "/", "D"),
-        new("CRM", "/admin/crm", "C"),
-        new("Schedule", "/admin/schedule", "S"),
-        new("Bookings", "/admin/bookings", "B"),
-        new("Attendance", "/admin/attendance", "A"),
-        new("Notifications", "/admin/notifications", "N"),
-        new("Memberships", "/admin/memberships", "M"),
-        new("Payments", "/admin/payments", "P"),
-        new("Shop", "/admin/shop/products", "H"),
-        new("Gamification", "/admin/gamification", "W"),
-        new("Settings", "/admin/settings", "G")
+        new("Dashboard",    "/",                    "dashboard"),
+        new("CRM",          "/admin/crm",            "clients"),
+        new("Schedule",     "/admin/schedule",       "schedule"),
+        new("Bookings",     "/admin/bookings",       "bookings"),
+        new("Attendance",   "/admin/attendance",     "attendance"),
+        new("Notifications","/admin/notifications",  "notifications"),
+        new("Memberships",  "/admin/memberships",    "memberships"),
+        new("Payments",     "/admin/payments",       "payments"),
+        new("Shop",         "/admin/shop/products",  "shop"),
+        new("Gamification", "/admin/gamification",   "gamification"),
+        new("Settings",     "/admin/settings",       "settings")
     ];
 
     protected override async Task OnParametersSetAsync()
@@ -83,12 +90,18 @@
         TenantLabel = ResolveTenantLabel(authState.User);
     }
 
+    private bool IsActive(string href)
+    {
+        var current = Nav.ToBaseRelativePath(Nav.Uri);
+        if (href == "/")
+            return current == "" || current == "/";
+        return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string ResolveTenantLabel(ClaimsPrincipal user)
     {
         if (user.Identity?.IsAuthenticated != true)
-        {
             return "No studio selected";
-        }
 
         return user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value

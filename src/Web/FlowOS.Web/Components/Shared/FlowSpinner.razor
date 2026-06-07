@@ -1,0 +1,38 @@
+@* Inline activity spinner. Sizes: sm / md / lg.
+   prefers-reduced-motion: static dots, no rotation. *@
+
+<span class="flow-spinner flow-spinner-@Size" role="status" aria-label="Loading" aria-live="polite"></span>
+
+<style>
+    .flow-spinner {
+        display: inline-block;
+        border-radius: 50%;
+        border-style: solid;
+        border-color: var(--take-lo, rgba(94,122,63,.13));
+        border-top-color: var(--take, #5e7a3f);
+        animation: flow-spin 800ms linear infinite;
+        flex-shrink: 0;
+    }
+
+    .flow-spinner-sm { width: 14px; height: 14px; border-width: 2px; }
+    .flow-spinner-md { width: 20px; height: 20px; border-width: 2px; }
+    .flow-spinner-lg { width: 32px; height: 32px; border-width: 3px; }
+
+    @@keyframes flow-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .flow-spinner {
+            animation: none;
+            border-color: var(--take-lo, rgba(94,122,63,.13));
+            border-top-color: var(--take-lo, rgba(94,122,63,.13));
+            background: radial-gradient(circle, var(--take, #5e7a3f) 2px, transparent 2px) center / 6px 6px no-repeat;
+        }
+    }
+</style>
+
+@code {
+    [Parameter]
+    public string Size { get; set; } = "md";
+}
