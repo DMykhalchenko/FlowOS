@@ -43,6 +43,7 @@ using FlowOS.Web.Components;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Account;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
 
@@ -91,6 +92,7 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
+builder.Services.AddScoped<IPasswordResetMailer, NoOpPasswordResetMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
 builder.Services.AddOutputCache(options =>
@@ -146,6 +148,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
 }
 
+app.UseStatusCodePagesWithRedirects("/error/{0}");
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseStaticFiles();
 app.UseMiddleware<TenantSuspensionMiddleware>();
@@ -159,6 +162,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
+app.MapAccountEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapScheduleEndpoints();
