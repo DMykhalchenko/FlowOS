@@ -1,69 +1,218 @@
 @page "/practitioner/trust"
+@attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
 @inject ITrustLedgerClient TrustLedgerClient
 @inject NavigationManager Navigation
 
-<PageTitle>My Trust Ledger - FlowOS</PageTitle>
+<PageTitle>Trust ledger — FlowOS</PageTitle>
 
-<section class="flow-page" aria-labelledby="trust-title">
-    <header class="flow-page-header">
-        <div>
-            <p class="flow-eyebrow">Practitioner</p>
-            <h1 id="trust-title">Trust Ledger</h1>
-        </div>
-        @if (State == TrustLedgerPageState.Active)
-        {
-            <span class="flow-status-badge flow-status-badge-active">Active</span>
-        }
+<div class="tl-shell">
+    <header class="tl-header">
+        <h1 class="tl-title">Trust ledger</h1>
     </header>
 
     @if (State == TrustLedgerPageState.Loading)
     {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading trust ledger...</p>
-        </section>
+        <p class="tl-empty" aria-busy="true">Loading…</p>
     }
     else if (State == TrustLedgerPageState.NoLedger)
     {
-        <section class="flow-panel flow-state-panel" aria-label="Open your trust ledger">
-            <h2>Your trust ledger is not open yet</h2>
-            <p class="flow-muted">The trust ledger records acts of practice and shared accountability. Open it to start building trust on FlowOS.</p>
+        <div class="tl-card tl-card--onboard">
+            <div class="tl-onboard-icon">忍</div>
+            <h2 class="tl-card-title">Open your trust ledger</h2>
+            <p class="tl-muted">The trust ledger records acts of practice and shared accountability. Open it to start building trust on FlowOS.</p>
             @if (!string.IsNullOrWhiteSpace(_message))
             {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                <p class="tl-message tl-message--error" role="alert">@_message</p>
             }
-            <FlowButton Text="@(_saving ? "Opening..." : "Open ledger")"
-                        Icon="auto_awesome"
-                        Disabled="@_saving"
-                        Click="@OpenLedgerAsync" />
-        </section>
+            <button class="tl-btn tl-btn--primary" disabled="@_saving" @onclick="OpenLedgerAsync">
+                @(_saving ? "Opening…" : "Open ledger")
+            </button>
+        </div>
     }
     else if (State == TrustLedgerPageState.Active)
     {
-        <section class="flow-panel" aria-label="Trust summary">
-            <dl class="flow-trust-summary">
-                <div>
-                    <dt>Balance</dt>
-                    <dd class="flow-trust-balance">@_ledger!.Balance.ToString("F2")</dd>
-                </div>
-                <div>
-                    <dt>Milestone</dt>
-                    <dd>@_ledger.CurrentMilestone</dd>
-                </div>
-                <div>
-                    <dt>Acts recorded</dt>
-                    <dd>@_ledger.EntryCount</dd>
-                </div>
-            </dl>
-        </section>
+        <div class="tl-summary-card">
+            <div class="tl-summary-col">
+                <div class="tl-summary-value">@_ledger!.Balance.ToString("F0")</div>
+                <div class="tl-summary-label">Довіра balance</div>
+            </div>
+            <div class="tl-summary-divider"></div>
+            <div class="tl-summary-col">
+                <div class="tl-summary-value tl-summary-value--sm">@_ledger.CurrentMilestone</div>
+                <div class="tl-summary-label">Current milestone</div>
+            </div>
+            <div class="tl-summary-divider"></div>
+            <div class="tl-summary-col">
+                <div class="tl-summary-value tl-summary-value--sm">@_ledger.EntryCount</div>
+                <div class="tl-summary-label">Acts recorded</div>
+            </div>
+        </div>
 
-        <section class="flow-panel flow-state-panel flow-trust-info" aria-label="About trust">
-            <p class="flow-muted">Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</p>
-        </section>
+        <div class="tl-info">
+            <p class="tl-muted">Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</p>
+        </div>
     }
-</section>
+</div>
+
+<style>
+    .tl-shell {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .tl-header {
+        margin-bottom: 8px;
+    }
+
+    .tl-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .tl-card {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 12px;
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .tl-card--onboard {
+        align-items: center;
+        text-align: center;
+    }
+
+    .tl-onboard-icon {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 40px;
+        color: var(--take, #5e7a3f);
+        line-height: 1;
+        opacity: .6;
+    }
+
+    .tl-card-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-muted {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+        line-height: 1.5;
+    }
+
+    .tl-summary-card {
+        display: flex;
+        align-items: stretch;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+        border-radius: 12px;
+        overflow: hidden;
+    }
+
+    .tl-summary-col {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 22px 12px;
+        text-align: center;
+    }
+
+    .tl-summary-value {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 32px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        line-height: 1;
+    }
+
+    .tl-summary-value--sm {
+        font-size: 22px;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-summary-label {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        color: var(--sumi-3, #897e6c);
+        font-weight: 600;
+        letter-spacing: .03em;
+    }
+
+    .tl-summary-divider {
+        width: 1px;
+        background: var(--line-1, rgba(42,38,32,.1));
+        align-self: stretch;
+    }
+
+    .tl-info {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 10px;
+        padding: 14px 16px;
+    }
+
+    .tl-btn {
+        padding: 10px 24px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: opacity .15s;
+    }
+
+    .tl-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .tl-btn--primary { background: var(--take, #5e7a3f); color: #fff; }
+
+    .tl-message {
+        margin: 0;
+        padding: 9px 14px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .tl-message--error {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose, #b87470);
+        border: 1px solid rgba(184,116,112,.2);
+    }
+
+    @@media (max-width: 480px) {
+        .tl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+        .tl-summary-value { font-size: 24px; }
+        .tl-summary-value--sm { font-size: 18px; }
+    }
+</style>
 
 @code {
     [CascadingParameter]
@@ -90,20 +239,16 @@
         ApplyLedger(ledger);
     }
 
-    private async Task OpenLedgerAsync(MouseEventArgs _)
+    private async Task OpenLedgerAsync()
     {
-        if (_saving)
-            return;
-
+        if (_saving) return;
         _saving = true;
         _message = null;
 
         try
         {
             var actorId = await GetActorIdAsync();
-            if (actorId is null)
-                return;
-
+            if (actorId is null) return;
             var ledger = await TrustLedgerClient.OpenLedgerAsync(actorId.Value, CancellationToken.None);
             ApplyLedger(ledger);
         }
@@ -111,10 +256,7 @@
         {
             _message = ex.Message;
         }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
 
     private void ApplyLedger(TrustLedgerSummaryDto? ledger)
@@ -125,21 +267,11 @@
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
-        if (AuthenticationStateTask is null)
-            return null;
-
+        if (AuthenticationStateTask is null) return null;
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-
-        return value is not null && Guid.TryParse(value, out var guid)
-            ? new PlatformActorId(guid)
-            : null;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum TrustLedgerPageState
-    {
-        Loading,
-        NoLedger,
-        Active
-    }
+    private enum TrustLedgerPageState { Loading, NoLedger, Active }
 }

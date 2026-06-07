@@ -6,6 +6,7 @@ public sealed record PractitionerProfileDto(
     Guid Id,
     Guid ActorId,
     string DisplayName,
+    string Slug,
     string Status,
     IReadOnlyList<DisciplineDto> Disciplines)
 {
@@ -13,6 +14,7 @@ public sealed record PractitionerProfileDto(
         profile.Id.Value,
         profile.ActorId.Value,
         profile.DisplayName,
+        profile.Slug.Value,
         profile.Status.ToString(),
         profile.Disciplines
             .Select(d => new DisciplineDto(d.Name, d.Category))
