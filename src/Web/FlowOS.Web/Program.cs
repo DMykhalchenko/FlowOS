@@ -43,6 +43,7 @@ using FlowOS.Web.Components;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Account;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
 
@@ -159,6 +160,7 @@ app.UseAuthorization();
 app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
+app.MapAccountEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
 app.MapScheduleEndpoints();
