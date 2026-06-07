@@ -1,4 +1,5 @@
 @page "/practitioner/collaborations"
+@attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
@@ -6,130 +7,320 @@
 @inject ICollaborationClient CollaborationClient
 @inject NavigationManager Navigation
 
-<PageTitle>My Collaborations - FlowOS</PageTitle>
+<PageTitle>Studio collaborations — FlowOS</PageTitle>
 
-<section class="flow-page" aria-labelledby="collab-title">
-    <header class="flow-page-header">
-        <div>
-            <p class="flow-eyebrow">Practitioner</p>
-            <h1 id="collab-title">Studio Collaborations</h1>
-        </div>
+<div class="cl-shell">
+    <header class="cl-header">
+        <h1 class="cl-title">Studio collaborations</h1>
     </header>
 
     @if (State == CollaborationsPageState.Loading)
     {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading collaborations...</p>
-        </section>
+        <p class="cl-empty" aria-busy="true">Loading…</p>
     }
     else if (State == CollaborationsPageState.Empty)
     {
-        <section class="flow-panel flow-state-panel">
-            <h2>No collaborations yet</h2>
-            <p class="flow-muted">Studios can invite you to collaborate once your profile is active.</p>
-        </section>
+        <div class="cl-empty-state">
+            <p class="cl-empty">No collaborations yet.</p>
+            <p class="cl-empty-hint">Studios can invite you to collaborate once your profile is active.</p>
+        </div>
     }
     else if (State == CollaborationsPageState.Loaded)
     {
         @if (!string.IsNullOrWhiteSpace(_message))
         {
-            <p class="@MessageClass" role="status">@_message</p>
+            <p class="cl-message cl-message--@(_isSuccess ? "success" : "error")" role="status">@_message</p>
         }
 
-        <ul class="flow-collaboration-list" aria-label="Your studio collaborations">
+        <div class="cl-list">
             @foreach (var c in _collaborations)
             {
-                <li class="flow-panel flow-collaboration-item">
-                    <div class="flow-collaboration-header">
-                        <span class="flow-muted">Studio @c.TenantId.ToString()[..8]…</span>
-                        <span class="@BadgeClass(c.Status)">@c.Status</span>
-                        @if (c.PorukaGranted)
-                        {
-                            <span class="flow-poruka-badge" title="Poruka granted">⭐</span>
-                        }
+                <div class="cl-card">
+                    <div class="cl-card-header">
+                        <div class="cl-studio-name">Studio @c.TenantId.ToString()[..8]…</div>
+                        <div class="cl-badges">
+                            @if (c.PorukaGranted)
+                            {
+                                <span class="cl-poruka-badge" title="Poruka granted">⭐</span>
+                            }
+                            <span class="cl-status-pill cl-status-pill--@c.Status.ToLowerInvariant()">@c.Status</span>
+                        </div>
                     </div>
 
                     @if (c.Status == "Invited")
                     {
-                        <div class="flow-collaboration-actions">
-                            <FlowButton Text="@ActionText("Accept", c.Id)"
-                                        Icon="check"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => AcceptAsync(c.Id))" />
-                            <FlowButton Text="@ActionText("Decline", c.Id)"
-                                        Icon="close"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => DeclineAsync(c.Id))" />
-                            <FlowButton Text="@ActionText("Withdraw", c.Id)"
-                                        Icon="undo"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => WithdrawAsync(c.Id))" />
+                        <div class="cl-actions">
+                            <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => AcceptAsync(c.Id))">
+                                @ActionText("Accept", c.Id)
+                            </button>
+                            <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => DeclineAsync(c.Id))">
+                                @ActionText("Decline", c.Id)
+                            </button>
+                            <button class="cl-btn cl-btn--ghost" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => WithdrawAsync(c.Id))">
+                                @ActionText("Withdraw", c.Id)
+                            </button>
                         </div>
                     }
                     else if (c.Status == "Active")
                     {
-                        <div class="flow-collaboration-actions">
-                            <FlowButton Text="@ActionText("Pause", c.Id)"
-                                        Icon="pause"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => PauseAsync(c.Id))" />
-                            <FlowButton Text="@ActionText("End", c.Id)"
-                                        Icon="stop"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => PromptEndAsync(c.Id))" />
+                        <div class="cl-actions">
+                            <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => PauseAsync(c.Id))">
+                                @ActionText("Pause", c.Id)
+                            </button>
                             @if (!c.PorukaGranted)
                             {
-                                <FlowButton Text="@ActionText("Grant Poruka", c.Id)"
-                                            Icon="auto_awesome"
-                                            Style="FlowButtonStyle.Secondary"
-                                            Disabled="@IsBusy(c.Id)"
-                                            Click="@(() => GrantPorukaAsync(c.Id))" />
+                                <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
+                                        @onclick="@(() => GrantPorukaAsync(c.Id))">
+                                    @ActionText("Grant Poruka", c.Id)
+                                </button>
                             }
+                            <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => PromptEndAsync(c.Id))">
+                                End
+                            </button>
                         </div>
                     }
                     else if (c.Status == "Paused")
                     {
-                        <div class="flow-collaboration-actions">
-                            <FlowButton Text="@ActionText("Resume", c.Id)"
-                                        Icon="play_arrow"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => ResumeAsync(c.Id))" />
-                            <FlowButton Text="@ActionText("End", c.Id)"
-                                        Icon="stop"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@IsBusy(c.Id)"
-                                        Click="@(() => PromptEndAsync(c.Id))" />
+                        <div class="cl-actions">
+                            <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => ResumeAsync(c.Id))">
+                                @ActionText("Resume", c.Id)
+                            </button>
+                            <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
+                                    @onclick="@(() => PromptEndAsync(c.Id))">
+                                End
+                            </button>
                         </div>
                     }
 
                     @if (_endingId == c.Id)
                     {
-                        <div class="flow-end-reason" aria-label="End collaboration">
-                            <label>
-                                Reason
-                                <FlowInput Name="@($"end-reason-{c.Id}")"
-                                           Value="@_endReason"
-                                           ValueChanged="@(v => _endReason = v)"
-                                           Placeholder="e.g. studio.closed" />
-                            </label>
-                            <FlowButton Text="Confirm end"
-                                        Icon="stop"
-                                        Disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
-                                        Click="@(() => EndAsync(c.Id))" />
-                            <FlowButton Text="Cancel"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Click="@CancelEnd" />
+                        <div class="cl-end-form">
+                            <div class="cl-field">
+                                <label class="cl-label" for="@($"end-reason-{c.Id}")">Reason code</label>
+                                <input id="@($"end-reason-{c.Id}")" class="cl-input" type="text"
+                                       placeholder="e.g. studio.closed"
+                                       value="@_endReason"
+                                       @oninput="@(e => _endReason = e.Value?.ToString())" />
+                            </div>
+                            <div class="cl-actions">
+                                <button class="cl-btn cl-btn--danger-fill"
+                                        disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
+                                        @onclick="@(() => EndAsync(c.Id))">
+                                    Confirm end
+                                </button>
+                                <button class="cl-btn cl-btn--ghost" @onclick="CancelEnd">Cancel</button>
+                            </div>
                         </div>
                     }
-                </li>
+                </div>
             }
-        </ul>
+        </div>
     }
-</section>
+</div>
+
+<style>
+    .cl-shell {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .cl-header { margin-bottom: 8px; }
+
+    .cl-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .cl-empty, .cl-empty-hint {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .cl-empty-state {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 32px 0;
+        align-items: center;
+        text-align: center;
+    }
+
+    .cl-empty-hint { font-size: 13px; color: var(--sumi-4, #b3a68d); }
+
+    .cl-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .cl-card {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 12px;
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .cl-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .cl-studio-name {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .cl-badges {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .cl-poruka-badge {
+        font-size: 14px;
+        line-height: 1;
+    }
+
+    .cl-status-pill {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: 100px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .cl-status-pill--invited {
+        background: var(--ouchre-lo, rgba(184,146,60,.1));
+        color: var(--ouchre, #b8923c);
+        border: 1px solid rgba(184,146,60,.25);
+    }
+
+    .cl-status-pill--active {
+        background: var(--take-lo, rgba(94,122,63,.1));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+    }
+
+    .cl-status-pill--paused,
+    .cl-status-pill--ended,
+    .cl-status-pill--declined,
+    .cl-status-pill--withdrawn {
+        background: var(--paper-3, #e8ddc8);
+        color: var(--sumi-3, #897e6c);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .cl-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cl-btn {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: opacity .15s;
+    }
+
+    .cl-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .cl-btn--primary { background: var(--take, #5e7a3f); color: #fff; }
+    .cl-btn--secondary {
+        background: var(--paper-3, #e8ddc8);
+        color: var(--sumi, #2a2620);
+        border: 1px solid var(--line-1, rgba(42,38,32,.15));
+    }
+    .cl-btn--ghost {
+        background: none;
+        color: var(--sumi-3, #897e6c);
+        border: 1px solid var(--line-1, rgba(42,38,32,.15));
+    }
+    .cl-btn--danger { color: var(--rose, #b87470); border-color: rgba(184,116,112,.25); }
+    .cl-btn--danger-fill { background: var(--rose, #b87470); color: #fff; }
+
+    .cl-end-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px;
+        background: var(--paper-3, #e8ddc8);
+        border-radius: 8px;
+        border: 1px solid rgba(184,116,112,.2);
+    }
+
+    .cl-field { display: flex; flex-direction: column; gap: 4px; }
+
+    .cl-label {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--sumi-2, #5a5047);
+    }
+
+    .cl-input {
+        padding: 8px 11px;
+        border-radius: 7px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        background: var(--paper, #f7f0e3);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi, #2a2620);
+        outline: none;
+    }
+
+    .cl-input:focus { border-color: var(--take, #5e7a3f); }
+
+    .cl-message {
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .cl-message--success {
+        background: var(--take-lo, rgba(94,122,63,.08));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.2));
+    }
+
+    .cl-message--error {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose, #b87470);
+        border: 1px solid rgba(184,116,112,.2);
+    }
+
+    @@media (max-width: 480px) {
+        .cl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }
+</style>
 
 @code {
     [CascadingParameter]
@@ -143,17 +334,8 @@
     private string? _endReason;
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
-    private string MessageClass => _isSuccess
-        ? "flow-inline-message flow-inline-message-success"
-        : "flow-inline-message flow-inline-message-error";
-
-    private static string BadgeClass(string status) =>
-        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
-
     private bool IsBusy(Guid id) => _busyId == id;
-
-    private string ActionText(string label, Guid id) =>
-        _busyId == id ? "Saving..." : label;
+    private string ActionText(string label, Guid id) => _busyId == id ? "Saving…" : label;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -213,7 +395,7 @@
         _endReason = null;
     }
 
-    private void CancelEnd(MouseEventArgs _)
+    private void CancelEnd()
     {
         _endingId = null;
         _endReason = null;
@@ -221,9 +403,7 @@
 
     private async Task EndAsync(Guid id)
     {
-        if (string.IsNullOrWhiteSpace(_endReason))
-            return;
-
+        if (string.IsNullOrWhiteSpace(_endReason)) return;
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, CancellationToken.None));
         _endingId = null;
@@ -257,29 +437,16 @@
         {
             _message = ex.Message;
         }
-        finally
-        {
-            _busyId = null;
-        }
+        finally { _busyId = null; }
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
-        if (AuthenticationStateTask is null)
-            return null;
-
+        if (AuthenticationStateTask is null) return null;
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-
-        return value is not null && Guid.TryParse(value, out var guid)
-            ? new PlatformActorId(guid)
-            : null;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum CollaborationsPageState
-    {
-        Loading,
-        Empty,
-        Loaded
-    }
+    private enum CollaborationsPageState { Loading, Empty, Loaded }
 }
