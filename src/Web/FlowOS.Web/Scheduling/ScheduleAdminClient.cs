@@ -11,7 +11,7 @@ namespace FlowOS.Web.Scheduling;
 public interface IScheduleAdminClient
 {
     Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
-    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken);
+    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
@@ -45,8 +45,8 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
         => _getSlots.HandleAsync(new GetTenantScheduleQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken);
 
-    public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken)
-        => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, startUtc, endUtc, capacity), cancellationToken);
+    public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken)
+        => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity), cancellationToken);
 
     public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
         => _open.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken);

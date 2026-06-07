@@ -82,6 +82,7 @@ builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
 builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
+builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();

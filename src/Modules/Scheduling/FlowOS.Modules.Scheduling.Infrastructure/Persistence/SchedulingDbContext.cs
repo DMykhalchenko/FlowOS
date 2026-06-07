@@ -25,6 +25,7 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
+            b.Property(s => s.Title).HasColumnName("title").HasMaxLength(120);
             b.Property(s => s.Status).HasColumnName("status");
             b.Property(s => s.Capacity).HasColumnName("capacity");
 

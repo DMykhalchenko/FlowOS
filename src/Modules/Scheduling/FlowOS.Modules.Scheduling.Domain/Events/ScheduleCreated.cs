@@ -7,4 +7,5 @@ public sealed record ScheduleCreated(
     TenantId TenantId,
     ScheduleSlotId SlotId,
     DateTimeOffset OccurredAtUtc,
-    int Capacity);
+    int Capacity,
+    string Title);

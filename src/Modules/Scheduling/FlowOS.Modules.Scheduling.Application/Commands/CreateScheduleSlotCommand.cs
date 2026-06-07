@@ -7,6 +7,7 @@ namespace FlowOS.Modules.Scheduling.Application.Commands;
 
 public sealed record CreateScheduleSlotCommand(
     TenantId TenantId,
+    string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity);
@@ -24,6 +25,7 @@ public sealed class CreateScheduleSlotHandler
     {
         var slot = ScheduleSlot.Create(
             command.TenantId,
+            command.Title,
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity);
 

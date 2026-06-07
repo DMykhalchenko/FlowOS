@@ -17,7 +17,7 @@ public sealed class GetClassAvailabilityQueryTests
         var repo = new FakeScheduleSlotRepository();
         var createHandler = new CreateScheduleSlotHandler(repo);
         var dto = await createHandler.HandleAsync(
-            new CreateScheduleSlotCommand(Tenant, Now, Later, 10), CancellationToken.None);
+            new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 10), CancellationToken.None);
 
         var handler = new GetClassAvailabilityQueryHandler(repo);
         var availability = await handler.HandleAsync(
@@ -37,7 +37,7 @@ public sealed class GetClassAvailabilityQueryTests
         var repo = new FakeScheduleSlotRepository();
         var createHandler = new CreateScheduleSlotHandler(repo);
         var dto = await createHandler.HandleAsync(
-            new CreateScheduleSlotCommand(Tenant, Now, Later, 5), CancellationToken.None);
+            new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 5), CancellationToken.None);
 
         var handler = new GetClassAvailabilityQueryHandler(repo);
         var availability = await handler.HandleAsync(
