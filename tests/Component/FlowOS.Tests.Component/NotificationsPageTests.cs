@@ -112,5 +112,22 @@ public sealed class NotificationsPageTests : BunitContext
             NotificationRequestInput input,
             CancellationToken cancellationToken)
             => throw new NotSupportedException("Request mutation is not used by these tests.");
+
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(
+            Guid tenantId,
+            string recipientId,
+            CancellationToken cancellationToken)
+            => Task.FromResult(
+                NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(
+                    (IReadOnlyList<NotificationPreferenceDto>)[]));
+
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
+            Guid tenantId,
+            string recipientId,
+            string notificationType,
+            NotificationChannel channel,
+            bool isEnabled,
+            CancellationToken cancellationToken)
+            => throw new NotSupportedException("SetPreference is not used by these tests.");
     }
 }

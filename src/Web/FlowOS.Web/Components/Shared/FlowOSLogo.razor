@@ -1,0 +1,53 @@
+@* Borromean rings — three interlocking circles, topologically woven (1 over 2, 2 over 3, 3 over 1).
+   Intersection gaps cut via SVG masks. Razor-sharp at 24px sidebar scale. *@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 40 40"
+     width="@Size" height="@Size"
+     role="img" aria-label="FlowOS"
+     fill="none">
+    <defs>
+        @* Mask for Ring 1 (silver): hides the arc where Ring 3 crosses over it *@
+        <mask id="@MaskId1">
+            <rect width="40" height="40" fill="white"/>
+            <path d="M14.1,28.5 A8,8 0 0,0 6.5,22"
+                  stroke="black" stroke-width="4.8" stroke-linecap="round"/>
+        </mask>
+
+        @* Mask for Ring 2 (amber): hides the arc where Ring 1 crosses over it *@
+        <mask id="@MaskId2">
+            <rect width="40" height="40" fill="white"/>
+            <path d="M25.9,11.5 A8,8 0 0,0 33.5,18"
+                  stroke="black" stroke-width="4.8" stroke-linecap="round"/>
+        </mask>
+
+        @* Mask for Ring 3 (green): hides the arc where Ring 2 crosses over it *@
+        <mask id="@MaskId3">
+            <rect width="40" height="40" fill="white"/>
+            <path d="M22,30.5 A8,8 0 0,0 18,30.5"
+                  stroke="black" stroke-width="4.8" stroke-linecap="round"/>
+        </mask>
+    </defs>
+
+    @*
+        Ring centers at equilateral triangle vertices (inscribed radius ≈ 10):
+          Ring 1 (silver #e1e2e3):  (20,   12)  — top
+          Ring 2 (amber  #d9c29a):  (28.66, 26) — bottom-right
+          Ring 3 (green  #87cf3e):  (11.34, 26) — bottom-left
+    *@
+
+    <circle cx="20"    cy="12" r="10" stroke="#e1e2e3" stroke-width="3.2" mask="url(#@MaskId1)"/>
+    <circle cx="28.66" cy="26" r="10" stroke="#d9c29a" stroke-width="3.2" mask="url(#@MaskId2)"/>
+    <circle cx="11.34" cy="26" r="10" stroke="#87cf3e" stroke-width="3.2" mask="url(#@MaskId3)"/>
+</svg>
+
+@code {
+    [Parameter] public int Size { get; set; } = 28;
+
+    // Unique suffix prevents mask ID collisions when multiple instances render on one page.
+    private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
+
+    private string MaskId1 => $"fo-m1-{_uid}";
+    private string MaskId2 => $"fo-m2-{_uid}";
+    private string MaskId3 => $"fo-m3-{_uid}";
+}
