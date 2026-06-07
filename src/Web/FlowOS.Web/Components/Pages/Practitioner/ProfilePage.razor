@@ -1,4 +1,5 @@
 @page "/practitioner/profile"
+@attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
@@ -6,142 +7,450 @@
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 
-<PageTitle>My Practitioner Profile - FlowOS</PageTitle>
+<PageTitle>My profile — FlowOS</PageTitle>
 
-<section class="flow-page" aria-labelledby="profile-title">
-    <header class="flow-page-header">
-        <div>
-            <p class="flow-eyebrow">Practitioner</p>
-            <h1 id="profile-title">My Profile</h1>
-        </div>
+<div class="pp-shell">
+    <header class="pp-header">
+        <h1 class="pp-title">My profile</h1>
         @if (State is ProfilePageState.Draft or ProfilePageState.Active or ProfilePageState.Suspended)
         {
-            <span class="@StatusBadgeClass">@StatusLabel</span>
+            <span class="pp-status-pill pp-status-pill--@StatusKey">@StatusLabel</span>
         }
     </header>
 
     @if (State == ProfilePageState.Loading)
     {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading profile...</p>
-        </section>
+        <p class="pp-empty" aria-busy="true">Loading…</p>
     }
     else if (State == ProfilePageState.NoProfile)
     {
-        <section class="flow-panel flow-state-panel" aria-label="Create your practitioner profile">
-            <h2>Create your practitioner profile</h2>
-            <p class="flow-muted">Set up your profile to start offering sessions on FlowOS.</p>
-            <label>
-                Display name
-                <FlowInput Name="display-name"
-                           Value="@_displayName"
-                           ValueChanged="@(v => _displayName = v)"
-                           Placeholder="Your public name" />
-            </label>
+        <div class="pp-card">
+            <h2 class="pp-card-title">Create your practitioner profile</h2>
+            <p class="pp-muted">Set up your profile to start offering sessions on FlowOS.</p>
+            <div class="pp-field">
+                <label class="pp-label" for="display-name">Display name</label>
+                <input id="display-name" class="pp-input" type="text"
+                       placeholder="Your public name"
+                       value="@_displayName"
+                       @oninput="@(e => _displayName = e.Value?.ToString())" />
+            </div>
             @if (!string.IsNullOrWhiteSpace(_message))
             {
-                <p class="flow-inline-message flow-inline-message-error" role="alert">@_message</p>
+                <p class="pp-message pp-message--error" role="alert">@_message</p>
             }
-            <FlowButton Text="@(_saving ? "Creating..." : "Create profile")"
-                        Icon="person_add"
-                        Disabled="@(!CanCreate)"
-                        Click="@CreateProfileAsync" />
-        </section>
+            <button class="pp-btn pp-btn--primary" disabled="@(!CanCreate)" @onclick="CreateProfileAsync">
+                @(_saving ? "Creating…" : "Create profile")
+            </button>
+        </div>
     }
     else if (State == ProfilePageState.Draft)
     {
-        <section class="flow-panel" aria-label="Profile details">
-            <dl>
-                <div><dt>Display name</dt><dd>@_profile!.DisplayName</dd></div>
-                <div><dt>Status</dt><dd>Draft — add disciplines, then activate</dd></div>
-            </dl>
-        </section>
+        <div class="pp-card">
+            <div class="pp-profile-row">
+                <div class="pp-avatar">@Initials</div>
+                <div class="pp-profile-meta">
+                    <div class="pp-display-name">@_profile!.DisplayName</div>
+                    <div class="pp-slug">flowos.app/p/@_profile.Slug</div>
+                </div>
+            </div>
+            <p class="pp-muted pp-hint">Add at least one discipline, then activate your profile.</p>
+        </div>
 
-        <section class="flow-panel" aria-label="Disciplines">
-            <h2>Disciplines</h2>
+        <div class="pp-card">
+            <h2 class="pp-card-title">Disciplines</h2>
             @if (_profile!.Disciplines.Count == 0)
             {
-                <p class="flow-muted">No disciplines added yet.</p>
+                <p class="pp-muted">No disciplines added yet.</p>
             }
             else
             {
-                <ul class="flow-discipline-list">
+                <div class="pp-disciplines">
                     @foreach (var d in _profile.Disciplines)
                     {
-                        <li>
-                            <span>@d.Name</span>
-                            <span class="flow-muted">@d.Category</span>
-                            <FlowButton Text="Remove"
-                                        Icon="close"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Click="@(() => RemoveDisciplineAsync(d.Name, d.Category))" />
-                        </li>
+                        <div class="pp-discipline-row">
+                            <div class="pp-discipline-info">
+                                <span class="pp-discipline-name">@d.Name</span>
+                                <span class="pp-discipline-cat">@d.Category</span>
+                            </div>
+                            <button class="pp-btn-icon" title="Remove @d.Name"
+                                    @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
+                        </div>
                     }
-                </ul>
+                </div>
             }
-            <div class="flow-add-discipline">
-                <label>
-                    Name
-                    <FlowInput Name="discipline-name"
-                               Value="@_disciplineName"
-                               ValueChanged="@(v => _disciplineName = v)"
-                               Placeholder="e.g. Vinyasa Yoga" />
-                </label>
-                <label>
-                    Category
-                    <FlowInput Name="discipline-category"
-                               Value="@_disciplineCategory"
-                               ValueChanged="@(v => _disciplineCategory = v)"
-                               Placeholder="e.g. Yoga" />
-                </label>
-                <FlowButton Text="Add"
-                            Icon="add"
-                            Disabled="@(!CanAddDiscipline)"
-                            Click="@AddDisciplineAsync" />
+            <div class="pp-add-discipline">
+                <div class="pp-field">
+                    <label class="pp-label" for="disc-name">Name</label>
+                    <input id="disc-name" class="pp-input" type="text"
+                           placeholder="e.g. Vinyasa Yoga"
+                           value="@_disciplineName"
+                           @oninput="@(e => _disciplineName = e.Value?.ToString())" />
+                </div>
+                <div class="pp-field">
+                    <label class="pp-label" for="disc-cat">Category</label>
+                    <input id="disc-cat" class="pp-input" type="text"
+                           placeholder="e.g. Yoga"
+                           value="@_disciplineCategory"
+                           @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
+                </div>
+                <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
+                        @onclick="AddDisciplineAsync">Add</button>
             </div>
-        </section>
+        </div>
 
         @if (!string.IsNullOrWhiteSpace(_message))
         {
-            <p class="@MessageClass" role="status">@_message</p>
+            <p class="pp-message pp-message--@(IsError ? "error" : "success")" role="status">@_message</p>
         }
 
-        <section class="flow-panel flow-actions" aria-label="Profile actions">
-            <FlowButton Text="@(_saving ? "Activating..." : "Activate profile")"
-                        Icon="check_circle"
-                        Disabled="@(_saving || _profile.Disciplines.Count == 0)"
-                        Click="@ActivateAsync" />
-        </section>
+        <button class="pp-btn pp-btn--primary pp-btn--full"
+                disabled="@(_saving || _profile!.Disciplines.Count == 0)"
+                @onclick="ActivateAsync">
+            @(_saving ? "Activating…" : "Activate profile")
+        </button>
     }
     else if (State == ProfilePageState.Active)
     {
-        <section class="flow-panel" aria-label="Profile details">
-            <dl>
-                <div><dt>Display name</dt><dd>@_profile!.DisplayName</dd></div>
-            </dl>
-        </section>
+        <div class="pp-card">
+            <div class="pp-profile-row">
+                <div class="pp-avatar">@Initials</div>
+                <div class="pp-profile-meta">
+                    <div class="pp-display-name">@_profile!.DisplayName</div>
+                    <div class="pp-slug">flowos.app/p/@_profile.Slug</div>
+                </div>
+            </div>
+        </div>
 
-        <section class="flow-panel" aria-label="Disciplines">
-            <h2>Disciplines</h2>
-            <ul class="flow-discipline-list">
+        <div class="pp-card">
+            <h2 class="pp-card-title">Disciplines</h2>
+            <div class="pp-disciplines">
                 @foreach (var d in _profile!.Disciplines)
                 {
-                    <li>
-                        <span>@d.Name</span>
-                        <span class="flow-muted">@d.Category</span>
-                    </li>
+                    <div class="pp-discipline-row">
+                        <div class="pp-discipline-info">
+                            <span class="pp-discipline-name">@d.Name</span>
+                            <span class="pp-discipline-cat">@d.Category</span>
+                        </div>
+                        <button class="pp-btn-icon" title="Remove @d.Name"
+                                @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
+                    </div>
                 }
-            </ul>
-        </section>
+            </div>
+            <div class="pp-add-discipline">
+                <div class="pp-field">
+                    <label class="pp-label" for="disc-name-a">Name</label>
+                    <input id="disc-name-a" class="pp-input" type="text"
+                           placeholder="e.g. Yin Yoga"
+                           value="@_disciplineName"
+                           @oninput="@(e => _disciplineName = e.Value?.ToString())" />
+                </div>
+                <div class="pp-field">
+                    <label class="pp-label" for="disc-cat-a">Category</label>
+                    <input id="disc-cat-a" class="pp-input" type="text"
+                           placeholder="e.g. Yoga"
+                           value="@_disciplineCategory"
+                           @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
+                </div>
+                <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
+                        @onclick="AddDisciplineAsync">Add</button>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="pp-message pp-message--@(IsError ? "error" : "success")" role="status">@_message</p>
+        }
     }
     else if (State == ProfilePageState.Suspended)
     {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Profile suspended</h2>
-            <p>Your profile has been suspended. Contact support for assistance.</p>
-        </section>
+        <div class="pp-card pp-card--alert">
+            <h2 class="pp-card-title">Profile suspended</h2>
+            <p class="pp-muted">Your profile has been suspended. Contact support for assistance.</p>
+        </div>
     }
-</section>
+</div>
+
+<style>
+    .pp-shell {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 32px 20px max(32px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .pp-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    .pp-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .pp-status-pill {
+        display: inline-flex;
+        padding: 3px 12px;
+        border-radius: 100px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .pp-status-pill--draft {
+        background: var(--ouchre-lo, rgba(184,146,60,.1));
+        color: var(--ouchre, #b8923c);
+        border: 1px solid rgba(184,146,60,.25);
+    }
+
+    .pp-status-pill--active {
+        background: var(--take-lo, rgba(94,122,63,.1));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+    }
+
+    .pp-status-pill--suspended {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose, #b87470);
+        border: 1px solid rgba(184,116,112,.25);
+    }
+
+    .pp-card {
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .pp-card--alert {
+        border-color: rgba(184,116,112,.25);
+        background: var(--rose-lo, rgba(184,116,112,.05));
+    }
+
+    .pp-card-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .pp-profile-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .pp-avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--take-lo, rgba(94,122,63,.15));
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+        flex-shrink: 0;
+    }
+
+    .pp-profile-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .pp-display-name {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .pp-slug {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .pp-hint {
+        margin: 0;
+        padding: 10px 14px;
+        background: var(--ouchre-lo, rgba(184,146,60,.08));
+        border-radius: 8px;
+        border: 1px solid rgba(184,146,60,.2);
+    }
+
+    .pp-muted {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .pp-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .pp-label {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sumi-2, #5a5047);
+    }
+
+    .pp-input {
+        padding: 9px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        background: var(--paper, #f7f0e3);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi, #2a2620);
+        outline: none;
+        transition: border-color .15s;
+    }
+
+    .pp-input:focus {
+        border-color: var(--take, #5e7a3f);
+    }
+
+    .pp-disciplines {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .pp-discipline-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 12px;
+        background: var(--paper, #f7f0e3);
+        border-radius: 8px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .pp-discipline-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .pp-discipline-name {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .pp-discipline-cat {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .pp-btn-icon {
+        background: none;
+        border: none;
+        padding: 4px 6px;
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+        border-radius: 4px;
+        line-height: 1;
+    }
+
+    .pp-btn-icon:hover {
+        background: var(--rose-lo, rgba(184,116,112,.1));
+        color: var(--rose, #b87470);
+    }
+
+    .pp-add-discipline {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .pp-btn {
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: opacity .15s;
+    }
+
+    .pp-btn:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+
+    .pp-btn--primary {
+        background: var(--take, #5e7a3f);
+        color: #fff;
+    }
+
+    .pp-btn--secondary {
+        background: var(--paper-3, #e8ddc8);
+        color: var(--sumi, #2a2620);
+        border: 1px solid var(--line-1, rgba(42,38,32,.15));
+    }
+
+    .pp-btn--full {
+        width: 100%;
+    }
+
+    .pp-message {
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .pp-message--success {
+        background: var(--take-lo, rgba(94,122,63,.08));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.2));
+    }
+
+    .pp-message--error {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose, #b87470);
+        border: 1px solid rgba(184,116,112,.2);
+    }
+
+    .pp-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    @@media (max-width: 560px) {
+        .pp-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }
+</style>
 
 @code {
     [CascadingParameter]
@@ -152,6 +461,7 @@
     private string? _disciplineName;
     private string? _disciplineCategory;
     private string? _message;
+    private bool _isError;
     private bool _saving;
     private ProfilePageState State { get; set; } = ProfilePageState.Loading;
 
@@ -163,13 +473,14 @@
         _ => string.Empty
     };
 
-    private string StatusBadgeClass =>
-        $"flow-status-badge flow-status-badge-{StatusLabel.ToLowerInvariant()}";
+    private string StatusKey => StatusLabel.ToLowerInvariant();
 
-    private string MessageClass => "flow-inline-message flow-inline-message-success";
+    private string Initials => _profile is null ? "?" :
+        string.Concat(_profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
+    private bool IsError => _isError;
     private bool CanCreate => !_saving && !string.IsNullOrWhiteSpace(_displayName);
-
     private bool CanAddDiscipline =>
         !_saving
         && !string.IsNullOrWhiteSpace(_disciplineName)
@@ -191,20 +502,17 @@
         ApplyProfile(profile);
     }
 
-    private async Task CreateProfileAsync(MouseEventArgs _)
+    private async Task CreateProfileAsync()
     {
-        if (!CanCreate)
-            return;
-
+        if (!CanCreate) return;
         _saving = true;
         _message = null;
+        _isError = false;
 
         try
         {
             var actorId = await GetActorIdAsync();
-            if (actorId is null)
-                return;
-
+            if (actorId is null) return;
             var profile = await PractitionerClient.CreateProfileAsync(actorId.Value, _displayName!, CancellationToken.None);
             ApplyProfile(profile);
             _displayName = null;
@@ -212,20 +520,17 @@
         catch (InvalidOperationException ex)
         {
             _message = ex.Message;
+            _isError = true;
         }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
 
-    private async Task ActivateAsync(MouseEventArgs _)
+    private async Task ActivateAsync()
     {
-        if (_profile is null || _saving)
-            return;
-
+        if (_profile is null || _saving) return;
         _saving = true;
         _message = null;
+        _isError = false;
 
         try
         {
@@ -237,20 +542,17 @@
         catch (InvalidOperationException ex)
         {
             _message = ex.Message;
+            _isError = true;
         }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
 
-    private async Task AddDisciplineAsync(MouseEventArgs _)
+    private async Task AddDisciplineAsync()
     {
-        if (!CanAddDiscipline || _profile is null)
-            return;
-
+        if (!CanAddDiscipline || _profile is null) return;
         _saving = true;
         _message = null;
+        _isError = false;
 
         try
         {
@@ -263,20 +565,17 @@
         catch (InvalidOperationException ex)
         {
             _message = ex.Message;
+            _isError = true;
         }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
 
     private async Task RemoveDisciplineAsync(string name, string category)
     {
-        if (_profile is null || _saving)
-            return;
-
+        if (_profile is null || _saving) return;
         _saving = true;
         _message = null;
+        _isError = false;
 
         try
         {
@@ -287,11 +586,9 @@
         catch (InvalidOperationException ex)
         {
             _message = ex.Message;
+            _isError = true;
         }
-        finally
-        {
-            _saving = false;
-        }
+        finally { _saving = false; }
     }
 
     private void ApplyProfile(PractitionerProfileDto? profile)
@@ -308,23 +605,11 @@
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
-        if (AuthenticationStateTask is null)
-            return null;
-
+        if (AuthenticationStateTask is null) return null;
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-
-        return value is not null && Guid.TryParse(value, out var guid)
-            ? new PlatformActorId(guid)
-            : null;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
 
-    private enum ProfilePageState
-    {
-        Loading,
-        NoProfile,
-        Draft,
-        Active,
-        Suspended
-    }
+    private enum ProfilePageState { Loading, NoProfile, Draft, Active, Suspended }
 }
