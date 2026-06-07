@@ -88,7 +88,7 @@ public static class AccountEndpoints
         }
 
         await signInManager.SignInAsync(user, isPersistent: false);
-        return Results.Redirect("/admin/schedule");
+        return Results.Redirect("/");
     }
 
     private static async Task<IResult> HandleForgotPassword(
@@ -171,9 +171,9 @@ public static class AccountEndpoints
 
     private static string SanitizeReturnUrl(string? returnUrl)
     {
-        if (string.IsNullOrWhiteSpace(returnUrl)) return "/admin/schedule";
-        if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)) return "/admin/schedule";
-        if (!returnUrl.StartsWith('/')) return "/admin/schedule";
+        if (string.IsNullOrWhiteSpace(returnUrl)) return "/";
+        if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)) return "/";
+        if (!returnUrl.StartsWith('/')) return "/";
         return returnUrl;
     }
 }
