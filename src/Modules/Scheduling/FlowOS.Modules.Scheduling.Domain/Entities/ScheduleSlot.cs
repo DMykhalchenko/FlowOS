@@ -10,6 +10,7 @@ public sealed class ScheduleSlot : ITenantOwned
 
     public ScheduleSlotId Id { get; private set; }
     public TenantId TenantId { get; private set; }
+    public string Title { get; private set; } = string.Empty;
     public TimeRange TimeRange { get; private set; }
     public int Capacity { get; private set; }
     public ScheduleSlotStatus Status { get; private set; }
@@ -19,29 +20,32 @@ public sealed class ScheduleSlot : ITenantOwned
     // Required by EF Core for materialization.
     private ScheduleSlot() { }
 
-    private ScheduleSlot(ScheduleSlotId id, TenantId tenantId, TimeRange timeRange, int capacity)
+    private ScheduleSlot(ScheduleSlotId id, TenantId tenantId, string title, TimeRange timeRange, int capacity)
     {
         Id = id;
         TenantId = tenantId;
+        Title = title;
         TimeRange = timeRange;
         Capacity = capacity;
         Status = ScheduleSlotStatus.Draft;
     }
 
-    public static ScheduleSlot Create(TenantId tenantId, TimeRange timeRange, int capacity)
+    public static ScheduleSlot Create(TenantId tenantId, string title, TimeRange timeRange, int capacity)
     {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("schedule.slot_title_too_long");
+
         if (!timeRange.IsValid())
-        {
             throw new InvalidOperationException("schedule.slot_invalid_time_range");
-        }
 
         if (capacity <= 0)
-        {
             throw new InvalidOperationException("schedule.capacity_invalid");
-        }
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, timeRange, capacity);
-        slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity));
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity);
+        slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         return slot;
     }

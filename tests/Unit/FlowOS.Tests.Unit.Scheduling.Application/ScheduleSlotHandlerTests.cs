@@ -11,6 +11,7 @@ public sealed class ScheduleSlotHandlerTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
     private static readonly DateTimeOffset Later = Now.AddHours(1);
+    private const string DefaultTitle = "Morning Flow";
 
     // ── CreateScheduleSlotHandler ─────────────────────────────────────────
 
@@ -21,11 +22,12 @@ public sealed class ScheduleSlotHandlerTests
         var handler = new CreateScheduleSlotHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new CreateScheduleSlotCommand(Tenant, Now, Later, 10), CancellationToken.None);
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10), CancellationToken.None);
 
         Assert.NotEqual(Guid.Empty, dto.Id);
         Assert.Equal("Draft", dto.Status);
         Assert.Equal(10, dto.Capacity);
+        Assert.Equal(DefaultTitle, dto.Title);
     }
 
     [Fact]
@@ -36,7 +38,7 @@ public sealed class ScheduleSlotHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateScheduleSlotCommand(Tenant, Later, Now, 10), CancellationToken.None));
+                new CreateScheduleSlotCommand(Tenant, DefaultTitle, Later, Now, 10), CancellationToken.None));
     }
 
     [Fact]
@@ -47,7 +49,7 @@ public sealed class ScheduleSlotHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateScheduleSlotCommand(Tenant, Now, Later, 0), CancellationToken.None));
+                new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 0), CancellationToken.None));
     }
 
     // ── OpenSlotForBookingHandler ─────────────────────────────────────────
@@ -56,7 +58,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task OpenSlot_ExistingDraftSlot_TransitionsToBookingOpen()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, new(Now, Later), 5);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new OpenSlotForBookingHandler(repo);
@@ -83,7 +85,7 @@ public sealed class ScheduleSlotHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, new(Now, Later), 5);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new OpenSlotForBookingHandler(repo);
@@ -98,7 +100,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CancelSlot_ExistingSlot_TransitionsToCancelled()
     {
         var repo = new FakeScheduleSlotRepository();
-        var slot = ScheduleSlot.Create(Tenant, new(Now, Later), 5);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
         await repo.AddAsync(slot, CancellationToken.None);
 
         var handler = new CancelSlotHandler(repo);
@@ -115,9 +117,9 @@ public sealed class ScheduleSlotHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeScheduleSlotRepository();
-        await repo.AddAsync(ScheduleSlot.Create(Tenant, new(Now, Later), 3), CancellationToken.None);
-        await repo.AddAsync(ScheduleSlot.Create(Tenant, new(Now.AddHours(2), Later.AddHours(2)), 4), CancellationToken.None);
-        await repo.AddAsync(ScheduleSlot.Create(otherTenant, new(Now, Later), 2), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 3), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(Tenant, DefaultTitle, new(Now.AddHours(2), Later.AddHours(2)), 4), CancellationToken.None);
+        await repo.AddAsync(ScheduleSlot.Create(otherTenant, DefaultTitle, new(Now, Later), 2), CancellationToken.None);
 
         var handler = new GetTenantScheduleQueryHandler(repo);
         var result = await handler.HandleAsync(new GetTenantScheduleQuery(Tenant, FlowOS.BuildingBlocks.Application.Pagination.PageRequest.Of(1, 100)), CancellationToken.None);

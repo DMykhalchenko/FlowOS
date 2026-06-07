@@ -39,7 +39,7 @@ internal static class ScheduleEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var slot = await handler.HandleAsync(
-                new CreateScheduleSlotCommand(tenantId, request.StartUtc, request.EndUtc, request.Capacity), ct);
+                new CreateScheduleSlotCommand(tenantId, request.Title, request.StartUtc, request.EndUtc, request.Capacity), ct);
             return Results.Created($"/schedule/{slot.Id}", slot);
         });
 
@@ -107,5 +107,5 @@ internal static class ScheduleEndpoints
     }
 }
 
-internal sealed record CreateSlotRequest(DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity);
+internal sealed record CreateSlotRequest(string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc, int Capacity);
 internal sealed record CancelSlotRequest(string ReasonCode);

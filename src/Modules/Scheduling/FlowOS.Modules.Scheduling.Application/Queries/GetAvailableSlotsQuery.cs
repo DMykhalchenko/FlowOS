@@ -25,7 +25,7 @@ public sealed class GetAvailableSlotsHandler
             var confirmed = await getConfirmedCount(slot.Id.Value).ConfigureAwait(false);
             var available = slot.Capacity - confirmed;
             if (available > 0)
-                result.Add(new AvailableSlotDto(slot.Id.Value, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available));
+                result.Add(new AvailableSlotDto(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available));
         }
 
         return result;
@@ -34,6 +34,7 @@ public sealed class GetAvailableSlotsHandler
 
 public sealed record AvailableSlotDto(
     Guid Id,
+    string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,

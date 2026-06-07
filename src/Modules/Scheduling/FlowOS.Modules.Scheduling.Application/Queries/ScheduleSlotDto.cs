@@ -4,6 +4,7 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 
 public sealed record ScheduleSlotDto(
     Guid Id,
+    string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
@@ -11,6 +12,7 @@ public sealed record ScheduleSlotDto(
 {
     public static ScheduleSlotDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
+        slot.Title,
         slot.TimeRange.StartUtc,
         slot.TimeRange.EndUtc,
         slot.Capacity,

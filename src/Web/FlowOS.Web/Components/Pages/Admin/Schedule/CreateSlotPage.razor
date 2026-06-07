@@ -37,6 +37,13 @@
             <h2>Slot details</h2>
             <div class="flow-form-col">
                 <label>
+                    Title
+                    <FlowInput Name="slot-title"
+                               Value="@_titleText"
+                               ValueChanged="@(v => _titleText = v)"
+                               Placeholder="e.g. Morning Vinyasa" />
+                </label>
+                <label>
                     Start (UTC)
                     <FlowInput Name="slot-start"
                                Value="@_startText"
@@ -74,6 +81,7 @@
     private bool _isSuccess;
     private bool _isLoading;
 
+    private string _titleText = string.Empty;
     private string _startText = string.Empty;
     private string _endText = string.Empty;
     private string _capacityText = string.Empty;
@@ -86,6 +94,7 @@
         : "flow-inline-message flow-inline-message-error";
 
     private bool CanCreate =>
+        !string.IsNullOrWhiteSpace(_titleText) &&
         DateTimeOffset.TryParse(_startText, out var start) &&
         DateTimeOffset.TryParse(_endText, out var end) &&
         end > start &&
@@ -110,10 +119,11 @@
         try
         {
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, start, end, capacity, CancellationToken.None);
+                _tenantId.Value, _titleText.Trim(), start, end, capacity, CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Slot {slot.Id} created ({slot.Status}).";
+            _message = $"Slot \"{slot.Title}\" created ({slot.Status}).";
+            _titleText = string.Empty;
             _startText = string.Empty;
             _endText = string.Empty;
             _capacityText = string.Empty;
