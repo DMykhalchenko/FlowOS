@@ -15,6 +15,7 @@ public sealed class MainLayoutTests : BunitContext
         Services.AddAuthorization();
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
     }
 
     [Fact]
