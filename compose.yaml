@@ -19,7 +19,7 @@ services:
     build:
       context: .
       dockerfile: Containerfile
-    image: flowos-web:local-smoke
+    image: ${FLOWOS_IMAGE_TAG:-flowos-web:local-smoke}
     ports:
       - "8080:8080"
     environment:
