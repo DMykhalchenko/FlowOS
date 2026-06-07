@@ -1,0 +1,158 @@
+using DotNet.Testcontainers.Builders;
+using Xunit;
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
+using FlowOS.Modules.Booking.Infrastructure.Persistence;
+using FlowOS.Modules.CRM.Infrastructure.Persistence;
+using FlowOS.Modules.Gamification.Infrastructure.Persistence;
+using FlowOS.Modules.Integrations.Infrastructure.Persistence;
+using FlowOS.Modules.Memberships.Infrastructure.Persistence;
+using FlowOS.Modules.Notifications.Infrastructure.Persistence;
+using FlowOS.Modules.Payments.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
+using FlowOS.Modules.Shop.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+
+namespace FlowOS.Tests.Integration.Migrations;
+
+[Trait("Category", "RequiresDocker")]
+public sealed class MigrationSmokeTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_migrations_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    private DbContextOptions<T> Options<T>(string dbName) where T : DbContext
+    {
+        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", dbName);
+        return new DbContextOptionsBuilder<T>().UseNpgsql(cs).Options;
+    }
+
+    [Fact]
+    public async Task Platform_MigratesCleanly()
+    {
+        await using var ctx = new PlatformDbContext(Options<PlatformDbContext>("platform"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Integrations_MigratesCleanly()
+    {
+        await using var ctx = new IntegrationsDbContext(Options<IntegrationsDbContext>("integrations"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Scheduling_MigratesCleanly()
+    {
+        await using var ctx = new SchedulingDbContext(Options<SchedulingDbContext>("scheduling"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Booking_MigratesCleanly()
+    {
+        await using var ctx = new BookingDbContext(Options<BookingDbContext>("booking"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task CRM_MigratesCleanly()
+    {
+        await using var ctx = new CrmDbContext(Options<CrmDbContext>("crm"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Attendance_MigratesCleanly()
+    {
+        await using var ctx = new AttendanceDbContext(Options<AttendanceDbContext>("attendance"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Notifications_MigratesCleanly()
+    {
+        await using var ctx = new NotificationsDbContext(Options<NotificationsDbContext>("notifications"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Memberships_MigratesCleanly()
+    {
+        await using var ctx = new MembershipsDbContext(Options<MembershipsDbContext>("memberships"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Payments_MigratesCleanly()
+    {
+        await using var ctx = new PaymentsDbContext(Options<PaymentsDbContext>("payments"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Shop_MigratesCleanly()
+    {
+        await using var ctx = new ShopDbContext(Options<ShopDbContext>("shop"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Gamification_MigratesCleanly()
+    {
+        await using var ctx = new GamificationDbContext(Options<GamificationDbContext>("gamification"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task Practitioner_MigratesCleanly()
+    {
+        await using var ctx = new PractitionerDbContext(Options<PractitionerDbContext>("practitioner"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task NoDuplicateMigrationIds()
+    {
+        var allIds = new List<(string Module, string Id)>();
+
+        void Collect<T>(string module) where T : DbContext
+        {
+            var options = Options<T>(module + "_ids");
+            using var ctx = (DbContext)Activator.CreateInstance(typeof(T), options)!;
+            var ids = ctx.Database.GetMigrations();
+            allIds.AddRange(ids.Select(id => (module, id)));
+        }
+
+        Collect<PlatformDbContext>("platform");
+        Collect<IntegrationsDbContext>("integrations");
+        Collect<SchedulingDbContext>("scheduling");
+        Collect<BookingDbContext>("booking");
+        Collect<CrmDbContext>("crm");
+        Collect<AttendanceDbContext>("attendance");
+        Collect<NotificationsDbContext>("notifications");
+        Collect<MembershipsDbContext>("memberships");
+        Collect<PaymentsDbContext>("payments");
+        Collect<ShopDbContext>("shop");
+        Collect<GamificationDbContext>("gamification");
+        Collect<PractitionerDbContext>("practitioner");
+
+        var duplicates = allIds
+            .GroupBy(x => x.Id)
+            .Where(g => g.Count() > 1)
+            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(x => x.Module))}")
+            .ToList();
+
+        Assert.True(duplicates.Count == 0,
+            $"Duplicate migration IDs found across modules:{Environment.NewLine}{string.Join(Environment.NewLine, duplicates)}");
+    }
+}
