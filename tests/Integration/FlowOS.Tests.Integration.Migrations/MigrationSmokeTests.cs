@@ -146,13 +146,18 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         Collect<GamificationDbContext>("gamification");
         Collect<PractitionerDbContext>("practitioner");
 
+        // Each module owns its own schema and __EFMigrationsHistory table, so
+        // cross-module ID collisions are harmless. Only intra-module duplicates
+        // (two migrations with the same ID inside one module) would cause a runtime error.
         var duplicates = allIds
-            .GroupBy(x => x.Id)
-            .Where(g => g.Count() > 1)
-            .Select(g => $"{g.Key}: {string.Join(", ", g.Select(x => x.Module))}")
+            .GroupBy(x => x.Module)
+            .SelectMany(moduleGroup => moduleGroup
+                .GroupBy(x => x.Id)
+                .Where(g => g.Count() > 1)
+                .Select(g => $"{g.Key} (module: {moduleGroup.Key})"))
             .ToList();
 
         Assert.True(duplicates.Count == 0,
-            $"Duplicate migration IDs found across modules:{Environment.NewLine}{string.Join(Environment.NewLine, duplicates)}");
+            $"Duplicate migration IDs found within a module:{Environment.NewLine}{string.Join(Environment.NewLine, duplicates)}");
     }
 }
