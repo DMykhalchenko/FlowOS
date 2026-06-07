@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(./dev.ps1 fast:*)",
+      "Bash(./dev.ps1 ci:*)",
+      "Bash(./dev.ps1 tools:*)",
+      "Bash(pwsh ./dev.ps1:*)",
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)",
+      "Bash(dotnet format:*)",
+      "Bash(flowos-github work start:*)",
+      "Bash(flowos-github work finish:*)",
+      "Bash(flowos-github state export:*)",
+      "Bash(flowos-github drift detect:*)",
+      "Bash(flowos-github drift plan:*)",
+      "Bash(flowos-github backlog normalize:*)",
+      "Bash(flowos-github issue audit:*)",
+      "Bash(flowos-github pr validate:*)",
+      "Bash(flowos-github --help)",
+      "Bash(flowos-context --help)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)",
+      "Bash(git fetch:*)",
+      "Bash(git config:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh label list:*)"
+    ]
+  }
+}

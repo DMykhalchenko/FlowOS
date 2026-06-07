@@ -3,8 +3,10 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
-$flowosContext = Join-Path $repoRoot ".flowos-tooling\bin\flowos-context.exe"
-$flowosGitHub = Join-Path $repoRoot ".flowos-tooling\bin\flowos-github.exe"
+# PowerShell Core exposes $IsWindows; Windows PowerShell 5.1 leaves it $null (Windows-only host).
+$exeSuffix = if ($IsWindows -or $null -eq $IsWindows) { ".exe" } else { "" }
+$flowosContext = Join-Path $repoRoot ".flowos-tooling/bin/flowos-context$exeSuffix"
+$flowosGitHub = Join-Path $repoRoot ".flowos-tooling/bin/flowos-github$exeSuffix"
 
 function Invoke-FlowOSTool {
     param(
