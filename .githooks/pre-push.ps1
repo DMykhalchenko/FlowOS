@@ -90,7 +90,9 @@ $ciStamp = if (-not [string]::IsNullOrWhiteSpace($headHash)) {
     Join-Path $stampDir "ci-$headHash.stamp"
 } else { $null }
 
-if ($ciStamp -and (Test-Path -LiteralPath $ciStamp)) {
+if ($env:FLOWOS_HOOK_CI -eq "0") {
+    Write-Host "FlowOS pre-push: CI skipped (FLOWOS_HOOK_CI=0)." -ForegroundColor DarkGray
+} elseif ($ciStamp -and (Test-Path -LiteralPath $ciStamp)) {
     Write-Host "FlowOS pre-push: CI stamp found for HEAD — skipping ./dev.ps1 ci (already passed)." -ForegroundColor DarkGray
 } else {
     Write-Host "FlowOS pre-push: running ./dev.ps1 ci"
