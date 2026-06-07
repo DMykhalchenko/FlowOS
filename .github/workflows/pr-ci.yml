@@ -137,7 +137,7 @@ jobs:
 
       - name: Migration Smoke Tests
         id: migration_tests
-        run: dotnet test tests/Integration/FlowOS.Tests.Integration.Migrations/FlowOS.Tests.Integration.Migrations.csproj -c Release --no-build --nologo -v minimal --filter "Category=RequiresDocker"
+        run: dotnet test tests/Integration/FlowOS.Tests.Integration.Migrations/FlowOS.Tests.Integration.Migrations.csproj -c Release --no-restore --nologo -v minimal --filter "Category=RequiresDocker"
 
       - name: Coverage Summary
         if: always()
