@@ -8,7 +8,7 @@ internal sealed class BookingDbContextFactory : IDesignTimeDbContextFactory<Book
     public BookingDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<BookingDbContext>()
-            .UseNpgsql("Host=localhost;Database=flowos_platform;Username=postgres;Password=postgres")
+            .UseNpgsql("Host=localhost;Database=flowos_platform;Username=flowos;Password=flowos_dev")
             .Options;
 
         return new BookingDbContext(options);

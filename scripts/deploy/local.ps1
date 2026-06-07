@@ -165,10 +165,19 @@ try {
     if (-not $env:ASPNETCORE_ENVIRONMENT) { $env:ASPNETCORE_ENVIRONMENT = 'Development' }
 
     $WebProject = Join-Path 'src' 'Web' 'FlowOS.Web' 'FlowOS.Web.csproj'
-    dotnet tool run dotnet-ef database update --project $WebProject 2>&1 | Tee-Object -Variable MigrationOutput
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host $MigrationOutput
-        Err "Migrations failed. Old containers left running. Restore from backup: $BackupFile"
+    $Contexts = @(
+        'PlatformDbContext', 'SchedulingDbContext', 'BookingDbContext',
+        'AttendanceDbContext', 'CrmDbContext', 'MembershipsDbContext',
+        'NotificationsDbContext', 'PaymentsDbContext', 'PractitionerDbContext',
+        'GamificationDbContext', 'IntegrationsDbContext', 'ShopDbContext'
+    )
+    foreach ($ctx in $Contexts) {
+        Write-Host "    Migrating $ctx..." -ForegroundColor DarkGray
+        dotnet tool run dotnet-ef database update --project $WebProject --context $ctx 2>&1 | Tee-Object -Variable MigrationOutput
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host $MigrationOutput
+            Err "Migrations failed for $ctx. Old containers left running. Restore from backup: $BackupFile"
+        }
     }
     Ok "Migrations applied."
 } finally { Pop-Location }
