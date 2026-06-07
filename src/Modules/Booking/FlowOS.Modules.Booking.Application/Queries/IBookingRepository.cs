@@ -11,6 +11,7 @@ public interface IBookingRepository
     Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken);
     Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken);
     Task<int> CountConfirmedForSlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken);
     Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

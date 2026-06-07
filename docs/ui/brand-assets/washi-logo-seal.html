@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — Logo Seal Variants</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --sans: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --serif: 'Zen Old Mincho', Georgia, serif;
+}
+.washi-light {
+  --paper:#e8ddc8; --paper-2:#f3ecdd;
+  --sumi:#2a2620; --sumi-3:#897e6c;
+  --line:rgba(42,38,32,.10);
+  --take:#5e7a3f; --ouchre:#b87333;
+  --grain-opacity:.5; --grain-blend:multiply; --ink-on:#181712;
+}
+.washi-dark {
+  --paper:#181712; --paper-2:#28241d;
+  --sumi:#ebe2cf; --sumi-3:#7b7261;
+  --line:rgba(235,226,207,.10);
+  --take:#88a55f; --ouchre:#c98843;
+  --grain-opacity:.35; --grain-blend:overlay; --ink-on:#181712;
+}
+
+body {
+  font-family:var(--sans); background:#0a0907;
+  padding:48px; display:flex; flex-direction:column; gap:40px; align-items:center; min-height:100vh;
+}
+.section-title { font-family:var(--serif); font-size:14px; color:rgba(255,255,255,.5); letter-spacing:.04em; }
+
+.board {
+  width:760px; border-radius:18px; overflow:hidden; position:relative;
+  background:var(--paper); box-shadow:0 24px 60px rgba(0,0,0,.5);
+}
+.board::before {
+  content:''; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:var(--grain-opacity); mix-blend-mode:var(--grain-blend);
+}
+.board-inner { position:relative; z-index:2; padding:36px; }
+.board-head { font-family:var(--serif); font-size:12px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--sumi-3); margin-bottom:28px; }
+
+.variants { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+.variant { display:flex; flex-direction:column; align-items:center; gap:16px; }
+
+/* the lockup */
+.lockup { display:flex; align-items:center; gap:11px; }
+.seal {
+  width:44px; height:44px; border-radius:10px; flex-shrink:0;
+  display:grid; place-items:center; position:relative;
+}
+.seal.take { background:var(--take); }
+.seal.ouchre { background:var(--ouchre); }
+/* carved seal edge */
+.seal::after {
+  content:''; position:absolute; inset:3px; border-radius:7px;
+  border:1px solid rgba(255,255,255,.18); pointer-events:none;
+}
+.seal-kanji { font-family:var(--serif); font-weight:600; color:var(--ink-on); line-height:1; }
+.k1 { font-size:24px; }
+.k2 { font-size:15px; letter-spacing:-1px; }
+.wordmark { font-family:var(--serif); font-size:21px; font-weight:600; color:var(--sumi); letter-spacing:.01em; }
+
+.variant-meta { text-align:center; }
+.variant-kanji-big { font-family:var(--serif); font-size:13px; color:var(--sumi); font-weight:500; }
+.variant-reading { font-size:11px; color:var(--sumi-3); margin-top:3px; }
+.variant-meaning { font-size:11px; color:var(--sumi-3); margin-top:6px; line-height:1.5; max-width:180px; }
+
+/* sizes row */
+.sizes { display:flex; align-items:center; gap:24px; margin-top:8px; padding-top:24px; border-top:1px solid var(--line); }
+.size-item { display:flex; flex-direction:column; align-items:center; gap:8px; }
+.size-label { font-size:10px; color:var(--sumi-3); letter-spacing:.04em; }
+.seal-16 { width:16px; height:16px; border-radius:4px; }
+.seal-16::after { inset:1px; border-radius:2px; }
+.seal-16 .seal-kanji { font-size:9px; }
+.seal-24 { width:24px; height:24px; border-radius:6px; }
+.seal-24::after { inset:2px; border-radius:4px; }
+.seal-24 .seal-kanji { font-size:13px; }
+.seal-32 { width:32px; height:32px; border-radius:8px; }
+.seal-32::after { inset:2px; border-radius:5px; }
+.seal-32 .seal-kanji { font-size:18px; }
+.seal-64 { width:64px; height:64px; border-radius:14px; }
+.seal-64::after { inset:4px; border-radius:9px; }
+.seal-64 .seal-kanji { font-size:36px; }
+
+</style>
+</head>
+<body>
+
+<div class="section-title">Logo seal — kanji exploration · light</div>
+<div class="board washi-light">
+  <div class="board-inner">
+    <div class="board-head">Mark variants</div>
+    <div class="variants">
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k1">忍</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">忍 · nin / osu</div>
+          <div class="variant-reading">perseverance, endurance</div>
+          <div class="variant-meaning">The "osu" spirit — patience and steady progress on the path. One glyph, clean in a seal.</div>
+        </div>
+      </div>
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k2">押忍</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">押忍 · osu</div>
+          <div class="variant-reading">martial-arts greeting</div>
+          <div class="variant-meaning">Full "osu" — push + endure. Authentic but two glyphs crowd small sizes.</div>
+        </div>
+      </div>
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k1">流</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">流 · ryū</div>
+          <div class="variant-reading">flow, current, style</div>
+          <div class="variant-meaning">Direct translation of "Flow". Also means a school/lineage of practice.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="sizes">
+      <div class="size-item"><div class="seal take seal-16"><span class="seal-kanji">忍</span></div><div class="size-label">16px favicon</div></div>
+      <div class="size-item"><div class="seal take seal-24"><span class="seal-kanji">忍</span></div><div class="size-label">24px nav</div></div>
+      <div class="size-item"><div class="seal take seal-32"><span class="seal-kanji">忍</span></div><div class="size-label">32px header</div></div>
+      <div class="size-item"><div class="seal take seal-64"><span class="seal-kanji">忍</span></div><div class="size-label">64px splash</div></div>
+      <div class="size-item" style="margin-left:auto;"><div class="seal ouchre seal-32"><span class="seal-kanji">忍</span></div><div class="size-label">ochre variant</div></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="section-title">Logo seal — kanji exploration · dark</div>
+<div class="board washi-dark">
+  <div class="board-inner">
+    <div class="board-head">Mark variants</div>
+    <div class="variants">
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k1">忍</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">忍 · nin / osu</div>
+          <div class="variant-reading">perseverance, endurance</div>
+          <div class="variant-meaning">The "osu" spirit — patience and steady progress on the path. One glyph, clean in a seal.</div>
+        </div>
+      </div>
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k2">押忍</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">押忍 · osu</div>
+          <div class="variant-reading">martial-arts greeting</div>
+          <div class="variant-meaning">Full "osu" — push + endure. Authentic but two glyphs crowd small sizes.</div>
+        </div>
+      </div>
+
+      <div class="variant">
+        <div class="lockup">
+          <div class="seal take"><span class="seal-kanji k1">流</span></div>
+          <span class="wordmark">FlowOS</span>
+        </div>
+        <div class="variant-meta">
+          <div class="variant-kanji-big">流 · ryū</div>
+          <div class="variant-reading">flow, current, style</div>
+          <div class="variant-meaning">Direct translation of "Flow". Also means a school/lineage of practice.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="sizes">
+      <div class="size-item"><div class="seal take seal-16"><span class="seal-kanji">忍</span></div><div class="size-label">16px favicon</div></div>
+      <div class="size-item"><div class="seal take seal-24"><span class="seal-kanji">忍</span></div><div class="size-label">24px nav</div></div>
+      <div class="size-item"><div class="seal take seal-32"><span class="seal-kanji">忍</span></div><div class="size-label">32px header</div></div>
+      <div class="size-item"><div class="seal take seal-64"><span class="seal-kanji">忍</span></div><div class="size-label">64px splash</div></div>
+      <div class="size-item" style="margin-left:auto;"><div class="seal ouchre seal-32"><span class="seal-kanji">忍</span></div><div class="size-label">ochre variant</div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
