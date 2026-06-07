@@ -480,3 +480,108 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+/* ── FlowButton — washi revalue (#514) ── */
+.flow-button.rz-button {
+    min-height: 38px;
+    border-radius: 11px;
+    padding: 0 var(--space-4, 16px);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    font-weight: 600;
+    transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.flow-button.rz-button.rz-primary {
+    background: var(--take, #5e7a3f);
+    color: var(--ink-on-take, #181712);
+    border: none;
+}
+
+.flow-button.rz-button.rz-primary:hover:not(:disabled) {
+    background: var(--take-hi, #6e8c4a);
+    box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
+}
+
+.flow-button.rz-button:disabled {
+    background: var(--paper-deep, #dccdb2) !important;
+    color: var(--sumi-3, #897e6c) !important;
+    box-shadow: none !important;
+    border: none !important;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.flow-button.rz-button.rz-danger {
+    background: transparent;
+    border: 1px solid var(--ouchre, #b87333);
+    color: var(--ouchre, #b87333);
+}
+
+.flow-button.rz-button.rz-danger:hover:not(:disabled) {
+    background: var(--ouchre-lo, rgba(184,115,51,.13));
+}
+
+/* ── FlowInput — washi revalue (#514) ── */
+.flow-input.rz-textbox,
+.flow-input.rz-password {
+    width: 100%;
+    min-height: 38px;
+    border-radius: 8px;
+    background: var(--paper-2, #f3ecdd);
+    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+    color: var(--sumi, #2a2620);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    padding: 0 var(--space-3, 12px);
+    transition: border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.flow-input.rz-textbox:focus,
+.flow-input.rz-password:focus {
+    border-color: var(--take, #5e7a3f);
+    box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.13));
+    outline: none;
+}
+
+.flow-input.rz-textbox::placeholder,
+.flow-input.rz-password::placeholder {
+    color: var(--sumi-4, #b3a68d);
+}
+
+/* ── FlowDataGrid — washi revalue (#514) ── */
+.flow-data-grid.rz-datatable {
+    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+    border-radius: 8px;
+    overflow: hidden;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-data-grid .rz-datatable-thead th {
+    background: var(--paper-deep, #dccdb2);
+    color: var(--sumi-3, #897e6c);
+    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-size: var(--text-xs, 11px);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line-1, rgba(42,38,32,.18));
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+}
+
+.flow-data-grid .rz-datatable-tbody tr {
+    background: var(--paper-1, #eee5d3);
+    border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
+    transition: background 0.1s ease;
+}
+
+.flow-data-grid .rz-datatable-tbody tr:hover {
+    background: var(--paper-2, #f3ecdd);
+}
+
+.flow-data-grid .rz-datatable-tbody tr.rz-state-highlight,
+.flow-data-grid .rz-datatable-tbody tr[aria-selected="true"] {
+    background: var(--take-lo, rgba(94,122,63,.13));
+    box-shadow: inset 3px 0 0 var(--take, #5e7a3f);
+}
