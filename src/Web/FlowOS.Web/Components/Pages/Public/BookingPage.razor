@@ -1,0 +1,293 @@
+@page "/s/{Slug}/book/{SlotId:guid}"
+@attribute [Authorize]
+@using FlowOS.Modules.Booking.Application.Commands
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Modules.Platform.Application.Tenants
+@using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Scheduling
+@inject IPublicScheduleClient Schedule
+@inject CreateBookingHandler BookingHandler
+@inject ITenantStatusQuery TenantStatus
+
+<PageTitle>@(Slot is not null ? "Book — " + Slot.Title : "Book a class — FlowOS")</PageTitle>
+
+@if (_state == BookState.NotFound)
+{
+    <div class="bk-shell">
+        <div class="bk-error-box">
+            <p class="bk-error-title">Class not available</p>
+            <p class="bk-error-body">This class is no longer open for booking.</p>
+            <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+        </div>
+    </div>
+}
+else if (_state == BookState.Loading || Slot is null)
+{
+    <div class="bk-shell" aria-busy="true">
+        <p class="bk-loading">Loading…</p>
+    </div>
+}
+else if (_state == BookState.Success)
+{
+    <div class="bk-shell">
+        <div class="bk-success-box">
+            <div class="bk-success-icon" aria-hidden="true">✓</div>
+            <h1 class="bk-success-title">Booking confirmed</h1>
+            <div class="bk-slot-card bk-slot-card--confirmed">
+                <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                <div class="bk-slot-title">@Slot.Title</div>
+                <div class="bk-slot-studio">@Slot.StudioName</div>
+            </div>
+            <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="bk-shell">
+        <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+
+        <div class="bk-slot-card">
+            <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+            <div class="bk-slot-title">@Slot.Title</div>
+            <div class="bk-slot-studio">@Slot.StudioName</div>
+            @if (Slot.Available <= 2)
+            {
+                <span class="bk-spots-urgent">@Slot.Available spot@(Slot.Available == 1 ? "" : "s") left</span>
+            }
+            else
+            {
+                <span class="bk-spots">@Slot.Available / @Slot.Capacity spots available</span>
+            }
+        </div>
+
+        @if (_errorKey is not null)
+        {
+            <div class="bk-error-box" role="alert">
+                <p>@ErrorMessage</p>
+            </div>
+        }
+
+        <button class="bk-confirm-btn" disabled="@(_isSubmitting)" @onclick="ConfirmAsync">
+            @(_isSubmitting ? "Booking…" : "Confirm booking")
+        </button>
+    </div>
+}
+
+<style>
+    .bk-shell {
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .bk-loading {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+        text-align: center;
+        padding: 48px 0;
+    }
+
+    .bk-back-link {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .bk-back-link:hover { text-decoration: underline; }
+
+    .bk-slot-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 20px;
+        border-radius: 14px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .bk-slot-card--confirmed {
+        border-color: var(--take-line, rgba(94,122,63,.3));
+        background: var(--take-lo, rgba(94,122,63,.06));
+    }
+
+    .bk-slot-time {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-slot-title {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.2;
+    }
+
+    .bk-slot-studio {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-spots {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+        margin-top: 4px;
+    }
+
+    .bk-spots-urgent {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ouchre, #b8923c);
+        margin-top: 4px;
+    }
+
+    .bk-confirm-btn {
+        width: 100%;
+        padding: 14px 24px;
+        border-radius: 100px;
+        border: none;
+        background: var(--take, #5e7a3f);
+        color: var(--ink-on-take, #181712);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 150ms;
+    }
+
+    .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi, #6e8f4a); }
+    .bk-confirm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .bk-error-box {
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        border: 1px solid var(--rose-line, rgba(184,116,112,.3));
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .bk-error-title {
+        margin: 0 0 4px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .bk-error-body { margin: 0 0 12px; }
+
+    .bk-success-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        text-align: center;
+    }
+
+    .bk-success-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--take-lo, rgba(94,122,63,.12));
+        border: 1.5px solid var(--take-line, rgba(94,122,63,.3));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: var(--take, #5e7a3f);
+    }
+
+    .bk-success-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .bk-success-box .bk-slot-card { width: 100%; text-align: left; }
+
+    @@media (max-width: 480px) {
+        .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }
+</style>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public Guid SlotId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private PublicSlotDetail? Slot { get; set; }
+    private BookState _state = BookState.Loading;
+    private bool _isSubmitting;
+    private string? _errorKey;
+
+    private string? ErrorMessage => _errorKey switch
+    {
+        "booking.class_is_full" => "This class is now full.",
+        "booking.duplicate_active_booking" => "You already have a booking for this class.",
+        "tenant.suspended" => "Bookings are temporarily unavailable for this studio.",
+        _ => "Something went wrong. Please try again."
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _state = BookState.Loading;
+        _errorKey = null;
+
+        Slot = await Schedule.GetSlotDetailAsync(Slug, SlotId, CancellationToken.None);
+        _state = Slot is null ? BookState.NotFound : BookState.Ready;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (Slot is null || _isSubmitting || AuthenticationStateTask is null) return;
+
+        var auth = await AuthenticationStateTask;
+        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userId is null) return;
+
+        _isSubmitting = true;
+        _errorKey = null;
+
+        try
+        {
+            var tenantStatus = await TenantStatus.GetStatusAsync(Slot.TenantId, CancellationToken.None);
+            var suspended = tenantStatus == FlowOS.Modules.Platform.Domain.Tenants.TenantStatus.Suspended;
+
+            await BookingHandler.HandleAsync(new CreateBookingCommand(
+                Slot.TenantId,
+                new ClientId(Guid.Parse(userId)),
+                new SlotId(SlotId),
+                Slot.Capacity,
+                suspended), CancellationToken.None);
+
+            _state = BookState.Success;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _errorKey = ex.Message;
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private enum BookState { Loading, Ready, NotFound, Success }
+}

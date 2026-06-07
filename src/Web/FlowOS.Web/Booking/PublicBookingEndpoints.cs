@@ -1,7 +1,10 @@
+using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
@@ -54,6 +57,7 @@ internal static class PublicBookingEndpoints
 
             return Results.Ok(new SlotDetailDto(
                 slot.Id.Value,
+                slot.Title,
                 slot.TimeRange.StartUtc,
                 slot.TimeRange.EndUtc,
                 slot.Capacity,
@@ -77,6 +81,48 @@ internal static class PublicBookingEndpoints
             return Results.Ok(calendar);
         });
 
+        group.MapPost("/book/{slotId:guid}", async (
+            string tenantSlug,
+            Guid slotId,
+            ClaimsPrincipal user,
+            ITenantRepository tenantRepo,
+            ITenantStatusQuery tenantStatus,
+            IScheduleSlotRepository slotRepo,
+            CreateBookingHandler bookingHandler,
+            CancellationToken ct) =>
+        {
+            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (userId is null) return Results.Unauthorized();
+
+            var tenant = await tenantRepo.FindBySlugAsync(tenantSlug, ct).ConfigureAwait(false);
+            if (tenant is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
+
+            var slot = await slotRepo.FindAsync(new ScheduleSlotId(slotId), tenant.Id, ct).ConfigureAwait(false);
+            if (slot is null || slot.Status != FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlotStatus.BookingOpen)
+                return Results.NotFound(new { error = "schedule.slot_not_bookable" });
+
+            var status = await tenantStatus.GetStatusAsync(tenant.Id, ct).ConfigureAwait(false);
+            var suspended = status == TenantStatus.Suspended;
+
+            try
+            {
+                var booking = await bookingHandler.HandleAsync(
+                    new CreateBookingCommand(
+                        tenant.Id,
+                        new ClientId(Guid.Parse(userId)),
+                        new SlotId(slotId),
+                        slot.Capacity,
+                        suspended),
+                    ct).ConfigureAwait(false);
+
+                return Results.Ok(new BookingConfirmedResponse(booking.Id, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Results.UnprocessableEntity(new { error = ex.Message });
+            }
+        }).RequireAuthorization();
+
         return app;
     }
 
@@ -88,8 +134,10 @@ internal static class PublicBookingEndpoints
     }
 }
 
+internal sealed record BookingConfirmedResponse(Guid BookingId, string Title, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
 internal sealed record SlotDetailDto(
     Guid Id,
+    string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
