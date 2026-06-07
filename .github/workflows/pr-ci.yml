@@ -135,6 +135,12 @@ jobs:
         id: test
         run: dotnet test FlowOS.sln -c Release --no-build --nologo -v minimal --filter "Category!=RequiresDocker" --collect:"XPlat Code Coverage" --logger "trx" --results-directory artifacts/coverage
 
+      - name: Start Podman socket
+        run: |
+          systemctl --user start podman.socket
+          echo "DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock" >> "$GITHUB_ENV"
+          echo "TESTCONTAINERS_RYUK_DISABLED=true" >> "$GITHUB_ENV"
+
       - name: Migration Smoke Tests
         id: migration_tests
         run: dotnet test tests/Integration/FlowOS.Tests.Integration.Migrations/FlowOS.Tests.Integration.Migrations.csproj -c Release --no-restore --nologo -v minimal --filter "Category=RequiresDocker"
