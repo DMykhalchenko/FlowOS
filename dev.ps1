@@ -121,7 +121,7 @@ function Invoke-Test {
         [switch]$CollectCoverage
     )
 
-    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal")
+    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category!=RequiresDocker")
     if ($NoBuild) {
         $dotnetArgs += "--no-build"
     }
