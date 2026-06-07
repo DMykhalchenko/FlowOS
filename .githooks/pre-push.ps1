@@ -3,8 +3,9 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
-$flowosContext = Join-Path $repoRoot ".flowos-tooling\bin\flowos-context.exe"
-$flowosGitHub = Join-Path $repoRoot ".flowos-tooling\bin\flowos-github.exe"
+$exeSuffix = if ($IsWindows) { ".exe" } else { "" }
+$flowosContext = Join-Path $repoRoot ".flowos-tooling/bin/flowos-context$exeSuffix"
+$flowosGitHub = Join-Path $repoRoot ".flowos-tooling/bin/flowos-github$exeSuffix"
 
 function Invoke-FlowOSTool {
     param(

@@ -44,6 +44,7 @@ using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Account;
+using FlowOS.Modules.Platform.Domain.Identity;
 using Microsoft.EntityFrameworkCore;
 using Radzen;
 
@@ -77,7 +78,23 @@ builder.Services.AddTenantIntegrationAdminAuthorization();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.StudioStaff, policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole(
+            FlowOSRoles.StudioOwner,
+            FlowOSRoles.StudioAdmin,
+            FlowOSRoles.Receptionist);
+    });
+});
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/account/sign-in";
+    options.AccessDeniedPath = "/error/403";
+    options.ReturnUrlParameter = "returnUrl";
+});
 builder.Services.AddRadzenComponents();
 builder.Services.AddScoped<IWaitlistClient, WaitlistClient>();
 builder.Services.AddScoped<ICrmAdminClient, CrmAdminClient>();
@@ -150,6 +167,8 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<GamificationDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
+
+    await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
 }
 
 app.UseStatusCodePagesWithRedirects("/error/{0}");
