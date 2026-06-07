@@ -1,0 +1,199 @@
+@page "/admin/notifications/preferences"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Notifications.Application.Queries
+@using FlowOS.Modules.Notifications.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Notifications
+@inject INotificationsAdminClient NotificationsClient
+
+<PageTitle>Notification Preferences - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="preferences-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Notifications</p>
+            <h1 id="preferences-title">Notification Preferences</h1>
+        </div>
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Notification preferences require a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Look up preferences by recipient">
+            <h2>Recipient</h2>
+            <div class="flow-form-row">
+                <label>
+                    Recipient ID
+                    <FlowInput Name="preferences-recipient-id"
+                               Value="@_recipientId"
+                               ValueChanged="@(v => _recipientId = v)"
+                               Placeholder="e.g. client:abc123" />
+                </label>
+                <FlowButton Text="@(_isLoading ? "Loading..." : "Load")"
+                            Icon="search"
+                            Disabled="@(string.IsNullOrWhiteSpace(_recipientId) || _isLoading)"
+                            Click="@LoadAsync" />
+            </div>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
+        }
+
+        @if (_loaded)
+        {
+            <section class="flow-panel" aria-label="Preference matrix">
+                <h2>Preferences</h2>
+                <p class="flow-muted">Toggle to enable or disable notifications per type and channel. Mandatory types cannot be disabled.</p>
+
+                <div class="flow-table-wrapper" role="region" aria-label="Notification preference matrix">
+                    <table class="flow-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Notification Type</th>
+                                @foreach (var channel in _channels)
+                                {
+                                    <th scope="col">@channel</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var type in _notificationTypes)
+                            {
+                                <tr>
+                                    <td>@type</td>
+                                    @foreach (var channel in _channels)
+                                    {
+                                        var key = (type, channel);
+                                        var isEnabled = _matrix.TryGetValue(key, out var val) && val;
+                                        var isSaving = _saving.Contains(key);
+                                        var errorMsg = _cellErrors.TryGetValue(key, out var err) ? err : null;
+                                        <td>
+                                            <label class="flow-toggle-label" title="@(errorMsg ?? string.Empty)">
+                                                <input type="checkbox"
+                                                       checked="@isEnabled"
+                                                       disabled="@isSaving"
+                                                       @onchange="@(e => OnToggleAsync(type, channel, (bool)(e.Value ?? false)))" />
+                                                @if (isSaving)
+                                                {
+                                                    <span class="flow-muted">…</span>
+                                                }
+                                                @if (errorMsg is not null)
+                                                {
+                                                    <span class="flow-inline-message-error" role="alert">@errorMsg</span>
+                                                }
+                                            </label>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string _recipientId = string.Empty;
+    private bool _isLoading;
+    private bool _loaded;
+    private bool _forbidden;
+    private string? _message;
+    private TenantId? _tenantId;
+
+    private readonly NotificationChannel[] _channels = Enum.GetValues<NotificationChannel>();
+    private readonly List<string> _notificationTypes = [];
+    private readonly Dictionary<(string, NotificationChannel), bool> _matrix = [];
+    private readonly HashSet<(string, NotificationChannel)> _saving = [];
+    private readonly Dictionary<(string, NotificationChannel), string> _cellErrors = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    private async Task LoadAsync(MouseEventArgs e)
+    {
+        if (_tenantId is null || string.IsNullOrWhiteSpace(_recipientId)) return;
+
+        _isLoading = true;
+        _message = null;
+        _loaded = false;
+
+        try
+        {
+            var result = await NotificationsClient.GetPreferencesAsync(
+                _tenantId.Value.Value, _recipientId.Trim(), CancellationToken.None);
+
+            if (result.Kind != NotificationsAdminResultKind.Success)
+            {
+                _message = result.Message;
+                return;
+            }
+
+            _notificationTypes.Clear();
+            _matrix.Clear();
+
+            foreach (var pref in result.Value!)
+            {
+                if (!_notificationTypes.Contains(pref.NotificationType))
+                    _notificationTypes.Add(pref.NotificationType);
+
+                if (Enum.TryParse<NotificationChannel>(pref.Channel, out var ch))
+                    _matrix[(pref.NotificationType, ch)] = pref.IsEnabled;
+            }
+
+            _notificationTypes.Sort();
+            _loaded = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task OnToggleAsync(string notificationType, NotificationChannel channel, bool isEnabled)
+    {
+        if (_tenantId is null) return;
+
+        var key = (notificationType, channel);
+        _saving.Add(key);
+        _cellErrors.Remove(key);
+
+        try
+        {
+            var result = await NotificationsClient.SetPreferenceAsync(
+                _tenantId.Value.Value, _recipientId.Trim(),
+                notificationType, channel, isEnabled, CancellationToken.None);
+
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _matrix[key] = isEnabled;
+            else
+                _cellErrors[key] = result.Message ?? "Failed to save.";
+        }
+        finally
+        {
+            _saving.Remove(key);
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+}

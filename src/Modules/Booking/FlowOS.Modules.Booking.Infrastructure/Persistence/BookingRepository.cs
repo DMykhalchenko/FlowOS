@@ -36,6 +36,12 @@ public sealed class BookingRepository : IBookingRepository
               && b.Status == Domain.Entities.BookingStatus.Confirmed,
             cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAggregate>> GetBySlotAsync(TenantId tenantId, SlotId slotId, CancellationToken cancellationToken)
+        => await _db.Bookings
+            .Where(b => b.TenantId == tenantId && b.SlotId == slotId)
+            .OrderBy(b => b.Id)
+            .ToListAsync(cancellationToken);
+
     public Task AddAsync(BookingAggregate booking, CancellationToken cancellationToken)
     {
         _db.Bookings.Add(booking);

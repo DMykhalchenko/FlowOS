@@ -30,6 +30,20 @@ internal static class BookingEndpoints
             return Results.Ok(bookings);
         });
 
+        group.MapGet("/slot", async (
+            [FromQuery] Guid slotId,
+            ClaimsPrincipal user,
+            GetSlotBookingsQueryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var bookings = await handler.HandleAsync(
+                new GetSlotBookingsQuery(tenantId, new SlotId(slotId)), ct);
+            return Results.Ok(bookings);
+        });
+
         group.MapPost("/", async (
             [FromBody] CreateBookingRequest request,
             ClaimsPrincipal user,

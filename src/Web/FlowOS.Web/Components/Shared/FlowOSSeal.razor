@@ -1,0 +1,43 @@
+@* 忍 seal logo — static, no animation. Sizes: 16 / 24 / 32 / 64. Variants: Take (bamboo-green) / Ouchre (tenant context). *@
+<span class="@CssClass" style="@InlineStyle" title="FlowOS" aria-label="FlowOS">忍</span>
+
+@code {
+    [Parameter]
+    public FlowSealSize Size { get; set; } = FlowSealSize.Nav;
+
+    [Parameter]
+    public FlowSealVariant Variant { get; set; } = FlowSealVariant.Take;
+
+    [Parameter]
+    public string? Class { get; set; }
+
+    private int Px => Size switch
+    {
+        FlowSealSize.Favicon  => 16,
+        FlowSealSize.Nav      => 24,
+        FlowSealSize.Header   => 32,
+        FlowSealSize.Splash   => 64,
+        _                     => 24
+    };
+
+    private string InlineStyle
+    {
+        get
+        {
+            var bg     = Variant == FlowSealVariant.Ouchre ? "var(--ouchre)"    : "var(--take)";
+            var border = Variant == FlowSealVariant.Ouchre ? "var(--ouchre-hi)" : "var(--take-hi)";
+            var radius = Px switch { 16 => "3px", 24 => "5px", 32 => "6px", _ => "10px" };
+            var font   = Px <= 16 ? $"{Px * 0.55:F0}px" : $"{Px * 0.58:F0}px";
+
+            return $"display:inline-grid;place-items:center;width:{Px}px;height:{Px}px;" +
+                   $"background:{bg};border-radius:{radius};" +
+                   $"box-shadow:inset 0 0 0 {(Px <= 16 ? 1 : 2)}px rgba(255,255,255,.15)," +
+                   $"inset 0 0 0 {(Px <= 16 ? 2 : 3)}px {border};" +
+                   $"font-family:var(--serif);font-size:{font};line-height:1;" +
+                   $"color:var(--ink-on-take);user-select:none;flex-shrink:0;";
+        }
+    }
+
+    private string CssClass =>
+        string.Join(' ', new[] { "flow-seal", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+}

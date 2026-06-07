@@ -15,19 +15,38 @@ public interface INotificationsAdminClient
         Guid tenantId,
         NotificationRequestInput input,
         CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(
+        Guid tenantId,
+        string recipientId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
+        Guid tenantId,
+        string recipientId,
+        string notificationType,
+        NotificationChannel channel,
+        bool isEnabled,
+        CancellationToken cancellationToken);
 }
 
 public sealed class NotificationsAdminClient : INotificationsAdminClient
 {
     private readonly GetPendingNotificationsQueryHandler _getPending;
     private readonly RequestNotificationHandler _requestNotification;
+    private readonly GetNotificationPreferencesQueryHandler _getPreferences;
+    private readonly SetNotificationPreferenceHandler _setPreference;
 
     public NotificationsAdminClient(
         GetPendingNotificationsQueryHandler getPending,
-        RequestNotificationHandler requestNotification)
+        RequestNotificationHandler requestNotification,
+        GetNotificationPreferencesQueryHandler getPreferences,
+        SetNotificationPreferenceHandler setPreference)
     {
         _getPending = getPending;
         _requestNotification = requestNotification;
+        _getPreferences = getPreferences;
+        _setPreference = setPreference;
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(
@@ -75,6 +94,43 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
         {
             return NotificationsAdminResult<NotificationDto>.ValidationError(
                 "This notification request already exists.");
+        }
+    }
+
+    public async Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(
+        Guid tenantId,
+        string recipientId,
+        CancellationToken cancellationToken)
+    {
+        var preferences = await _getPreferences.HandleAsync(
+            new GetNotificationPreferencesQuery(new TenantId(tenantId), recipientId),
+            cancellationToken).ConfigureAwait(false);
+
+        return NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success(preferences);
+    }
+
+    public async Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(
+        Guid tenantId,
+        string recipientId,
+        string notificationType,
+        NotificationChannel channel,
+        bool isEnabled,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var preference = await _setPreference.HandleAsync(
+                new SetNotificationPreferenceCommand(
+                    new TenantId(tenantId), recipientId, notificationType,
+                    channel, isEnabled, IsMandatory: false),
+                cancellationToken).ConfigureAwait(false);
+
+            return NotificationsAdminResult<NotificationPreferenceDto>.Success(preference);
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "notification.preference_update_denied")
+        {
+            return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
+                "This notification type is mandatory and cannot be disabled.");
         }
     }
 }
