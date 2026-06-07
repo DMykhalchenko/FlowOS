@@ -148,6 +148,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
 }
 
+app.UseStatusCodePagesWithRedirects("/error/{0}");
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseStaticFiles();
 app.UseMiddleware<TenantSuspensionMiddleware>();
