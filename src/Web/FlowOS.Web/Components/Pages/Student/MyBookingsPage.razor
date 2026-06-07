@@ -1,0 +1,228 @@
+@page "/me/bookings"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Booking
+@inject IStudentBookingClient BookingClient
+
+<PageTitle>My bookings — FlowOS</PageTitle>
+
+<div class="me-shell">
+    <header class="me-header">
+        <h1 class="me-title">My bookings</h1>
+        <nav class="me-tabs" aria-label="Personal area">
+            <a class="me-tab me-tab--active" href="/me/bookings" aria-current="page">Upcoming</a>
+            <a class="me-tab" href="/me/history">History</a>
+        </nav>
+    </header>
+
+    @if (_state == PageState.NoContext)
+    {
+        <p class="me-empty">No studio context. Please sign in through a studio link.</p>
+    }
+    else if (_state == PageState.Loading)
+    {
+        <p class="me-empty" aria-busy="true">Loading…</p>
+    }
+    else if (_bookings.Count == 0)
+    {
+        <div class="me-empty-state">
+            <p class="me-empty">No upcoming bookings.</p>
+            <p class="me-empty-hint">Browse classes and book a session.</p>
+        </div>
+    }
+    else
+    {
+        <div class="me-cards">
+            @foreach (var b in _bookings)
+            {
+                <div class="me-card">
+                    <div class="me-card-time">@b.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @b.EndUtc.ToLocalTime().ToString("HH:mm")</div>
+                    <div class="me-card-title">@b.SlotTitle</div>
+                    <div class="me-card-status">
+                        <span class="me-status-pill me-status-pill--confirmed">Confirmed</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .me-shell {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .me-header {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .me-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .me-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 1px solid var(--line-1, rgba(42,38,32,.12));
+    }
+
+    .me-tab {
+        padding: 8px 16px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sumi-3, #897e6c);
+        text-decoration: none;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+    }
+
+    .me-tab--active {
+        color: var(--take, #5e7a3f);
+        border-bottom-color: var(--take, #5e7a3f);
+    }
+
+    .me-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .me-empty-state {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 32px 0;
+        align-items: center;
+        text-align: center;
+    }
+
+    .me-empty-hint {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-4, #b3a68d);
+    }
+
+    .me-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .me-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .me-card-time {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .me-card-title {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.3;
+    }
+
+    .me-card-status {
+        margin-top: 2px;
+    }
+
+    .me-status-pill {
+        display: inline-flex;
+        padding: 2px 10px;
+        border-radius: 100px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .me-status-pill--confirmed {
+        background: var(--take-lo, rgba(94,122,63,.1));
+        color: var(--take, #5e7a3f);
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+    }
+
+    .me-status-pill--cancelled {
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        color: var(--rose, #b87470);
+        border: 1px solid var(--rose-line, rgba(184,116,112,.25));
+    }
+
+    .me-status-pill--past {
+        background: var(--paper-3, #e8ddc8);
+        color: var(--sumi-3, #897e6c);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    @@media (max-width: 480px) {
+        .me-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }
+</style>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<EnrichedBookingDto> _bookings = [];
+    private PageState _state = PageState.Loading;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _state = PageState.Loading;
+
+        if (AuthenticationStateTask is null)
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        var auth = await AuthenticationStateTask;
+        if (!TenantIntegrationAdminEndpoints.TryGetTenantId(auth.User, out var tenantId))
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        var userId = auth.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (userId is null)
+        {
+            _state = PageState.NoContext;
+            return;
+        }
+
+        var result = await BookingClient.GetUpcomingBookingsAsync(
+            tenantId, new ClientId(Guid.Parse(userId)), 1, CancellationToken.None);
+
+        _bookings = result.Items.ToList();
+        _state = PageState.Loaded;
+    }
+
+    private enum PageState { Loading, NoContext, Loaded }
+}
