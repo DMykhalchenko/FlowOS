@@ -14,6 +14,10 @@ public static class AccountEndpoints
         app.MapPost("/account/logout", HandleLogout)
            .RequireAuthorization();
 
+        app.MapPost("/account/register", HandleRegister)
+           .AllowAnonymous()
+           .DisableAntiforgery();
+
         return app;
     }
 
@@ -41,6 +45,41 @@ public static class AccountEndpoints
         return Results.Redirect(BuildSignInUrl(request.ReturnUrl, error));
     }
 
+    private static async Task<IResult> HandleRegister(
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager,
+        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request)
+    {
+        var errors = new List<string>();
+
+        if (string.IsNullOrWhiteSpace(request.FullName) ||
+            string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.Password) ||
+            string.IsNullOrWhiteSpace(request.ConfirmPassword))
+        {
+            errors.Add("All fields are required.");
+            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+        }
+
+        if (request.Password != request.ConfirmPassword)
+        {
+            errors.Add("Passwords do not match.");
+            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+        }
+
+        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim());
+        var result = await userManager.CreateAsync(user, request.Password);
+
+        if (!result.Succeeded)
+        {
+            errors.AddRange(result.Errors.Select(e => e.Description));
+            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+        }
+
+        await signInManager.SignInAsync(user, isPersistent: false);
+        return Results.Redirect("/admin/schedule");
+    }
+
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
     {
@@ -66,3 +105,4 @@ public static class AccountEndpoints
 }
 
 internal sealed record LoginRequest(string? Email, string? Password, string? ReturnUrl);
+internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);

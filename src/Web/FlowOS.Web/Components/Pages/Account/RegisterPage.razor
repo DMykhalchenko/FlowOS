@@ -1,0 +1,151 @@
+@page "/account/register"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Create account — FlowOS</PageTitle>
+
+<div class="register-form">
+    <h1 class="register-title">Create account</h1>
+
+    @if (Errors.Count > 0)
+    {
+        <ul class="register-errors" role="alert">
+            @foreach (var error in Errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    }
+
+    <form method="post" action="/account/register" class="register-fields">
+        <label class="field-label">
+            Full name
+            <input type="text"
+                   name="FullName"
+                   class="flow-field"
+                   placeholder="Maria Kovalenko"
+                   autocomplete="name"
+                   required />
+        </label>
+
+        <label class="field-label">
+            Email
+            <input type="email"
+                   name="Email"
+                   class="flow-field"
+                   placeholder="you@example.com"
+                   autocomplete="email"
+                   required />
+        </label>
+
+        <label class="field-label">
+            Password
+            <input type="password"
+                   name="Password"
+                   class="flow-field"
+                   placeholder="••••••••••"
+                   autocomplete="new-password"
+                   required />
+        </label>
+
+        <label class="field-label">
+            Confirm password
+            <input type="password"
+                   name="ConfirmPassword"
+                   class="flow-field"
+                   placeholder="••••••••••"
+                   autocomplete="new-password"
+                   required />
+        </label>
+
+        <button type="submit" class="register-btn">Create account</button>
+    </form>
+
+    <p class="register-footer">
+        Already have an account?
+        <a href="/account/sign-in" class="register-link">Sign in</a>
+    </p>
+</div>
+
+<style>
+    .register-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .register-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        text-align: center;
+    }
+
+    .register-errors {
+        margin: 0;
+        padding: 10px 14px 10px 28px;
+        border-radius: 6px;
+        background: rgba(180,35,24,.08);
+        border: 1px solid rgba(180,35,24,.25);
+        color: #b42318;
+        font-size: 13px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .register-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .register-btn {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 8px;
+        background: var(--take, #5e7a3f);
+        color: var(--ink-on-take, #181712);
+        border: none;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.12s ease, box-shadow 0.12s ease;
+        margin-top: 4px;
+    }
+
+    .register-btn:hover {
+        background: var(--take-hi, #6e8c4a);
+        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
+    }
+
+    .register-link {
+        color: var(--take, #5e7a3f);
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    .register-link:hover {
+        text-decoration: underline;
+    }
+
+    .register-footer {
+        margin: 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+</style>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? RawErrors { get; set; }
+
+    private List<string> Errors => string.IsNullOrWhiteSpace(RawErrors)
+        ? []
+        : RawErrors.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+}
