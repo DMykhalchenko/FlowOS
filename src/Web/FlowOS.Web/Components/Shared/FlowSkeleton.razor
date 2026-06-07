@@ -1,0 +1,44 @@
+@* Skeleton placeholder for data load states.
+   Warm paper-tone pulsing blocks. prefers-reduced-motion: static, no pulse. *@
+
+<div class="flow-skeleton" role="status" aria-label="Loading content" aria-busy="true">
+    @for (var i = 0; i < Lines; i++)
+    {
+        <div class="flow-skeleton-line @(i == Lines - 1 ? "flow-skeleton-line-short" : "")" style="animation-delay: @(i * 80)ms"></div>
+    }
+</div>
+
+<style>
+    .flow-skeleton {
+        display: grid;
+        gap: 10px;
+    }
+
+    .flow-skeleton-line {
+        height: 14px;
+        border-radius: 4px;
+        background: var(--paper-deep, #dccdb2);
+        animation: flow-shimmer 1400ms ease-in-out infinite;
+    }
+
+    .flow-skeleton-line-short {
+        width: 60%;
+    }
+
+    @@keyframes flow-shimmer {
+        0%, 100% { opacity: 1; }
+        50%       { opacity: 0.45; }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .flow-skeleton-line {
+            animation: none;
+            opacity: 0.6;
+        }
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int Lines { get; set; } = 3;
+}
