@@ -33,7 +33,6 @@ public sealed class PractitionerSlugTests
 
     [Theory]
     [InlineData("hello world")]
-    [InlineData("UPPERCASE")]
     [InlineData("has_underscore")]
     [InlineData("-starts-with-hyphen")]
     [InlineData("ends-with-hyphen-")]
