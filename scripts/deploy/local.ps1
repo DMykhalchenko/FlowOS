@@ -48,6 +48,33 @@ function Step([string]$Name) { Write-Host "`n==> $Name" -ForegroundColor Cyan }
 function Ok([string]$Msg)    { Write-Host "    OK  $Msg" -ForegroundColor Green }
 function Err([string]$Msg)   { Write-Host "    ERR $Msg" -ForegroundColor Red; exit 1 }
 
+function Get-EnvValue([string]$Key, [string]$Default) {
+    if (Test-Path $EnvFile) {
+        $line = Get-Content $EnvFile | Where-Object { $_ -match "^$Key=" } | Select-Object -First 1
+        if ($line) {
+            $value = ($line -replace "^$Key=", '').Trim()
+            if ($value) { return $value }
+        }
+    }
+    return $Default
+}
+
+function Test-DbReachable([string]$DbHost, [int]$Port) {
+    $client = [System.Net.Sockets.TcpClient]::new()
+    try {
+        $connect = $client.BeginConnect($DbHost, $Port, $null, $null)
+        if ($connect.AsyncWaitHandle.WaitOne(3000) -and $client.Connected) {
+            $client.EndConnect($connect)
+            return $true
+        }
+        return $false
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
 # ── 0. Resolve ref ────────────────────────────────────────────────────────────
 if (-not $Ref) { $Ref = git -C $RepoRoot rev-parse HEAD }
 $ShortSha = $Ref.Substring(0, [Math]::Min(8, $Ref.Length))
@@ -77,23 +104,48 @@ try {
     Ok "Image: $ImageTag"
 } finally { Pop-Location }
 
+# ── Resolve DB connection (used by backup + migrations) ───────────────────────
+$PgHost = Get-EnvValue 'POSTGRES_HOST' 'localhost'
+$PgPort = [int](Get-EnvValue 'POSTGRES_PORT' '5432')
+$PgUser = Get-EnvValue 'POSTGRES_USER' 'flowos'
+$PgDb   = Get-EnvValue 'POSTGRES_DB' 'flowos'
+$env:PGPASSWORD = Get-EnvValue 'POSTGRES_PASSWORD' 'flowos_dev'
+
+# ── 2b. Start database ────────────────────────────────────────────────────────
+# Migrations (step 4) run against the DB from the host, BEFORE the full stack is
+# brought up (step 5). Start just the db service first and wait for it to accept
+# connections, otherwise the backup and migration steps have nothing to talk to.
+Step "Start database service"
+Push-Location $RepoRoot
+try {
+    podman compose -f $ComposeFile up -d db
+    if ($LASTEXITCODE -ne 0) { Err "Failed to start db service." }
+} finally { Pop-Location }
+
+$dbDeadline = (Get-Date).AddSeconds(60)
+while (-not (Test-DbReachable $PgHost $PgPort)) {
+    if ((Get-Date) -ge $dbDeadline) { Err "Database did not become reachable at ${PgHost}:${PgPort} within 60s." }
+    Start-Sleep -Seconds 2
+}
+Ok "Database reachable at ${PgHost}:${PgPort}"
+
 # ── 3. Backup DB ──────────────────────────────────────────────────────────────
 if (-not $SkipBackup) {
     Step "Backup PostgreSQL"
     New-Item -ItemType Directory -Force $BackupDir | Out-Null
     $BackupFile = Join-Path $BackupDir "pre-deploy_${Timestamp}_${ShortSha}.pgdump"
 
-    # Load connection info from .env or defaults
-    $PgHost = if (Test-Path $EnvFile) { (Get-Content $EnvFile | Where-Object { $_ -match '^POSTGRES_HOST=' } | ForEach-Object { $_ -replace '^POSTGRES_HOST=', '' }) } else { 'localhost' }
-    if (-not $PgHost) { $PgHost = 'localhost' }
-
-    $env:PGPASSWORD = if (Test-Path $EnvFile) {
-        (Get-Content $EnvFile | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | ForEach-Object { $_ -replace '^POSTGRES_PASSWORD=', '' })
-    } else { 'flowos_dev' }
-
-    pg_dump -h $PgHost -U flowos -d flowos -F c -f $BackupFile
-    if ($LASTEXITCODE -ne 0) { Err "pg_dump failed. Aborting deploy." }
-    Ok "Backup: $BackupFile"
+    # A pre-migration backup only makes sense if there is an existing DB to dump.
+    # A freshly-started db has the (empty) target database, so this still succeeds;
+    # only skip if the DB is somehow unreachable despite the start step above.
+    if (-not (Test-DbReachable $PgHost $PgPort)) {
+        Write-Host "    WARN PostgreSQL not reachable at ${PgHost}:${PgPort} — nothing to back up (first deploy or stack stopped). Skipping backup." -ForegroundColor Yellow
+        $BackupFile = '(skipped — db not running)'
+    } else {
+        pg_dump -h $PgHost -p $PgPort -U $PgUser -d $PgDb -F c -f $BackupFile
+        if ($LASTEXITCODE -ne 0) { Err "pg_dump failed. Aborting deploy." }
+        Ok "Backup: $BackupFile"
+    }
 } else {
     Write-Host "    WARN -SkipBackup: DB backup skipped." -ForegroundColor Yellow
     $BackupFile = '(skipped)'
@@ -103,8 +155,17 @@ if (-not $SkipBackup) {
 Step "Run EF Core migrations"
 Push-Location $RepoRoot
 try {
+    # dotnet-ef is a repo-local tool pinned in .config/dotnet-tools.json.
+    dotnet tool restore
+    if ($LASTEXITCODE -ne 0) { Err "dotnet tool restore failed (could not provision dotnet-ef)." }
+
+    # Only appsettings.Development.json carries the localhost connection strings;
+    # the default (Production) appsettings leaves them empty. Run EF as Development
+    # so design-time config resolves the local DB.
+    if (-not $env:ASPNETCORE_ENVIRONMENT) { $env:ASPNETCORE_ENVIRONMENT = 'Development' }
+
     $WebProject = Join-Path 'src' 'Web' 'FlowOS.Web' 'FlowOS.Web.csproj'
-    dotnet ef database update --project $WebProject --no-build 2>&1 | Tee-Object -Variable MigrationOutput
+    dotnet tool run dotnet-ef database update --project $WebProject 2>&1 | Tee-Object -Variable MigrationOutput
     if ($LASTEXITCODE -ne 0) {
         Write-Host $MigrationOutput
         Err "Migrations failed. Old containers left running. Restore from backup: $BackupFile"
