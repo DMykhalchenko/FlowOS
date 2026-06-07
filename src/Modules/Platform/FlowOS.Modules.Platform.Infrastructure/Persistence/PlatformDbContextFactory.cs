@@ -8,7 +8,7 @@ internal sealed class PlatformDbContextFactory : IDesignTimeDbContextFactory<Pla
     public PlatformDbContext CreateDbContext(string[] args)
     {
         var options = new DbContextOptionsBuilder<PlatformDbContext>()
-            .UseNpgsql("Host=localhost;Database=flowos_platform;Username=postgres;Password=postgres")
+            .UseNpgsql("Host=localhost;Database=flowos_platform;Username=flowos;Password=flowos_dev")
             .Options;
 
         return new PlatformDbContext(options);
