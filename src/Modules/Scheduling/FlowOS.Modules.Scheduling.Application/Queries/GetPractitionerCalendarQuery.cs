@@ -1,0 +1,57 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+public sealed record GetPractitionerCalendarQuery(
+    IReadOnlyList<TenantId> TenantIds,
+    DateTimeOffset From,
+    DateTimeOffset To);
+
+public sealed class GetPractitionerCalendarHandler
+{
+    private readonly IScheduleSlotRepository _repository;
+
+    public GetPractitionerCalendarHandler(IScheduleSlotRepository repository) => _repository = repository;
+
+    public async Task<IReadOnlyList<PractitionerCalendarDayDto>> HandleAsync(
+        GetPractitionerCalendarQuery query,
+        CancellationToken cancellationToken)
+    {
+        if (query.TenantIds.Count == 0)
+            return [];
+
+        var slots = await _repository
+            .GetBookingOpenByTenantIdsAndDateRangeAsync(query.TenantIds, query.From, query.To, cancellationToken)
+            .ConfigureAwait(false);
+
+        return slots
+            .GroupBy(s => s.TimeRange.StartUtc.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new PractitionerCalendarDayDto(
+                DateOnly.FromDateTime(g.Key),
+                g.Select(PractitionerCalendarSlotDto.From).ToList()))
+            .ToList();
+    }
+}
+
+public sealed record PractitionerCalendarDayDto(DateOnly Date, IReadOnlyList<PractitionerCalendarSlotDto> Slots);
+
+public sealed record PractitionerCalendarSlotDto(
+    Guid Id,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    int Capacity,
+    string Status,
+    Guid StudioTenantId)
+{
+    public static PractitionerCalendarSlotDto From(ScheduleSlot slot) => new(
+        slot.Id.Value,
+        slot.Title,
+        slot.TimeRange.StartUtc,
+        slot.TimeRange.EndUtc,
+        slot.Capacity,
+        slot.Status.ToString(),
+        slot.TenantId.Value);
+}
