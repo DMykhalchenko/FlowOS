@@ -12,6 +12,7 @@ public sealed class PractitionerProfile : IPlatformOwned
     public PractitionerProfileId Id { get; private set; }
     public PlatformActorId ActorId { get; private set; }
     public string DisplayName { get; private set; } = null!;
+    public PractitionerSlug Slug { get; private set; }
     public PractitionerStatus Status { get; private set; }
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -19,11 +20,12 @@ public sealed class PractitionerProfile : IPlatformOwned
     // Required by EF Core for materialization.
     private PractitionerProfile() { }
 
-    private PractitionerProfile(PractitionerProfileId id, PlatformActorId actorId, string displayName)
+    private PractitionerProfile(PractitionerProfileId id, PlatformActorId actorId, string displayName, PractitionerSlug slug)
     {
         Id = id;
         ActorId = actorId;
         DisplayName = displayName;
+        Slug = slug;
         Status = PractitionerStatus.Draft;
     }
 
@@ -32,10 +34,19 @@ public sealed class PractitionerProfile : IPlatformOwned
         if (string.IsNullOrWhiteSpace(displayName))
             throw new InvalidOperationException("practitioner.display_name_required");
 
-        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, displayName);
+        var slug = PractitionerSlug.Derive(displayName);
+        var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, displayName, slug);
         profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
 
         return profile;
+    }
+
+    public void SetSlug(PractitionerSlug slug)
+    {
+        if (Status == PractitionerStatus.Deleted)
+            throw new InvalidOperationException("practitioner.profile_deleted");
+
+        Slug = slug;
     }
 
     public void Activate()

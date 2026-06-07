@@ -37,6 +37,12 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         return Task.CompletedTask;
     }
 
+    public Task<PractitionerProfile?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+    {
+        var profile = _store.Values.FirstOrDefault(p => p.Slug.Value == slug);
+        return Task.FromResult(profile);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveChangesCalled = true;

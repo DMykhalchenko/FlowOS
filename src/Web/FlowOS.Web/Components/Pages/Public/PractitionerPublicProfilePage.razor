@@ -1,0 +1,197 @@
+@page "/p/{Slug}"
+@attribute [AllowAnonymous]
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Practitioner
+@inject IPractitionerClient Practitioner
+
+<PageTitle>@(Profile is not null ? Profile.DisplayName + " — FlowOS" : "Not found — FlowOS")</PageTitle>
+
+@if (Profile is null)
+{
+    <div class="pub-not-found">
+        <p>Practitioner not found.</p>
+        <a href="/">Back to home</a>
+    </div>
+}
+else
+{
+    <div class="pub-shell">
+        <header class="pub-header">
+            <div class="pub-avatar" aria-hidden="true">@Initials</div>
+            <div class="pub-identity">
+                <h1 class="pub-name">@Profile.DisplayName</h1>
+                @if (Profile.Disciplines.Count > 0)
+                {
+                    <div class="pub-disciplines" role="list">
+                        @foreach (var d in Profile.Disciplines)
+                        {
+                            <span class="pub-pill" role="listitem">@d.Name</span>
+                        }
+                    </div>
+                }
+                @if (Profile.Trust is not null)
+                {
+                    <div class="pub-trust-badge" title="Trust score">
+                        <span>Щабель @MilestoneNumber(Profile.Trust.CurrentMilestone)</span>
+                        <span class="pub-trust-sep">·</span>
+                        <span>@Profile.Trust.Balance.ToString("0") Довіра</span>
+                    </div>
+                }
+            </div>
+        </header>
+
+        <section class="pub-section">
+            <h2 class="pub-section-title">Upcoming classes</h2>
+            <p class="pub-empty">No upcoming classes scheduled.</p>
+        </section>
+    </div>
+}
+
+<style>
+    .pub-not-found {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        padding: 48px 24px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+        text-align: center;
+    }
+
+    .pub-shell {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .pub-header {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+    }
+
+    .pub-avatar {
+        flex-shrink: 0;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: var(--take, #5e7a3f);
+        color: var(--ink-on-take, #181712);
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+    }
+
+    .pub-identity {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .pub-name {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.2;
+    }
+
+    .pub-disciplines {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .pub-pill {
+        padding: 2px 10px;
+        border-radius: 100px;
+        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        background: var(--paper-2, #f3ecdd);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .pub-trust-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 100px;
+        background: var(--take-lo, rgba(94,122,63,.08));
+        border: 1px solid var(--take-line, rgba(94,122,63,.22));
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--take, #5e7a3f);
+    }
+
+    .pub-trust-sep {
+        opacity: 0.5;
+    }
+
+    .pub-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .pub-section-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .pub-empty {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-4, #b3a68d);
+    }
+
+    @@media (max-width: 480px) {
+        .pub-shell {
+            padding: 20px 16px max(20px, env(safe-area-inset-bottom));
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private PublicPractitionerProfileDto? Profile { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
+    }
+
+    private string Initials => string.Concat(
+        Profile!.DisplayName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(w => char.ToUpperInvariant(w[0])));
+
+    private static int MilestoneNumber(string milestone) => milestone switch
+    {
+        "Намір"    => 1,
+        "Учень"    => 2,
+        "Практик"  => 3,
+        "Майстер"  => 4,
+        "Наставник"=> 5,
+        _          => 0
+    };
+}
