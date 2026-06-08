@@ -1,0 +1,43 @@
+.flow-dashboard-grid {
+    list-style: none;
+    margin: var(--space-6) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: var(--space-4);
+}
+
+.flow-dashboard-card {
+    display: grid;
+    gap: var(--space-2);
+    text-decoration: none;
+    color: var(--color-text-primary);
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.flow-dashboard-card:hover,
+.flow-dashboard-card:focus-visible {
+    border-color: var(--take);
+    transform: translateY(-2px);
+}
+
+.flow-dashboard-card-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+.flow-dashboard-card-desc {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-dashboard-card {
+        transition: none;
+    }
+
+    .flow-dashboard-card:hover,
+    .flow-dashboard-card:focus-visible {
+        transform: none;
+    }
+}

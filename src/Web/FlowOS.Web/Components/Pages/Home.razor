@@ -1,7 +1,10 @@
 @page "/"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@inject NavigationManager Navigation
 
+@if (!_redirecting)
+{
 <PageTitle>FlowOS — A practice that's yours to keep</PageTitle>
 <HeadContent>
     <meta name="description" content="FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn." />
@@ -125,7 +128,26 @@
         <p class="lp-copy">© @CurrentYear FlowOS · Practitioner-first by design</p>
     </div>
 </footer>
+}
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    private bool _redirecting;
+
     private static int CurrentYear => DateTime.UtcNow.Year;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null)
+            return;
+
+        var state = await AuthenticationState;
+        if (state.User.Identity?.IsAuthenticated == true)
+        {
+            _redirecting = true;
+            Navigation.NavigateTo("/dashboard");
+        }
+    }
 }

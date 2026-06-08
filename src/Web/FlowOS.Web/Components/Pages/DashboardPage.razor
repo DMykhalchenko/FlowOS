@@ -1,0 +1,39 @@
+@page "/dashboard"
+
+<PageTitle>Dashboard - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="dashboard-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Workspace</p>
+            <h1 id="dashboard-title">Dashboard</h1>
+        </div>
+    </header>
+
+    <p class="flow-muted">Welcome back. Choose an area to manage your studio.</p>
+
+    <ul class="flow-dashboard-grid" role="list">
+        @foreach (var shortcut in Shortcuts)
+        {
+            <li>
+                <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
+                    <FlowIcon Name="@shortcut.Icon" Size="20" />
+                    <span class="flow-dashboard-card-title">@shortcut.Label</span>
+                    <span class="flow-dashboard-card-desc">@shortcut.Description</span>
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    private static readonly IReadOnlyList<Shortcut> Shortcuts =
+    [
+        new("CRM", "/admin/crm", "clients", "Clients and relationships"),
+        new("Schedule", "/admin/schedule", "schedule", "Classes and sessions"),
+        new("Bookings", "/admin/bookings", "bookings", "Reservations and waitlists"),
+        new("Attendance", "/admin/attendance", "attendance", "Check-ins and presence")
+    ];
+
+    private sealed record Shortcut(string Label, string Href, string Icon, string Description);
+}
