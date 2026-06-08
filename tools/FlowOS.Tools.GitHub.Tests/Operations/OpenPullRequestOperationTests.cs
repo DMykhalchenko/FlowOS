@@ -144,6 +144,54 @@ Events Affected: ScheduleCreated
         Assert.Contains(result.Value!.ManualVerificationRequired, item => item.Contains("added to project 'FlowOS Roadmap'"));
     }
 
+    [Fact]
+    public async Task ExecuteAsync_ParsesTraceIds_FromMarkdownSectionHeading()
+    {
+        var issue = Issue(
+            number: 610,
+            title: "[Feature] Section-form trace ids",
+            body: "Feature summary\nDo it.\n\nTest plan\nTests.\n\n## Trace IDs\n\nTRC-SECTION-001\n\n## Notes\nx",
+            labels: new[] { "type:feature", "domain:scheduling" });
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), new RecordingProjectService());
+
+        var result = await operation.ExecuteAsync(Command(610), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains("Trace IDs: TRC-SECTION-001", result.Value!.GeneratedBody);
+        Assert.DoesNotContain(result.Value.ManualVerificationRequired, item => item.Contains("Trace IDs missing"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_AutoMarksTraceabilityNA_ForChoreOrDocumentationIssues()
+    {
+        var issue = Issue(620, "[Chore] Docs tidy", "Context\nTidy docs.", labels: new[] { "type:chore", "domain:documentation" });
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), new RecordingProjectService());
+
+        var result = await operation.ExecuteAsync(Command(620), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains("Trace IDs: N/A", result.Value!.GeneratedBody);
+        Assert.DoesNotContain(result.Value.ManualVerificationRequired, item => item.Contains("Trace IDs missing"));
+        Assert.DoesNotContain(result.Value.ManualVerificationRequired, item => item.Contains("Validation expectations missing"));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ParsesValidation_FromValidationSection()
+    {
+        var issue = Issue(
+            number: 630,
+            title: "[Feature] Validation section",
+            body: "Feature summary\nDo it.\n\nTrace IDs: TRC-V\n\n## Validation\n\nUnit tests via dotnet test.",
+            labels: new[] { "type:feature", "domain:booking" });
+        var operation = new OpenPullRequestOperation(new RecordingIssueService(issue), new RecordingPullRequestService(), new RecordingProjectService());
+
+        var result = await operation.ExecuteAsync(Command(630), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.DoesNotContain(result.Value!.ManualVerificationRequired, item => item.Contains("Validation expectations missing"));
+        Assert.Contains("Unit tests via dotnet test.", result.Value.GeneratedBody);
+    }
+
     private static OpenPullRequestCommand Command(int issueNumber) =>
         new(Repository, "codex/test", "main", issueNumber, new FlowOSPullRequestTemplateDefinition());
 
