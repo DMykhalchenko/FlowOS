@@ -50,6 +50,11 @@ podman-compose.override.yml
 # Generated docs artifacts (if any)
 *.tmp
 
+# Daemon-generated reports (refreshed automatically; not version-controlled)
+docs/reports/current-iteration.md
+docs/reports/project-health.md
+docs/reports/release-readiness.md
+
 # Local tooling environment isolation cache
 .flowos-tooling/
 
