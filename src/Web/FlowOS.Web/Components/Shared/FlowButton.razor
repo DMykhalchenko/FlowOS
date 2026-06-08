@@ -1,10 +1,14 @@
-<RadzenButton Text="@Text"
-              Icon="@Icon"
-              Disabled="@Disabled"
+<RadzenButton Disabled="@Disabled"
               ButtonType="@ButtonType"
               ButtonStyle="@ResolvedButtonStyle"
               Click="@Click"
-              class="@CssClass" />
+              class="@CssClass">
+    @if (!string.IsNullOrWhiteSpace(Icon))
+    {
+        <FlowIcon Name="@Icon" Size="16" />
+    }
+    <span class="flow-button-label">@Text</span>
+</RadzenButton>
 
 @code {
     [Parameter]

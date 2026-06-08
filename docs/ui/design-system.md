@@ -214,9 +214,10 @@ Radzen components are wrapped so token overrides are centralised. Business logic
 Use simple line icons that support fast scanning in dense operational surfaces.
 
 Rules:
+- **Icons come only from the self-hosted FlowOS pack (the `FlowIcon` component); see `docs/ui/ui-system-spec.md` §2.** Never depend on an externally-loaded icon font (Material Icons, Radzen `rzi`, Font Awesome): the CSP (`font-src 'self'`) blocks remote fonts, so the ligature degrades to raw text in the button. Add a new glyph to `FlowIcon` rather than reaching for an external font.
 - Use a single icon style per surface.
 - Icons in buttons must have accessible names via visible text, `aria-label`, or tooltip.
-- Do not invent custom icons where a standard recognizable icon exists.
+- Add the missing glyph to the FlowOS pack rather than inventing a one-off custom icon for a concept the pack should cover.
 - Pair status icons with text for warning, error, success, and disabled states.
 - Do not use decorative icons to replace required labels in unfamiliar workflows.
 - Use tenant branding assets only for logo/identity placement, not for functional command icons.

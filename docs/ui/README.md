@@ -28,6 +28,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
 | Telegram conversational UX | `docs/ui/telegram-experience.md` |
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
+| Frontend architecture, interaction patterns, validation, motion, and client state | `docs/ui/frontend-architecture-and-client-experience.md` |
 | Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
 
 ## Blueprint Rules
