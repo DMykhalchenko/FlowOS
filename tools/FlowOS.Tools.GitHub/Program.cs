@@ -83,6 +83,8 @@ services.AddSingleton<EvaluateIterationCandidatesOperation>();
 services.AddSingleton<GenerateIterationPlanOperation>();
 services.AddSingleton<AssignIterationOperation>(_ => new AssignIterationOperation(
     new GitHubGraphQlClient(new HttpClient(), projectToken)));
+services.AddSingleton<CalculateCapacityOperation>();
+services.AddSingleton<ForecastDeliveryCapacityOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -164,6 +166,10 @@ static class CommandDispatcher
                 return await IterationPlanCommand.ExecuteAsync(provider, args);
             case "iteration assign":
                 return await IterationAssignCommand.ExecuteAsync(provider, args);
+            case "capacity calculate":
+                return await CapacityCalculateCommand.ExecuteAsync(provider, args);
+            case "capacity forecast":
+                return await CapacityForecastCommand.ExecuteAsync(provider, args);
             default:
                 PrintHelp();
                 return 1;
@@ -209,5 +215,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github iteration candidates --snapshot <path> [--out <path>]");
         Console.WriteLine("  flowos-github iteration plan --snapshot <path> --capacity <N> [--out <path>]");
         Console.WriteLine("  flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--project-id <id>] [--field-id <id>] [--out <path>] [--confirm]");
+        Console.WriteLine("  flowos-github capacity calculate --snapshot <path> [--out <path>]");
+        Console.WriteLine("  flowos-github capacity forecast --snapshot <path> --iterations <N> [--out <path>]");
     }
 }
