@@ -58,4 +58,6 @@ podman-compose.override.yml
 !.claude/settings.json
 !.claude/agents/
 docs/.tmp.driveupload/
-.github/.tmp.driveupload
+.github/.tmp.driveuploadforge/brand/nin-path.txt
+forge/brand/nin-16-path.txt
+forge/brand/preview.html
