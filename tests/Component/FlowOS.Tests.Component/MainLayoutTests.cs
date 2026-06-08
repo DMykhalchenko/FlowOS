@@ -10,10 +10,6 @@ public sealed class MainLayoutTests : FlowOSTestContext
 {
     public MainLayoutTests()
     {
-        Services.AddAuthorization();
-        Services.AddStudioStaffPolicy();
-        Services.RemoveAll<IAuthorizationService>();
-        Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
     }
 
