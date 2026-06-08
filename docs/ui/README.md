@@ -24,6 +24,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Content hub, instructor pages, and tenant public site UX | `docs/ui/content-hub-ux-blueprint.md` |
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
+| Settings and configuration (account + studio) | `docs/ui/settings-ux.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
 | Telegram conversational UX | `docs/ui/telegram-experience.md` |
