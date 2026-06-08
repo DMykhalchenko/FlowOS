@@ -35,6 +35,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/state-machines.md` — state transition strategy for critical domain lifecycles
 - `architecture/extensibility.md` — provider-based extensibility strategy and constraints
 - `architecture/feature-flags.md` — feature-flag strategy with Microsoft.FeatureManagement
+- `architecture/ai-capability-strategy.md` — product AI strategy: assistant/recommendations/automation, privacy-first data boundary, human-in-the-loop, auditability, entitlement gating (TRC-AI-001)
 - `architecture/generic-patterns.md` — recommended generic patterns and boundaries
 - `architecture/coding-standards.md` — C# coding standards and readability rules
 - `architecture/security.md` — security model, trust boundaries, and protections
