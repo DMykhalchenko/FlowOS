@@ -60,4 +60,4 @@ Use `.github/pull_request_template.md` and include:
 - `docs/process/quality-gates.md`
 - `docs/process/local-tooling-environment.md`
 - `docs/process/definition-of-done.md`
-- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/pm-operating-instructions.md`

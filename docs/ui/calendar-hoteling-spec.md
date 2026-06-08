@@ -235,8 +235,8 @@ Add these to `ui-page-map-and-plan.md` (Practitioner + Admin epics) and reconcil
 
 ## References
 - `docs/architecture/domain/scheduling-booking-blueprint.md` — entities, workflows, events
-- `docs/architecture/domain/invariants.md` — INV-SCH/BKG/ATT rules
-- `docs/architecture/domain/context-map.md` — Scheduling→Booking→Attendance contracts
+- `docs/domain/invariants.md` — INV-SCH/BKG/ATT rules
+- `docs/domain/context-map.md` — Scheduling→Booking→Attendance contracts
 - `docs/ui/booking-flow-waitlist-availability.md` — slot detail, roster, waitlist UX
 - `docs/ui/ui-system-spec.md` — archetypes, SpaceTile sits with Cards (§3.3)
 - `docs/product/design-concept.md` — washi indicators (take/ouchre)

@@ -36,7 +36,7 @@ Sandbox and permission fallback rules:
    - `./dev.ps1 ci`
    - `.flowos-tooling/bin/flowos-github.exe <command>`
 3. For GitHub read operations, prefer `flowos-github` and approved `gh` commands before manual UI verification.
-4. If a required command fails only because the current Codex session is sandboxed, rerun with the session's approved escalation path or start a trusted local session with network/full-access permissions.
+4. If a required command fails only because the current agent session is sandboxed, rerun with the session's approved escalation path or start a trusted local session with network/full-access permissions.
 5. Mark `Manual Verification Required` only after the repository-local command and the approved escalation/session path both cannot provide the required evidence.
 
 NuGet and .NET restore fallback rules:
@@ -62,7 +62,7 @@ Rules:
 3. Scripts must verify post-conditions after mutation.
 4. Scripts must not trust exit code alone for GraphQL / Project relation operations.
 5. `.env.example` is the source for local defaults.
-6. Codex must prefer wrapper scripts over one-off `gh` / GraphQL commands.
+6. Agents must prefer wrapper scripts over one-off `gh` / GraphQL commands.
 7. Backlog normalization must use `flowos-github` commands, not ad-hoc GitHub CLI or UI commands.
 8. If Project v2 or relation mutation is unavailable, scripts must print manual steps.
 9. Every planning phase must provide a read-only audit command and a manual fallback checklist.
@@ -121,21 +121,21 @@ Observed limitations and mitigations from live Project normalization:
    - Mitigation: combine PR checks with explicit project metadata verification (automation where possible, manual fallback where needed).
 9. Local git hooks are advisory and can be bypassed.
    - Mitigation: keep CI as the authoritative quality gate.
-10. Codex/manual verification statements may lack objective evidence unless metadata and commands are explicit.
+10. Agent/manual verification statements may lack objective evidence unless metadata and commands are explicit.
    - Mitigation: PR guard and review require concrete metadata values or explicit owner-approved manual verification notes.
 11. Project/relations data may be temporarily unavailable in a given runtime session.
    - Mitigation: remain in Planning-Only mode unless owner explicitly waives the verification gap.
 12. GitHub Project v2 field unavailability cannot always be resolved during small M0 tooling tasks.
    - Mitigation: when documented M0 fallback applies, do not auto-block execution solely on unavailable Project fields.
 13. Missing Project v2 fields can represent warning-level risk rather than blocker-level risk for eligible M0 quality-gate tasks.
-   - Mitigation: Codex must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
+   - Mitigation: Agents must report missing fields as warnings (with rationale and fallback reference) instead of blockers when fallback conditions are satisfied.
 14. Local quality-gate runs can fail due to inaccessible user-profile NuGet config/lock state.
    - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution. This should be treated as the normal first mitigation, not an exceptional manual-verification path.
 15. In sandboxed sessions, `gh` API calls may fail with socket permission errors even when a token is present.
    - Mitigation: use `flowos-github` for repository PM operations where possible; rerun required read-only PM commands with escalation approval only when the current sandbox blocks network access. Record both the sandbox failure and the successful rerun as command evidence.
 16. `Test-IssueReadiness.ps1` returns non-zero (`1`) for `WARN` states by design, which can look like a command failure in automation logs.
    - Mitigation: treat exit code `1` as warning-state evidence, not execution failure; use command output state (`PASS/WARN/BLOCKED`) as readiness source of truth.
-17. Codex desktop/runtime permission state can override user config and keep a session in read-only or workspace-write mode even when the project is trusted.
+17. Agent desktop/runtime permission state can override user config and keep a session in read-only or workspace-write mode even when the project is trusted.
    - Mitigation: do not edit repository docs or product code to work around session state. Start the session with full-access/network permissions when that is the intended operating mode, or use the explicit escalation path for the affected command.
 18. GitHub Actions repository `GITHUB_TOKEN` may not be able to read/write user-owned Project v2 metadata even when issue permissions are sufficient.
    - Mitigation: `flowos-github` resolves `FLOWOS_GITHUB_TOKEN`/PAT before the repository `GITHUB_TOKEN`. Bulk metadata sync must read existing Project v2 items first, skip already-correct fields, and avoid bulk `addProjectV2ItemById` attempts when project membership cannot be verified.

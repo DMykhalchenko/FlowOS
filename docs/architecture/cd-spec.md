@@ -198,7 +198,7 @@ Planned shape (to confirm at the time):
 ---
 
 ## References
-- `docs/process/deployment.md` — target topology, environments, migrations, rollback, health
+- `docs/architecture/deployment.md` — target topology, environments, migrations, rollback, health
 - `docs/process/developer-workflow.md` — branch/PR flow, dev.ps1
 - `docs/process/definition-of-done.md` — completion gates
 - `docs/architecture/domain/practitioner-infrastructure-spec.md` — two-DbContext migration scope

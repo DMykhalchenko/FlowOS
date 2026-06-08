@@ -71,6 +71,6 @@ This allocation is planning guidance, not commitment.
 
 ## References
 
-- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/project-health-dashboard.md`

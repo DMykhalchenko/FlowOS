@@ -558,9 +558,9 @@ tests
 
 ---
 
-# 14. Codex Workflow
+# 14. Agent Workflow
 
-When Codex receives a task for a new module or major feature, it must:
+When an agent receives a task for a new module or major feature, it must:
 
 ```text
 1. Read AGENTS.md
@@ -575,7 +575,7 @@ When Codex receives a task for a new module or major feature, it must:
 10. Only then implement code
 ```
 
-For non-trivial domain work, Codex should first propose:
+For non-trivial domain work, an agent should first propose:
 
 ```text
 - context
@@ -591,9 +591,9 @@ before writing implementation.
 
 ---
 
-# 15. Output Expected From Codex
+# 15. Output Expected From an Agent
 
-For domain design tasks, Codex should summarize:
+For domain design tasks, an agent should summarize:
 
 ```text
 Bounded context:
