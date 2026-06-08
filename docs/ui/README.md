@@ -20,6 +20,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Page behavior blueprint | `docs/ui/page-specifications.md` |
 | Booking flow, waitlist, and availability UX | `docs/ui/booking-flow-waitlist-availability.md` |
 | Content hub, instructor pages, and tenant public site UX | `docs/ui/content-hub-ux-blueprint.md` |
+| Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
@@ -42,6 +43,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 - Build auth pages and route guards.
 - Build Telegram account-linking and cross-channel action recovery.
 - Build Telegram commands, message templates, confirmations, and notification preferences.
+- Build the tenant onboarding setup wizard, first-run experience, and sample-data flow.
 - Build role-specific dashboard entry points.
 - Build paginated list page templates.
 - Build command forms and validation summary patterns.
