@@ -4,8 +4,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
 $solutionPath = Join-Path $repoRoot "FlowOS.sln"
-# PowerShell Core exposes $IsWindows; Windows PowerShell 5.1 leaves it $null (Windows-only host).
-$exeSuffix = if ($IsWindows -or $null -eq $IsWindows) { ".exe" } else { "" }
+$exeSuffix = if ($IsWindows) { ".exe" } else { "" }
 $flowosContext = Join-Path $repoRoot ".flowos-tooling/bin/flowos-context$exeSuffix"
 $flowosGitHub = Join-Path $repoRoot ".flowos-tooling/bin/flowos-github$exeSuffix"
 
