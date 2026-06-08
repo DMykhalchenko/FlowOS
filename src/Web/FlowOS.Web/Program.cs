@@ -4,6 +4,7 @@ using FlowOS.Web.Security;
 using Serilog;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Infrastructure;
+using FlowOS.Modules.Gamification.Application.Ports;
 using FlowOS.Modules.Gamification.Application.Queries;
 using FlowOS.Modules.Gamification.Infrastructure;
 using FlowOS.Modules.Gamification.Infrastructure.Persistence;
@@ -69,6 +70,7 @@ builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
+builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
@@ -197,6 +199,7 @@ app.MapNotificationEndpoints();
 app.MapMembershipEndpoints();
 app.MapPaymentEndpoints();
 app.MapAchievementEndpoints();
+app.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
 app.MapPractitionerEndpoints();
