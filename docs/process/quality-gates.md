@@ -178,3 +178,10 @@ PR must include:
 - `docs/process/local-tooling-environment.md`
 - `docs/process/definition-of-done.md`
 - `docs/process/project-management/project-health-dashboard.md`
+
+
+## Trace IDs
+
+| Trace ID | Scope | Owner doc |
+|----------|-------|-----------|
+| `TRC-QUALITY-001` | Release readiness quality evaluation — aggregates drift, release readiness, and PR evidence signals into a gate verdict | This document / `#142` |
