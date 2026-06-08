@@ -235,7 +235,31 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: core transactional domain logic.
 - Example: "Automation workflow sends re-engagement sequence."
 
+## ContentPage
+- Meaning: studio-authored content page with a publish lifecycle (Draft/Published/Archived).
+- Context: Content Hub.
+- Related terms: Slug, Body, Publish.
+- Must not be confused with: Website `PublicPage` (the rendered projection) or `LandingSection` (marketing composition).
+- Example: "Publish the 'studio-policies' ContentPage."
+
+## Learning Path
+- Meaning: studio-published ordered curriculum a student enrols in and progresses through.
+- Context: Learning Paths.
+- Related terms: Path Step, Enrolment, Step Progress.
+- Must not be confused with: ContentPage (a single authored page) or Class Type (a session template).
+- Example: "Beginner Foundations Learning Path has 6 steps."
+
+## Enrolment
+- Meaning: a student's enrolment into a Learning Path; tracks per-step progress to completion.
+- Context: Learning Paths.
+- Related terms: Learning Path, Step Progress, Client.
+- Must not be confused with: Booking (a session reservation) or Membership (an entitlement product).
+- Example: "Client enrolled in the Foundations path; 3 of 6 steps complete."
+
 ## Critical Distinctions
+- ContentPage vs PublicPage: `ContentPage` is the owned authoring aggregate (Content Hub); `PublicPage` is the rendered projection (Website).
+- Learning Path vs ContentPage: `Learning Path` is a sequenced curriculum (may reference ContentPages as lessons); `ContentPage` is a single authored page.
+- Enrolment vs Booking: `Enrolment` is progress through a curriculum; `Booking` is a single session reservation.
 - User vs Client: `User` is authenticated actor; `Client` is business customer profile.
 - Tenant vs Studio: `Tenant` is isolation boundary; `Studio` is business operating within tenant.
 - Class vs Class Type vs Schedule Slot: `Class Type` is template, `Class` is session intent, `Schedule Slot` is specific time allocation.
