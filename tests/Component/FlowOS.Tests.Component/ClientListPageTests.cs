@@ -12,7 +12,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class ClientListPageTests : BunitContext
+public sealed class ClientListPageTests : FlowOSTestContext
 {
     private readonly FakeCrmAdminClient _crmClient = new();
 

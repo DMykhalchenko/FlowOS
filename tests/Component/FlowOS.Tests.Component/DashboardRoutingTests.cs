@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class DashboardRoutingTests : BunitContext
+public sealed class DashboardRoutingTests : FlowOSTestContext
 {
     [Fact]
     public void Home_Renders_Public_Landing_For_Anonymous_Visitor()
@@ -50,7 +50,12 @@ public sealed class DashboardRoutingTests : BunitContext
     [Fact]
     public void Dashboard_Renders_Workspace_Heading_And_Admin_Shortcuts()
     {
-        var cut = Render<DashboardPage>();
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Studio admin")], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<DashboardPage>());
 
         var h1 = cut.FindAll("h1");
         Assert.Single(h1);
