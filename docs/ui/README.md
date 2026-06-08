@@ -42,6 +42,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Mobile workspace navigation (icon rail + drawer) | `docs/ui/mobile-navigation.md` |
 | Mobile and PWA experience | `docs/ui/mobile-pwa-experience.md` |
 | Packaging, pricing, plans, and entitlement UX | `docs/ui/packaging-pricing-entitlement-ux.md` |
+| Loyalty, ranks, and rewards | `docs/ui/loyalty-rewards-experience.md` |
 | Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
 
 ## Blueprint Rules
