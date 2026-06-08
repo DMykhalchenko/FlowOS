@@ -31,6 +31,13 @@
             <p>Attendance can be managed by instructors, receptionists, and studio admins with a selected studio.</p>
         </section>
     }
+    else if (State == AttendancePageState.Error)
+    {
+        <section class="flow-page-empty" role="alert">
+            <h2>Something went wrong</h2>
+            <p>Could not load the attendance record. Refresh the page or try again later.</p>
+        </section>
+    }
     else
     {
         @if (State == AttendancePageState.SelectBooking)
@@ -149,9 +156,15 @@
         }
 
         _bookingIdText = BookingId.Value.ToString();
-        var result = await AttendanceClient.GetByBookingAsync(tenantId, BookingId.Value, CancellationToken.None);
-
-        ApplyResult(result, notFoundMessage: "No attendance record exists yet. Mark attendance to create it.");
+        try
+        {
+            var result = await AttendanceClient.GetByBookingAsync(tenantId, BookingId.Value, CancellationToken.None);
+            ApplyResult(result, notFoundMessage: "No attendance record exists yet. Mark attendance to create it.");
+        }
+        catch
+        {
+            State = AttendancePageState.Error;
+        }
     }
 
     private async Task MarkAsync(AttendanceMark mark)
@@ -164,15 +177,24 @@
         _pendingMark = mark;
         _message = null;
 
-        var result = await AttendanceClient.MarkAsync(_tenantId.Value, BookingId!.Value, mark, CancellationToken.None);
-
-        ApplyResult(result, notFoundMessage: "Attendance record could not be found.");
-        if (result.Kind == AttendanceAdminResultKind.Success)
+        try
         {
-            _message = $"Attendance marked as {result.Record!.Status}.";
+            var result = await AttendanceClient.MarkAsync(_tenantId.Value, BookingId!.Value, mark, CancellationToken.None);
+            ApplyResult(result, notFoundMessage: "Attendance record could not be found.");
+            if (result.Kind == AttendanceAdminResultKind.Success)
+            {
+                _message = $"Attendance marked as {result.Record!.Status}.";
+            }
         }
-
-        _pendingMark = null;
+        catch
+        {
+            State = AttendancePageState.Error;
+            _message = "An unexpected error occurred. Please refresh and try again.";
+        }
+        finally
+        {
+            _pendingMark = null;
+        }
     }
 
     private void ApplyResult(AttendanceAdminResult result, string notFoundMessage)
@@ -247,6 +269,7 @@
         Ready,
         NotFound,
         AlreadyMarked,
-        Forbidden
+        Forbidden,
+        Error
     }
 }
