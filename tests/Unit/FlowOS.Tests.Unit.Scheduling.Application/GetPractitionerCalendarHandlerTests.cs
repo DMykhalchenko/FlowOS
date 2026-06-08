@@ -10,6 +10,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     private static readonly TenantId TenantA = TenantId.New();
     private static readonly TenantId TenantB = TenantId.New();
     // Anchor to noon UTC so slots placed at +1h and +3h always fall on the same calendar day.
+    // Fixed to noon UTC to prevent midnight-boundary flakiness when UtcNow crosses into the next day.
     private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.Date.AddHours(12);
 
     [Fact]

@@ -64,6 +64,128 @@ namespace FlowOS.Modules.Gamification.Infrastructure.Persistence.Migrations
 
                     b.ToTable("achievements", "gamification");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.PointTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<int>("Delta")
+                        .HasColumnType("integer")
+                        .HasColumnName("delta");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_point_transactions_tenant_client");
+
+                    b.HasIndex("TenantId", "Source")
+                        .IsUnique()
+                        .HasDatabaseName("uq_point_transactions_tenant_source");
+
+                    b.ToTable("point_transactions", "gamification");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.Reward", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("PointCost")
+                        .HasColumnType("integer")
+                        .HasColumnName("point_cost");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "IsActive")
+                        .HasDatabaseName("ix_rewards_tenant_active");
+
+                    b.ToTable("rewards", "gamification");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Gamification.Domain.Aggregates.RewardGrant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset>("GrantedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("granted_at");
+
+                    b.Property<int>("PointsSpent")
+                        .HasColumnType("integer")
+                        .HasColumnName("points_spent");
+
+                    b.Property<Guid>("RewardId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reward_id");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_reward_grants_tenant_client");
+
+                    b.HasIndex("TenantId", "Source")
+                        .IsUnique()
+                        .HasDatabaseName("uq_reward_grants_tenant_source");
+
+                    b.ToTable("reward_grants", "gamification");
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -24,6 +24,16 @@ public static class GamificationInfrastructureExtensions
         services.AddScoped<UnlockAchievementHandler>();
         services.AddScoped<GetClientAchievementsQueryHandler>();
 
+        services.AddScoped<IPointTransactionRepository, PointTransactionRepository>();
+        services.AddScoped<IRewardRepository, RewardRepository>();
+        services.AddScoped<IRewardGrantRepository, RewardGrantRepository>();
+        services.AddScoped<AwardPointsHandler>();
+        services.AddScoped<DefineRewardHandler>();
+        services.AddScoped<GrantRewardHandler>();
+        services.AddScoped<GetClientPointBalanceQueryHandler>();
+        services.AddScoped<GetLeaderboardQueryHandler>();
+        services.AddScoped<GetTenantRewardsQueryHandler>();
+
         return services;
     }
 }

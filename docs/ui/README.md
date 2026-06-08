@@ -22,8 +22,12 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Scheduling wizard and public event calendar UX | `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
 | Admin/practitioner calendar and hoteling UX | `docs/ui/calendar-hoteling-spec.md` |
 | Content hub, instructor pages, and tenant public site UX | `docs/ui/content-hub-ux-blueprint.md` |
+| Content engagement (feed, instructor blogs, articles, distribution) | `docs/ui/content-engagement-experience.md` |
+| Knowledge progression and learning paths | `docs/ui/knowledge-progression-experience.md` |
 | Public storefront, discovery, and shareable booking links | `docs/ui/public-storefront-discovery-ux.md` |
+| Feedback, reviews, and satisfaction | `docs/ui/feedback-reviews-experience.md` |
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
+| Industry templates, presets, and starter profiles | `docs/ui/industry-templates-presets.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Settings and configuration (account + studio) | `docs/ui/settings-ux.md` |
 | Platform administration & operations console | `docs/ui/platform-admin-console-ux.md` |
@@ -33,11 +37,14 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Telegram conversational UX | `docs/ui/telegram-experience.md` |
 | Notifications and communication preferences | `docs/ui/notifications-ux.md` |
 | Billing and subscription (studio→platform) | `docs/ui/billing-subscription-ux.md` |
+| Reporting and business intelligence experience | `docs/ui/reporting-bi-experience.md` |
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
 | Frontend architecture, interaction patterns, validation, motion, and client state | `docs/ui/frontend-architecture-and-client-experience.md` |
 | Mobile workspace navigation (icon rail + drawer) | `docs/ui/mobile-navigation.md` |
 | Mobile and PWA experience | `docs/ui/mobile-pwa-experience.md` |
 | Packaging, pricing, plans, and entitlement UX | `docs/ui/packaging-pricing-entitlement-ux.md` |
+| Gamification, rewards, and engagement framework | `docs/ui/gamification-framework.md` |
+| Loyalty, ranks, and rewards | `docs/ui/loyalty-rewards-experience.md` |
 | Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
 
 ## Blueprint Rules
