@@ -38,6 +38,7 @@ public static class PlatformInfrastructureExtensions
             options.Lockout.MaxFailedAccessAttempts = 5;
         })
         .AddEntityFrameworkStores<PlatformDbContext>()
+        .AddClaimsPrincipalFactory<FlowOsUserClaimsPrincipalFactory>()
         .AddDefaultTokenProviders();
 
         services.AddOpenIddict()
