@@ -34,6 +34,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/backend-capability-architecture.md` — backend capability coverage matrix for UX, channels, public exposure, integrations, analytics, and product extensions (#370)
 - `architecture/state-machines.md` — state transition strategy for critical domain lifecycles
 - `architecture/extensibility.md` — provider-based extensibility strategy and constraints
+- `architecture/capability-catalog-and-extensions.md` — capability catalog (capabilities/integrations/add-ons), extension model, lifecycle, tenant activation, and enablement over the provider registry (TRC-CAPABILITY-CATALOG-001)
 - `architecture/feature-flags.md` — feature-flag strategy with Microsoft.FeatureManagement
 - `architecture/generic-patterns.md` — recommended generic patterns and boundaries
 - `architecture/coding-standards.md` — C# coding standards and readability rules
