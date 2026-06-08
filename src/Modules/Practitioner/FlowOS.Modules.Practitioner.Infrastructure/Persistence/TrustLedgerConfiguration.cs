@@ -61,6 +61,7 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
 
         b.Ignore(x => x.DomainEvents);
         b.Ignore(x => x.Balance);
+        b.Ignore(x => x.Entries);
 
         b.HasIndex(nameof(TrustLedgerAggregate.ActorId))
          .IsUnique()
