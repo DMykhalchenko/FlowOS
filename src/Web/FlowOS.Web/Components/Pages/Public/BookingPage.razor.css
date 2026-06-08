@@ -1,0 +1,148 @@
+    .bk-shell {
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .bk-loading {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        color: var(--sumi-3, #897e6c);
+        text-align: center;
+        padding: 48px 0;
+    }
+
+    .bk-back-link {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .bk-back-link:hover { text-decoration: underline; }
+
+    .bk-slot-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 20px;
+        border-radius: 14px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    .bk-slot-card--confirmed {
+        border-color: var(--take-line, rgba(94,122,63,.3));
+        background: var(--take-lo, rgba(94,122,63,.06));
+    }
+
+    .bk-slot-time {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-slot-title {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        line-height: 1.2;
+    }
+
+    .bk-slot-studio {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .bk-spots {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+        margin-top: 4px;
+    }
+
+    .bk-spots-urgent {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ouchre, #b8923c);
+        margin-top: 4px;
+    }
+
+    .bk-confirm-btn {
+        width: 100%;
+        padding: 14px 24px;
+        border-radius: 100px;
+        border: none;
+        background: var(--take, #5e7a3f);
+        color: var(--ink-on-take, #181712);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 150ms;
+    }
+
+    .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi, #6e8f4a); }
+    .bk-confirm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .bk-error-box {
+        padding: 14px 16px;
+        border-radius: 10px;
+        background: var(--rose-lo, rgba(184,116,112,.08));
+        border: 1px solid var(--rose-line, rgba(184,116,112,.3));
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .bk-error-title {
+        margin: 0 0 4px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .bk-error-body { margin: 0 0 12px; }
+
+    .bk-success-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        text-align: center;
+    }
+
+    .bk-success-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: var(--take-lo, rgba(94,122,63,.12));
+        border: 1.5px solid var(--take-line, rgba(94,122,63,.3));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: var(--take, #5e7a3f);
+    }
+
+    .bk-success-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .bk-success-box .bk-slot-card { width: 100%; text-align: left; }
+
+    @media (max-width: 480px) {
+        .bk-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    }

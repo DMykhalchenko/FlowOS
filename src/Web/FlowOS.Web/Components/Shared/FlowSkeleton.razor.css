@@ -1,0 +1,39 @@
+/* Skeleton placeholder for data load states. Warm paper-tone pulsing blocks.
+   prefers-reduced-motion: static, no pulse. Scoped CSS (CSP-safe). Per-line
+   stagger uses :nth-child instead of the former inline animation-delay. (#602) */
+.flow-skeleton {
+    display: grid;
+    gap: 10px;
+}
+
+.flow-skeleton-line {
+    height: 14px;
+    border-radius: 4px;
+    background: var(--paper-deep, #dccdb2);
+    animation: flow-shimmer 1400ms ease-in-out infinite;
+}
+
+.flow-skeleton-line-short {
+    width: 60%;
+}
+
+.flow-skeleton-line:nth-child(1) { animation-delay: 0ms; }
+.flow-skeleton-line:nth-child(2) { animation-delay: 80ms; }
+.flow-skeleton-line:nth-child(3) { animation-delay: 160ms; }
+.flow-skeleton-line:nth-child(4) { animation-delay: 240ms; }
+.flow-skeleton-line:nth-child(5) { animation-delay: 320ms; }
+.flow-skeleton-line:nth-child(6) { animation-delay: 400ms; }
+.flow-skeleton-line:nth-child(7) { animation-delay: 480ms; }
+.flow-skeleton-line:nth-child(8) { animation-delay: 560ms; }
+
+@keyframes flow-shimmer {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flow-skeleton-line {
+        animation: none;
+        opacity: 0.6;
+    }
+}
