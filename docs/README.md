@@ -90,7 +90,6 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `planning/development-roadmap.md` — milestone-based development order and release outputs
 - `planning/first-vertical-slice.md` — M1 slice implementation state, task hierarchy, and start order
 - `planning/github-workflow.md` — GitHub milestones/issues/projects/releases operating workflow
-- `planning/github-issues/architecture-foundation-next.md` — next architecture foundation issues backlog
 
 ---
 
@@ -192,7 +191,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/project-management/github-script-migration.md` — script migration from ad-hoc to CLI-first model
 - `process/project-management/github-workflow-simplification-roadmap.md` — roadmap for simplifying GitHub workflow automation
 - `process/project-management/github-workflow-policy-audit.md` — audit of current workflow policy compliance
-- `process/project-management/codex-pm-operating-instructions.md` — Codex/AI project management operating instructions
+- `process/project-management/pm-operating-instructions.md` — Codex/AI project management operating instructions
 
 ---
 
@@ -218,11 +217,6 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ---
 
-## Quality
-
-- `quality/testing-strategy.md` — compact testing checklist aligned with the canonical architecture testing strategy
-
----
 
 ## Operations
 

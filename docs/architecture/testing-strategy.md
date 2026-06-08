@@ -193,4 +193,3 @@ Every non-trivial PR must include:
 - `docs/process/quality-gates.md`
 - `docs/process/developer-workflow.md`
 - `docs/process/project-management/issue-traceability-rules.md`
-- `docs/quality/testing-strategy.md` — compact testing checklist aligned with this document

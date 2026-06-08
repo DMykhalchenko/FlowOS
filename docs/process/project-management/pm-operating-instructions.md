@@ -1,19 +1,19 @@
-# Codex PM Operating Instructions
+# PM Operating Instructions
 
 ## Purpose
 
-Define mandatory GitHub PM checks and execution modes that Codex must follow before any non-trivial implementation work.
+Define mandatory GitHub PM checks and execution modes that Agents must follow before any non-trivial implementation work.
 
 Issue type selection guidance reference:
 - `docs/process/project-management/issue-type-selection-guidelines.md`
 
-## When Codex Must Use This Instruction
+## When Agents Must Use This Instruction
 
 Use this instruction for any non-trivial work that changes product behavior, architecture, contracts, tests, delivery flow, or module interactions.
 
 ## Tool-First PM Rule
 
-Codex must use `FlowOS.Tools.GitHub` before making PM readiness, planning, or implementation-blocker conclusions.
+Agents must use `FlowOS.Tools.GitHub` before making PM readiness, planning, or implementation-blocker conclusions.
 
 Rules:
 - do not rely only on natural-language interpretation of issue bodies when a CLI command exists
@@ -21,7 +21,7 @@ Rules:
 - use PowerShell scripts in `scripts/github` only when they are documented thin launchers or when the required CLI command is explicitly marked as future work
 - for M0 fallback cases, script warnings do not automatically block implementation unless hard blockers are reported
 
-If a command cannot run due to environment, auth, network, or plugin limitation, Codex must:
+If a command cannot run due to environment, auth, network, or plugin limitation, Agents must:
 - state the failed command
 - state the failure reason
 - use the fallback path from `docs/process/tooling-limitations.md`
@@ -108,7 +108,7 @@ Rules:
 
 ## Execution Fallback for M0 Quality-Gate Tasks
 
-For M0 quality-gate tasks under `#37`, Codex may proceed when all conditions below are true:
+For M0 quality-gate tasks under `#37`, Agents may proceed when all conditions below are true:
 
 - issue is in the documented M0 quality-gate plan
 - parent issue is known
@@ -138,7 +138,7 @@ When project field data cannot be read due to tooling/network/runtime limitation
 - provide manual GitHub checks required to unblock
 - reference `docs/process/tooling-limitations.md`
 
-## Required Output Format for Codex When Blocked
+## Required Output Format for Agents When Blocked
 
 When any required field is missing or unverifiable, output:
 

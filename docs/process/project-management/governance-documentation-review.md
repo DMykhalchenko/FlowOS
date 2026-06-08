@@ -109,7 +109,7 @@ flowos-github relation repair
 **Issue:** The References section lists several files:
 - `github-bootstrap-m0-m1.md` — existence not verified
 - `github-relations-setup.md` — existence not verified
-- `codex-pm-operating-instructions.md` — existence not verified
+- `pm-operating-instructions.md` — existence not verified
 - `github-projects-governance.md` — existence not verified
 - `delivery-planning.md` — existence not verified
 - `project-health-dashboard.md` — existence not verified

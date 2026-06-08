@@ -58,6 +58,6 @@ When health checks fail, report for each failure:
 
 ## References
 
-- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/delivery-planning.md`

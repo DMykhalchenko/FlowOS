@@ -7,7 +7,7 @@ Define how collaborators move work from planning to delivery in GitHub with pred
 ## Source Alignment
 
 - `docs/process/project-management/github-project-management.md`
-- `docs/process/project-management/codex-pm-operating-instructions.md`
+- `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/delivery-planning.md`
 - `docs/process/project-management/project-health-dashboard.md`
