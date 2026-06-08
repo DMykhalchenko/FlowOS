@@ -26,6 +26,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Settings and configuration (account + studio) | `docs/ui/settings-ux.md` |
+| Platform administration & operations console | `docs/ui/platform-admin-console-ux.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
 | Privacy, consent, and legal UX | `docs/ui/privacy-consent-legal-ux.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
