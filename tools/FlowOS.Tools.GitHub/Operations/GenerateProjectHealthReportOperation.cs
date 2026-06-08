@@ -69,15 +69,16 @@ public sealed class GenerateProjectHealthReportOperation
                 }
             }
 
-            // Missing or unresolved trace ID
+            // Missing or unresolved trace ID (Epics use Trace Scope/Coverage Goal — skip)
             var traceMatch = TraceIdPattern.Match(issue.Body ?? string.Empty);
-            if (!traceMatch.Success)
+            if (issueType is not FlowOSIssueType.Epic && !traceMatch.Success)
             {
                 missingTrace.Add(new HealthFinding(issue.Number, issue.Title,
                     HealthSeverity.Warning, "MissingTraceId",
                     $"#{issue.Number} has no Trace IDs field."));
             }
-            else if (traceMatch.Groups[1].Value.Contains("TRC-TBD", StringComparison.OrdinalIgnoreCase))
+            else if (issueType is not FlowOSIssueType.Epic
+                  && traceMatch.Groups[1].Value.Contains("TRC-TBD", StringComparison.OrdinalIgnoreCase))
             {
                 missingTrace.Add(new HealthFinding(issue.Number, issue.Title,
                     HealthSeverity.Warning, "UnresolvedTraceId",
