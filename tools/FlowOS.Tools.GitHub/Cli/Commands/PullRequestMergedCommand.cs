@@ -1,20 +1,16 @@
-using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
 /// <summary>
-/// Called by the pr-merged workflow after a PR is merged. Sets Status = Done on the PR
-/// and closing issues so the board reflects the closed state without manual intervention.
+/// Called after a PR is merged. Sets Status = Done on the PR and its closing issues.
 /// Usage: flowos-github pr merged --pr &lt;N&gt; [--owner &lt;o&gt;] [--repo &lt;r&gt;]
 /// </summary>
 internal static class PullRequestMergedCommand
 {
-    private const string DoneStatus = "Done";
-    private const string StatusFieldName = "Status";
-
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
         if (!CommandHelper.TryGetInt(args, "--pr", out var prNumber))
@@ -33,62 +29,24 @@ internal static class PullRequestMergedCommand
             return 1;
         }
 
-        var pullRequestService = provider.GetRequiredService<IGitHubPullRequestService>();
-        var issueService = provider.GetRequiredService<IGitHubIssueService>();
-        var projectService = provider.GetRequiredService<IGitHubProjectService>();
-        var repository = new GitHubRepositoryRef(owner, repo);
+        var operation = provider.GetRequiredService<PrMergedOperation>();
+        var command = new PrMergedCommand(new GitHubRepositoryRef(owner, repo), prNumber);
+        var result = await operation.ExecuteAsync(command, CancellationToken.None).ConfigureAwait(false);
 
-        var prResult = await pullRequestService.GetPullRequestAsync(repository, prNumber, CancellationToken.None).ConfigureAwait(false);
-        if (prResult.IsFailure)
+        if (result.IsFailure)
         {
-            Console.Error.WriteLine("Could not fetch PR: " + string.Join(';', prResult.Errors));
+            Console.Error.WriteLine(string.Join("; ", result.Errors));
             return 1;
         }
 
-        var pr = prResult.Value!;
+        var report = result.Value!;
+        foreach (var msg in report.Updated)
+            Console.WriteLine($"Status set to 'Done' for {msg}.");
+        foreach (var msg in report.Skipped)
+            Console.WriteLine(msg);
+        foreach (var msg in report.Failed)
+            Console.Error.WriteLine($"Failed: {msg}. Set it manually.");
 
-        if (!pr.ProjectItems.Any() && !pr.ClosingIssues.Any())
-        {
-            Console.WriteLine($"PR #{prNumber} has no project items or closing issues — nothing to update.");
-            return 0;
-        }
-
-        var hasFailure = false;
-        foreach (var item in pr.ProjectItems)
-        {
-            var result = await projectService.SetProjectFieldValueAsync(item.ItemId, StatusFieldName, DoneStatus, CancellationToken.None).ConfigureAwait(false);
-            if (result.IsSuccess)
-                Console.WriteLine($"Status set to 'Done' in '{item.ProjectTitle}' for PR #{prNumber}.");
-            else
-            {
-                Console.Error.WriteLine($"Could not set Status in '{item.ProjectTitle}' for PR #{prNumber}: {string.Join("; ", result.Errors)}. Set it manually.");
-                hasFailure = true;
-            }
-        }
-
-        foreach (var closingIssue in pr.ClosingIssues)
-        {
-            var issueResult = await issueService.GetIssueAsync(closingIssue.Repository, closingIssue.Number, CancellationToken.None).ConfigureAwait(false);
-            if (issueResult.IsFailure)
-            {
-                Console.Error.WriteLine($"Could not fetch closing issue #{closingIssue.Number}: {string.Join("; ", issueResult.Errors)}. Set it manually.");
-                hasFailure = true;
-                continue;
-            }
-
-            foreach (var item in issueResult.Value!.ProjectItems)
-            {
-                var result = await projectService.SetProjectFieldValueAsync(item.ItemId, StatusFieldName, DoneStatus, CancellationToken.None).ConfigureAwait(false);
-                if (result.IsSuccess)
-                    Console.WriteLine($"Status set to 'Done' in '{item.ProjectTitle}' for issue #{closingIssue.Number}.");
-                else
-                {
-                    Console.Error.WriteLine($"Could not set Status in '{item.ProjectTitle}' for issue #{closingIssue.Number}: {string.Join("; ", result.Errors)}. Set it manually.");
-                    hasFailure = true;
-                }
-            }
-        }
-
-        return hasFailure ? 1 : 0;
+        return report.Failed.Count > 0 ? 1 : 0;
     }
 }

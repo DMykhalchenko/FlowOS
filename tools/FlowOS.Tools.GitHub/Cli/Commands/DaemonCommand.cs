@@ -43,7 +43,8 @@ internal static class DaemonCommand
             {
                 DaemonServiceConfiguration.Register(services, config, repoToken!, projectToken!);
                 services.AddSingleton(_ => new DaemonOptions(TimeSpan.FromSeconds(pollIntervalSeconds)));
-                // GitHubEventPollingService and ScheduledReportService are registered in follow-up tasks.
+                services.AddHostedService<GitHubEventPollingService>();
+                // ScheduledReportService is registered in a follow-up task.
             })
             .Build();
 
