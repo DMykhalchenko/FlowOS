@@ -51,9 +51,28 @@
             </div>
         </div>
 
-        <div class="tl-info">
-            <p class="tl-muted">Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</p>
-        </div>
+        @if (_entries.Count > 0)
+        {
+            <div class="tl-section-label">Act history</div>
+            <div class="tl-entries">
+                @foreach (var entry in _entries)
+                {
+                    <div class="tl-entry-row">
+                        <div class="tl-entry-act">@FormatActType(entry.ActType)</div>
+                        <div class="tl-entry-meta">@entry.OccurredAt.ToString("d MMM yyyy")</div>
+                        <div class="tl-entry-delta tl-entry-delta--@(entry.EffectiveDelta > 0 ? "pos" : "zero")">
+                            +@entry.EffectiveDelta.ToString("F0")
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="tl-info">
+                <p class="tl-muted">Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</p>
+            </div>
+        }
     }
 </div>
 
@@ -179,6 +198,56 @@
         padding: 14px 16px;
     }
 
+    .tl-section-label {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .10em;
+        text-transform: uppercase;
+        color: var(--sumi-3, #897e6c);
+        padding: 0 2px;
+    }
+
+    .tl-entries {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .tl-entry-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 8px;
+    }
+
+    .tl-entry-act {
+        flex: 1;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-entry-meta {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+        white-space: nowrap;
+    }
+
+    .tl-entry-delta {
+        font-family: var(--num, 'Zen Kaku Gothic Antique', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .tl-entry-delta--pos { color: var(--take, #5e7a3f); }
+    .tl-entry-delta--zero { color: var(--sumi-3, #897e6c); }
+
     .tl-btn {
         padding: 10px 24px;
         border-radius: 8px;
@@ -219,6 +288,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private TrustLedgerSummaryDto? _ledger;
+    private IReadOnlyList<TrustLedgerEntryDto> _entries = [];
     private string? _message;
     private bool _saving;
     private TrustLedgerPageState State { get; set; } = TrustLedgerPageState.Loading;
@@ -237,6 +307,9 @@
 
         var ledger = await TrustLedgerClient.GetOwnLedgerAsync(actorId.Value, CancellationToken.None);
         ApplyLedger(ledger);
+
+        if (ledger is not null)
+            _entries = await TrustLedgerClient.GetOwnEntriesAsync(actorId.Value, CancellationToken.None);
     }
 
     private async Task OpenLedgerAsync()
@@ -264,6 +337,9 @@
         _ledger = ledger;
         State = ledger is null ? TrustLedgerPageState.NoLedger : TrustLedgerPageState.Active;
     }
+
+    private static string FormatActType(string actType) =>
+        System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
