@@ -3,7 +3,9 @@
     margin: var(--space-6) 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    /* min(100%, 220px) keeps the track from demanding 220px on viewports narrower
+       than that, so the grid collapses to a single column instead of overflowing. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
     gap: var(--space-4);
 }
 
