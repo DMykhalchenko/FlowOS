@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -20,10 +21,12 @@ internal static class PullRequestValidateCommand
         var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
         var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var outputPath = CommandHelper.GetOption(args, "--out");
+        var reportWriter = new CommandReportWriter("pr validate", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner or --repo parameter.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -35,6 +38,9 @@ internal static class PullRequestValidateCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("PR validation failed: " + string.Join(';', result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -44,13 +50,19 @@ internal static class PullRequestValidateCommand
         Console.WriteLine(summary);
 
         if (outputPath is not null)
+        {
             await File.WriteAllTextAsync(outputPath, summary).ConfigureAwait(false);
+            reportWriter.AddArtifact(outputPath);
+        }
 
         // Emit GitHub Actions job summary if available.
         var summaryFile = Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY");
         if (summaryFile is not null)
             await File.AppendAllTextAsync(summaryFile, summary).ConfigureAwait(false);
 
-        return report.Pipeline.ExitCode;
+        reportWriter.SetProcessed(1);
+        var exitCode = report.Pipeline.ExitCode;
+        await reportWriter.WriteAsync(exitCode).ConfigureAwait(false);
+        return exitCode;
     }
 }

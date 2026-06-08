@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -23,9 +24,12 @@ internal static class StateExportCommand
         var outPath = CommandHelper.Resolve(args, "--out", config.Paths.StateOutput);
         var project = CommandHelper.Resolve(args, "--project", config.Project.Title);
 
+        var reportWriter = new CommandReportWriter("state export", CommandHelper.GetOption(args, "--report-out"));
+
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner and --repo. Provide via args or scripts/github/flowos-github.config.json.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -38,6 +42,9 @@ internal static class StateExportCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("State export failed: " + string.Join("; ", result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -46,6 +53,7 @@ internal static class StateExportCommand
         foreach (var warning in snapshot.Warnings)
         {
             Console.WriteLine($"[WARN] {warning}");
+            reportWriter.AddWarning(warning);
         }
 
         var outputDir = Path.GetDirectoryName(outPath);
@@ -66,6 +74,9 @@ internal static class StateExportCommand
         Console.WriteLine($"  Pull requests: {snapshot.PullRequests.Count}");
         Console.WriteLine($"  Warnings: {snapshot.Warnings.Count}");
 
+        reportWriter.SetProcessed(snapshot.Issues.Count);
+        reportWriter.AddArtifact(outPath);
+        await reportWriter.WriteAsync(0).ConfigureAwait(false);
         return 0;
     }
 }

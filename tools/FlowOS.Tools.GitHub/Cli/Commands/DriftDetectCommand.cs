@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Drift.Models;
 using FlowOS.Tools.GitHub.LocalRules;
@@ -28,10 +29,12 @@ internal static class DriftDetectCommand
         var project = CommandHelper.Resolve(args, "--project", config.Project.Title);
         var outMd = CommandHelper.Resolve(args, "--out", config.Paths.DriftOutput);
         var outJson = CommandHelper.Resolve(args, "--json-out", config.Paths.DriftJsonOutput);
+        var reportWriter = new CommandReportWriter("drift detect", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner and --repo. Provide via args or scripts/github/flowos-github.config.json.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -52,6 +55,9 @@ internal static class DriftDetectCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Drift detection failed: " + string.Join("; ", result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -60,9 +66,23 @@ internal static class DriftDetectCommand
         foreach (var warning in report.Warnings)
         {
             Console.WriteLine($"[WARN] {warning}");
+            reportWriter.AddWarning(warning);
         }
 
         Console.WriteLine($"Drift detection complete: {report.ErrorCount} errors, {report.WarningCount} warnings, {report.InfoCount} info.");
+
+        foreach (var finding in report.Findings)
+        {
+            var target = finding.IssueNumber.HasValue ? $"#{finding.IssueNumber}" : null;
+            if (finding.Severity == FlowOSDriftSeverity.Error)
+                reportWriter.AddError(finding.Message, code: finding.Category.ToString(), target: target);
+            else if (finding.Severity == FlowOSDriftSeverity.Warning)
+                reportWriter.AddWarning(finding.Message, code: finding.Category.ToString(), target: target);
+            else
+                reportWriter.AddInfo(finding.Message, code: finding.Category.ToString(), target: target);
+        }
+
+        reportWriter.SetProcessed(report.Findings.Count);
 
         if (outJson is not null)
         {
@@ -70,6 +90,7 @@ internal static class DriftDetectCommand
             var json = JsonSerializer.Serialize(report, JsonOptions);
             await File.WriteAllTextAsync(outJson, json).ConfigureAwait(false);
             Console.WriteLine($"JSON report: {outJson}");
+            reportWriter.AddArtifact(outJson);
         }
 
         if (outMd is not null)
@@ -78,9 +99,12 @@ internal static class DriftDetectCommand
             var md = RenderMarkdown(report);
             await File.WriteAllTextAsync(outMd, md).ConfigureAwait(false);
             Console.WriteLine($"Markdown report: {outMd}");
+            reportWriter.AddArtifact(outMd);
         }
 
-        return report.ErrorCount > 0 ? 2 : 0;
+        var exitCode = report.ErrorCount > 0 ? 2 : 0;
+        await reportWriter.WriteAsync(exitCode).ConfigureAwait(false);
+        return exitCode;
     }
 
     private static void EnsureDirectory(string filePath)

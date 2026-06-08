@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
@@ -27,10 +28,12 @@ internal static class WorkFinishCommand
         var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var baseBranch = CommandHelper.GetOption(args, "--base") ?? "main";
         var templatePath = CommandHelper.GetOption(args, "--template") ?? ".github/pull_request_template.md";
+        var reportWriter = new CommandReportWriter("work finish", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner or --repo. Pass them as flags or set repository.owner/name in flowos-github.config.json.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -38,6 +41,7 @@ internal static class WorkFinishCommand
         if (branch is null)
         {
             Console.Error.WriteLine("Could not determine current branch.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -45,6 +49,7 @@ internal static class WorkFinishCommand
         if (gitStateError is not null)
         {
             Console.Error.WriteLine(gitStateError);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -52,12 +57,14 @@ internal static class WorkFinishCommand
         if (pushCode != 0)
         {
             Console.Error.WriteLine($"git push failed (exit {pushCode}). Resolve push errors before finishing.");
+            await reportWriter.WriteAsync(pushCode).ConfigureAwait(false);
             return pushCode;
         }
 
         if (!File.Exists(templatePath))
         {
             Console.Error.WriteLine($"PR template not found: {templatePath}");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -87,6 +94,9 @@ internal static class WorkFinishCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("PR open failed: " + string.Join(';', result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -95,6 +105,9 @@ internal static class WorkFinishCommand
         foreach (var item in report.ManualVerificationRequired)
             Console.WriteLine($"Manual Verification Required: {item}");
 
+        reportWriter.SetProcessed(1);
+        reportWriter.AddInfo($"PR #{report.PullRequestNumber} created: {report.Url}");
+        await reportWriter.WriteAsync(0).ConfigureAwait(false);
         return 0;
     }
 
