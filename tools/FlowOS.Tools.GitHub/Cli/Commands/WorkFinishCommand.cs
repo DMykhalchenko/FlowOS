@@ -111,6 +111,8 @@ internal static class WorkFinishCommand
 
     private static bool HasUncommittedChanges()
     {
+        // Untracked files (lines starting with "??") are not uncommitted changes.
+        // Daemon-generated reports and other untracked artifacts must not block push.
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo("git", "status --porcelain")
@@ -119,18 +121,24 @@ internal static class WorkFinishCommand
                 UseShellExecute = false,
             };
             using var process = System.Diagnostics.Process.Start(psi);
-            var output = process?.StandardOutput.ReadToEnd().Trim();
+            var output = process?.StandardOutput.ReadToEnd() ?? string.Empty;
             process?.WaitForExit();
-            return !string.IsNullOrWhiteSpace(output);
+            return output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Any(line => !line.StartsWith("??", StringComparison.Ordinal));
         }
         catch { return false; }
     }
 
     private static bool HasCommitsAhead(string branch, string baseBranch)
     {
+        // Prefer comparing against the remote-tracking ref so a stale local base never
+        // produces a false zero count. Fall back to the local ref if the remote is absent.
+        var remoteRef = $"origin/{baseBranch}";
+        var refToUse = RemoteRefExists(remoteRef) ? remoteRef : baseBranch;
         try
         {
-            var psi = new System.Diagnostics.ProcessStartInfo("git", $"rev-list --count {baseBranch}..{branch}")
+            var psi = new System.Diagnostics.ProcessStartInfo("git", $"rev-list --count {refToUse}..{branch}")
             {
                 RedirectStandardOutput = true,
                 UseShellExecute = false,
@@ -143,9 +151,39 @@ internal static class WorkFinishCommand
         catch { return false; }
     }
 
+    private static bool RemoteRefExists(string remoteRef)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("git", $"show-ref --verify --quiet refs/remotes/{remoteRef}")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+            };
+            using var process = System.Diagnostics.Process.Start(psi);
+            process?.WaitForExit();
+            return process?.ExitCode == 0;
+        }
+        catch { return false; }
+    }
+
     private static int PushBranch(string branch)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo("git", $"push -u origin {branch}")
+        var exitCode = RunGitPassthrough($"push -u origin {branch}");
+        if (exitCode == 0)
+            return 0;
+
+        // Prune stale remote refs and retry once — handles "cannot lock ref" failures
+        // that occur when a same-named branch was deleted on the remote after a prior merge.
+        Console.Error.WriteLine("git push failed; pruning stale remote refs and retrying...");
+        RunGitPassthrough("remote prune origin");
+        return RunGitPassthrough($"push -u origin {branch}");
+    }
+
+    private static int RunGitPassthrough(string arguments)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("git", arguments)
         {
             RedirectStandardOutput = false,
             RedirectStandardError = false,

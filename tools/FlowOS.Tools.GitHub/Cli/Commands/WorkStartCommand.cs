@@ -140,6 +140,8 @@ internal static class WorkStartCommand
 
     private static bool IsWorkingTreeDirty()
     {
+        // Untracked files (lines starting with "??") are not dirty — only staged or modified
+        // tracked files block a branch switch. Untracked files carry over safely.
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo("git", "status --porcelain")
@@ -148,9 +150,11 @@ internal static class WorkStartCommand
                 UseShellExecute = false,
             };
             using var process = System.Diagnostics.Process.Start(psi);
-            var output = process?.StandardOutput.ReadToEnd().Trim();
+            var output = process?.StandardOutput.ReadToEnd() ?? string.Empty;
             process?.WaitForExit();
-            return !string.IsNullOrWhiteSpace(output);
+            return output
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Any(line => !line.StartsWith("??", StringComparison.Ordinal));
         }
         catch { return false; }
     }
