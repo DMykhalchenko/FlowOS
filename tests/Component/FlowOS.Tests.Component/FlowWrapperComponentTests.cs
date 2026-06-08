@@ -53,5 +53,27 @@ public sealed class FlowWrapperComponentTests : BunitContext
         Assert.Contains("flow-data-grid", cut.Markup);
     }
 
+    [Theory]
+    [InlineData("dashboard")]
+    [InlineData("attendance")]
+    [InlineData("gamification")]
+    public void FlowIcon_Renders_Accent_With_Washi_Token_And_No_Neon_Literal(string name)
+    {
+        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, name));
+
+        Assert.Contains("<svg", cut.Markup);
+        Assert.Contains("var(--take", cut.Markup);
+        Assert.DoesNotContain("#87cf3e", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowIcon_Renders_Fallback_For_Unknown_Name()
+    {
+        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, "not-a-real-icon"));
+
+        Assert.Contains("<svg", cut.Markup);
+        Assert.Contains("aria-label=\"not-a-real-icon\"", cut.Markup);
+    }
+
     private sealed record TestRow(string Name, string Status);
 }
