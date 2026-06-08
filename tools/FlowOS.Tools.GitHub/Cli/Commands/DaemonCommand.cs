@@ -11,7 +11,8 @@ internal static class DaemonCommand
 {
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
-        var pollIntervalSeconds = CommandHelper.ResolveInt(args, "--poll-interval", 60);
+        var configDefault = provider.GetRequiredService<FlowOSGitHubConfig>().Daemon.PollIntervalSeconds;
+        var pollIntervalSeconds = CommandHelper.ResolveInt(args, "--poll-interval", configDefault);
         if (pollIntervalSeconds < 10)
         {
             Console.Error.WriteLine("--poll-interval must be at least 10 seconds.");

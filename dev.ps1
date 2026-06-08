@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "ci", "format", "setup", "tools", "local-up", "local-down")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "local-up", "local-down")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -12,6 +12,7 @@ $ProgressPreference = "SilentlyContinue"
 
 $solutionPath = "FlowOS.sln"
 $coverageResultsDir = Join-Path "artifacts" "coverage"
+$coverageReportDir  = Join-Path "artifacts" "coverage-report"
 $repoRoot = (Resolve-Path $PSScriptRoot).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $nugetConfigPath = Join-Path $repoRoot ".nuget\NuGet.Config"
@@ -142,6 +143,98 @@ function Invoke-Test {
     }
 }
 
+function Invoke-ContainerTest {
+    param(
+        [switch]$NoBuild,
+        [switch]$CollectCoverage
+    )
+
+    Invoke-Step -Name "Container runtime check" -Action {
+        $runtime = $null
+        foreach ($candidate in @("podman", "docker")) {
+            $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
+            if ($cmd) { $runtime = $candidate; break }
+        }
+        if (-not $runtime) {
+            throw "No container runtime found. Install Podman or Docker and ensure it is on PATH."
+        }
+        Write-Host "  Runtime: $runtime" -ForegroundColor DarkGray
+
+        # Verify daemon is reachable
+        & $runtime info *>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "$runtime daemon is not running. Start it before running container tests."
+        }
+    }
+
+    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category=RequiresDocker")
+    if ($NoBuild) {
+        $dotnetArgs += "--no-build"
+    }
+    if ($CollectCoverage) {
+        if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
+            New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
+        }
+        $dotnetArgs += @(
+            "--collect:XPlat Code Coverage",
+            "--logger:trx",
+            "--results-directory", $coverageResultsDir
+        )
+    }
+
+    $stepName = if ($CollectCoverage) { "Container Tests+Coverage ($Configuration)" } else { "Container Tests ($Configuration)" }
+    Invoke-Step -Name $stepName -Action {
+        Invoke-DotNet -Arguments $dotnetArgs
+    }
+}
+
+function Invoke-CoverageReport {
+    Invoke-Step -Name "Coverage Report (HTML + summary)" -Action {
+        # Require reportgenerator — installed by 'dev.ps1 setup'
+        $rg = Get-Command "reportgenerator" -ErrorAction SilentlyContinue
+        if (-not $rg) {
+            Write-Host "  reportgenerator not found. Run './dev.ps1 setup' to install it." -ForegroundColor Yellow
+            Write-Host "  Skipping HTML report generation." -ForegroundColor Yellow
+            return
+        }
+
+        # Collect all coverage XML files from both unit and container test runs
+        $xmlFiles = Get-ChildItem -Path $coverageResultsDir -Filter "coverage.cobertura.xml" -Recurse -ErrorAction SilentlyContinue
+        if (-not $xmlFiles) {
+            Write-Host "  No coverage XML files found in $coverageResultsDir. Run a test stage first." -ForegroundColor Yellow
+            return
+        }
+
+        $reports = ($xmlFiles | Select-Object -ExpandProperty FullName) -join ";"
+
+        if (-not (Test-Path -LiteralPath $coverageReportDir)) {
+            New-Item -ItemType Directory -Path $coverageReportDir -Force | Out-Null
+        }
+
+        & reportgenerator `
+            -reports:$reports `
+            -targetdir:$coverageReportDir `
+            -reporttypes:"Html;MarkdownSummaryGithub;Cobertura" `
+            -assemblyfilters:"-*.Tests*;-*.Tests.*" `
+            -verbosity:Warning
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "reportgenerator failed."
+        }
+
+        $summaryPath = Join-Path $coverageReportDir "SummaryGithub.md"
+        $htmlPath    = Join-Path $coverageReportDir "index.html"
+        Write-Host ""
+        Write-Host "  Coverage report written to: $coverageReportDir" -ForegroundColor Green
+        if (Test-Path $htmlPath)    { Write-Host "  HTML:    $htmlPath" -ForegroundColor DarkGray }
+        if (Test-Path $summaryPath) {
+            Write-Host "  Summary: $summaryPath" -ForegroundColor DarkGray
+            Write-Host ""
+            Get-Content $summaryPath | Select-Object -First 20 | Write-Host
+        }
+    }
+}
+
 function Invoke-Tools {
     $binDir = Join-Path $repoRoot ".flowos-tooling\bin"
     $activateScript = Join-Path $repoRoot "scripts\tooling\activate.ps1"
@@ -232,6 +325,22 @@ function Invoke-Setup {
 
         Write-Host "Configured git hooks path: .githooks"
     }
+
+    Invoke-Step -Name "Install reportgenerator (global dotnet tool)" -Action {
+        $rg = Get-Command "reportgenerator" -ErrorAction SilentlyContinue
+        if ($rg) {
+            Write-Host "  reportgenerator already installed at: $($rg.Source)" -ForegroundColor DarkGray
+            return
+        }
+
+        Write-Host "  Installing dotnet-reportgenerator-globaltool..." -ForegroundColor DarkGray
+        & dotnet tool install --global dotnet-reportgenerator-globaltool
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  Installation failed. Install manually: dotnet tool install --global dotnet-reportgenerator-globaltool" -ForegroundColor Yellow
+        } else {
+            Write-Host "  reportgenerator installed." -ForegroundColor Green
+        }
+    }
 }
 
 Ensure-Solution
@@ -252,6 +361,19 @@ switch ($Stage) {
         Invoke-Build -NoRestore
         Invoke-Test -NoBuild
     }
+    "coverage" {
+        Invoke-Restore
+        Invoke-Build -NoRestore
+        Invoke-Test -NoBuild -CollectCoverage
+        Invoke-CoverageReport
+    }
+    "integration" {
+        Invoke-Restore
+        Invoke-Build -NoRestore
+        Invoke-Test -NoBuild -CollectCoverage
+        Invoke-ContainerTest -NoBuild -CollectCoverage
+        Invoke-CoverageReport
+    }
     "ci" {
         Invoke-Restore
         Invoke-Build -NoRestore
@@ -261,11 +383,6 @@ switch ($Stage) {
     }
     "format" {
         Invoke-Format
-    }
-    "coverage" {
-        Invoke-Restore
-        Invoke-Build -NoRestore
-        Invoke-Test -NoBuild -CollectCoverage
     }
     "setup" {
         Invoke-Setup
@@ -285,4 +402,3 @@ switch ($Stage) {
 }
 
 Write-Host "Stage '$Stage' completed successfully." -ForegroundColor Green
-
