@@ -71,6 +71,7 @@ builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
+builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
 
 // Cross-module adapters — live in the web host, the only layer that may reference both modules.
 builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapter>();
