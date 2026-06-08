@@ -168,7 +168,7 @@ static class CommandDispatcher
         Console.WriteLine();
         Console.WriteLine("Commands:");
         Console.WriteLine("  flowos-github auth check [--capabilities] [--owner <o>] [--repo <r>] [--project <title>] [--out <dir>]");
-        Console.WriteLine("  flowos-github issue create --title <t> [--body <b>|--body-file <path>] --label <type:*> --label <priority:P*> --label <domain:*> --milestone <m> [--owner <o>] [--repo <r>] (--confirm | --dry-run)");
+        Console.WriteLine("  flowos-github issue create --title <t> [--body <b>|--body-file <path>] --label <type:*> --label <priority:P*> --label <domain:*> --milestone <m> [--owner <o>] [--repo <r>] [--no-related-docs] (--confirm | --dry-run)");
         Console.WriteLine("  flowos-github issue export --owner <owner> --repo <repo> --issue <number> --out <path>");
         Console.WriteLine("  flowos-github issue audit --owner <owner> --repo <repo> --issue <number>");
         Console.WriteLine("  flowos-github issue normalize --owner <owner> --repo <repo> --issue <number> [--dry-run]");
