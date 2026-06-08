@@ -1,0 +1,39 @@
+using FlowOS.Web.Components.Pages;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class LandingPageTests : BunitContext
+{
+    [Fact]
+    public void Renders_Single_H1_With_Practitioner_First_Positioning()
+    {
+        var cut = Render<Home>();
+
+        var h1 = cut.FindAll("h1");
+        Assert.Single(h1);
+        Assert.Contains("Your name on it", h1[0].TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Exposes_Register_And_SignIn_Ctas_Without_Dead_Ends()
+    {
+        var cut = Render<Home>();
+
+        var hrefs = cut.FindAll("a[href]")
+            .Select(a => a.GetAttribute("href"))
+            .ToList();
+
+        Assert.Contains("/account/register", hrefs);
+        Assert.Contains("/account/sign-in", hrefs);
+        Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
+    }
+
+    [Fact]
+    public void Renders_Seal_And_Mincho_Wordmark()
+    {
+        var cut = Render<Home>();
+
+        Assert.Contains("忍", cut.Markup);
+        Assert.Contains("FlowOS", cut.Find(".lp-wordmark").TextContent);
+    }
+}
