@@ -192,6 +192,7 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | PR validation / evidence | `flowos-github pr validate --pr <N>` · `flowos-github pr evidence --pr <N> --out <path>` |
 | Delivery capacity (from snapshot) | `flowos-github capacity calculate --snapshot <path>` · `flowos-github capacity forecast --snapshot <path> --iterations <N>` |
 | Iteration planning (from snapshot) | `flowos-github iteration candidates --snapshot <path>` · `flowos-github iteration plan --snapshot <path> --capacity <N>` · `flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--confirm]` |
+| Release readiness evaluation | `flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]` |
 
 #### Delivery and iteration planning — when to use
 
@@ -199,7 +200,8 @@ Use the delivery and iteration commands when you need to reason about scope, cap
 
 - **Before starting a new iteration:** run `state export`, then `capacity calculate` to understand available load, `capacity forecast --iterations 3` to project future bandwidth, and `iteration plan --capacity <N>` to produce a ranked candidate list.
 - **To assign the plan:** run `iteration assign --snapshot <path> --capacity <N> --milestone <name>` (dry-run first, then `--confirm`). This sets the `Target Milestone` project field — it does **not** change the GitHub issue milestone.
-- **Snapshot dependency:** all three `capacity` and `iteration` commands require a saved snapshot from `state export`. Always export a fresh snapshot before planning. Pass `--project "FlowOS Roadmap"` to include project field data (Size, Readiness, Target Milestone).
+- **Release readiness:** run `release evaluate --snapshot <path> --milestone <name>` before closing a milestone. Pass `--drift <path>` (output of `drift detect --json-out`) to include governance drift errors as warnings. Exit code 1 = NotReady (blocking gates failed); exit code 0 = Ready or NeedsReview.
+- **Snapshot dependency:** all `capacity`, `iteration`, and `release` commands require a saved snapshot from `state export`. Always export a fresh snapshot before planning. Pass `--project "FlowOS Roadmap"` to include project field data (Size, Readiness, Target Milestone).
 - **Capacity units:** size points (XS=1 S=2 M=3 L=5 XL=8). Missing size defaults to M=3 with a warning.
 
 Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label. Never call `gh pr create` directly — always use `work finish` or `pr open`. Full PR automation rules: `docs/process/project-management/github-pr-automation.md`.
