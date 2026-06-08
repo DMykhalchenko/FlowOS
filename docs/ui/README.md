@@ -25,6 +25,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Auth and authorization UX | `docs/ui/authentication-authorization.md` |
+| Privacy, consent, and legal UX | `docs/ui/privacy-consent-legal-ux.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
 | Telegram conversational UX | `docs/ui/telegram-experience.md` |
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
