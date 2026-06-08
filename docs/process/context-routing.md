@@ -126,6 +126,23 @@ Context priorities by Owner Role. Load only what the role needs for the current 
 - Prioritize: DoD compliance, test evidence, traceability, risk/rollback
 - Expected outputs: PR review comments, approval/block decisions
 
+### Owner Role → subagent
+
+Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see the note below the table), delegate substantive, well-scoped work to the matching Claude Code subagent in `.claude/agents/` (catalog in `AGENTS.md` → [Subagents](../../AGENTS.md#subagents)). `—` means no dedicated subagent: do the work directly or use the general-purpose agent.
+
+| Owner Role | Primary subagent | Also |
+|------------|------------------|------|
+| Architect | `flowos-architecture-reviewer` | `flowos-domain-designer` for design work |
+| Platform Engineer | `flowos-architecture-reviewer` | — (no platform-specific agent; use it for persistence/boundary/infra review) |
+| Product Engineer | `flowos-domain-designer` | general-purpose for slice implementation |
+| Domain Engineer | `flowos-domain-designer` | — |
+| QA / Test Engineer | `flowos-testing-reviewer` | — |
+| Technical Writer | — | author docs directly |
+| Delivery Owner | `flowos-issue-planner` | — |
+| Reviewer | `flowos-pr-reviewer` | `flowos-pr-author` to draft the PR body |
+
+This row makes the role → agent hop explicit; the role itself comes from `tools/FlowOS.Tools.GitHub/ProjectFields/IssueFieldValueInferrer.cs` (`domain:*` → Owner Role) and is written to the project `Owner Role` field by `issue normalize` / `issue sync`.
+
 ---
 
 ## Team Routing

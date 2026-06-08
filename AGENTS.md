@@ -159,6 +159,8 @@ Claude Code subagents live in `.claude/agents/` and replace the former Codex "sp
 | `flowos-pr-author` | Drafting a PR body that follows the template with validated linkage and traceability |
 | `flowos-pr-reviewer` | Reviewing a PR against repository rules, traceability, and DoD |
 
+Which subagent fits a given issue is driven by its `Owner Role` — see the [Owner Role → subagent](docs/process/context-routing.md#owner-role--subagent) table in `context-routing.md` (Owner Role is inferred from the `domain:*` label).
+
 `docs/ai/prompts/practitioner-first-design-context.md` remains a reusable design-context prompt for UI work.
 
 ## Tooling
