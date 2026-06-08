@@ -483,6 +483,10 @@ a {
 
 /* ── FlowButton — washi revalue (#514) ── */
 .flow-button.rz-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 38px;
     border-radius: 11px;
     padding: 0 var(--space-4, 16px);
@@ -490,6 +494,10 @@ a {
     font-size: var(--text-sm, 13px);
     font-weight: 600;
     transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.flow-button.rz-button .flow-button-label:empty {
+    display: none;
 }
 
 .flow-button.rz-button.rz-primary {
