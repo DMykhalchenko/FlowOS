@@ -187,6 +187,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Mi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Practitioner.Infrastructure", "src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj", "{94F4D0A5-6C5A-40D9-B4CF-1E61936C6B39}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Web.Account", "tests\Unit\FlowOS.Tests.Unit.Web.Account\FlowOS.Tests.Unit.Web.Account.csproj", "{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1037,6 +1039,18 @@ Global
 		{94F4D0A5-6C5A-40D9-B4CF-1E61936C6B39}.Release|x64.Build.0 = Release|Any CPU
 		{94F4D0A5-6C5A-40D9-B4CF-1E61936C6B39}.Release|x86.ActiveCfg = Release|Any CPU
 		{94F4D0A5-6C5A-40D9-B4CF-1E61936C6B39}.Release|x86.Build.0 = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|x64.Build.0 = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Debug|x86.Build.0 = Debug|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|x64.ActiveCfg = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|x64.Build.0 = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|x86.ActiveCfg = Release|Any CPU
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1131,5 +1145,6 @@ Global
 		{5BE11848-CAB0-4826-8A3F-4A3D09EA8255} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{90B02AB5-ABED-48A3-8F9B-4EEDE3A7AD07} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 		{94F4D0A5-6C5A-40D9-B4CF-1E61936C6B39} = {646D3953-6995-5D36-0091-3C9D9497DE71}
+		{BDF7110C-55BB-4F33-BDD5-0BB3A304D052} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 	EndGlobalSection
 EndGlobal
