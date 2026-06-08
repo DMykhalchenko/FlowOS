@@ -1,0 +1,55 @@
+/* 忍 seal logo — static, no animation. CSP-safe (scoped) replacement for the
+   former inline style attribute. Sizes: Favicon 16 / Nav 24 / Header 32 / Splash 64.
+   Variants: Take (bamboo-green) / Ouchre (tenant context). (#602) */
+.flow-seal {
+    --seal-border: var(--take-hi);
+    display: inline-grid;
+    place-items: center;
+    background: var(--take);
+    font-family: var(--serif);
+    line-height: 1;
+    color: var(--ink-on-take);
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.flow-seal-ouchre {
+    --seal-border: var(--ouchre-hi);
+    background: var(--ouchre);
+}
+
+.flow-seal-favicon {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    font-size: 9px;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15),
+                inset 0 0 0 2px var(--seal-border);
+}
+
+.flow-seal-nav {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    font-size: 14px;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .15),
+                inset 0 0 0 3px var(--seal-border);
+}
+
+.flow-seal-header {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    font-size: 19px;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .15),
+                inset 0 0 0 3px var(--seal-border);
+}
+
+.flow-seal-splash {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    font-size: 37px;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .15),
+                inset 0 0 0 3px var(--seal-border);
+}

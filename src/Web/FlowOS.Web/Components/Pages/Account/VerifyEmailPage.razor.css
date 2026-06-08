@@ -1,0 +1,57 @@
+.verify-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+    }
+
+    .verify-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .verify-hint {
+        margin: 0;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
+
+    .verify-ok {
+        padding: 12px 14px;
+        border-radius: 6px;
+        background: var(--take-lo, rgba(94,122,63,.08));
+        border: 1px solid var(--take-line, rgba(94,122,63,.25));
+        color: var(--take-dark, #3d5229);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .verify-error {
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: rgba(180,35,24,.08);
+        border: 1px solid rgba(180,35,24,.25);
+        color: #b42318;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+    }
+
+    .verify-link {
+        color: var(--take, #5e7a3f);
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    .verify-link:hover {
+        text-decoration: underline;
+    }
+
+    .verify-footer {
+        margin: 0;
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }

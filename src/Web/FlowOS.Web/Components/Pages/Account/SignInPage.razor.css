@@ -1,0 +1,105 @@
+.signin-form {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .signin-title {
+        margin: 0;
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        text-align: center;
+    }
+
+    .signin-error {
+        padding: 10px 14px;
+        border-radius: 6px;
+        background: rgba(180,35,24,.08);
+        border: 1px solid rgba(180,35,24,.25);
+        color: #b42318;
+        font-size: 13px;
+    }
+
+    .signin-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .field-label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sumi-2, #574f43);
+    }
+
+    .flow-field {
+        width: 100%;
+        min-height: 38px;
+        border-radius: 8px;
+        background: var(--paper-2, #f3ecdd);
+        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        color: var(--sumi, #2a2620);
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        transition: border-color 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .flow-field:focus {
+        outline: none;
+        border-color: var(--take, #5e7a3f);
+        box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.13));
+    }
+
+    .flow-field::placeholder {
+        color: var(--sumi-4, #b3a68d);
+    }
+
+    .forgot {
+        align-self: flex-end;
+        font-size: 12px;
+    }
+
+    .signin-btn {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 8px;
+        background: var(--take, #5e7a3f);
+        color: var(--ink-on-take, #181712);
+        border: none;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.12s ease, box-shadow 0.12s ease;
+        margin-top: 4px;
+    }
+
+    .signin-btn:hover {
+        background: var(--take-hi, #6e8c4a);
+        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
+    }
+
+    .signin-link {
+        color: var(--take, #5e7a3f);
+        font-size: 13px;
+        text-decoration: none;
+    }
+
+    .signin-link:hover {
+        text-decoration: underline;
+    }
+
+    .signin-footer {
+        margin: 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--sumi-3, #897e6c);
+    }
