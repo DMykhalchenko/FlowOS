@@ -1,4 +1,5 @@
 @page "/dashboard"
+@using FlowOS.Web.Security
 
 <PageTitle>Dashboard - FlowOS</PageTitle>
 
@@ -10,20 +11,27 @@
         </div>
     </header>
 
-    <p class="flow-muted">Welcome back. Choose an area to manage your studio.</p>
+    <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
+        <Authorized>
+            <p class="flow-muted">Welcome back. Choose an area to manage your studio.</p>
 
-    <ul class="flow-dashboard-grid" role="list">
-        @foreach (var shortcut in Shortcuts)
-        {
-            <li>
-                <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
-                    <FlowIcon Name="@shortcut.Icon" Size="20" />
-                    <span class="flow-dashboard-card-title">@shortcut.Label</span>
-                    <span class="flow-dashboard-card-desc">@shortcut.Description</span>
-                </a>
-            </li>
-        }
-    </ul>
+            <ul class="flow-dashboard-grid" role="list">
+                @foreach (var shortcut in Shortcuts)
+                {
+                    <li>
+                        <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
+                            <FlowIcon Name="@shortcut.Icon" Size="20" />
+                            <span class="flow-dashboard-card-title">@shortcut.Label</span>
+                            <span class="flow-dashboard-card-desc">@shortcut.Description</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </Authorized>
+        <NotAuthorized>
+            <p class="flow-muted">Welcome back. Your account isn't linked to a studio workspace yet.</p>
+        </NotAuthorized>
+    </AuthorizeView>
 </section>
 
 @code {
