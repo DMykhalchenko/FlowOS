@@ -208,6 +208,34 @@ This document does not define table schemas or API implementation.
 
 ---
 
+## Content Hub
+
+### ContentPageListView
+- Purpose: admin drafts/published list (`/admin/content`).
+- Key fields: ContentPageId, Slug, Title, Status, PublishedAt, UpdatedAt.
+
+### PublicContentPageView
+- Purpose: public page render (published-only).
+- Key fields: Slug, Title, Body, Format, Seo, PublishedAt.
+
+---
+
+## Learning Paths
+
+### LearningPathListView
+- Purpose: admin authoring list.
+- Key fields: LearningPathId, Slug, Title, Status, StepCount, PublishedAt.
+
+### PublicLearningPathView
+- Purpose: discoverable path detail (published-only).
+- Key fields: Slug, Title, Steps, PublishedAt.
+
+### StudentEnrollmentView
+- Purpose: my-paths progress (authenticated, student-scoped).
+- Key fields: EnrollmentId, LearningPathId, Title, Status, CompletedSteps, TotalSteps, EnrolledAt, CompletedAt.
+
+---
+
 ## First Vertical Slice: Required Read Models
 
 For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification` prioritize:

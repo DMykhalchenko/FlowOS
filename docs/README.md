@@ -65,6 +65,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/domain/scheduling-booking-blueprint.md` — domain blueprint for scheduling and booking slice
 - `architecture/domain/notification-pipeline-blueprint.md` — domain blueprint for notification pipeline
 - `architecture/domain/domain-scenarios-blueprint.md` — **Domain scenarios**: 6 practitioner-first scenarios with trust event chains, Mermaid sequence diagrams, notification trigger map, and constitutional invariant validation (TRC-SCENARIOS-001)
+- `architecture/domain/content-hub-blueprint.md` — **Content Hub + Learning Paths**: two new tenant-scoped contexts — ContentPage publish lifecycle (unblocks `/admin/content`), LearningPath/Enrolment progress; commands/queries/events, public-exposure rules, resolved decisions (TRC-CONTENT-HUB-001)
 
 ---
 

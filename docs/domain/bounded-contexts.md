@@ -156,11 +156,33 @@
 - Purpose: public-facing branded experience and conversion entry points.
 - Core responsibilities: content presentation, SEO/GEO, public flows to commands.
 - Main concepts: PublicPage, LandingSection, CTA.
-- Owned entities: WebsiteContent blocks (if CMS-style is introduced).
-- External dependencies: Booking, Memberships, Commerce APIs.
+- Owned entities: own LandingSection/CTA composition. Authored content pages are owned by Content Hub (below), which Website renders.
+- External dependencies: Booking, Memberships, Commerce APIs; Content Hub (published-page read).
 - Events published: PublicLeadSubmitted (if form capture), CTAInteractionTracked.
 - Events consumed: none mandatory.
-- Must not own: booking/membership/commerce business logic.
+- Must not own: booking/membership/commerce business logic; content authoring lifecycle (Content Hub).
+
+## Content Hub
+- Purpose: studio-authored content pages with a publish lifecycle.
+- Core responsibilities: authoring, draft→published lifecycle, public read for rendering.
+- Main concepts: ContentPage, Slug, Body, Status (Draft/Published/Archived).
+- Owned entities: ContentPage (aggregate root). Tenant-scoped (`ITenantOwned`).
+- External dependencies: none mandatory; consumed by Website for rendering.
+- Events published: ContentPagePublished, ContentPageUnpublished, ContentPageArchived (+ created/updated/slug-changed).
+- Events consumed: none mandatory.
+- Must not own: public routing/host resolution and HTML rendering (Website); landing-section composition (Website).
+- Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001).
+
+## Learning Paths
+- Purpose: studio-published curricula that students enrol in and progress through.
+- Core responsibilities: curriculum authoring, enrolment, per-student progress, completion.
+- Main concepts: LearningPath, PathStep, Enrolment, StepProgress.
+- Owned entities: LearningPath (aggregate), Enrolment (aggregate). Tenant-scoped (`ITenantOwned`).
+- External dependencies: Content Hub (lessons by ContentPageId), Scheduling (class types), CRM (student ClientId), Memberships (optional entitlement check) — all via query contracts.
+- Events published: StudentEnrolled, StepCompleted, EnrollmentCompleted, EnrollmentWithdrawn (+ path lifecycle).
+- Events consumed: none mandatory.
+- Must not own: content authoring (Content Hub); gamification points/achievements (Gamification consumes its events).
+- Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001).
 
 ## Boundary Rules
 - Do not merge Payments with Memberships.
@@ -170,3 +192,5 @@
 - Do not treat Website as the owner of business logic.
 - Do not put tenant management inside CRM.
 - Do not expose internal entities across contexts directly.
+- Do not let Website own the content authoring lifecycle — Content Hub owns ContentPage; Website renders.
+- Do not merge Learning Paths with Content Hub — authoring vs. enrolment/progress are distinct contexts.
