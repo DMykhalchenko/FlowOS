@@ -203,6 +203,11 @@
             _isSuccess = false;
             _message = ex.Message;
         }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
         finally
         {
             _isLoading = false;
@@ -239,6 +244,11 @@
             _isSuccess = false;
             _message = ex.Message;
         }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
         finally
         {
             _isLoading = false;
@@ -267,6 +277,11 @@
         {
             _isSuccess = false;
             _message = ex.Message;
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
         }
         finally
         {

@@ -129,6 +129,10 @@
         {
             _message = ex.Message;
         }
+        catch
+        {
+            _message = "An unexpected error occurred. Please try again.";
+        }
         finally
         {
             _isLoading = false;

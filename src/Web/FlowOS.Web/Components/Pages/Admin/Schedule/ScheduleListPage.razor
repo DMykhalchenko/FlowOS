@@ -212,6 +212,12 @@
             _message = ex.Message;
             State = ScheduleListState.Ready;
         }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+            State = ScheduleListState.Ready;
+        }
         finally
         {
             _isMutating = false;
@@ -259,6 +265,11 @@
             _isSuccess = false;
             _message = ex.Message;
         }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
         finally
         {
             _isMutating = false;
@@ -301,6 +312,11 @@
         {
             _isSuccess = false;
             _message = ex.Message;
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
         }
         finally
         {

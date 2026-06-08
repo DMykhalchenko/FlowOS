@@ -187,6 +187,11 @@
             _message = ex.Message;
             State = ClientListState.Error;
         }
+        catch
+        {
+            _message = "An unexpected error occurred. Please try again.";
+            State = ClientListState.Error;
+        }
         finally
         {
             _isLoading = false;
