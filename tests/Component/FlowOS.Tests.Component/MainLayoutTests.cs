@@ -76,6 +76,26 @@ public sealed class MainLayoutTests : FlowOSTestContext
         Assert.NotEqual("page", dashboard.GetAttribute("aria-current"));
     }
 
+    [Fact]
+    public void Nav_Toggle_Opens_And_Closes_The_Drawer()
+    {
+        var cut = RenderShell();
+
+        var toggle = cut.Find(".flow-nav-toggle");
+        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
+        Assert.Equal("flow-nav", toggle.GetAttribute("aria-controls"));
+        Assert.DoesNotContain("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
+
+        toggle.Click();
+
+        Assert.Equal("true", cut.Find(".flow-nav-toggle").GetAttribute("aria-expanded"));
+        Assert.Contains("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
+
+        cut.Find(".flow-scrim").Click();
+
+        Assert.DoesNotContain("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(

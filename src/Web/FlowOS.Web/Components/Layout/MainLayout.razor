@@ -1,15 +1,26 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Nav
 @using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Web
 
-<div class="flow-shell">
-    <aside class="flow-sidebar" aria-label="Main navigation">
-        <a class="flow-brand" href="/dashboard">
-            <FlowOSSeal Size="FlowSealSize.Nav" />
-            <span>FlowOS</span>
-        </a>
+<div class="flow-shell @(_isDrawerOpen ? "drawer-open" : "")">
+    <aside class="flow-sidebar" aria-label="Main navigation" @onkeydown="OnSidebarKeyDown">
+        <div class="flow-rail-head">
+            <button type="button"
+                    class="flow-nav-toggle"
+                    @onclick="ToggleDrawer"
+                    aria-controls="flow-nav"
+                    aria-expanded="@(_isDrawerOpen ? "true" : "false")"
+                    aria-label="@(_isDrawerOpen ? "Close navigation menu" : "Open navigation menu")">
+                <FlowIcon Name="@(_isDrawerOpen ? "close" : "menu")" Size="20" />
+            </button>
+            <a class="flow-brand" href="/dashboard" @onclick="CloseDrawer">
+                <FlowOSSeal Size="FlowSealSize.Nav" />
+                <span>FlowOS</span>
+            </a>
+        </div>
 
-        <nav class="flow-nav">
+        <nav class="flow-nav" id="flow-nav">
             @RenderNavLink(DashboardNavItem)
             <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
                 @foreach (var item in StaffNavItems)
@@ -19,6 +30,8 @@
             </AuthorizeView>
         </nav>
     </aside>
+
+    <div class="flow-scrim" @onclick="CloseDrawer" aria-hidden="true"></div>
 
     <div class="flow-main">
         <header class="flow-header">
@@ -61,6 +74,10 @@
 
     private string TenantLabel { get; set; } = "No studio selected";
 
+    // Mobile drawer state. On desktop the sidebar is always the full labelled nav and
+    // this flag has no visual effect (the toggle and scrim are hidden by CSS).
+    private bool _isDrawerOpen;
+
     private static readonly NavItem DashboardNavItem = new("Dashboard", "/dashboard", "dashboard");
 
     // Staff destinations require the StudioStaff policy; hide them from users who would only
@@ -71,9 +88,9 @@
         new("Schedule",     "/admin/schedule",       "schedule"),
         new("Bookings",     "/admin/bookings",       "bookings"),
         new("Attendance",   "/admin/attendance",     "attendance"),
-        new("Notifications","/admin/notifications",  "notifications"),
-        new("Memberships",  "/admin/memberships",    "memberships"),
-        new("Payments",     "/admin/payments",       "payments"),
+        new("Notifications","/admin/notifications",  "notification"),
+        new("Memberships",  "/admin/memberships",    "membership"),
+        new("Payments",     "/admin/payments",       "payment"),
         new("Shop",         "/admin/shop/products",  "shop"),
         new("Content Hub",  "/admin/content",        "content"),
         new("Gamification", "/admin/gamification",   "gamification"),
@@ -83,9 +100,10 @@
     private RenderFragment RenderNavLink(NavItem item) =>
         @<a class="flow-nav-link @(IsActive(item.Href) ? "active" : "")"
             href="@item.Href"
-            aria-current="@(IsActive(item.Href) ? "page" : null)">
-            <FlowIcon Name="@item.Icon" Size="16" />
-            <span>@item.Label</span>
+            aria-current="@(IsActive(item.Href) ? "page" : null)"
+            @onclick="CloseDrawer">
+            <FlowIcon Name="@item.Icon" Size="18" />
+            <span class="flow-nav-label">@item.Label</span>
         </a>;
 
     protected override async Task OnParametersSetAsync()
@@ -98,6 +116,16 @@
 
         var authState = await AuthenticationStateTask;
         TenantLabel = ResolveTenantLabel(authState.User);
+    }
+
+    private void ToggleDrawer() => _isDrawerOpen = !_isDrawerOpen;
+
+    private void CloseDrawer() => _isDrawerOpen = false;
+
+    private void OnSidebarKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _isDrawerOpen = false;
     }
 
     private bool IsActive(string href)
