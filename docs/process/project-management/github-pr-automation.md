@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Define the conventions, rules, and fallback behavior for automated pull request creation, linking, and metadata sync in FlowOS. All automation runs through `flowos-github`; GitHub Actions workflows are thin triggers only.
+Define the conventions, rules, and fallback behavior for automated pull request creation, linking, and metadata sync in FlowOS. All automation runs through `flowos-github`; scheduled tasks run via `flowos-github daemon`.
 
 ---
 
@@ -106,16 +106,16 @@ A PR is linked to an issue when the PR body contains `Closes #N` or `Related: #N
 
 ## PR metadata sync
 
-When a PR is opened or updated, `pr-ci.yml` runs `flowos-github pr validate --pr <N>` to check body completeness. This is enforcement-only; it does not write project fields.
+PR body completeness is validated by `flowos-github pr validate --pr <N>` — run it manually or via `work finish`. This is enforcement-only; it does not write project fields.
 
 Project field sync for PRs and issue board movement (Status, Priority, Domain) is handled by:
-1. `flowos-github issue sync --issue <N>` on issue events — keeps issue fields current and restores empty board `Status` from lifecycle labels when possible
-2. `flowos-github backlog sync` (scheduled via `metadata-sync.yml`; manual dispatch remains available) — bulk repairs drift including PRs that are project items; scheduled runs include closed issues so `Done` can be restored
+1. `flowos-github daemon` — polls GitHub every 60 seconds; syncs issue metadata on update events, marks merged PRs as Done
+2. `flowos-github backlog sync` (run daily by daemon; also available manually) — bulk repairs drift including PRs that are project items; supports `--dry-run` and `--include-closed`
 3. `flowos-github work start --issue <N>` — moves the linked issue `Status` to `In Progress`
 4. `flowos-github work finish --issue <N>` / `flowos-github pr open --issue <N>` — moves the linked issue and PR `Status` to `In Review`
 5. `flowos-github pr merged --pr <N>` — moves the PR and closing issues `Status` to `Done`
 
-There is no automated per-PR-event project field sync at this time. If PR fields drift before the next scheduled run, run `flowos-github backlog sync` via `metadata-sync.yml` `workflow_dispatch`.
+If PR fields drift and the daemon is not running, invoke `flowos-github backlog sync` manually.
 
 ---
 
@@ -133,15 +133,17 @@ There is no automated per-PR-event project field sync at this time. If PR fields
 
 ---
 
-## Workflow integration
+## Automation integration
 
-| Workflow | Trigger | What it does |
-|----------|---------|--------------|
-| `issue-process.yml` | Issue opened / labeled | Syncs label → project fields, manages `status:needs-info` |
-| `pr-ci.yml` | PR opened / synchronized / reopened | Validates PR body completeness (enforcing) |
-| `metadata-sync.yml` | Daily schedule + `workflow_dispatch` | Bulk backlog sync — repairs drift for all issues (and project items); scheduled runs include closed issues, manual dispatch supports `--dry-run` and `--include-closed` |
+| Trigger | What it does |
+|---------|--------------|
+| `flowos-github daemon` (polling) | Syncs issue metadata and marks merged PRs as Done |
+| `flowos-github daemon` (daily schedule) | Bulk backlog sync, state export, context index rebuild |
+| `flowos-github work start` | Moves linked issue to `In Progress` |
+| `flowos-github work finish` / `pr open` | Validates PR body, moves linked issue to `In Review` |
+| `flowos-github pr merged` | Moves PR and closing issues to `Done` |
 
-No workflow creates PRs automatically. PR creation is always operator-initiated via `flowos-github work finish` or `flowos-github pr open`.
+PR creation is always operator-initiated via `flowos-github work finish` or `flowos-github pr open`.
 
 ---
 
