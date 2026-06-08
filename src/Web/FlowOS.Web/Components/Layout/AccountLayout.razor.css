@@ -1,0 +1,44 @@
+    .account-shell {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: var(--paper, #e8ddc8);
+        padding: 24px 16px;
+    }
+
+    .account-card {
+        width: 100%;
+        max-width: 400px;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+    }
+
+    .account-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        justify-content: center;
+    }
+
+    .account-wordmark {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        letter-spacing: 0.02em;
+    }
+
+    .account-card-body {
+        background: var(--paper-1, #eee5d3);
+        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        border-radius: 12px;
+        padding: 32px;
+    }
+
+    @media (max-width: 480px) {
+        .account-card-body {
+            padding: 24px 20px;
+        }
+    }

@@ -1,0 +1,8 @@
+/* Public marketing surface root — washi light. Scoped to the layout wrapper.
+   Page-level landing styles live in Home.razor.css. (#602 / TRC-LANDING-UI-001) */
+.lp-root {
+    background: var(--paper);
+    color: var(--sumi);
+    font-family: var(--sans);
+    min-height: 100dvh;
+}

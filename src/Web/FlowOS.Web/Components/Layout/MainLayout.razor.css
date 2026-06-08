@@ -1,0 +1,7 @@
+/* Header action cluster — CSP-safe (scoped) replacement for the former inline
+   style attribute. Shell layout itself lives in wwwroot/css/app.css. (#602) */
+.flow-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}

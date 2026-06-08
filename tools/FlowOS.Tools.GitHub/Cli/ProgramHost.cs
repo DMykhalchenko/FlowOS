@@ -110,6 +110,7 @@ internal static class FlowOSGitHubProgram
         Console.WriteLine("  backlog normalize [--owner <o>] [--repo <r>] [--out <dir>]");
         Console.WriteLine("  process audit [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--backlog-map <path>] [--out <dir>]");
         Console.WriteLine("  milestone normalize [--owner <o>] [--repo <r>] [--roadmap <path>] [--out <dir>] [--apply --confirm]");
+        Console.WriteLine("  trace audit --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine();
         Console.WriteLine("Hints:");
         Console.WriteLine("  Use 'flowos-github <command>' for normal CLI usage.");
