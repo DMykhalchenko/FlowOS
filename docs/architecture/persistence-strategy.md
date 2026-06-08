@@ -103,6 +103,10 @@ Modules interact through contracts/events and application boundaries, not shared
 
 ## Database Schema Strategy
 
+The concrete table shape and column conventions that result from this strategy — standard
+tenant-scoped columns, keys, value-object mapping, relationships, and indexing — are
+documented in `docs/architecture/data-model.md`.
+
 Preferred approach: schema per module.
 
 Examples:
