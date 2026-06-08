@@ -30,6 +30,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Privacy, consent, and legal UX | `docs/ui/privacy-consent-legal-ux.md` |
 | Cross-channel Web/Telegram UX | `docs/ui/cross-channel-experience.md` |
 | Telegram conversational UX | `docs/ui/telegram-experience.md` |
+| Notifications and communication preferences | `docs/ui/notifications-ux.md` |
 | Billing and subscription (studio→platform) | `docs/ui/billing-subscription-ux.md` |
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
 | Frontend architecture, interaction patterns, validation, motion, and client state | `docs/ui/frontend-architecture-and-client-experience.md` |
