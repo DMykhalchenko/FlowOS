@@ -23,6 +23,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Admin/practitioner calendar and hoteling UX | `docs/ui/calendar-hoteling-spec.md` |
 | Content hub, instructor pages, and tenant public site UX | `docs/ui/content-hub-ux-blueprint.md` |
 | Public storefront, discovery, and shareable booking links | `docs/ui/public-storefront-discovery-ux.md` |
+| Feedback, reviews, and satisfaction | `docs/ui/feedback-reviews-experience.md` |
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Settings and configuration (account + studio) | `docs/ui/settings-ux.md` |
