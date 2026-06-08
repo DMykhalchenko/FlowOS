@@ -130,10 +130,34 @@ Reference mockups (visual intent, not code to copy):
 
 ---
 
+## Logo build — completed (issue #646)
+
+The gyosho 忍 vector mark is built and committed:
+
+| Output | Path |
+|--------|------|
+| Full mark SVG (512 × 512 viewBox) | `forge/brand/nin-gyosho.svg` |
+| Favicon / compact SVG (64 × 64 viewBox) | `forge/brand/nin-gyosho-16.svg` |
+| Blazor component — full mark | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoLogo.razor` |
+| Blazor component — favicon | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoFavicon.razor` |
+| Source font (OFL 1.1) | `forge/brand/YujiSyuku-Regular.ttf` |
+| Direction prototype | `docs/ui/brand-assets/washi-logo-gyosho-directions.html` |
+
+Usage in Blazor: `<NinGyoshoLogo Size="64" Class="flow-logo-take" />` where the
+caller sets `color: var(--take)` or `color: var(--ouchre)` via CSS. Both
+components use `currentColor` — no hard-coded colour in the SVG. The glyph is
+ready for a calligrapher to refine (clean single-path vector).
+
+The old `FlowOSSeal` component (square backing plate) remains for backward
+compatibility with nav and loading screen. Migration to the free-standing mark
+can proceed incrementally.
+
+---
+
 ## First concrete task suggestion
 
 Open Epic 1 as the entry point. If you want a single self-contained starter that
-produces visible result fast: implement the washi token CSS (both themes) + the
-static 忍 seal logo component + a theme switch, then the loading screen + spinner
+produces visible result fast: implement the washi token CSS (both themes) + a
+theme switch, then wire the new `NinGyoshoLogo` into the loading screen + spinner
 from loading-and-progress-spec.md. That gives a visible, on-brand shell to build
 the rest on, and validates the token system end to end.

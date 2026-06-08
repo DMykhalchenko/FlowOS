@@ -8,7 +8,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class ContentHubPageTests : BunitContext
+public sealed class ContentHubPageTests : FlowOSTestContext
 {
     public ContentHubPageTests()
     {

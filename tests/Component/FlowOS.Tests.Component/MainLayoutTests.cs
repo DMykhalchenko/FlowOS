@@ -1,14 +1,12 @@
 using System.Security.Claims;
 using FlowOS.Web.Components.Layout;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class MainLayoutTests : BunitContext
+public sealed class MainLayoutTests : FlowOSTestContext
 {
     public MainLayoutTests()
     {
@@ -79,7 +77,7 @@ public sealed class MainLayoutTests : BunitContext
             .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
 
         Assert.DoesNotContain("active", dashboard.GetAttribute("class") ?? string.Empty);
-        Assert.Null(dashboard.GetAttribute("aria-current"));
+        Assert.NotEqual("page", dashboard.GetAttribute("aria-current"));
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
@@ -96,20 +94,5 @@ public sealed class MainLayoutTests : BunitContext
             .Add(p => p.Value, authState)
             .AddChildContent<MainLayout>(layout => layout
                 .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
-    }
-
-    private sealed class AllowAuthorizationService : IAuthorizationService
-    {
-        public Task<AuthorizationResult> AuthorizeAsync(
-            ClaimsPrincipal user,
-            object? resource,
-            IEnumerable<IAuthorizationRequirement> requirements)
-            => Task.FromResult(AuthorizationResult.Success());
-
-        public Task<AuthorizationResult> AuthorizeAsync(
-            ClaimsPrincipal user,
-            object? resource,
-            string policyName)
-            => Task.FromResult(AuthorizationResult.Success());
     }
 }

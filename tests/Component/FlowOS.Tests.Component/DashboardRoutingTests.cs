@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class DashboardRoutingTests : BunitContext
+public sealed class DashboardRoutingTests : FlowOSTestContext
 {
     [Fact]
     public void Home_Renders_Public_Landing_For_Anonymous_Visitor()

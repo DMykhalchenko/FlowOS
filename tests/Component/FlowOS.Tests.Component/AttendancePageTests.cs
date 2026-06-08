@@ -11,7 +11,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class AttendancePageTests : BunitContext
+public sealed class AttendancePageTests : FlowOSTestContext
 {
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
 
