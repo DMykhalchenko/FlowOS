@@ -48,6 +48,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/backup-and-recovery.md` — backup, retention, RPO/RTO, recovery guidance
 - `architecture/upgrade-strategy.md` — dependency/framework upgrade process and rollback planning
 - `architecture/sdlc.md` — SDLC, release, versioning, branching, and governance model
+- `architecture/architecture-governance-domain-model.md` — architecture governance entities, policies, evidence model, and reporting model
 - `architecture/testing-strategy.md` — canonical automation-first testing strategy and quality gates
 - `architecture/integration-guidelines.md` — integration/webhook/idempotency principles
 - `architecture/ux-backend-readiness-checklist.md` — UX-to-domain capability mapping and backend readiness gate for frontend work
