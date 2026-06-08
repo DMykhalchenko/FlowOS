@@ -34,6 +34,8 @@ Audience → device → archetype is the organising principle:
 | `/me/bookings` | My bookings (student ЛК) | **GAP — not built** |
 | `/me/membership` | My membership (student ЛК) | **GAP — not built** |
 | `/me/history` | My visit history (student ЛК) | **GAP — not built** |
+| `<public-ns>/{slug}` | Public content page (about/prices/FAQ/custom) | **GAP** — UX spec: content-hub-ux-blueprint.md (#443); public namespace pending decision #4 |
+| `<public-ns>/instructors` | Public instructor listing | **GAP** — UX spec: content-hub-ux-blueprint.md (#443) |
 
 Note: "client area" splits into **discovery** (public, available classes) and
 **student ЛК** (`/me/*`, requires login, personal bookings/membership/history).
@@ -65,7 +67,9 @@ Note: "client area" splits into **discovery** (public, available classes) and
 | `/admin/shop/products/new` | Create product | washi-done |
 | `/admin/shop/orders` | Orders | washi-done |
 | `/admin/shop/orders/new` | Create order | washi-done |
-| `/admin/content` | Content Hub | washi-done (shell — #580; backing query is a flagged dependency) |
+| `/admin/content` | Content Hub list | washi-done (shell — #580; backing query is a flagged dependency) |
+| `/admin/content/new`, `/admin/content/{id}` | Content page editor | **GAP** — UX spec: content-hub-ux-blueprint.md (#443) |
+| `/admin/content/instructors` | Instructor presentation (feature/order) | **GAP** — UX spec: content-hub-ux-blueprint.md (#443) |
 
 ### Practitioner personal (§4.3 admin-variant) — teacher's own workspace
 | Route | Page | Status | Note |
