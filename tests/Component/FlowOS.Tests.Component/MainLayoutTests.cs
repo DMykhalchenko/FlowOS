@@ -10,10 +10,8 @@ public sealed class MainLayoutTests : FlowOSTestContext
 {
     public MainLayoutTests()
     {
-        Services.AddAuthorization();
-        Services.AddStudioStaffPolicy();
-        Services.RemoveAll<IAuthorizationService>();
-        Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
+        // FlowOSTestContext registers the studio.staff policy and an allow-all
+        // authorization service; this only needs the theme JS interop.
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
     }
 

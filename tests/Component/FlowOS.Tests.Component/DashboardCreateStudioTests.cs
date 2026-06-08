@@ -8,12 +8,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class DashboardCreateStudioTests : BunitContext
+public sealed class DashboardCreateStudioTests : FlowOSTestContext
 {
     public DashboardCreateStudioTests()
     {
-        Services.AddAuthorization();
-        Services.AddStudioStaffPolicy();
+        // Override the base allow-all service: this scenario is a user WITHOUT studio access.
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, DenyAuthorizationService>();
     }
