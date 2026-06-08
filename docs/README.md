@@ -102,6 +102,12 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ---
 
+## Research
+
+- `research/solo-professional-business-model.md` — evaluation of Solo Professional / venue-rental support: market fit, Studio vs Solo workflow matrix, domain impact, and a phased roadmap recommendation (reuse the practitioner-first model) (TRC-SOLO-PROFESSIONAL-001)
+
+---
+
 ## Product
 
 - `product/ux-ia.md` — required public/client/admin UX structure
