@@ -32,13 +32,17 @@ jobs:
           ref: ${{ inputs.ref || github.sha }}
 
       - name: Deploy
-        shell: pwsh
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PGPASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          DOTNET_ROOT: /home/flowarch/.dotnet
         run: |
-          $ref = '${{ inputs.ref }}' -ne '' ? '${{ inputs.ref }}' : (git rev-parse HEAD)
-          $force = '${{ inputs.force }}' -eq 'true'
-          $args = @('-Ref', $ref)
-          if ($force) { $args += '-Force' }
-          ./scripts/deploy/local.ps1 @args
+          export PATH="$DOTNET_ROOT/tools:$PATH"
+          pwsh -NonInteractive -Command "
+            \$ref = '${{ inputs.ref }}' -ne '' ? '${{ inputs.ref }}' : (git rev-parse HEAD)
+            \$force = '${{ inputs.force }}' -eq 'true'
+            \$deployArgs = @('-Ref', \$ref)
+            if (\$force) { \$deployArgs += '-Force' }
+            ./scripts/deploy/local.ps1 @deployArgs
+          "
