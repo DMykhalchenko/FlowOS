@@ -1,0 +1,182 @@
+# FlowOS — Icon System Spec (Washi)
+
+Trace ID: TRC-ICON-SYSTEM-001
+Related: TRC-UI-SYSTEM-001 (§2 icons — this supersedes/expands it), TRC-DESIGN-PHILOSOPHY-001
+Status: Style + density model SETTLED · full glyph set is a draw/build task
+
+---
+
+## Decision
+
+Icons are **thin mono-line** (even contour, single stroke weight, rounded caps,
+no fills, no variable weight) with **fine detail in the Moto / Material style** —
+detail expressed through additional contours, not through stroke weight.
+
+Crucially, detail density is an **optical-size scale**: each size tier is drawn
+**separately** with detail tuned to that size. This is not "one drawing shrunk"
+and not "one base + forced simplification" — each tier is a deliberate drawing.
+(Same principle as Material Symbols' optical-size axis.)
+
+This supersedes the brief icon notes in `ui-system-spec.md` §2 (which assumed a
+single simple line set). One style, one line weight, one glyph form per concept;
+**detail count is the variable, set per optical size.**
+
+### Why this style
+- Thin mono-line is calm, quiet, reads at every size — right for a mobile-first
+  product whose primary users (students) are on phones.
+- Fine contour detail gives the "drawn by hand / sumi-e sketch" richness that a
+  bare pictogram lacks — character without breaking legibility or adding a second
+  style.
+- An explicit optical scale means the small mobile sizes are *designed to be
+  light and legible*, not degraded — protecting the primary audience.
+
+Rejected along the way: engraved/gravure icons (two clashing styles, heavy on
+mobile, illegible small); hanko/seal fills (busy in nav); brush variable-weight
+(muddies at 16px); two-register engraved+flat (inconsistent). See
+brand-assets/washi-icon-style-options.html and washi-icon-detail-density.html.
+
+---
+
+## Optical size tiers
+
+Three tiers, each drawn for its context. One glyph form, line weight constant.
+
+| Tier | Px range | Detail level | Where |
+|------|----------|--------------|-------|
+| **Small** | 16–18 | Minimal — clean silhouette, only essential strokes | favicon-level, inline-with-text, dense mobile nav, badges |
+| **Medium** | 20–24 | Moderate — key identifying details added | standard nav, list rows, buttons, tab bar |
+| **Large** | 28–48 | Rich — full Moto-style fine contour detail | dashboard cards, hero, empty-state, accent/feature spots |
+
+Rules:
+- Same outer silhouette and recognisable form across tiers, so an icon reads as
+  "the same icon" at any size.
+- Line weight is constant in absolute terms (see below) — only the count of
+  detail contours changes.
+- Don't render the Large drawing at 16px (detail clogs); don't blow up the Small
+  drawing to 40px (looks empty). Pick the tier by render size.
+- Mid-points: render at the nearest tier's native size or step between Medium and
+  Large with care; never invent a 4th tier ad hoc.
+
+---
+
+## Line & geometry rules
+
+- **Stroke weight**: 1.5px at a 24px optical box (Medium). Keep the *absolute*
+  stroke consistent — at 16px use ~1.3px, at 40px ~1.75px, so the line looks the
+  same weight optically, not scaled. Use `vector-effect: non-scaling-stroke` or
+  tier-specific source so weight doesn't balloon/shrink with the box.
+- **Caps/joins**: round, round. Always.
+- **Grid**: 24px base viewBox, 2px padding (live area 20px). Snap to whole/half
+  units where possible for crisp rendering.
+- **Corners**: gentle radii on rectangles (rx ~2 at 24) — washi softness, never
+  sharp.
+- **No fills** by default (line only). Exception: the *active* state in nav may
+  add a faint `--take-lo` fill behind/within the line (the standard
+  line→subtle-fill active pattern), not a solid silhouette.
+- **Colour**: `stroke: currentColor` — icon inherits text colour by context
+  (`--sumi-2` default, `--take` active, etc.). No hard-coded colour, no element
+  colours in icons.
+- One optional accent detail (a single dot or tick) may use `--take` sparingly
+  for a glyph where it adds meaning — restrained.
+
+---
+
+## Required glyph set (by module — closes the gaps seen in the build)
+
+The current build shows generic/placeholder icons and a `+`-in-circle fallback on
+several nav items (Notifications, Memberships, Payments, Content Hub). Those are
+placeholders, not real module icons. The set below is the authoritative list;
+every nav item gets a real, meaningful glyph.
+
+```
+Shell / nav:
+  dashboard        (2×2 grid of rounded squares)
+  search, menu, close, chevron (l/r/u/d), back-arrow, plus, filter, more (⋯)
+  theme-toggle (sun/▮), settings (gear), share
+
+Modules (nav + cards):
+  CRM / clients     (person + shoulders; Large adds face hint)
+  schedule          (calendar; Large adds day-dots + event block)
+  bookings          (list/ticket; Large adds rows + check)
+  attendance        (check-in; person + check)
+  memberships       (card/pass; Large adds visit pips)   ← replace the + fallback
+  payments          (card; Large adds two coins + line)  ← replace the + fallback
+  notifications      (bell; Large adds clapper + ring arc) ← replace the + fallback
+  content-hub       (page/doc; Large adds text lines)     ← replace the + fallback
+  gamification      (trophy/star; Large adds base + shine)
+  shop              (storefront/bag; Large adds awning + door)
+
+Trust / mastery:
+  trust             (seal/ring + check — echoes the 忍 seal motif; NOT the logo)
+  milestone-step    (stepped mark)
+  discipline-tag    (tag)
+  (mastery competence colours are NOT icons — they live in the aura/map)
+
+Booking / scheduling detail:
+  clock, spots/seat, waitlist, recurring, duration, room/space, location-pin
+
+Membership / payments detail:
+  visit, renew, expiry, receipt, refund, payment-exception
+
+Editor (content hub):
+  bold, italic, h1, h2, link, image, publish, draft
+
+Status (paired with text, never colour alone):
+  success-check, warning-triangle, info, error, forbidden, pending
+```
+
+Each glyph is drawn in all three optical tiers (Small/Medium/Large).
+
+---
+
+## Active / state behaviour
+
+- Default: line in `--sumi-2` (or contextual text colour).
+- Active (nav): line in `--take` + optional faint `--take-lo` fill within the
+  shape. Standard line→fill active pattern.
+- Disabled: line in `--sumi-4`.
+- Status icons always pair with text/label — never communicate state by colour or
+  icon alone (accessibility-responsive.md).
+
+---
+
+## Build approach (for Claude Code)
+
+Drawing ~40 glyphs × 3 tiers by hand is large but bounded. Recommended path:
+
+1. **Decide source**: either (a) draw the set from scratch on the 24px grid in the
+   rules above, or (b) start from a libre fine-detail line set with the right
+   character (e.g. an OFL Material-Symbols-like or detailed line set) and adapt to
+   the washi rules (weight, radii, currentColor, three optical tiers). (b) is
+   faster and consistent; (a) is more bespoke. Either way the THREE-TIER optical
+   model and the rules above are the contract.
+2. Build each glyph at the **three optical tiers**; verify by rendering headless
+   at 16 / 24 / 40 on both `--paper` and sumi backgrounds (Claude Code has the
+   render loop to self-check, like the logo task).
+3. Ship as an **icon component** that picks the tier by requested size
+   (`<FlowIcon name="schedule" size="sm|md|lg" />` → loads the matching tier
+   source), `stroke: currentColor` so colour/theme/active states are free.
+4. Output an SVG sprite or per-tier SVGs under `forge/brand/icons/`.
+5. First priority: the nav module set (closes the `+`-placeholder gaps visible in
+   the current build) at Small+Medium tiers, since nav is everywhere.
+
+Constraints:
+- Static. No animation on icons.
+- currentColor only; no baked colours; no element/discipline colours.
+- Three optical tiers are mandatory — do not ship one-size-shrunk.
+
+---
+
+## Updates / supersedes
+- `ui-system-spec.md` §2 (icons): replace the single-set description with this
+  three-tier optical mono-line model; keep §2.4 rules (icon+label, status by
+  colour+text, etc.) — still valid.
+- `claude-code-handoff.md`: add the icon build task; flag that current build uses
+  placeholder/`+`-fallback icons to be replaced.
+
+## References
+- `docs/ui/ui-system-spec.md` §2 — prior icon notes (superseded here on style/density)
+- `docs/product/design-philosophy.md` — restraint, stillness (icons static)
+- `docs/ui/accessibility-responsive.md` — status not by colour alone, touch sizes
+- `docs/ui/brand-assets/washi-icon-style-options.html` — five styles compared (mono-line chosen)
+- `docs/ui/brand-assets/washi-icon-detail-density.html` — detail tiers compared (per-size density chosen)

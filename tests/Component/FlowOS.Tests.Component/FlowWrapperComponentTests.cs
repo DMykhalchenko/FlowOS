@@ -57,13 +57,17 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
     [InlineData("dashboard")]
     [InlineData("attendance")]
     [InlineData("gamification")]
-    public void FlowIcon_Renders_Accent_With_Washi_Token_And_No_Neon_Literal(string name)
+    public void FlowIcon_Renders_Washi_MonoLine_No_Hardcoded_Colours(string name)
     {
+        // Washi spec: stroke: currentColor only; no hardcoded hex or CSS token fills in SVG source.
         var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, name));
 
         Assert.Contains("<svg", cut.Markup);
-        Assert.Contains("var(--take", cut.Markup);
+        Assert.Contains("currentColor", cut.Markup);
         Assert.DoesNotContain("#87cf3e", cut.Markup);
+        Assert.DoesNotContain("#8b919a", cut.Markup);
+        Assert.DoesNotContain("#e1e2e3", cut.Markup);
+        Assert.DoesNotContain("#d9c29a", cut.Markup);
     }
 
     [Fact]
