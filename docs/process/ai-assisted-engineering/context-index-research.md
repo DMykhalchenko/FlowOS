@@ -64,4 +64,4 @@ Copilot indexes the repository automatically for assisted coding. It is not a Fl
 ## Follow-up issues (not in scope here)
 
 - Semantic indexing using CocoIndex or pgvector — open a new issue only after M2.
-- Automated index refresh via GitHub Actions — open a new issue if staleness proves a real problem in practice.
+- Automated index refresh — handled by `flowos-github daemon` daily schedule (runs `flowos-context index build && flowos-context guide build`).

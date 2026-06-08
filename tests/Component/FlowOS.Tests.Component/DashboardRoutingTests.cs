@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using FlowOS.Web.Components.Pages;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace FlowOS.Tests.Component;
 
@@ -50,8 +52,13 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
     [Fact]
     public void Dashboard_Renders_Workspace_Heading_And_Admin_Shortcuts()
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Studio admin")], "test"));
-        var authState = Task.FromResult(new AuthenticationState(user));
+        Services.AddAuthorization();
+        Services.AddStudioStaffPolicy();
+        Services.RemoveAll<IAuthorizationService>();
+        Services.AddSingleton<IAuthorizationService, AuthorizationTestSetup.AllowAuthorizationService>();
+
+        var staff = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "studio-owner")], "test"));
+        var authState = Task.FromResult(new AuthenticationState(staff));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)

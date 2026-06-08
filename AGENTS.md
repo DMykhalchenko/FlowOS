@@ -25,11 +25,26 @@ Source-of-truth hierarchy for repository knowledge:
 
 `docs/README.md` is the documentation discovery map. `docs/process/context-routing.md` defines knowledge ownership and command/task routing. Repository documentation and current templates override memory, assumptions, or older instructions. Raise open questions instead of inventing requirements.
 
+## Daemon Artifacts
+
+The `flowos-github daemon` process keeps the following files fresh. Read them at the start of every implementation or PM session instead of querying GitHub directly.
+
+| File | Updated | Contents |
+|------|---------|----------|
+| `.tmp/flowos/state/github-state.json` | Daily | Full GitHub state snapshot: issues, PRs, labels, milestones, Project v2 fields. Feed to `capacity`, `iteration`, `release` commands. |
+| `.tmp/flowos/context-index/flowos-context-guide.md` | Daily + every commit | Ranked doc map for every workflow. Load rank-1 files for the relevant workflow. |
+| `docs/reports/project-health.md` | Weekly (Monday) | Open epics, feature/task breakdown, governance health, blocking gaps. |
+| `docs/reports/current-iteration.md` | Weekly (Monday) | Candidate issues for the current iteration, capacity estimate, recommended next actions. |
+| `docs/reports/release-readiness.md` | On demand (`flowos-github release evaluate`) | Gate status for the active milestone. |
+| `.tmp/flowos/daemon-state.json` | Every poll tick | Daemon cursor and last-run timestamps. Read to understand data freshness. |
+
+**Staleness rule:** if `daemon-state.json` shows `last_state_export` older than 48 hours, run `flowos-github state export` manually before using snapshot-dependent commands.
+
 ## How to Start Any Task
 
 For any non-trivial AI-assisted work:
 
-1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of loading broad folders. If the file is missing, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` to find a specific doc by area.
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of loading broad folders. If the file is missing, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` to find a specific doc by area. See also [Daemon Artifacts](#daemon-artifacts) for pre-computed context files kept fresh by the daemon.
 2. Read this file.
 3. Consult `docs/process/context-routing.md` for command/task routing and knowledge ownership.
 4. Read only the repository documentation relevant to the requested task.
@@ -206,7 +221,7 @@ Use the delivery and iteration commands when you need to reason about scope, cap
 
 Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label. Never call `gh pr create` directly — always use `work finish` or `pr open`. Full PR automation rules: `docs/process/project-management/github-pr-automation.md`.
 
-CI-only commands (called from workflows; do not call manually unless debugging): `flowos-github pr validate --pr <N>` (used in `pr-ci.yml`), `flowos-github issue sync --issue <N> --project "FlowOS Roadmap"` (used in `issue-process.yml`).
+Daemon-invoked commands (called by `flowos-github daemon` automatically; do not call manually unless debugging or recovering from downtime): `flowos-github backlog sync`, `flowos-github state export`, `flowos-github health report`, `flowos-github iteration candidates`.
 
 ### GitHub access — route by operation type
 
@@ -238,7 +253,7 @@ GitHub is a **projection** of the config files in `scripts/github/*` and `tools/
 
 Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 
-### Issue requirements (enforced by `issue-process.yml`)
+### Issue requirements
 
 All issues need a `type:*` label, `priority:P*` label, milestone, and (for Feature/Task/Bug) a parent relation.
 
@@ -249,7 +264,7 @@ All issues need a `type:*` label, `priority:P*` label, milestone, and (for Featu
 | Task | `Parent relation: #N`, `Trace IDs:`, `Command/Query Scope:` |
 | Bug | `severity:S*` label, `Regression Test Needed:` |
 
-### PR requirements (enforced by `pr-ci.yml` via `flowos-github pr validate`)
+### PR requirements (enforced by `flowos-github pr validate`)
 
 Required body sections (from `.github/pull_request_template.md`): `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line under Traceability; a `Commands run / reason not run:` line under Validation; and a `Closes #N` or `Related: #N` reference. Use `flowos-github work finish` / `pr open` to generate a correctly structured body.
 
@@ -270,7 +285,7 @@ Required body sections (from `.github/pull_request_template.md`): `## Summary`, 
 Every CLI finding is classified `SafeToApply` (deterministic, reversible — auto-applied), `RequiresConfirm` (safe but consequential — only with `--confirm`), or `ManualOnly` (human judgment — never auto-applied, reported only). Exit codes: `0` clean, `1` tool error, `2` findings remain.
 
 1. Never mutate GitHub without an explicit dry-run review followed by `--apply --confirm` (or `--confirm`).
-2. No scheduled workflow may call mutation commands (except stale `status:needs-info` removal in `flowos-governance-audit.yml`).
+2. The daemon's `ScheduledReportService` may only call read and report operations. Mutation commands require explicit `--apply --confirm` via CLI.
 3. `ManualOnly` findings are surfaced and stopped on — never auto-applied.
 4. Destructive operations (label/issue deletion) require a dedicated PR with zero-usage evidence.
 5. All auto-applied mutations are audited to `.flowos-tooling/audit.json`.

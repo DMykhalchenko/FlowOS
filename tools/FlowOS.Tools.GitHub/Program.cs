@@ -89,6 +89,7 @@ services.AddSingleton<EvaluateReleaseQualityOperation>();
 services.AddSingleton<EvaluateReleaseReadinessOperation>();
 services.AddSingleton<GenerateProjectHealthReportOperation>();
 services.AddSingleton<AuditTraceabilityOperation>();
+services.AddSingleton<PrMergedOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);

@@ -29,7 +29,12 @@
             </ul>
         </Authorized>
         <NotAuthorized>
-            <p class="flow-muted">Welcome back. Your account isn't linked to a studio workspace yet.</p>
+            <div class="flow-state-panel">
+                <p class="flow-muted">Welcome back. Your account isn't linked to a studio workspace yet.</p>
+                <form method="post" action="/account/create-studio" class="flow-create-studio">
+                    <button type="submit">Create your studio</button>
+                </form>
+            </div>
         </NotAuthorized>
     </AuthorizeView>
 </section>

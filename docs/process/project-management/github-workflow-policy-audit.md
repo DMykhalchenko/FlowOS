@@ -1,5 +1,7 @@
 # GitHub Workflow Policy Audit
 
+> **Superseded:** All GitHub Actions workflows were removed in issue #632. Scheduled automation now runs via `flowos-github daemon`. This document is retained as historical record only.
+
 **Date:** 2026-06-01  
 **Task:** #183 — Classify and simplify GitHub Actions workflow policy  
 **Related:** #180 (epic), #181 (feature), #182 (task)
