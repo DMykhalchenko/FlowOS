@@ -2,11 +2,10 @@ name: PR / CI
 
 on:
   pull_request:
+    # No paths-ignore here: the required "Validate PR" check must report on every
+    # PR (including docs-only), or branch protection blocks the PR forever. The
+    # heavy Build / Test / Lint job is instead gated per-job by the `changes` job.
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - '.env.example'
   push:
     branches: [main]
     paths-ignore:
@@ -23,6 +22,32 @@ permissions:
   pull-requests: read
 
 jobs:
+  changes:
+    name: Detect changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect non-docs changes
+        id: detect
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # code=true if any changed file is NOT docs/**, **.md, or .env.example
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" \
+             | grep -qvE '^(docs/|.*\.md$|\.env\.example$)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   validate:
     name: Validate PR
     if: github.event_name == 'pull_request'
@@ -102,10 +127,13 @@ jobs:
 
   build-test-lint:
     name: Build / Test / Lint
-    needs: [validate]
+    needs: [validate, changes]
+    # Run on push to main, or on PRs that touch non-docs files; docs-only PRs
+    # skip the heavy build.
     if: >
       always() &&
-      (needs.validate.result == 'success' || needs.validate.result == 'skipped')
+      (needs.validate.result == 'success' || needs.validate.result == 'skipped') &&
+      (github.event_name == 'push' || needs.changes.outputs.code == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
