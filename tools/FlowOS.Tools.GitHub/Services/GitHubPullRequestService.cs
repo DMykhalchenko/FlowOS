@@ -45,16 +45,14 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
         var builder = new StringBuilder();
         builder.AppendLine("# Pull Request Evidence");
         builder.AppendLine();
-        builder.AppendLine("## Summary");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.Summary}");
         builder.AppendLine(!string.IsNullOrWhiteSpace(pullRequestDetails.Body) ? pullRequestDetails.Body.Split('\n').FirstOrDefault() ?? string.Empty : "_No summary available._");
         builder.AppendLine();
-        builder.AppendLine("## Related Issues");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.RelatedIssues}");
         if (pullRequestDetails.ClosingIssues.Any())
         {
             foreach (var issue in pullRequestDetails.ClosingIssues)
-            {
                 builder.AppendLine($"- #{issue.Number}");
-            }
         }
         else
         {
@@ -62,32 +60,32 @@ internal sealed class GitHubPullRequestService : IGitHubPullRequestService
         }
 
         builder.AppendLine();
-        builder.AppendLine("## Scope");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.Scope}");
         builder.AppendLine(pullRequestDetails.Body.Length > 0 ? "See pull request description for scope details." : "_No scope description available._");
         builder.AppendLine();
-        builder.AppendLine("## GitHub Metadata");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.GitHubMetadata}");
         builder.AppendLine($"- PR: #{pullRequestDetails.Number}");
         builder.AppendLine($"- State: {pullRequestDetails.State}");
         builder.AppendLine($"- Milestone: {pullRequestDetails.Milestone?.Title ?? "None"}");
         builder.AppendLine($"- Labels: {(pullRequestDetails.Labels.Any() ? string.Join(", ", pullRequestDetails.Labels.Select(l => l.Name)) : "None")}");
         builder.AppendLine();
-        builder.AppendLine("## FlowOS Automation Evidence");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.AutomationEvidence}");
         builder.AppendLine(pullRequestDetails.ProjectItems.Any() ? "Project assignment and automation evidence is present." : "_No project automation evidence found._");
         builder.AppendLine();
-        builder.AppendLine("## Testing");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.Testing}");
         builder.AppendLine("_Describe tests that were run for this change._");
         builder.AppendLine();
-        builder.AppendLine("## Traceability");
-        builder.AppendLine(pullRequestDetails.ClosingIssues.Any() ? "Traceable through linked issues." : "_No traceability issues detected._");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.Traceability}");
+        builder.AppendLine(pullRequestDetails.ClosingIssues.Any() ? "Traceable through linked issues." : "_No traceability evidence found._");
         builder.AppendLine();
-        builder.AppendLine("## Documentation Updates");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.DocumentationUpdates}");
         builder.AppendLine("_Indicate any documentation updates or note that none are required._");
         builder.AppendLine();
-        builder.AppendLine("## Risk / Rollback Notes");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.RiskRollback}");
         builder.AppendLine("_Indicate risk or rollback steps for this PR._");
         builder.AppendLine();
-        builder.AppendLine("## Validation");
-        builder.AppendLine(validation.IsSuccess ? "Validation passed." : "Validation requires attention.");
+        builder.AppendLine($"## {PullRequestEvidenceCategories.Validation}");
+        builder.AppendLine(validation.IsClean ? "All validation checks passed." : validation.ToMarkdownSummary($"PR #{pullRequestDetails.Number}"));
 
         return Result<FlowOSPullRequestEvidence>.Success(new FlowOSPullRequestEvidence(builder.ToString().TrimEnd(), validation));
     }

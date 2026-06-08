@@ -4,19 +4,13 @@ using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.Process;
+using FlowOS.Tools.GitHub.Services;
 
 namespace FlowOS.Tools.GitHub.Tests.Operations;
 
 public sealed class ValidatePullRequestBodyOperationTests
 {
     private static readonly GitHubRepositoryRef Repository = new("org", "repo");
-
-    private static FlowOSPullRequestTemplateDefinition BuildTemplate() =>
-        new()
-        {
-            Sections = new[] { "Summary", "Related Issues", "Scope / Impact", "Validation", "Traceability", "Notes" },
-            RequiredSections = new[] { "Summary", "Related Issues", "Scope / Impact", "Validation", "Traceability" },
-        };
 
     [Fact]
     public async Task ExecuteAsync_PassesClean_WhenBodyIsCompliant()
@@ -197,8 +191,8 @@ Command/Query Scope: OpenPullRequestFromIssue
             Array.Empty<GitHubIssueRef>());
 
         var service = new StubPullRequestService(pr);
-        var operation = new ValidatePullRequestBodyOperation(service);
-        return operation.ExecuteAsync(new ValidatePullRequestBodyCommand(Repository, 1, BuildTemplate()), CancellationToken.None);
+        var operation = new ValidatePullRequestBodyOperation(service, new GitHubProcessGuardService());
+        return operation.ExecuteAsync(new ValidatePullRequestBodyCommand(Repository, 1), CancellationToken.None);
     }
 
     private static GitHubIssueDetails BuildIssue(int number, string title, string body) =>
@@ -313,6 +307,7 @@ Command/Query Scope: OpenPullRequestFromIssue
 
         public Task<Result> ValidateProjectAssignmentAsync(GitHubRepositoryRef repository, int issueNumber, string requiredProjectTitle, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
         public Task<Result<bool>> CheckProjectWriteCapabilityAsync(GitHubProjectRef project, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }

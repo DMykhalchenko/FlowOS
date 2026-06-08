@@ -70,9 +70,6 @@ Note: "client area" splits into **discovery** (public, available classes) and
 ### Practitioner personal (§4.3 admin-variant) — teacher's own workspace
 | Route | Page | Status | Note |
 |-------|------|--------|------|
-| `/practitioner/profile` | Edit own profile | washi-done (#543) | feeds `/p/{slug}` |
-| `/practitioner/trust` | Own trust ledger | washi-done (#545) | **§7: owner sees raw ledger — distinct component from public aggregate** |
-| `/practitioner/collaborations` | Studio collaborations | washi-done (#545) | StudioCollaboration state machine |
 | `/practitioner/profile` | Edit own profile | **implemented** (#542/#543) | feeds `/p/{slug}` |
 | `/practitioner/trust` | Own trust ledger | **implemented** (#544/#545) | §7: owner sees own raw entries; public sees aggregate only |
 | `/practitioner/collaborations` | Studio collaborations | **implemented** (#544/#545) | StudioCollaboration state machine |

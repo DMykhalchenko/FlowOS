@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Pipeline;
 using FlowOS.Tools.GitHub.Process;
 
 namespace FlowOS.Tools.GitHub.Services;
@@ -165,40 +166,74 @@ internal sealed class GitHubProcessGuardService : IGitHubProcessGuardService
         }
     }
 
-    public Task<FlowOSProcessResult> ValidatePullRequestReadinessAsync(GitHubPullRequestDetails pullRequest, CancellationToken cancellationToken)
+    private static readonly string[] RequiredPrBodySections =
+        ["Summary", "Related Issues", "Scope / Impact", "Validation", "Traceability"];
+
+    private static readonly Regex PrIssueLinkPattern = new(
+        @"(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#\d+|related:\s*#\d+|github\.com/[^\s]+/issues/\d+",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public async Task<ProcessPipelineResult> ValidatePullRequestReadinessAsync(
+        GitHubPullRequestDetails pullRequest, CancellationToken cancellationToken)
     {
-        var violations = new List<FlowOSProcessViolation>();
-        var warnings = new List<string>();
-        var fixes = new List<string>();
+        var pipeline = new ProcessPipeline();
 
         if (string.IsNullOrWhiteSpace(pullRequest.Title))
         {
-            violations.Add(new FlowOSProcessViolation("MissingPRTitle", "Pull request title is empty.", "title"));
+            pipeline.Add(
+                code: "MissingPRTitle",
+                message: "Pull request title is empty.",
+                @class: ProcessFindingClass.ManualOnly,
+                field: "title",
+                fix: "Set a descriptive PR title.");
         }
 
-        if (pullRequest.Labels.Count == 0)
+        var body = pullRequest.Body ?? string.Empty;
+
+        foreach (var section in RequiredPrBodySections)
         {
-            warnings.Add("PR has no labels. Use labels to describe status and scope.");
+            if (!body.Contains($"## {section}", StringComparison.OrdinalIgnoreCase))
+            {
+                pipeline.Add(
+                    code: $"MissingSection_{section.Replace(" ", "", StringComparison.Ordinal).Replace("/", "", StringComparison.Ordinal)}",
+                    message: $"PR body is missing required section: `## {section}`.",
+                    @class: ProcessFindingClass.ManualOnly,
+                    field: "body",
+                    fix: $"Add `## {section}` section to the PR body.");
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(pullRequest.Milestone?.Title))
+        if (!body.Contains("Trace IDs:", StringComparison.OrdinalIgnoreCase))
         {
-            warnings.Add("PR does not have a milestone assigned.");
+            pipeline.Add(
+                code: "MissingTraceIds",
+                message: "PR body is missing `Trace IDs:` in the Traceability section.",
+                @class: ProcessFindingClass.ManualOnly,
+                field: "body",
+                fix: "Add `Trace IDs: TRC-<id>` under ## Traceability.");
         }
 
-        if (!pullRequest.ProjectItems.Any())
+        if (!body.Contains("Commands run / reason not run:", StringComparison.OrdinalIgnoreCase))
         {
-            warnings.Add("PR is not assigned to any project.");
+            pipeline.Add(
+                code: "MissingCommandsRunLine",
+                message: "PR body is missing `Commands run / reason not run:` in the Validation section.",
+                @class: ProcessFindingClass.ManualOnly,
+                field: "body",
+                fix: "Add `Commands run / reason not run:` under ## Validation.");
         }
 
-        return Task.FromResult(new FlowOSProcessResult
+        if (!PrIssueLinkPattern.IsMatch(body))
         {
-            IsSuccess = !violations.Any(),
-            Violations = violations,
-            Warnings = warnings,
-            RecommendedFixes = fixes,
-            RequiresManualVerification = violations.Any()
-        });
+            pipeline.Add(
+                code: "MissingIssueLink",
+                message: "PR body does not contain a linked issue reference (e.g. `Closes #123` or `Related: #123`).",
+                @class: ProcessFindingClass.ManualOnly,
+                field: "body",
+                fix: "Add `Closes #N` or `Related: #N` under ## Related Issues.");
+        }
+
+        return await pipeline.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // Matches both inline format ("Field Name: value") and GitHub form heading format ("## Field Name" / "### Field Name").
