@@ -30,6 +30,8 @@ internal static class AttendanceEndpoints
             [FromBody] MarkAttendanceRequest request,
             ClaimsPrincipal user,
             MarkAttendanceHandler handler,
+            FlowOS.Modules.Booking.Application.Queries.GetBookingByIdQueryHandler bookingQuery,
+            FlowOS.Web.Gamification.GamificationTriggerService gamification,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -37,6 +39,17 @@ internal static class AttendanceEndpoints
 
             var record = await handler.HandleAsync(
                 new MarkAttendanceCommand(tenantId, new BookingId(request.BookingId), request.Mark), ct);
+
+            // The attendance record is keyed by booking; resolve the client to award points.
+            if (record.Status == AttendanceStatus.Present.ToString())
+            {
+                var booking = await bookingQuery.HandleAsync(
+                    new FlowOS.Modules.Booking.Application.Queries.GetBookingByIdQuery(
+                        tenantId, new FlowOS.Modules.Booking.Domain.ValueObjects.BookingId(request.BookingId)), ct);
+                if (booking is not null)
+                    await gamification.OnAttendancePresentAsync(tenantId, booking.ClientId, request.BookingId, ct);
+            }
+
             return Results.Ok(record);
         });
 

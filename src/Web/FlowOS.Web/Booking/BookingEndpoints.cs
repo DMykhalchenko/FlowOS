@@ -48,6 +48,7 @@ internal static class BookingEndpoints
             [FromBody] CreateBookingRequest request,
             ClaimsPrincipal user,
             CreateBookingHandler handler,
+            FlowOS.Web.Gamification.GamificationTriggerService gamification,
             CancellationToken ct) =>
         {
             if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
@@ -60,6 +61,8 @@ internal static class BookingEndpoints
                     new SlotId(request.SlotId),
                     request.SlotCapacity,
                     TenantSuspended: false), ct);
+
+            await gamification.OnBookingCreatedAsync(tenantId, booking.ClientId, booking.Id, ct);
             return Results.Created($"/bookings/{booking.Id}", booking);
         });
 
