@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — 忍 Gyōsho Logo Directions</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700;900&family=Shippori+Mincho:wght@500;600;700;800&family=Yuji+Syuku&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{--sans:'Zen Kaku Gothic New',sans-serif;}
+.washi-light{
+  --paper:#e8ddc8;--paper-2:#f3ecdd;--sumi:#2a2620;--sumi-3:#897e6c;
+  --take:#5e7a3f;--take-deep:#4a6232;--ouchre:#b87333;
+  --grain-op:.5;--grain-bl:multiply;
+}
+.washi-dark{
+  --paper:#181712;--paper-2:#28241d;--sumi:#ebe2cf;--sumi-3:#7b7261;
+  --take:#88a55f;--take-deep:#6e8c4a;--ouchre:#c98843;
+  --grain-op:.35;--grain-bl:overlay;
+}
+body{font-family:var(--sans);background:#0a0907;padding:40px;display:flex;flex-direction:column;gap:32px;align-items:center;min-height:100vh;}
+.intro{max-width:760px;color:rgba(255,255,255,.55);font-size:13px;line-height:1.7;}
+.intro b{color:rgba(255,255,255,.8);}
+.title{font-family:'Zen Old Mincho',serif;font-size:13px;color:rgba(255,255,255,.45);letter-spacing:.04em;align-self:flex-start;margin-left:calc(50% - 380px);}
+
+.board{width:760px;border-radius:18px;position:relative;overflow:hidden;background:var(--paper);box-shadow:0 24px 60px rgba(0,0,0,.5);}
+.grain{position:absolute;inset:0;z-index:5;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:var(--grain-op);mix-blend-mode:var(--grain-bl);}
+.inner{position:relative;z-index:2;padding:36px;}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.cell{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 12px;border-radius:12px;background:rgba(0,0,0,.015);}
+.washi-dark .cell{background:rgba(255,255,255,.02);}
+.glyph{font-size:96px;line-height:1;color:var(--sumi);}
+.glyph.green{color:var(--take);}
+.lbl{font-size:11px;color:var(--sumi-3);text-align:center;line-height:1.5;}
+.lbl b{color:var(--sumi);font-weight:600;display:block;margin-bottom:2px;}
+
+/* style variations */
+.v-yuji{font-family:'Yuji Syuku',serif;}          /* brushy, closest to hand gyosho */
+.v-shippori{font-family:'Shippori Mincho',serif;font-weight:800;}
+.v-zen900{font-family:'Zen Old Mincho',serif;font-weight:900;}
+.v-italic{font-family:'Yuji Syuku',serif;transform:skewX(-7deg);}
+.v-dry{font-family:'Yuji Syuku',serif;
+  background:linear-gradient(105deg,var(--take) 0%,var(--take) 70%,var(--take-deep) 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.v-tilt{font-family:'Yuji Syuku',serif;transform:rotate(-4deg) scale(1.05);}
+
+/* lockup row */
+.lockups{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;margin-top:8px;padding-top:24px;border-top:1px solid rgba(0,0,0,.08);}
+.washi-dark .lockups{border-color:rgba(255,255,255,.1);}
+.lk{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.lk-row{display:flex;align-items:center;gap:13px;}
+.lk-glyph{font-family:'Yuji Syuku',serif;font-size:46px;color:var(--take);line-height:1;}
+.lk-word{font-family:'Zen Old Mincho',serif;font-size:26px;font-weight:600;color:var(--sumi);}
+.lk-lbl{font-size:10px;color:var(--sumi-3);}
+
+/* sizes */
+.sizes{display:flex;align-items:flex-end;gap:28px;justify-content:center;margin-top:8px;padding-top:24px;border-top:1px solid rgba(0,0,0,.08);}
+.washi-dark .sizes{border-color:rgba(255,255,255,.1);}
+.sz{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.sz .g{font-family:'Yuji Syuku',serif;color:var(--take);line-height:1;}
+.sz-64 .g{font-size:64px;} .sz-32 .g{font-size:32px;} .sz-16 .g{font-size:16px;}
+.sz-lbl{font-size:10px;color:var(--sumi-3);}
+</style>
+</head>
+<body>
+
+<div class="intro">
+<b>忍 — gyōsho direction, no backing plate.</b> Free brush glyph (ink on paper),
+text removed — flow lives inside the stroke styling. These are FONT approximations
+(Yuji Syuku is the brushiest web kanji available) to choose a DIRECTION. The final
+mark must be drawn as a vector by a calligrapher / designer — a web font won't give
+true wet-brush nuance (pressure, dry-brush kasure, natural terminals). Pick a
+direction; the real glyph gets drawn after.
+</div>
+
+<!-- LIGHT -->
+<div class="title">忍 directions · light</div>
+<div class="board washi-light">
+  <div class="grain"></div>
+  <div class="inner">
+    <div class="grid">
+      <div class="cell"><div class="glyph green v-yuji">忍</div><div class="lbl"><b>Yuji Syuku</b>brushy, closest to hand gyōsho</div></div>
+      <div class="cell"><div class="glyph green v-dry">忍</div><div class="lbl"><b>Tonal stroke</b>brush + dry-brush gradient hint</div></div>
+      <div class="cell"><div class="glyph green v-tilt">忍</div><div class="lbl"><b>Tilted brush</b>slight rotation = movement</div></div>
+      <div class="cell"><div class="glyph v-shippori">忍</div><div class="lbl"><b>Shippori heavy</b>bolder, more structural</div></div>
+      <div class="cell"><div class="glyph green v-italic">忍</div><div class="lbl"><b>Slanted</b>skew = forward flow</div></div>
+      <div class="cell"><div class="glyph v-zen900">忍</div><div class="lbl"><b>Zen 900 (current font)</b>baseline for comparison</div></div>
+    </div>
+
+    <div class="lockups">
+      <div class="lk"><div class="lk-row"><span class="lk-glyph">忍</span><span class="lk-word">FlowOS</span></div><div class="lk-lbl">full lockup — glyph + wordmark</div></div>
+      <div class="lk"><div class="lk-row"><span class="lk-glyph">忍</span></div><div class="lk-lbl">mark only (no text)</div></div>
+    </div>
+
+    <div class="sizes">
+      <div class="sz sz-64"><span class="g v-yuji" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">64</div></div>
+      <div class="sz sz-32"><span class="g" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">32 nav</div></div>
+      <div class="sz sz-16"><span class="g" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">16 favicon</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- DARK -->
+<div class="title">忍 directions · dark</div>
+<div class="board washi-dark">
+  <div class="grain"></div>
+  <div class="inner">
+    <div class="grid">
+      <div class="cell"><div class="glyph green v-yuji">忍</div><div class="lbl"><b>Yuji Syuku</b>brushy, closest to hand gyōsho</div></div>
+      <div class="cell"><div class="glyph green v-dry">忍</div><div class="lbl"><b>Tonal stroke</b>brush + dry-brush gradient hint</div></div>
+      <div class="cell"><div class="glyph green v-tilt">忍</div><div class="lbl"><b>Tilted brush</b>slight rotation = movement</div></div>
+      <div class="cell"><div class="glyph v-shippori">忍</div><div class="lbl"><b>Shippori heavy</b>bolder, more structural</div></div>
+      <div class="cell"><div class="glyph green v-italic">忍</div><div class="lbl"><b>Slanted</b>skew = forward flow</div></div>
+      <div class="cell"><div class="glyph v-zen900">忍</div><div class="lbl"><b>Zen 900 (current font)</b>baseline for comparison</div></div>
+    </div>
+
+    <div class="lockups">
+      <div class="lk"><div class="lk-row"><span class="lk-glyph">忍</span><span class="lk-word">FlowOS</span></div><div class="lk-lbl">full lockup — glyph + wordmark</div></div>
+      <div class="lk"><div class="lk-row"><span class="lk-glyph">忍</span></div><div class="lk-lbl">mark only (no text)</div></div>
+    </div>
+
+    <div class="sizes">
+      <div class="sz sz-64"><span class="g" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">64</div></div>
+      <div class="sz sz-32"><span class="g" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">32 nav</div></div>
+      <div class="sz sz-16"><span class="g" style="font-family:'Yuji Syuku',serif;">忍</span><div class="sz-lbl">16 favicon</div></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
