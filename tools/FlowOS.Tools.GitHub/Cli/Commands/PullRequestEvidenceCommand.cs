@@ -35,6 +35,6 @@ internal static class PullRequestEvidenceCommand
         var evidence = result.Value!;
         await File.WriteAllTextAsync(outputPath, evidence.Markdown, CancellationToken.None).ConfigureAwait(false);
         Console.WriteLine($"Wrote PR evidence to {outputPath}");
-        return evidence.ValidationResult.IsSuccess ? 0 : 2;
+        return evidence.ValidationResult.IsClean ? 0 : 2;
     }
 }
