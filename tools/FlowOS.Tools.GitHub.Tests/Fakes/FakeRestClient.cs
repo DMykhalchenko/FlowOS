@@ -87,4 +87,19 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken)
         => Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success(Array.Empty<GitHubIssueComment>()));
+
+    private IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)> _issuesUpdatedSince = [];
+    private IReadOnlyList<(int Number, DateTimeOffset MergedAt)> _mergedPrsSince = [];
+
+    public void SetupIssuesUpdatedSince(IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)> issues)
+        => _issuesUpdatedSince = issues;
+
+    public void SetupMergedPrsSince(IReadOnlyList<(int Number, DateTimeOffset MergedAt)> prs)
+        => _mergedPrsSince = prs;
+
+    public Task<Result<IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)>>> ListIssuesUpdatedSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(_issuesUpdatedSince));
+
+    public Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(_mergedPrsSince));
 }

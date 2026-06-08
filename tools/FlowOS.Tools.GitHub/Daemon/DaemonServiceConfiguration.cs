@@ -73,6 +73,7 @@ internal static class DaemonServiceConfiguration
         services.AddSingleton<EvaluateReleaseReadinessOperation>();
         services.AddSingleton<GenerateProjectHealthReportOperation>();
         services.AddSingleton<AuditTraceabilityOperation>();
+        services.AddSingleton<PrMergedOperation>();
         services.AddSingleton(DaemonStateStore.Default());
     }
 }

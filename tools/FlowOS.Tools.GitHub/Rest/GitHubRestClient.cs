@@ -302,4 +302,69 @@ internal sealed class GitHubRestClient : IGitHubRestClient
 
         return Result<IReadOnlyList<GitHubIssueComment>>.Success(comments);
     }
+
+    public async Task<Result<IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)>>> ListIssuesUpdatedSinceAsync(
+        GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var sinceStr = since.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+        var url = $"repos/{repository.Owner}/{repository.Name}/issues?since={sinceStr}&state=all&per_page=100";
+        var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure($"REST list issues failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success([]);
+
+        var issues = new List<(int Number, DateTimeOffset UpdatedAt)>();
+        foreach (var item in data)
+        {
+            // GitHub issues API returns both issues and PRs; skip PRs.
+            if (item.TryGetProperty("pull_request", out _))
+                continue;
+
+            if (!item.TryGetProperty("number", out var numEl) || !item.TryGetProperty("updated_at", out var updEl))
+                continue;
+
+            if (!DateTimeOffset.TryParse(updEl.GetString(), out var updatedAt))
+                continue;
+
+            issues.Add((numEl.GetInt32(), updatedAt));
+        }
+
+        return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(issues);
+    }
+
+    public async Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(
+        GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        var url = $"repos/{repository.Owner}/{repository.Name}/pulls?state=closed&sort=updated&direction=desc&per_page=100";
+        var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure($"REST list PRs failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success([]);
+
+        var prs = new List<(int Number, DateTimeOffset MergedAt)>();
+        foreach (var item in data)
+        {
+            if (!item.TryGetProperty("number", out var numEl))
+                continue;
+
+            if (!item.TryGetProperty("merged_at", out var mergedEl) || mergedEl.ValueKind == JsonValueKind.Null)
+                continue;
+
+            if (!DateTimeOffset.TryParse(mergedEl.GetString(), out var mergedAt))
+                continue;
+
+            if (mergedAt < since)
+                break; // Results are sorted by updated desc; once older than cursor, stop.
+
+            prs.Add((numEl.GetInt32(), mergedAt));
+        }
+
+        return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(prs);
+    }
 }
