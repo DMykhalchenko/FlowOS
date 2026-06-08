@@ -1,7 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Config;
-using FlowOS.Tools.GitHub.LocalRules;
-using FlowOS.Tools.GitHub.LocalRules.Models;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +19,6 @@ internal static class PullRequestValidateCommand
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
         var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
         var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
-        var templatePath = CommandHelper.GetOption(args, "--template") ?? ".github/pull_request_template.md";
         var outputPath = CommandHelper.GetOption(args, "--out");
 
         if (owner is null || repo is null)
@@ -30,34 +27,9 @@ internal static class PullRequestValidateCommand
             return 1;
         }
 
-        // Load template sections from the PR template file.
-        FlowOSPullRequestTemplateDefinition template;
-        if (!File.Exists(templatePath))
-        {
-            Console.Error.WriteLine($"PR template not found at: {templatePath}");
-            return 1;
-        }
-
-        var content = await File.ReadAllTextAsync(templatePath).ConfigureAwait(false);
-        var sections = content.Split('\n')
-            .Where(l => l.TrimStart().StartsWith("## ", StringComparison.Ordinal))
-            .Select(l => l.TrimStart().Substring(3).Trim())
-            .ToArray();
-        var requiredSections = sections
-            .Where(s => !IsSectionOptional(content, $"## {s}"))
-            .ToArray();
-
-        template = new FlowOSPullRequestTemplateDefinition
-        {
-            FilePath = templatePath,
-            Content = content,
-            Sections = sections,
-            RequiredSections = requiredSections,
-        };
-
-        var operation = new ValidatePullRequestBodyOperation(provider.GetRequiredService<IGitHubPullRequestService>());
+        var operation = provider.GetRequiredService<ValidatePullRequestBodyOperation>();
         var result = await operation.ExecuteAsync(
-            new ValidatePullRequestBodyCommand(new GitHubRepositoryRef(owner, repo), prNumber, template),
+            new ValidatePullRequestBodyCommand(new GitHubRepositoryRef(owner, repo), prNumber),
             CancellationToken.None).ConfigureAwait(false);
 
         if (result.IsFailure)
@@ -80,14 +52,5 @@ internal static class PullRequestValidateCommand
             await File.AppendAllTextAsync(summaryFile, summary).ConfigureAwait(false);
 
         return report.Pipeline.ExitCode;
-    }
-
-    private static bool IsSectionOptional(string content, string sectionHeader)
-    {
-        var idx = content.IndexOf(sectionHeader, StringComparison.Ordinal);
-        if (idx < 0) return false;
-        var nextSection = content.IndexOf("\n## ", idx + 1, StringComparison.Ordinal);
-        var sectionBody = nextSection < 0 ? content.Substring(idx) : content.Substring(idx, nextSection - idx);
-        return sectionBody.Contains("<!-- Optional", StringComparison.OrdinalIgnoreCase);
     }
 }
