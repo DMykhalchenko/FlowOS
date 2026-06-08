@@ -75,5 +75,38 @@ public sealed class FlowWrapperComponentTests : BunitContext
         Assert.Contains("aria-label=\"not-a-real-icon\"", cut.Markup);
     }
 
+    [Fact]
+    public void FlowButton_Renders_Icon_As_Inline_Svg_Not_Material_Ligature()
+    {
+        var cut = Render<FlowButton>(parameters => parameters
+            .Add(p => p.Text, "New client")
+            .Add(p => p.Icon, "add"));
+
+        Assert.Contains("<svg", cut.Markup);
+        Assert.Contains("New client", cut.Markup);
+        // The Radzen Material ligature font (class "rzi") degrades to raw text under the CSP.
+        Assert.DoesNotContain("rzi", cut.Markup);
+    }
+
+    [Theory]
+    [InlineData("add")]
+    [InlineData("search")]
+    [InlineData("arrow_back")]
+    [InlineData("chevron_right")]
+    [InlineData("refresh")]
+    [InlineData("check")]
+    [InlineData("person_add")]
+    [InlineData("shopping_cart")]
+    [InlineData("payment")]
+    public void FlowIcon_Renders_Functional_Glyph_For_Button_Icon_Names(string name)
+    {
+        var cut = Render<FlowIcon>(parameters => parameters.Add(p => p.Name, name));
+
+        Assert.Contains("<svg", cut.Markup);
+        // Functional glyphs stroke with currentColor; the generic fallback does not.
+        Assert.Contains("currentColor", cut.Markup);
+        Assert.Contains($"aria-label=\"{name}\"", cut.Markup);
+    }
+
     private sealed record TestRow(string Name, string Status);
 }
