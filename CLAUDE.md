@@ -38,7 +38,7 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 
 ## Session Memory and Bootstrap
 
-- Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md` (see `AGENTS.md` → How to Start Any Task).
+- Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See `AGENTS.md` → [Daemon Artifacts](#daemon-artifacts) for the full table of pre-computed context files kept fresh by `flowos-github daemon` and when to read each one.
 - For PM/iteration context, also read `docs/reports/current-iteration.md` and `docs/reports/project-health.md` when present.
 
 ## Output Style

@@ -8,7 +8,7 @@
 
 - Business logic lives in the CLI (`tools/FlowOS.Tools.GitHub/`).
 - PowerShell scripts are compatibility shims only — thin launchers that call the CLI.
-- GitHub Actions must call CLI commands directly where possible.
+- `flowos-github daemon` runs all scheduled automation locally — no GitHub Actions required.
 - ChatGPT, Codex, and Claude must request CLI commands, not raw GraphQL or PowerShell business scripts.
 
 **What ChatGPT/Codex/Claude should do:**
@@ -304,37 +304,22 @@ Previously there were thin launcher wrappers for common CLI commands; these are 
 
 ---
 
-## GitHub Actions Integration
+## Daemon-Based Automation
 
-GitHub Actions workflows are triggers and runners only — they must not contain business logic, PowerShell scripts, or mutation-capable commands. All automation behavior lives in the CLI.
+All scheduled automation runs via `flowos-github daemon` — a local .NET Generic Host process with two background services:
 
-### Scheduled Governance Audit
+- **`GitHubEventPollingService`** — polls GitHub every 60 seconds for new/updated issues and merged PRs; syncs issue metadata and marks merged PRs as Done.
+- **`ScheduledReportService`** — runs daily (backlog sync, state export, context index rebuild) and weekly (health report, iteration candidates report).
 
-**`.github/workflows/flowos-governance-audit.yml`** runs daily at 04:00 UTC and on `workflow_dispatch`.
-
-- Runs `flowos-github backlog normalize` in **report-only mode**.
-- Uploads `.tmp/flowos/**` as a retention artifact.
-- Injects the normalization summary into the GitHub Actions step summary.
-- **Never mutates GitHub** — no `--apply`, no `--confirm`.
-- Requires only `contents: read`, `issues: read`, `pull-requests: read`.
-
-If Project v2 access is unavailable with the default `GITHUB_TOKEN`, the CLI reports a partial capability warning and continues — it does not fail or mutate.
-
-Mutations (relation repair apply, label sync, milestone normalize apply) must be triggered **manually** via direct CLI invocation with explicit `--apply --confirm` flags. They are not wired into any scheduled workflow.
-
-```yaml
-# Correct — read-only report
-dotnet run --project tools/FlowOS.Tools.GitHub --configuration Release --no-build \
-  -- flowos-github backlog normalize
-
-# Never in a scheduled workflow:
-# -- flowos-github relation repair --apply --confirm
-# -- flowos-github relation apply --confirm
+Start the daemon:
+```sh
+. ./scripts/tooling/activate.ps1
+flowos-github daemon [--poll-interval 60]
 ```
 
-### Process Guard Workflows
+Daemon output files are written to stable paths — see `AGENTS.md` → Daemon Artifacts.
 
-`issue-process-guard.yml` and `pr-process-guard.yml` enforce process rules at submission time and are separate from this governance layer.
+Mutations (relation repair apply, label sync, milestone normalize apply) must be triggered **manually** via direct CLI invocation with explicit `--apply --confirm` flags. The daemon never calls mutation commands.
 
 ---
 

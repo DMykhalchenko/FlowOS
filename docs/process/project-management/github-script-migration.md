@@ -110,5 +110,5 @@ These CLI commands are needed to close coverage gaps left by deleted scripts. Un
 |-------|----------------------|
 | #172 | Closed — local rules / state export / config docs / tests included. |
 | #173 | Closed — drift detect / plan / backlog normalize / relation repair / apply all implemented and legacy scripts deleted. |
-| #175 | Closed — `flowos-governance-audit.yml` added. |
+| #175 | Closed — governance audit replaced by `flowos-github daemon` scheduled tasks (#632). |
 | #174 | Remains open — pending CLI commands above and project assign command. |
