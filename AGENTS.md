@@ -194,13 +194,23 @@ Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|e
 
 CI-only commands (called from workflows; do not call manually unless debugging): `flowos-github pr validate --pr <N>` (used in `pr-ci.yml`), `flowos-github issue sync --issue <N> --project "FlowOS Roadmap"` (used in `issue-process.yml`).
 
-### GitHub access — CLI and `gh`, not MCP
+### GitHub access — route by operation type
 
-There is **no GitHub MCP server** connected in this environment. For all GitHub operations use `flowos-github` (for structured/audited operations) or the `gh` CLI (for quick reads — issue/PR details, labels, milestones, comments). Do not route GitHub work to `mcp__github__*`; it does not exist here.
+A GitHub MCP server (`mcp__github__*`) is available in this environment alongside the `gh` CLI and `flowos-github`. Choose the access path by **operation type**, not by a single mandated source:
+
+- **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos-github` where it provides the read; for reads the tool does not cover, use `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
+- **Create** (issues, PRs, branches, labels) — **`flowos-github` only.** Creation stays on the single audited writer so GitHub remains a projection of `scripts/github/*` and the tool Defaults. Do **not** create via `gh` or `mcp__github__*` write tools. If a needed create capability is missing from the tool, **add it to `flowos-github`** rather than bypassing. (Branch/PR creation is already covered by `work start` / `work finish` / `pr open`.)
+- **Update** of existing items (status, labels, fields, comments, close, edit PR) — any source is acceptable: `gh`, `mcp__github__*`, or `flowos-github`. Batch `flowos-github` mutations still follow the [Mutation safety rules](#mutation-safety-rules) (dry-run + `--confirm`).
 
 ### MCP servers
 
-The Claude Code session may expose connectors such as Figma (`mcp__claude_ai_Figma__*`), Gmail, Google Calendar, Google Drive, and Notion. Only Figma is project-relevant — use it for design-linked UI work (`get_design_context`, `get_screenshot` before implementing; `use_figma` to push layouts, invoking the `/figma-use` skill first). MCP mutations follow the same safety rules as CLI mutations.
+The Claude Code session exposes a GitHub MCP server (`mcp__github__*`) and connectors such as Figma (`mcp__claude_ai_Figma__*`), Gmail, Google Calendar, Google Drive, and Notion.
+
+- **GitHub** (`mcp__github__*`) — project-relevant for **reads and updates** per [GitHub access — route by operation type](#github-access--route-by-operation-type). Never use its write tools for **creation** — creates go through `flowos-github`.
+- **Figma** (`mcp__claude_ai_Figma__*`) — project-relevant for design-linked UI work (`get_design_context`, `get_screenshot` before implementing; `use_figma` to push layouts, invoking the `/figma-use` skill first).
+- Gmail, Google Calendar, Google Drive, Notion may appear but are not project-relevant.
+
+MCP mutations follow the same safety rules as CLI mutations.
 
 ### Local state and context index
 
