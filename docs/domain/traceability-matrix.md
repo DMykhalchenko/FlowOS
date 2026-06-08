@@ -225,6 +225,65 @@ Release gate:
 
 ---
 
+## Governance Trace Set
+
+Platform-level governance, architecture compliance, and delivery automation rows:
+
+| Trace ID | Workflow | Issues |
+| --- | --- | --- |
+| TRC-GOV-001 | Governance Management Lifecycle | #121, #122, #126, #114, #118, #140 |
+| TRC-GOV-002 | Architecture Governance Automation | #128, #133 |
+| TRC-GOV-003 | Documentation Governance Automation | #130 |
+| TRC-GOV-004 | Quality Gate Automation | #131, #141 |
+| TRC-GOV-005 | AI-Assisted Planning and Delivery Automation | #132 |
+
+### TRC-GOV-001
+- Workflow: Governance Management Lifecycle
+- Invariants: INV-GOV-001 (governance checks are tenant-scoped), INV-GOV-002 (all governance state changes produce auditable events)
+- Commands / Queries: RunGovernanceCheck, GetGovernanceReport, GetGovernanceHistory, RecordGovernanceFinding, ResolveGovernanceFinding
+- Events: GovernanceCheckStarted, GovernanceCheckCompleted, GovernanceFindingRecorded, GovernanceFindingResolved
+- Test Focus: check idempotency, finding lifecycle transitions, audit trail completeness, tenant isolation
+- Milestone: M4 SaaS Hardening, M5 Practitioner Platform
+- Notes: foundation for all governance sub-checks; #121/#122 define the bounded context and domain model; #126 captures operating model docs; #114/#118 cover portfolio and delivery metrics; #140 covers traceability reporting
+
+### TRC-GOV-002
+- Workflow: Architecture Governance Automation
+- Invariants: INV-GOV-002, INV-ARCH-001 (no cross-module direct references), INV-ARCH-002 (domain layer has no infrastructure dependencies)
+- Commands / Queries: ValidateArchitectureCompliance, GetArchitectureViolations, ExportArchitectureReport
+- Events: ArchitectureCheckStarted, ArchitectureCheckPassed, ArchitectureCheckFailed, ArchitectureViolationFound
+- Test Focus: module boundary violations, layering violations, tenant invariant enforcement, CI gate integration
+- Milestone: M4 SaaS Hardening, M5 Practitioner Platform
+- Notes: implemented via `flowos-github` architecture compliance rules and xUnit architecture tests; #128 is the Feature, #133 implements expanded coverage
+
+### TRC-GOV-003
+- Workflow: Documentation Governance Automation
+- Invariants: INV-GOV-002, INV-DOC-001 (docs must stay aligned with behaviour/contracts/policies)
+- Commands / Queries: AuditDocumentationCoverage, GetDocumentationGaps, ExportDocumentationReport
+- Events: DocumentationCheckStarted, DocumentationCheckCompleted, DocumentationGapFound
+- Test Focus: coverage gap detection, policy alignment checks, report completeness
+- Milestone: M5 Practitioner Platform
+- Notes: #130 defines the feature scope; governance tooling drives automated gap reports
+
+### TRC-GOV-004
+- Workflow: Quality Gate Automation
+- Invariants: INV-GOV-002, INV-QA-001 (quality gates must block release on critical failures)
+- Commands / Queries: EvaluateReleaseQuality, EvaluateReleaseReadiness, GetQualityGateStatus, ExportQualityReport
+- Events: QualityEvaluationStarted, QualityEvaluationCompleted, QualityGateBlocked, QualityGatePassed
+- Test Focus: gate blocking on critical findings, release readiness verdict accuracy, report export format
+- Milestone: M4 SaaS Hardening, M5 Practitioner Platform
+- Notes: implemented as `flowos-github quality evaluate` and `release evaluate`; #131 defines the feature; #141 defines the evaluation model
+
+### TRC-GOV-005
+- Workflow: AI-Assisted Planning and Delivery Automation
+- Invariants: INV-GOV-002, INV-PLAN-001 (planning outputs must be deterministic given the same snapshot)
+- Commands / Queries: GenerateIterationPlan, EvaluateIterationCandidates, ForecastDeliveryCapacity, AssignIteration
+- Events: IterationPlanGenerated, IterationAssigned, CapacityForecastGenerated
+- Test Focus: deterministic planning given fixed snapshot, capacity calculation accuracy, assignment idempotency
+- Milestone: M5 Practitioner Platform
+- Notes: implemented as `flowos-github iteration plan/assign` and `capacity forecast`; #132 defines the AI-assisted planning feature
+
+---
+
 ## Governance
 
 - Update this matrix when workflows/invariants/events/commands change.
