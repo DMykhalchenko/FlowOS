@@ -7,6 +7,9 @@
     "title": "FlowOS Roadmap",
     "nodeId": "PVT_kwHOARWNhc4BZKQ8"
   },
+  "daemon": {
+    "pollIntervalSeconds": 300
+  },
   "paths": {
     "docsRoot": "docs",
     "issueTemplates": ".github/ISSUE_TEMPLATE",

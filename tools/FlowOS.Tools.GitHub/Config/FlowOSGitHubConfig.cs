@@ -5,6 +5,12 @@ public sealed class FlowOSGitHubConfig
     public RepositoryConfig Repository { get; init; } = new();
     public ProjectConfig Project { get; init; } = new();
     public PathsConfig Paths { get; init; } = new();
+    public DaemonConfig Daemon { get; init; } = new();
+}
+
+public sealed class DaemonConfig
+{
+    public int PollIntervalSeconds { get; init; } = 300;
 }
 
 public sealed class RepositoryConfig
