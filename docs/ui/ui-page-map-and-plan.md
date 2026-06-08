@@ -73,6 +73,11 @@ Note: "client area" splits into **discovery** (public, available classes) and
 | `/practitioner/profile` | Edit own profile | washi-done (#543) | feeds `/p/{slug}` |
 | `/practitioner/trust` | Own trust ledger | washi-done (#545) | **§7: owner sees raw ledger — distinct component from public aggregate** |
 | `/practitioner/collaborations` | Studio collaborations | washi-done (#545) | StudioCollaboration state machine |
+| `/practitioner/profile` | Edit own profile | **implemented** (#542/#543) | feeds `/p/{slug}` |
+| `/practitioner/trust` | Own trust ledger | **implemented** (#544/#545) | §7: owner sees own raw entries; public sees aggregate only |
+| `/practitioner/collaborations` | Studio collaborations | **implemented** (#544/#545) | StudioCollaboration state machine |
+| `/practitioner/schedule` | Personal schedule | **implemented** (#550/#551) | cross-studio calendar, day/week/month views |
+| `/practitioner/spaces` | Space / venue management | **implemented** (#550/#551) | SpaceTile grid per collaborating studio |
 
 ### System pages (§ new — no archetype yet) — NONE EXIST
 | Route | Page | Status |
@@ -159,15 +164,16 @@ Tasks grouped by module (Admin archetype §4.3, must not break < md):
 9. Shop (products, products/new, orders, orders/new)
 10. `/admin/content` Content Hub (build missing page)
 
-### EPIC 5 — Practitioner personal workspace
+### EPIC 5 — Practitioner personal workspace ✓ (M5, #507)
 Trace Scope: TRC-PRACTITIONER-FIRST-001, TRC-UI-SYSTEM-001
-Milestone: M1 · Priority: P1 · Depends: Epic 1
+Milestone: M5 · Priority: P1 · Depends: Epic 1
 
-Tasks:
+All tasks implemented (#542–#551, Washi-styled):
 1. `/practitioner/profile` — edit own profile (feeds public `/p/{slug}`).
-2. `/practitioner/trust` — **own raw ledger view**; distinct component from the
-   public aggregate; honors §7 (owner may see own detail).
+2. `/practitioner/trust` — own raw entry list (§7: visible to owner only).
 3. `/practitioner/collaborations` — StudioCollaboration state machine UI.
+4. `/practitioner/schedule` — cross-studio calendar, day/week/month views.
+5. `/practitioner/spaces` — SpaceTile grid per collaborating studio.
 
 ### EPIC 6 — Public-Marketing landing
 Trace Scope: TRC-DESIGN-CONCEPT-001

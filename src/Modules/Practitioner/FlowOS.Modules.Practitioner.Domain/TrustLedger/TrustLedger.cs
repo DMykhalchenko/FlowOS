@@ -28,6 +28,9 @@ public sealed class TrustLedger : IPlatformOwned
     // Aggregated count — safe to expose publicly (§7: count ≠ raw history).
     public int EntryCount => _entries.Count;
 
+    // §7 — raw entries visible to the owner only; never exposed on public surfaces.
+    public IReadOnlyList<TrustLedgerEntry> Entries => _entries.AsReadOnly();
+
     public TrustMilestone CurrentMilestone => _currentMilestone;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
