@@ -20,6 +20,21 @@ internal static class CommandHelper
     public static string? Resolve(string[] args, string optionName, string? configValue, string? hardDefault = null)
         => GetOption(args, optionName) ?? NullIfEmpty(configValue) ?? hardDefault;
 
+    /// <summary>
+    /// Collects every value of a repeatable option (e.g. <c>--label a --label b</c>).
+    /// </summary>
+    public static IReadOnlyList<string> GetAll(string[] args, string optionName)
+    {
+        var values = new List<string>();
+        for (var i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], optionName, StringComparison.OrdinalIgnoreCase))
+                values.Add(args[i + 1]);
+        }
+
+        return values;
+    }
+
     public static bool HasFlag(string[] args, string optionName)
     {
         return args.Any(arg => string.Equals(arg, optionName, StringComparison.OrdinalIgnoreCase));

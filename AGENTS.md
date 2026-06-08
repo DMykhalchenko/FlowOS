@@ -180,6 +180,7 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 |---------|---------|
 | Start work on an issue | `flowos-github work start --issue <N>` |
 | Finish work and open PR | `flowos-github work finish --issue <N>` |
+| Create an issue (validated, audited) | `flowos-github issue create --title <t> --label type:* --label priority:P* --label domain:* --milestone <m> --confirm` |
 | GitHub state snapshot (read-only) | `flowos-github state export` |
 | Backlog/governance overview | `flowos-github backlog normalize` |
 | Drift detection / classification | `flowos-github drift detect` · `flowos-github drift plan` |
