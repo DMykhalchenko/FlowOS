@@ -87,6 +87,7 @@ services.AddSingleton<CalculateCapacityOperation>();
 services.AddSingleton<ForecastDeliveryCapacityOperation>();
 services.AddSingleton<EvaluateReleaseQualityOperation>();
 services.AddSingleton<EvaluateReleaseReadinessOperation>();
+services.AddSingleton<GenerateProjectHealthReportOperation>();
 services.AddSingleton<AuditTraceabilityOperation>();
 
 var provider = services.BuildServiceProvider();
@@ -177,6 +178,8 @@ static class CommandDispatcher
                 return await QualityEvaluateCommand.ExecuteAsync(provider, args);
             case "release evaluate":
                 return await ReleaseEvaluateCommand.ExecuteAsync(provider, args);
+            case "health report":
+                return await HealthReportCommand.ExecuteAsync(provider, args);
             case "trace audit":
                 return await TraceAuditCommand.ExecuteAsync(provider, args);
             default:
@@ -228,6 +231,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github capacity forecast --snapshot <path> --iterations <N> [--out <path>]");
         Console.WriteLine("  flowos-github quality evaluate [--drift <path>] [--release-readiness <path>] [--pr-evidence <path>] [--out <path>]");
         Console.WriteLine("  flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]");
+        Console.WriteLine("  flowos-github health report --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github trace audit --snapshot <path> [--out <md>] [--json-out <json>]");
     }
 }
