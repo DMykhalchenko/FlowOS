@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "local-up", "local-down")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "route", "local-up", "local-down")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -116,30 +116,137 @@ function Invoke-Format {
     }
 }
 
+function Get-CiRouteDecision {
+    # Returns the parsed ci route JSON object, or $null when routing is disabled or unavailable.
+    # Opt-in via FLOWOS_CI_ROUTE=1. Set FLOWOS_CI_DIFF_BASE to override the merge base (default: main).
+    if (-not $env:FLOWOS_CI_ROUTE) { return $null }
+
+    $binary = Get-Command "flowos-github" -ErrorAction SilentlyContinue
+    if (-not $binary) {
+        Write-Host "  [ci route] flowos-github not on PATH — running all tests." -ForegroundColor DarkGray
+        return $null
+    }
+
+    $diffBase = if ($env:FLOWOS_CI_DIFF_BASE) { $env:FLOWOS_CI_DIFF_BASE } else { "main" }
+    $routeJson = & flowos-github ci route --diff-base $diffBase --format json 2>$null
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($routeJson)) {
+        Write-Host "  [ci route] Routing failed — running all tests." -ForegroundColor DarkGray
+        return $null
+    }
+
+    try {
+        return $routeJson | ConvertFrom-Json
+    } catch {
+        Write-Host "  [ci route] Could not parse route output — running all tests." -ForegroundColor DarkGray
+        return $null
+    }
+}
+
+function Resolve-CiTestTargets {
+    # Returns $null (run all), an empty array (skip all), or a string[] of .csproj paths (filtered run).
+    param($Route)
+
+    if ($null -eq $Route) { return $null }
+
+    if ($Route.skipTests) {
+        Write-Host "  [ci route] Docs-only change — skipping tests. ($($Route.skipReason))" -ForegroundColor DarkGray
+        return @()
+    }
+
+    $globs = @($Route.testProjectGlobs)
+    if ($globs.Count -eq 0) {
+        Write-Host "  [ci route] Broad change — running all tests." -ForegroundColor DarkGray
+        return $null
+    }
+
+    Write-Host "  [ci route] Affected modules: $($Route.affectedModules -join ', ')" -ForegroundColor DarkGray
+
+    $projects = [System.Collections.Generic.List[string]]::new()
+    foreach ($glob in $globs) {
+        # Glob shape: "tests/Unit/FlowOS.Tests.Unit.Scheduling.*"
+        $segments = $glob -split '/'
+        $searchDir = ($segments[0..($segments.Count - 2)] -join [IO.Path]::DirectorySeparatorChar)
+        $nameGlob = $segments[-1]  # e.g. "FlowOS.Tests.Unit.Scheduling.*"
+
+        if (Test-Path -LiteralPath $searchDir) {
+            Get-ChildItem -Path $searchDir -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.Directory.Name -like $nameGlob } |
+                ForEach-Object { $projects.Add($_.FullName) }
+        }
+    }
+
+    # Architecture tests are cheap and always run — they catch cross-module violations.
+    Get-ChildItem -Path "tests\Architecture" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue |
+        ForEach-Object { if (-not $projects.Contains($_.FullName)) { $projects.Add($_.FullName) } }
+
+    if ($projects.Count -eq 0) {
+        Write-Host "  [ci route] No matching test projects found — running all tests." -ForegroundColor DarkGray
+        return $null
+    }
+
+    Write-Host "  [ci route] Running $($projects.Count) project(s):" -ForegroundColor DarkGray
+    $projects | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+    return $projects.ToArray()
+}
+
 function Invoke-Test {
     param(
         [switch]$NoBuild,
         [switch]$CollectCoverage
     )
 
-    $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal", "--filter", "Category!=RequiresDocker")
-    if ($NoBuild) {
-        $dotnetArgs += "--no-build"
+    $route = Get-CiRouteDecision
+    $targets = Resolve-CiTestTargets -Route $route
+
+    # Docs-only: skip tests entirely.
+    if ($null -ne $targets -and $targets.Count -eq 0) {
+        Write-Host "==> Test — skipped (docs-only change)" -ForegroundColor Cyan
+        return
     }
+
+    $coverageArgs = @()
     if ($CollectCoverage) {
         if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
             New-Item -ItemType Directory -Path $coverageResultsDir -Force | Out-Null
         }
-        $dotnetArgs += @(
+        $coverageArgs = @(
             "--collect:XPlat Code Coverage",
             "--logger:trx",
             "--results-directory", $coverageResultsDir
         )
     }
 
+    $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
+
     Invoke-Step -Name $stepName -Action {
-        Invoke-DotNet -Arguments $dotnetArgs
+        if ($null -ne $targets) {
+            # Filtered run: invoke dotnet test per project (solution-level --filter can't scope projects).
+            foreach ($proj in $targets) {
+                $dotnetArgs = @("test", $proj, "-c", $Configuration, "--nologo", "-v", "minimal",
+                                "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+                Invoke-DotNet -Arguments $dotnetArgs
+            }
+        } else {
+            # Full run.
+            $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
+                            "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+            Invoke-DotNet -Arguments $dotnetArgs
+        }
+    }
+}
+
+function Invoke-CiRoute {
+    $binary = Get-Command "flowos-github" -ErrorAction SilentlyContinue
+    if (-not $binary) {
+        Write-Host "flowos-github not found on PATH. Run './dev.ps1 tools' and '. ./scripts/tooling/activate.ps1' first." -ForegroundColor Yellow
+        return
+    }
+
+    $diffBase = if ($env:FLOWOS_CI_DIFF_BASE) { $env:FLOWOS_CI_DIFF_BASE } else { "main" }
+
+    Invoke-Step -Name "CI Route (diff-base: $diffBase)" -Action {
+        & flowos-github ci route --diff-base $diffBase
     }
 }
 
@@ -380,6 +487,9 @@ switch ($Stage) {
         Invoke-Test -NoBuild -CollectCoverage
         Invoke-Format -VerifyOnly
         Write-BuildStamp -Stage "ci"
+    }
+    "route" {
+        Invoke-CiRoute
     }
     "format" {
         Invoke-Format

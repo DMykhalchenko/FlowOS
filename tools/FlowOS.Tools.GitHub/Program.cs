@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Auth;
+using FlowOS.Tools.GitHub.Ci;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.GraphQL;
 using FlowOS.Tools.GitHub.Milestone;
@@ -90,6 +91,7 @@ services.AddSingleton<EvaluateReleaseReadinessOperation>();
 services.AddSingleton<GenerateProjectHealthReportOperation>();
 services.AddSingleton<AuditTraceabilityOperation>();
 services.AddSingleton<PrMergedOperation>();
+services.AddSingleton<CiRouteOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -185,6 +187,8 @@ static class CommandDispatcher
                 return await HealthReportCommand.ExecuteAsync(provider, args);
             case "trace audit":
                 return await TraceAuditCommand.ExecuteAsync(provider, args);
+            case "ci route":
+                return await CiRouteCommand.ExecuteAsync(provider, args);
             case "daemon":
                 return await DaemonCommand.ExecuteAsync(provider, args);
             default:
@@ -238,6 +242,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]");
         Console.WriteLine("  flowos-github health report --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github trace audit --snapshot <path> [--out <md>] [--json-out <json>]");
+        Console.WriteLine("  flowos-github ci route [--diff-base <ref>] [--label <l>]... [--out <path>] [--format text|json]");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
     }
 }

@@ -85,6 +85,46 @@ cost-shaping expectations:
 - Architecture tests (module boundaries, no cross-context EF nav, append-only
   ledger) run here — they're cheap and catch hard-rule violations early.
 
+### CI routing (`flowos-github ci route`)
+
+The `ci route` command derives a routing decision from git diff and `domain:*`
+labels before running tests. This keeps the per-PR CI lean when only part of
+the codebase changed.
+
+**Inputs:**
+- `--diff-base <ref>` — the merge base to diff against (e.g. `origin/main`).
+- `--label <l>` — repeatable; accepts `domain:scheduling`, bare `scheduling`, etc.
+- `--format text|json` — `json` is machine-readable; `text` is for humans.
+
+**Routing rules:**
+1. **Docs-only** — if every changed file is in `docs/`, `*.md`, `.github/ISSUE_TEMPLATE/`,
+   or similar non-code paths, `skipTests: true` is returned and the test run is
+   skipped entirely. Format check still runs.
+2. **Broad change** — `src/BuildingBlocks/`, `src/Web/`, or cross-cutting labels
+   (`domain:platform`, `domain:architecture`) expand scope to all modules (no filter).
+3. **Module-scoped** — `src/Modules/<Name>/` diffs and `domain:<name>` labels map to
+   specific test project globs. Architecture tests always run regardless.
+
+**Local usage:**
+```powershell
+# Show routing decision for the current branch
+./dev.ps1 route
+
+# Run CI with test filtering enabled (diff base defaults to main)
+$env:FLOWOS_CI_ROUTE = "1"
+./dev.ps1 ci
+
+# Override the diff base (useful on CI where HEAD~1 is not meaningful)
+$env:FLOWOS_CI_DIFF_BASE = "origin/main"
+$env:FLOWOS_CI_ROUTE = "1"
+./dev.ps1 ci
+```
+
+**GitHub Actions (future):** when GitHub Actions workflows are added, pass
+`--diff-base origin/main` and `--label` values from the PR's `domain:*` labels,
+then consume the JSON output to conditionally set step `if:` conditions or pass
+`--filter` expressions to `dotnet test`.
+
 CD assumes a commit that passed this is safe to ship; it will not re-run it.
 
 ---
