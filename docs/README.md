@@ -129,6 +129,9 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `ui/cross-channel-experience.md` — Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX
 - `ui/telegram-experience.md` — Telegram conversational UX, commands, message templates, confirmations, notification preferences
 - `ui/landing-page-blueprint.md` — public website and landing page blueprint (TRC-LANDING-001)
+- `ui/booking-flow-waitlist-availability.md` — booking, waitlist, availability, and cancellation UX (TRC-BOOKING-BACKEND-001)
+- `ui/scheduling-wizard-and-event-calendar-blueprint.md` — guided scheduling wizard and public event calendar UX (TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001)
+- `ui/calendar-hoteling-spec.md` — admin/practitioner calendar (day/week/month) and hoteling space tiles (TRC-UI-CALENDAR-001)
 - `ui/practitioner-public-page-spec.md` — `/p/{slug}` practitioner public profile & booking page behaviour and states; Tenant-Mobile archetype, public/private trust signal boundary (TRC-UI-PUBLIC-PAGE-001)
 - `ui/accessibility-responsive.md` — accessibility and responsive behavior baseline
 - `ui/brand-assets/` — interactive HTML reference mockups for platform and tenant surfaces
