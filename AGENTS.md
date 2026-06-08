@@ -112,13 +112,22 @@ Layering: Domain → Application → Infrastructure → UI.
 # Fast check — build + unit tests (the pre-commit hook runs this automatically)
 ./dev.ps1 fast
 
-# Full CI — build + all tests + coverage + format check
+# Full CI — build + unit tests + coverage XML + format check (the pre-push hook runs this)
 ./dev.ps1 ci
+
+# Unit tests only, with Coverlet XML + HTML report (artifacts/coverage-report/)
+./dev.ps1 coverage
+
+# Full integration run — unit tests + container tests (RequiresDocker) + merged coverage report
+# Requires Podman or Docker daemon running locally. Run before opening a PR that touches container-tested code.
+./dev.ps1 integration
 
 # Build the GitHub automation tool only
 dotnet build tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Debug --nologo
 dotnet test  tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj -c Debug --nologo
 ```
+
+Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.
 
 If the pre-commit hook fails, fix the issue — never use `--no-verify`. Do not run `./dev.ps1 fast` separately just before committing; the hook does it, and a build-stamp cache skips duplicate runs (see [Implementation Lifecycle](#implementation-lifecycle)).
 
@@ -131,6 +140,7 @@ If the pre-commit hook fails, fix the issue — never use `--no-verify`. Do not 
 - Every new domain behaviour must have a unit test before the PR is opened. Cover tenant isolation for critical tenant-scoped flows.
 - Never leave a newly added test commented out or `[Skip]`-ed without a tracking issue.
 - Run relevant tests or state explicitly why they were not run.
+- Tests that require a running container (e.g. Testcontainers/PostgreSQL) must carry `[Trait("Category", "RequiresDocker")]`. They are excluded from `fast` and `ci` gates and run only via `./dev.ps1 integration`. Do not add this trait to in-memory domain or application tests — those belong in the standard unit/integration test projects and must run in every gate.
 
 ## Implementation Lifecycle
 
@@ -160,6 +170,8 @@ Every agent-driven implementation task follows this sequence:
 - `ci` stamp — keyed on the HEAD commit hash, consumed by the pre-push hook.
 
 If the same tree/commit was already built and tested, the hook skips the redundant run. The stamp invalidates automatically when staged content or HEAD changes. Consequence: commit immediately after implementation is complete; the hook is the gate.
+
+The `integration` stage does not write a stamp — it is a developer convenience and is never a hook gate. To run container tests before push, set `FLOWOS_HOOK_INTEGRATION=1`; the pre-push hook will run `./dev.ps1 integration` instead of `./dev.ps1 ci` when this variable is set.
 
 ## Subagents
 
