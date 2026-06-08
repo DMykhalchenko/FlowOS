@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Nav
+@using FlowOS.Web.Security
 
 <div class="flow-shell">
     <aside class="flow-sidebar" aria-label="Main navigation">
@@ -9,16 +10,13 @@
         </a>
 
         <nav class="flow-nav">
-            @foreach (var item in NavItems)
-            {
-                var isActive = IsActive(item.Href);
-                <a class="flow-nav-link @(isActive ? "active" : "")"
-                   href="@item.Href"
-                   aria-current="@(isActive ? "page" : null)">
-                    <FlowIcon Name="@item.Icon" Size="16" />
-                    <span>@item.Label</span>
-                </a>
-            }
+            @RenderNavLink(DashboardNavItem)
+            <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
+                @foreach (var item in StaffNavItems)
+                {
+                    @RenderNavLink(item)
+                }
+            </AuthorizeView>
         </nav>
     </aside>
 
@@ -63,9 +61,12 @@
 
     private string TenantLabel { get; set; } = "No studio selected";
 
-    private static readonly IReadOnlyList<NavItem> NavItems =
+    private static readonly NavItem DashboardNavItem = new("Dashboard", "/dashboard", "dashboard");
+
+    // Staff destinations require the StudioStaff policy; hide them from users who would only
+    // hit a 403, so navigation visibility never exceeds authorization.
+    private static readonly IReadOnlyList<NavItem> StaffNavItems =
     [
-        new("Dashboard",    "/dashboard",            "dashboard"),
         new("CRM",          "/admin/crm",            "clients"),
         new("Schedule",     "/admin/schedule",       "schedule"),
         new("Bookings",     "/admin/bookings",       "bookings"),
@@ -78,6 +79,14 @@
         new("Gamification", "/admin/gamification",   "gamification"),
         new("Settings",     "/admin/settings",       "settings")
     ];
+
+    private RenderFragment RenderNavLink(NavItem item) =>
+        @<a class="flow-nav-link @(IsActive(item.Href) ? "active" : "")"
+            href="@item.Href"
+            aria-current="@(IsActive(item.Href) ? "page" : null)">
+            <FlowIcon Name="@item.Icon" Size="16" />
+            <span>@item.Label</span>
+        </a>;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -102,7 +111,8 @@
         if (user.Identity?.IsAuthenticated != true)
             return "No studio selected";
 
-        return user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+        return user.FindFirst(FlowClaimTypes.StudioName)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value
             ?? "Studio claim missing";
     }

@@ -119,6 +119,7 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         await sut.StopAsync(CancellationToken.None);
 
         Assert.Contains(42, issueService.GetCalls);
+        Assert.True(issueService.GetCalls.Contains(42));
     }
 
     [Fact]
@@ -144,6 +145,7 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         await sut.StopAsync(CancellationToken.None);
 
         Assert.Contains(7, prService.FetchedPrNumbers);
+        Assert.True(prService.FetchedPrNumbers.Contains(7));
     }
 
     private static GitHubIssueDetails MakeIssue(int number)

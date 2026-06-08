@@ -1,4 +1,9 @@
+using System.Security.Claims;
+using System.Text;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Account;
@@ -6,6 +11,9 @@ namespace FlowOS.Web.Account;
 public static class AccountEndpoints
 {
     private const string AuthenticatedHome = "/dashboard";
+
+    // Mirrors FlowOS.Web.Components.FlowClaimTypes; surfaced in the workspace header.
+    internal const string StudioNameClaimType = "studio_name";
 
     public static WebApplication MapAccountEndpoints(this WebApplication app)
     {
@@ -60,8 +68,11 @@ public static class AccountEndpoints
 
     private static async Task<IResult> HandleRegister(
         UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request)
+        ITenantRepository tenantRepository,
+        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
+        CancellationToken cancellationToken)
     {
         var errors = new List<string>();
 
@@ -80,7 +91,10 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
         }
 
-        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim());
+        // Self-registration provisions a new studio: the registrant owns a tenant and
+        // holds the StudioOwner role, so the workspace they land on is fully accessible.
+        var tenantId = TenantId.New();
+        var user = FlowOSUser.CreateTenantUser(request.Email.Trim(), tenantId);
         var result = await userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
@@ -89,8 +103,75 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
         }
 
+        var studioName = BuildStudioName(request.FullName);
+        var slug = await ReserveStudioSlugAsync(tenantRepository, request.FullName, request.Email, cancellationToken);
+        await tenantRepository.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken);
+        await tenantRepository.SaveChangesAsync(cancellationToken);
+
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.StudioOwner))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.StudioOwner));
+
+        await userManager.AddToRoleAsync(user, FlowOSRoles.StudioOwner);
+        await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
+
         await signInManager.SignInAsync(user, isPersistent: false);
         return Results.Redirect(AuthenticatedHome);
+    }
+
+    internal static string BuildStudioName(string fullName)
+    {
+        var trimmed = fullName.Trim();
+        return trimmed.Length == 0 ? "My Studio" : $"{trimmed}'s Studio";
+    }
+
+    internal static string BuildStudioSlug(string fullName, string email)
+    {
+        var source = Slugify(fullName);
+        if (source.Length == 0)
+            source = Slugify(email.Contains('@') ? email[..email.IndexOf('@')] : email);
+
+        return source.Length == 0 ? "studio" : source;
+    }
+
+    private static async Task<string> ReserveStudioSlugAsync(
+        ITenantRepository tenantRepository,
+        string fullName,
+        string email,
+        CancellationToken cancellationToken)
+    {
+        var baseSlug = BuildStudioSlug(fullName, email);
+        var candidate = baseSlug;
+        var suffix = 1;
+
+        while (await tenantRepository.FindBySlugAsync(candidate, cancellationToken) is not null)
+        {
+            suffix++;
+            candidate = $"{baseSlug}-{suffix}";
+        }
+
+        return candidate;
+    }
+
+    private static string Slugify(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+        var lastWasHyphen = false;
+
+        foreach (var ch in value.Trim().ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(ch))
+            {
+                builder.Append(ch);
+                lastWasHyphen = false;
+            }
+            else if (!lastWasHyphen && builder.Length > 0)
+            {
+                builder.Append('-');
+                lastWasHyphen = true;
+            }
+        }
+
+        return builder.ToString().Trim('-');
     }
 
     private static async Task<IResult> HandleForgotPassword(
