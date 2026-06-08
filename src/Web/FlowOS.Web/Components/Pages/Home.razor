@@ -1,9 +1,396 @@
 @page "/"
+@layout LandingLayout
 @attribute [AllowAnonymous]
 
-<PageTitle>FlowOS</PageTitle>
+<PageTitle>FlowOS — A practice that's yours to keep</PageTitle>
+<HeadContent>
+    <meta name="description" content="FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn." />
+</HeadContent>
 
-<section class="flow-page-empty" aria-label="FlowOS workspace">
-    <h1>Workspace</h1>
-    <p>Select an area from the navigation to manage studio operations.</p>
-</section>
+<a class="lp-skip" href="#lp-main">Skip to content</a>
+
+<header class="lp-nav washi-surface">
+    <div class="lp-nav-inner">
+        <a class="lp-brand" href="/" aria-label="FlowOS home">
+            <FlowOSSeal Size="FlowSealSize.Header" />
+            <span class="lp-wordmark">FlowOS</span>
+        </a>
+        <nav class="lp-nav-actions" aria-label="Primary">
+            <a class="lp-link" href="/account/sign-in">Sign in</a>
+            <a class="lp-btn lp-btn-primary" href="/account/register">Get started</a>
+        </nav>
+    </div>
+</header>
+
+<main id="lp-main">
+    <section class="lp-hero" aria-labelledby="lp-hero-title">
+        <div class="lp-hero-inner">
+            <div class="lp-hero-copy">
+                <p class="lp-eyebrow lp-reveal lp-d1">和 · Practitioner-first studio platform</p>
+                <h1 id="lp-hero-title" class="lp-reveal lp-d1">Your practice.<br />Your people.<br />Your name on it.</h1>
+                <p class="lp-lede lp-reveal lp-d2">
+                    FlowOS gives independent teachers and studios everything to run bookings,
+                    payments, and community — while you keep your brand, your clients, and the
+                    reputation you earn. No lock-in. No one standing between you and your students.
+                </p>
+                <div class="lp-hero-cta lp-reveal lp-d3">
+                    <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">Create your practice</a>
+                    <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">Sign in</a>
+                </div>
+                <p class="lp-hero-note lp-reveal lp-d4">Free to start. Your data is yours, exportable any time.</p>
+            </div>
+            <div class="lp-hero-mark lp-reveal lp-d2" aria-hidden="true">
+                <div class="lp-seal-card washi-surface">
+                    <FlowOSSeal Size="FlowSealSize.Splash" />
+                    <span class="lp-seal-word">FlowOS</span>
+                    <span class="lp-seal-sub">忍 · 和紙</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-values" aria-labelledby="lp-values-title">
+        <div class="lp-section-inner">
+            <h2 id="lp-values-title" class="lp-scroll">Built so the practice stays yours</h2>
+            <p class="lp-section-lede lp-scroll">
+                Most platforms rent you your own students. FlowOS is built the other way around —
+                the teacher owns the relationship, the brand, and the earned trust.
+            </p>
+            <ul class="lp-grid" role="list">
+                <li class="lp-card washi-surface lp-scroll">
+                    <h3>Portable brand</h3>
+                    <p>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</p>
+                </li>
+                <li class="lp-card washi-surface lp-scroll">
+                    <h3>Clients are yours</h3>
+                    <p>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</p>
+                </li>
+                <li class="lp-card washi-surface lp-scroll">
+                    <h3>Reputation you earn</h3>
+                    <p>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</p>
+                </li>
+                <li class="lp-card washi-surface lp-scroll">
+                    <h3>Less admin, more practice</h3>
+                    <p>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</p>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="lp-steps" aria-labelledby="lp-steps-title">
+        <div class="lp-section-inner">
+            <h2 id="lp-steps-title" class="lp-scroll">Start in an afternoon</h2>
+            <ol class="lp-steps-list" role="list">
+                <li class="lp-step lp-scroll">
+                    <span class="lp-step-num" aria-hidden="true">一</span>
+                    <h3>Create your practice</h3>
+                    <p>Set up your studio, your services, and your schedule. It's yours from the first minute.</p>
+                </li>
+                <li class="lp-step lp-scroll">
+                    <span class="lp-step-num" aria-hidden="true">二</span>
+                    <h3>Invite your clients</h3>
+                    <p>Bring the students you already teach. They book, pay, and stay in touch — under your name.</p>
+                </li>
+                <li class="lp-step lp-scroll">
+                    <span class="lp-step-num" aria-hidden="true">三</span>
+                    <h3>Teach — the rest runs itself</h3>
+                    <p>Reminders, payments, and attendance handle themselves while your reputation compounds.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <section class="lp-final" aria-labelledby="lp-final-title">
+        <div class="lp-final-card washi-surface lp-scroll">
+            <h2 id="lp-final-title">A practice that's yours to keep.</h2>
+            <p>Start free today. Keep your brand, your clients, and the trust you earn.</p>
+            <div class="lp-hero-cta">
+                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">Create your practice</a>
+                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">Sign in</a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-footer">
+    <div class="lp-footer-inner">
+        <a class="lp-brand" href="/" aria-label="FlowOS home">
+            <FlowOSSeal Size="FlowSealSize.Nav" />
+            <span class="lp-wordmark lp-wordmark-sm">FlowOS</span>
+        </a>
+        <nav class="lp-footer-links" aria-label="Footer">
+            <a class="lp-link" href="/account/register">Create your practice</a>
+            <a class="lp-link" href="/account/sign-in">Sign in</a>
+        </nav>
+        <p class="lp-copy">© @CurrentYear FlowOS · Practitioner-first by design</p>
+    </div>
+</footer>
+
+@code {
+    private static int CurrentYear => DateTime.UtcNow.Year;
+}
+
+<style>
+    /* ── Landing page — washi light, practitioner-first (#509 / TRC-LANDING-UI-001) ── */
+    .lp-root {
+        background: var(--paper);
+        color: var(--sumi);
+        font-family: var(--sans);
+        min-height: 100dvh;
+    }
+
+    .lp-skip {
+        position: absolute;
+        left: -999px;
+        top: 8px;
+        background: var(--take);
+        color: var(--ink-on-take);
+        padding: 8px 14px;
+        border-radius: 6px;
+        z-index: 20;
+    }
+    .lp-skip:focus { left: 12px; }
+
+    .lp-root :where(h1, h2, h3) { font-family: var(--serif); color: var(--sumi); margin: 0; }
+    .lp-root p { margin: 0; }
+
+    /* ── Nav ── */
+    .lp-nav {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: color-mix(in srgb, var(--paper) 88%, transparent);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line-1);
+    }
+    .lp-nav-inner,
+    .lp-section-inner,
+    .lp-hero-inner,
+    .lp-footer-inner {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 20px;
+    }
+    .lp-nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 64px;
+        position: relative;
+        z-index: 1;
+    }
+    .lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+    .lp-wordmark {
+        font-family: var(--serif);
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--sumi);
+        letter-spacing: 0.02em;
+    }
+    .lp-wordmark-sm { font-size: 18px; }
+    .lp-nav-actions { display: flex; align-items: center; gap: 14px; }
+
+    /* ── Links & buttons ── */
+    .lp-link {
+        color: var(--sumi-2);
+        font-size: var(--text-md);
+        font-weight: 500;
+        text-decoration: none;
+        border-radius: 6px;
+        padding: 6px 4px;
+    }
+    .lp-link:hover { color: var(--take); }
+    .lp-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--sans);
+        font-size: var(--text-md);
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 8px;
+        padding: 9px 18px;
+        border: 1px solid transparent;
+        transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .lp-btn-lg { padding: 13px 26px; font-size: var(--text-lg); }
+    .lp-btn-primary { background: var(--take); color: var(--ink-on-take); }
+    .lp-btn-primary:hover { background: var(--take-hi); box-shadow: 0 2px 12px var(--take-glow); }
+    .lp-btn-ghost { background: transparent; color: var(--take); border-color: var(--take); }
+    .lp-btn-ghost:hover { background: var(--take-lo); }
+
+    .lp-root :where(a, .lp-btn):focus-visible {
+        outline: 2px solid var(--take);
+        outline-offset: 2px;
+    }
+
+    /* ── Hero ── */
+    .lp-hero { padding: 56px 0 24px; }
+    .lp-hero-inner {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 40px;
+        align-items: center;
+    }
+    .lp-eyebrow {
+        font-family: var(--num);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--take);
+        margin-bottom: 16px;
+    }
+    .lp-hero h1 {
+        font-size: clamp(34px, 6vw, 56px);
+        font-weight: 700;
+        line-height: 1.08;
+        letter-spacing: -0.01em;
+    }
+    .lp-lede {
+        margin-top: 20px;
+        max-width: 36rem;
+        font-size: var(--text-lg);
+        line-height: 1.6;
+        color: var(--sumi-2);
+    }
+    .lp-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .lp-hero-note { margin-top: 14px; font-size: var(--text-sm); color: var(--sumi-3); }
+
+    .lp-hero-mark { display: flex; justify-content: center; }
+    .lp-seal-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        background: var(--paper-1);
+        border: 1px solid var(--line-1);
+        border-radius: 20px;
+        padding: 44px 56px;
+        box-shadow: var(--shadow-lg);
+    }
+    .lp-seal-card > * { position: relative; z-index: 1; }
+    .lp-seal-word { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--sumi); }
+    .lp-seal-sub { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); letter-spacing: 0.15em; }
+
+    /* ── Sections ── */
+    .lp-values, .lp-steps { padding: 64px 0; }
+    .lp-values { border-top: 1px solid var(--line); }
+    .lp-section-inner > h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; }
+    .lp-section-lede {
+        margin-top: 14px;
+        max-width: 40rem;
+        font-size: var(--text-lg);
+        line-height: 1.6;
+        color: var(--sumi-2);
+    }
+
+    .lp-grid {
+        list-style: none;
+        margin: 36px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .lp-card {
+        background: var(--paper-1);
+        border: 1px solid var(--line-1);
+        border-radius: 14px;
+        padding: 24px;
+    }
+    .lp-card > * { position: relative; z-index: 1; }
+    .lp-card h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 8px; }
+    .lp-card p { color: var(--sumi-2); line-height: 1.55; }
+
+    /* ── Steps ── */
+    .lp-steps { border-top: 1px solid var(--line); }
+    .lp-steps-list {
+        list-style: none;
+        margin: 32px 0 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+    .lp-step-num {
+        display: inline-grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: var(--take-lo);
+        color: var(--take);
+        font-family: var(--serif);
+        font-size: 22px;
+        margin-bottom: 12px;
+    }
+    .lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
+    .lp-step p { color: var(--sumi-2); line-height: 1.55; }
+
+    /* ── Final CTA ── */
+    .lp-final { padding: 24px 20px 72px; }
+    .lp-final-card {
+        max-width: 760px;
+        margin: 0 auto;
+        text-align: center;
+        background: var(--paper-1);
+        border: 1px solid var(--line-1);
+        border-radius: 20px;
+        padding: 48px 28px;
+        box-shadow: var(--shadow-md);
+    }
+    .lp-final-card > * { position: relative; z-index: 1; }
+    .lp-final-card h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; }
+    .lp-final-card > p { margin-top: 12px; color: var(--sumi-2); font-size: var(--text-lg); }
+    .lp-final-card .lp-hero-cta { justify-content: center; }
+
+    /* ── Footer ── */
+    .lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
+    .lp-footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+        justify-content: space-between;
+    }
+    .lp-footer-links { display: flex; gap: 18px; }
+    .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
+
+    /* ── Responsive — desktop up ── */
+    @@media (min-width: 880px) {
+        .lp-hero { padding: 88px 0 48px; }
+        .lp-hero-inner { grid-template-columns: 1.15fr 0.85fr; gap: 56px; }
+        .lp-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .lp-steps-list { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+    }
+
+    /* ── Entrance motion — sanctioned for the landing page only.
+          Base state is fully visible; motion is purely additive so
+          reduced-motion and non-supporting browsers always show content. ── */
+    @@media (prefers-reduced-motion: no-preference) {
+        .lp-reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            animation: lp-rise .8s cubic-bezier(.2, .7, .2, 1) forwards;
+        }
+        .lp-d1 { animation-delay: .05s; }
+        .lp-d2 { animation-delay: .15s; }
+        .lp-d3 { animation-delay: .27s; }
+        .lp-d4 { animation-delay: .38s; }
+
+        @@supports (animation-timeline: view()) {
+            .lp-scroll {
+                opacity: 0;
+                transform: translateY(24px);
+                animation: lp-rise .9s linear both;
+                animation-timeline: view();
+                animation-range: entry 0% cover 32%;
+            }
+        }
+    }
+
+    @@keyframes lp-rise {
+        to { opacity: 1; transform: none; }
+    }
+</style>
