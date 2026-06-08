@@ -52,6 +52,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/architecture-governance-domain-model.md` — architecture governance entities, policies, evidence model, and reporting model
 - `architecture/testing-strategy.md` — canonical automation-first testing strategy and quality gates
 - `architecture/integration-guidelines.md` — integration/webhook/idempotency principles
+- `architecture/meta-integration-blueprint.md` — Meta integration capability (login, Pages/Instagram/Messenger, Lead Ads ingestion, tenant token storage, consent/revoke/audit) (TRC-META-INTEGRATIONS-001)
 - `architecture/ux-backend-readiness-checklist.md` — UX-to-domain capability mapping and backend readiness gate for frontend work
 - `architecture/telegram-bot-runtime.md` — Telegram Bot runtime architecture: update processing, routing, localization, configuration
 - `architecture/telegram-identity-binding.md` — Telegram identity binding and account linking architecture
