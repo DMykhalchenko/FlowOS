@@ -36,6 +36,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/extensibility.md` — provider-based extensibility strategy and constraints
 - `architecture/capability-catalog-and-extensions.md` — capability catalog (capabilities/integrations/add-ons), extension model, lifecycle, tenant activation, and enablement over the provider registry (TRC-CAPABILITY-CATALOG-001)
 - `architecture/feature-flags.md` — feature-flag strategy with Microsoft.FeatureManagement
+- `architecture/ai-capability-strategy.md` — product AI strategy: assistant/recommendations/automation, privacy-first data boundary, human-in-the-loop, auditability, entitlement gating (TRC-AI-001)
 - `architecture/generic-patterns.md` — recommended generic patterns and boundaries
 - `architecture/coding-standards.md` — C# coding standards and readability rules
 - `architecture/security.md` — security model, trust boundaries, and protections
