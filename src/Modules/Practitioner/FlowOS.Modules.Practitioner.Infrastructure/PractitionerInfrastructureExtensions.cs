@@ -37,6 +37,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<OpenTrustLedgerHandler>();
         services.AddScoped<RecordActHandler>();
         services.AddScoped<GetTrustLedgerHandler>();
+        services.AddScoped<GetTrustLedgerEntriesHandler>();
 
         services.AddScoped<InviteCollaborationHandler>();
         services.AddScoped<AcceptCollaborationHandler>();

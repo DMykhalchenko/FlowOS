@@ -22,6 +22,19 @@ internal static class TrustLedgerEndpoints
             return ledger is null ? Results.NotFound() : Results.Ok(ledger);
         });
 
+        // §7 — entries endpoint is owner-only; authorization required above.
+        group.MapGet("/entries", async (
+            ClaimsPrincipal user,
+            ITrustLedgerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var entries = await client.GetOwnEntriesAsync(actorId, ct);
+            return Results.Ok(entries);
+        });
+
         group.MapPost("/open", async (
             ClaimsPrincipal user,
             ITrustLedgerClient client,
