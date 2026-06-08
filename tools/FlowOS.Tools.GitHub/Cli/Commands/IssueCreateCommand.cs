@@ -41,11 +41,25 @@ internal static class IssueCreateCommand
             return 1;
         }
 
+        var relatedDocsCount = 0;
+        if (!CommandHelper.HasFlag(args, "--no-related-docs"))
+        {
+            var readmePath = CommandHelper.Resolve(args, "--docs-readme", null, "docs/README.md")!;
+            var related = RelatedDocsFinder.Find(labels, title!, DocsCatalogReader.Read(readmePath));
+            var section = RelatedDocsFinder.RenderSection(related);
+            if (section is not null)
+            {
+                relatedDocsCount = related.Count;
+                body = body.Length == 0 ? section + "\n" : body.TrimEnd() + "\n\n" + section + "\n";
+            }
+        }
+
         if (dryRun)
         {
             Console.WriteLine($"Dry run: would create issue '{title}'");
-            Console.WriteLine($"  labels:    {string.Join(", ", labels)}");
-            Console.WriteLine($"  milestone: {milestone}");
+            Console.WriteLine($"  labels:       {string.Join(", ", labels)}");
+            Console.WriteLine($"  milestone:    {milestone}");
+            Console.WriteLine($"  related docs: {relatedDocsCount}");
             return 0;
         }
 
