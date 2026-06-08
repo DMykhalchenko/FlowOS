@@ -1,7 +1,7 @@
 # Architecture Governance Domain Model
 
-Trace ID: TRC-TBD-GOVERNANCE
-Related issues: #128 (Feature), #119 (Epic), #139 (this task)
+Trace ID: TRC-GOV-002
+Related issues: #128 (Feature), #133 (implementation), #119 (Epic), #139 (domain model task)
 
 ---
 
