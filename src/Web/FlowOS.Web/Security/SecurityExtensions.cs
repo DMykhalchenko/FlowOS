@@ -29,8 +29,12 @@ internal static class SecurityExtensions
         if (string.IsNullOrWhiteSpace(signingKey))
             return services;
 
+        // JWT is added as an additional scheme for API endpoints only.
+        // Identity cookie auth (registered by AddPlatformInfrastructure) remains the default
+        // scheme so that unauthenticated Blazor page requests redirect to /account/sign-in
+        // instead of receiving a 403 JWT challenge response.
         services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddAuthentication()
             .AddJwtBearer(options =>
             {
                 options.TokenValidationParameters = new TokenValidationParameters
