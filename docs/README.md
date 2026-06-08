@@ -22,6 +22,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/module-boundaries.md` — ownership and dependency boundaries per module
 - `architecture/domain-design-process.md` — pragmatic DDD process and domain modeling order
 - `architecture/persistence-strategy.md` — module-owned persistence, DbContext per module, schema per module, tenant-scoped queries
+- `architecture/data-model.md` — concrete table/column conventions: standard tenant-scoped columns, keys, value-object mapping, relationships, indexing
 - `architecture/eventing.md` — event taxonomy, payload/versioning, idempotency, and outbox policy
 - `architecture/error-handling.md` — result/error model and failure handling rules
 - `architecture/localization.md` — language strategy and localization boundaries
