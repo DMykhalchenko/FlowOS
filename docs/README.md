@@ -245,16 +245,13 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ## AI
 
-- `ai/claude-project-instructions.md` — Claude Code project instructions (paste into Project Settings)
-- `ai/codex-specializations.md` — Codex agent specialization definitions
+Canonical agent rules live in `AGENTS.md` (imported by `CLAUDE.md`). Specialized agents are Claude Code subagents in `.claude/agents/`.
+
+- `../AGENTS.md` — canonical operating rules for all agents
+- `../CLAUDE.md` — Claude Code entry point (imports `AGENTS.md` + subagents/skills/MCP)
+- `../.claude/agents/` — FlowOS subagents (architecture-reviewer, domain-designer, issue-planner, testing-reviewer, pr-author, pr-reviewer)
 - `ai/pull-request-guidelines.md` — AI-assisted PR authoring guidelines
-- `ai/prompts/architecture-reviewer.md` — architecture review prompt
-- `ai/prompts/domain-designer.md` — domain design prompt
-- `ai/prompts/issue-planner.md` — issue planning prompt
-- `ai/prompts/pr-reviewer.md` — PR review prompt
-- `ai/prompts/pull-request-author.md` — PR authoring prompt
-- `ai/prompts/testing-governance.md` — testing governance prompt
-- `ai/prompts/work-lifecycle.md` — work lifecycle management prompt
+- `ai/prompts/practitioner-first-design-context.md` — reusable design-context prompt for UI work
 
 ---
 
