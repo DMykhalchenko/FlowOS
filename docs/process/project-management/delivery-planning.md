@@ -69,6 +69,14 @@ This allocation is planning guidance, not commitment.
 - Backlog normalization and relation updates must be performed with `flowos-github` commands or documented thin launchers, not ad-hoc GitHub commands.
 - Dependency-driven blockers must be explicit before execution starts.
 
+## Trace IDs
+
+| Trace ID | Scope | Owner doc |
+|----------|-------|-----------|
+| `TRC-DELIVERY-001` | Iteration planning automation — candidate evaluation, plan generation, iteration assignment | This document / `#115` |
+| `TRC-DELIVERY-002` | Delivery capacity calculation and forecasting — size-based capacity sum, historical throughput forecast | This document / `#116` |
+| `TRC-DELIVERY-003` | Release readiness evaluation — gate-based verdict from snapshot and drift report inputs | This document / `#117` |
+
 ## References
 
 - `docs/process/project-management/pm-operating-instructions.md`
