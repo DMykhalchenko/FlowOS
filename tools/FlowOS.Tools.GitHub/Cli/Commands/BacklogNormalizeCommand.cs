@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.LocalRules;
 using FlowOS.Tools.GitHub.Models;
@@ -40,10 +41,12 @@ internal static class BacklogNormalizeCommand
 
         var reportOnly = CommandHelper.HasFlag(args, "--report-only");
         var strict = CommandHelper.HasFlag(args, "--strict");
+        var reportWriter = new CommandReportWriter("backlog normalize", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner and --repo. Provide via args or scripts/github/flowos-github.config.json.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -66,6 +69,9 @@ internal static class BacklogNormalizeCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Backlog normalize failed: " + string.Join("; ", result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -74,6 +80,7 @@ internal static class BacklogNormalizeCommand
         foreach (var warning in report.Warnings)
         {
             Console.WriteLine($"[WARN] {warning}");
+            reportWriter.AddWarning(warning);
         }
 
         Console.WriteLine($"Drift:     {report.TotalDriftErrors} errors, {report.TotalDriftWarnings} warnings");
@@ -93,7 +100,11 @@ internal static class BacklogNormalizeCommand
         Console.WriteLine("This was a report-only run. No GitHub mutations were performed.");
         Console.WriteLine("To apply safe relation repairs: flowos-github relation repair --apply --confirm");
 
-        return ComputeExitCode(report.TotalDriftErrors, report.RelationManualOnly, reportOnly);
+        reportWriter.AddArtifact(summaryMdPath);
+        reportWriter.AddArtifact(summaryJsonPath);
+        var exitCode = ComputeExitCode(report.TotalDriftErrors, report.RelationManualOnly, reportOnly);
+        await reportWriter.WriteAsync(exitCode).ConfigureAwait(false);
+        return exitCode;
     }
 
     // Internal for unit testing.

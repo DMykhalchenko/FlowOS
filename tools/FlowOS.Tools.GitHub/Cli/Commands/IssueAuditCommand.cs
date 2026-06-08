@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -19,9 +20,12 @@ internal static class IssueAuditCommand
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
         var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
         var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
+        var reportWriter = new CommandReportWriter("issue audit", CommandHelper.GetOption(args, "--report-out"));
+
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner or --repo parameter.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -30,16 +34,23 @@ internal static class IssueAuditCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Issue audit failed: " + string.Join(';', result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
         var report = result.Value!;
         Console.WriteLine($"Issue #{report.Issue.Number} audit {(report.ProcessResult.IsSuccess ? "passed" : "failed")}");
+        reportWriter.SetProcessed(1);
         foreach (var violation in report.ProcessResult.Violations)
         {
             Console.WriteLine($"- {violation.Code}: {violation.Message}");
+            reportWriter.AddError(violation.Message, code: violation.Code, target: $"#{issueNumber}");
         }
 
-        return report.ProcessResult.IsSuccess ? 0 : 2;
+        var exitCode = report.ProcessResult.IsSuccess ? 0 : 2;
+        await reportWriter.WriteAsync(exitCode).ConfigureAwait(false);
+        return exitCode;
     }
 }

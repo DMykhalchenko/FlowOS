@@ -221,6 +221,32 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | Iteration planning (from snapshot) | `flowos-github iteration candidates --snapshot <path>` · `flowos-github iteration plan --snapshot <path> --capacity <N>` · `flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--confirm]` |
 | Release readiness evaluation | `flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]` |
 
+#### `--report-out <path>` — machine-readable execution summary
+
+The following commands accept an optional `--report-out <path>` flag that writes a JSON execution summary alongside normal stdout. Use it in automated pipelines (daemon jobs, CI, remote agents) to collect structured results without parsing console output.
+
+Commands that support `--report-out`: `work start`, `work finish`, `backlog sync`, `backlog normalize`, `drift detect`, `issue audit`, `issue normalize`, `pr validate`, `state export`.
+
+Schema (camelCase JSON):
+
+```json
+{
+  "command": "backlog sync",
+  "startedAt": "2026-01-01T05:00:00Z",
+  "durationMs": 1234,
+  "exitCode": 0,
+  "processed": 42,
+  "warnings": 0,
+  "errors": 0,
+  "findings": [
+    { "severity": "Error", "code": "SYNC_ERR", "target": "#123", "message": "sync failed" }
+  ],
+  "outputArtifacts": [".tmp/flowos/state/github-state.json"]
+}
+```
+
+Exit codes: `0` = success, `1` = tool/runtime failure, `2` = findings remain (drift errors, audit violations, sync failures).
+
 #### Delivery and iteration planning — when to use
 
 Use the delivery and iteration commands when you need to reason about scope, capacity, or planning — not as part of the implementation lifecycle gates. Typical workflows:

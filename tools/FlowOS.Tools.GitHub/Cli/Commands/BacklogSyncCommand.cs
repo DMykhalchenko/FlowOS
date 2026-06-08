@@ -1,3 +1,4 @@
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -21,10 +22,12 @@ internal static class BacklogSyncCommand
         var detailsLimit = CommandHelper.TryGetInt(args, "--details-limit", out var parsedDetailsLimit)
             ? Math.Max(0, parsedDetailsLimit)
             : 10;
+        var reportWriter = new CommandReportWriter("backlog sync", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner or --repo parameter.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -38,6 +41,9 @@ internal static class BacklogSyncCommand
         if (result.IsFailure)
         {
             Console.Error.WriteLine("Bulk sync failed: " + string.Join(';', result.Errors));
+            foreach (var e in result.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -51,10 +57,19 @@ internal static class BacklogSyncCommand
             Console.WriteLine();
             Console.WriteLine("Errors:");
             foreach (var (issueNumber, error) in report.Errors)
+            {
                 Console.WriteLine($"  #{issueNumber}: {error}");
+                reportWriter.AddError(error, target: $"#{issueNumber}");
+            }
         }
 
-        return report.Failed > 0 ? 2 : 0;
+        reportWriter.SetProcessed(report.Total);
+        for (var i = 0; i < report.Failed; i++)
+            reportWriter.AddError("sync failed", target: "see errors above");
+
+        var exitCode = report.Failed > 0 ? 2 : 0;
+        await reportWriter.WriteAsync(exitCode).ConfigureAwait(false);
+        return exitCode;
     }
 
     private static string RenderReport(BulkSyncReport report, string mode, int detailsLimit)

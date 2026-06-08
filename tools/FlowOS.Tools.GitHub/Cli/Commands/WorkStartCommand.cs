@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
@@ -31,16 +32,19 @@ internal static class WorkStartCommand
         var baseBranch = CommandHelper.Resolve(args, "--base", null, "main");
         var contextOut = CommandHelper.GetOption(args, "--context-out")
             ?? $".tmp/flowos/work-context/{issueNumber}.json";
+        var reportWriter = new CommandReportWriter("work start", CommandHelper.GetOption(args, "--report-out"));
 
         if (owner is null || repo is null)
         {
             Console.Error.WriteLine("Missing --owner or --repo. Pass them as flags or set repository.owner/name in flowos-github.config.json.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
         if (IsWorkingTreeDirty())
         {
             Console.Error.WriteLine("Working tree has uncommitted changes. Commit or stash them before starting work on a new issue.");
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -49,6 +53,9 @@ internal static class WorkStartCommand
         if (issueResult.IsFailure)
         {
             Console.Error.WriteLine("Could not fetch issue: " + string.Join(';', issueResult.Errors));
+            foreach (var e in issueResult.Errors)
+                reportWriter.AddError(e);
+            await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
 
@@ -61,7 +68,10 @@ internal static class WorkStartCommand
 
         var branchExitCode = SetupBranch(branchName, baseBranch!);
         if (branchExitCode != 0)
+        {
+            await reportWriter.WriteAsync(branchExitCode).ConfigureAwait(false);
             return branchExitCode;
+        }
 
         var templatePath = ".git/flowos-commit-template";
         var commitTemplate = BuildCommitTemplate(issue);
@@ -82,12 +92,15 @@ internal static class WorkStartCommand
         {
             var report = contextResult.Value!;
             Console.WriteLine($"Work context written to: {report.ArtifactPath}");
+            reportWriter.AddArtifact(report.ArtifactPath);
             foreach (var item in report.Context.ManualVerificationRequired)
                 Console.WriteLine($"Manual Verification Required: {item}");
         }
 
         await TrySetStatusInProgressAsync(provider, issue).ConfigureAwait(false);
 
+        reportWriter.SetProcessed(1);
+        await reportWriter.WriteAsync(0).ConfigureAwait(false);
         return 0;
     }
 
