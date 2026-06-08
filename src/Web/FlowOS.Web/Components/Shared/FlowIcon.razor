@@ -150,6 +150,133 @@
             <rect x="14" y="13" width="4" height="2.5" rx="1.25" fill="#d9c29a" opacity=".7"/>
             break;
 
+        // ── Functional / command icons (FlowButton). stroke=currentColor so they
+        //    inherit the button's text colour. Maps the legacy Material names still
+        //    passed by pages onto the self-hosted FlowOS pack (no external icon font).
+        case "add":
+        case "plus":
+            <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "remove":
+            <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "search":
+            <circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="15.5" y1="15.5" x2="20" y2="20" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "arrow_back":
+            <line x1="20" y1="12" x2="5" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            <polyline points="11,6 5,12 11,18" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "chevron_left":
+            <polyline points="15,5 8,12 15,19" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "chevron_right":
+            <polyline points="9,5 16,12 9,19" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "open_in_new":
+            <path d="M14,4 L20,4 L20,10" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <line x1="20" y1="4" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M18,14 L18,19 C18,19.55 17.55,20 17,20 L5,20 C4.45,20 4,19.55 4,19 L4,7 C4,6.45 4.45,6 5,6 L10,6" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "exit_to_app":
+            <path d="M14,4 L19,4 C19.55,4 20,4.45 20,5 L20,19 C20,19.55 19.55,20 19,20 L14,20" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <line x1="4" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            <polyline points="11,8 15,12 11,16" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "refresh":
+            <path d="M19,8 C17.7,5.6 15.05,4 12,4 C7.58,4 4,7.58 4,12 C4,16.42 7.58,20 12,20 C15.64,20 18.7,17.57 19.65,14.25" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <polyline points="19.5,4 19.5,8.2 15.3,8.2" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "check":
+            <polyline points="5,12.5 10,17.5 19,7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "close":
+            <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "cancel":
+            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="9" y1="9" x2="15" y2="15" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="15" y1="9" x2="9" y2="15" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "send":
+            <path d="M21,4 L3,11 L10,13 L12,20 L21,4 Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <line x1="10" y1="13" x2="21" y2="4" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "save":
+            <path d="M5,4 L16,4 L20,8 L20,20 L4,20 L4,5 C4,4.45 4.45,4 5,4 Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <rect x="8" y="4" width="6" height="4" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="7" y="13" width="10" height="7" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "payment":
+            <rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="6" y1="14.5" x2="10" y2="14.5" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "lock_open":
+            <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8,11 L8,7 C8,4.79 9.79,3 12,3 C13.86,3 15.43,4.28 15.87,6" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <circle cx="12" cy="15.5" r="1.3" fill="currentColor"/>
+            break;
+
+        case "person_add":
+            <circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M3,20 C3,16.5 5.7,14 9,14 C10.3,14 11.5,14.4 12.5,15" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <line x1="18" y1="13" x2="18" y2="19" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="15" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "person_off":
+            <circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M5,20 C5,16.13 8.13,13 12,13 C14,13 15.8,13.84 17.07,15.19" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <line x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "pause_circle":
+            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="10" y1="9" x2="10" y2="15" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="14" y1="9" x2="14" y2="15" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
+        case "event_available":
+            <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="3" y1="9" x2="21" y2="9" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="1.5"/>
+            <polyline points="8,14.5 11,17.5 16,12" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            break;
+
+        case "shopping_cart":
+            <path d="M3,4 L5,4 L7,15 L18,15 L20,7 L6,7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <circle cx="8.5" cy="19" r="1.3" fill="currentColor"/>
+            <circle cx="17" cy="19" r="1.3" fill="currentColor"/>
+            break;
+
+        case "playlist_add":
+            <line x1="4" y1="7" x2="16" y2="7" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="4" y1="12" x2="12" y2="12" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="4" y1="17" x2="12" y2="17" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="17" y1="13" x2="17" y2="19" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="14" y1="16" x2="20" y2="16" stroke="currentColor" stroke-width="1.5"/>
+            break;
+
         // ── Fallback — generic circle with cross
         default:
             <circle cx="12" cy="12" r="9" stroke="#8b919a" stroke-width="1.5"/>

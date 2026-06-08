@@ -8,5 +8,12 @@
     <span class="error-code" aria-hidden="true">403</span>
     <h1 class="error-title">Access denied</h1>
     <p class="error-body">You don't have permission to view this page.</p>
-    <a href="/account/sign-in" class="error-btn">Sign in</a>
+    <AuthorizeView>
+        <Authorized>
+            <a href="/dashboard" class="error-btn">Back to workspace</a>
+        </Authorized>
+        <NotAuthorized>
+            <a href="/account/sign-in" class="error-btn">Sign in</a>
+        </NotAuthorized>
+    </AuthorizeView>
 </div>
