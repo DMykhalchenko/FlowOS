@@ -23,6 +23,13 @@ a {
     text-decoration: none;
 }
 
+/* FocusOnNavigate (Routes.razor) focuses the page <h1> for screen-reader
+   announcement; it carries tabindex="-1". Suppress the visible ring on such
+   programmatic skip targets — keyboard focus on real controls is unaffected. */
+[tabindex="-1"]:focus {
+    outline: none;
+}
+
 /* ── Washi grain — paper texture on surfaces ── */
 .washi-surface {
     position: relative;
