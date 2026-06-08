@@ -437,21 +437,29 @@ a {
 
 /* ── Responsive ── */
 @media (max-width: 760px) {
+    /* minmax(0, …) lets the single column shrink to the viewport; a bare 1fr
+       track grows to the nav's min-content and pushes the page horizontally. */
     .flow-shell {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .flow-sidebar {
         position: sticky;
         top: 0;
         z-index: 2;
+        min-width: 0;
+        max-width: 100%;
         gap: var(--space-3);
         padding: var(--space-3);
     }
 
+    /* min-width: 0 + max-width: 100% cap the horizontal scroll container at the
+       viewport so it scrolls internally instead of widening the whole page. */
     .flow-nav {
         display: flex;
         gap: var(--space-2);
+        min-width: 0;
+        max-width: 100%;
         overflow-x: auto;
         padding-bottom: var(--space-1);
     }
