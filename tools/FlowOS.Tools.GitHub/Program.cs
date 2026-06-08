@@ -105,8 +105,10 @@ static class CommandDispatcher
         }
 
         // Commands are two words (e.g. "label sync", "drift detect").
-        // "project fields" is a sub-dispatched group; the third token selects detect/plan.
+        // Commands are one or two words. Take two, but also check the first word alone
+        // so single-word commands like "daemon" work regardless of following flags.
         var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
+        if (command.StartsWith("daemon", StringComparison.Ordinal)) command = "daemon";
         switch (command)
         {
             case "auth check":
