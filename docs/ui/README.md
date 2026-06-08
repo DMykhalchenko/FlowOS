@@ -30,6 +30,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Data access and UI state patterns | `docs/ui/data-access-patterns.md` |
 | Frontend architecture, interaction patterns, validation, motion, and client state | `docs/ui/frontend-architecture-and-client-experience.md` |
 | Mobile workspace navigation (icon rail + drawer) | `docs/ui/mobile-navigation.md` |
+| Packaging, pricing, plans, and entitlement UX | `docs/ui/packaging-pricing-entitlement-ux.md` |
 | Accessibility and responsive baseline | `docs/ui/accessibility-responsive.md` |
 
 ## Blueprint Rules
