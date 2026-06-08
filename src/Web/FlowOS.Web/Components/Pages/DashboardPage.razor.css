@@ -33,6 +33,29 @@
     color: var(--color-text-secondary);
 }
 
+.flow-create-studio {
+    margin-top: var(--space-4, 16px);
+}
+
+.flow-create-studio button {
+    appearance: none;
+    border: none;
+    cursor: pointer;
+    min-height: 40px;
+    padding: 0 var(--space-5, 20px);
+    border-radius: 11px;
+    background: var(--take, #5e7a3f);
+    color: var(--ink-on-take, #181712);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    font-weight: 600;
+    transition: background 0.12s ease;
+}
+
+.flow-create-studio button:hover {
+    background: var(--take-hi, #6e8c4a);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .flow-dashboard-card {
         transition: none;

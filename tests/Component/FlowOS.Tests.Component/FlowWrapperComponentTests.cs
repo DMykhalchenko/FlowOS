@@ -4,7 +4,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class FlowWrapperComponentTests : BunitContext
+public sealed class FlowWrapperComponentTests : FlowOSTestContext
 {
     public FlowWrapperComponentTests()
     {

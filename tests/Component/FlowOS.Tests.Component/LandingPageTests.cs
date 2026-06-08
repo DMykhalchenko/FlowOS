@@ -2,7 +2,7 @@ using FlowOS.Web.Components.Pages;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class LandingPageTests : BunitContext
+public sealed class LandingPageTests : FlowOSTestContext
 {
     [Fact]
     public void Renders_Single_H1_With_Practitioner_First_Positioning()

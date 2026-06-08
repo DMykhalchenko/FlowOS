@@ -11,7 +11,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class NotificationsPageTests : BunitContext
+public sealed class NotificationsPageTests : FlowOSTestContext
 {
     private readonly FakeNotificationsAdminClient _notificationsClient = new();
 

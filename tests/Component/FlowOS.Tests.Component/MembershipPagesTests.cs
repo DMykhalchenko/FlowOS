@@ -14,7 +14,7 @@ using Radzen;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class MembershipPagesTests : BunitContext
+public sealed class MembershipPagesTests : FlowOSTestContext
 {
     private readonly FakeMembershipAdminClient _membershipClient = new();
     private readonly FakeCrmAdminClient _crmClient = new();

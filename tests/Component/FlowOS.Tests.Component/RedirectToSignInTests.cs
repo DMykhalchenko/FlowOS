@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-public sealed class RedirectToSignInTests : BunitContext
+public sealed class RedirectToSignInTests : FlowOSTestContext
 {
     [Fact]
     public void Anonymous_User_Is_Redirected_To_SignIn_Preserving_ReturnUrl()
