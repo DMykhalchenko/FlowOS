@@ -5,6 +5,8 @@ namespace FlowOS.Web.Account;
 
 public static class AccountEndpoints
 {
+    private const string AuthenticatedHome = "/dashboard";
+
     public static WebApplication MapAccountEndpoints(this WebApplication app)
     {
         app.MapPost("/account/login", HandleLogin)
@@ -88,7 +90,7 @@ public static class AccountEndpoints
         }
 
         await signInManager.SignInAsync(user, isPersistent: false);
-        return Results.Redirect("/");
+        return Results.Redirect(AuthenticatedHome);
     }
 
     private static async Task<IResult> HandleForgotPassword(
@@ -169,11 +171,18 @@ public static class AccountEndpoints
         return url;
     }
 
-    private static string SanitizeReturnUrl(string? returnUrl)
+    internal static string SanitizeReturnUrl(string? returnUrl)
     {
-        if (string.IsNullOrWhiteSpace(returnUrl)) return "/";
-        if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)) return "/";
-        if (!returnUrl.StartsWith('/')) return "/";
+        if (string.IsNullOrWhiteSpace(returnUrl)) return AuthenticatedHome;
+        if (!returnUrl.StartsWith('/')) return AuthenticatedHome;
+
+        // Reject protocol-relative ("//host") and backslash ("/\host") forms: both
+        // start with '/' but browsers resolve them off-site, which would be an open redirect.
+        if (returnUrl.StartsWith("//", StringComparison.Ordinal) ||
+            returnUrl.StartsWith("/\\", StringComparison.Ordinal))
+            return AuthenticatedHome;
+
+        if (!Uri.IsWellFormedUriString(returnUrl, UriKind.Relative)) return AuthenticatedHome;
         return returnUrl;
     }
 }

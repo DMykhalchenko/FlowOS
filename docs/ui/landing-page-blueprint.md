@@ -4,6 +4,11 @@
 **Issue:** #328  
 **Status:** Blueprint — implementation tasks to be derived from this document
 
+> **Route behaviour (`/`):** The public landing page is served at `/` to anonymous
+> visitors only. Authenticated studio users hitting `/` are redirected to the
+> workspace dashboard (`/dashboard`); the sidebar "Dashboard" item points there.
+> See TRC-LANDING-UI-001 (#599).
+
 ---
 
 ## 1. Product Positioning and Value Proposition
