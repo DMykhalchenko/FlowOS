@@ -75,6 +75,15 @@ The generated body includes:
 
 Authors must fill in `## Summary`, `## Validation`, and `## Notes` before the PR is ready for review.
 
+**Trace IDs / Validation parsing.** Automation reads `Trace IDs` from either the inline form
+(`Trace IDs: TRC-001`) or a Markdown section heading (`## Trace IDs` with the value on a
+following line); validation expectations are read from a `## Validation` (or Test plan /
+Acceptance criteria / Definition of done) section. For `type:chore` and `domain:documentation`
+issues — which carry no domain trace and often no runtime validation — absent traceability and
+validation are recorded as `N/A` instead of raising a `Manual Verification Required` flag. The
+project-field flag (Iteration/Quarter inferred) is retained, since those values cannot be
+inferred and still warrant a human check.
+
 ---
 
 ## Duplicate PR prevention

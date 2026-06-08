@@ -153,20 +153,32 @@ public sealed class OpenPullRequestOperation
     private static PullRequestBodyContext BuildPullRequestBodyContext(GitHubIssueDetails issue)
     {
         var body = issue.Body ?? string.Empty;
-        var traceIds = ExtractLineValue(body, "Trace IDs");
+        var traceIds = ExtractLineValue(body, "Trace IDs") ?? ExtractHeadingValue(body, "Trace IDs");
         var commandQueryScope = ExtractLineValue(body, "Command/Query Scope");
         var invariants = ExtractLineValue(body, "Invariants Covered");
         var events = ExtractLineValue(body, "Events Affected");
         var parentIssue = ExtractParentIssueNumber(body, issue.Repository);
+        var validationExpectations = ExtractValidationExpectations(body);
+
+        // Chore and documentation issues carry no domain trace and frequently no runtime
+        // validation; treat absent traceability/validation as N/A instead of flagging it.
+        var traceabilityOptional = IsTraceabilityOptional(issue.LabelNames);
 
         var manualVerification = new List<string>();
         if (string.IsNullOrWhiteSpace(traceIds))
         {
-            traceIds = "TRC-TBD (Manual Verification Required before merge)";
-            manualVerification.Add("Trace IDs missing or not parseable from linked issue. Manually verify PR traceability before merge.");
+            if (traceabilityOptional)
+            {
+                traceIds = "N/A";
+            }
+            else
+            {
+                traceIds = "TRC-TBD (Manual Verification Required before merge)";
+                manualVerification.Add("Trace IDs missing or not parseable from linked issue. Manually verify PR traceability before merge.");
+            }
         }
 
-        if (string.IsNullOrWhiteSpace(ExtractValidationExpectations(body)))
+        if (string.IsNullOrWhiteSpace(validationExpectations) && !traceabilityOptional)
         {
             manualVerification.Add("Validation expectations missing or not parseable from linked issue. Manually document commands/tests before merge.");
         }
@@ -177,7 +189,7 @@ public sealed class OpenPullRequestOperation
             Invariants: invariants,
             Events: events,
             ParentIssueNumber: parentIssue,
-            ValidationExpectations: ExtractValidationExpectations(body),
+            ValidationExpectations: validationExpectations,
             ManualVerificationRequired: manualVerification);
     }
 
@@ -321,6 +333,7 @@ public sealed class OpenPullRequestOperation
     private static string? ExtractValidationExpectations(string body)
         => ExtractFirstAvailableSection(
             body,
+            "Validation",
             "Test plan",
             "Definition of done for this task",
             "Acceptance criteria",
@@ -359,6 +372,41 @@ public sealed class OpenPullRequestOperation
         return normalized.Equals(label, StringComparison.OrdinalIgnoreCase) ||
                normalized.StartsWith(label + ":", StringComparison.OrdinalIgnoreCase);
     }
+
+    // Resolves the value of a Markdown section heading ("## Trace IDs") whose value sits on a
+    // following line, returning the first non-empty, non-heading line. Complements ExtractLineValue,
+    // which only reads the inline "Trace IDs: ..." form.
+    private static string? ExtractHeadingValue(string body, string label)
+    {
+        var lines = body.Replace("\r\n", "\n").Split('\n');
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].Trim();
+            if (!line.StartsWith("#", StringComparison.Ordinal))
+                continue;
+            if (!line.TrimStart('#', ' ', '\t').Equals(label, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            for (var j = i + 1; j < lines.Length; j++)
+            {
+                var next = lines[j].Trim();
+                if (string.IsNullOrWhiteSpace(next))
+                    continue;
+                if (next.StartsWith("#", StringComparison.Ordinal))
+                    break;
+                return next;
+            }
+
+            return null;
+        }
+
+        return null;
+    }
+
+    private static bool IsTraceabilityOptional(IEnumerable<string> labels)
+        => labels.Any(label =>
+            label.Equals("type:chore", StringComparison.OrdinalIgnoreCase) ||
+            label.Equals("domain:documentation", StringComparison.OrdinalIgnoreCase));
 
     private static string? ValueAfterLabel(string line, string label)
     {
