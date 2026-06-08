@@ -47,6 +47,9 @@ internal static class CommandHelper
         return raw is not null && int.TryParse(raw, out value);
     }
 
+    public static int ResolveInt(string[] args, string optionName, int defaultValue)
+        => TryGetInt(args, optionName, out var v) ? v : defaultValue;
+
     private static string? NullIfEmpty(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value;
 }
