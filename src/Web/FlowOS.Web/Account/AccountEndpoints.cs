@@ -24,6 +24,10 @@ public static class AccountEndpoints
         app.MapPost("/account/logout", HandleLogout)
            .RequireAuthorization();
 
+        app.MapPost("/account/create-studio", HandleCreateStudio)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
         app.MapPost("/account/register", HandleRegister)
            .AllowAnonymous()
            .DisableAntiforgery();
@@ -91,10 +95,7 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
         }
 
-        // Self-registration provisions a new studio: the registrant owns a tenant and
-        // holds the StudioOwner role, so the workspace they land on is fully accessible.
-        var tenantId = TenantId.New();
-        var user = FlowOSUser.CreateTenantUser(request.Email.Trim(), tenantId);
+        var user = FlowOSUser.CreatePlatformUser(request.Email.Trim());
         var result = await userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
@@ -103,8 +104,60 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
         }
 
-        var studioName = BuildStudioName(request.FullName);
-        var slug = await ReserveStudioSlugAsync(tenantRepository, request.FullName, request.Email, cancellationToken);
+        // Self-registration provisions a new studio: the registrant owns a tenant and
+        // holds the StudioOwner role, so the workspace they land on is fully accessible.
+        await ProvisionStudioForUserAsync(
+            user, request.FullName!, request.Email!, userManager, roleManager, tenantRepository, cancellationToken);
+
+        await signInManager.SignInAsync(user, isPersistent: false);
+        return Results.Redirect(AuthenticatedHome);
+    }
+
+    private static async Task<IResult> HandleCreateStudio(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        // Already owns a studio — nothing to provision.
+        if (user.TenantId is not null)
+            return Results.Redirect(AuthenticatedHome);
+
+        var email = user.Email ?? user.UserName ?? string.Empty;
+        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+
+        await ProvisionStudioForUserAsync(
+            user, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+
+        // Reissue the auth cookie so the new tenant and role claims take effect immediately.
+        await signInManager.RefreshSignInAsync(user);
+        return Results.Redirect(AuthenticatedHome);
+    }
+
+    // Single provisioning path shared by registration and create-studio: assigns a new
+    // tenant to the user, creates the tenant, grants the StudioOwner role, and records the
+    // studio_name claim surfaced in the workspace header.
+    private static async Task ProvisionStudioForUserAsync(
+        FlowOSUser user,
+        string displayName,
+        string email,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        ITenantRepository tenantRepository,
+        CancellationToken cancellationToken)
+    {
+        var tenantId = TenantId.New();
+        user.AssignTenant(tenantId);
+        await userManager.UpdateAsync(user);
+
+        var studioName = BuildStudioName(displayName);
+        var slug = await ReserveStudioSlugAsync(tenantRepository, displayName, email, cancellationToken);
         await tenantRepository.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken);
         await tenantRepository.SaveChangesAsync(cancellationToken);
 
@@ -113,9 +166,6 @@ public static class AccountEndpoints
 
         await userManager.AddToRoleAsync(user, FlowOSRoles.StudioOwner);
         await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
-
-        await signInManager.SignInAsync(user, isPersistent: false);
-        return Results.Redirect(AuthenticatedHome);
     }
 
     internal static string BuildStudioName(string fullName)
