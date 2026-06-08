@@ -79,6 +79,10 @@ services.AddSingleton<ValidatePullRequestBodyOperation>();
 services.AddSingleton<OpenPullRequestOperation>();
 services.AddSingleton<CreateIssueOperation>();
 services.AddSingleton<CollectIssueWorkContextOperation>();
+services.AddSingleton<EvaluateIterationCandidatesOperation>();
+services.AddSingleton<GenerateIterationPlanOperation>();
+services.AddSingleton<AssignIterationOperation>(_ => new AssignIterationOperation(
+    new GitHubGraphQlClient(new HttpClient(), projectToken)));
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -154,6 +158,12 @@ static class CommandDispatcher
                 return await ProcessReEvaluateCommand.ExecuteAsync(provider, args);
             case "project fields":
                 return await ProjectFieldsCommand.ExecuteAsync(provider, args);
+            case "iteration candidates":
+                return await IterationCandidatesCommand.ExecuteAsync(provider, args);
+            case "iteration plan":
+                return await IterationPlanCommand.ExecuteAsync(provider, args);
+            case "iteration assign":
+                return await IterationAssignCommand.ExecuteAsync(provider, args);
             default:
                 PrintHelp();
                 return 1;
@@ -196,5 +206,8 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github process re-evaluate [--owner <o>] [--repo <r>] [--apply --confirm]");
         Console.WriteLine("  flowos-github project fields detect [--owner <o>] [--repo <r>] [--project <title>] [--field-map <path>] [--out <json>] [--out-md <md>]");
         Console.WriteLine("  flowos-github project fields plan [--drift <json>] [--out <md>]");
+        Console.WriteLine("  flowos-github iteration candidates --snapshot <path> [--out <path>]");
+        Console.WriteLine("  flowos-github iteration plan --snapshot <path> --capacity <N> [--out <path>]");
+        Console.WriteLine("  flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--project-id <id>] [--field-id <id>] [--out <path>] [--confirm]");
     }
 }
