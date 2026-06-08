@@ -59,6 +59,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 - `architecture/domain/integration-ownership-blueprint.md` — **Integration ownership model**: platform-scoped (practitioner) vs tenant-scoped (studio); Google Calendar, Meta, provider classification table (TRC-INTEGRATIONS-OWNERSHIP-001)
 - `architecture/domain/practitioner-first-blueprint.md` — **Practitioner context**: PractitionerProfile (IPlatformOwned), TrustLedger, StudioCollaboration state machine, cross-context event flow (TRC-PRACTITIONER-FIRST-001) ← **start here for Epic #452**
+- `architecture/domain/practitioner-infrastructure-spec.md` — **Practitioner persistence**: two-DbContext model (PlatformDbContext vs TenantDbContext), PlatformActorId join key (no FK), append-only ledger + erasure, two-history migration scope (TRC-PRACTITIONER-INFRA-001)
 - `architecture/domain/first-vertical-slice-blueprint.md` — domain-first blueprint for the M1 core operations slice (TRC-001)
 - `architecture/domain/scheduling-booking-blueprint.md` — domain blueprint for scheduling and booking slice
 - `architecture/domain/notification-pipeline-blueprint.md` — domain blueprint for notification pipeline
@@ -125,6 +126,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `ui/cross-channel-experience.md` — Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX
 - `ui/telegram-experience.md` — Telegram conversational UX, commands, message templates, confirmations, notification preferences
 - `ui/landing-page-blueprint.md` — public website and landing page blueprint (TRC-LANDING-001)
+- `ui/practitioner-public-page-spec.md` — `/p/{slug}` practitioner public profile & booking page behaviour and states; Tenant-Mobile archetype, public/private trust signal boundary (TRC-UI-PUBLIC-PAGE-001)
 - `ui/accessibility-responsive.md` — accessibility and responsive behavior baseline
 - `ui/brand-assets/` — interactive HTML reference mockups for platform and tenant surfaces
 
