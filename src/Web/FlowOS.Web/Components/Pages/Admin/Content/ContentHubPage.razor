@@ -1,0 +1,62 @@
+@page "/admin/content"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+
+<PageTitle>Content Hub - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="content-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Content Hub</p>
+            <h1 id="content-title">Content Hub</h1>
+        </div>
+        <FlowButton Text="New page"
+                    Icon="add"
+                    Disabled="true" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Content management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel flow-state-panel" aria-label="Content Hub status">
+            <h2>Content Hub is being prepared</h2>
+            <p class="flow-muted">
+                Draft and published pages will appear here once the content service
+                is available. The editor entry point is reserved above.
+            </p>
+        </section>
+
+        <section class="flow-panel" aria-label="Drafts">
+            <h2>Drafts</h2>
+            <p class="flow-muted">No drafts yet.</p>
+        </section>
+
+        <section class="flow-panel" aria-label="Published">
+            <h2>Published</h2>
+            <p class="flow-muted">No published pages yet.</p>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _forbidden;
+
+    protected override async Task OnParametersSetAsync()
+        => _forbidden = await ResolveTenantAsync() is null;
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+}

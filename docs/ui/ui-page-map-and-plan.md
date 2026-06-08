@@ -44,32 +44,35 @@ Note: "client area" splits into **discovery** (public, available classes) and
 ### Admin (§4.3) — practitioner/studio, desktop-first, must not break mobile
 | Route | Page | Status |
 |-------|------|--------|
-| `/admin/schedule` | Slot list | exists, no design |
-| `/admin/schedule/new` | Create slot | exists, no design |
-| `/admin/bookings` | Booking list | exists, no design |
-| `/admin/bookings/new` | Create booking | exists, no design |
-| `/admin/bookings/waitlist` | Waitlist | exists, no design |
-| `/admin/attendance` | Attendance | exists, no design |
-| `/admin/attendance/{id}` | Attendance for booking | exists, no design |
-| `/admin/crm` | Client list | exists, no design |
-| `/admin/crm/new` | Create client | exists, no design |
-| `/admin/crm/{id}` | Client card | exists, no design |
-| `/admin/memberships` | Membership list | exists, no design |
-| `/admin/memberships/new` | Create membership | exists, no design |
-| `/admin/payments` | Payment list | exists, no design |
-| `/admin/payments/checkout` | Checkout | exists, no design |
-| `/admin/notifications` | Send notification | exists, no design |
-| `/admin/notifications/preferences` | Notification preferences | exists, no design |
-| `/admin/gamification` | Leaderboard / rewards | exists, mockup ready (washi-admin) |
-| `/admin/shop/products` | Product catalog | exists, no design |
-| `/admin/shop/products/new` | Create product | exists, no design |
-| `/admin/shop/orders` | Orders | exists, no design |
-| `/admin/shop/orders/new` | Create order | exists, no design |
-| `/admin/content` | Content Hub | **missing page**, prototype existed |
+| `/admin/schedule` | Slot list | washi-done |
+| `/admin/schedule/new` | Create slot | washi-done |
+| `/admin/bookings` | Booking list | washi-done |
+| `/admin/bookings/new` | Create booking | washi-done |
+| `/admin/bookings/waitlist` | Waitlist | washi-done |
+| `/admin/attendance` | Attendance | washi-done |
+| `/admin/attendance/{id}` | Attendance for booking | washi-done |
+| `/admin/crm` | Client list | washi-done |
+| `/admin/crm/new` | Create client | washi-done |
+| `/admin/crm/{id}` | Client card | washi-done |
+| `/admin/memberships` | Membership list | washi-done |
+| `/admin/memberships/new` | Create membership | washi-done |
+| `/admin/payments` | Payment list | washi-done |
+| `/admin/payments/checkout` | Checkout | washi-done |
+| `/admin/notifications` | Send notification | washi-done |
+| `/admin/notifications/preferences` | Notification preferences | washi-done |
+| `/admin/gamification` | Leaderboard / rewards | washi-done |
+| `/admin/shop/products` | Product catalog | washi-done |
+| `/admin/shop/products/new` | Create product | washi-done |
+| `/admin/shop/orders` | Orders | washi-done |
+| `/admin/shop/orders/new` | Create order | washi-done |
+| `/admin/content` | Content Hub | washi-done (shell — #580; backing query is a flagged dependency) |
 
 ### Practitioner personal (§4.3 admin-variant) — teacher's own workspace
 | Route | Page | Status | Note |
 |-------|------|--------|------|
+| `/practitioner/profile` | Edit own profile | washi-done (#543) | feeds `/p/{slug}` |
+| `/practitioner/trust` | Own trust ledger | washi-done (#545) | **§7: owner sees raw ledger — distinct component from public aggregate** |
+| `/practitioner/collaborations` | Studio collaborations | washi-done (#545) | StudioCollaboration state machine |
 | `/practitioner/profile` | Edit own profile | **implemented** (#542/#543) | feeds `/p/{slug}` |
 | `/practitioner/trust` | Own trust ledger | **implemented** (#544/#545) | §7: owner sees own raw entries; public sees aggregate only |
 | `/practitioner/collaborations` | Studio collaborations | **implemented** (#544/#545) | StudioCollaboration state machine |
@@ -93,8 +96,8 @@ Note: "client area" splits into **discovery** (public, available classes) and
 
 ## Gap summary
 
-Pages that exist but lack design: **24**
-Pages missing entirely: `/p/{slug}`, `/admin/content`
+Pages that exist but lack design: **1** (platform landing `/` — repaint tracked under the landing epic)
+Pages missing entirely: `/p/{slug}`
 Gaps never built: student ЛК (`/me/bookings`, `/me/membership`, `/me/history`),
 discovery (`/classes`), student booking flow (`/book/{id}`), all 9 system pages.
 
