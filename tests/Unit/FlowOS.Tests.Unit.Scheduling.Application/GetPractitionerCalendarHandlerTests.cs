@@ -9,7 +9,8 @@ public sealed class GetPractitionerCalendarHandlerTests
 {
     private static readonly TenantId TenantA = TenantId.New();
     private static readonly TenantId TenantB = TenantId.New();
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    // Fixed to noon UTC to prevent midnight-boundary flakiness when UtcNow crosses into the next day.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow.Date.AddHours(12);
 
     [Fact]
     public async Task GetPractitionerCalendar_NoTenants_ReturnsEmpty()
