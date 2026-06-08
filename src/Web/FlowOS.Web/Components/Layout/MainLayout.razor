@@ -3,7 +3,7 @@
 
 <div class="flow-shell">
     <aside class="flow-sidebar" aria-label="Main navigation">
-        <a class="flow-brand" href="/">
+        <a class="flow-brand" href="/dashboard">
             <FlowOSSeal Size="FlowSealSize.Nav" />
             <span>FlowOS</span>
         </a>
@@ -65,7 +65,7 @@
 
     private static readonly IReadOnlyList<NavItem> NavItems =
     [
-        new("Dashboard",    "/",                    "dashboard"),
+        new("Dashboard",    "/dashboard",            "dashboard"),
         new("CRM",          "/admin/crm",            "clients"),
         new("Schedule",     "/admin/schedule",       "schedule"),
         new("Bookings",     "/admin/bookings",       "bookings"),
@@ -94,8 +94,6 @@
     private bool IsActive(string href)
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);
-        if (href == "/")
-            return current == "" || current == "/";
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
     }
 
