@@ -44,6 +44,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `architecture/search-strategy.md` — PostgreSQL-first search strategy and evolution criteria
 - `architecture/data-retention.md` — retention recommendations and deletion/anonymization strategy
 - `architecture/reporting-and-analytics.md` — reporting and analytics model with MVP constraints
+- `architecture/seo-analytics-attribution.md` — SEO, web analytics, attribution, and conversion measurement for public properties (growth; consent-gated)
 - `architecture/deployment.md` — environment and deployment flow baseline
 - `architecture/backup-and-recovery.md` — backup, retention, RPO/RTO, recovery guidance
 - `architecture/upgrade-strategy.md` — dependency/framework upgrade process and rollback planning
