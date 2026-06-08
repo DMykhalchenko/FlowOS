@@ -24,6 +24,7 @@ The UI documentation is implementation-facing. Product and architecture sources 
 | Content hub, instructor pages, and tenant public site UX | `docs/ui/content-hub-ux-blueprint.md` |
 | Public storefront, discovery, and shareable booking links | `docs/ui/public-storefront-discovery-ux.md` |
 | Onboarding, setup wizard, and first-run UX | `docs/ui/onboarding-first-run-blueprint.md` |
+| Industry templates, presets, and starter profiles | `docs/ui/industry-templates-presets.md` |
 | Reusable component catalog | `docs/ui/component-catalog.md` |
 | Settings and configuration (account + studio) | `docs/ui/settings-ux.md` |
 | Platform administration & operations console | `docs/ui/platform-admin-console-ux.md` |
