@@ -1,30 +1,21 @@
 # AGENTS.md
 
+Canonical operating rules for all AI agents working in the FlowOS repository. This file is the single source of truth. Read it before doing any non-trivial work.
+
 ## Project
 
-FlowOS — modular .NET platform for yoga studios and wellness businesses. Single studio first, SaaS-ready from day one.
+FlowOS — a platform for stable, sustainable human interaction, grounded in trust, intention, and personal responsibility. It gives practitioners, studios, and students tools to build real relationships based on earned reputation, not lock-in. Single studio first, SaaS-ready from day one.
 
-## Relationship Between This File and `docs/ai/claude-project-instructions.md`
+**Stack:** .NET 10 · C# · PostgreSQL · EF Core · Blazor · Podman · xUnit · GitHub Projects v2.
+**Architecture:** Practical DDD · Modular Monolith · Tenant-Aware SaaS · CQRS (pragmatic) · Domain Events. Each business module is independently bounded and must not reference sibling modules directly.
 
-`AGENTS.md` is the **in-repo entry point** for all agents. It is the authoritative rule source and is checked into the repository. Every agent must read it first.
+## Authority and File Map
 
-`docs/ai/claude-project-instructions.md` contains **session bootstrap context** for Claude Code (pasted into Project Settings). It extends `AGENTS.md` with specialization routing and PM command mapping. When the two conflict, `AGENTS.md` wins.
+- **`AGENTS.md`** (this file) — authoritative rule source, checked into the repo. When any instruction conflicts, this file wins.
+- **`CLAUDE.md`** — the Claude Code entry point. It imports this file via `@AGENTS.md` and adds only Claude-Code-specific layers (subagents, skills, MCP servers, session memory). It does not restate these rules.
+- **`.claude/agents/*.md`** — Claude Code subagents (the former "specializations"). See [Subagents](#subagents).
 
-## Operating Rule
-
-For any non-trivial AI-assisted work:
-
-1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — pre-computed ranked doc map for every workflow. Use it to identify the canonical files for the task instead of loading broad folders. If the file does not exist, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` as the full file listing when you need to find a specific doc by area.
-2. Read this file.
-3. Consult `docs/process/context-routing.md` for command/task routing, knowledge ownership, and role/team context.
-4. Read only the repository documentation relevant to the requested task.
-5. Inspect the current implementation and repository format before proposing changes.
-6. Select the appropriate specialization from `docs/ai/codex-specializations.md` when applicable.
-7. Use reusable prompts from `docs/ai/prompts/` when they fit the task.
-
-Repository documentation and current repository templates override memory, assumptions, or older instructions.
-
-## Source-of-Truth Hierarchy
+Source-of-truth hierarchy for repository knowledge:
 
 1. `docs/architecture/*`
 2. `docs/domain/*`
@@ -32,7 +23,18 @@ Repository documentation and current repository templates override memory, assum
 4. `.github/ISSUE_TEMPLATE/*`
 5. `.github/pull_request_template.md`
 
-`docs/README.md` is the primary documentation discovery map.
+`docs/README.md` is the documentation discovery map. `docs/process/context-routing.md` defines knowledge ownership and command/task routing. Repository documentation and current templates override memory, assumptions, or older instructions. Raise open questions instead of inventing requirements.
+
+## How to Start Any Task
+
+For any non-trivial AI-assisted work:
+
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of loading broad folders. If the file is missing, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` to find a specific doc by area.
+2. Read this file.
+3. Consult `docs/process/context-routing.md` for command/task routing and knowledge ownership.
+4. Read only the repository documentation relevant to the requested task.
+5. Inspect the current implementation and repository format before proposing changes.
+6. Delegate to the appropriate subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
 
 ## Architecture Rules
 
@@ -42,155 +44,226 @@ For non-trivial domain work, identify in order:
 2. Business workflow
 3. Aggregate root
 4. Entities and value objects
-5. Domain events
-6. Commands and queries
-7. Typed errors
+5. Commands and queries
+6. Domain events
+7. Invariants and typed errors
 8. Tenant rules
 
-Only then consider persistence, API, and UI.
+Only then consider persistence, API, and UI. Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 
-Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
+Layering: Domain → Application → Infrastructure → UI.
+
+- `src/BuildingBlocks/` — shared kernel. Only primitives, `TenantId`, and cross-cutting contracts. No business logic.
+- `src/Modules/<Name>/` — one bounded context per module, split into Domain / Application / Infrastructure.
+- `src/Web/` — composition root and host. No business logic.
+- Domain layer has zero infrastructure dependencies. Application orchestrates; domain decides.
+- Aggregate roots raise domain events via a `DomainEvents` collection; infrastructure dispatches them after persistence.
+- Value objects are immutable. Aggregates enforce all invariants; the application layer must not bypass domain logic.
 
 ## Development Rules
 
-- Prefer modular monolith, not microservices.
-- Tenant-owned data must include `TenantId` and be tenant-scoped by default.
-- Cross-module business communication should prefer events, not direct coupling.
-- Keep business logic out of controllers/pages/UI components.
+- Make only high-confidence changes. When uncertain about a module boundary or domain invariant, ask rather than guess.
+- Never reference one module's internals from another. Cross-module communication goes through domain events or explicit contracts only.
+- Every entity and aggregate must implement `ITenantOwned` — tenancy is a hard invariant across all modules. Tenant-owned data is tenant-scoped by default (shared database with `TenantId` isolation).
+- Domain errors are signalled via `InvalidOperationException` with a dot-namespaced message key (e.g. `"booking.class_is_full"`). Never throw generic exceptions from domain logic.
+- Never add business logic to infrastructure, application, or UI layers that belongs in the domain.
 - Keep platform billing separate from studio client payments.
-- Make small, vertical, bounded changes.
-- Update documentation in the same change when behavior, contracts, policies, or architecture change.
-- Prefer constants over repeated literals; prefer enums for bounded state sets.
-- Prefer centralized dependency/build config via `.props` / `.targets`.
-- Prefer PowerShell for automation scripts.
-- For PM/planning work, use `flowos-github` commands when available and report command evidence.
-- Treat `scripts/github/*.json` as local source-of-truth configuration; treat GitHub as an operational projection.
+- Make small, vertical, bounded changes. Do not add features, abstractions, or error handling beyond what the task requires.
+- Never commit commented-out code. Delete it.
+- Update documentation in the same change when behaviour, contracts, policies, or architecture change.
+- Prefer constants over repeated literals; enums for bounded state sets. Prefer centralized dependency/build config via `.props` / `.targets`. Prefer PowerShell for automation scripts.
 
-## Implementation Lifecycle (Primary Path)
+## Code Conventions
+
+- File-scoped namespace declarations. One type per file.
+- Use `is null` / `is not null` instead of `== null` / `!= null`.
+- Declare variables non-nullable. Check for `null` only at system boundaries (user input, external APIs). Trust the C# null annotations — do not add null checks the type system makes redundant.
+- Prefer `readonly record struct` for value objects, `sealed record` for domain events.
+- `private` fields before constructors. `public` members after constructors.
+- Pattern matching and switch expressions over chains of `if`/`else if`.
+- Use `nameof` instead of string literals when referring to member names.
+- Apply `.editorconfig` formatting. `dotnet format` enforces it — the CI `format` step blocks the build if violated.
+
+## Code Comments
+
+- Default: no comments. A well-named type or method is self-documenting.
+- Do comment: hidden constraints, concurrency hazards, workarounds for upstream bugs, non-obvious invariants, and intentional deviations from the obvious approach.
+- For an external-bug workaround, include `// Workaround: <description> — remove when <condition>` with an issue link.
+- Do not restate what the code does.
+
+## Build
+
+```sh
+# Fast check — build + unit tests (the pre-commit hook runs this automatically)
+./dev.ps1 fast
+
+# Full CI — build + all tests + coverage + format check
+./dev.ps1 ci
+
+# Build the GitHub automation tool only
+dotnet build tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Debug --nologo
+dotnet test  tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj -c Debug --nologo
+```
+
+If the pre-commit hook fails, fix the issue — never use `--no-verify`. Do not run `./dev.ps1 fast` separately just before committing; the hook does it, and a build-stamp cache skips duplicate runs (see [Implementation Lifecycle](#implementation-lifecycle)).
+
+## Testing and Quality
+
+- Tests live in `tests/Unit/<Module>/` (domain unit) and `tests/Integration/<Module>/` (integration). Architecture tests live in `tests/Architecture/` and enforce module boundaries — run them when adding new project references.
+- Use xUnit. Test class names: `<AggregateOrService>Tests`. Method names describe the scenario: `MarkPresent_IsIdempotentOnRepeat`.
+- Domain unit tests must be synchronous when possible. Do not use mocking frameworks — test domain logic through real aggregates. Where a double is genuinely required, use `NSubstitute`; never `Moq`.
+- Do not emit `// Arrange` / `// Act` / `// Assert` comments.
+- Every new domain behaviour must have a unit test before the PR is opened. Cover tenant isolation for critical tenant-scoped flows.
+- Never leave a newly added test commented out or `[Skip]`-ed without a tracking issue.
+- Run relevant tests or state explicitly why they were not run.
+
+## Implementation Lifecycle
 
 Every agent-driven implementation task follows this sequence:
 
-1. **`flowos-github work start --issue <N>`** — creates or switches to the correct branch idempotently, detects dirty working trees, writes `.tmp/flowos/work-context/<N>.json` with issue body, project fields, relations, and comments, sets the commit template.
-2. **Implement** — read `docs/process/context-routing.md` for context routing; use only the documentation relevant to the task.
-3. **Run `/code-review`** before committing. For security-sensitive changes run `/security-review`.
-4. **Commit** — stage changes and commit. The pre-commit hook runs `./dev.ps1 fast` as the gate. **Do not run `./dev.ps1 fast` separately before committing** — the hook does it, and duplicate runs are automatically skipped via build stamp cache (see below).
-5. **`flowos-github work finish --issue <N>`** — validates clean working tree, pushes branch (triggering the pre-push CI gate), opens PR. Do not push manually before `work finish`.
+1. **`flowos-github work start --issue <N>`** — creates or switches to the correct branch idempotently, detects dirty working trees, writes `.tmp/flowos/work-context/<N>.json` (issue body, project fields, relations, comments), and sets the commit template.
+2. **Implement** — read `docs/process/context-routing.md`; load only the documentation relevant to the task. Respect the [Architecture Rules](#architecture-rules) order.
+3. **Review** — run `/code-review` before committing; run `/security-review` for security-sensitive changes; run `/verify` if runtime behaviour changed. Resolve findings.
+4. **Commit** — stage and commit. The pre-commit hook runs `./dev.ps1 fast` as the gate.
+5. **`flowos-github work finish --issue <N>`** — validates a clean working tree, pushes the branch (triggering the pre-push CI gate), and opens the PR. Do not push manually before `work finish`.
 
-`flowos-github dev start` and `flowos-github pr open` remain available as lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
+`flowos-github dev start` and `flowos-github pr open` are lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
 
-### Build Stamp Cache — Avoiding Duplicate Runs
+### Hard blockers (implementation cannot proceed)
 
-`dev.ps1` writes a stamp file after each successful `fast` or `ci` run:
-- `fast` stamp: keyed on the current staged tree hash (`git write-tree`) — consumed by the pre-commit hook
-- `ci` stamp: keyed on the current HEAD commit hash — consumed by the pre-push hook
+- Issue does not exist, or status is not `Ready` / `In Progress`.
+- Missing milestone (without explicit `no-milestone` justification).
+- Missing parent relation for Feature/Task.
+- Missing Trace IDs (without explicit `N/A`).
+- Missing acceptance criteria or test expectations.
 
-If the same tree/commit was already built and tested, the hook skips the redundant run and prints a "stamp found" message. The stamp is invalidated automatically when staged content or HEAD changes.
+### Build-stamp cache — avoiding duplicate runs
 
-**Consequence for agents:** commit immediately after implementation is complete. If you run `./dev.ps1 fast` explicitly (e.g., for a manual check mid-implementation), that is fine — but do not treat it as the pre-commit gate. The hook is the gate, and the stamp ensures it won't re-run the same work twice.
+`dev.ps1` writes a stamp after each successful `fast`/`ci` run:
 
-## Tooling Rules
+- `fast` stamp — keyed on the staged tree hash (`git write-tree`), consumed by the pre-commit hook.
+- `ci` stamp — keyed on the HEAD commit hash, consumed by the pre-push hook.
 
-### CLI (`flowos-github`)
+If the same tree/commit was already built and tested, the hook skips the redundant run. The stamp invalidates automatically when staged content or HEAD changes. Consequence: commit immediately after implementation is complete; the hook is the gate.
+
+## Subagents
+
+Claude Code subagents live in `.claude/agents/` and replace the former Codex "specializations". Delegate to them for substantive, well-scoped work; do not invoke them for one-off lookups.
+
+| Subagent | Use for |
+|----------|---------|
+| `flowos-architecture-reviewer` | Architecture review: module boundaries, ADRs, tenant strategy, persistence, eventing, architecture PRs |
+| `flowos-domain-designer` | Domain design: bounded contexts, aggregates, invariants, commands/queries, events, ubiquitous language |
+| `flowos-issue-planner` | Decomposing work into well-formed Epics/Features/Tasks/Bugs per templates and traceability rules |
+| `flowos-testing-reviewer` | Test strategy and coverage review, quality-gate compliance, tenant-isolation tests |
+| `flowos-pr-author` | Drafting a PR body that follows the template with validated linkage and traceability |
+| `flowos-pr-reviewer` | Reviewing a PR against repository rules, traceability, and DoD |
+
+`docs/ai/prompts/practitioner-first-design-context.md` remains a reusable design-context prompt for UI work.
+
+## Tooling
+
+### CLI — `flowos-github` and `flowos-context`
+
+`FlowOS.Tools.GitHub` (`tools/`) is the single source of all GitHub and process automation. Workflows are thin runners that call CLI commands. Never add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic.
 
 Publish and activate when the binary is stale or newly built:
 
 ```powershell
 ./dev.ps1 tools
-. ./scripts/tooling/activate.ps1
+. ./scripts/tooling/activate.ps1   # adds .flowos-tooling/bin/ to PATH for the session
 ```
+
+Config defaults (owner, repo, project, file paths) live in `scripts/github/flowos-github.config.json`; override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`.
 
 | Purpose | Command |
 |---------|---------|
 | Start work on an issue | `flowos-github work start --issue <N>` |
 | Finish work and open PR | `flowos-github work finish --issue <N>` |
-| Current GitHub state snapshot | `flowos-github state export` |
+| GitHub state snapshot (read-only) | `flowos-github state export` |
 | Backlog/governance overview | `flowos-github backlog normalize` |
-| Drift detection | `flowos-github drift detect` |
-| Drift classification | `flowos-github drift plan` |
-| Issue readiness | `flowos-github issue audit --issue <N>` |
-| Issue normalization preview | `flowos-github issue normalize --issue <N> --dry-run` |
+| Drift detection / classification | `flowos-github drift detect` · `flowos-github drift plan` |
+| Issue readiness / normalization preview | `flowos-github issue audit --issue <N>` · `flowos-github issue normalize --issue <N> --dry-run` |
 | Relation repair preview | `flowos-github relation repair` |
 | Project sync preview | `flowos-github project sync --dry-run` |
-| PR validation | `flowos-github pr validate --pr <N>` |
-| PR evidence | `flowos-github pr evidence --pr <N> --out <path>` |
+| PR validation / evidence | `flowos-github pr validate --pr <N>` · `flowos-github pr evidence --pr <N> --out <path>` |
 
-Mutation commands require a dry-run review first, then `--apply --confirm` or `--confirm`.
+Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label. Never call `gh pr create` directly — always use `work finish` or `pr open`. Full PR automation rules: `docs/process/project-management/github-pr-automation.md`.
 
-### GitHub MCP (`mcp__github__*`)
+CI-only commands (called from workflows; do not call manually unless debugging): `flowos-github pr validate --pr <N>` (used in `pr-ci.yml`), `flowos-github issue sync --issue <N> --project "FlowOS Roadmap"` (used in `issue-process.yml`).
 
-Claude Code in this session has direct GitHub MCP access. Prefer it for:
-- Reading issue/PR details, comments, labels, milestones without publishing the CLI
-- Posting issue comments (e.g., status updates, blockers)
-- Quick label or milestone reads during planning
+### GitHub access — CLI and `gh`, not MCP
 
-Use the CLI instead of MCP for:
-- Structured PR creation with template + issue metadata (`work finish`)
-- Project sync, drift detection, governance commands — these require CLI logic
-- Any operation that must be audited to `.flowos-tooling/audit.json`
+There is **no GitHub MCP server** connected in this environment. For all GitHub operations use `flowos-github` (for structured/audited operations) or the `gh` CLI (for quick reads — issue/PR details, labels, milestones, comments). Do not route GitHub work to `mcp__github__*`; it does not exist here.
 
-MCP mutations follow the same safety rules as CLI mutations: no mutations without explicit review, no scheduled workflows calling mutation MCP methods.
+### MCP servers
 
-### Figma MCP (`mcp__claude_ai_Figma__*`)
+The Claude Code session may expose connectors such as Figma (`mcp__claude_ai_Figma__*`), Gmail, Google Calendar, Google Drive, and Notion. Only Figma is project-relevant — use it for design-linked UI work (`get_design_context`, `get_screenshot` before implementing; `use_figma` to push layouts, invoking the `/figma-use` skill first). MCP mutations follow the same safety rules as CLI mutations.
 
-Claude Code has access to the Figma MCP server. Use it for design-related work:
-- Reading design context for UI implementation (`get_design_context`, `get_screenshot`)
-- Pushing component or layout implementations into Figma (`use_figma`)
-- Bridging `docs/ui/` specs to Figma files for design review
+### Local state and context index
 
-Always invoke `/figma-use` skill before calling `use_figma`. Use `get_design_context` before implementing any Figma-linked UI component.
+- **Context guide** — `.tmp/flowos/context-index/flowos-context-guide.md`, read at the start of every implementation session. Rebuilt by the pre-commit hook on every commit and validated in CI; current on `main`.
+- **Work context** — `.tmp/flowos/work-context/<N>.json`, read at the start of implementation for issue #N instead of re-fetching from GitHub.
+- **GitHub state snapshot** — `.tmp/flowos/state/github-state.json`, used before querying live GitHub. Respect its `warnings`: project item, pull request, and native sub-issue data are incomplete only when the snapshot reports that specific partial-export warning. Body-mirror parent relations are fallback evidence only; GitHub Relations/Sub-issues remain canonical.
 
-### Claude Code Skills
+## GitHub Issue and PR Workflow
 
-Skills are invoked with `/skill-name`. Expected usage by lifecycle stage:
+GitHub is a **projection** of the config files in `scripts/github/*` and `tools/FlowOS.Tools.GitHub/Defaults/*.cs`. Never treat GitHub as the source of truth. Issue body links are not canonical hierarchy — GitHub Relations/Sub-issues are. PRs close the exact implementation issue, never parent epics unless the epic is complete.
 
-| Stage | Skills |
-|-------|--------|
-| Pre-implementation | `/figma-use` (if UI work has a Figma link) |
-| Post-implementation, pre-PR | `/code-review`, `/security-review` (for security-sensitive changes), `/verify` (if runtime behaviour changed) |
-| Cleanup pass | `/simplify` (optional, for refactor or cleanup tasks) |
-| PR authoring | `/code-review --comment` to post inline review findings |
-| App validation | `/run`, `/verify` |
+Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 
-Do not invoke skills for one-off lookup tasks. Reserve them for substantive lifecycle gates.
+### Issue requirements (enforced by `issue-process.yml`)
 
-### Local State and Context Index
+All issues need a `type:*` label, `priority:P*` label, milestone, and (for Feature/Task/Bug) a parent relation.
 
-- **Context guide** — read `.tmp/flowos/context-index/flowos-context-guide.md` at the start of every implementation session. It contains a pre-computed, ranked doc map for every workflow. Use the rank-1 files for the relevant workflow instead of loading broad folders. The index is rebuilt by the pre-commit hook on every commit and validated in CI; it is always current on `main`.
-- **Work context** — when `.tmp/flowos/work-context/<N>.json` exists, read it at the start of implementation for issue #N instead of re-fetching from GitHub.
-- **GitHub state snapshot** — when `.tmp/flowos/state/github-state.json` exists, use it before querying live GitHub. Respect its `warnings`: project item snapshots, pull requests, and native sub-issue relations are incomplete only when the current snapshot reports that specific partial-export warning.
+| Type | Additional required fields |
+|------|---------------------------|
+| Epic | `Trace Scope:`, `Coverage Goal:` |
+| Feature | `Parent relation: #N`, `Trace IDs:`, `Invariants Covered:`, `Events Affected:` |
+| Task | `Parent relation: #N`, `Trace IDs:`, `Command/Query Scope:` |
+| Bug | `severity:S*` label, `Regression Test Needed:` |
 
-## Testing and Quality
+### PR requirements (enforced by `pr-ci.yml` via `flowos-github pr validate`)
 
-- Code must be testable in isolated environments.
-- Cover tenant isolation for critical tenant-scoped flows.
-- Use `NSubstitute` for doubles; do not use `Moq`.
-- Run relevant tests or state explicitly why they were not run.
+Required body sections (from `.github/pull_request_template.md`): `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line under Traceability; a `Commands run / reason not run:` line under Validation; and a `Closes #N` or `Related: #N` reference. Use `flowos-github work finish` / `pr open` to generate a correctly structured body.
 
-## GitHub Work Item Rule
+### Config files — source of truth for automation
 
-Before creating, updating, reviewing, or planning any Epic, Feature, Task, Bug, or PR:
+| Artifact | Owner | Purpose |
+|----------|-------|---------|
+| `tools/FlowOS.Tools.GitHub/Defaults/*.cs` | Tool code | Canonical label taxonomy, milestone roadmap, project field schema |
+| `scripts/github/flowos-github.config.json` | Repo config | CLI defaults (owner, repo, project) |
+| `scripts/github/backlog-map.flowos.json` | Bootstrap seed only | One-time parent/child hierarchy seed; native relations canonical after seeding |
+| `.github/pull_request_template.md` | Repo config | PR body contract |
+| `.github/ISSUE_TEMPLATE/*.yml` | Repo config | Required fields per issue type |
 
-- Inspect `.github/ISSUE_TEMPLATE/*`
-- Inspect `.github/pull_request_template.md`
-- Inspect recent issues or PRs of the same type/category
-- Follow the current repository format exactly
+`scripts/github/label-taxonomy.flowos.json`, `milestones.flowos.json`, and `project-fields.flowos.json` are optional override shims only — the tool uses embedded defaults when they are absent.
 
-Issue body links are not canonical hierarchy. GitHub Relations/Sub-issues are canonical.
+### Mutation safety rules
 
-PRs must close the exact implementation issue, not parent epics unless the epic is complete.
+Every CLI finding is classified `SafeToApply` (deterministic, reversible — auto-applied), `RequiresConfirm` (safe but consequential — only with `--confirm`), or `ManualOnly` (human judgment — never auto-applied, reported only). Exit codes: `0` clean, `1` tool error, `2` findings remain.
+
+1. Never mutate GitHub without an explicit dry-run review followed by `--apply --confirm` (or `--confirm`).
+2. No scheduled workflow may call mutation commands (except stale `status:needs-info` removal in `flowos-governance-audit.yml`).
+3. `ManualOnly` findings are surfaced and stopped on — never auto-applied.
+4. Destructive operations (label/issue deletion) require a dedicated PR with zero-usage evidence.
+5. All auto-applied mutations are audited to `.flowos-tooling/audit.json`.
 
 ## Definition of Done
 
-Source of truth: `docs/process/definition-of-done.md`
+Source of truth: `docs/process/definition-of-done.md`. Minimum gate:
 
-Minimum gate:
-
-1. Build passes, or reason is stated.
-2. Relevant tests added/updated and run, or reason is stated.
+1. Build passes, or the reason is stated.
+2. Relevant tests added/updated and run, or the reason is stated.
 3. Tenant/module boundaries respected.
-4. Security-sensitive behavior not weakened.
-5. Related docs updated when architecture, behavior, contracts, or policies change.
+4. Security-sensitive behaviour not weakened.
+5. Related docs updated when architecture, behaviour, contracts, or policies change.
 
 ## Forbidden Without Explicit Approval
 
 Do not add: ABP · Kubernetes · microservices · database-per-tenant · full marketplace e-commerce · native mobile app · heavy enterprise framework · Docker-only deployment assumptions.
+
+## Current Roadmap
+
+- Active milestone: **M5 — Practitioner Platform** (open). M4 — SaaS Hardening is the other open milestone; M0–M3 are closed.
+- Roadmap: `docs/planning/development-roadmap.md`. Verify current milestone state with `gh api repos/:owner/:repo/milestones` or `flowos-github state export` rather than trusting a hardcoded value.

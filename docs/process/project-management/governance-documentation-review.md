@@ -208,7 +208,7 @@ Documentation files are not merged or reorganized. Only targeted corrections fro
 - `.github/pull_request_template.md`
 
 **Reviewed file groups:**
-- Agent instructions: `AGENTS.md`, `CLAUDE.md`, `docs/ai/*`, `docs/ai/prompts/*`.
+- Agent instructions: `AGENTS.md`, `CLAUDE.md`, `.claude/agents/*`, `docs/ai/*`, `docs/ai/prompts/*`.
 - GitHub/process docs: `docs/process/project-management/*`, `docs/planning/github-workflow.md`.
 - Context-index docs: `docs/process/ai-assisted-engineering/*`, `docs/process/context-routing.md`.
 - Local tooling and hook docs: `docs/process/local-tooling-environment.md`, `docs/process/quality-gates.md`.

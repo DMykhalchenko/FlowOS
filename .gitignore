@@ -53,6 +53,9 @@ podman-compose.override.yml
 # Local tooling environment isolation cache
 .flowos-tooling/
 
-.claude
+# Claude Code: track shared team settings and subagents; ignore personal/local files
+.claude/*
+!.claude/settings.json
+!.claude/agents/
 docs/.tmp.driveupload/
 .github/.tmp.driveupload

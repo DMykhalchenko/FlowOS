@@ -46,7 +46,7 @@ Define one authoritative source of truth for each knowledge category, and route 
 | Backlog hierarchy config | `scripts/github/backlog-map.flowos.json` |
 | Label, milestone, and project field config | `scripts/github/label-taxonomy.flowos.json`, `scripts/github/milestones.flowos.json`, `scripts/github/project-fields.flowos.json` |
 | Documentation discovery | `docs/README.md` |
-| AI specializations | `docs/ai/codex-specializations.md` |
+| AI agent rules and subagents | `AGENTS.md`, `.claude/agents/` |
 | UX and information architecture | `docs/product/ux-ia.md` |
 | UI design system | `docs/ui/design-system.md` |
 | MVP scope | `docs/product/mvp-scope.md` |
