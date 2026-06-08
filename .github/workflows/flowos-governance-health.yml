@@ -56,7 +56,7 @@ jobs:
 
       - name: Upload health report artifact
         if: ${{ inputs.upload_artifact != 'false' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449b92b51da90269f4e09 # v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: project-health-report
           path: |
