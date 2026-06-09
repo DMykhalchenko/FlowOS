@@ -2,6 +2,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.SEO
 @inject IPractitionerClient Practitioner
 @inject NavigationManager Nav
 
@@ -20,6 +21,8 @@
         <meta name="twitter:title" content="@(Profile.DisplayName + " — FlowOS")" />
         <meta name="twitter:description" content="@description" />
         <link rel="canonical" href="@url" />
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (Profile.DisplayName, url)]))</script>
     }
 </HeadContent>
 

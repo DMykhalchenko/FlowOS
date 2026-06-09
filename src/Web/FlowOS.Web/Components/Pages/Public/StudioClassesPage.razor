@@ -2,6 +2,7 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
 @inject NavigationManager Nav
 
@@ -20,6 +21,12 @@
         <meta name="twitter:title" content="@(StudioName + " — Classes")" />
         <meta name="twitter:description" content="@description" />
         <link rel="canonical" href="@url" />
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (StudioName + " — Classes", url)]))</script>
+        @if (_slots.Count > 0)
+        {
+            <script type="application/ld+json">@((MarkupString)JsonLdSchemas.ServiceList(StudioName, url, _slots.Select(s => s.Title).Distinct().ToList()))</script>
+        }
     }
 </HeadContent>
 
