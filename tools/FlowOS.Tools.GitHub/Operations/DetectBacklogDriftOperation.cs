@@ -91,13 +91,23 @@ public sealed class DetectBacklogDriftOperation
         {
             if (!githubLabelNames.Contains(expected.Name))
             {
+                var labelMissingSeverity = state.LabelsComplete
+                    ? FlowOSDriftSeverity.Error
+                    : FlowOSDriftSeverity.Warning;
+
+                var labelMissingMessage = state.LabelsComplete
+                    ? $"Label '{expected.Name}' is defined in taxonomy but missing from GitHub."
+                    : $"Label '{expected.Name}' is defined in taxonomy but missing from the snapshot — snapshot may be incomplete; re-run 'state export' to verify.";
+
                 yield return new FlowOSDriftFinding
                 {
                     Category = FlowOSDriftCategory.LabelMissing,
-                    Severity = FlowOSDriftSeverity.Error,
-                    Message = $"Label '{expected.Name}' is defined in taxonomy but missing from GitHub.",
+                    Severity = labelMissingSeverity,
+                    Message = labelMissingMessage,
                     Field = expected.Name,
-                    RecommendedAction = FlowOSDriftRecommendedAction.CreateLabel,
+                    RecommendedAction = state.LabelsComplete
+                        ? FlowOSDriftRecommendedAction.CreateLabel
+                        : FlowOSDriftRecommendedAction.None,
                     Evidence = new FlowOSDriftEvidence
                     {
                         ExpectedValue = expected.Name,
