@@ -1,0 +1,38 @@
+using FlowOS.Modules.Telegram.Application;
+using FlowOS.Modules.Telegram.Application.Commands;
+using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Modules.Telegram.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Telegram.Infrastructure;
+
+public static class TelegramInfrastructureExtensions
+{
+    public static IServiceCollection AddTelegramModule(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Telegram")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Telegram' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<TelegramDbContext>(options => options
+            .UseNpgsql(connectionString)
+            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
+
+        services.AddScoped<ITelegramIdentityBindingRepository, TelegramIdentityBindingRepository>();
+        services.AddScoped<ITelegramBotConfigurationProvider, TelegramBotConfigurationProvider>();
+        services.AddScoped<TelegramUpdateDispatcher>();
+        services.AddScoped<ITelegramWebhookProcessor, TelegramWebhookProcessor>();
+        services.AddScoped<BindTelegramIdentityHandler>();
+        services.AddScoped<RevokeTelegramBindingHandler>();
+        services.AddScoped<UpdateLastSeenHandler>();
+        services.AddScoped<GetTelegramIdentityBindingHandler>();
+
+        return services;
+    }
+}

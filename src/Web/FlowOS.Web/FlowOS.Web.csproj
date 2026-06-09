@@ -35,10 +35,14 @@
     <ProjectReference Include="..\..\Modules\Payments\FlowOS.Modules.Payments.Infrastructure\FlowOS.Modules.Payments.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Gamification\FlowOS.Modules.Gamification.Application\FlowOS.Modules.Gamification.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Gamification\FlowOS.Modules.Gamification.Infrastructure\FlowOS.Modules.Gamification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\ContentHub\FlowOS.Modules.ContentHub.Application\FlowOS.Modules.ContentHub.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Application\FlowOS.Modules.Shop.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Infrastructure\FlowOS.Modules.Shop.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Telegram\FlowOS.Modules.Telegram.Application\FlowOS.Modules.Telegram.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

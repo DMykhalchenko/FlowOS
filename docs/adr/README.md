@@ -41,3 +41,4 @@ Each ADR must include:
 | [0005](0005-telegram-channel-adapter-architecture.md) | Telegram Channel Adapter Architecture | Accepted |
 | [0006](0006-scenario-and-blueprint-visualization-strategy.md) | Scenario and Blueprint Visualization Strategy | Accepted |
 | [0008](0008-cloud-hosting-and-cloudflare-edge.md) | Cloud Hosting and Cloudflare Edge | Accepted |
+| [0007](0007-test-data-and-environment-strategy.md) | Test Data and Environment Strategy | Accepted |
