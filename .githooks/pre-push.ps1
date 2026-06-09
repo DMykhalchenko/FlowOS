@@ -92,7 +92,7 @@ $ciStamp = if (-not [string]::IsNullOrWhiteSpace($headHash)) {
 } else { $null }
 
 if ($env:FLOWOS_HOOK_CI -eq "0") {
-    Write-Host "FlowOS pre-push: CI skipped (FLOWOS_HOOK_CI=0)." -ForegroundColor DarkGray
+    Write-Host "FlowOS pre-push: CI skipped (FLOWOS_HOOK_CI=0 — set by 'work finish', which runs tests async via 'ci test')." -ForegroundColor DarkGray
 } elseif ($env:FLOWOS_HOOK_INTEGRATION -eq "1") {
     Write-Host "FlowOS pre-push: running ./dev.ps1 integration (FLOWOS_HOOK_INTEGRATION=1)"
     & $devScript integration
