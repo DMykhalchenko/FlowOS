@@ -5,11 +5,22 @@
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Tenants
 @using FlowOS.Web.Scheduling
+@using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
+@inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
 @inject ITenantStatusQuery TenantStatus
 
 <PageTitle>@(Slot is not null ? "Book — " + Slot.Title : "Book a class — FlowOS")</PageTitle>
+<HeadContent>
+    @if (Slot is not null)
+    {
+        var studioUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
+        var eventUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/book/" + SlotId;
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (Slot.StudioName + " — Classes", studioUrl), ("Book: " + Slot.Title, eventUrl)]))</script>
+    }
+</HeadContent>
 
 @if (_state == BookState.NotFound)
 {
