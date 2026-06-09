@@ -1,12 +1,12 @@
 ﻿# Deployment
 
 > **Hosting topology is decided in [ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)**
-> (Cloud Hosting & Cloudflare Edge): single VPS + Podman Compose (isolated staging/prod),
-> **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for Blazor Server), **no image
-> registry — the image is built on the VPS from source**, **no GitHub Actions — build/deploy are
-> `flowos-github` tool commands** run on the host, and self-hosted Postgres with nightly
-> `pg_dump` → Cloudflare R2. Traefik is not required while a single web container sits behind the
-> tunnel. Implementation: epic #715.
+> (Cloud Hosting & Cloudflare Edge, amended §3/§4 2026-06-09): single VPS + Podman Compose
+> (isolated staging/prod), **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for
+> Blazor Server), **GHCR private registry — image built off-prod, VPS pull-based deploy**,
+> **no GitHub Actions — build/deploy are `flowos-github` tool commands**, and self-hosted
+> Postgres with nightly `pg_dump` → Cloudflare R2. Traefik is not required while a single web
+> container sits behind the tunnel. Implementation: epic #715.
 
 ## Stack
 
@@ -84,7 +84,16 @@ reaches `web` on `127.0.0.1`.
 2. Firewall: allow SSH only. **No inbound app/DB ports** — egress-only Cloudflare Tunnel fronts
    the app; Postgres is internal to the compose network (prod has no host port).
 3. Clone the repo and publish the tool: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`.
-4. Create a gitignored `.env` in the repo root with the **deployment secrets** that
+4. Authenticate Podman to GHCR so the VPS can pull the private image:
+
+   ```sh
+   echo "$GITHUB_TOKEN" | podman login ghcr.io -u <github-username> --password-stdin
+   ```
+
+   `GITHUB_TOKEN` must have `read:packages` scope. Store it in the host `.env` (see below);
+   never commit it. Re-run after token rotation.
+
+5. Create a gitignored `.env` in the repo root with the **deployment secrets** that
    podman-compose and cloudflared read (these cannot live in committed `appsettings*.json`).
    Copy the committed template and fill it in:
 
@@ -105,16 +114,33 @@ reaches `web` on `127.0.0.1`.
 > The host `.env` holds **only** the deployment secrets (template: `.env.example`) — values
 > consumed by compose/cloudflared and the `Auth__*` / `ConnectionStrings__*` overrides, never
 > committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a dev-machine env var.
+> On the VPS a separate `GITHUB_TOKEN` with **`read:packages` scope only** is required for
+> `podman pull` from GHCR — store it in the host `.env` (gitignored, never committed).
 
-### Deploy (build-on-VPS)
+### Deploy (build off-prod → GHCR → VPS pull)
+
+**Step 1 — build and push (run on developer machine, not on the VPS):**
 
 ```sh
-git pull                                   # target ref
-flowos-github deploy build                 # → flowos-web:<version>, :latest/:dev (podman build)
-# explicit migration + backup are run by `flowos-github deploy run --env <env>` (#721)
-FLOWOS_IMAGE_TAG=flowos-web:latest \
-  podman compose -f compose.prod.yaml up -d
+flowos-github deploy build                 # builds chiseled OCI image, pushes to ghcr.io/<owner>/flowos-web:<version>
+                                           # prints the image digest (sha256:…) — record it for promotion
 ```
+
+**Step 2 — deploy to staging (run on VPS):**
+
+```sh
+# deploy run pulls the image by tag, runs pg_dump backup, migrates, compose up, health check
+flowos-github deploy run --env staging
+```
+
+**Step 3 — promote staging digest to production (run on VPS):**
+
+```sh
+# promotion-by-digest: pass the sha256 digest recorded in Step 1 — same image, no rebuild
+flowos-github deploy run --env production --image-digest sha256:<digest>
+```
+
+The VPS has no .NET SDK; `deploy run` only does `podman pull ghcr.io/<owner>/flowos-web@sha256:<digest>` and `podman compose up`.
 
 Validate a compose file locally without deploying: `podman compose -f compose.prod.yaml config`.
 

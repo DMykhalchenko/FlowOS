@@ -6,6 +6,11 @@
   image is built on the VPS from source and all release/deploy logic lives in the
   `flowos-github` tool (see §3, §4). GitHub Actions is avoided entirely (private-repo
   minutes; "use the resource we already have"). Implementation: epic #715, starting #718.
+- Amended: 2026-06-09 (§3/§4 registry reversal) — the 500 MB limit cited in original §3
+  applies to **GitHub Packages** (NuGet/npm/Maven), **not** to GitHub Container Registry.
+  GHCR image storage is currently free with no significant limit; on GitHub Pro this removes
+  the main objection to a registry. §3 and §4 revised: build off-prod → push to
+  `ghcr.io/<owner>/flowos-web`, VPS pull-based deploy, promotion-by-digest.
 
 ## Context
 
@@ -56,14 +61,28 @@ Cloudflare fronts every environment:
 Traefik (named in `deployment.md`) is **not required** while a single web container sits
 behind the tunnel; revisit it only if multiple origin services need host-level routing.
 
-### 3. No registry — build on the VPS from source
+### 3. GHCR private registry — build off-prod, pull-based deploy
 
-There is **no image registry**. The VPS checks out the target ref and **builds the OCI image
-locally** (`podman build` from the `Containerfile`), then `podman compose up`. This removes
-registry storage limits (private GHCR is only 500 MB — roughly one or two ~250 MB .NET images)
-and the push/pull round-trip, and needs no image retention policy (`podman image prune`
-suffices). The build host is the resource we already have. (Resolves `cd-spec.md` OPEN #2 —
-*no registry*.)
+Images are built **off the production VPS** (developer machine or a future CI host) and pushed
+to **GitHub Container Registry (`ghcr.io/<owner>/flowos-web`)** — a private GHCR repo on the
+GitHub Pro plan. The production VPS never runs the .NET SDK or build tooling: it only
+**pulls** the image by digest and runs `podman compose up`. This separates build concerns from
+the prod host. (Resolves `cd-spec.md` OPEN #2 — *pull-based, GHCR*.)
+
+**Registry model:**
+- `ghcr.io/<owner>/flowos-web:<version-tag>` — pushed after a successful `flowos-github deploy build`
+- Image tags follow the existing git-derived version scheme (see below)
+- **Promotion-by-digest**: the staging image is identified by its immutable digest
+  (`sha256:…`); the same digest is used for the production deploy without a rebuild.
+  "Same image" is guaranteed — no re-build race, no tag mutation on prod.
+- **Chiseled/distroless .NET runtime base** (`mcr.microsoft.com/dotnet/aspnet:10.0-jammy-chiseled`)
+  keeps the production image small (~150 MB) and reduces the attack surface.
+- GHCR image storage is **currently free** (separate billing from GitHub Packages/NuGet);
+  no significant storage limit for private images on GitHub Pro. Risk: GitHub may introduce
+  billing with ≥30 days notice — see Consequences and Rollback for the contingency.
+- Image retention: keep the last 10 tags per environment; older tags pruned by
+  `flowos-github deploy prune` (to be added) or a GitHub Actions retention policy (read-only
+  housekeeping, not a deploy workflow).
 
 Image **versioning** is git-derived and embedded at build time: an exact, clean semver tag
 → `X.Y.Z` + `sha-<short>` + `latest`; otherwise a pre-release `…-dev[.<ahead>]+<sha>` tagged
@@ -74,11 +93,12 @@ env + `InformationalVersion`) so the running app can report it.
 
 There are **no GitHub Actions / workflows**. Per AGENTS.md ("FlowOS.Tools.GitHub is the single
 source of all process automation"), build and deploy are **commands in the `flowos-github`
-tool** run on the host (dev machine or VPS): `flowos-github deploy version` / `deploy build`
-now, and `deploy run --env <staging|production>` (build → backup → migrate → compose up →
-health → release record) next. These are token-free local commands. The operator triggers a
-deploy by running the command on the box (or via a thin host cron), not through GH-hosted
-minutes. (Resolves OPEN #3 — *tool-driven, no Actions*; supersedes the earlier
+tool**: `flowos-github deploy version` / `deploy build` (runs on the **developer machine**,
+builds the OCI image and pushes to GHCR) and `deploy run --env <staging|production>` (runs on
+the **VPS**: pull the pushed image by digest → `pg_dump` backup → migrate → `podman compose up`
+→ health check → release record). No .NET SDK or build tooling is required on the VPS.
+Production uses `--image-digest <sha256:…>` to promote the exact staging image without a
+rebuild. (Resolves OPEN #3 — *tool-driven, no Actions*; supersedes the earlier
 self-hosted-runner idea.)
 
 ### 5. PostgreSQL — self-hosted with pg_dump → R2
@@ -105,8 +125,8 @@ flagged paid option, not required for MVP. (Addresses OPEN #6.)
 | Kubernetes | Rejected — forbidden baseline; unjustified for single-studio MVP |
 | Managed Postgres (+ PITR) | Deferred — higher cost + network latency; revisit at SaaS scale |
 | Direct public ingress + Traefik/Nginx + Let's Encrypt | Rejected for now — exposes origin ports; Cloudflare Tunnel hides origin with less config |
-| **Build on the VPS from source (no registry)** | **Accepted (amended)** — no 500 MB GHCR limit, no push/pull, no retention; uses the host we already have |
-| GHCR image registry | Rejected (amended) — private GHCR storage (500 MB) fits ~1–2 .NET images; registry adds no value when the VPS can build |
+| Build on the VPS from source (no registry) | Rejected (amended) — original objection (500 MB limit) was a factual error: that limit is GitHub Packages (NuGet/npm), not GHCR; build-on-VPS removed in favour of off-prod build + GHCR pull |
+| **GHCR private registry (`ghcr.io`)** | **Accepted (amended)** — GHCR image storage currently free on GitHub Pro, no significant limit; chiseled images ~150 MB; enables promotion-by-digest and keeps prod VPS build-tool-free |
 | GitHub Actions (incl. self-hosted runner) | Rejected (amended) — private-repo minutes; AGENTS.md puts process automation in the `flowos-github` tool, not workflow YAML |
 | SSH-push delivery | Rejected — secret sprawl; tool command run on the host is simpler |
 
@@ -117,8 +137,15 @@ Positive:
 - Lowest-cost path (~€4.5–9/mo VPS + Cloudflare Free) that satisfies the mandatory-Cloudflare
   requirement and the no-K8s/Podman baseline.
 - Origin never directly exposed (Tunnel); TLS/WAF/DDoS/Access handled at the edge.
-- CI-green GHCR image is the single deploy artifact; pull-based deploy is auditable and cheap.
+- Pull-based deploy: prod VPS needs no build tooling; the same chiseled image pulled to staging
+  is promoted to prod by digest — no rebuild, no tag mutation, guaranteed identity.
+- Promotion-by-digest makes staging→prod promotion auditable and deterministic.
 - Backups land offsite in R2 with no egress cost; staging is gated and data-isolated.
+
+Trade-off — GHCR billing risk: GHCR image storage is **currently free**; GitHub may introduce
+paid billing with ≥30 days' notice. Mitigation: for a single-service repo the cost would be
+negligible; if unacceptable, mirror the image to ECR/ACR/Docker Hub (plan-B, not implemented
+now) or revert to build-on-VPS (the removed tooling path is preserved in git history).
 
 Trade-offs / costs:
 
@@ -132,6 +159,8 @@ Trade-offs / costs:
 
 Revisit if:
 
+- GHCR introduces paid billing and the cost becomes unacceptable → mirror the image to
+  ECR/ACR/Docker Hub (plan-B; implement only if triggered) or revert to build-on-VPS.
 - The single web instance cannot meet load → add instances with sticky sessions or a SignalR
   backplane, or move the web tier to a container PaaS that supports stateful WebSockets.
 - DB operational burden or the no-PITR window becomes unacceptable → adopt managed Postgres.
