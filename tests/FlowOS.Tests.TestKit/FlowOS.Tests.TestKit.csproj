@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Shared test helpers consumed by test projects; not a test project itself. -->
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Application\FlowOS.Modules.ContentHub.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Respawn" />
+  </ItemGroup>
+</Project>

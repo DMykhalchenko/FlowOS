@@ -23,5 +23,6 @@
     <ProjectReference Include="..\..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Application\FlowOS.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
+    <ProjectReference Include="..\..\FlowOS.Tests.TestKit\FlowOS.Tests.TestKit.csproj" />
   </ItemGroup>
 </Project>
