@@ -169,10 +169,11 @@ environment. Minimal external cost.
   backup only if a safe restore is possible and data loss window is acceptable.
 - Each release record names its concrete rollback path (per deployment.md).
 
-### 3.4 Secrets & config (Phase 1)
-- Local secrets via a local `.env`/secret store, gitignored. Never in the repo,
-  never in workflow YAML. Document required keys in `deployment.md` or a
-  `.env.example` (names only, no values).
+### 3.4 Secrets & config
+- Application config lives in `appsettings.json` / `appsettings.{Environment}.json` (env vars
+  override per .NET convention). **Deployment secrets** (DB password, Cloudflare token, R2 keys)
+  consumed by compose/cloudflared live in a gitignored host `.env` — never in the repo. Required
+  keys are documented in `deployment.md` (no committed `.env.example`).
 
 ---
 
@@ -244,7 +245,7 @@ Cloudflare Edge); implementation tracked in epic #715.
   scripts; the release-record format ships with it.
 - Backup → R2 upload + restore runbook — #732.
 - Live VPS verification — #731.
-- `.env.example` / `scripts/deploy/host-env.example` with required secret key names — done.
+- Required deployment-secret keys documented in `deployment.md`; app config in `appsettings*.json` — done.
 - Phase 2 items: see §4 OPEN (resolved by ADR-0008).
 
 ---
