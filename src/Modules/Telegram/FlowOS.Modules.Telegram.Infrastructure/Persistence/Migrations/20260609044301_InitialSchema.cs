@@ -43,7 +43,7 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                 schema: "telegram",
                 table: "telegram_identity_bindings",
                 columns: new[] { "tenant_id", "telegram_chat_id" },
-                filter: "\"Status\" = 1");
+                filter: "status = 1");
 
             migrationBuilder.CreateIndex(
                 name: "IX_telegram_identity_bindings_tenant_user",

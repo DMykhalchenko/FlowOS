@@ -10,8 +10,10 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // The original index was created with filter "Status" = 1 (C# property name, case-sensitive).
-            // PostgreSQL column is named status (lowercase), so the filter was referencing a non-existent column.
+            // Historically the index filter referenced "Status" = 1 (C# property name, case-sensitive),
+            // but the PostgreSQL column is status (lowercase). InitialSchema now creates the correct
+            // filter from the start, so on a fresh database this drop-and-recreate is a no-op; it still
+            // repairs any database that recorded an older, incorrect index definition.
             migrationBuilder.DropIndex(
                 name: "IX_telegram_identity_bindings_tenant_chat_active",
                 schema: "telegram",
@@ -38,7 +40,7 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
                 schema: "telegram",
                 table: "telegram_identity_bindings",
                 columns: new[] { "tenant_id", "telegram_chat_id" },
-                filter: "\"Status\" = 1");
+                filter: "status = 1");
         }
     }
 }
