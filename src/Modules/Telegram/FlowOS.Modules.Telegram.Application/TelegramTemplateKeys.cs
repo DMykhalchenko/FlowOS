@@ -5,4 +5,18 @@ public static class TelegramTemplateKeys
     public const string StartOnboardingPrompt = "telegram.command.start.onboarding_prompt";
     public const string StartWelcomeBack = "telegram.command.start.welcome_back";
     public const string StartRevoked = "telegram.command.start.revoked";
+
+    public const string ScheduleUpcomingSlots = "telegram.schedule.upcoming_slots";
+    public const string ScheduleNoSlots = "telegram.schedule.no_slots";
+
+    public const string BookingConfirmed = "telegram.booking.confirmed";
+    public const string BookingClassFull = "telegram.booking.class_full";
+    public const string BookingAlreadyBooked = "telegram.booking.already_booked";
+    public const string BookingCancelled = "telegram.booking.cancelled";
+    public const string BookingCancellationClosed = "telegram.booking.cancellation_closed";
+    public const string BookingUpcomingList = "telegram.booking.upcoming_list";
+    public const string BookingNoUpcoming = "telegram.booking.no_upcoming";
+
+    public const string ErrorBindingRequired = "telegram.error.binding_required";
+    public const string ErrorAccountNotLinked = "telegram.error.account_not_linked";
 }
