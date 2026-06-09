@@ -597,6 +597,20 @@ a {
     box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
 }
 
+/* Quiet ghost secondary so it never out-shouts the primary action; without this the
+   variant falls back to the browser-default <button> (grey, outset bevel border) (#819). */
+.flow-button.rz-button.rz-secondary {
+    background: transparent;
+    color: var(--sumi-2, #574f43);
+    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+}
+
+.flow-button.rz-button.rz-secondary:hover:not(:disabled) {
+    background: var(--take-lo, rgba(94,122,63,.13));
+    color: var(--take, #5e7a3f);
+    border-color: var(--take, #5e7a3f);
+}
+
 .flow-button.rz-button:disabled {
     background: var(--paper-deep, #dccdb2) !important;
     color: var(--sumi-3, #897e6c) !important;
