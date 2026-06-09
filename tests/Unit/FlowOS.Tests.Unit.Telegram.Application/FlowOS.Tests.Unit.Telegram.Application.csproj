@@ -2,6 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Domain\FlowOS.Modules.Telegram.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Application\FlowOS.Modules.Telegram.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.8" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.8" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="NSubstitute" Version="5.3.0" />
     <PackageReference Include="xunit" Version="2.9.3" />

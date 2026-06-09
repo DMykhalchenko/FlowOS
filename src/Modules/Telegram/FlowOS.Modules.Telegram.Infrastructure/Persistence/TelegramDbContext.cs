@@ -11,6 +11,7 @@ public sealed class TelegramDbContext : DbContext
 
     public DbSet<TelegramIdentityBinding> TelegramIdentityBindings => Set<TelegramIdentityBinding>();
     public DbSet<TelegramBotConfig> TelegramBotConfigs => Set<TelegramBotConfig>();
+    internal DbSet<TelegramProcessedUpdate> TelegramProcessedUpdates => Set<TelegramProcessedUpdate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -44,7 +45,7 @@ public sealed class TelegramDbContext : DbContext
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_user");
 
             b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramChatId))
-             .HasFilter($"\"{nameof(TelegramIdentityBinding.Status)}\" = {(int)TelegramBindingStatus.Active}")
+             .HasFilter($"status = {(int)TelegramBindingStatus.Active}")
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active");
         });
 
@@ -77,6 +78,18 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(x => x.TenantId)
              .IsUnique()
              .HasDatabaseName("IX_telegram_bot_configs_tenant_id");
+        });
+
+        builder.Entity<TelegramProcessedUpdate>(b =>
+        {
+            b.ToTable("telegram_processed_updates", "telegram");
+            b.HasKey(x => new { x.TenantId, x.UpdateId });
+            b.Property(x => x.TenantId).HasColumnName("tenant_id");
+            b.Property(x => x.UpdateId).HasColumnName("update_id");
+            b.Property(x => x.ProcessedAt).HasColumnName("processed_at");
+
+            b.HasIndex(x => x.ProcessedAt)
+             .HasDatabaseName("IX_telegram_processed_updates_processed_at");
         });
     }
 }

@@ -16,6 +16,7 @@ internal static class ObservabilityExtensions
             .WithTracing(tracing =>
             {
                 tracing.AddAspNetCoreInstrumentation();
+                tracing.AddSource("FlowOS.Telegram");
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     tracing.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));

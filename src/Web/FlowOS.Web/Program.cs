@@ -165,7 +165,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"])
     .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"])
     .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
+    .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"]);
 
 var app = builder.Build();
 
