@@ -56,4 +56,16 @@ public sealed class TelegramBotConfig : ITenantOwned
         IsEnabled = false;
         UpdatedAtUtc = now;
     }
+
+    public void Reconnect(string botToken, string webhookToken, string webhookSecret, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(botToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(webhookToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(webhookSecret);
+        BotToken = botToken;
+        WebhookToken = webhookToken;
+        WebhookSecret = webhookSecret;
+        IsEnabled = true;
+        UpdatedAtUtc = now;
+    }
 }

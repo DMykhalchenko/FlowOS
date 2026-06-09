@@ -45,6 +45,11 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramUpdateHandler, TelegramGetUpcomingBookingsHandler>();
         services.AddScoped<ITelegramMiniAppAuthService, TelegramMiniAppAuthService>();
         services.AddScoped<ITelegramDeduplicationStore, TelegramDeduplicationStore>();
+        services.AddScoped<ITelegramBotConfigRepository, TelegramBotConfigRepository>();
+        services.AddScoped<ITelegramBotApiPort, TelegramBotApiPort>();
+        services.AddScoped<ConnectTelegramBotHandler>();
+        services.AddScoped<DisconnectTelegramBotHandler>();
+        services.AddScoped<GetTelegramBotStatusHandler>();
         services.AddHostedService<TelegramProcessedUpdateCleanupService>();
         services.AddMemoryCache();
 
