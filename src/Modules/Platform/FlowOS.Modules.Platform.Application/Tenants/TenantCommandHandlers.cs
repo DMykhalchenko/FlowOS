@@ -42,6 +42,20 @@ public sealed class DeactivateTenantHandler
     }
 }
 
+public sealed class SetGoogleSignInEnabledHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetGoogleSignInEnabledHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetGoogleSignInEnabledCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetGoogleSignInEnabled(command.Enabled);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class UpdateStudioSettingsHandler
 {
     private readonly ITenantRepository _repository;

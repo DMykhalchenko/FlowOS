@@ -79,6 +79,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<ActivateTenantHandler>();
         services.AddScoped<DeactivateTenantHandler>();
         services.AddScoped<UpdateStudioSettingsHandler>();
+        services.AddScoped<SetGoogleSignInEnabledHandler>();
 
         AddSocialProviders(services, configuration);
 

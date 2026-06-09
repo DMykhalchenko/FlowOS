@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Account;
@@ -42,6 +43,21 @@ public static class AccountEndpoints
 
         app.MapGet("/account/verify-email", HandleVerifyEmail)
            .AllowAnonymous();
+
+        app.MapGet("/account/google-challenge", HandleGoogleChallenge)
+           .AllowAnonymous();
+
+        app.MapGet("/account/google-callback", HandleGoogleCallback)
+           .AllowAnonymous();
+
+        app.MapPost("/account/link-google", HandleLinkGoogle)
+           .RequireAuthorization();
+
+        app.MapPost("/account/unlink-google", HandleUnlinkGoogle)
+           .RequireAuthorization();
+
+        app.MapPost("/account/google-sign-in-enabled", HandleSetGoogleSignInEnabled)
+           .RequireAuthorization(policy => policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin));
 
         return app;
     }
@@ -287,6 +303,144 @@ public static class AccountEndpoints
             : Results.Redirect("/account/verify-email?failed=true");
     }
 
+    private static IResult HandleGoogleChallenge(HttpContext ctx, string? returnUrl)
+    {
+        var sanitized = SanitizeReturnUrl(returnUrl);
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = $"/account/google-callback?returnUrl={Uri.EscapeDataString(sanitized)}"
+        };
+        return Results.Challenge(properties, ["Google"]);
+    }
+
+    private static async Task<IResult> HandleGoogleCallback(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        string? returnUrl,
+        CancellationToken cancellationToken)
+    {
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "google_failed"));
+
+        // Sign in with existing linked account.
+        var signInResult = await signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+
+        if (signInResult.Succeeded)
+        {
+            var existingUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            if (existingUser?.TenantId is { } existingTenantId)
+            {
+                var tenant = await tenantRepository.FindAsync(existingTenantId, cancellationToken);
+                if (tenant is not null && !tenant.IsGoogleSignInEnabled)
+                {
+                    await signInManager.SignOutAsync();
+                    return Results.Redirect(BuildSignInUrl(returnUrl, "google_disabled"));
+                }
+            }
+            return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        }
+
+        if (signInResult.IsLockedOut)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
+
+        // No linked account — look up by email or create new.
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email))
+            return Results.Redirect(BuildSignInUrl(returnUrl, "google_no_email"));
+
+        var userByEmail = await userManager.FindByEmailAsync(email);
+        if (userByEmail is not null)
+        {
+            // Link Google identity to existing account.
+            var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
+            if (!addLoginResult.Succeeded)
+                return Results.Redirect(BuildSignInUrl(returnUrl, "google_link_failed"));
+
+            await signInManager.SignInAsync(userByEmail, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        }
+
+        // New account via Google — provision user + studio.
+        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
+        var newUser = FlowOSUser.CreatePlatformUser(email);
+        newUser.EmailConfirmed = true;
+
+        var createResult = await userManager.CreateAsync(newUser);
+        if (!createResult.Succeeded)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "google_create_failed"));
+
+        await userManager.AddLoginAsync(newUser, info);
+
+        await ProvisionStudioForUserAsync(
+            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+
+        await signInManager.SignInAsync(newUser, isPersistent: false);
+        return Results.Redirect(SanitizeReturnUrl(returnUrl));
+    }
+
+    private static async Task<IResult> HandleLinkGoogle(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var logins = await userManager.GetLoginsAsync(user);
+        if (logins.Any(l => l.LoginProvider == "Google"))
+            return Results.Redirect("/account/settings/security?info=already_linked");
+
+        var properties = signInManager.ConfigureExternalAuthenticationProperties(
+            "Google", "/account/link-google-callback");
+        return Results.Challenge(properties, ["Google"]);
+    }
+
+    private static async Task<IResult> HandleUnlinkGoogle(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var logins = await userManager.GetLoginsAsync(user);
+        var googleLogin = logins.FirstOrDefault(l => l.LoginProvider == "Google");
+        if (googleLogin is null)
+            return Results.Redirect("/account/settings/security?info=not_linked");
+
+        // Prevent removing the only sign-in method if no password is set.
+        var hasPassword = await userManager.HasPasswordAsync(user);
+        if (!hasPassword && logins.Count == 1)
+            return Results.Redirect("/account/settings/security?error=last_credential");
+
+        await userManager.RemoveLoginAsync(user, googleLogin.LoginProvider, googleLogin.ProviderKey);
+        return Results.Redirect("/account/settings/security?success=unlinked");
+    }
+
+    private static async Task<IResult> HandleSetGoogleSignInEnabled(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SetGoogleSignInEnabledHandler handler,
+        [Microsoft.AspNetCore.Mvc.FromForm] SetGoogleSignInEnabledRequest request,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user?.TenantId is not { } tenantId)
+            return Results.Forbid();
+
+        await handler.HandleAsync(
+            new SetGoogleSignInEnabledCommand(tenantId, user.Email ?? user.Id.ToString(), request.Enabled),
+            cancellationToken);
+
+        return Results.Redirect($"/admin/settings/studio?success=google_sign_in_{(request.Enabled ? "enabled" : "disabled")}");
+    }
+
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
     {
@@ -322,3 +476,4 @@ internal sealed record LoginRequest(string? Email, string? Password, string? Ret
 internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
+internal sealed record SetGoogleSignInEnabledRequest(bool Enabled);
