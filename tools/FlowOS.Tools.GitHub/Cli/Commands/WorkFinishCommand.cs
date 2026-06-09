@@ -185,15 +185,26 @@ internal static class WorkFinishCommand
 
     private static int PushBranch(string branch)
     {
-        var exitCode = RunGitPassthrough($"push -u origin {branch}");
-        if (exitCode == 0)
-            return 0;
+        // Suppress the pre-push CI gate — tests are run asynchronously by LaunchCiTestBackground
+        // after the PR is created, so running them synchronously here would be a duplicate.
+        var previousCiHook = Environment.GetEnvironmentVariable("FLOWOS_HOOK_CI");
+        Environment.SetEnvironmentVariable("FLOWOS_HOOK_CI", "0");
+        try
+        {
+            var exitCode = RunGitPassthrough($"push -u origin {branch}");
+            if (exitCode == 0)
+                return 0;
 
-        // Prune stale remote refs and retry once — handles "cannot lock ref" failures
-        // that occur when a same-named branch was deleted on the remote after a prior merge.
-        Console.Error.WriteLine("git push failed; pruning stale remote refs and retrying...");
-        RunGitPassthrough("remote prune origin");
-        return RunGitPassthrough($"push -u origin {branch}");
+            // Prune stale remote refs and retry once — handles "cannot lock ref" failures
+            // that occur when a same-named branch was deleted on the remote after a prior merge.
+            Console.Error.WriteLine("git push failed; pruning stale remote refs and retrying...");
+            RunGitPassthrough("remote prune origin");
+            return RunGitPassthrough($"push -u origin {branch}");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FLOWOS_HOOK_CI", previousCiHook);
+        }
     }
 
     private static int RunGitPassthrough(string arguments)
