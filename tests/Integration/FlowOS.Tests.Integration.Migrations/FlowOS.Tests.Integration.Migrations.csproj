@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Shop\FlowOS.Modules.Shop.Infrastructure\FlowOS.Modules.Shop.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Gamification\FlowOS.Modules.Gamification.Infrastructure\FlowOS.Modules.Gamification.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
