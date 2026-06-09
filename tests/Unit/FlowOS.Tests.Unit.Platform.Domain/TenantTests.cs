@@ -85,4 +85,68 @@ public sealed class TenantTests
         var ex = Assert.Throws<InvalidOperationException>(() => tenant.Activate("admin@flowos.app", Now));
         Assert.Equal("tenant.already_deactivated", ex.Message);
     }
+
+    [Fact]
+    public void UpdateStudioSettings_ValidGbpUrl_PersistsAndRaisesEvent()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.UpdateStudioSettings(
+            "owner@studio.com",
+            "123 Main St",
+            "New York",
+            "+1 555 000 0000",
+            "https://maps.google.com/?cid=12345",
+            Now);
+
+        Assert.Equal("123 Main St", tenant.StreetAddress);
+        Assert.Equal("New York", tenant.AddressLocality);
+        Assert.Equal("+1 555 000 0000", tenant.Telephone);
+        Assert.Equal("https://maps.google.com/?cid=12345", tenant.GoogleBusinessProfileUrl);
+        Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_MapsAppGooGlUrl_IsAccepted()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.app.goo.gl/abc123", Now);
+
+        Assert.Equal("https://maps.app.goo.gl/abc123", tenant.GoogleBusinessProfileUrl);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_NullGbpUrl_ClearsField()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.google.com/?cid=1", Now);
+
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, Now);
+
+        Assert.Null(tenant.GoogleBusinessProfileUrl);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_InvalidGbpUrl_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Now));
+
+        Assert.Equal("tenant.invalid_gbp_url", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_BlankNapFields_NormalisedToNull()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.UpdateStudioSettings("owner@studio.com", "   ", "", "  ", null, Now);
+
+        Assert.Null(tenant.StreetAddress);
+        Assert.Null(tenant.AddressLocality);
+        Assert.Null(tenant.Telephone);
+    }
 }

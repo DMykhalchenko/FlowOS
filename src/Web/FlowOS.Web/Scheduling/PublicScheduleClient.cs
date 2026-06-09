@@ -17,6 +17,13 @@ public sealed record PublicSlotDetail(
     string StudioName,
     TenantId TenantId);
 
+public sealed record StudioNapProfile(
+    string Name,
+    string? StreetAddress,
+    string? AddressLocality,
+    string? Telephone,
+    string? GoogleBusinessProfileUrl);
+
 public interface IPublicScheduleClient
 {
     Task<(string? StudioName, IReadOnlyList<AvailableSlotDto> Slots)> GetPublicClassesAsync(
@@ -24,6 +31,9 @@ public interface IPublicScheduleClient
 
     Task<PublicSlotDetail?> GetSlotDetailAsync(
         string tenantSlug, Guid slotId, CancellationToken cancellationToken);
+
+    Task<StudioNapProfile?> GetStudioNapProfileAsync(
+        string tenantSlug, CancellationToken cancellationToken);
 }
 
 public sealed class PublicScheduleClient : IPublicScheduleClient
@@ -76,5 +86,20 @@ public sealed class PublicScheduleClient : IPublicScheduleClient
         var available = Math.Max(0, slot.Capacity - confirmed);
 
         return new PublicSlotDetail(slot.Id.Value, slot.Title, slot.TimeRange.StartUtc, slot.TimeRange.EndUtc, slot.Capacity, available, tenant.Name, tenant.Id);
+    }
+
+    public async Task<StudioNapProfile?> GetStudioNapProfileAsync(
+        string tenantSlug, CancellationToken cancellationToken)
+    {
+        var tenant = await _tenants.FindBySlugAsync(tenantSlug, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
+            return null;
+
+        return new StudioNapProfile(
+            tenant.Name,
+            tenant.StreetAddress,
+            tenant.AddressLocality,
+            tenant.Telephone,
+            tenant.GoogleBusinessProfileUrl);
     }
 }

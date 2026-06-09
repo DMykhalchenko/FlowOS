@@ -10,6 +10,10 @@ public sealed class Tenant
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     public TenantStatus Status { get; private set; } = TenantStatus.Active;
+    public string? StreetAddress { get; private set; }
+    public string? AddressLocality { get; private set; }
+    public string? Telephone { get; private set; }
+    public string? GoogleBusinessProfileUrl { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -63,4 +67,34 @@ public sealed class Tenant
         Status = TenantStatus.Deactivated;
         _events.Add(new TenantDeactivated(Id, actor, reason, now));
     }
+
+    public void UpdateStudioSettings(
+        string actor,
+        string? streetAddress,
+        string? addressLocality,
+        string? telephone,
+        string? googleBusinessProfileUrl,
+        DateTimeOffset now)
+    {
+        if (googleBusinessProfileUrl is not null && !IsValidGbpUrl(googleBusinessProfileUrl))
+            throw new InvalidOperationException("tenant.invalid_gbp_url");
+
+        StreetAddress = NullIfBlank(streetAddress);
+        AddressLocality = NullIfBlank(addressLocality);
+        Telephone = NullIfBlank(telephone);
+        GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
+
+        _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
+    private static bool IsValidGbpUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return false;
+        return uri.Host.Equals("maps.google.com", StringComparison.OrdinalIgnoreCase)
+            || uri.Host.Equals("maps.app.goo.gl", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? NullIfBlank(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

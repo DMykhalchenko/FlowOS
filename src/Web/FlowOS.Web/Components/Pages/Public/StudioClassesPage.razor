@@ -21,7 +21,7 @@
         <meta name="twitter:title" content="@(StudioName + " — Classes")" />
         <meta name="twitter:description" content="@description" />
         <link rel="canonical" href="@url" />
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.LocalBusiness(StudioName, url, _nap?.StreetAddress, _nap?.AddressLocality, _nap?.Telephone, _nap?.GoogleBusinessProfileUrl))</script>
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (StudioName + " — Classes", url)]))</script>
         @if (_slots.Count > 0)
         {
@@ -51,6 +51,10 @@ else
             <div class="cls-studio-info">
                 <h1 class="cls-studio-name">@StudioName</h1>
                 <p class="cls-subtitle">Upcoming classes</p>
+                @if (_nap?.GoogleBusinessProfileUrl is not null)
+                {
+                    <a class="cls-gbp-link" href="@_nap.GoogleBusinessProfileUrl" target="_blank" rel="noopener noreferrer">View on Google Maps</a>
+                }
             </div>
         </header>
 
@@ -95,6 +99,7 @@ else
     [Parameter] public string Slug { get; set; } = "";
 
     private string? StudioName { get; set; }
+    private StudioNapProfile? _nap;
     private bool _notFound;
     private bool _loaded;
     private IReadOnlyList<AvailableSlotDto> _slots = [];
@@ -126,6 +131,7 @@ else
         {
             StudioName = name;
             _slots = slots;
+            _nap = await Schedule.GetStudioNapProfileAsync(Slug, CancellationToken.None);
         }
 
         _loaded = true;

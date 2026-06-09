@@ -78,6 +78,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<SuspendTenantHandler>();
         services.AddScoped<ActivateTenantHandler>();
         services.AddScoped<DeactivateTenantHandler>();
+        services.AddScoped<UpdateStudioSettingsHandler>();
 
         AddSocialProviders(services, configuration);
 
