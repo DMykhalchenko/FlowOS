@@ -67,6 +67,9 @@ public sealed class TelegramWebhookValidationTests
 
         public Task<TelegramBotConfiguration?> GetByWebhookTokenAsync(string webhookToken, CancellationToken ct) =>
             Task.FromResult(webhookToken == _token ? _config : null);
+
+        public Task<TelegramBotConfiguration?> GetByTenantIdAsync(FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId, CancellationToken ct) =>
+            Task.FromResult(_config);
     }
 
     private sealed class FakeWebhookProcessor
