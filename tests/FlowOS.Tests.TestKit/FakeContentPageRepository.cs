@@ -4,9 +4,10 @@ using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 
-namespace FlowOS.Tests.Unit.ContentHub.Application;
+namespace FlowOS.Tests.TestKit;
 
-internal sealed class FakeContentPageRepository : IContentPageRepository
+/// <summary>In-memory <see cref="IContentPageRepository"/> for application-layer tests.</summary>
+public sealed class FakeContentPageRepository : IContentPageRepository
 {
     private readonly List<ContentPage> _pages = [];
 

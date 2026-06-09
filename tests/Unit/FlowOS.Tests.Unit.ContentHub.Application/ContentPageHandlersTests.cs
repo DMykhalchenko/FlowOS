@@ -4,6 +4,8 @@ using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Tests.TestKit;
+using FlowOS.Tests.TestKit.Builders;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.ContentHub.Application;
@@ -165,10 +167,10 @@ public class ContentPageHandlersTests
     }
 
     private static ContentPage Page(string slug, TenantId? tenant = null)
-        => ContentPage.Create(
-            tenant ?? Tenant,
-            Slug.Create(slug),
-            "Title",
-            ContentBody.Create("Body", ContentFormat.Markdown),
-            DateTimeOffset.UtcNow);
+        => new ContentPageBuilder()
+            .ForTenant(tenant ?? Tenant)
+            .WithSlug(slug)
+            .WithTitle("Title")
+            .WithBody("Body")
+            .Build();
 }
