@@ -1,20 +1,15 @@
-@if (IsPassword)
-{
-    <RadzenPassword @bind-Value="CurrentValue"
-                    Name="@Name"
-                    Placeholder="@Placeholder"
-                    Disabled="@Disabled"
-                    class="@CssClass" />
-}
-else
-{
-    <RadzenTextBox @bind-Value="CurrentValue"
-                   Name="@Name"
-                   Placeholder="@Placeholder"
-                   Disabled="@Disabled"
-                   class="@CssClass"
-                   @attributes="@HtmlTypeAttribute" />
-}
+@* Native washi input (#839, brief §2). Replaces the RadzenTextBox/RadzenPassword wrapper with a
+   plain <input> we fully own — no rz-* classes, no Radzen theme CSS, no Material font. Keeps the
+   Value/ValueChanged contract so every existing call site works unchanged (standalone, no EditForm
+   required). EditContext/validation integration is tracked separately (#835). *@
+
+<input type="@HtmlType"
+       class="@CssClass"
+       name="@Name"
+       placeholder="@Placeholder"
+       disabled="@Disabled"
+       @bind="CurrentValue"
+       @bind:event="oninput" />
 
 @code {
     [Parameter]
@@ -35,11 +30,7 @@ else
     [Parameter]
     public bool Password { get; set; }
 
-    /// <summary>
-    /// HTML input type (text, tel, email, number, url, password). "password" masks the field
-    /// (equivalent to <see cref="Password"/>); other values forward to the underlying input for the
-    /// right mobile keyboard and validation. Defaults to a plain text box.
-    /// </summary>
+    /// <summary>HTML input type (text, tel, email, number, url, password). "password" masks the field.</summary>
     [Parameter]
     public string? Type { get; set; }
 
@@ -48,12 +39,9 @@ else
 
     private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
 
-    // For non-text, non-password types, forward the HTML type onto the underlying <input> (Radzen
-    // splats unmatched attributes there). Null for text/password so nothing extra is emitted.
-    private IReadOnlyDictionary<string, object>? HtmlTypeAttribute =>
-        string.IsNullOrWhiteSpace(Type) || IsPassword || string.Equals(Type, "text", StringComparison.OrdinalIgnoreCase)
-            ? null
-            : new Dictionary<string, object> { ["type"] = Type! };
+    private string HtmlType => IsPassword
+        ? "password"
+        : string.IsNullOrWhiteSpace(Type) ? "text" : Type!;
 
     private string? CurrentValue
     {

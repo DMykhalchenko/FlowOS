@@ -13,7 +13,8 @@ public sealed class FlowButtonSecondaryStyledGuardTests
     [Fact]
     public void FlowButtonSecondaryVariant_IsStyled()
     {
-        Assert.Contains(".flow-button.rz-button.rz-secondary", AppCss);
+        // FlowButton is now a native <button> (#839); the secondary variant is .flow-button-secondary.
+        Assert.Contains(".flow-button-secondary", AppCss);
     }
 
     private static string FindRepoRoot()
