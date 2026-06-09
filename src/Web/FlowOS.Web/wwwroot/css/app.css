@@ -643,8 +643,10 @@ a {
     color: var(--sumi-4, #b3a68d);
 }
 
-/* ── FlowDataGrid — washi revalue (#514) ── */
-.flow-data-grid.rz-datatable {
+/* ── FlowDataGrid — washi revalue (#514, #816) ── */
+/* Radzen 10.x renders: .rz-data-grid > table.rz-grid-table > thead > tr > th.rz-datatable-th
+   The legacy wrapper classes (rz-datatable-*) no longer exist in this version. */
+.flow-data-grid .rz-data-grid {
     border: 1px solid var(--line-1, rgba(42,38,32,.18));
     border-radius: 8px;
     overflow: hidden;
@@ -652,9 +654,6 @@ a {
     font-size: var(--text-sm, 13px);
 }
 
-/* Target plain thead/tbody: this Radzen version renders class-less <thead>/<tbody>
-   (the table carries rz-grid-table, not the old rz-datatable-thead/-tbody). The former
-   selectors matched nothing, so headers rendered unstyled and columns collapsed (#816). */
 .flow-data-grid thead th {
     background: var(--paper-deep, #dccdb2);
     color: var(--sumi-3, #897e6c);
@@ -677,6 +676,7 @@ a {
 .flow-data-grid tbody td {
     padding: var(--space-3, 12px) var(--space-4, 16px);
 }
+
 
 .flow-data-grid tbody tr:hover {
     background: var(--paper-2, #f3ecdd);
