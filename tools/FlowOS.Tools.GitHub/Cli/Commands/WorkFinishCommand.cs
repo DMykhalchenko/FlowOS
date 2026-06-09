@@ -105,6 +105,8 @@ internal static class WorkFinishCommand
         foreach (var item in report.ManualVerificationRequired)
             Console.WriteLine($"Manual Verification Required: {item}");
 
+        LaunchCiTestBackground(report.PullRequestNumber, args);
+
         reportWriter.SetProcessed(1);
         reportWriter.AddInfo($"PR #{report.PullRequestNumber} created: {report.Url}");
         await reportWriter.WriteAsync(0).ConfigureAwait(false);
@@ -222,6 +224,41 @@ internal static class WorkFinishCommand
             return string.IsNullOrWhiteSpace(branch) || branch == "HEAD" ? null : branch;
         }
         catch { return null; }
+    }
+
+    private static void LaunchCiTestBackground(int prNumber, string[] args)
+    {
+        // Resolve the executable path so the child process finds the same binary regardless
+        // of working-directory or PATH state at the time it starts.
+        var exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+        if (string.IsNullOrWhiteSpace(exe))
+        {
+            Console.Error.WriteLine("[ci test] Could not resolve tool path — skipping background run.");
+            return;
+        }
+
+        // Forward --owner / --repo so the child uses the same repository context.
+        var ownerArg = CommandHelper.GetOption(args, "--owner") is { } o ? $" --owner {o}" : string.Empty;
+        var repoArg  = CommandHelper.GetOption(args, "--repo")  is { } r ? $" --repo {r}"  : string.Empty;
+        var ciArgs   = $"ci test --pr {prNumber}{ownerArg}{repoArg} --coverage --comment";
+
+        var psi = new System.Diagnostics.ProcessStartInfo(exe, ciArgs)
+        {
+            UseShellExecute        = false,
+            RedirectStandardOutput = false,
+            RedirectStandardError  = false,
+            CreateNoWindow         = false,
+        };
+
+        try
+        {
+            var proc = System.Diagnostics.Process.Start(psi);
+            Console.WriteLine($"[ci test] Launched background run for PR #{prNumber} (pid={proc?.Id}).");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[ci test] Failed to launch background process: {ex.Message}");
+        }
     }
 
     private static bool IsSectionOptional(string content, string sectionHeader)
