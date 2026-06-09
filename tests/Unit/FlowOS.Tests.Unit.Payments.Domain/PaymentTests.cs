@@ -70,4 +70,65 @@ public sealed class PaymentTests
         var p = Pending();
         Assert.Throws<InvalidOperationException>(() => p.MarkRefunded(Now));
     }
+
+    [Fact]
+    public void AttachMonobankInvoice_FromPending_EmitsMonobankInvoiceCreated()
+    {
+        var p = Pending();
+        var invoiceId = new MonobankInvoiceId("inv_123");
+        p.AttachMonobankInvoice(invoiceId, "https://pay.monobank.ua/inv_123", Now);
+        Assert.Equal(invoiceId, p.MonobankInvoiceId);
+        Assert.Single(p.DomainEvents.OfType<MonobankInvoiceCreated>());
+    }
+
+    [Fact]
+    public void AttachMonobankInvoice_FromCompleted_Throws()
+    {
+        var p = Pending();
+        p.MarkCompleted("data", Now);
+        Assert.Throws<InvalidOperationException>(() =>
+            p.AttachMonobankInvoice(new MonobankInvoiceId("inv_x"), "https://pay.monobank.ua/inv_x", Now));
+    }
+
+    [Fact]
+    public void MarkCompletedByMonobank_FromPending_EmitsMonobankPaymentCompleted()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_abc"), "https://pay.monobank.ua/inv_abc", Now);
+        p.MarkCompletedByMonobank("{}", Now);
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentCompleted>());
+    }
+
+    [Fact]
+    public void MarkCompletedByMonobank_IsIdempotentWhenAlreadyCompleted()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_idem"), "https://pay.monobank.ua/inv_idem", Now);
+        p.MarkCompletedByMonobank("{}", Now);
+        p.MarkCompletedByMonobank("{}", Now); // second call must not throw
+        Assert.Equal(PaymentStatus.Completed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentCompleted>());
+    }
+
+    [Fact]
+    public void MarkFailedByMonobank_FromPending_EmitsMonobankPaymentFailed()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_fail"), "https://pay.monobank.ua/inv_fail", Now);
+        p.MarkFailedByMonobank("failure_code", "{}", Now);
+        Assert.Equal(PaymentStatus.Failed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentFailed>());
+    }
+
+    [Fact]
+    public void MarkFailedByMonobank_IsIdempotentWhenAlreadyFailed()
+    {
+        var p = Pending();
+        p.AttachMonobankInvoice(new MonobankInvoiceId("inv_fi2"), "https://pay.monobank.ua/inv_fi2", Now);
+        p.MarkFailedByMonobank("code", "{}", Now);
+        p.MarkFailedByMonobank("code", "{}", Now); // second call must not throw
+        Assert.Equal(PaymentStatus.Failed, p.Status);
+        Assert.Single(p.DomainEvents.OfType<MonobankPaymentFailed>());
+    }
 }

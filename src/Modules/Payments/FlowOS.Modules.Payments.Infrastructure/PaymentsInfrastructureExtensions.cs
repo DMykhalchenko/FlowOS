@@ -1,6 +1,7 @@
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Infrastructure.LiqPay;
+using FlowOS.Modules.Payments.Infrastructure.Monobank;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,21 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
+
+        services.AddHttpClient<MonobankPublicKeyCache>();
+        services.AddSingleton<IMonobankPublicKeyCache>(sp =>
+            sp.GetRequiredService<MonobankPublicKeyCache>());
+        services.AddSingleton<IMonobankSignatureService, MonobankSignatureService>();
+
+        var monoToken = configuration["Monobank:Token"] ?? string.Empty;
+        services.AddHttpClient<IMonobankApiClient, MonobankApiClient>(client =>
+        {
+            if (!string.IsNullOrWhiteSpace(monoToken))
+                client.DefaultRequestHeaders.Add("X-Token", monoToken);
+        });
+
+        services.AddScoped<CreateMonobankInvoiceHandler>();
+        services.AddScoped<ProcessMonobankCallbackHandler>();
 
         return services;
     }

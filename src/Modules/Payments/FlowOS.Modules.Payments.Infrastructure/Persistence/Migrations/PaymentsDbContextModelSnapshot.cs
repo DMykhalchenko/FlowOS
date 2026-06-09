@@ -63,6 +63,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
 
+                    b.Property<string>("MonobankInvoiceId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("monobank_invoice_id");
+
                     b.Property<string>("OrderId")
                         .IsRequired()
                         .HasMaxLength(128)
@@ -82,6 +87,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnName("tenant_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MonobankInvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_payments_monobank_invoice_id")
+                        .HasFilter("monobank_invoice_id IS NOT NULL");
 
                     b.HasIndex("TenantId")
                         .HasDatabaseName("ix_payments_tenant_id");

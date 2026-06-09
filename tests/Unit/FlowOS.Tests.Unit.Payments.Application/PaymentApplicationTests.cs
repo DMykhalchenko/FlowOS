@@ -14,6 +14,8 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
     public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.OrderId == orderId));
+    public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p => p.MonobankInvoiceId == invoiceId));
     public Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<Payment>>(_store.Where(p => p.TenantId == tenantId
             && (status == null || p.Status == status)).Skip(skip).Take(take).ToList());
@@ -21,6 +23,22 @@ file sealed class FakePaymentRepository : IPaymentRepository
         => Task.FromResult(_store.Count(p => p.TenantId == tenantId && (status == null || p.Status == status)));
     public Task AddAsync(Payment p, CancellationToken ct) { _store.Add(p); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+file sealed class FakeMonobankApiClient : IMonobankApiClient
+{
+    public string InvoiceId { get; set; } = "inv_fake";
+    public string PageUrl { get; set; } = "https://pay.monobank.ua/inv_fake";
+    public Task<(string InvoiceId, string PageUrl)> CreateInvoiceAsync(
+        long amountKopecks, string description, string orderId,
+        string webHookUrl, string redirectUrl, CancellationToken ct)
+        => Task.FromResult((InvoiceId, PageUrl));
+}
+
+file sealed class FakeMonobankSignatureService : IMonobankSignatureService
+{
+    public bool NextVerifyResult { get; set; } = true;
+    public bool VerifySignature(string body, string xSignBase64) => NextVerifyResult;
 }
 
 file sealed class FakeSignatureService : ILiqPaySignatureService
@@ -133,6 +151,100 @@ public sealed class PaymentApplicationTests
 
         Assert.Equal("Completed", first.Status);
         Assert.Equal("Completed", second.Status);
+    }
+
+    // ── CreateMonobankInvoiceHandler ──────────────────────────────────────
+
+    [Fact]
+    public async Task CreateMonobankInvoice_ValidInput_ReturnsPageUrl()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var result = await new CreateMonobankInvoiceHandler(repo, api).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-order-1", 10000, "Membership", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        Assert.Equal("https://pay.monobank.ua/inv_fake", result.PageUrl);
+        Assert.Equal("inv_fake", result.InvoiceId);
+        Assert.NotEqual(Guid.Empty, result.PaymentId);
+    }
+
+    [Fact]
+    public async Task CreateMonobankInvoice_DuplicateOrderId_Throws()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        var handler = new CreateMonobankInvoiceHandler(repo, api);
+        await handler.HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(Tenant, Client, "mono-dup", 10000, "Plan", "https://wh", "https://ret"),
+                CancellationToken.None));
+    }
+
+    // ── ProcessMonobankCallbackHandler ────────────────────────────────────
+
+    [Fact]
+    public async Task ProcessMonobankCallback_ValidSignature_Success_CompletesPayment()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient();
+        await new CreateMonobankInvoiceHandler(repo, api).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-ok", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        await new ProcessMonobankCallbackHandler(repo, sig).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_fake", "success", null, "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_fake"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Completed, payment!.Status);
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_InvalidSignature_Throws()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeMonobankSignatureService { NextVerifyResult = false };
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new ProcessMonobankCallbackHandler(repo, sig).HandleAsync(
+                new ProcessMonobankCallbackCommand("inv_bad", "success", null, "{}", "bad"),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_FailureStatus_MarksPaymentFailed()
+    {
+        var repo = new FakePaymentRepository();
+        var api = new FakeMonobankApiClient { InvoiceId = "inv_fail" };
+        await new CreateMonobankInvoiceHandler(repo, api).HandleAsync(
+            new CreateMonobankInvoiceCommand(Tenant, Client, "cb-fail", 10000, "Plan", "https://wh", "https://ret"),
+            CancellationToken.None);
+
+        var sig = new FakeMonobankSignatureService();
+        await new ProcessMonobankCallbackHandler(repo, sig).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_fail", "failure", "decline", "{}", "sig"),
+            CancellationToken.None);
+
+        var payment = await repo.FindByMonobankInvoiceIdAsync(new MonobankInvoiceId("inv_fail"), CancellationToken.None);
+        Assert.Equal(PaymentStatus.Failed, payment!.Status);
+    }
+
+    [Fact]
+    public async Task ProcessMonobankCallback_UnknownInvoiceId_IsIgnored()
+    {
+        var repo = new FakePaymentRepository();
+        var sig = new FakeMonobankSignatureService();
+
+        // Must not throw — unknown invoiceId is silently ignored.
+        await new ProcessMonobankCallbackHandler(repo, sig).HandleAsync(
+            new ProcessMonobankCallbackCommand("inv_unknown", "success", null, "{}", "sig"),
+            CancellationToken.None);
     }
 
     // ── LiqPaySignatureService unit tests ─────────────────────────────────
