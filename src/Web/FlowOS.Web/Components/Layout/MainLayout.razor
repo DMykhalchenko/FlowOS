@@ -43,6 +43,15 @@
                 <AuthorizeView>
                     <Authorized>
                         <span class="flow-user-pill">@UserLabel(context.User)</span>
+                        @* Full-page POST to the sign-out endpoint (HandleLogout → SignOutAsync).
+                           A plain form (no form-bound fields) is not antiforgery-gated, mirroring
+                           the other account forms. Restores the missing logout affordance (#791). *@
+                        <form method="post" action="/account/logout" class="flow-logout-form">
+                            <button type="submit" class="flow-logout-btn">
+                                <FlowIcon Name="exit_to_app" Size="18" />
+                                <span>Sign out</span>
+                            </button>
+                        </form>
                     </Authorized>
                     <NotAuthorized>
                         <span class="flow-user-pill">Signed out</span>
