@@ -1,6 +1,7 @@
 using FlowOS.Modules.Telegram.Application;
 using FlowOS.Modules.Telegram.Application.Commands;
 using FlowOS.Modules.Telegram.Application.Handlers;
+using FlowOS.Modules.Telegram.Application.MiniApp;
 using FlowOS.Modules.Telegram.Application.Ports;
 using FlowOS.Modules.Telegram.Application.Queries;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
@@ -42,6 +43,7 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramUpdateHandler, TelegramCreateBookingHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramCancelBookingHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramGetUpcomingBookingsHandler>();
+        services.AddScoped<ITelegramMiniAppAuthService, TelegramMiniAppAuthService>();
 
         return services;
     }
