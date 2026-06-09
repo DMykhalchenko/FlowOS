@@ -1,4 +1,4 @@
-@if (Password)
+@if (IsPassword)
 {
     <RadzenPassword @bind-Value="CurrentValue"
                     Name="@Name"
@@ -12,7 +12,8 @@ else
                    Name="@Name"
                    Placeholder="@Placeholder"
                    Disabled="@Disabled"
-                   class="@CssClass" />
+                   class="@CssClass"
+                   @attributes="@HtmlTypeAttribute" />
 }
 
 @code {
@@ -34,8 +35,25 @@ else
     [Parameter]
     public bool Password { get; set; }
 
+    /// <summary>
+    /// HTML input type (text, tel, email, number, url, password). "password" masks the field
+    /// (equivalent to <see cref="Password"/>); other values forward to the underlying input for the
+    /// right mobile keyboard and validation. Defaults to a plain text box.
+    /// </summary>
+    [Parameter]
+    public string? Type { get; set; }
+
     [Parameter]
     public string? Class { get; set; }
+
+    private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
+
+    // For non-text, non-password types, forward the HTML type onto the underlying <input> (Radzen
+    // splats unmatched attributes there). Null for text/password so nothing extra is emitted.
+    private IReadOnlyDictionary<string, object>? HtmlTypeAttribute =>
+        string.IsNullOrWhiteSpace(Type) || IsPassword || string.Equals(Type, "text", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : new Dictionary<string, object> { ["type"] = Type! };
 
     private string? CurrentValue
     {
