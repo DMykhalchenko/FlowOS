@@ -56,14 +56,8 @@ internal static class StateExportCommand
             reportWriter.AddWarning(warning);
         }
 
-        var outputDir = Path.GetDirectoryName(outPath);
-        if (!string.IsNullOrWhiteSpace(outputDir))
-        {
-            Directory.CreateDirectory(outputDir);
-        }
-
         var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-        await File.WriteAllTextAsync(outPath, json).ConfigureAwait(false);
+        await TimestampedOutputWriter.WriteAsync(outPath, json, config.Output.RetentionDays).ConfigureAwait(false);
 
         Console.WriteLine($"GitHub state exported to: {outPath}");
         Console.WriteLine($"  Issues: {snapshot.Issues.Count}");
