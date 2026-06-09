@@ -213,6 +213,10 @@ static class CommandDispatcher
                 return await IterationPlanCommand.ExecuteAsync(provider, args);
             case "iteration assign":
                 return await IterationAssignCommand.ExecuteAsync(provider, args);
+            case "iteration create":
+                return await IterationCreateCommand.ExecuteAsync(provider, args);
+            case "iteration next":
+                return await IterationNextCommand.ExecuteAsync(provider, args);
             case "capacity calculate":
                 return await CapacityCalculateCommand.ExecuteAsync(provider, args);
             case "capacity forecast":
@@ -276,6 +280,8 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github iteration candidates --snapshot <path> [--out <path>]");
         Console.WriteLine("  flowos-github iteration plan --snapshot <path> --capacity <N> [--out <path>]");
         Console.WriteLine("  flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--project-id <id>] [--field-id <id>] [--out <path>] [--confirm]");
+        Console.WriteLine("  flowos-github iteration create --snapshot <path> --capacity <N> --milestone <name> [--start <date>] [--end <date>] [--project-id <id>] [--field-id <id>] [--dry-run | --confirm]");
+        Console.WriteLine("  flowos-github iteration next [--milestone <name>] [--snapshot <path>] [--json]");
         Console.WriteLine("  flowos-github capacity calculate --snapshot <path> [--out <path>]");
         Console.WriteLine("  flowos-github capacity forecast --snapshot <path> --iterations <N> [--out <path>]");
         Console.WriteLine("  flowos-github quality evaluate [--drift <path>] [--release-readiness <path>] [--pr-evidence <path>] [--out <path>]");

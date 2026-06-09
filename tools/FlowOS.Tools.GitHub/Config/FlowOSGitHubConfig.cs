@@ -6,11 +6,21 @@ public sealed class FlowOSGitHubConfig
     public ProjectConfig Project { get; init; } = new();
     public PathsConfig Paths { get; init; } = new();
     public DaemonConfig Daemon { get; init; } = new();
+    public OutputConfig Output { get; init; } = new();
 }
 
 public sealed class DaemonConfig
 {
     public int PollIntervalSeconds { get; init; } = 300;
+}
+
+public sealed class OutputConfig
+{
+    /// <summary>
+    /// Number of days to keep dated output files (e.g. github-state-2026-06-09.json).
+    /// 0 = keep forever. Default: 14.
+    /// </summary>
+    public int RetentionDays { get; init; } = 14;
 }
 
 public sealed class RepositoryConfig
