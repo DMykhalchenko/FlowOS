@@ -82,6 +82,41 @@ internal static class TraceAuditCommand
 
     private static void PrintSummary(TraceAuditReport report)
     {
+        if (FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Enabled)
+        {
+            PrintSummarySpectre(report);
+            return;
+        }
+
+        PrintSummaryPlain(report);
+    }
+
+    private static void PrintSummarySpectre(TraceAuditReport report)
+    {
+        var cov = report.Coverage;
+        FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Header(
+            "Trace Audit",
+            ("Snapshot", report.Snapshot),
+            ("Audited", $"{report.IssuesAudited} issues"),
+            ("Coverage", $"{cov.CoveredCount}/{cov.Total} ({cov.CoveragePercent}%)"));
+
+        FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Blocking Errors",
+            FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Critical,
+            report.BlockingErrors.Select(f => ($"#{f.IssueNumber}", $"[{f.Code}] {f.Message}")).ToList());
+        FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Warnings",
+            FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Warning,
+            report.Warnings.Select(f => ($"#{f.IssueNumber}", $"[{f.Code}] {f.Message}")).ToList());
+        FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Manual Verification",
+            FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Info,
+            report.ManualVerificationRequired.Select(f => ($"#{f.IssueNumber}", $"[{f.Code}] {f.Message}")).ToList());
+
+        FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Verdict(
+            report.HasBlockingErrors ? "FAIL — blocking trace errors found. Exit code 2." : "PASS — no blocking trace errors.",
+            report.HasBlockingErrors ? FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Critical : FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Ok);
+    }
+
+    private static void PrintSummaryPlain(TraceAuditReport report)
+    {
         var cov = report.Coverage;
         Console.WriteLine($"Trace Audit — {report.GeneratedAt}");
         Console.WriteLine($"Snapshot:  {report.Snapshot}");

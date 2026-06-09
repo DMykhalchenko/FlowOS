@@ -71,6 +71,22 @@ internal static class DriftDetectCommand
 
         Console.WriteLine($"Drift detection complete: {report.ErrorCount} errors, {report.WarningCount} warnings, {report.InfoCount} info.");
 
+        if (FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Enabled && report.Findings.Count > 0)
+        {
+            static (string, string) Row(FlowOS.Tools.GitHub.Drift.Models.FlowOSDriftFinding f)
+                => (f.IssueNumber.HasValue ? $"#{f.IssueNumber}" : f.Category.ToString(), f.Message);
+
+            FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Errors",
+                FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Critical,
+                report.Findings.Where(f => f.Severity == FlowOSDriftSeverity.Error).Select(Row).ToList());
+            FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Warnings",
+                FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Warning,
+                report.Findings.Where(f => f.Severity == FlowOSDriftSeverity.Warning).Select(Row).ToList());
+            FlowOS.Tools.GitHub.Cli.Report.SpectreReportRenderer.Findings("Info",
+                FlowOS.Tools.GitHub.Cli.Report.ReportSeverity.Info,
+                report.Findings.Where(f => f.Severity == FlowOSDriftSeverity.Info).Select(Row).ToList());
+        }
+
         foreach (var finding in report.Findings)
         {
             var target = finding.IssueNumber.HasValue ? $"#{finding.IssueNumber}" : null;

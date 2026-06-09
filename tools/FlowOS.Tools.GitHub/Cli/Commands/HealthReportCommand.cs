@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Health.Models;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.StateExport.Models;
@@ -81,6 +82,52 @@ internal static class HealthReportCommand
     }
 
     private static void PrintSummary(ProjectHealthReport report)
+    {
+        if (SpectreReportRenderer.Enabled)
+        {
+            PrintSummarySpectre(report);
+            return;
+        }
+
+        PrintSummaryPlain(report);
+    }
+
+    private static void PrintSummarySpectre(ProjectHealthReport report)
+    {
+        var s = report.Summary;
+        SpectreReportRenderer.Header(
+            "Project Health Report",
+            ("Snapshot", report.Snapshot),
+            ("Verdict", s.Verdict.ToString()));
+        SpectreReportRenderer.Summary(
+            ("Open issues", s.TotalOpenIssues.ToString()),
+            ("Open pull requests", s.TotalOpenPullRequests.ToString()),
+            ("Critical", s.CriticalCount.ToString()),
+            ("Warnings", s.WarningCount.ToString()));
+
+        RenderFindings("Missing Parent Relations", ReportSeverity.Critical, report.MissingParentRelations);
+        RenderFindings("Blocked Issues", ReportSeverity.Critical, report.BlockedIssues);
+        RenderFindings("Open Issues in Closed Milestones", ReportSeverity.Critical, report.IssuesInClosedMilestones);
+        RenderFindings("Missing Traceability", ReportSeverity.Warning, report.MissingTraceability);
+        RenderFindings("Missing Milestones", ReportSeverity.Warning, report.MissingMilestones);
+        RenderFindings("Missing Project Assignments", ReportSeverity.Warning, report.MissingProjectAssignments);
+        RenderFindings("Stale Issues (needs-info)", ReportSeverity.Warning, report.StaleIssues);
+        RenderFindings("Orphaned Pull Requests", ReportSeverity.Warning, report.OrphanedPullRequests);
+
+        var (verdict, sev) = report.HasCritical
+            ? ("CRITICAL — blocking health issues found. Exit code 2.", ReportSeverity.Critical)
+            : s.Verdict == HealthVerdict.NeedsAttention
+                ? ("NEEDS ATTENTION — warnings present. Exit code 0.", ReportSeverity.Warning)
+                : ("HEALTHY — no issues found. Exit code 0.", ReportSeverity.Ok);
+        SpectreReportRenderer.Verdict(verdict, sev);
+    }
+
+    private static void RenderFindings(string heading, ReportSeverity severity, IReadOnlyList<HealthFinding> findings)
+        => SpectreReportRenderer.Findings(
+            heading, severity,
+            findings.Select(f => (f.IssueNumber.HasValue ? $"#{f.IssueNumber}" : "—", f.Detail)).ToList());
+
+    private static void PrintSummaryPlain(ProjectHealthReport report)
     {
         var s = report.Summary;
         Console.WriteLine($"Project Health Report — {report.GeneratedAt}");
