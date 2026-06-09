@@ -13,6 +13,7 @@ public sealed record FlowOSGitHubStateSnapshot
     public IReadOnlyList<FlowOSGitHubRelationSnapshot> Relations { get; init; } = Array.Empty<FlowOSGitHubRelationSnapshot>();
     public IReadOnlyList<FlowOSGitHubPullRequestSnapshot> PullRequests { get; init; } = Array.Empty<FlowOSGitHubPullRequestSnapshot>();
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+    public bool LabelsComplete { get; init; }
 }
 
 public sealed record FlowOSGitHubIssueSnapshot

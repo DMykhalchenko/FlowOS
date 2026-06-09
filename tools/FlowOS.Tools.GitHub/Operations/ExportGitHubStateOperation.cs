@@ -49,6 +49,7 @@ public sealed class ExportGitHubStateOperation
             ProjectTitle = command.ProjectTitle,
             Issues = issues.OrderBy(i => i.Number).ToArray(),
             Labels = labels.OrderBy(l => l.Name).ToArray(),
+            LabelsComplete = !warnings.Any(w => w.StartsWith("Failed to fetch labels", StringComparison.OrdinalIgnoreCase)),
             Milestones = milestones.OrderBy(m => m.Title).ToArray(),
             ProjectItems = projectItems
                 .OrderBy(p => p.ProjectTitle)
