@@ -28,9 +28,14 @@ internal static class IssueCreateCommand
         var milestone = CommandHelper.GetOption(args, "--milestone");
         var dryRun = CommandHelper.HasFlag(args, "--dry-run");
         var confirm = CommandHelper.HasFlag(args, "--confirm");
+        var hasParent = CommandHelper.TryGetInt(args, "--parent", out var parentIssue);
+        var relatedIssue = CommandHelper.GetOption(args, "--related-issue");
 
         if (!TryResolveBody(args, out var body))
             return 1;
+
+        if (relatedIssue is not null)
+            body = InjectRelatedIssueSection(body, relatedIssue);
 
         var validationErrors = IssueCreateValidator.Validate(title, labels, milestone);
         if (validationErrors.Count > 0)
@@ -60,6 +65,11 @@ internal static class IssueCreateCommand
             Console.WriteLine($"  labels:       {string.Join(", ", labels)}");
             Console.WriteLine($"  milestone:    {milestone}");
             Console.WriteLine($"  related docs: {relatedDocsCount}");
+            if (hasParent)
+                Console.WriteLine($"  parent:       #{parentIssue} (would call relation ensure after creation)");
+            Console.WriteLine("--- composed body ---");
+            Console.WriteLine(body);
+            Console.WriteLine("--- end body ---");
             return 0;
         }
 
@@ -87,7 +97,30 @@ internal static class IssueCreateCommand
             CancellationToken.None).ConfigureAwait(false);
 
         Console.WriteLine($"Issue #{report.IssueNumber} created: {report.Url}");
+
+        if (hasParent)
+        {
+            var relOp = new EnsureParentRelationOperation(provider.GetRequiredService<IGitHubRelationService>());
+            var relCmd = new EnsureParentRelationCommand(
+                new GitHubRepositoryRef(owner, repo),
+                parentIssue,
+                report.IssueNumber,
+                GitHubRelationMode.BodyMirrorOnly,
+                DryRun: false);
+            var relResult = await relOp.ExecuteAsync(relCmd, CancellationToken.None).ConfigureAwait(false);
+            if (relResult.IsFailure)
+                Console.Error.WriteLine($"Warning: parent relation ensure failed: {string.Join("; ", relResult.Errors)}");
+            else
+                Console.WriteLine(relResult.Value!.PatchDescription ?? $"Parent relation #{parentIssue} already present.");
+        }
+
         return 0;
+    }
+
+    private static string InjectRelatedIssueSection(string body, string relatedIssue)
+    {
+        var section = $"## Related Issues\n\nRelated: {relatedIssue}";
+        return body.Length == 0 ? section + "\n" : section + "\n\n" + body;
     }
 
     private static bool TryResolveBody(string[] args, out string body)

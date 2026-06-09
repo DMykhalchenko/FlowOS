@@ -151,6 +151,10 @@ static class CommandDispatcher
                 return await AuthCheckCommand.ExecuteAsync(provider, args);
             case "issue create":
                 return await IssueCreateCommand.ExecuteAsync(provider, args);
+            case "issue read":
+                return await IssueReadCommand.ExecuteAsync(provider, args);
+            case "issue list":
+                return await IssueListCommand.ExecuteAsync(provider, args);
             case "issue audit":
                 return await IssueAuditCommand.ExecuteAsync(provider, args);
             case "issue normalize":
@@ -239,7 +243,9 @@ static class CommandDispatcher
         Console.WriteLine();
         Console.WriteLine("Commands:");
         Console.WriteLine("  flowos-github auth check [--capabilities] [--owner <o>] [--repo <r>] [--project <title>] [--out <dir>]");
-        Console.WriteLine("  flowos-github issue create --title <t> [--body <b>|--body-file <path>] --label <type:*> --label <priority:P*> --label <domain:*> --milestone <m> [--owner <o>] [--repo <r>] [--no-related-docs] (--confirm | --dry-run)");
+        Console.WriteLine("  flowos-github issue create --title <t> [--body <b>|--body-file <path>] --label <type:*> --label <priority:P*> --label <domain:*> --milestone <m> [--parent <N>] [--related-issue <ref>] [--owner <o>] [--repo <r>] [--no-related-docs] (--confirm | --dry-run)");
+        Console.WriteLine("  flowos-github issue read --issue <number> [--owner <o>] [--repo <r>]");
+        Console.WriteLine("  flowos-github issue list [--label <l>]... [--milestone <m>] [--state open|closed|all] [--limit <N>] [--json] [--owner <o>] [--repo <r>]");
         Console.WriteLine("  flowos-github issue export --owner <owner> --repo <repo> --issue <number> --out <path>");
         Console.WriteLine("  flowos-github issue audit --owner <owner> --repo <repo> --issue <number>");
         Console.WriteLine("  flowos-github issue normalize --owner <owner> --repo <repo> --issue <number> [--dry-run]");
