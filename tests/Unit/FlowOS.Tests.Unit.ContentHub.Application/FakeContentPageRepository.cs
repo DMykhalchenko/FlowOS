@@ -1,0 +1,44 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+
+namespace FlowOS.Tests.Unit.ContentHub.Application;
+
+internal sealed class FakeContentPageRepository : IContentPageRepository
+{
+    private readonly List<ContentPage> _pages = [];
+
+    public IReadOnlyList<ContentPage> Pages => _pages;
+
+    public void Seed(ContentPage page) => _pages.Add(page);
+
+    public Task<ContentPage?> FindAsync(TenantId tenantId, ContentPageId pageId, CancellationToken cancellationToken)
+        => Task.FromResult(_pages.FirstOrDefault(p => p.TenantId == tenantId && p.Id == pageId));
+
+    public Task<ContentPage?> FindBySlugAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
+        => Task.FromResult(_pages.FirstOrDefault(p => p.TenantId == tenantId && p.Slug == slug));
+
+    public Task<bool> SlugExistsAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
+        => Task.FromResult(_pages.Any(p => p.TenantId == tenantId && p.Slug == slug));
+
+    public Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
+        TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+    {
+        var filtered = _pages
+            .Where(p => p.TenantId == tenantId)
+            .Where(p => statusFilter is null || p.Status == statusFilter)
+            .ToList();
+        var items = filtered.Skip(page.Skip).Take(page.PageSize).ToList();
+        return Task.FromResult(((IReadOnlyList<ContentPage>)items, filtered.Count));
+    }
+
+    public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
+    {
+        _pages.Add(page);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
