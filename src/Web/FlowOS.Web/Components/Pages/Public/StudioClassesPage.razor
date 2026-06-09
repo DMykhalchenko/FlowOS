@@ -3,8 +3,25 @@
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IPublicScheduleClient Schedule
+@inject NavigationManager Nav
 
 <PageTitle>@(StudioName is not null ? StudioName + " — Classes" : "Not found — FlowOS")</PageTitle>
+<HeadContent>
+    @if (StudioName is not null)
+    {
+        var description = StudioName + " — book upcoming classes, check availability, and reserve your spot.";
+        var url = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
+        <meta name="description" content="@description" />
+        <meta property="og:title" content="@(StudioName + " — Classes")" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:url" content="@url" />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@(StudioName + " — Classes")" />
+        <meta name="twitter:description" content="@description" />
+        <link rel="canonical" href="@url" />
+    }
+</HeadContent>
 
 @if (_notFound)
 {
