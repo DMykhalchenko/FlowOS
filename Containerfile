@@ -7,6 +7,7 @@ WORKDIR /src
 
 COPY FlowOS.sln ./
 COPY Directory.Build.props ./
+COPY Directory.Packages.props ./
 COPY src/ ./src/
 COPY tests/ ./tests/
 COPY tools/ ./tools/
