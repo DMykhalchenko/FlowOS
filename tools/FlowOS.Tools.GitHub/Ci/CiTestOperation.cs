@@ -123,26 +123,33 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     {
         var sb = new StringBuilder();
 
+        // Redirect all MSBuild obj/bin writes to a container-ephemeral directory so the source
+        // volume can stay read-only and the host working tree is never touched.
+        const string artifacts = "--artifacts-path /tmp/artifacts";
+
         // Step 1: Build and capture output for Roslyn warning analysis.
-        sb.Append("dotnet build FlowOS.sln -c Release --nologo > /coverage/build.log 2>&1; ");
+        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > /coverage/build.log 2>&1; ");
 
         // Step 2: Run tests. Save exit code before running format check.
         if (withCoverage)
         {
-            sb.Append("dotnet test FlowOS.sln -c Release --nologo -v minimal");
+            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
             sb.Append(" --filter 'Category!=RequiresDocker'");
             sb.Append(" --collect:'XPlat Code Coverage' --results-directory /coverage");
         }
         else
         {
-            sb.Append("dotnet test FlowOS.sln -c Release --nologo -v minimal");
+            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
             sb.Append(" --filter 'Category!=RequiresDocker'");
         }
 
         sb.Append("; TEST_EXIT=$?; ");
 
         // Step 3: Check formatting without modifying source (mounted read-only).
-        sb.Append("dotnet format FlowOS.sln --verify-no-changes --verbosity normal > /coverage/format.log 2>&1; ");
+        // --property redirects MSBuild internals so format's own restore doesn't need to write to /src.
+        sb.Append("dotnet format FlowOS.sln --verify-no-changes --verbosity normal");
+        sb.Append(" --property ArtifactsPath=/tmp/artifacts");
+        sb.Append(" > /coverage/format.log 2>&1; ");
         sb.Append("echo $? > /coverage/format.exitcode; ");
 
         // Exit with the test result — analyzer and format gate failures are evaluated by the caller.
