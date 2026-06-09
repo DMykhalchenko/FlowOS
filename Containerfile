@@ -1,4 +1,8 @@
+# Version stamped at build time by `flowos-github deploy build` (git-derived; ADR-0008).
+ARG VERSION=0.0.0-dev
+
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG VERSION
 WORKDIR /src
 
 COPY FlowOS.sln ./
@@ -8,13 +12,16 @@ COPY tests/ ./tests/
 COPY tools/ ./tools/
 
 RUN dotnet restore FlowOS.sln
-RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore
+RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore \
+    -p:InformationalVersion=${VERSION}
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+ARG VERSION
 WORKDIR /app
 COPY --from=build /app/publish ./
 
 ENV ASPNETCORE_URLS=http://+:8080
+ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080
 
 ENTRYPOINT ["dotnet", "FlowOS.Web.dll"]

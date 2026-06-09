@@ -3,6 +3,10 @@
 Trace ID: TRC-CD-001
 Related: deployment.md (TRC-DEPLOY-001), developer-workflow.md, definition-of-done.md
 Status: Phase 1 (local) actionable · Phase 2 (cloud) structure + OPEN
+Amended 2026-06-09 ([ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)): delivery uses
+**no GitHub Actions** — build/deploy are `flowos-github` tool commands run on the host, and the
+image is **built on the VPS from source** (no registry). Sections that mention GitHub Actions
+runners / `workflow_dispatch` below describe the superseded shape; the OPEN resolutions in §4 are current.
 
 ---
 
@@ -199,11 +203,14 @@ Cloudflare Edge); implementation tracked in epic #715.
 
 1. ~~Hosting provider / server topology~~ → **single VPS + Podman Compose** (isolated
    staging/prod compose projects); Cloudflare Tunnel at the edge, no inbound ports. (ADR-0008 §1–2)
-2. ~~Image registry + auth~~ → **GHCR (`ghcr.io`)** via `GITHUB_TOKEN`. (ADR-0008 §3)
-3. ~~Delivery mechanism~~ → **self-hosted runner on the server, pull-based**
-   (`podman compose pull && up`). (ADR-0008 §4)
-4. Staging trigger → **`workflow_dispatch`** for now (cost); auto-on-main later if affordable. (ADR-0008 §4)
-5. Production trigger → **`workflow_dispatch` + GitHub Environment approval**; tag `v*` a later option. (ADR-0008 §4)
+2. ~~Image registry + auth~~ → **No registry — build on the VPS from source**
+   (`podman build` from `Containerfile`); no GHCR/storage limit/retention. (ADR-0008 §3)
+3. ~~Delivery mechanism~~ → **`flowos-github` tool commands on the host, no GitHub Actions**
+   (`flowos-github deploy build` / `deploy run --env`). (ADR-0008 §4)
+4. ~~Staging trigger~~ → **operator runs `flowos-github deploy run --env staging` on the host**
+   (no GitHub Actions). (ADR-0008 §4)
+5. ~~Production trigger~~ → **operator runs `flowos-github deploy run --env production`**;
+   approval is an operator gate, not a GitHub Environment. (ADR-0008 §4)
 6. Observability → **reuse existing Serilog/OTLP/health** into a cheap sink; managed APM flagged paid. (ADR-0008 §6)
 7. Staging data → **isolated DB**, seeded via the ADR-0007 demo profile; self-hosted Postgres
    with nightly `pg_dump` → R2 + pre-migration dump (no managed PITR for MVP). (ADR-0008 §5)
