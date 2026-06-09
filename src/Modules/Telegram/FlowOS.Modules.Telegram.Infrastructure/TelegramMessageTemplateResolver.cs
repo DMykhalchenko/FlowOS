@@ -24,6 +24,72 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
             ["uk"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
             ["uk-UA"] = "Доступ до вашого облікового запису скасовано. Зверніться до студії для допомоги.",
         },
+        [TelegramTemplateKeys.ScheduleUpcomingSlots] = new()
+        {
+            ["en"] = "Here are the upcoming available sessions:",
+            ["uk"] = "Ось найближчі доступні заняття:",
+            ["uk-UA"] = "Ось найближчі доступні заняття:",
+        },
+        [TelegramTemplateKeys.ScheduleNoSlots] = new()
+        {
+            ["en"] = "No upcoming sessions available at this time.",
+            ["uk"] = "Наразі немає доступних занять.",
+            ["uk-UA"] = "Наразі немає доступних занять.",
+        },
+        [TelegramTemplateKeys.BookingConfirmed] = new()
+        {
+            ["en"] = "Your booking is confirmed!",
+            ["uk"] = "Ваше бронювання підтверджено!",
+            ["uk-UA"] = "Ваше бронювання підтверджено!",
+        },
+        [TelegramTemplateKeys.BookingClassFull] = new()
+        {
+            ["en"] = "This session is full. You can join the waitlist.",
+            ["uk"] = "Заняття заповнене. Ви можете стати до черги очікування.",
+            ["uk-UA"] = "Заняття заповнене. Ви можете стати до черги очікування.",
+        },
+        [TelegramTemplateKeys.BookingAlreadyBooked] = new()
+        {
+            ["en"] = "You already have a booking for this session.",
+            ["uk"] = "Ви вже зареєстровані на це заняття.",
+            ["uk-UA"] = "Ви вже зареєстровані на це заняття.",
+        },
+        [TelegramTemplateKeys.BookingCancelled] = new()
+        {
+            ["en"] = "Your booking has been cancelled.",
+            ["uk"] = "Ваше бронювання скасовано.",
+            ["uk-UA"] = "Ваше бронювання скасовано.",
+        },
+        [TelegramTemplateKeys.BookingCancellationClosed] = new()
+        {
+            ["en"] = "The cancellation window for this session has closed.",
+            ["uk"] = "Вікно скасування для цього заняття закрито.",
+            ["uk-UA"] = "Вікно скасування для цього заняття закрито.",
+        },
+        [TelegramTemplateKeys.BookingUpcomingList] = new()
+        {
+            ["en"] = "Your upcoming bookings:",
+            ["uk"] = "Ваші майбутні бронювання:",
+            ["uk-UA"] = "Ваші майбутні бронювання:",
+        },
+        [TelegramTemplateKeys.BookingNoUpcoming] = new()
+        {
+            ["en"] = "You have no upcoming bookings.",
+            ["uk"] = "У вас немає майбутніх бронювань.",
+            ["uk-UA"] = "У вас немає майбутніх бронювань.",
+        },
+        [TelegramTemplateKeys.ErrorBindingRequired] = new()
+        {
+            ["en"] = "Please register first by sending /start.",
+            ["uk"] = "Будь ласка, спочатку зареєструйтесь, надіславши /start.",
+            ["uk-UA"] = "Будь ласка, спочатку зареєструйтесь, надіславши /start.",
+        },
+        [TelegramTemplateKeys.ErrorAccountNotLinked] = new()
+        {
+            ["en"] = "Your Telegram account is not linked to a studio account. Please contact your studio.",
+            ["uk"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
+            ["uk-UA"] = "Ваш Telegram не прив'язаний до акаунта студії. Зверніться до студії.",
+        },
     };
 
     public string Resolve(string templateKey, string locale)
@@ -34,7 +100,6 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         if (byLocale.TryGetValue(locale, out var exact))
             return exact;
 
-        // Try language prefix (e.g., "uk-UA" → "uk")
         var lang = locale.Split('-')[0];
         if (byLocale.TryGetValue(lang, out var byLang))
             return byLang;
