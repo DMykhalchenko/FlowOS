@@ -17,6 +17,9 @@ public sealed class PaymentRepository : IPaymentRepository
     public Task<Payment?> FindByOrderIdAsync(TenantId tenantId, string orderId, CancellationToken cancellationToken)
         => _db.Payments.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.OrderId == orderId, cancellationToken);
 
+    public Task<Payment?> FindByMonobankInvoiceIdAsync(MonobankInvoiceId invoiceId, CancellationToken cancellationToken)
+        => _db.Payments.FirstOrDefaultAsync(p => p.MonobankInvoiceId == invoiceId, cancellationToken);
+
     public async Task<IReadOnlyList<Payment>> GetByTenantAsync(TenantId tenantId, PaymentStatus? status, int skip, int take, CancellationToken cancellationToken)
     {
         var query = _db.Payments.Where(p => p.TenantId == tenantId);

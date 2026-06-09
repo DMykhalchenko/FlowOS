@@ -34,6 +34,14 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.Status).HasColumnName("status");
             b.Property(p => p.CallbackData).HasColumnName("callback_data");
             b.Property(p => p.FailureCode).HasColumnName("failure_code").HasMaxLength(128);
+            b.Property(p => p.MonobankInvoiceId)
+             .HasConversion(id => id.HasValue ? id.Value.Value : null, raw => raw != null ? new MonobankInvoiceId(raw) : (MonobankInvoiceId?)null)
+             .HasColumnName("monobank_invoice_id")
+             .HasMaxLength(64);
+            b.HasIndex(nameof(Payment.MonobankInvoiceId))
+             .IsUnique()
+             .HasFilter("monobank_invoice_id IS NOT NULL")
+             .HasDatabaseName("uq_payments_monobank_invoice_id");
             b.Property(p => p.CreatedAt).HasColumnName("created_at");
             b.Property(p => p.CompletedAt).HasColumnName("completed_at");
             b.Property(p => p.FailedAt).HasColumnName("failed_at");
