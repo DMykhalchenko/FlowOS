@@ -248,5 +248,11 @@ public sealed class MilestoneNormalizeOperationTests
 
         public Task<FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<(int, DateTimeOffset)>>.Success([]));
+
+        public Task<FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<FlowOS.Tools.GitHub.Models.MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<IReadOnlyList<FlowOS.Tools.GitHub.Models.MergedBranchInfo>>.Success([]));
+
+        public Task<FlowOS.Tools.GitHub.Common.Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result.Success());
     }
 }

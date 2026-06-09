@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Auth;
+using FlowOS.Tools.GitHub.Branch;
 using FlowOS.Tools.GitHub.Ci;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.GraphQL;
@@ -102,6 +103,7 @@ services.AddSingleton<AuditTraceabilityOperation>();
 services.AddSingleton<PrMergedOperation>();
 services.AddSingleton<CiRouteOperation>();
 services.AddSingleton<CiTestOperation>();
+services.AddSingleton<BranchCleanupOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -236,6 +238,8 @@ static class CommandDispatcher
                 return await CiTestCommand.ExecuteAsync(provider, args);
             case "ci status":
                 return await CiStatusCommand.ExecuteAsync(args);
+            case "branch cleanup":
+                return await BranchCleanupCommand.ExecuteAsync(provider, args);
             case "daemon":
                 return await DaemonCommand.ExecuteAsync(provider, args);
             default:

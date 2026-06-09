@@ -102,4 +102,10 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     public Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
         => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(_mergedPrsSince));
+
+    public Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<MergedBranchInfo>>.Success(Array.Empty<MergedBranchInfo>()));
+
+    public Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success());
 }
