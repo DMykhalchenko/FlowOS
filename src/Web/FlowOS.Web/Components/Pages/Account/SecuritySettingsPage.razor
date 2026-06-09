@@ -1,0 +1,91 @@
+@page "/account/settings/security"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
+@inject AuthenticationStateProvider AuthState
+
+<PageTitle>Security Settings — FlowOS</PageTitle>
+
+<section class="security-settings flow-admin-page">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Account · Security</p>
+            <h1>Sign-in methods</h1>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrWhiteSpace(StatusMessage))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
+    }
+
+    <section class="flow-panel" aria-label="Linked accounts">
+        <h2>Linked accounts</h2>
+
+        @if (_logins is null)
+        {
+            <p class="flow-muted">Loading…</p>
+        }
+        else
+        {
+            var googleLinked = _logins.Any(l => l.LoginProvider == "Google");
+
+            <div class="security-provider-row">
+                <span class="security-provider-name">Google</span>
+                @if (googleLinked)
+                {
+                    <span class="security-badge security-badge-linked">Linked</span>
+                    <form method="post" action="/account/unlink-google" class="security-provider-action">
+                        <button type="submit" class="flow-btn-link flow-btn-danger">Unlink</button>
+                    </form>
+                }
+                else
+                {
+                    <span class="security-badge">Not linked</span>
+                    <form method="post" action="/account/link-google" class="security-provider-action">
+                        <button type="submit" class="flow-btn-link">Link Google</button>
+                    </form>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@code {
+    private IList<UserLoginInfo>? _logins;
+    private bool _isError;
+
+    [SupplyParameterFromQuery(Name = "success")]
+    public string? Success { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "info")]
+    public string? Info { get; set; }
+
+    private string? StatusMessage => Success switch
+    {
+        "unlinked" => "Google account unlinked successfully.",
+        _ => ErrorCode switch
+        {
+            "last_credential" => "Cannot unlink — this is your only sign-in method.",
+            _ => Info switch
+            {
+                "already_linked" => "Your Google account is already linked.",
+                "not_linked" => "No Google account is linked.",
+                _ => null
+            }
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isError = ErrorCode is not null;
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is not null)
+            _logins = await UserManager.GetLoginsAsync(user);
+    }
+}

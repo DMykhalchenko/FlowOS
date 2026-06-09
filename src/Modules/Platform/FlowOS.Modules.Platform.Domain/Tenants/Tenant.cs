@@ -14,6 +14,7 @@ public sealed class Tenant
     public string? AddressLocality { get; private set; }
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
+    public bool IsGoogleSignInEnabled { get; private set; } = true;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -85,6 +86,11 @@ public sealed class Tenant
         GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
 
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
+    }
+
+    public void SetGoogleSignInEnabled(bool enabled)
+    {
+        IsGoogleSignInEnabled = enabled;
     }
 
     private static bool IsValidGbpUrl(string url)
