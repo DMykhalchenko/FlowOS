@@ -3,8 +3,25 @@
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Practitioner
 @inject IPractitionerClient Practitioner
+@inject NavigationManager Nav
 
 <PageTitle>@(Profile is not null ? Profile.DisplayName + " — FlowOS" : "Not found — FlowOS")</PageTitle>
+<HeadContent>
+    @if (Profile is not null)
+    {
+        var description = Profile.DisplayName + " — independent practitioner on FlowOS. Book classes and explore upcoming sessions.";
+        var url = Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
+        <meta name="description" content="@description" />
+        <meta property="og:title" content="@(Profile.DisplayName + " — FlowOS")" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:url" content="@url" />
+        <meta property="og:type" content="profile" />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="@(Profile.DisplayName + " — FlowOS")" />
+        <meta name="twitter:description" content="@description" />
+        <link rel="canonical" href="@url" />
+    }
+</HeadContent>
 
 @if (Profile is null)
 {
