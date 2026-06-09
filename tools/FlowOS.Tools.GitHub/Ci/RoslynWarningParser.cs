@@ -8,8 +8,9 @@ public sealed record RoslynWarningReport(
 
 public static partial class RoslynWarningParser
 {
-    // Matches warning codes in MSBuild output: CS, CA, IDE, SA, NU, MSB, NETSDK, etc.
-    [GeneratedRegex(@"\bwarning\s+([A-Z]{2,8}\d+)\b")]
+    // Matches Roslyn/analyzer warning codes only. MSBuild infrastructure codes (MSB*, NETSDK*)
+    // are intentionally excluded — they reflect build tooling issues, not code quality.
+    [GeneratedRegex(@"\bwarning\s+((?:CA|CS|IDE|SA|MA|RS)\d+)\b")]
     private static partial Regex WarningCodePattern();
 
     public static RoslynWarningReport Parse(string buildOutput, int maxTopCodes = 10)

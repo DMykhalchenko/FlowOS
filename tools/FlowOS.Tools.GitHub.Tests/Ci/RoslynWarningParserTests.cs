@@ -77,14 +77,18 @@ public sealed class RoslynWarningParserTests
     }
 
     [Fact]
-    public void Parse_NuGetWarning_IsRecognized()
+    public void Parse_MsbuildInfrastructureWarnings_AreExcluded()
     {
-        const string output = "  warning NU1701: Package 'Foo' targets 'net6.0' instead of the project target framework [proj.csproj]";
+        // MSB*, NETSDK*, NU* codes are build-tooling noise — not code quality signals.
+        const string output = """
+            warning MSB3277: Found conflicts between different versions of "Microsoft.EntityFrameworkCore" [/src/FlowOS.sln]
+            warning NU1701: Package 'Foo' targets 'net6.0' instead of 'net10.0' [/src/proj.csproj]
+            """;
 
         var result = RoslynWarningParser.Parse(output);
 
-        Assert.Equal(1, result.TotalCount);
-        Assert.Equal("NU1701", result.TopCodes[0].Code);
+        Assert.Equal(0, result.TotalCount);
+        Assert.Empty(result.TopCodes);
     }
 
     [Fact]
@@ -134,9 +138,7 @@ public sealed class RoslynWarningParserTests
     [InlineData("CA1031")]
     [InlineData("IDE0059")]
     [InlineData("SA1200")]
-    [InlineData("MSB3245")]
-    [InlineData("NETSDK1138")]
-    public void Parse_RecognisesCommonWarningCodeFormats(string code)
+    public void Parse_RecognisesRoslynWarningCodeFormats(string code)
     {
         var output = $"/src/Foo.cs(1,1): warning {code}: message [proj.csproj]";
 
@@ -144,5 +146,18 @@ public sealed class RoslynWarningParserTests
 
         Assert.Equal(1, result.TotalCount);
         Assert.Equal(code, result.TopCodes[0].Code);
+    }
+
+    [Theory]
+    [InlineData("MSB3245")]
+    [InlineData("NU1701")]
+    public void Parse_InfrastructureWarningCodes_AreExcluded(string code)
+    {
+        var output = $"/src/Foo.cs(1,1): warning {code}: message [proj.csproj]";
+
+        var result = RoslynWarningParser.Parse(output);
+
+        Assert.Equal(0, result.TotalCount);
+        Assert.Empty(result.TopCodes);
     }
 }
