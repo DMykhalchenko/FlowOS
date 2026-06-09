@@ -19,23 +19,39 @@ internal sealed class GitHubLabelService : IGitHubLabelService
 
     public async Task<Result<IReadOnlyList<GitHubLabelInfo>>> ListLabelsAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
     {
-        var response = await _graphQlClient.QueryAsync("Labels", GraphQlQueries.Labels, new { owner = repository.Owner, name = repository.Name, first = 100 }, cancellationToken).ConfigureAwait(false);
-        if (response.IsFailure)
-        {
-            return Result<IReadOnlyList<GitHubLabelInfo>>.Failure(response.Errors);
-        }
+        var labels = new List<GitHubLabelInfo>();
+        string? cursor = null;
+        var hasNextPage = true;
 
-        if (response.Value!.HasErrors)
+        while (hasNextPage)
         {
-            return Result<IReadOnlyList<GitHubLabelInfo>>.Failure(response.Value.Errors.Select(e => e.Message));
-        }
+            var response = await _graphQlClient.QueryAsync(
+                "Labels",
+                GraphQlQueries.Labels,
+                new { owner = repository.Owner, name = repository.Name, after = cursor },
+                cancellationToken).ConfigureAwait(false);
 
-        var nodes = response.Value.Data.GetProperty("repository").GetProperty("labels").GetProperty("nodes").EnumerateArray();
-        var labels = nodes.Select(node => new GitHubLabelInfo(
-            node.GetProperty("name").GetString() ?? string.Empty,
-            node.GetProperty("color").GetString() ?? string.Empty,
-            node.TryGetProperty("description", out var description) ? description.GetString() : null,
-            node.GetProperty("id").GetString())).ToArray();
+            if (response.IsFailure)
+                return Result<IReadOnlyList<GitHubLabelInfo>>.Failure(response.Errors);
+
+            if (response.Value!.HasErrors)
+                return Result<IReadOnlyList<GitHubLabelInfo>>.Failure(response.Value.Errors.Select(e => e.Message));
+
+            var labelsNode = response.Value.Data.GetProperty("repository").GetProperty("labels");
+            var pageInfo = labelsNode.GetProperty("pageInfo");
+
+            foreach (var node in labelsNode.GetProperty("nodes").EnumerateArray())
+            {
+                labels.Add(new GitHubLabelInfo(
+                    node.GetProperty("name").GetString() ?? string.Empty,
+                    node.GetProperty("color").GetString() ?? string.Empty,
+                    node.TryGetProperty("description", out var description) ? description.GetString() : null,
+                    node.GetProperty("id").GetString()));
+            }
+
+            hasNextPage = pageInfo.GetProperty("hasNextPage").GetBoolean();
+            cursor = hasNextPage ? pageInfo.GetProperty("endCursor").GetString() : null;
+        }
 
         return Result<IReadOnlyList<GitHubLabelInfo>>.Success(labels);
     }
