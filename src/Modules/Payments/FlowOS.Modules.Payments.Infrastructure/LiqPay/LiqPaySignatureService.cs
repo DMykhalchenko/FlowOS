@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.Modules.Payments.Application.Queries;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,14 +10,16 @@ public sealed class LiqPaySignatureService : ILiqPaySignatureService
 {
     private readonly string _privateKey;
 
+    // An empty key is allowed at construction so the payments area resolves and renders when LiqPay
+    // is unconfigured; signing fails with a typed domain error only when actually attempted (#794).
     public LiqPaySignatureService(string privateKey)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(privateKey);
-        _privateKey = privateKey;
-    }
+        => _privateKey = privateKey ?? string.Empty;
 
     public string ComputeSignature(string data)
     {
+        if (string.IsNullOrWhiteSpace(_privateKey))
+            throw new InvalidOperationException(DomainErrorCodes.Payment.LiqPayNotConfigured);
+
         var raw = _privateKey + data + _privateKey;
         // Workaround: LiqPay v3 API mandates SHA1 for signatures — the algorithm is externally dictated.
 #pragma warning disable CA5350
