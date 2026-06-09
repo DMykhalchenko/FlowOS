@@ -14,8 +14,8 @@
             <h1 id="create-client-title">New client</h1>
         </div>
         <FlowButton Text="Back to clients"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/crm"))" />
     </header>
 
@@ -34,36 +34,35 @@
         }
 
         <section class="flow-panel" aria-label="Create client">
-            <h2>Client details</h2>
-            <div class="flow-form-col">
-                <label>
-                    First name
-                    <FlowInput Name="first-name"
-                               Value="@_firstName"
-                               ValueChanged="@(v => _firstName = v)"
-                               Placeholder="First name" />
-                </label>
-                <label>
-                    Last name
-                    <FlowInput Name="last-name"
-                               Value="@_lastName"
-                               ValueChanged="@(v => _lastName = v)"
-                               Placeholder="Last name" />
-                </label>
-                <label>
-                    Email
+            <FlowForm>
+                <div class="flow-field-row">
+                    <FlowField Label="First name">
+                        <FlowInput Name="first-name"
+                                   Value="@_firstName"
+                                   ValueChanged="@(v => _firstName = v)"
+                                   Placeholder="First name" />
+                    </FlowField>
+                    <FlowField Label="Last name">
+                        <FlowInput Name="last-name"
+                                   Value="@_lastName"
+                                   ValueChanged="@(v => _lastName = v)"
+                                   Placeholder="Last name" />
+                    </FlowField>
+                </div>
+                <FlowField Label="Email">
                     <FlowInput Name="email"
+                               Type="email"
                                Value="@_email"
                                ValueChanged="@(v => _email = v)"
                                Placeholder="email@example.com" />
-                </label>
-                <label>
-                    Phone
+                </FlowField>
+                <FlowField Label="Phone" Help="Optional">
                     <FlowInput Name="phone"
+                               Type="tel"
                                Value="@_phone"
                                ValueChanged="@(v => _phone = v)"
-                               Placeholder="Phone (optional)" />
-                </label>
+                               Placeholder="Phone" />
+                </FlowField>
                 <p class="flow-muted">GDPR consent is recorded on behalf of the client at creation.</p>
                 @if (!CanCreate && HasInput)
                 {
@@ -71,11 +70,13 @@
                         First name, last name, and email are required.
                     </p>
                 }
-                <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
-                            Icon="person_add"
-                            Disabled="@(!CanCreate || _isLoading)"
-                            Click="@CreateAsync" />
-            </div>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
+                                Icon="person_add"
+                                Disabled="@(!CanCreate || _isLoading)"
+                                Click="@CreateAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>
