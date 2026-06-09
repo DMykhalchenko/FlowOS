@@ -220,6 +220,9 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | Delivery capacity (from snapshot) | `flowos-github capacity calculate --snapshot <path>` · `flowos-github capacity forecast --snapshot <path> --iterations <N>` |
 | Iteration planning (from snapshot) | `flowos-github iteration candidates --snapshot <path>` · `flowos-github iteration plan --snapshot <path> --capacity <N>` · `flowos-github iteration assign --snapshot <path> --capacity <N> --milestone <name> [--confirm]` |
 | Release readiness evaluation | `flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]` |
+| Image version (git-derived) | `flowos-github deploy version [--format text\|json]` |
+| Build the OCI image (on the host) | `flowos-github deploy build [--dry-run]` |
+| Deploy to a VPS environment | `flowos-github deploy run --env <staging\|production> [--dry-run] [--skip-backup]` |
 
 #### `--report-out <path>` — machine-readable execution summary
 
@@ -246,6 +249,20 @@ Schema (camelCase JSON):
 ```
 
 Exit codes: `0` = success, `1` = tool/runtime failure, `2` = findings remain (drift errors, audit violations, sync failures).
+
+#### Deployment — `flowos-github deploy *` (local, no GitHub Actions)
+
+Deployment is **tool-driven, not GitHub Actions** — there are no `.github/workflows/`. Per ADR-0008,
+the image is **built on the VPS from source** (no registry) and the app/DB run via Podman Compose
+(`compose.staging.yaml` / `compose.prod.yaml`) behind a Cloudflare Tunnel (no inbound ports). The
+`deploy` commands are **token-free and local** (git + podman only):
+
+- `deploy version` — git-derived image version (exact clean semver tag → `X.Y.Z` + `sha-<short>` + `latest`; else `…-dev[.<ahead>]+<sha>` → `sha-<short>` + `dev`).
+- `deploy build` — `podman build` with the version build-arg + OCI labels.
+- `deploy run --env <staging|production>` — build → `pg_dump` backup → bring up (migrations apply on web start via `FLOWOS_APPLY_MIGRATIONS=true`) → health-verify → release record. Production refuses a non-release (untagged/dirty) build.
+
+Never add a GitHub Actions workflow for build/deploy; extend these tool commands instead. Operational
+detail: `docs/architecture/deployment.md` (runbook) and `docs/architecture/cd-spec.md` (pipeline).
 
 #### Delivery and iteration planning — when to use
 

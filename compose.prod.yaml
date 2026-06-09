@@ -28,6 +28,7 @@ services:
     image: ${FLOWOS_IMAGE_TAG:-flowos-web:latest}
     environment:
       ASPNETCORE_ENVIRONMENT: Production
+      FLOWOS_APPLY_MIGRATIONS: ${FLOWOS_APPLY_MIGRATIONS:-false}   # `flowos-github deploy run` sets true
       ConnectionStrings__Platform: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Integrations: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
     restart: unless-stopped
