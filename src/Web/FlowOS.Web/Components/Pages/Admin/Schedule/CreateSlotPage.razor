@@ -35,40 +35,36 @@
 
         <section class="flow-panel" aria-label="Create schedule slot">
             <h2>Slot details</h2>
-            <div class="flow-form-col">
-                <label>
-                    Title
+            <FlowForm>
+                <FlowField Label="Title">
                     <FlowInput Name="slot-title"
                                Value="@_titleText"
                                ValueChanged="@(v => _titleText = v)"
                                Placeholder="e.g. Morning Vinyasa" />
-                </label>
-                <label>
-                    Start (UTC)
+                </FlowField>
+                <FlowField Label="Start (UTC)">
                     <FlowInput Name="slot-start"
                                Value="@_startText"
                                ValueChanged="@(v => _startText = v)"
                                Placeholder="e.g. 2025-06-10T09:00:00Z" />
-                </label>
-                <label>
-                    End (UTC)
+                </FlowField>
+                <FlowField Label="End (UTC)">
                     <FlowInput Name="slot-end"
                                Value="@_endText"
                                ValueChanged="@(v => _endText = v)"
                                Placeholder="e.g. 2025-06-10T10:00:00Z" />
-                </label>
-                <label>
-                    Capacity
+                </FlowField>
+                <FlowField Label="Capacity">
                     <FlowInput Name="slot-capacity"
                                Value="@_capacityText"
                                ValueChanged="@(v => _capacityText = v)"
                                Placeholder="e.g. 12" />
-                </label>
+                </FlowField>
                 <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
                             Icon="add"
                             Disabled="@(!CanCreate || _isLoading)"
                             Click="@CreateAsync" />
-            </div>
+            </FlowForm>
         </section>
     }
 </section>

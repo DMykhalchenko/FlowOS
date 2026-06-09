@@ -1,0 +1,12 @@
+@* Washi form layout (brief TRC-UI-FORMS-FIX-001 §1): caps form width so fields don't span the full
+   content area and reads as a designed form, not full-bleed inputs. Wrap FlowField rows + actions. *@
+
+<div class="flow-form @Class">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Class { get; set; }
+}

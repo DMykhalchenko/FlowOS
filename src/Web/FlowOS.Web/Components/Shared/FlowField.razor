@@ -1,0 +1,23 @@
+@* Washi form field (brief TRC-UI-FORMS-FIX-001 §1): label → input → optional help, with consistent
+   vertical rhythm. The label wraps the input (implicit association — clicking the label focuses it),
+   so no id/for wiring is needed. *@
+
+<div class="flow-field">
+    <label class="flow-field-label">
+        <span class="flow-field-label-text">@Label</span>
+        @ChildContent
+    </label>
+    @if (!string.IsNullOrWhiteSpace(Help))
+    {
+        <span class="flow-field-help">@Help</span>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>Optional inline help text shown under the input.</summary>
+    [Parameter] public string? Help { get; set; }
+}

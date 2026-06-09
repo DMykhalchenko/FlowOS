@@ -582,6 +582,16 @@ a {
     transition: background 0.12s ease, box-shadow 0.12s ease;
 }
 
+/* RadzenButton wraps content in .rz-button-box (display:block), so the .flow-button flex/gap never
+   reaches the icon + label — the inline <svg> falls to the text baseline with no spacing. Make the
+   box the flex line so the FlowIcon and label center with an 8px gap (#839, brief §3). */
+.flow-button.rz-button .rz-button-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
 .flow-button.rz-button .flow-button-label:empty {
     display: none;
 }
@@ -655,6 +665,39 @@ a {
 .flow-input.rz-textbox::placeholder,
 .flow-input.rz-password::placeholder {
     color: var(--sumi-4, #b3a68d);
+}
+
+/* ── FlowForm / FlowField — washi form layout (#839, brief §1) ── */
+.flow-form {
+    max-width: 640px;
+}
+
+.flow-field {
+    margin-bottom: 22px;
+}
+
+.flow-field:last-child {
+    margin-bottom: 0;
+}
+
+.flow-field-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.flow-field-label-text {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+    font-weight: 500;
+    color: var(--sumi-2, #4a4234);
+}
+
+.flow-field-help {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--text-xs, 12px);
+    color: var(--sumi-3, #6f6450);
 }
 
 /* ── FlowDataGrid — washi revalue (#514, #816) ── */
