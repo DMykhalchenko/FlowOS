@@ -112,12 +112,13 @@ static class OfflineCommandDispatcher
         {
             "deploy version" => DeployVersionCommand.Execute(args),
             "deploy build" => DeployBuildCommand.Execute(args),
+            "deploy run" => DeployRunCommand.Execute(args),
             _ => Unknown(),
         };
 
         static int Unknown()
         {
-            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run]");
+            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run]");
             return 1;
         }
     }
@@ -272,6 +273,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github ci route [--diff-base <ref>] [--label <l>]... [--out <path>] [--format text|json]");
         Console.WriteLine("  flowos-github deploy version [--format text|json]   (local; no token)");
         Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
+        Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
     }
 }

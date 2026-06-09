@@ -1,0 +1,42 @@
+namespace FlowOS.Tools.GitHub.Deploy;
+
+/// <summary>
+/// The ordered steps a deploy run performs after the image is built: pre-migration backup,
+/// bring-up (image tag + migrations applied on start), health verification, and release record.
+/// Pure and testable — the operation executes these; <c>--dry-run</c> prints them.
+/// </summary>
+public sealed record DeployRunPlan(DeployTarget Target, string ImageTag, string BackupPath, IReadOnlyList<DeployRunStep> Steps)
+{
+    public static DeployRunPlan Build(DeployTarget target, string imageTag, string backupPath, bool skipBackup)
+    {
+        var steps = new List<DeployRunStep>();
+
+        if (!skipBackup)
+        {
+            steps.Add(new DeployRunStep(
+                "backup",
+                $"pg_dump the running database to {backupPath} before migrating (upload to R2 if configured)",
+                ["podman", "compose", "-f", target.ComposeFile, "exec", "-T", "db",
+                 "pg_dump", "-U", "${POSTGRES_USER:-flowos}", "-d", "${POSTGRES_DB:-flowos}"]));
+        }
+
+        steps.Add(new DeployRunStep(
+            "deploy",
+            $"bring up the stack on {ImageTagDisplay(imageTag)}; migrations are applied on web start (FLOWOS_APPLY_MIGRATIONS=true)",
+            ["podman", "compose", "-f", target.ComposeFile, "up", "-d"]));
+
+        steps.Add(new DeployRunStep(
+            "health",
+            $"poll {target.HealthUrl} until ready (abort the deploy if it never becomes healthy)",
+            ["curl", "-fsS", target.HealthUrl]));
+
+        steps.Add(new DeployRunStep(
+            "record",
+            "write the release record (sha, version, image tag, backup, rollback pointer)",
+            ["flowos-github", "deploy", "record"]));
+
+        return new DeployRunPlan(target, imageTag, backupPath, steps);
+    }
+
+    private static string ImageTagDisplay(string tag) => tag;
+}

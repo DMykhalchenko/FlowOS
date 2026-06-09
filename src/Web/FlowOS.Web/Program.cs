@@ -166,7 +166,14 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"))
+// Migrations apply automatically in dev/container, and on demand in staging/production when the
+// deploy command sets FLOWOS_APPLY_MIGRATIONS=true (ADR-0008: migrations are part of the deploy,
+// not a separate SDK step — the runtime image has no EF tooling). Idempotent; safe to re-run.
+var isLocalEnvironment = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container");
+var applyMigrations = isLocalEnvironment
+    || string.Equals(Environment.GetEnvironmentVariable("FLOWOS_APPLY_MIGRATIONS"), "true", StringComparison.OrdinalIgnoreCase);
+
+if (applyMigrations)
 {
     await using var scope = app.Services.CreateAsyncScope();
     var sp = scope.ServiceProvider;
@@ -186,7 +193,9 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<ContentHubDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
 
-    await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
+    // Dev convenience only — never seed a StudioOwner in staging/production.
+    if (isLocalEnvironment)
+        await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
 }
 
 app.UseStatusCodePagesWithRedirects("/error/{0}");
