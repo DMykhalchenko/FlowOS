@@ -12,14 +12,15 @@ internal static class CiTestCommand
     {
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
 
-        var prStr        = CommandHelper.Resolve(args, "--pr", null);
-        var owner        = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
-        var repo         = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
-        var sourceRoot   = CommandHelper.Resolve(args, "--source", null) ?? Directory.GetCurrentDirectory();
-        var coverageXml  = CommandHelper.Resolve(args, "--coverage-xml", null);
-        var withCoverage = CommandHelper.HasFlag(args, "--coverage");
-        var postComment  = CommandHelper.HasFlag(args, "--comment");
-        var dryRun       = CommandHelper.HasFlag(args, "--dry-run");
+        var prStr             = CommandHelper.Resolve(args, "--pr", null);
+        var owner             = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo              = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
+        var sourceRoot        = CommandHelper.Resolve(args, "--source", null) ?? Directory.GetCurrentDirectory();
+        var coverageXml       = CommandHelper.Resolve(args, "--coverage-xml", null);
+        var thresholdStr      = CommandHelper.Resolve(args, "--analyzer-threshold", "0");
+        var withCoverage      = CommandHelper.HasFlag(args, "--coverage");
+        var postComment       = CommandHelper.HasFlag(args, "--comment");
+        var dryRun            = CommandHelper.HasFlag(args, "--dry-run");
 
         if (!int.TryParse(prStr, out var prNumber) || prNumber <= 0)
         {
@@ -33,6 +34,9 @@ internal static class CiTestCommand
             return 1;
         }
 
+        if (!int.TryParse(thresholdStr, out var analyzerThreshold) || analyzerThreshold < 0)
+            analyzerThreshold = 0;
+
         var operation = provider.GetRequiredService<CiTestOperation>();
         var command = new CiTestParams(
             new GitHubRepositoryRef(owner, repo),
@@ -41,7 +45,8 @@ internal static class CiTestCommand
             postComment,
             dryRun,
             sourceRoot,
-            coverageXml);
+            coverageXml,
+            analyzerThreshold);
 
         var result = await operation.ExecuteAsync(command, CancellationToken.None).ConfigureAwait(false);
         if (result.IsFailure)
@@ -51,6 +56,9 @@ internal static class CiTestCommand
         }
 
         var outcome = result.Value!;
-        return outcome.Failed > 0 || outcome.ContainerExitCode != 0 ? 1 : 0;
+        var testsFailed    = outcome.Failed > 0 || outcome.ContainerExitCode != 0;
+        var analyzerFailed = outcome.Warnings.TotalCount > analyzerThreshold;
+
+        return testsFailed || analyzerFailed || outcome.Format.HasViolations ? 1 : 0;
     }
 }
