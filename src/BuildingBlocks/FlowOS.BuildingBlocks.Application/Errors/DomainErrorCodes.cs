@@ -73,6 +73,7 @@ public static class DomainErrorCodes
         public const string NotFound = "payment.not_found";
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
+        public const string LiqPayNotConfigured = "payment.liqpay_not_configured";
     }
 
     public static class Membership

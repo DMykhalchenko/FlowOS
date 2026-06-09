@@ -144,6 +144,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.NotFound] = "Payment not found.",
         [DomainErrorCodes.Payment.InvalidTransition] = "Invalid payment state for this operation.",
         [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Refund is only possible for completed payments.",
+        [DomainErrorCodes.Payment.LiqPayNotConfigured] = "LiqPay payments are not configured for this studio.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
@@ -193,6 +194,7 @@ public static class DomainErrorLocalizer
         DomainErrorCodes.Shop.OrderNotFound => 404,
         DomainErrorCodes.Payment.NotFound => 404,
         DomainErrorCodes.Payment.InvalidSignature => 400,
+        DomainErrorCodes.Payment.LiqPayNotConfigured => 503,
         DomainErrorCodes.Booking.WaitlistEntryNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileNotFound => 404,
         DomainErrorCodes.Practitioner.ProfileAlreadyDeleted => 404,

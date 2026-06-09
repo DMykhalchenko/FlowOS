@@ -154,4 +154,22 @@ public sealed class PaymentApplicationTests
         var sig = service.ComputeSignature(data);
         Assert.False(service.VerifySignature("tampered_data", sig));
     }
+
+    // #794: an unconfigured key must not crash construction (the payments area resolves and renders);
+    // signing fails only when actually attempted, with a typed domain error (not a raw 500).
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void LiqPaySignature_UnconfiguredKey_ConstructsButFailsOnSign(string key)
+    {
+        var service = new FlowOS.Modules.Payments.Infrastructure.LiqPay.LiqPaySignatureService(key);
+
+        // EncodeData needs no key, so it still works.
+        var data = service.EncodeData(new { order_id = "1" });
+
+        var ex = Assert.Throws<InvalidOperationException>(() => service.ComputeSignature(data));
+        Assert.Equal(
+            FlowOS.BuildingBlocks.Application.Errors.DomainErrorCodes.Payment.LiqPayNotConfigured,
+            ex.Message);
+    }
 }
