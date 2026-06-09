@@ -59,6 +59,28 @@ public static class AccountEndpoints
         app.MapPost("/account/google-sign-in-enabled", HandleSetGoogleSignInEnabled)
            .RequireAuthorization(policy => policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin));
 
+        app.MapGet("/account/facebook-challenge", HandleFacebookChallenge)
+           .AllowAnonymous();
+
+        app.MapGet("/account/facebook-callback", HandleFacebookCallback)
+           .AllowAnonymous();
+
+        app.MapGet("/account/complete-facebook-signup", HandleCompleteFacebookSignupPage)
+           .AllowAnonymous();
+
+        app.MapPost("/account/complete-facebook-signup", HandleCompleteFacebookSignup)
+           .AllowAnonymous()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/link-facebook", HandleLinkFacebook)
+           .RequireAuthorization();
+
+        app.MapPost("/account/unlink-facebook", HandleUnlinkFacebook)
+           .RequireAuthorization();
+
+        app.MapPost("/account/facebook-sign-in-enabled", HandleSetFacebookSignInEnabled)
+           .RequireAuthorization(policy => policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin));
+
         return app;
     }
 
@@ -441,6 +463,195 @@ public static class AccountEndpoints
         return Results.Redirect($"/admin/settings/studio?success=google_sign_in_{(request.Enabled ? "enabled" : "disabled")}");
     }
 
+    private static IResult HandleFacebookChallenge(HttpContext ctx, string? returnUrl)
+    {
+        var sanitized = SanitizeReturnUrl(returnUrl);
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = $"/account/facebook-callback?returnUrl={Uri.EscapeDataString(sanitized)}"
+        };
+        return Results.Challenge(properties, ["Facebook"]);
+    }
+
+    private static async Task<IResult> HandleFacebookCallback(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        string? returnUrl,
+        CancellationToken cancellationToken)
+    {
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_failed"));
+
+        var signInResult = await signInManager.ExternalLoginSignInAsync(
+            info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: true);
+
+        if (signInResult.Succeeded)
+        {
+            var existingUser = await userManager.FindByLoginAsync(info.LoginProvider, info.ProviderKey);
+            if (existingUser?.TenantId is { } existingTenantId)
+            {
+                var tenant = await tenantRepository.FindAsync(existingTenantId, cancellationToken);
+                if (tenant is not null && !tenant.IsFacebookSignInEnabled)
+                {
+                    await signInManager.SignOutAsync();
+                    return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_disabled"));
+                }
+            }
+            return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        }
+
+        if (signInResult.IsLockedOut)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "locked"));
+
+        var email = info.Principal.FindFirstValue(ClaimTypes.Email);
+
+        // Facebook may withhold the user's email — redirect to completion page.
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            var encodedReturn = Uri.EscapeDataString(SanitizeReturnUrl(returnUrl));
+            return Results.Redirect($"/account/complete-facebook-signup?returnUrl={encodedReturn}");
+        }
+
+        var userByEmail = await userManager.FindByEmailAsync(email);
+        if (userByEmail is not null)
+        {
+            var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
+            if (!addLoginResult.Succeeded)
+                return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_link_failed"));
+
+            await signInManager.SignInAsync(userByEmail, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(returnUrl));
+        }
+
+        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
+        var newUser = FlowOSUser.CreatePlatformUser(email);
+        newUser.EmailConfirmed = true;
+
+        var createResult = await userManager.CreateAsync(newUser);
+        if (!createResult.Succeeded)
+            return Results.Redirect(BuildSignInUrl(returnUrl, "facebook_create_failed"));
+
+        await userManager.AddLoginAsync(newUser, info);
+        await ProvisionStudioForUserAsync(
+            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+
+        await signInManager.SignInAsync(newUser, isPersistent: false);
+        return Results.Redirect(SanitizeReturnUrl(returnUrl));
+    }
+
+    private static IResult HandleCompleteFacebookSignupPage(string? returnUrl)
+    {
+        // Render the Blazor page — the route is handled by the Blazor router.
+        // This endpoint exists only to ensure the external auth cookie is validated server-side.
+        return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(returnUrl))}");
+    }
+
+    private static async Task<IResult> HandleCompleteFacebookSignup(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompleteFacebookSignupRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+            return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_required");
+
+        var info = await signInManager.GetExternalLoginInfoAsync();
+        if (info is null)
+            return Results.Redirect(BuildSignInUrl(request.ReturnUrl, "facebook_session_expired"));
+
+        var email = request.Email.Trim();
+        var userByEmail = await userManager.FindByEmailAsync(email);
+
+        if (userByEmail is not null)
+        {
+            var addLoginResult = await userManager.AddLoginAsync(userByEmail, info);
+            if (!addLoginResult.Succeeded)
+                return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=email_taken");
+
+            await signInManager.SignInAsync(userByEmail, isPersistent: false);
+            return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+        }
+
+        var displayName = info.Principal.FindFirstValue(ClaimTypes.Name) ?? email;
+        var newUser = FlowOSUser.CreatePlatformUser(email);
+        newUser.EmailConfirmed = true;
+
+        var createResult = await userManager.CreateAsync(newUser);
+        if (!createResult.Succeeded)
+            return Results.Redirect($"/account/complete-facebook-signup-form?returnUrl={Uri.EscapeDataString(SanitizeReturnUrl(request.ReturnUrl))}&error=create_failed");
+
+        await userManager.AddLoginAsync(newUser, info);
+        await ProvisionStudioForUserAsync(
+            newUser, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+
+        await signInManager.SignInAsync(newUser, isPersistent: false);
+        return Results.Redirect(SanitizeReturnUrl(request.ReturnUrl));
+    }
+
+    private static async Task<IResult> HandleLinkFacebook(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SignInManager<FlowOSUser> signInManager)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var logins = await userManager.GetLoginsAsync(user);
+        if (logins.Any(l => l.LoginProvider == "Facebook"))
+            return Results.Redirect("/account/settings/security?info=facebook_already_linked");
+
+        var properties = signInManager.ConfigureExternalAuthenticationProperties(
+            "Facebook", "/account/link-facebook-callback");
+        return Results.Challenge(properties, ["Facebook"]);
+    }
+
+    private static async Task<IResult> HandleUnlinkFacebook(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var logins = await userManager.GetLoginsAsync(user);
+        var facebookLogin = logins.FirstOrDefault(l => l.LoginProvider == "Facebook");
+        if (facebookLogin is null)
+            return Results.Redirect("/account/settings/security?info=facebook_not_linked");
+
+        var hasPassword = await userManager.HasPasswordAsync(user);
+        if (!hasPassword && logins.Count == 1)
+            return Results.Redirect("/account/settings/security?error=last_credential");
+
+        await userManager.RemoveLoginAsync(user, facebookLogin.LoginProvider, facebookLogin.ProviderKey);
+        return Results.Redirect("/account/settings/security?success=facebook_unlinked");
+    }
+
+    private static async Task<IResult> HandleSetFacebookSignInEnabled(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        SetFacebookSignInEnabledHandler handler,
+        [Microsoft.AspNetCore.Mvc.FromForm] SetFacebookSignInEnabledRequest request,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user?.TenantId is not { } tenantId)
+            return Results.Forbid();
+
+        await handler.HandleAsync(
+            new SetFacebookSignInEnabledCommand(tenantId, user.Email ?? user.Id.ToString(), request.Enabled),
+            cancellationToken);
+
+        return Results.Redirect($"/admin/settings/studio?success=facebook_sign_in_{(request.Enabled ? "enabled" : "disabled")}");
+    }
+
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
     {
@@ -477,3 +688,5 @@ internal sealed record RegisterRequest(string? FullName, string? Email, string? 
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record SetGoogleSignInEnabledRequest(bool Enabled);
+internal sealed record SetFacebookSignInEnabledRequest(bool Enabled);
+internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);

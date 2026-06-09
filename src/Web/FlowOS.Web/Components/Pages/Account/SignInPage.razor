@@ -53,6 +53,14 @@
         Sign in with Google
     </a>
 
+    <a href="/account/facebook-challenge?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? string.Empty)"
+       class="signin-btn signin-btn-facebook">
+        <svg class="signin-facebook-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path fill="#1877F2" d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.884v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+        </svg>
+        Sign in with Facebook
+    </a>
+
     <p class="signin-footer">
         Don't have an account?
         <a href="/account/register" class="signin-link">Register</a>
@@ -75,7 +83,12 @@
         "google_disabled"   => "Google sign-in is disabled for this studio.",
         "google_no_email"   => "Google did not provide an email address.",
         "google_link_failed" => "Could not link your Google account.",
-        "google_create_failed" => "Could not create account. Please try again.",
+        "google_create_failed"    => "Could not create account. Please try again.",
+        "facebook_failed"         => "Facebook sign-in failed. Please try again.",
+        "facebook_disabled"       => "Facebook sign-in is disabled for this studio.",
+        "facebook_link_failed"    => "Could not link your Facebook account.",
+        "facebook_create_failed"  => "Could not create account. Please try again.",
+        "facebook_session_expired" => "Facebook sign-in session expired. Please try again.",
         _ => null
     };
 }
