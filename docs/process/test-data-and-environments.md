@@ -1,0 +1,57 @@
+# Test Data & Environments
+
+How FlowOS generates test/demo data, per **[ADR-0007](../architecture/adr/0007-test-data-and-environment-strategy.md)**.
+(Path note: ADR-0007 lives in `docs/adr/`.)
+
+## Three layers (don't conflate)
+
+| Layer | Approach |
+|---|---|
+| Domain / unit tests | Direct factories + builders (`FlowOS.Tests.TestKit`), deterministic — **no Bogus randomness in assertions**. |
+| Integration tests | Seed via repositories; reset between classes with `RespawnHelper` (Respawn). |
+| Demo / dev / volume | Scenario seeding (below) + Bogus for realistic, reproducible data. |
+
+`FlowOS.Tests.TestKit` (`tests/FlowOS.Tests.TestKit`) holds the shared builders, `FakeData`
+(Bogus, seeded), `RespawnHelper`, and shared fakes.
+
+## Scenario seeding (`FLOWOS_SEED_PROFILE`)
+
+Seeding lives in the host: `src/Web/FlowOS.Web/Seeding/`. At startup (after migrations) the
+`SeedRunner` reads `FLOWOS_SEED_PROFILE` and runs the selected scenarios. Each scenario provisions
+**through application commands / domain factories + repositories — never raw SQL** — and is
+**idempotent** (skips if its marker already exists, e.g. a well-known tenant slug).
+
+**Production guard:** seeding is hard-disabled in Production — a profile selecting scenarios in a
+Production environment throws at startup (fail loudly, never seed prod).
+
+### Profiles → scenarios
+
+| `FLOWOS_SEED_PROFILE` | Scenarios |
+|---|---|
+| (unset) / `off` / unknown | none |
+| `dev-rich`, `demo` | `content-hub-showcase` |
+| `multi-tenant` | `content-hub-showcase` (more to come) |
+
+### Scenarios
+
+| Name | Provisions |
+|---|---|
+| `content-hub-showcase` | A "Demo Studio" tenant (`demo-studio`) + a few published Content Hub pages (Bogus content). Idempotent on the tenant slug. |
+
+(Planned: `solo-studio`, `busy-studio` (schedule/bookings/attendance), `multi-tenant` isolation.)
+
+### Run it
+
+```sh
+# local stack with demo data
+FLOWOS_SEED_PROFILE=demo ./dev.ps1 local-up
+# or via compose: set FLOWOS_SEED_PROFILE in the host .env (staging defaults to demo)
+```
+
+### Add a scenario
+
+1. Implement `ISeedScenario` in `src/Web/FlowOS.Web/Seeding/` (idempotent; provision via
+   repositories/commands, not SQL; use `Bogus` for realistic values with a fixed `Randomizer` seed).
+2. Register it: `builder.Services.AddScoped<ISeedScenario, YourScenario>();`.
+3. Add its name to the relevant profile in `SeedProfile.ScenariosFor`.
+4. Add a unit test (idempotency / selection) and, if it touches persistence, an integration test.

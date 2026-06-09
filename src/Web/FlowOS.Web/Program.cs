@@ -84,6 +84,8 @@ builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
+builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ContentHubShowcaseScenario>();
+builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
@@ -203,6 +205,13 @@ if (applyMigrations)
     // Dev convenience only — never seed a StudioOwner in staging/production.
     if (isLocalEnvironment)
         await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
+
+    // Scenario seeding (FLOWOS_SEED_PROFILE). No-op when unset; hard-guards Production.
+    await sp.GetRequiredService<FlowOS.Web.Seeding.SeedRunner>().RunAsync(
+        app.Environment.EnvironmentName,
+        Environment.GetEnvironmentVariable("FLOWOS_SEED_PROFILE"),
+        sp,
+        CancellationToken.None);
 }
 
 app.UseStatusCodePagesWithRedirects("/error/{0}");

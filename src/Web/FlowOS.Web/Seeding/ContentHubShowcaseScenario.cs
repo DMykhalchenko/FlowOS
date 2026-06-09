@@ -1,0 +1,54 @@
+using Bogus;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Seeding;
+
+/// <summary>
+/// Seeds a "Demo Studio" tenant with a few published Content Hub pages, so the public site and the
+/// admin content surface have realistic data. Provisions through the Platform tenant repository and
+/// the ContentHub repository (no raw SQL). Idempotent: skips entirely if the demo tenant exists.
+/// </summary>
+internal sealed class ContentHubShowcaseScenario : ISeedScenario
+{
+    private const string DemoTenantSlug = "demo-studio";
+
+    public string Name => "content-hub-showcase";
+
+    public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var tenantRepository = services.GetRequiredService<ITenantRepository>();
+        if (await tenantRepository.FindBySlugAsync(DemoTenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+            return; // already seeded
+
+        var tenantId = TenantId.New();
+        await tenantRepository.AddAsync(Tenant.Create(tenantId, "Demo Studio", DemoTenantSlug), cancellationToken).ConfigureAwait(false);
+        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        // Deterministic fake content for reproducible demos.
+        var faker = new Faker("en") { Random = new Randomizer(20260101) };
+        var now = DateTimeOffset.UtcNow;
+        var pages = new[]
+        {
+            ("about", "About Demo Studio"),
+            ("pricing", "Membership & Pricing"),
+            ("faq", "Frequently Asked Questions"),
+        };
+
+        var pageRepository = services.GetRequiredService<IContentPageRepository>();
+        foreach (var (slug, title) in pages)
+        {
+            var body = ContentBody.Create($"# {title}\n\n{faker.Lorem.Paragraphs(2)}", ContentFormat.Markdown);
+            var page = ContentPage.Create(tenantId, Slug.Create(slug), title, body, now);
+            page.Publish(now);
+            await pageRepository.AddAsync(page, cancellationToken).ConfigureAwait(false);
+        }
+
+        await pageRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
