@@ -15,6 +15,7 @@ public sealed class Tenant
     public string? Telephone { get; private set; }
     public string? GoogleBusinessProfileUrl { get; private set; }
     public bool IsGoogleSignInEnabled { get; private set; } = true;
+    public bool IsFacebookSignInEnabled { get; private set; } = true;
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -91,6 +92,11 @@ public sealed class Tenant
     public void SetGoogleSignInEnabled(bool enabled)
     {
         IsGoogleSignInEnabled = enabled;
+    }
+
+    public void SetFacebookSignInEnabled(bool enabled)
+    {
+        IsFacebookSignInEnabled = enabled;
     }
 
     private static bool IsValidGbpUrl(string url)

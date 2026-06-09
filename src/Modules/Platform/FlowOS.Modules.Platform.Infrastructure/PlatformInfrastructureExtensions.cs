@@ -80,6 +80,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<DeactivateTenantHandler>();
         services.AddScoped<UpdateStudioSettingsHandler>();
         services.AddScoped<SetGoogleSignInEnabledHandler>();
+        services.AddScoped<SetFacebookSignInEnabledHandler>();
 
         AddSocialProviders(services, configuration);
 

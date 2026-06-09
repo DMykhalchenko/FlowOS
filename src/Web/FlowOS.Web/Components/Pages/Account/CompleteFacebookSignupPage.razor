@@ -1,0 +1,47 @@
+@page "/account/complete-facebook-signup-form"
+@layout AccountLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Complete sign-up — FlowOS</PageTitle>
+
+<div class="signin-form">
+    <h1 class="signin-title">One more step</h1>
+    <p class="signin-subtitle">Facebook did not share your email address. Please enter it to complete sign-up.</p>
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="signin-error" role="alert">@ErrorMessage</div>
+    }
+
+    <form method="post" action="/account/complete-facebook-signup" class="signin-fields">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+
+        <label class="field-label">
+            Email
+            <input type="email"
+                   name="Email"
+                   class="flow-field"
+                   placeholder="you@example.com"
+                   autocomplete="email"
+                   required />
+        </label>
+
+        <button type="submit" class="signin-btn">Continue</button>
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    private string? ErrorMessage => ErrorCode switch
+    {
+        "email_required"    => "Please enter your email address.",
+        "email_taken"       => "That email is linked to a different account.",
+        "create_failed"     => "Could not create account. Please try again.",
+        _ => null
+    };
+}

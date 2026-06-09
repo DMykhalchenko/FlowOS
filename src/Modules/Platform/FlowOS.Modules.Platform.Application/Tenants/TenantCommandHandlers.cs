@@ -56,6 +56,20 @@ public sealed class SetGoogleSignInEnabledHandler
     }
 }
 
+public sealed class SetFacebookSignInEnabledHandler
+{
+    private readonly ITenantRepository _repository;
+    public SetFacebookSignInEnabledHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(SetFacebookSignInEnabledCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.SetFacebookSignInEnabled(command.Enabled);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
 public sealed class UpdateStudioSettingsHandler
 {
     private readonly ITenantRepository _repository;
