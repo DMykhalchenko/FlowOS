@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using Microsoft.Extensions.DependencyInjection;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 
@@ -15,12 +16,13 @@ internal static class PullRequestEvidenceCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var outputPath = CommandHelper.GetOption(args, "--out");
-        if (owner is null || repo is null || outputPath is null)
+        if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo) || outputPath is null)
         {
-            Console.Error.WriteLine("Missing --owner, --repo or --out parameter.");
+            Console.Error.WriteLine("Missing --owner/--repo (or config defaults) or --out parameter.");
             return 1;
         }
 

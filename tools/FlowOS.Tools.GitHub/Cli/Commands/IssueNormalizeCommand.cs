@@ -1,5 +1,6 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Cli.Report;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,14 +16,15 @@ internal static class IssueNormalizeCommand
             return 1;
         }
 
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var dryRun = CommandHelper.HasFlag(args, "--dry-run");
         var reportWriter = new CommandReportWriter("issue normalize", CommandHelper.GetOption(args, "--report-out"));
 
-        if (owner is null || repo is null)
+        if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo))
         {
-            Console.Error.WriteLine("Missing --owner or --repo parameter.");
+            Console.Error.WriteLine("Missing --owner/--repo. Provide via args or scripts/github/flowos-github.config.json.");
             await reportWriter.WriteAsync(1).ConfigureAwait(false);
             return 1;
         }
