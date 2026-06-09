@@ -10,6 +10,7 @@ public sealed class TelegramDbContext : DbContext
     public TelegramDbContext(DbContextOptions<TelegramDbContext> options) : base(options) { }
 
     public DbSet<TelegramIdentityBinding> TelegramIdentityBindings => Set<TelegramIdentityBinding>();
+    public DbSet<TelegramBotConfig> TelegramBotConfigs => Set<TelegramBotConfig>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -45,6 +46,36 @@ public sealed class TelegramDbContext : DbContext
             b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramChatId))
              .HasFilter($"\"{nameof(TelegramIdentityBinding.Status)}\" = {(int)TelegramBindingStatus.Active}")
              .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active");
+        });
+
+        builder.Entity<TelegramBotConfig>(b =>
+        {
+            b.ToTable("telegram_bot_configs", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.WebhookToken).HasColumnName("webhook_token").HasMaxLength(256);
+            b.Property(x => x.WebhookSecret).HasColumnName("webhook_secret").HasMaxLength(256);
+            b.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(10);
+            b.Property(x => x.EnabledCommands)
+             .HasColumnName("enabled_commands")
+             .HasColumnType("text[]")
+             .HasConversion(
+                 v => v.ToArray(),
+                 v => (IReadOnlyList<string>)v.ToList());
+            b.Property(x => x.IsEnabled).HasColumnName("is_enabled");
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
+
+            b.HasIndex(x => x.WebhookToken)
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_bot_configs_webhook_token");
+
+            b.HasIndex(x => x.TenantId)
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_bot_configs_tenant_id");
         });
     }
 }
