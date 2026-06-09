@@ -54,9 +54,9 @@ public sealed class SitemapGeneratorTests
     [Fact]
     public void Trailing_slash_on_base_url_is_normalised()
     {
-        var xml = SitemapGenerator.Build(BaseUrl + "/", [], []);
+        var xml = SitemapGenerator.Build(BaseUrl + "/", ["yoga"], []);
 
-        Assert.DoesNotContain("//sitemap.xml", xml);
-        Assert.Contains($"{BaseUrl}/s/", SitemapGenerator.Build(BaseUrl + "/", ["slug"], []));
+        Assert.Contains($"{BaseUrl}/s/yoga/classes", xml);
+        Assert.DoesNotContain($"{BaseUrl}//s/yoga/classes", xml);
     }
 }

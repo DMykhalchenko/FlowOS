@@ -52,6 +52,7 @@ internal static class SitemapGenerator
 {
     internal static string Build(string baseUrl, IReadOnlyList<string> tenantSlugs, IReadOnlyList<string> practitionerSlugs)
     {
+        baseUrl = baseUrl.TrimEnd('/');
         var sb = new StringBuilder();
         var settings = new XmlWriterSettings { Indent = true, Encoding = Encoding.UTF8 };
 
@@ -69,6 +70,7 @@ internal static class SitemapGenerator
 
         writer.WriteEndElement();
         writer.WriteEndDocument();
+        writer.Flush();
 
         return sb.ToString();
     }
