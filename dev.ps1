@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "route", "local-up", "local-down")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "route", "local-up", "local-down", "demo-up", "demo-down", "demo-reset")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -386,6 +386,41 @@ function Invoke-LocalDown {
     }
 }
 
+function Invoke-DemoUp {
+    Invoke-Step -Name "Start demo stack (Podman Compose)" -Action {
+        & podman-compose -f compose.demo.yaml up -d --build
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose up failed."
+        }
+        Write-Host "Demo stack started. Web: http://localhost:8081" -ForegroundColor Green
+        Write-Host "Seeded with the 'demo' profile (demo-studio tenant + Content Hub pages)." -ForegroundColor DarkGray
+    }
+}
+
+function Invoke-DemoDown {
+    Invoke-Step -Name "Stop demo stack (Podman Compose)" -Action {
+        & podman-compose -f compose.demo.yaml down
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose down failed."
+        }
+        Write-Host "Demo stack stopped." -ForegroundColor Green
+    }
+}
+
+function Invoke-DemoReset {
+    Invoke-Step -Name "Reset & reseed demo stack (drop volume, rebuild, reseed)" -Action {
+        & podman-compose -f compose.demo.yaml down -v
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose down -v failed."
+        }
+        & podman-compose -f compose.demo.yaml up -d --build
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose up failed."
+        }
+        Write-Host "Demo reset complete — fresh DB, migrated and reseeded. Web: http://localhost:8081" -ForegroundColor Green
+    }
+}
+
 function Write-BuildStamp {
     param(
         [Parameter(Mandatory = $true)]
@@ -505,6 +540,15 @@ switch ($Stage) {
     }
     "local-down" {
         Invoke-LocalDown
+    }
+    "demo-up" {
+        Invoke-DemoUp
+    }
+    "demo-down" {
+        Invoke-DemoDown
+    }
+    "demo-reset" {
+        Invoke-DemoReset
     }
     default {
         throw "Unknown stage '$Stage'."

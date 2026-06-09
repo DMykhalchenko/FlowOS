@@ -19,6 +19,7 @@
 ## Environments
 
 - Local
+- Demo
 - Staging
 - Production
 
@@ -26,6 +27,22 @@
 
 - Run services via Podman Compose.
 - Use environment-specific configuration and local secrets.
+
+## Demo
+
+A self-contained, reproducible stack with synthetic data — for walkthroughs and manual exploration,
+not a shared/internet-exposed environment. Defined by `compose.demo.yaml` (web on `:8081`, Postgres
+on `127.0.0.1:5433`, isolated `flowos_demo_pgdata` volume — runs alongside `local-up`).
+
+```sh
+./dev.ps1 demo-up      # build + start (applies migrations, seeds the `demo` profile)
+./dev.ps1 demo-reset   # drop the demo DB volume, rebuild, reseed from scratch
+./dev.ps1 demo-down    # stop
+```
+
+Migrations apply on web start (`FLOWOS_APPLY_MIGRATIONS=true`) and `FLOWOS_SEED_PROFILE=demo` runs
+the scenario seeding — a `demo-studio` tenant with published Content Hub pages (fixed Bogus seed, so
+a reset reproduces the same data). See [test data & environments](../process/test-data-and-environments.md).
 
 ## Staging
 

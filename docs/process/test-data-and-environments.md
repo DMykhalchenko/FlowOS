@@ -48,6 +48,11 @@ FLOWOS_SEED_PROFILE=demo ./dev.ps1 local-up
 # or via compose: set FLOWOS_SEED_PROFILE in the host .env (staging defaults to demo)
 ```
 
+For a dedicated, reproducible demo stack (web `:8081`, isolated DB volume) use the demo overlay —
+`./dev.ps1 demo-up` / `demo-reset` / `demo-down` (`compose.demo.yaml`, `FLOWOS_SEED_PROFILE=demo`).
+`demo-reset` drops the volume and reseeds from scratch; the fixed Bogus seed makes it deterministic.
+See [deployment → Demo](../architecture/deployment.md#demo).
+
 ### Add a scenario
 
 1. Implement `ISeedScenario` in `src/Web/FlowOS.Web/Seeding/` (idempotent; provision via
