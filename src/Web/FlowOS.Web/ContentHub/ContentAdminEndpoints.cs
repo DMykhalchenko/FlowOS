@@ -13,7 +13,8 @@ internal static class ContentAdminEndpoints
 {
     internal static IEndpointRouteBuilder MapContentAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/admin/content");
+        // /api/* prefix avoids colliding with the Blazor @page "/admin/content" route (#790).
+        var group = app.MapGroup("/api/admin/content");
 
         group.MapGet("/", async (
             [FromQuery] string? status,

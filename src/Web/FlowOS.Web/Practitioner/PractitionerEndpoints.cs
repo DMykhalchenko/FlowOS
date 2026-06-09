@@ -10,7 +10,9 @@ internal static class PractitionerEndpoints
 {
     internal static IEndpointRouteBuilder MapPractitionerEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/practitioner").RequireAuthorization();
+        // Path is /api/* so the JSON endpoints do not collide with the Blazor @page routes at
+        // /practitioner/* (an identical GET path raises AmbiguousMatchException — see #790).
+        var group = app.MapGroup("/api/practitioner").RequireAuthorization();
 
         group.MapGet("/profile", async (
             ClaimsPrincipal user,
