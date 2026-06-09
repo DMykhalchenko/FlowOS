@@ -3,22 +3,24 @@ using FlowOS.Tools.GitHub.Deploy;
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
 /// <summary>
-/// Orchestrates a deploy on the host: build → backup → up (migrations on start) → health → record.
-/// No GitHub, no registry, no Actions.
-/// Usage: flowos-github deploy run --env &lt;staging|production&gt; [--dry-run] [--skip-backup]
-///        [--backup-dir &lt;dir&gt;] [--releases-dir &lt;dir&gt;]
+/// Orchestrates a deploy on the VPS: pull (by tag, or by digest with --image-digest) → backup →
+/// up (migrations on start) → health → record. The host never builds (ADR-0008 §3/§4); the image
+/// comes from the single GHCR package.
+/// Usage: flowos-github deploy run --env &lt;staging|production&gt; [--image-digest &lt;sha256:…&gt;]
+///        [--dry-run] [--skip-backup] [--backup-dir &lt;dir&gt;] [--releases-dir &lt;dir&gt;]
 /// </summary>
 internal static class DeployRunCommand
 {
     public static int Execute(string[] args)
     {
         var env = CommandHelper.GetOption(args, "--env");
+        var imageDigest = CommandHelper.GetOption(args, "--image-digest");
         var dryRun = CommandHelper.HasFlag(args, "--dry-run");
         var skipBackup = CommandHelper.HasFlag(args, "--skip-backup");
         var backupDir = CommandHelper.Resolve(args, "--backup-dir", null, ".flowos-tooling/backups")!;
         var releasesDir = CommandHelper.Resolve(args, "--releases-dir", null, ".flowos-tooling/releases")!;
 
-        var result = new DeployRunOperation().Run(env, dryRun, skipBackup, backupDir, releasesDir, DateTimeOffset.UtcNow);
+        var result = new DeployRunOperation().Run(env, dryRun, skipBackup, backupDir, releasesDir, DateTimeOffset.UtcNow, imageDigest);
         if (result.IsFailure)
         {
             Console.Error.WriteLine($"deploy run failed: {string.Join("; ", result.Errors)}");

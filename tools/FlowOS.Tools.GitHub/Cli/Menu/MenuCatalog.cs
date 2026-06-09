@@ -66,11 +66,13 @@ public static class MenuCatalog
         new("Reports", "Auth capability check", ["auth", "check"], []),
         new("Reports", "CI route decision", ["ci", "route"], []),
 
-        // Deploy (local; token-free)
+        // Deploy (build pushes to GHCR, run pulls — needs GHCR auth; ADR-0008 §3/§4)
         new("Deploy", "Image version (git-derived)", ["deploy", "version"], []),
-        new("Deploy", "Build image (preview)", ["deploy", "build"], [DryRun()]),
+        new("Deploy", "Build + push image (preview)", ["deploy", "build"],
+            [new("--no-push", "Skip GHCR push (offline/local)?", MenuInputKind.Flag, DefaultOn: false), DryRun()]),
         new("Deploy", "Run deploy", ["deploy", "run"],
-            [new("--env", "Environment:", MenuInputKind.Choice, Choices: Envs), DryRun()]),
+            [new("--env", "Environment:", MenuInputKind.Choice, Choices: Envs),
+             new("--image-digest", "Promote image digest (sha256:…, blank to skip):", MenuInputKind.Text), DryRun()]),
         new("Deploy", "Backup Postgres → R2", ["deploy", "backup"],
             [new("--env", "Environment:", MenuInputKind.Choice, Choices: Envs),
              new("--keep", "Keep newest N:", MenuInputKind.Number, Default: "14")]),

@@ -21,6 +21,14 @@ ARG VERSION
 WORKDIR /app
 COPY --from=build /app/publish ./
 
+# Static OCI labels. image.source links the GHCR package to the repo (inherits visibility/access,
+# surfaces it on the repo page); version/revision/created are added per-build by `deploy build`.
+LABEL org.opencontainers.image.source="https://github.com/DMykhalchenko/FlowOS" \
+      org.opencontainers.image.url="https://github.com/DMykhalchenko/FlowOS" \
+      org.opencontainers.image.title="FlowOS Web" \
+      org.opencontainers.image.description="FlowOS — practitioner platform (Blazor Server) web host" \
+      org.opencontainers.image.vendor="FlowOS"
+
 ENV ASPNETCORE_URLS=http://+:8080
 ENV FLOWOS_VERSION=${VERSION}
 EXPOSE 8080

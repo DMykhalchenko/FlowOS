@@ -10,7 +10,8 @@ public sealed record ReleaseRecord(
     string ImageTag,
     string ComposeFile,
     string? BackupPath,
-    string OccurredAtUtc)
+    string OccurredAtUtc,
+    string? ImageDigest = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -19,7 +20,8 @@ public sealed record ReleaseRecord(
     };
 
     public static ReleaseRecord From(
-        DeployTarget target, ImageVersion version, string imageTag, string? backupPath, DateTimeOffset occurredAt)
+        DeployTarget target, ImageVersion version, string imageTag, string? backupPath, DateTimeOffset occurredAt,
+        string? imageDigest = null)
         => new(
             target.Name,
             version.SemVer,
@@ -27,7 +29,8 @@ public sealed record ReleaseRecord(
             imageTag,
             target.ComposeFile,
             backupPath,
-            occurredAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"));
+            occurredAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            imageDigest);
 
     /// <summary>Stable, sortable file name: <c>&lt;env&gt;-&lt;timestamp&gt;-&lt;sha&gt;.json</c>.</summary>
     public string FileName()

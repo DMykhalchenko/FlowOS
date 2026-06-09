@@ -28,9 +28,9 @@ public class DeployRunTests
 
     [Theory]
     [InlineData("local", "compose.yaml", "flowos-web:local-smoke")]
-    [InlineData("staging", "compose.staging.yaml", "flowos-web:dev")]
-    [InlineData("production", "compose.prod.yaml", "flowos-web:latest")]
-    [InlineData("prod", "compose.prod.yaml", "flowos-web:latest")]
+    [InlineData("staging", "compose.staging.yaml", "ghcr.io/dmykhalchenko/flowos-web:dev")]
+    [InlineData("production", "compose.prod.yaml", "ghcr.io/dmykhalchenko/flowos-web:latest")]
+    [InlineData("prod", "compose.prod.yaml", "ghcr.io/dmykhalchenko/flowos-web:latest")]
     public void Resolve_MapsEnvironmentToComposeAndImage(string env, string file, string tag)
     {
         var t = DeployTarget.Resolve(env);
@@ -77,8 +77,8 @@ public class DeployRunTests
         Assert.True(result.IsSuccess);
         var outcome = result.Value!;
         Assert.False(outcome.Executed);
-        Assert.Equal(new[] { "backup", "deploy", "health", "record" }, outcome.Plan.Steps.Select(s => s.Name).ToArray());
-        Assert.Equal("flowos-web:dev", outcome.ImageTag);
+        Assert.Equal(new[] { "pull", "backup", "deploy", "health", "record" }, outcome.Plan.Steps.Select(s => s.Name).ToArray());
+        Assert.Equal("ghcr.io/dmykhalchenko/flowos-web:dev", outcome.ImageTag);
     }
 
     [Fact]
@@ -87,7 +87,67 @@ public class DeployRunTests
         var result = WithGit(ReleaseGit("v1.2.0")).Run("production", dryRun: true, skipBackup: true, "b", "r", Now);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new[] { "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
+        Assert.Equal(new[] { "pull", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
+    }
+
+    [Fact]
+    public void Run_PullStep_PullsTheResolvedImageRef()
+    {
+        var result = WithGit(DevGit()).Run("staging", dryRun: true, skipBackup: true, "b", "r", Now);
+
+        var pull = result.Value!.Plan.Steps.Single(s => s.Name == "pull");
+        Assert.Equal(new[] { "podman", "pull", "ghcr.io/dmykhalchenko/flowos-web:dev" }, pull.Command.ToArray());
+    }
+
+    [Fact]
+    public void Run_ProductionWithDigest_PromotesWithoutReleaseTag()
+    {
+        const string digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        var result = WithGit(DevGit()).Run("production", dryRun: true, skipBackup: false, "b", "r", Now, digest);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal($"ghcr.io/dmykhalchenko/flowos-web@{digest}", result.Value!.ImageTag);
+        Assert.Equal(digest, result.Value.Record.ImageDigest);
+        // The promoted image's identity is the digest, not the local checkout's git version.
+        Assert.StartsWith("promoted-", result.Value.Version.SemVer);
+    }
+
+    [Fact]
+    public void Run_DigestPromotion_NeedsNoGit()
+    {
+        const string digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        var result = new DeployRunOperation(new DeployBuildOperation(_ => null))
+            .Run("production", dryRun: true, skipBackup: false, "b", "r", Now, digest);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public void Run_UppercaseDigest_NormalizedToLowercase()
+    {
+        const string digest = "sha256:0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        var result = WithGit(DevGit()).Run("production", dryRun: true, skipBackup: false, "b", "r", Now, digest);
+
+        Assert.True(result.IsSuccess);
+        Assert.EndsWith("@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", result.Value!.ImageTag);
+    }
+
+    [Fact]
+    public void Run_InvalidImageDigest_Fails()
+    {
+        var result = WithGit(ReleaseGit("v1.2.0")).Run("production", dryRun: true, skipBackup: false, "b", "r", Now, "not-a-digest");
+
+        Assert.True(result.IsFailure);
+        Assert.Contains(result.Errors, e => e.Contains("invalid_image_digest", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Run_LocalPlan_HasNoPullStep_BecauseComposeBuildsFromSource()
+    {
+        var result = WithGit(DevGit()).Run("local", dryRun: true, skipBackup: false, "b", "r", Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(new[] { "backup", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
     }
 
     [Fact]

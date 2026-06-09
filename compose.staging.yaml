@@ -2,8 +2,8 @@
 # (separate volume + DB), gated by Cloudflare Access (#720) and seeded with synthetic data
 # (ADR-0007 demo profile, once the seed subsystem #711 lands).
 #
-#   flowos-github deploy build                       # → flowos-web:<version>, :dev
-#   FLOWOS_IMAGE_TAG=flowos-web:dev podman compose -f compose.staging.yaml up -d
+#   flowos-github deploy build   # off-prod: → ghcr.io/dmykhalchenko/flowos-web:<version>, :dev (pushed)
+#   flowos-github deploy run --env staging   # on the VPS: pulls the image, never builds
 #
 # Secrets come from a gitignored .env on the host (see deployment.md). Migrations are NOT
 # auto-applied; the deploy command (#721) runs them explicitly.
@@ -26,7 +26,7 @@ services:
       - "127.0.0.1:5432:5432"   # localhost only — for debugging via SSH tunnel
 
   web:
-    image: ${FLOWOS_IMAGE_TAG:-flowos-web:dev}
+    image: ${FLOWOS_IMAGE_TAG:-ghcr.io/dmykhalchenko/flowos-web:dev}
     environment:
       ASPNETCORE_ENVIRONMENT: Staging
       FLOWOS_APPLY_MIGRATIONS: ${FLOWOS_APPLY_MIGRATIONS:-false}   # `flowos-github deploy run` sets true

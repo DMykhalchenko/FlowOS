@@ -72,10 +72,11 @@ a reset reproduces the same data). See [test data & environments](../process/tes
 ## Host provisioning (VPS)
 
 The VPS runs each environment as a self-contained Podman Compose stack
-(`compose.staging.yaml`, `compose.prod.yaml`), built **on the host from source** — no registry,
-no GitHub Actions (ADR-0008). Staging and production are isolated (separate named volumes and
-DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudflared`, added in #720)
-reaches `web` on `127.0.0.1`.
+(`compose.staging.yaml`, `compose.prod.yaml`). The image is built off-prod and pushed to a single
+GHCR package (`ghcr.io/dmykhalchenko/flowos-web`); the VPS **pulls** it by tag or digest and never
+builds — no GitHub Actions (ADR-0008 §3/§4). Staging and production are isolated (separate named
+volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudflared`, added in
+#720) reaches `web` on `127.0.0.1`.
 
 ### One-time setup
 

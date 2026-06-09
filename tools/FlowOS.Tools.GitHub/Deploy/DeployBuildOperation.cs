@@ -58,11 +58,12 @@ public sealed class DeployBuildOperation
     }
 
     /// <summary>
-    /// Builds (or, with <paramref name="dryRun"/>, prints) the image. Returns the resolved version and
-    /// the process exit code (0 for a successful build or any dry run).
+    /// Builds the image and, when <paramref name="push"/> is set, pushes its tags to the single GHCR
+    /// package (ADR-0008 §3). With <paramref name="dryRun"/> it prints the plan instead. Returns the
+    /// resolved version, the build/push plans, the build exit code, and whether the push ran.
     /// </summary>
     public Result<DeployBuildOutcome> Build(
-        string image, string containerfile, string context, bool dryRun, DateTimeOffset createdUtc)
+        string image, string containerfile, string context, bool dryRun, bool push, DateTimeOffset createdUtc)
     {
         ImageVersion version;
         try
@@ -75,12 +76,23 @@ public sealed class DeployBuildOperation
         }
 
         var plan = PodmanBuildPlan.Create(image, version, createdUtc, containerfile, context);
+        var pushPlan = PodmanPushPlan.For(image, version);
 
         if (dryRun)
-            return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, ExitCode: 0, DryRun: true));
+            return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, pushPlan, ExitCode: 0, DryRun: true, Pushed: false));
 
         var exit = RunForward("podman", plan.ToArguments());
-        return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, exit, DryRun: false));
+        if (exit != 0 || !push)
+            return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, pushPlan, exit, DryRun: false, Pushed: false));
+
+        foreach (var pushArgs in pushPlan.ToArgumentSets())
+        {
+            var pushExit = RunForward("podman", pushArgs);
+            if (pushExit != 0)
+                return Result<DeployBuildOutcome>.Failure($"deploy.push_failed (podman push exit {pushExit})");
+        }
+
+        return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, pushPlan, exit, DryRun: false, Pushed: true));
     }
 
     private static string? FirstLine(string? value)

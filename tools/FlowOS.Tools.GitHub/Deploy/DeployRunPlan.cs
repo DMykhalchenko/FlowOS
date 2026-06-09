@@ -1,15 +1,22 @@
 namespace FlowOS.Tools.GitHub.Deploy;
 
 /// <summary>
-/// The ordered steps a deploy run performs after the image is built: pre-migration backup,
-/// bring-up (image tag + migrations applied on start), health verification, and release record.
-/// Pure and testable — the operation executes these; <c>--dry-run</c> prints them.
+/// The ordered steps a deploy run performs: pull the image from GHCR (the host never builds),
+/// pre-migration backup, bring-up (image ref + migrations applied on start), health verification,
+/// and release record. Pure and testable — the operation executes these; <c>--dry-run</c> prints them.
 /// </summary>
 public sealed record DeployRunPlan(DeployTarget Target, string ImageTag, string BackupPath, IReadOnlyList<DeployRunStep> Steps)
 {
     public static DeployRunPlan Build(DeployTarget target, string imageTag, string backupPath, bool skipBackup)
     {
         var steps = new List<DeployRunStep>();
+
+        // Registry-backed envs (staging/production) pull the image; local builds via compose.yaml.
+        if (target.PullsFromRegistry)
+            steps.Add(new DeployRunStep(
+                "pull",
+                $"pull {imageTag} from GHCR — the host never builds (ADR-0008 §3/§4)",
+                ["podman", "pull", imageTag]));
 
         if (!skipBackup)
         {

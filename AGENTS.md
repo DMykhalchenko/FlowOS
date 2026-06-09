@@ -222,8 +222,8 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | Next iteration issue | `flowos-github iteration next [--milestone <name>] [--snapshot <path>] [--json]` → pipe output into `work start --issue <N>` |
 | Release readiness evaluation | `flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]` |
 | Image version (git-derived) | `flowos-github deploy version [--format text\|json]` |
-| Build the OCI image (on the host) | `flowos-github deploy build [--dry-run]` |
-| Deploy to a VPS environment | `flowos-github deploy run --env <staging\|production> [--dry-run] [--skip-backup]` |
+| Build + push the OCI image to GHCR (dev/CI host) | `flowos-github deploy build [--no-push] [--dry-run]` |
+| Deploy to a VPS environment (pull-based) | `flowos-github deploy run --env <staging\|production> [--image-digest <sha256:…>] [--dry-run] [--skip-backup]` |
 | Backup Postgres → R2 (nightly cron) | `flowos-github deploy backup --env <staging\|production> [--keep <N>] [--dry-run]` |
 | Interactive guided menu | `flowos-github menu` (interactive terminal; front-end over the commands) |
 
@@ -255,14 +255,17 @@ Exit codes: `0` = success, `1` = tool/runtime failure, `2` = findings remain (dr
 
 #### Deployment — `flowos-github deploy *` (local, no GitHub Actions)
 
-Deployment is **tool-driven, not GitHub Actions** — there are no `.github/workflows/`. Per ADR-0008,
-the image is **built on the VPS from source** (no registry) and the app/DB run via Podman Compose
-(`compose.staging.yaml` / `compose.prod.yaml`) behind a Cloudflare Tunnel (no inbound ports). The
-`deploy` commands are **token-free and local** (git + podman only):
+Deployment is **tool-driven, not GitHub Actions** — there are no `.github/workflows/`. Per ADR-0008
+(§3/§4), the image is **built off-prod and pushed to GHCR** — a **single package**,
+`ghcr.io/dmykhalchenko/flowos-web`, shared by all environments (staging/production differ by tag or
+digest only, never by a separate image). The VPS **only pulls** that image (by tag, or by digest for
+promotion) and runs the app/DB via Podman Compose (`compose.staging.yaml` / `compose.prod.yaml`)
+behind a Cloudflare Tunnel (no inbound ports). `deploy build` runs on the dev/CI host and needs a
+GHCR **push** token; `deploy run` runs on the VPS and needs **pull** access — the VPS never builds:
 
 - `deploy version` — git-derived image version (exact clean semver tag → `X.Y.Z` + `sha-<short>` + `latest`; else `…-dev[.<ahead>]+<sha>` → `sha-<short>` + `dev`).
-- `deploy build` — `podman build` with the version build-arg + OCI labels.
-- `deploy run --env <staging|production>` — build → `pg_dump` backup → bring up (migrations apply on web start via `FLOWOS_APPLY_MIGRATIONS=true`) → health-verify → release record. Production refuses a non-release (untagged/dirty) build.
+- `deploy build` — `podman build` (version build-arg + OCI labels) then `podman push` the tags to the single GHCR package; `--no-push` for offline/local builds.
+- `deploy run --env <staging|production>` — `podman pull` (by tag, or `--image-digest <sha256:…>` to promote the exact staging image by digest) → `pg_dump` backup → bring up (migrations apply on web start via `FLOWOS_APPLY_MIGRATIONS=true`) → health-verify → release record. The VPS never builds. Production requires a clean release tag **or** a promoted `--image-digest`.
 - `deploy backup --env <staging|production>` — `pg_dump` → Cloudflare R2 (when `R2_*` is set; local-only otherwise) + retention prune (`--keep`, default 14). For nightly host cron. Restore runbook in `deployment.md`.
 
 Never add a GitHub Actions workflow for build/deploy; extend these tool commands instead. Operational

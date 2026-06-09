@@ -1,8 +1,8 @@
 # FlowOS production stack — runs on the VPS (ADR-0008).
 #
-# The image is built locally by the tool, not pulled from a registry:
-#   flowos-github deploy build                       # → flowos-web:<version>, :latest
-#   FLOWOS_IMAGE_TAG=flowos-web:latest podman compose -f compose.prod.yaml up -d
+# The image is built off-prod and pushed to GHCR; the VPS only pulls it (ADR-0008 §3/§4):
+#   flowos-github deploy build   # off-prod: → ghcr.io/dmykhalchenko/flowos-web:<version>, :latest (pushed)
+#   flowos-github deploy run --env production [--image-digest sha256:…]   # on the VPS: pulls, never builds
 #
 # Secrets come from a gitignored .env on the host (see deployment.md). No inbound app ports —
 # Cloudflare Tunnel (the cloudflared service is added in #720) reaches web on 127.0.0.1.
@@ -25,7 +25,7 @@ services:
     # No host port: the database is reachable only on the internal compose network.
 
   web:
-    image: ${FLOWOS_IMAGE_TAG:-flowos-web:latest}
+    image: ${FLOWOS_IMAGE_TAG:-ghcr.io/dmykhalchenko/flowos-web:latest}
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       FLOWOS_APPLY_MIGRATIONS: ${FLOWOS_APPLY_MIGRATIONS:-false}   # `flowos-github deploy run` sets true

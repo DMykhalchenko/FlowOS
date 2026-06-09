@@ -58,12 +58,38 @@ public class DeployBuildOperationTests
             ["status --porcelain"] = "",
         });
 
-        var result = op.Build("flowos-web", "Containerfile", ".", dryRun: true, new(2026, 6, 9, 0, 0, 0, TimeSpan.Zero));
+        var result = op.Build(GhcrImage.Repository, "Containerfile", ".", dryRun: true, push: true, new(2026, 6, 9, 0, 0, 0, TimeSpan.Zero));
 
         Assert.True(result.IsSuccess);
         Assert.True(result.Value!.DryRun);
+        Assert.False(result.Value.Pushed);
         Assert.Equal(0, result.Value.ExitCode);
-        Assert.Contains("flowos-web:sha-abc123", result.Value.Plan.ToArguments());
+        Assert.Contains($"{GhcrImage.Repository}:sha-abc123", result.Value.Plan.ToArguments());
+    }
+
+    [Fact]
+    public void Build_DryRun_PushPlanCoversEveryTagOnTheGhcrPackage()
+    {
+        var op = WithGit(new()
+        {
+            ["rev-parse --short HEAD"] = "abc123",
+            ["tag --points-at HEAD --sort=-v:refname"] = "v1.2.0",
+            ["describe --tags --abbrev=0"] = "v1.2.0",
+            ["rev-list --count v1.2.0..HEAD"] = "0",
+            ["status --porcelain"] = "",
+        });
+
+        var push = op.Build(GhcrImage.Repository, "Containerfile", ".", dryRun: true, push: true, DateTimeOffset.UnixEpoch).Value!.Push;
+
+        Assert.All(push.ToArgumentSets(), set => Assert.Equal("push", set[0]));
+        Assert.Equal(
+            new[]
+            {
+                $"{GhcrImage.Repository}:1.2.0",
+                $"{GhcrImage.Repository}:sha-abc123",
+                $"{GhcrImage.Repository}:latest",
+            },
+            push.ToArgumentSets().Select(set => set[1]).ToArray());
     }
 
     [Fact]
@@ -71,7 +97,7 @@ public class DeployBuildOperationTests
     {
         var op = WithGit(new() { ["rev-parse --short HEAD"] = null });
 
-        var result = op.Build("flowos-web", "Containerfile", ".", dryRun: true, DateTimeOffset.UnixEpoch);
+        var result = op.Build(GhcrImage.Repository, "Containerfile", ".", dryRun: true, push: true, DateTimeOffset.UnixEpoch);
 
         Assert.True(result.IsFailure);
         Assert.Contains("deploy.git_unavailable", result.Errors);
