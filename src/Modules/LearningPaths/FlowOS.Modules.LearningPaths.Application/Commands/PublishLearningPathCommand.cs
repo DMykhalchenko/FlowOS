@@ -1,0 +1,23 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Domain.ValueObjects;
+
+namespace FlowOS.Modules.LearningPaths.Application.Commands;
+
+public sealed record PublishLearningPathCommand(TenantId TenantId, LearningPathId PathId);
+
+public sealed class PublishLearningPathHandler
+{
+    private readonly ILearningPathRepository _repository;
+    public PublishLearningPathHandler(ILearningPathRepository repository) => _repository = repository;
+
+    public async Task<LearningPathListItemDto> HandleAsync(PublishLearningPathCommand command, CancellationToken cancellationToken)
+    {
+        var path = await _repository.FindAsync(command.PathId, command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("learning_path.not_found");
+
+        path.Publish(DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return LearningPathListItemDto.From(path);
+    }
+}
