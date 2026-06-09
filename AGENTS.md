@@ -223,6 +223,7 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | Image version (git-derived) | `flowos-github deploy version [--format text\|json]` |
 | Build the OCI image (on the host) | `flowos-github deploy build [--dry-run]` |
 | Deploy to a VPS environment | `flowos-github deploy run --env <staging\|production> [--dry-run] [--skip-backup]` |
+| Backup Postgres → R2 (nightly cron) | `flowos-github deploy backup --env <staging\|production> [--keep <N>] [--dry-run]` |
 
 #### `--report-out <path>` — machine-readable execution summary
 
@@ -260,6 +261,7 @@ the image is **built on the VPS from source** (no registry) and the app/DB run v
 - `deploy version` — git-derived image version (exact clean semver tag → `X.Y.Z` + `sha-<short>` + `latest`; else `…-dev[.<ahead>]+<sha>` → `sha-<short>` + `dev`).
 - `deploy build` — `podman build` with the version build-arg + OCI labels.
 - `deploy run --env <staging|production>` — build → `pg_dump` backup → bring up (migrations apply on web start via `FLOWOS_APPLY_MIGRATIONS=true`) → health-verify → release record. Production refuses a non-release (untagged/dirty) build.
+- `deploy backup --env <staging|production>` — `pg_dump` → Cloudflare R2 (when `R2_*` is set; local-only otherwise) + retention prune (`--keep`, default 14). For nightly host cron. Restore runbook in `deployment.md`.
 
 Never add a GitHub Actions workflow for build/deploy; extend these tool commands instead. Operational
 detail: `docs/architecture/deployment.md` (runbook) and `docs/architecture/cd-spec.md` (pipeline).

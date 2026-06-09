@@ -21,6 +21,19 @@ public sealed class DeployBuildOperation
     public ImageVersion ResolveVersion()
         => GitVersionResolver.Resolve(ProbeGit());
 
+    /// <summary>Best-effort short SHA for labelling; returns "unknown" when git is unavailable.</summary>
+    public string ShortShaOrUnknown()
+    {
+        try
+        {
+            return ProbeGit().ShortSha;
+        }
+        catch (InvalidOperationException)
+        {
+            return "unknown";
+        }
+    }
+
     public GitVersionInputs ProbeGit()
     {
         var sha = _runGit("rev-parse --short HEAD")?.Trim();

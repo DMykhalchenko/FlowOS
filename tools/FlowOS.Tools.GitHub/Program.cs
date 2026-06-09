@@ -113,12 +113,13 @@ static class OfflineCommandDispatcher
             "deploy version" => DeployVersionCommand.Execute(args),
             "deploy build" => DeployBuildCommand.Execute(args),
             "deploy run" => DeployRunCommand.Execute(args),
+            "deploy backup" => DeployBackupCommand.Execute(args),
             _ => Unknown(),
         };
 
         static int Unknown()
         {
-            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run]");
+            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run] | deploy backup --env <staging|production> [--keep N]");
             return 1;
         }
     }
@@ -274,6 +275,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github deploy version [--format text|json]   (local; no token)");
         Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
         Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
+        Console.WriteLine("  flowos-github deploy backup --env <staging|production> [--keep <N>] [--dry-run]   (local; pg_dump -> R2)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
     }
 }
