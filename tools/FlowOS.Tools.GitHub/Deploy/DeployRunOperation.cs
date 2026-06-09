@@ -14,12 +14,20 @@ public sealed class DeployRunOperation
     private const string Image = "flowos-web";
     private const string Containerfile = "Containerfile";
     private const string Context = ".";
+    private const int BackupKeepDefault = 14;
 
     private readonly DeployBuildOperation _build;
+    private readonly BackupOperation _backup;
 
-    public DeployRunOperation() : this(new DeployBuildOperation()) { }
+    public DeployRunOperation() : this(new DeployBuildOperation(), new BackupOperation()) { }
 
-    public DeployRunOperation(DeployBuildOperation build) => _build = build;
+    public DeployRunOperation(DeployBuildOperation build) : this(build, new BackupOperation()) { }
+
+    public DeployRunOperation(DeployBuildOperation build, BackupOperation backup)
+    {
+        _build = build;
+        _backup = backup;
+    }
 
     public Result<DeployRunOutcome> Run(
         string? env, bool dryRun, bool skipBackup, string backupDir, string releasesDir, DateTimeOffset now)
@@ -44,7 +52,7 @@ public sealed class DeployRunOperation
                 "deploy.production_requires_release_tag (tag a clean vX.Y.Z commit before deploying production)");
 
         var imageTag = target.DefaultImageTag;
-        var backupPath = skipBackup ? null : Path.Combine(backupDir, $"{target.Name}-{Stamp(now)}.sql");
+        var backupPath = skipBackup ? null : Path.Combine(backupDir, BackupNaming.LocalFileName(target.Name, now, version.ShortSha));
         var plan = DeployRunPlan.Build(target, imageTag, backupPath ?? "(skipped)", skipBackup);
         var record = ReleaseRecord.From(target, version, imageTag, backupPath, now);
 
@@ -58,17 +66,12 @@ public sealed class DeployRunOperation
         if (build.Value!.ExitCode != 0)
             return Result<DeployRunOutcome>.Failure($"deploy.build_failed (podman build exit {build.Value.ExitCode})");
 
-        // 2. Pre-migration backup.
-        if (!skipBackup && backupPath is not null)
+        // 2. Pre-migration backup (uploads to R2 + prunes when configured; local dump otherwise).
+        if (!skipBackup)
         {
-            Directory.CreateDirectory(backupDir);
-            if (!RunCaptureToFile("podman",
-                    ["compose", "-f", target.ComposeFile, "exec", "-T", "db",
-                     "pg_dump", "-U", EnvOr("POSTGRES_USER", "flowos"), "-d", EnvOr("POSTGRES_DB", "flowos")],
-                    backupPath))
-            {
-                return Result<DeployRunOutcome>.Failure("deploy.backup_failed (pg_dump did not complete; aborting before migrate)");
-            }
+            var backup = _backup.Run(target, backupDir, version.ShortSha, BackupKeepDefault, dryRun: false, now);
+            if (backup.IsFailure)
+                return Result<DeployRunOutcome>.Failure(backup.Errors);
         }
 
         // 3. Bring the stack up — migrations are applied by the web container on start.
@@ -89,15 +92,6 @@ public sealed class DeployRunOperation
         File.WriteAllText(Path.Combine(releasesDir, record.FileName()), record.ToJson());
 
         return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageTag, plan, record, Executed: true, ExitCode: 0));
-    }
-
-    private static string Stamp(DateTimeOffset now)
-        => now.ToUniversalTime().ToString("yyyyMMdd-HHmmss");
-
-    private static string EnvOr(string name, string fallback)
-    {
-        var v = Environment.GetEnvironmentVariable(name);
-        return string.IsNullOrWhiteSpace(v) ? fallback : v;
     }
 
     private static bool WaitForHealthy(string url, TimeSpan timeout)
@@ -121,31 +115,6 @@ public sealed class DeployRunOperation
         }
 
         return false;
-    }
-
-    private static bool RunCaptureToFile(string file, IReadOnlyList<string> args, string outputPath)
-    {
-        var psi = new ProcessStartInfo(file) { RedirectStandardOutput = true, UseShellExecute = false };
-        foreach (var a in args)
-            psi.ArgumentList.Add(a);
-
-        try
-        {
-            using var proc = SysProcess.Start(psi);
-            if (proc is null)
-                return false;
-            using (var outFile = File.Create(outputPath))
-            {
-                proc.StandardOutput.BaseStream.CopyTo(outFile);
-            }
-            proc.WaitForExit();
-            return proc.ExitCode == 0;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"backup failed to run: {ex.Message}");
-            return false;
-        }
     }
 
     private static int RunForward(string file, IReadOnlyList<string> args, Dictionary<string, string> env)

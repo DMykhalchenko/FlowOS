@@ -117,7 +117,8 @@ host is the tunnel token (`CLOUDFLARE_TUNNEL_TOKEN` in `.env`).
 ### R2 (backups, and later media)
 
 - Create an **R2 bucket** (e.g. `flowos-backups`) and a scoped API token; put the keys in `.env`
-  (`R2_*`). Consumed by the nightly `pg_dump` → R2 backup (wired in #721). R2 has no egress fee.
+  (`R2_*`). Consumed by `flowos-github deploy backup` / `deploy run` (see **Backups & restore**).
+  R2 has no egress fee.
 
 ### Verify
 
@@ -134,6 +135,32 @@ host is the tunnel token (`CLOUDFLARE_TUNNEL_TOKEN` in `.env`).
 
 - Application rollback and DB rollback strategy must be documented per release.
 - Prefer forward-fix for risky data migrations unless safe rollback exists.
+
+## Backups & restore (Postgres → R2)
+
+Backups are tool-driven (`flowos-github`), uploaded to Cloudflare R2 when `R2_*` is set in the
+host `.env`; otherwise they stay local under `.flowos-tooling/backups/`. Object key:
+`backups/<env>/<env>-<yyyyMMdd-HHmmss>-<sha>.sql`.
+
+- **Pre-deploy:** `deploy run` takes a `pg_dump` before migrating (skippable with `--skip-backup`).
+- **Nightly:** schedule `flowos-github deploy backup --env <env> --keep <N>` via host cron. It
+  dumps, uploads to R2, and prunes to the newest `N` per environment (default 14). Example crontab:
+
+  ```cron
+  30 3 * * *  cd /srv/flowos && . scripts/tooling/activate.ps1 && flowos-github deploy backup --env production --keep 14
+  ```
+
+  (R2 upload is best-effort: a failed upload keeps the local dump and is logged, never aborts a deploy.)
+
+### Restore
+
+1. Identify the dump: `flowos-github` lists R2 keys, or pull from the R2 bucket / a local file.
+2. Bring the DB up (without the web app): `podman compose -f compose.<env>.yaml up -d db`.
+3. Restore (plain SQL dump): `cat <dump>.sql | podman compose -f compose.<env>.yaml exec -T db psql -U flowos -d flowos`.
+4. Start the app: `podman compose -f compose.<env>.yaml up -d`; verify `/health/ready`.
+5. Prefer **forward-fix** for risky data migrations; restore only when the data-loss window is acceptable.
+
+> Test-restore at least once into a throwaway DB and record the result, so the path is proven before it's needed.
 
 ## Health Checks
 
