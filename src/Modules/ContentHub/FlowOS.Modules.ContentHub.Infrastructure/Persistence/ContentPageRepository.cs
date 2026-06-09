@@ -1,0 +1,49 @@
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+
+public sealed class ContentPageRepository : IContentPageRepository
+{
+    private readonly ContentHubDbContext _db;
+    public ContentPageRepository(ContentHubDbContext db) => _db = db;
+
+    public Task<ContentPage?> FindAsync(TenantId tenantId, ContentPageId pageId, CancellationToken cancellationToken)
+        => _db.ContentPages.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Id == pageId, cancellationToken);
+
+    public Task<ContentPage?> FindBySlugAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
+        => _db.ContentPages.FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+
+    public Task<bool> SlugExistsAsync(TenantId tenantId, Slug slug, CancellationToken cancellationToken)
+        => _db.ContentPages.AnyAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+
+    public async Task<(IReadOnlyList<ContentPage> Items, int TotalCount)> GetPagedAsync(
+        TenantId tenantId, ContentPageStatus? statusFilter, PageRequest page, CancellationToken cancellationToken)
+    {
+        var query = _db.ContentPages.Where(p => p.TenantId == tenantId);
+        if (statusFilter is { } status)
+            query = query.Where(p => p.Status == status);
+
+        var total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
+        var items = await query
+            .OrderByDescending(p => p.UpdatedAt)
+            .Skip(page.Skip)
+            .Take(page.PageSize)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return (items, total);
+    }
+
+    public Task AddAsync(ContentPage page, CancellationToken cancellationToken)
+    {
+        _db.ContentPages.Add(page);
+        return Task.CompletedTask;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => _db.SaveChangesAsync(cancellationToken);
+}
