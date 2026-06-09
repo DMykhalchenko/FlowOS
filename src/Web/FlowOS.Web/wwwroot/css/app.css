@@ -508,14 +508,14 @@ a {
         overflow-y: auto;
     }
 
-    /* Rail state: icons only, centred; labels hidden. */
+    /* Rail state: icons only, centred; labels and brand hidden. */
     .flow-nav-link {
         justify-content: center;
         white-space: nowrap;
     }
 
     .flow-nav-label,
-    .flow-brand span {
+    .flow-brand {
         display: none;
     }
 
@@ -534,9 +534,12 @@ a {
         justify-content: flex-start;
     }
 
-    .flow-shell.drawer-open .flow-nav-label,
-    .flow-shell.drawer-open .flow-brand span {
+    .flow-shell.drawer-open .flow-nav-label {
         display: inline;
+    }
+
+    .flow-shell.drawer-open .flow-brand {
+        display: flex;
     }
 
     .flow-shell.drawer-open .flow-scrim {

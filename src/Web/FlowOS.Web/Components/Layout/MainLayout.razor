@@ -100,6 +100,7 @@
     private RenderFragment RenderNavLink(NavItem item) =>
         @<a class="flow-nav-link @(IsActive(item.Href) ? "active" : "")"
             href="@item.Href"
+            title="@item.Label"
             aria-current="@(IsActive(item.Href) ? "page" : null)"
             @onclick="CloseDrawer">
             <FlowIcon Name="@item.Icon" Size="18" />
