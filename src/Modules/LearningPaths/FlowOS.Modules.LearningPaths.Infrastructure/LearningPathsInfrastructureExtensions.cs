@@ -1,0 +1,35 @@
+using FlowOS.Modules.LearningPaths.Application.Commands;
+using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.LearningPaths.Infrastructure;
+
+public static class LearningPathsInfrastructureExtensions
+{
+    public static IServiceCollection AddLearningPathsInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("LearningPaths")
+            ?? configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'LearningPaths' or fallback 'Platform' is required but not configured.");
+
+        services.AddDbContext<LearningPathsDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<ILearningPathRepository, LearningPathRepository>();
+        services.AddScoped<CreateLearningPathHandler>();
+        services.AddScoped<AddStepHandler>();
+        services.AddScoped<ReorderStepsHandler>();
+        services.AddScoped<RemoveStepHandler>();
+        services.AddScoped<PublishLearningPathHandler>();
+        services.AddScoped<UnpublishLearningPathHandler>();
+        services.AddScoped<ArchiveLearningPathHandler>();
+        services.AddScoped<GetTenantLearningPathsQueryHandler>();
+
+        return services;
+    }
+}

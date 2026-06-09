@@ -38,6 +38,8 @@
     <ProjectReference Include="..\..\Modules\Gamification\FlowOS.Modules.Gamification.Infrastructure\FlowOS.Modules.Gamification.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\ContentHub\FlowOS.Modules.ContentHub.Application\FlowOS.Modules.ContentHub.Application.csproj" />
     <ProjectReference Include="..\..\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\LearningPaths\FlowOS.Modules.LearningPaths.Application\FlowOS.Modules.LearningPaths.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\LearningPaths\FlowOS.Modules.LearningPaths.Infrastructure\FlowOS.Modules.LearningPaths.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Application\FlowOS.Modules.Shop.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Shop\FlowOS.Modules.Shop.Infrastructure\FlowOS.Modules.Shop.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
