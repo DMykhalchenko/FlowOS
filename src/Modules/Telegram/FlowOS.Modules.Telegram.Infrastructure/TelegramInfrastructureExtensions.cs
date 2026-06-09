@@ -44,6 +44,9 @@ public static class TelegramInfrastructureExtensions
         services.AddScoped<ITelegramUpdateHandler, TelegramCancelBookingHandler>();
         services.AddScoped<ITelegramUpdateHandler, TelegramGetUpcomingBookingsHandler>();
         services.AddScoped<ITelegramMiniAppAuthService, TelegramMiniAppAuthService>();
+        services.AddScoped<ITelegramDeduplicationStore, TelegramDeduplicationStore>();
+        services.AddHostedService<TelegramProcessedUpdateCleanupService>();
+        services.AddMemoryCache();
 
         return services;
     }

@@ -145,13 +145,35 @@ namespace FlowOS.Modules.Telegram.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "TelegramChatId")
                         .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active")
-                        .HasFilter("\"Status\" = 1");
+                        .HasFilter("status = 1");
 
                     b.HasIndex("TenantId", "TelegramUserId")
                         .IsUnique()
                         .HasDatabaseName("IX_telegram_identity_bindings_tenant_user");
 
                     b.ToTable("telegram_identity_bindings", "telegram");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Telegram.Infrastructure.Persistence.TelegramProcessedUpdate", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<long>("UpdateId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("update_id");
+
+                    b.Property<DateTimeOffset>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.HasKey("TenantId", "UpdateId");
+
+                    b.HasIndex("ProcessedAt")
+                        .HasDatabaseName("IX_telegram_processed_updates_processed_at");
+
+                    b.ToTable("telegram_processed_updates", "telegram");
                 });
 #pragma warning restore 612, 618
         }
