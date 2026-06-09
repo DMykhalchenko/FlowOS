@@ -8,7 +8,7 @@ public sealed class ProjectDependencyRulesTests
 
     private static readonly string[] M1Modules =
     [
-        "Attendance", "Booking", "CRM", "Notifications", "Scheduling"
+        "Attendance", "Booking", "CRM", "Notifications", "Scheduling", "Telegram"
     ];
 
     [Fact]
@@ -104,6 +104,23 @@ public sealed class ProjectDependencyRulesTests
         var data = new TheoryData<string>();
         foreach (var m in M1Modules) data.Add(m);
         return data;
+    }
+
+    [Fact]
+    public void TelegramApplication_DoesNotReferenceTelegramBotSdk()
+    {
+        var references = ReadProjectReferences(
+            "src/Modules/Telegram/FlowOS.Modules.Telegram.Application/FlowOS.Modules.Telegram.Application.csproj");
+        Assert.DoesNotContain(references, r => r.Contains("Telegram.Bot", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void TelegramDomain_DoesNotReferenceApplicationOrInfrastructure()
+    {
+        var references = ReadProjectReferences(
+            "src/Modules/Telegram/FlowOS.Modules.Telegram.Domain/FlowOS.Modules.Telegram.Domain.csproj");
+        Assert.DoesNotContain(references, r => r.Contains("Application", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(references, r => r.Contains("Infrastructure", StringComparison.OrdinalIgnoreCase));
     }
 
     private static IReadOnlyList<string> ReadProjectReferences(string relativePath)
