@@ -35,8 +35,19 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"   # localhost only — Cloudflare Tunnel (cloudflared, #720) fronts this
-    # cloudflared service is added in #720.
+      - "127.0.0.1:8080:8080"   # localhost only — Cloudflare Tunnel fronts this; also handy for host health checks
+
+  # Cloudflare Tunnel connector — the only path to the internet. Outbound-only; no inbound
+  # ports. The public hostname → http://web:8080 ingress (with WebSocket for Blazor circuits)
+  # is configured in the Cloudflare Zero Trust dashboard for this token. See deployment.md.
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - web
 
 volumes:
   flowos_prod_pgdata:

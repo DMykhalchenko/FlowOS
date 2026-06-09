@@ -68,6 +68,49 @@ FLOWOS_IMAGE_TAG=flowos-web:latest \
 
 Validate a compose file locally without deploying: `podman compose -f compose.prod.yaml config`.
 
+## Cloudflare edge
+
+Cloudflare is the only path to the origin (ADR-0008). The `cloudflared` connector in each
+compose stack dials **out** to Cloudflare, so the VPS needs **no inbound app ports**. All of the
+following is configured in the Cloudflare dashboard against the domain; the only secret on the
+host is the tunnel token (`CLOUDFLARE_TUNNEL_TOKEN` in `.env`).
+
+### Tunnel (per environment)
+
+1. Zero Trust → **Networks → Tunnels → Create tunnel** (remotely-managed). Create one tunnel per
+   environment (e.g. `flowos-prod`, `flowos-staging`).
+2. Copy the connector **token** into the host `.env` as `CLOUDFLARE_TUNNEL_TOKEN`. `cloudflared`
+   runs from the compose stack and connects automatically.
+3. Add a **Public Hostname** route: `app.example.com` (prod) / `staging.example.com` →
+   service **`http://web:8080`** (the internal compose service). Enable **WebSocket** (on by
+   default) — required for Blazor Server SignalR circuits.
+
+### DNS / TLS
+
+- The tunnel route creates a proxied (orange-cloud) CNAME automatically; **Universal SSL** gives
+  edge TLS. Set SSL/TLS mode to **Full**.
+
+### WAF / rate-limiting
+
+- Enable the free **Managed Ruleset** + a baseline **rate-limiting** rule on the app hostname.
+- Advanced WAF / bot management is **Cloudflare Pro** ($) — a flagged upgrade, not required for MVP.
+
+### Access (staging only)
+
+- Zero Trust → **Access → Applications**: add the **staging** hostname, policy = allow specific
+  emails / IdP group. Production stays public. This keeps staging private without app changes.
+
+### R2 (backups, and later media)
+
+- Create an **R2 bucket** (e.g. `flowos-backups`) and a scoped API token; put the keys in `.env`
+  (`R2_*`). Consumed by the nightly `pg_dump` → R2 backup (wired in #721). R2 has no egress fee.
+
+### Verify
+
+- After `podman compose -f compose.<env>.yaml up -d`, browse the public hostname: an interactive
+  Blazor page must work (WebSocket circuit established) with no origin port exposed, and the
+  staging hostname must prompt Cloudflare Access.
+
 ## Migrations
 
 - Migrations are explicit deployment step.
