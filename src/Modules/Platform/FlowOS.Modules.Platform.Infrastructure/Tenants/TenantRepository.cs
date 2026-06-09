@@ -46,6 +46,7 @@ public sealed class TenantRepository : ITenantRepository, ITenantStatusQuery
                     TenantSuspended s => AdminAuditLog.Record(s.TenantId, s.Actor, "Suspended", s.Reason, s.OccurredAtUtc),
                     TenantActivated a => AdminAuditLog.Record(a.TenantId, a.Actor, "Activated", null, a.OccurredAtUtc),
                     TenantDeactivated d => AdminAuditLog.Record(d.TenantId, d.Actor, "Deactivated", d.Reason, d.OccurredAtUtc),
+                    StudioSettingsUpdated u => AdminAuditLog.Record(u.TenantId, u.Actor, "StudioSettingsUpdated", null, u.OccurredAtUtc),
                     _ => null
                 };
                 if (entry is not null)

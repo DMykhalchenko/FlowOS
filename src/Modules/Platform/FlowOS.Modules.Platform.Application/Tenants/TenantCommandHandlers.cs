@@ -41,3 +41,23 @@ public sealed class DeactivateTenantHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
+
+public sealed class UpdateStudioSettingsHandler
+{
+    private readonly ITenantRepository _repository;
+    public UpdateStudioSettingsHandler(ITenantRepository repository) => _repository = repository;
+
+    public async Task HandleAsync(UpdateStudioSettingsCommand command, CancellationToken cancellationToken)
+    {
+        var tenant = await _repository.FindAsync(command.TenantId, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("tenant.not_found");
+        tenant.UpdateStudioSettings(
+            command.Actor,
+            command.StreetAddress,
+            command.AddressLocality,
+            command.Telephone,
+            command.GoogleBusinessProfileUrl,
+            DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

@@ -7,7 +7,13 @@ internal static class JsonLdSchemas
 {
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = false };
 
-    internal static string LocalBusiness(string name, string url)
+    internal static string LocalBusiness(
+        string name,
+        string url,
+        string? streetAddress = null,
+        string? addressLocality = null,
+        string? telephone = null,
+        string? hasMap = null)
     {
         var obj = new JsonObject
         {
@@ -16,6 +22,18 @@ internal static class JsonLdSchemas
             ["name"] = name,
             ["url"] = url,
         };
+
+        if (streetAddress is not null || addressLocality is not null)
+        {
+            var address = new JsonObject { ["@type"] = "PostalAddress" };
+            if (streetAddress is not null) address["streetAddress"] = streetAddress;
+            if (addressLocality is not null) address["addressLocality"] = addressLocality;
+            obj["address"] = address;
+        }
+
+        if (telephone is not null) obj["telephone"] = telephone;
+        if (hasMap is not null) obj["hasMap"] = hasMap;
+
         return obj.ToJsonString(Indented);
     }
 

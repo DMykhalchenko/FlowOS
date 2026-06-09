@@ -132,6 +132,7 @@ builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>(
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
+builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddScoped<IPasswordResetMailer, NoOpPasswordResetMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);

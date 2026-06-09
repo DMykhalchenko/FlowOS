@@ -1,0 +1,205 @@
+@page "/admin/settings/studio"
+@attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using Microsoft.AspNetCore.Authorization
+@inject IStudioSettingsClient SettingsClient
+@inject NavigationManager Nav
+
+<PageTitle>Studio Settings - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="studio-settings-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Settings · Studio</p>
+            <h1 id="studio-settings-title">Studio Settings</h1>
+        </div>
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Studio settings require a selected studio context.</p>
+        </section>
+    }
+    else if (_settings is null)
+    {
+        <p class="flow-muted">Loading…</p>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="NAP completeness">
+            <h2>Listing completeness</h2>
+            @{
+                var missing = NapMissingFields(_settings);
+            }
+            @if (missing.Count == 0)
+            {
+                <p class="flow-inline-message flow-inline-message-success" role="status">All required fields are complete.</p>
+            }
+            else
+            {
+                <p class="flow-muted">Complete the following fields to improve local search visibility:</p>
+                <ul class="flow-warning-list">
+                    @foreach (var field in missing)
+                    {
+                        <li>@field is missing</li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="flow-panel" aria-label="NAP details">
+            <h2>Business information</h2>
+            <div class="flow-form-stack">
+                <label>
+                    Street address
+                    <FlowInput Name="street-address"
+                               Value="@_streetAddress"
+                               ValueChanged="@(v => _streetAddress = v)"
+                               Placeholder="123 Main St" />
+                </label>
+                <label>
+                    City / locality
+                    <FlowInput Name="address-locality"
+                               Value="@_addressLocality"
+                               ValueChanged="@(v => _addressLocality = v)"
+                               Placeholder="New York" />
+                </label>
+                <label>
+                    Phone
+                    <FlowInput Name="telephone"
+                               Value="@_telephone"
+                               ValueChanged="@(v => _telephone = v)"
+                               Placeholder="+1 555 000 0000"
+                               Type="tel" />
+                </label>
+            </div>
+        </section>
+
+        <section class="flow-panel" aria-label="Google Business Profile">
+            <h2>Google Business Profile</h2>
+            <p class="flow-muted">Link your Google Business Profile so visitors can navigate directly to your listing. Must be a <code>maps.google.com</code> or <code>maps.app.goo.gl</code> URL.</p>
+            <div class="flow-form-stack">
+                <label>
+                    Google Business Profile URL
+                    <FlowInput Name="gbp-url"
+                               Value="@_gbpUrl"
+                               ValueChanged="@(v => _gbpUrl = v)"
+                               Placeholder="https://maps.google.com/?cid=..." />
+                </label>
+            </div>
+        </section>
+
+        <div class="flow-form-actions">
+            <FlowButton Text="@(_isLoading ? "Saving…" : "Save settings")"
+                        Icon="save"
+                        Disabled="@_isLoading"
+                        Click="@SaveAsync" />
+        </div>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private StudioSettingsDto? _settings;
+    private string _streetAddress = string.Empty;
+    private string _addressLocality = string.Empty;
+    private string _telephone = string.Empty;
+    private string _gbpUrl = string.Empty;
+    private string? _message;
+    private bool _isError;
+    private bool _isLoading;
+    private bool _forbidden;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantIdAsync();
+        _forbidden = _tenantId is null;
+        if (!_forbidden)
+            await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (_tenantId is null) return;
+        _settings = await SettingsClient.GetAsync(_tenantId.Value, CancellationToken.None);
+        if (_settings is not null)
+        {
+            _streetAddress = _settings.StreetAddress ?? string.Empty;
+            _addressLocality = _settings.AddressLocality ?? string.Empty;
+            _telephone = _settings.Telephone ?? string.Empty;
+            _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
+        }
+    }
+
+    private async Task SaveAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var actor = (await (AuthenticationStateTask ?? Task.FromResult<AuthenticationState>(null!)))
+                ?.User?.Identity?.Name ?? "admin";
+
+            await SettingsClient.UpdateAsync(
+                _tenantId.Value,
+                actor,
+                NullIfBlank(_streetAddress),
+                NullIfBlank(_addressLocality),
+                NullIfBlank(_telephone),
+                NullIfBlank(_gbpUrl),
+                CancellationToken.None);
+
+            _message = "Settings saved.";
+            _isError = false;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_gbp_url")
+        {
+            _message = "Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.";
+            _isError = true;
+        }
+        catch
+        {
+            _message = "An unexpected error occurred.";
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static List<string> NapMissingFields(StudioSettingsDto settings)
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(settings.Name)) missing.Add("Studio name");
+        if (string.IsNullOrWhiteSpace(settings.StreetAddress)) missing.Add("Street address");
+        if (string.IsNullOrWhiteSpace(settings.AddressLocality)) missing.Add("City / locality");
+        if (string.IsNullOrWhiteSpace(settings.Telephone)) missing.Add("Phone");
+        return missing;
+    }
+
+    private async Task<TenantId?> ResolveTenantIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private static string? NullIfBlank(string value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}
