@@ -53,7 +53,7 @@ is **no logout button/link** anywhere in the shell, although the backend endpoin
 (`POST /account/logout`) and `SignOutPage.razor` exist. Users cannot end their session from the UI
 (UX + security gap). → **Bug #791.**
 
-### F3 · HIGH (iPhone, every page) · Collapsed sidebar overlaps header and clips the 忍 seal
+### F3 · HIGH (iPhone, every page) · Collapsed sidebar overlaps header and clips the 忍 seal — Bug #793
 At 393px the sidebar collapses to an icon rail behind a hamburger (☰), but the rail does not fully
 hide: it overlaps the header band and **clips the 忍 logo seal** (only a sliver shows). The
 collapsed icons are also **unlabeled and visually near-identical** (Bookings / Shop / Memberships /
@@ -76,13 +76,13 @@ Multiple admin surfaces expose raw identifiers as free-text: `Client GUID` /`Pro
 and ISO-8601 UTC strings for date/time (`schedule/new`, `memberships/new`). Unusable for a real
 studio operator; needs pickers/typeaheads and a date-time control.
 
-### F7 · MED · `/admin/payments` and `/admin/payments/checkout` HTTP 500 — config/robustness
+### F7 · MED · `/admin/payments` and `/admin/payments/checkout` HTTP 500 — config/robustness — Bug #794
 Both fail DI activation with `ArgumentException: …(Parameter 'privateKey')` from
 `LiqPaySignatureService` when LiqPay config is absent, and (in Development) leak a full stack trace
 to the browser. Config-dependent, but the app should fail soft / not register a hard dependency that
 crashes the page when unconfigured.
 
-### F8 · MED · `Settings` sidebar entry is a dead link → 404 — code defect
+### F8 · MED · `Settings` sidebar entry is a dead link → 404 — code defect — Bug #795
 `MainLayout.razor:97` lists `Settings` → `/admin/settings`, but no `@page "/admin/settings"` exists,
 so the entry routes to `/error/404`. Either build the page or remove the nav entry. (The 404 page
 itself is correctly Washi-styled.)
@@ -164,10 +164,12 @@ styled and centered. No horizontal-scroll or element-overflow was observed on re
 ## Recommendations → follow-up work
 
 1. **F1 (Bug #790)** and **F2 (Bug #791)** are functional defects, not design polish — fix first.
-2. **F3** (mobile sidebar collapse + clipped seal) and **F4/F5** (button variant + hierarchy) are
-   the highest-impact *design* fixes; both belong to Epic 1 (UI Foundation) primitives/shells.
+2. **F3 (Bug #793)** (mobile sidebar collapse + clipped seal) and **F4/F5** (button variant +
+   hierarchy) are the highest-impact *design* fixes; both belong to Epic 1 (UI Foundation)
+   primitives/shells.
 3. **F6** (pickers vs raw GUIDs) is cross-cutting admin UX — schedule per module under Epic 4.
-4. **F7** (payments hard dependency) and **F8** (dead Settings link) are quick correctness fixes.
+4. **F7 (Bug #794)** (payments hard dependency) and **F8 (Bug #795)** (dead Settings link) are quick
+   correctness fixes.
 5. Re-run this audit against a **data-populated** studio (seeded clients/bookings/products) to audit
    table/list density and overflow — the fresh-studio pass only exercised empty states.
 
