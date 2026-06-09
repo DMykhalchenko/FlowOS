@@ -196,6 +196,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Telegram.Application", "src\Modules\Telegram\FlowOS.Modules.Telegram.Application\FlowOS.Modules.Telegram.Application.csproj", "{CA9A96AF-78DC-4E0F-964D-5E3998AC3838}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Telegram.Infrastructure", "src\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj", "{835A9A7C-17FE-4C69-8517-5A4DCD8F3ADC}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ContentHub", "ContentHub", "{7EDFDB20-9636-E3A4-F331-C38E19A1BE97}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.ContentHub.Domain", "src\Modules\ContentHub\FlowOS.Modules.ContentHub.Domain\FlowOS.Modules.ContentHub.Domain.csproj", "{87FBAE6B-0169-441A-B64A-688599546B2C}"
@@ -207,6 +208,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.ContentHub.Domain", "tests\Unit\FlowOS.Tests.Unit.ContentHub.Domain\FlowOS.Tests.Unit.ContentHub.Domain.csproj", "{1FC01A10-120B-42DF-9A81-F0A6FABB8974}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.ContentHub.Application", "tests\Unit\FlowOS.Tests.Unit.ContentHub.Application\FlowOS.Tests.Unit.ContentHub.Application.csproj", "{F11A5A0F-C423-4242-BA0D-4432DBC03571}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Telegram.Domain", "tests\Unit\FlowOS.Tests.Unit.Telegram.Domain\FlowOS.Tests.Unit.Telegram.Domain.csproj", "{343D4B3B-851E-4074-9069-0EF5AB925124}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Telegram.Application", "tests\Unit\FlowOS.Tests.Unit.Telegram.Application\FlowOS.Tests.Unit.Telegram.Application.csproj", "{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -1166,6 +1171,30 @@ Global
 		{F11A5A0F-C423-4242-BA0D-4432DBC03571}.Release|x64.Build.0 = Release|Any CPU
 		{F11A5A0F-C423-4242-BA0D-4432DBC03571}.Release|x86.ActiveCfg = Release|Any CPU
 		{F11A5A0F-C423-4242-BA0D-4432DBC03571}.Release|x86.Build.0 = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|x64.Build.0 = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Debug|x86.Build.0 = Debug|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|Any CPU.Build.0 = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|x64.ActiveCfg = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|x64.Build.0 = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|x86.ActiveCfg = Release|Any CPU
+		{343D4B3B-851E-4074-9069-0EF5AB925124}.Release|x86.Build.0 = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|x64.Build.0 = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Debug|x86.Build.0 = Debug|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|Any CPU.Build.0 = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|x64.ActiveCfg = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|x64.Build.0 = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|x86.ActiveCfg = Release|Any CPU
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1271,5 +1300,7 @@ Global
 		{3DA942C7-A04D-4D00-A549-0C6FB0315DDA} = {7EDFDB20-9636-E3A4-F331-C38E19A1BE97}
 		{1FC01A10-120B-42DF-9A81-F0A6FABB8974} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 		{F11A5A0F-C423-4242-BA0D-4432DBC03571} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{343D4B3B-851E-4074-9069-0EF5AB925124} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{934C3A92-6B1B-4CA4-96B6-74E3C2B78809} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
 	EndGlobalSection
 EndGlobal

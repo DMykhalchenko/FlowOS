@@ -1,0 +1,54 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Telegram.Application.Queries;
+using FlowOS.Modules.Telegram.Domain.Entities;
+
+namespace FlowOS.Modules.Telegram.Application.Commands;
+
+public sealed record BindTelegramIdentityCommand(
+    TenantId TenantId,
+    long TelegramUserId,
+    long? TelegramChatId,
+    Guid? ClientId,
+    string? DisplayName,
+    string? LanguageCode);
+
+public sealed class BindTelegramIdentityHandler
+{
+    private readonly ITelegramIdentityBindingRepository _repository;
+
+    public BindTelegramIdentityHandler(ITelegramIdentityBindingRepository repository)
+        => _repository = repository;
+
+    public async Task<TelegramBindingDto> HandleAsync(
+        BindTelegramIdentityCommand command,
+        CancellationToken cancellationToken)
+    {
+        var existing = await _repository.FindAsync(command.TenantId, command.TelegramUserId, cancellationToken);
+
+        if (existing is not null)
+        {
+            if (existing.Status == TelegramBindingStatus.Active)
+                throw new InvalidOperationException("telegram.binding.already_active");
+
+            if (command.ClientId.HasValue && existing.Status == TelegramBindingStatus.Pending)
+                existing.Activate(command.ClientId.Value);
+
+            await _repository.SaveChangesAsync(cancellationToken);
+            return TelegramBindingDto.From(existing);
+        }
+
+        var binding = TelegramIdentityBinding.CreatePending(
+            command.TenantId,
+            command.TelegramUserId,
+            command.TelegramChatId,
+            command.DisplayName,
+            command.LanguageCode);
+
+        if (command.ClientId.HasValue)
+            binding.Activate(command.ClientId.Value);
+
+        await _repository.AddAsync(binding, cancellationToken);
+        await _repository.SaveChangesAsync(cancellationToken);
+        return TelegramBindingDto.From(binding);
+    }
+}

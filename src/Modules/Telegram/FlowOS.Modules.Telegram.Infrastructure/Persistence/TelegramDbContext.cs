@@ -1,0 +1,50 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Telegram.Domain.Entities;
+using FlowOS.Modules.Telegram.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Telegram.Infrastructure.Persistence;
+
+public sealed class TelegramDbContext : DbContext
+{
+    public TelegramDbContext(DbContextOptions<TelegramDbContext> options) : base(options) { }
+
+    public DbSet<TelegramIdentityBinding> TelegramIdentityBindings => Set<TelegramIdentityBinding>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<TelegramIdentityBinding>(b =>
+        {
+            b.ToTable("telegram_identity_bindings", "telegram");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id)
+             .HasConversion(id => id.Value, raw => new TelegramBindingId(raw))
+             .HasColumnName("id");
+            b.Property(x => x.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(x => x.TelegramUserId).HasColumnName("telegram_user_id");
+            b.Property(x => x.TelegramChatId).HasColumnName("telegram_chat_id");
+            b.Property(x => x.ClientId).HasColumnName("client_id");
+            b.Property(x => x.DisplayName).HasColumnName("display_name");
+            b.Property(x => x.LanguageCode).HasColumnName("language_code");
+            b.Property(x => x.Status).HasColumnName("status");
+            b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+            b.Property(x => x.ActivatedAtUtc).HasColumnName("activated_at_utc");
+            b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
+            b.Property(x => x.RevocationReason).HasColumnName("revocation_reason");
+            b.Property(x => x.LastSeenAtUtc).HasColumnName("last_seen_at_utc");
+            b.Ignore(x => x.DomainEvents);
+
+            b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramUserId))
+             .IsUnique()
+             .HasDatabaseName("IX_telegram_identity_bindings_tenant_user");
+
+            b.HasIndex(nameof(TelegramIdentityBinding.TenantId), nameof(TelegramIdentityBinding.TelegramChatId))
+             .HasFilter($"\"{nameof(TelegramIdentityBinding.Status)}\" = {(int)TelegramBindingStatus.Active}")
+             .HasDatabaseName("IX_telegram_identity_bindings_tenant_chat_active");
+        });
+    }
+}
