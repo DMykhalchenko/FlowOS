@@ -99,24 +99,45 @@ volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudfl
    Copy the committed template and fill it in:
 
    ```sh
-   cp .env.example .env   # then edit: POSTGRES_PASSWORD, CLOUDFLARE_TUNNEL_TOKEN, R2_*, Auth__*
+   cp .env.example .env   # then edit: POSTGRES_PASSWORD, CLOUDFLARE_TUNNEL_TOKEN, R2_*, Auth__*, payment provider tokens
    ```
 
    `.env.example` enumerates every key (Postgres, image/runtime, Cloudflare tunnel, R2 backups,
-   and the optional `Auth__*` JWT/social-login secrets the web container reads). Auth secrets are
-   passed through to the container as environment variables (`__` is the .NET config-section
-   separator), so an unset `Auth__Jwt__SigningKey` keeps the JWT API scheme off and an unset
-   provider pair keeps that social login off.
+   payment provider tokens, and the optional `Auth__*` JWT/social-login secrets the web container
+   reads). Auth and payment secrets are passed through to the container as environment variables
+   (`__` is the .NET config-section separator), so an unset `Auth__Jwt__SigningKey` keeps the JWT
+   API scheme off and an unset provider token keeps that payment provider unconfigured.
 
 > **Config vs secrets.** Application configuration lives in `appsettings.json` and the per-stage
 > profiles `appsettings.Production.json` / `appsettings.Staging.json` / `appsettings.Demo.json`
 > (selected by `ASPNETCORE_ENVIRONMENT`; env vars override per the .NET convention). Those files
 > hold **non-secret** config only — Serilog log levels, `AllowedHosts`, `Security:AllowedOrigins`.
 > The host `.env` holds **only** the deployment secrets (template: `.env.example`) — values
-> consumed by compose/cloudflared and the `Auth__*` / `ConnectionStrings__*` overrides, never
-> committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a dev-machine env var.
-> On the VPS a separate `GITHUB_TOKEN` with **`read:packages` scope only** is required for
-> `podman pull` from GHCR — store it in the host `.env` (gitignored, never committed).
+> consumed by compose/cloudflared and the `Auth__*` / `ConnectionStrings__*` / payment-provider
+> overrides, never committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a
+> dev-machine env var. On the VPS a separate `GITHUB_TOKEN` with **`read:packages` scope only**
+> is required for `podman pull` from GHCR — store it in the host `.env` (gitignored, never
+> committed).
+
+### Payment provider secrets (TRC-MONO-001; ADR-0009)
+
+Both payment providers are configured exclusively via the host `.env`. Neither key belongs in
+`appsettings*.json` or any committed file.
+
+| Variable | Provider | How to obtain | Notes |
+|----------|----------|---------------|-------|
+| `LiqPay__PrivateKey` | LiqPay | Merchant cabinet → API keys | Use sandbox key for Staging |
+| `Monobank__Token` | monobank Acquiring | `op.monobank.ua` merchant cabinet (prod); test token from `api.monobank.ua/personal/auth/request` (no terminal required) | Passed as `X-Token` header to `api.monobank.ua`; prod token requires merchant cabinet activation |
+
+The .NET configuration system maps `Monobank__Token` (env var) → `Monobank:Token` (config key).
+The infrastructure layer reads this via `configuration["Monobank:Token"]` and sets it as the
+`X-Token` header on the `MonobankApiClient` HTTP client. An empty or missing token leaves
+monobank invoice creation unconfigured — the endpoint returns a domain error on first use.
+
+> **Never commit payment tokens.** Both keys are secrets. They must never appear in
+> `appsettings*.json`, compose files, or any git-tracked file. Store them only in the
+> gitignored host `.env`. See [ADR-0009](../adr/0009-hosting-region-and-ua-bank-integration.md)
+> for the decision rationale on hosting region and UA bank integration.
 
 ### Deploy (build off-prod → GHCR → VPS pull)
 

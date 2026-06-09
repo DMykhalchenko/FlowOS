@@ -74,6 +74,9 @@ public static class DomainErrorCodes
         public const string InvalidTransition = "payment.invalid_transition";
         public const string RefundRequiresCompleted = "payment.refund_requires_completed";
         public const string LiqPayNotConfigured = "payment.liqpay_not_configured";
+        public const string MonobankNotConfigured = "payment.monobank_not_configured";
+        public const string MonobankInvalidSignature = "payment.monobank_invalid_signature";
+        public const string MonobankInvoiceCreateFailed = "payment.monobank_invoice_create_failed";
     }
 
     public static class Membership

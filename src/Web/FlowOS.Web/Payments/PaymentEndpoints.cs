@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Commands;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -71,6 +72,44 @@ internal static class PaymentEndpoints
             return Results.Ok(result);
         });
 
+        // monobank Acquiring: create invoice, return hosted checkout URL.
+        group.MapPost("/mono/checkout", async (
+            [FromBody] MonoCheckoutRequest request,
+            ClaimsPrincipal user,
+            CreateMonobankInvoiceHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var result = await handler.HandleAsync(
+                new CreateMonobankInvoiceCommand(
+                    tenantId, new PaymentClientId(request.ClientId), request.OrderId,
+                    request.AmountKopecks, request.Description,
+                    request.WebHookUrl, request.RedirectUrl), ct);
+            return Results.Ok(result);
+        });
+
+        // monobank webhook callback — no auth, signature-validated internally.
+        // Always returns HTTP 200 after successful signature check to prevent monobank IP ban.
+        app.MapPost("/payments/mono/callback", async (
+            HttpRequest httpRequest,
+            ProcessMonobankCallbackHandler handler,
+            CancellationToken ct) =>
+        {
+            var xSign = httpRequest.Headers["X-Sign"].FirstOrDefault() ?? string.Empty;
+            var body = await new StreamReader(httpRequest.Body).ReadToEndAsync(ct);
+
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            var invoiceId = root.TryGetProperty("invoiceId", out var inv) ? inv.GetString() ?? string.Empty : string.Empty;
+            var status = root.TryGetProperty("status", out var st) ? st.GetString() ?? string.Empty : string.Empty;
+            var failureCode = root.TryGetProperty("errCode", out var err) ? err.GetString() : null;
+
+            await handler.HandleAsync(new ProcessMonobankCallbackCommand(invoiceId, status, failureCode, body, xSign), ct);
+            return Results.Ok();
+        });
+
         return app;
     }
 }
@@ -78,3 +117,7 @@ internal static class PaymentEndpoints
 internal sealed record CheckoutRequest(
     Guid ClientId, string OrderId, long AmountKopecks,
     string Description, string CallbackUrl, string ReturnUrl);
+
+internal sealed record MonoCheckoutRequest(
+    Guid ClientId, string OrderId, long AmountKopecks,
+    string Description, string WebHookUrl, string RedirectUrl);

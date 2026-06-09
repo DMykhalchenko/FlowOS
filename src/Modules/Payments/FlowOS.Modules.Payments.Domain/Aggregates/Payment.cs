@@ -17,6 +17,7 @@ public sealed class Payment : ITenantOwned
     public PaymentStatus Status { get; private set; }
     public string? CallbackData { get; private set; }
     public string? FailureCode { get; private set; }
+    public MonobankInvoiceId? MonobankInvoiceId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public DateTimeOffset? FailedAt { get; private set; }
@@ -75,6 +76,48 @@ public sealed class Payment : ITenantOwned
         CallbackData = callbackData;
         FailedAt = now;
         _events.Add(new PaymentFailed(TenantId, Id, OrderId, failureCode, now));
+    }
+
+    public void AttachMonobankInvoice(MonobankInvoiceId invoiceId, string pageUrl, DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        MonobankInvoiceId = invoiceId;
+        _events.Add(new MonobankInvoiceCreated(TenantId, Id, OrderId, invoiceId, pageUrl, now));
+    }
+
+    public void MarkCompletedByMonobank(string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(callbackData);
+
+        if (Status != PaymentStatus.Pending)
+            return; // idempotent — same invoiceId, already processed
+
+        if (MonobankInvoiceId is null)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Completed;
+        CallbackData = callbackData;
+        CompletedAt = now;
+        _events.Add(new MonobankPaymentCompleted(TenantId, Id, OrderId, MonobankInvoiceId.Value, now));
+    }
+
+    public void MarkFailedByMonobank(string failureCode, string callbackData, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(failureCode);
+
+        if (Status != PaymentStatus.Pending)
+            return; // idempotent
+
+        if (MonobankInvoiceId is null)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Failed;
+        FailureCode = failureCode;
+        CallbackData = callbackData;
+        FailedAt = now;
+        _events.Add(new MonobankPaymentFailed(TenantId, Id, OrderId, MonobankInvoiceId.Value, failureCode, now));
     }
 
     public void MarkRefunded(DateTimeOffset now)

@@ -1,0 +1,50 @@
+using FlowOS.BuildingBlocks.Application.Errors;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Payments.Application.Queries;
+using FlowOS.Modules.Payments.Domain.Aggregates;
+using FlowOS.Modules.Payments.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Payments.Application.Commands;
+
+public sealed record CreateMonobankInvoiceCommand(
+    TenantId TenantId,
+    PaymentClientId ClientId,
+    string OrderId,
+    long AmountKopecks,
+    string Description,
+    string WebHookUrl,
+    string RedirectUrl);
+
+public sealed record MonobankInvoiceResult(string PageUrl, Guid PaymentId, string InvoiceId);
+
+public sealed class CreateMonobankInvoiceHandler
+{
+    private readonly IPaymentRepository _repository;
+    private readonly IMonobankApiClient _api;
+
+    public CreateMonobankInvoiceHandler(IPaymentRepository repository, IMonobankApiClient api)
+    {
+        _repository = repository;
+        _api = api;
+    }
+
+    public async Task<MonobankInvoiceResult> HandleAsync(CreateMonobankInvoiceCommand command, CancellationToken cancellationToken)
+    {
+        var existing = await _repository.FindByOrderIdAsync(command.TenantId, command.OrderId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            throw new InvalidOperationException(DomainErrorCodes.Payment.OrderIdExists);
+
+        var payment = Payment.Create(command.TenantId, command.ClientId, command.OrderId, command.AmountKopecks, command.Description);
+        await _repository.AddAsync(payment, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var (invoiceId, pageUrl) = await _api.CreateInvoiceAsync(
+            command.AmountKopecks, command.Description, command.OrderId,
+            command.WebHookUrl, command.RedirectUrl, cancellationToken).ConfigureAwait(false);
+
+        payment.AttachMonobankInvoice(new MonobankInvoiceId(invoiceId), pageUrl, DateTimeOffset.UtcNow);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new MonobankInvoiceResult(pageUrl, payment.Id.Value, invoiceId);
+    }
+}
