@@ -130,6 +130,7 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
+builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IPasswordResetMailer, NoOpPasswordResetMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);
@@ -237,6 +238,7 @@ app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
 app.MapTelegramWebhookEndpoints();
 app.MapTelegramMiniAppEndpoints();
+app.MapTelegramAdminEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 

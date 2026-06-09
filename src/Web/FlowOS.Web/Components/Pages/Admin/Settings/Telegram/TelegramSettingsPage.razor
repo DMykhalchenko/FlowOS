@@ -1,0 +1,204 @@
+@page "/admin/settings/telegram"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Telegram.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Telegram
+@inject ITelegramAdminClient TelegramClient
+@inject NavigationManager Nav
+
+<PageTitle>Telegram Bot - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="telegram-settings-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Settings · Integrations</p>
+            <h1 id="telegram-settings-title">Telegram Bot</h1>
+        </div>
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Telegram settings require a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+        }
+
+        <section class="flow-panel" aria-label="Connection status">
+            <h2>Status</h2>
+            @if (_status is null)
+            {
+                <p class="flow-muted">Loading…</p>
+            }
+            else
+            {
+                <dl class="flow-definition-list">
+                    <dt>State</dt>
+                    <dd>@_status.Status</dd>
+                    @if (_status.BotUsername is not null)
+                    {
+                        <dt>Bot</dt>
+                        <dd>@@@_status.BotUsername</dd>
+                    }
+                    @if (_status.WebhookUrl is not null)
+                    {
+                        <dt>Webhook</dt>
+                        <dd><code>@_status.WebhookUrl</code></dd>
+                    }
+                </dl>
+
+                @if (_status.IsConnected)
+                {
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Disconnecting…" : "Disconnect Bot")"
+                                    Icon="link_off"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@_isLoading"
+                                    Click="@DisconnectAsync" />
+                    </div>
+                }
+            }
+        </section>
+
+        @if (_status is null || !_status.IsConnected)
+        {
+            <section class="flow-panel" aria-label="Connect a bot">
+                <h2>Connect Bot</h2>
+                <p class="flow-muted">Enter the token from <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@@BotFather</a> to connect your Telegram bot.</p>
+                <div class="flow-form-stack">
+                    <label>
+                        Bot Token
+                        <FlowInput Name="telegram-bot-token"
+                                   Value="@_botToken"
+                                   ValueChanged="@(v => _botToken = v)"
+                                   Placeholder="1234567890:ABC..."
+                                   Type="password" />
+                    </label>
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Connecting…" : "Connect")"
+                                    Icon="link"
+                                    Disabled="@(!CanConnect || _isLoading)"
+                                    Click="@ConnectAsync" />
+                    </div>
+                </div>
+            </section>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private TelegramBotStatusDto? _status;
+    private string _botToken = string.Empty;
+    private string? _message;
+    private bool _isError;
+    private bool _isLoading;
+    private bool _forbidden;
+
+    private bool CanConnect => !string.IsNullOrWhiteSpace(_botToken);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+        if (!_forbidden)
+            await LoadStatusAsync();
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            _status = await TelegramClient.GetStatusAsync(_tenantId.Value, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        }
+        catch
+        {
+            _message = "Could not load bot status.";
+            _isError = true;
+        }
+    }
+
+    private async Task ConnectAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || string.IsNullOrWhiteSpace(_botToken)) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var result = await TelegramClient.ConnectAsync(_tenantId.Value, _botToken, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+            if (result.Success)
+            {
+                _botToken = string.Empty;
+                _message = $"Bot @{result.BotUsername} connected.";
+                _isError = false;
+                await LoadStatusAsync();
+            }
+            else
+            {
+                _message = result.Error ?? "Connection failed.";
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = "An unexpected error occurred.";
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task DisconnectAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var result = await TelegramClient.DisconnectAsync(_tenantId.Value, CancellationToken.None);
+            if (result.Success)
+            {
+                _message = "Bot disconnected.";
+                _isError = false;
+                await LoadStatusAsync();
+            }
+            else
+            {
+                _message = result.Error ?? "Disconnect failed.";
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = "An unexpected error occurred.";
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+}
