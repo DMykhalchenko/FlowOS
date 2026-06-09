@@ -3,6 +3,7 @@ using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Health.Models;
 using FlowOS.Tools.GitHub.Process;
 using FlowOS.Tools.GitHub.StateExport.Models;
+using FlowOS.Tools.GitHub.Traceability;
 
 namespace FlowOS.Tools.GitHub.Operations;
 
@@ -12,9 +13,6 @@ public sealed record GenerateProjectHealthReportCommand(
 
 public sealed class GenerateProjectHealthReportOperation
 {
-    private static readonly Regex TraceIdPattern =
-        new(@"Trace IDs?:\s*(.+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
     private static readonly Regex ParentRelationPattern =
         new(@"Parent relation[:\s]+#?\d+", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
@@ -69,16 +67,17 @@ public sealed class GenerateProjectHealthReportOperation
                 }
             }
 
-            // Missing or unresolved trace ID (Epics use Trace Scope/Coverage Goal — skip)
-            var traceMatch = TraceIdPattern.Match(issue.Body ?? string.Empty);
-            if (issueType is not FlowOSIssueType.Epic && !traceMatch.Success)
+            // Missing or unresolved trace ID (Epics use Trace Scope/Coverage Goal — skip).
+            // Accepts both inline "Trace IDs:" and the GitHub-form "## Trace IDs" heading.
+            var traceIds = TraceBodyParser.Parse(issue.Body ?? string.Empty).TraceIds;
+            if (issueType is not FlowOSIssueType.Epic && string.IsNullOrWhiteSpace(traceIds))
             {
                 missingTrace.Add(new HealthFinding(issue.Number, issue.Title,
                     HealthSeverity.Warning, "MissingTraceId",
                     $"#{issue.Number} has no Trace IDs field."));
             }
             else if (issueType is not FlowOSIssueType.Epic
-                  && traceMatch.Groups[1].Value.Contains("TRC-TBD", StringComparison.OrdinalIgnoreCase))
+                  && TraceBodyParser.IsTrcTbd(traceIds))
             {
                 missingTrace.Add(new HealthFinding(issue.Number, issue.Title,
                     HealthSeverity.Warning, "UnresolvedTraceId",
