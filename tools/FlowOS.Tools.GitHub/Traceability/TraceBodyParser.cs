@@ -11,18 +11,6 @@ public sealed record ParsedTraceFields(
 
 public static class TraceBodyParser
 {
-    private static readonly Regex TraceIdsPattern =
-        new(@"Trace IDs?:\s*(.+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-    private static readonly Regex InvariantsPattern =
-        new(@"Invariants Covered:\s*(.+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-    private static readonly Regex EventsPattern =
-        new(@"Events Affected:\s*(.+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
-    private static readonly Regex CommandQueryPattern =
-        new(@"Command/Query Scope:\s*(.+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
-
     private static readonly Regex ParentRelationPattern =
         new(@"Parent relation[:\s]+#?\d+", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
@@ -31,11 +19,12 @@ public static class TraceBodyParser
         if (string.IsNullOrWhiteSpace(body))
             return new ParsedTraceFields(null, null, null, null, false);
 
+        var lines = body.Split('\n');
         return new ParsedTraceFields(
-            TraceIds: ExtractValue(TraceIdsPattern, body),
-            InvariantsCovered: ExtractValue(InvariantsPattern, body),
-            EventsAffected: ExtractValue(EventsPattern, body),
-            CommandQueryScope: ExtractValue(CommandQueryPattern, body),
+            TraceIds: ExtractField(lines, "Trace IDs", "Trace ID"),
+            InvariantsCovered: ExtractField(lines, "Invariants Covered"),
+            EventsAffected: ExtractField(lines, "Events Affected"),
+            CommandQueryScope: ExtractField(lines, "Command/Query Scope"),
             HasParentRelation: ParentRelationPattern.IsMatch(body));
     }
 
@@ -52,9 +41,45 @@ public static class TraceBodyParser
         || value.Equals("N/A", StringComparison.OrdinalIgnoreCase)
         || value.Equals("TBD", StringComparison.OrdinalIgnoreCase);
 
-    private static string? ExtractValue(Regex pattern, string body)
+    /// <summary>
+    /// Extracts a field value in either the inline form (<c>Label: value</c>) or the GitHub
+    /// issue-form heading form (<c>## Label</c> / <c>### Label</c> with the value on the next
+    /// non-empty line). The first matching <paramref name="labels"/> alias wins.
+    /// </summary>
+    private static string? ExtractField(string[] lines, params string[] labels)
     {
-        var match = pattern.Match(body);
-        return match.Success ? match.Groups[1].Value.Trim() : null;
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var trimmed = lines[i].Trim();
+
+            foreach (var label in labels)
+            {
+                // Inline: "Label: value"
+                if (trimmed.StartsWith(label + ":", StringComparison.OrdinalIgnoreCase))
+                {
+                    var value = trimmed[(label.Length + 1)..].Trim();
+                    return string.IsNullOrWhiteSpace(value) ? null : value;
+                }
+
+                // Heading: "## Label" / "### Label" → value on the next non-empty, non-heading line.
+                if (trimmed.StartsWith("#", StringComparison.Ordinal)
+                    && trimmed.TrimStart('#').Trim().Equals(label, StringComparison.OrdinalIgnoreCase))
+                {
+                    for (var j = i + 1; j < lines.Length; j++)
+                    {
+                        var next = lines[j].Trim();
+                        if (next.Length == 0)
+                            continue;
+                        if (next.StartsWith("#", StringComparison.Ordinal))
+                            break;
+                        return next;
+                    }
+
+                    return null;
+                }
+            }
+        }
+
+        return null;
     }
 }

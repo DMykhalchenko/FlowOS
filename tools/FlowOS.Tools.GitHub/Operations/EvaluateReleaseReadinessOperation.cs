@@ -2,6 +2,7 @@ using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Delivery.Models;
 using FlowOS.Tools.GitHub.Drift.Models;
 using FlowOS.Tools.GitHub.StateExport.Models;
+using FlowOS.Tools.GitHub.Traceability;
 using static FlowOS.Tools.GitHub.Drift.Models.FlowOSDriftSeverity;
 
 namespace FlowOS.Tools.GitHub.Operations;
@@ -13,8 +14,6 @@ public sealed record EvaluateReleaseReadinessCommand(
 
 public sealed class EvaluateReleaseReadinessOperation
 {
-    private static readonly System.Text.RegularExpressions.Regex TraceIdPattern =
-        new(@"Trace IDs?:\s*(.+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     public Result<ReleaseReadinessReport> Execute(EvaluateReleaseReadinessCommand command)
     {
@@ -126,17 +125,8 @@ public sealed class EvaluateReleaseReadinessOperation
     }
 
     private static bool HasTrcTbdTraceId(string body)
-    {
-        if (string.IsNullOrWhiteSpace(body)) return false;
-        var match = TraceIdPattern.Match(body);
-        if (!match.Success) return false;
-        var ids = match.Groups[1].Value;
-        return ids.Contains("TRC-TBD", StringComparison.OrdinalIgnoreCase);
-    }
+        => TraceBodyParser.IsTrcTbd(TraceBodyParser.Parse(body).TraceIds);
 
     private static bool HasAnyTraceId(string body)
-    {
-        if (string.IsNullOrWhiteSpace(body)) return false;
-        return TraceIdPattern.IsMatch(body);
-    }
+        => !string.IsNullOrWhiteSpace(TraceBodyParser.Parse(body).TraceIds);
 }
