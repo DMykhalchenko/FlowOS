@@ -38,6 +38,36 @@
 - Traefik for internal routing/termination patterns where applicable.
 - PostgreSQL as primary transactional store.
 
+## Host provisioning (VPS)
+
+The VPS runs each environment as a self-contained Podman Compose stack
+(`compose.staging.yaml`, `compose.prod.yaml`), built **on the host from source** — no registry,
+no GitHub Actions (ADR-0008). Staging and production are isolated (separate named volumes and
+DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudflared`, added in #720)
+reaches `web` on `127.0.0.1`.
+
+### One-time setup
+
+1. Install Podman + podman-compose; enable **rootless** Podman for the deploy user
+   (`loginctl enable-linger <user>` so containers survive logout).
+2. Firewall: allow SSH only. **No inbound app/DB ports** — egress-only Cloudflare Tunnel fronts
+   the app; Postgres is internal to the compose network (prod has no host port).
+3. Clone the repo and publish the tool: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`.
+4. Copy `scripts/deploy/host-env.example` to `.env` (gitignored) and fill in secrets
+   (`POSTGRES_PASSWORD`, `CLOUDFLARE_TUNNEL_TOKEN`, R2 keys, …).
+
+### Deploy (build-on-VPS)
+
+```sh
+git pull                                   # target ref
+flowos-github deploy build                 # → flowos-web:<version>, :latest/:dev (podman build)
+# explicit migration + backup are run by `flowos-github deploy run --env <env>` (#721)
+FLOWOS_IMAGE_TAG=flowos-web:latest \
+  podman compose -f compose.prod.yaml up -d
+```
+
+Validate a compose file locally without deploying: `podman compose -f compose.prod.yaml config`.
+
 ## Migrations
 
 - Migrations are explicit deployment step.

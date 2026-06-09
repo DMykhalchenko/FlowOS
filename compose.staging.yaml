@@ -1,0 +1,44 @@
+# FlowOS staging stack — runs on the VPS (ADR-0008). Production-like, isolated from prod
+# (separate volume + DB), gated by Cloudflare Access (#720) and seeded with synthetic data
+# (ADR-0007 demo profile, once the seed subsystem #711 lands).
+#
+#   flowos-github deploy build                       # → flowos-web:<version>, :dev
+#   FLOWOS_IMAGE_TAG=flowos-web:dev podman compose -f compose.staging.yaml up -d
+#
+# Secrets come from a gitignored .env on the host (see .env.example). Migrations are NOT
+# auto-applied; the deploy command (#721) runs them explicitly.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-flowos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-flowos}
+    volumes:
+      - flowos_staging_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flowos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"   # localhost only — for debugging via SSH tunnel
+
+  web:
+    image: ${FLOWOS_IMAGE_TAG:-flowos-web:dev}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      FLOWOS_SEED_PROFILE: ${FLOWOS_SEED_PROFILE:-demo}
+      ConnectionStrings__Platform: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Integrations: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"   # localhost only — Cloudflare Tunnel (cloudflared, #720) fronts this
+    # cloudflared service is added in #720.
+
+volumes:
+  flowos_staging_pgdata:
