@@ -193,13 +193,20 @@ Planned shape (to confirm at the time):
 - **Secrets**: GitHub Environments secrets per env; never in YAML.
 
 ### OPEN — decide when cloud is real
-1. Hosting provider / server topology (single VPS? more?).
-2. Image registry + auth (`ghcr.io` likely, to keep it in the GitHub ecosystem).
-3. Delivery mechanism: SSH-push vs self-hosted-runner-pull.
-4. Staging trigger: manual vs auto-on-main (cost-dependent).
-5. Production trigger: manual dispatch vs tag `v*`.
-6. Observability stack (logs/metrics) for post-deploy verify.
-7. Whether staging shares or isolates data; data-safety controls.
+
+**Resolved by [ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)** (Cloud Hosting &
+Cloudflare Edge); implementation tracked in epic #715.
+
+1. ~~Hosting provider / server topology~~ → **single VPS + Podman Compose** (isolated
+   staging/prod compose projects); Cloudflare Tunnel at the edge, no inbound ports. (ADR-0008 §1–2)
+2. ~~Image registry + auth~~ → **GHCR (`ghcr.io`)** via `GITHUB_TOKEN`. (ADR-0008 §3)
+3. ~~Delivery mechanism~~ → **self-hosted runner on the server, pull-based**
+   (`podman compose pull && up`). (ADR-0008 §4)
+4. Staging trigger → **`workflow_dispatch`** for now (cost); auto-on-main later if affordable. (ADR-0008 §4)
+5. Production trigger → **`workflow_dispatch` + GitHub Environment approval**; tag `v*` a later option. (ADR-0008 §4)
+6. Observability → **reuse existing Serilog/OTLP/health** into a cheap sink; managed APM flagged paid. (ADR-0008 §6)
+7. Staging data → **isolated DB**, seeded via the ADR-0007 demo profile; self-hosted Postgres
+   with nightly `pg_dump` → R2 + pre-migration dump (no managed PITR for MVP). (ADR-0008 §5)
 
 ---
 
