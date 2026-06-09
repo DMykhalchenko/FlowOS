@@ -6,13 +6,16 @@ using SysProcess = System.Diagnostics.Process;
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
 /// <summary>
-/// Interactive menu (`flowos-github menu`) — a guided front-end over the existing commands.
-/// It collects inputs, builds the argument vector, and re-invokes the same tool binary, so there
-/// is no duplicated command logic and the GitHub token is resolved lazily by the child process
-/// (only when a token-requiring command actually runs). Requires an interactive terminal.
+/// Interactive, catalog-driven menu (`flowos-github menu`) — a guided front-end over the existing
+/// commands. It collects inputs, builds the argument vector (see <see cref="MenuArgBuilder"/>), and
+/// re-invokes the same tool binary, so there is no duplicated command logic and the GitHub token is
+/// resolved lazily by the child process (only when a token-requiring command actually runs).
+/// Requires an interactive terminal.
 /// </summary>
 internal static class MenuCommand
 {
+    private const string Quit = "Quit";
+
     public static int Execute(string[] args)
     {
         if (!AnsiConsole.Profile.Capabilities.Interactive)
@@ -25,27 +28,26 @@ internal static class MenuCommand
 
         while (true)
         {
-            var action = AnsiConsole.Prompt(
-                new SelectionPrompt<MenuAction>()
-                    .Title("Choose an action:")
-                    .UseConverter(MenuActionBuilder.Label)
-                    .AddChoices(
-                        MenuAction.WorkStart,
-                        MenuAction.WorkFinish,
-                        MenuAction.PrValidate,
-                        MenuAction.DeployRun,
-                        MenuAction.StateExport,
-                        MenuAction.DriftDetect,
-                        MenuAction.Quit));
+            var group = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("Choose a group:")
+                    .AddChoices([.. MenuCatalog.Groups, Quit]));
 
-            if (action == MenuAction.Quit)
+            if (group == Quit)
                 return 0;
 
-            var selection = Collect(action);
-            if (selection is null)
-                continue; // cancelled
+            var commands = MenuCatalog.All.Where(c => c.Group == group).ToList();
+            var labels = commands.Select(c => c.Label).Append("← back").ToList();
+            var chosenLabel = AnsiConsole.Prompt(
+                new SelectionPrompt<string>().Title($"[grey]{group}[/] — choose a command:").AddChoices(labels));
 
-            var cmdArgs = MenuActionBuilder.Build(selection);
+            if (chosenLabel == "← back")
+                continue;
+
+            var spec = commands.First(c => c.Label == chosenLabel);
+            var values = Collect(spec);
+
+            var cmdArgs = MenuArgBuilder.Build(spec, values);
             AnsiConsole.MarkupLineInterpolated($"[grey]> flowos-github {string.Join(' ', cmdArgs)}[/]");
 
             var exit = ReinvokeSelf(cmdArgs);
@@ -57,41 +59,44 @@ internal static class MenuCommand
         }
     }
 
-    private static MenuSelection? Collect(MenuAction action)
+    private static Dictionary<string, string> Collect(MenuCommandSpec spec)
     {
-        switch (action)
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var input in spec.Inputs)
         {
-            case MenuAction.WorkStart:
-            case MenuAction.WorkFinish:
-                return new MenuSelection(action, Issue: AskNumber("Issue number:"));
-
-            case MenuAction.PrValidate:
-                return new MenuSelection(action, Pr: AskNumber("PR number:"));
-
-            case MenuAction.DeployRun:
-                var env = AnsiConsole.Prompt(
-                    new SelectionPrompt<string>().Title("Environment:").AddChoices("staging", "production"));
-                var dryRun = AnsiConsole.Confirm("Dry run (preview the plan only)?", defaultValue: true);
-                if (!dryRun && !AnsiConsole.Confirm(
-                        $"[yellow]Really deploy to {env} for real?[/]", defaultValue: false))
-                    return null;
-                return new MenuSelection(action, Env: env, DryRun: dryRun);
-
-            case MenuAction.StateExport:
-            case MenuAction.DriftDetect:
-                return new MenuSelection(action);
-
-            default:
-                return null;
+            var value = input.Kind switch
+            {
+                MenuInputKind.Flag => AnsiConsole.Confirm(input.Prompt, input.DefaultOn) ? "true" : "false",
+                MenuInputKind.Choice => AnsiConsole.Prompt(
+                    new SelectionPrompt<string>().Title(input.Prompt).AddChoices(input.Choices ?? [])),
+                MenuInputKind.Number => AskNumber(input),
+                _ => AskText(input),
+            };
+            values[input.Flag] = value;
         }
+
+        return values;
     }
 
-    private static string AskNumber(string prompt)
-        => AnsiConsole.Prompt(
-            new TextPrompt<string>(prompt)
-                .Validate(v => int.TryParse(v, out var n) && n > 0
-                    ? ValidationResult.Success()
-                    : ValidationResult.Error("[red]enter a positive number[/]")));
+    private static string AskNumber(MenuInput input)
+    {
+        var prompt = new TextPrompt<string>(input.Prompt)
+            .Validate(v => int.TryParse(v, out var n) && n > 0
+                ? ValidationResult.Success()
+                : ValidationResult.Error("[red]enter a positive number[/]"));
+        if (input.Default is not null)
+            prompt.DefaultValue(input.Default);
+        return AnsiConsole.Prompt(prompt);
+    }
+
+    private static string AskText(MenuInput input)
+    {
+        var prompt = new TextPrompt<string>(input.Prompt).AllowEmpty();
+        if (input.Default is not null)
+            prompt.DefaultValue(input.Default);
+        return AnsiConsole.Prompt(prompt);
+    }
 
     /// <summary>Runs the current tool binary again with the built arguments (inherits stdio + env).</summary>
     private static int ReinvokeSelf(IReadOnlyList<string> cmdArgs)
@@ -101,7 +106,6 @@ internal static class MenuCommand
 
         if (exe is not null && Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
-            // Running via `dotnet <dll>` — re-pass the entry dll.
             psi.FileName = exe;
             psi.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
         }
