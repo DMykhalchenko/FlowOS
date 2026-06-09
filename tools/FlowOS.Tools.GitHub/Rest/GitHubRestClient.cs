@@ -367,4 +367,89 @@ internal sealed class GitHubRestClient : IGitHubRestClient
 
         return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(prs);
     }
+
+    public async Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(
+        GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
+    {
+        // Fetch closed PRs (up to 100 per page) and collect those that are merged and have a head branch.
+        // We paginate until we exhaust results or hit the age cutoff.
+        var cutoff = olderThanDays.HasValue
+            ? DateTimeOffset.UtcNow.AddDays(-olderThanDays.Value)
+            : DateTimeOffset.MinValue;
+
+        var results = new List<MergedBranchInfo>();
+        var page = 1;
+
+        while (true)
+        {
+            var url = $"repos/{repository.Owner}/{repository.Name}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}";
+            var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+                return Result<IReadOnlyList<MergedBranchInfo>>.Failure($"REST list PRs failed: {response.StatusCode}");
+
+            var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (data is null || data.Length == 0)
+                break;
+
+            var reachedCutoff = false;
+            foreach (var item in data)
+            {
+                if (!item.TryGetProperty("merged_at", out var mergedEl) || mergedEl.ValueKind == JsonValueKind.Null)
+                    continue;
+                if (!DateTimeOffset.TryParse(mergedEl.GetString(), out var mergedAt))
+                    continue;
+                if (mergedAt < cutoff)
+                {
+                    reachedCutoff = true;
+                    break;
+                }
+
+                if (!item.TryGetProperty("number", out var numEl))
+                    continue;
+                if (!item.TryGetProperty("title", out var titleEl))
+                    continue;
+                if (!item.TryGetProperty("head", out var headEl) || !headEl.TryGetProperty("ref", out var refEl))
+                    continue;
+
+                var branchName = refEl.GetString();
+                if (string.IsNullOrWhiteSpace(branchName) || branchName is "main" or "master")
+                    continue;
+
+                results.Add(new MergedBranchInfo(
+                    branchName,
+                    numEl.GetInt32(),
+                    titleEl.GetString() ?? string.Empty,
+                    mergedAt));
+            }
+
+            if (reachedCutoff || data.Length < 100)
+                break;
+
+            page++;
+        }
+
+        // Verify each branch still exists remotely (head ref might already be deleted by GitHub auto-delete).
+        var existing = new List<MergedBranchInfo>();
+        foreach (var branch in results)
+        {
+            var checkResponse = await _httpClient.GetAsync(
+                $"repos/{repository.Owner}/{repository.Name}/branches/{Uri.EscapeDataString(branch.BranchName)}",
+                cancellationToken).ConfigureAwait(false);
+            if (checkResponse.IsSuccessStatusCode)
+                existing.Add(branch);
+        }
+
+        return Result<IReadOnlyList<MergedBranchInfo>>.Success(existing);
+    }
+
+    public async Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.DeleteAsync(
+            $"repos/{repository.Owner}/{repository.Name}/git/refs/heads/{Uri.EscapeDataString(branchName)}",
+            cancellationToken).ConfigureAwait(false);
+
+        return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.UnprocessableEntity
+            ? Result.Success()
+            : Result.Failure($"DELETE branch '{branchName}' failed: {response.StatusCode}");
+    }
 }

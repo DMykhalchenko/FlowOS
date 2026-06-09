@@ -193,6 +193,10 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
             => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure("simulated failure"));
         public Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef r, DateTimeOffset since, CancellationToken c)
             => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure("simulated failure"));
+        public Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
+            => Task.FromResult(Result<IReadOnlyList<MergedBranchInfo>>.Failure("simulated failure"));
+        public Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
+            => Task.FromResult(Result.Failure("simulated failure"));
     }
 
     private sealed class StubIssueService(GitHubIssueDetails? issue) : IGitHubIssueService
