@@ -8,7 +8,7 @@ public static class MenuCatalog
 {
     private const string Snapshot = ".tmp/flowos/state/github-state.json";
 
-    private static readonly IReadOnlyList<string> Envs = ["staging", "production"];
+    private static readonly IReadOnlyList<string> Envs = ["local", "staging", "production"];
 
     private static MenuInput Issue() => new("--issue", "Issue number:", MenuInputKind.Number);
     private static MenuInput Pr() => new("--pr", "PR number:", MenuInputKind.Number);

@@ -9,6 +9,7 @@ public sealed record DeployTarget(string Name, string ComposeFile, string Defaul
     public static DeployTarget? Resolve(string? env)
         => env?.Trim().ToLowerInvariant() switch
         {
+            "local" => new DeployTarget("local", "compose.yaml", "flowos-web:local-smoke", DefaultHealthUrl),
             "staging" => new DeployTarget("staging", "compose.staging.yaml", "flowos-web:dev", DefaultHealthUrl),
             "production" or "prod" => new DeployTarget("production", "compose.prod.yaml", "flowos-web:latest", DefaultHealthUrl),
             _ => null,
