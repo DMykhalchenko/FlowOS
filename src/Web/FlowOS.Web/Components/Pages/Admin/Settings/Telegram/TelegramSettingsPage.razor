@@ -147,7 +147,7 @@
             }
             else
             {
-                _message = result.Error ?? "Connection failed.";
+                _message = MapConnectError(result.Error);
                 _isError = true;
             }
         }
@@ -201,4 +201,12 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
+
+    private static string MapConnectError(string? errorCode) => errorCode switch
+    {
+        "telegram.bot.invalid_token" => "Invalid bot token. Please copy the token from @BotFather and try again.",
+        "telegram.bot.webhook_registration_failed" => "Webhook registration failed. Make sure your server is publicly reachable and try again.",
+        "telegram.bot.banned" => "This bot has been banned by Telegram. Please create a new bot via @BotFather.",
+        _ => "Connection failed. Please check the token and try again.",
+    };
 }
