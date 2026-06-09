@@ -5,15 +5,13 @@ using SysProcess = System.Diagnostics.Process;
 namespace FlowOS.Tools.GitHub.Deploy;
 
 /// <summary>
-/// Orchestrates a deploy: build the image (on the host), back up the DB, bring the stack up with
-/// migrations applied on start, verify health, and record the release. No GitHub, no registry,
-/// no Actions — runs on the VPS. Planning + record formatting are pure; only the real run shells out.
+/// Orchestrates a deploy on the VPS: pull the image from GHCR (the host never builds — ADR-0008
+/// §3/§4), back up the DB, bring the stack up with migrations applied on start, verify health, and
+/// record the release. Production deploys either a clean release tag or a digest-pinned image
+/// promoted from staging. Planning + record formatting are pure; only the real run shells out.
 /// </summary>
 public sealed class DeployRunOperation
 {
-    private const string Image = "flowos-web";
-    private const string Containerfile = "Containerfile";
-    private const string Context = ".";
     private const int BackupKeepDefault = 14;
 
     private readonly DeployBuildOperation _build;
@@ -30,41 +28,62 @@ public sealed class DeployRunOperation
     }
 
     public Result<DeployRunOutcome> Run(
-        string? env, bool dryRun, bool skipBackup, string backupDir, string releasesDir, DateTimeOffset now)
+        string? env, bool dryRun, bool skipBackup, string backupDir, string releasesDir, DateTimeOffset now,
+        string? imageDigest = null)
     {
         var target = DeployTarget.Resolve(env);
         if (target is null)
             return Result<DeployRunOutcome>.Failure("deploy.unknown_environment (use --env staging|production)");
 
+        if (imageDigest is not null)
+        {
+            imageDigest = imageDigest.Trim();
+            if (!IsValidDigest(imageDigest))
+                return Result<DeployRunOutcome>.Failure("deploy.invalid_image_digest (expected sha256:<64 hex chars>)");
+            imageDigest = imageDigest.ToLowerInvariant();
+        }
+
+        // Resolve the deployed version. With a digest the identity is the digest itself — the host
+        // needs no git, and the local checkout is irrelevant to the promoted image. Otherwise the
+        // version comes from the build host's git, and production must be a clean release tag.
         ImageVersion version;
-        try
+        if (imageDigest is not null)
         {
-            version = _build.ResolveVersion();
+            var shortDigest = imageDigest["sha256:".Length..][..12];
+            version = new ImageVersion($"promoted-{shortDigest}", shortDigest, IsRelease: true, []);
         }
-        catch (InvalidOperationException ex)
+        else
         {
-            return Result<DeployRunOutcome>.Failure(ex.Message);
+            try
+            {
+                version = _build.ResolveVersion();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Result<DeployRunOutcome>.Failure(ex.Message);
+            }
+
+            if (target.Name == "production" && !version.IsRelease)
+                return Result<DeployRunOutcome>.Failure(
+                    "deploy.production_requires_release_tag (tag a clean vX.Y.Z commit, or promote a staging image with --image-digest)");
         }
 
-        // Production must deploy a tagged release, never a dev/dirty build.
-        if (target.Name == "production" && !version.IsRelease)
-            return Result<DeployRunOutcome>.Failure(
-                "deploy.production_requires_release_tag (tag a clean vX.Y.Z commit before deploying production)");
-
-        var imageTag = target.DefaultImageTag;
+        var imageRef = imageDigest is not null ? GhcrImage.WithDigest(imageDigest) : target.DefaultImageTag;
         var backupPath = skipBackup ? null : Path.Combine(backupDir, BackupNaming.LocalFileName(target.Name, now, version.ShortSha));
-        var plan = DeployRunPlan.Build(target, imageTag, backupPath ?? "(skipped)", skipBackup);
-        var record = ReleaseRecord.From(target, version, imageTag, backupPath, now);
+        var plan = DeployRunPlan.Build(target, imageRef, backupPath ?? "(skipped)", skipBackup);
+        var record = ReleaseRecord.From(target, version, imageRef, backupPath, now, imageDigest);
 
         if (dryRun)
-            return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageTag, plan, record, Executed: false, ExitCode: 0));
+            return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageRef, plan, record, Executed: false, ExitCode: 0));
 
-        // 1. Build the image on the host.
-        var build = _build.Build(Image, Containerfile, Context, dryRun: false, now);
-        if (build.IsFailure)
-            return Result<DeployRunOutcome>.Failure(build.Errors);
-        if (build.Value!.ExitCode != 0)
-            return Result<DeployRunOutcome>.Failure($"deploy.build_failed (podman build exit {build.Value.ExitCode})");
+        // 1. Pull the image from GHCR — registry-backed envs only (local builds via compose.yaml's
+        //    build: directive on compose up). The host never builds for staging/production.
+        if (target.PullsFromRegistry)
+        {
+            var pullExit = RunForward("podman", ["pull", imageRef], new());
+            if (pullExit != 0)
+                return Result<DeployRunOutcome>.Failure($"deploy.pull_failed (podman pull {imageRef} exit {pullExit})");
+        }
 
         // 2. Pre-migration backup (uploads to R2 + prunes when configured; local dump otherwise).
         if (!skipBackup)
@@ -77,7 +96,7 @@ public sealed class DeployRunOperation
         // 3. Bring the stack up — migrations are applied by the web container on start.
         var upExit = RunForward("podman", ["compose", "-f", target.ComposeFile, "up", "-d"], new()
         {
-            ["FLOWOS_IMAGE_TAG"] = imageTag,
+            ["FLOWOS_IMAGE_TAG"] = imageRef,
             ["FLOWOS_APPLY_MIGRATIONS"] = "true",
         });
         if (upExit != 0)
@@ -91,8 +110,11 @@ public sealed class DeployRunOperation
         Directory.CreateDirectory(releasesDir);
         File.WriteAllText(Path.Combine(releasesDir, record.FileName()), record.ToJson());
 
-        return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageTag, plan, record, Executed: true, ExitCode: 0));
+        return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageRef, plan, record, Executed: true, ExitCode: 0));
     }
+
+    private static bool IsValidDigest(string digest)
+        => System.Text.RegularExpressions.Regex.IsMatch(digest, "^sha256:[0-9a-fA-F]{64}$");
 
     private static bool WaitForHealthy(string url, TimeSpan timeout)
     {

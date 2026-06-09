@@ -3,10 +3,12 @@
 Trace ID: TRC-CD-001
 Related: deployment.md (TRC-DEPLOY-001), developer-workflow.md, definition-of-done.md
 Status: Phase 1 (local) actionable · Phase 2 (cloud) structure + OPEN
-Amended 2026-06-09 ([ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)): delivery uses
-**no GitHub Actions** — build/deploy are `flowos-github` tool commands run on the host, and the
-image is **built on the VPS from source** (no registry). Sections that mention GitHub Actions
-runners / `workflow_dispatch` below describe the superseded shape; the OPEN resolutions in §4 are current.
+Amended 2026-06-09 ([ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md), §3/§4 registry
+reversal): delivery uses **no GitHub Actions** — build/deploy are `flowos-github` tool commands —
+and the image is **built off-prod and pushed to a single GHCR package**
+(`ghcr.io/dmykhalchenko/flowos-web`); the VPS **only pulls** it (by tag, or by digest for
+promotion) and never builds. Sections that mention GitHub Actions runners / `workflow_dispatch` or
+build-on-VPS below describe the superseded shape; the OPEN resolutions in §4 are current.
 
 ---
 
@@ -203,8 +205,9 @@ Cloudflare Edge); implementation tracked in epic #715.
 
 1. ~~Hosting provider / server topology~~ → **single VPS + Podman Compose** (isolated
    staging/prod compose projects); Cloudflare Tunnel at the edge, no inbound ports. (ADR-0008 §1–2)
-2. ~~Image registry + auth~~ → **No registry — build on the VPS from source**
-   (`podman build` from `Containerfile`); no GHCR/storage limit/retention. (ADR-0008 §3)
+2. ~~Image registry + auth~~ → **GHCR pull-based** — build off-prod and `podman push` to a single
+   package `ghcr.io/dmykhalchenko/flowos-web`; the VPS pulls by tag or digest; promotion-by-digest
+   staging→prod; minimal tag set + bounded retention. (ADR-0008 §3, amended)
 3. ~~Delivery mechanism~~ → **`flowos-github` tool commands on the host, no GitHub Actions**
    (`flowos-github deploy build` / `deploy run --env`). (ADR-0008 §4)
 4. ~~Staging trigger~~ → **operator runs `flowos-github deploy run --env staging` on the host**
