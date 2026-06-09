@@ -10,7 +10,8 @@ internal static class CollaborationEndpoints
 {
     internal static IEndpointRouteBuilder MapCollaborationEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/practitioner/collaborations").RequireAuthorization();
+        // /api/* prefix avoids colliding with the Blazor @page "/practitioner/collaborations" route (#790).
+        var group = app.MapGroup("/api/practitioner/collaborations").RequireAuthorization();
 
         group.MapGet("/", async (
             ClaimsPrincipal user,

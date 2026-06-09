@@ -8,7 +8,8 @@ internal static class TrustLedgerEndpoints
 {
     internal static IEndpointRouteBuilder MapTrustLedgerEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/practitioner/trust").RequireAuthorization();
+        // /api/* prefix avoids colliding with the Blazor @page "/practitioner/trust" route (#790).
+        var group = app.MapGroup("/api/practitioner/trust").RequireAuthorization();
 
         group.MapGet("/", async (
             ClaimsPrincipal user,

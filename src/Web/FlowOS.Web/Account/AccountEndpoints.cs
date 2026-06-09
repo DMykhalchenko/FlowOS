@@ -41,7 +41,11 @@ public static class AccountEndpoints
            .AllowAnonymous()
            .DisableAntiforgery();
 
-        app.MapGet("/account/verify-email", HandleVerifyEmail)
+        // Processing handler lives at a distinct path from the Blazor @page "/account/verify-email"
+        // status page; sharing the path raises AmbiguousMatchException on GET (HTTP 500 — see #790).
+        // The email confirmation link must point here; the handler redirects back to the page with
+        // ?success/?failed for display.
+        app.MapGet("/account/confirm-email", HandleVerifyEmail)
            .AllowAnonymous();
 
         app.MapGet("/account/google-challenge", HandleGoogleChallenge)
