@@ -25,6 +25,7 @@ public static class TelegramInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<ITelegramIdentityBindingRepository, TelegramIdentityBindingRepository>();
+        services.AddScoped<ITelegramBotConfigurationProvider, TelegramBotConfigurationProvider>();
         services.AddScoped<TelegramUpdateDispatcher>();
         services.AddScoped<ITelegramWebhookProcessor, TelegramWebhookProcessor>();
         services.AddScoped<BindTelegramIdentityHandler>();

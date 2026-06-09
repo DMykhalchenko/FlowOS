@@ -1,0 +1,53 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
+namespace FlowOS.Modules.Telegram.Domain.Entities;
+
+public sealed class TelegramBotConfig : ITenantOwned
+{
+    public Guid Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+
+    /// <summary>Opaque token embedded in the webhook URL path. Identifies the tenant without exposing TenantId.</summary>
+    public string WebhookToken { get; private set; } = string.Empty;
+
+    /// <summary>Secret sent by Telegram in X-Telegram-Bot-Api-Secret-Token header. Used for constant-time validation.</summary>
+    public string WebhookSecret { get; private set; } = string.Empty;
+
+    public string DefaultLocale { get; private set; } = "en";
+    public IReadOnlyList<string> EnabledCommands { get; private set; } = [];
+    public bool IsEnabled { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+    public DateTimeOffset UpdatedAtUtc { get; private set; }
+
+    private TelegramBotConfig() { }
+
+    public static TelegramBotConfig Create(
+        TenantId tenantId,
+        string webhookToken,
+        string webhookSecret,
+        string defaultLocale,
+        IReadOnlyList<string> enabledCommands,
+        DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(webhookToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(webhookSecret);
+        return new TelegramBotConfig
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantId,
+            WebhookToken = webhookToken,
+            WebhookSecret = webhookSecret,
+            DefaultLocale = defaultLocale,
+            EnabledCommands = enabledCommands,
+            IsEnabled = true,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now,
+        };
+    }
+
+    public void Disable(DateTimeOffset now)
+    {
+        IsEnabled = false;
+        UpdatedAtUtc = now;
+    }
+}
