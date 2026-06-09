@@ -679,3 +679,57 @@ a {
     background: var(--take-lo, rgba(94,122,63,.13));
     box-shadow: inset 3px 0 0 var(--take, #5e7a3f);
 }
+
+/* Social sign-in buttons (#813) — shared by /account/sign-in and /account/register.
+   Self-contained neutral (secondary) button so the primary credential button keeps visual
+   priority. The inline <svg> has only a viewBox and no width/height, so without an explicit
+   icon size it stretches to fill the button; constrain it to an inline glyph. */
+.signin-btn-google,
+.signin-btn-facebook {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    border-radius: 8px;
+    background: var(--paper-1, #ece4d3);
+    color: var(--sumi, #2a2620);
+    border: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.signin-btn-google:hover,
+.signin-btn-facebook:hover {
+    background: var(--paper-2, #f3ecdd);
+    border-color: var(--take, #5e7a3f);
+}
+
+.signin-google-icon,
+.signin-facebook-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+/* "or" separator between the credential form and the social buttons. */
+.signin-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--sumi-3, #897e6c);
+    font-size: 12px;
+}
+
+.signin-divider::before,
+.signin-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line-1, rgba(42, 38, 32, .18));
+}
