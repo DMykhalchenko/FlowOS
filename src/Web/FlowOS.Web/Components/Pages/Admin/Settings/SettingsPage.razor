@@ -1,0 +1,39 @@
+@page "/admin/settings"
+@attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
+@using Microsoft.AspNetCore.Authorization
+
+<PageTitle>Settings - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="settings-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Workspace</p>
+            <h1 id="settings-title">Settings</h1>
+        </div>
+    </header>
+
+    <p class="flow-muted">Manage your studio configuration and integrations.</p>
+
+    <ul class="settings-grid" role="list">
+        @foreach (var section in Sections)
+        {
+            <li>
+                <a class="flow-panel settings-card" href="@section.Href">
+                    <FlowIcon Name="@section.Icon" Size="20" />
+                    <span class="settings-card-title">@section.Label</span>
+                    <span class="settings-card-desc">@section.Description</span>
+                </a>
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    private static readonly IReadOnlyList<Section> Sections =
+    [
+        new("Studio", "/admin/settings/studio", "settings", "Studio profile, contact details, and public presence"),
+        new("Telegram Bot", "/admin/settings/telegram", "share", "Connect and configure the Telegram integration")
+    ];
+
+    private sealed record Section(string Label, string Href, string Icon, string Description);
+}

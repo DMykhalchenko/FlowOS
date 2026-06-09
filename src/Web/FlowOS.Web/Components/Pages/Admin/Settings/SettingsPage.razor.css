@@ -1,0 +1,45 @@
+/* Settings hub card grid (#795) — mirrors the dashboard shortcut grid; uses the
+   shared .flow-panel surface so only layout/hover live here. */
+.settings-grid {
+    list-style: none;
+    margin: var(--space-6) 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-4);
+}
+
+.settings-card {
+    display: grid;
+    gap: var(--space-2);
+    text-decoration: none;
+    color: var(--color-text-primary);
+    transition: border-color .15s ease, transform .15s ease;
+}
+
+.settings-card:hover,
+.settings-card:focus-visible {
+    border-color: var(--take);
+    transform: translateY(-2px);
+}
+
+.settings-card-title {
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+.settings-card-desc {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-card {
+        transition: none;
+    }
+
+    .settings-card:hover,
+    .settings-card:focus-visible {
+        transform: none;
+    }
+}
