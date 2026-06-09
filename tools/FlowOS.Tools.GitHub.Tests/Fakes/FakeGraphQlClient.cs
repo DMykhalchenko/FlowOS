@@ -45,6 +45,8 @@ internal sealed class FakeGraphQlClient : IGitHubGraphQlClient
         return Task.FromResult(Result<GraphQlResponse>.Failure($"No mutation handler registered for operation '{operationName}'."));
     }
 
+    public static GraphQlResponse BuildResponsePublic(string jsonData) => BuildResponse(jsonData);
+
     private static GraphQlResponse BuildResponse(string jsonData)
     {
         using var doc = JsonDocument.Parse(jsonData);

@@ -9,17 +9,18 @@ public sealed class GitHubLabelServiceTests
 {
     private static readonly GitHubRepositoryRef Repo = new("org", "repo");
 
-    private static string LabelsJson(params (string name, string color, string id)[] labels)
+    private static string LabelsJson(bool hasNextPage, string? endCursor, params (string name, string color, string id)[] labels)
     {
         var nodes = string.Join(",", labels.Select(l => $@"{{""name"":""{l.name}"",""color"":""{l.color}"",""description"":null,""id"":""{l.id}""}}"));
-        return $@"{{""repository"":{{""labels"":{{""nodes"":[{nodes}]}}}}}}";
+        var cursor = endCursor is not null ? $@"""{endCursor}""" : "null";
+        return $@"{{""repository"":{{""labels"":{{""pageInfo"":{{""hasNextPage"":{hasNextPage.ToString().ToLower()},""endCursor"":{cursor}}},""nodes"":[{nodes}]}}}}}}";
     }
 
     [Fact]
     public async Task ListLabelsAsync_MapsGraphQlResponseCorrectly()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("Labels", LabelsJson(("bug", "d73a4a", "lbl-1"), ("feature", "0075ca", "lbl-2")));
+        graphQl.SetupQuery("Labels", LabelsJson(false, null, ("bug", "d73a4a", "lbl-1"), ("feature", "0075ca", "lbl-2")));
         var service = new GitHubLabelService(graphQl, new FakeRestClient());
 
         var result = await service.ListLabelsAsync(Repo, CancellationToken.None);
@@ -33,10 +34,36 @@ public sealed class GitHubLabelServiceTests
     }
 
     [Fact]
+    public async Task ListLabelsAsync_PaginatesUntilLastPage_ReturnsAllLabels()
+    {
+        var graphQl = new FakeGraphQlClient();
+        var page1 = LabelsJson(true, "cursor-abc", ("label-a", "111111", "lbl-a"), ("label-b", "222222", "lbl-b"));
+        var page2 = LabelsJson(false, null, ("label-c", "333333", "lbl-c"));
+
+        graphQl.SetupQuery("Labels", vars =>
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(vars);
+            return json.Contains("cursor-abc")
+                ? FakeGraphQlClient.BuildResponsePublic(page2)
+                : FakeGraphQlClient.BuildResponsePublic(page1);
+        });
+
+        var service = new GitHubLabelService(graphQl, new FakeRestClient());
+        var result = await service.ListLabelsAsync(Repo, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(3, result.Value!.Count);
+        Assert.Equal(2, graphQl.QueryCalls.Count(c => c.OperationName == "Labels"));
+        Assert.Contains(result.Value, l => l.Name == "label-a");
+        Assert.Contains(result.Value, l => l.Name == "label-b");
+        Assert.Contains(result.Value, l => l.Name == "label-c");
+    }
+
+    [Fact]
     public async Task EnsureLabelsExistAsync_CreatesLabel_WhenMissing()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("Labels", LabelsJson(("existing", "aaaaaa", "lbl-0")));
+        graphQl.SetupQuery("Labels", LabelsJson(false, null, ("existing", "aaaaaa", "lbl-0")));
         var rest = new FakeRestClient();
         var service = new GitHubLabelService(graphQl, rest);
 
@@ -51,7 +78,7 @@ public sealed class GitHubLabelServiceTests
     public async Task EnsureLabelsExistAsync_DoesNotCreateLabel_WhenAlreadyPresent()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("Labels", LabelsJson(("bug", "d73a4a", "lbl-1")));
+        graphQl.SetupQuery("Labels", LabelsJson(false, null, ("bug", "d73a4a", "lbl-1")));
         var rest = new FakeRestClient();
         var service = new GitHubLabelService(graphQl, rest);
 
@@ -65,7 +92,7 @@ public sealed class GitHubLabelServiceTests
     public async Task ApplyLabelsAsync_SendsMutation_WithResolvedLabelIds()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("Labels", LabelsJson(("bug", "d73a4a", "lbl-1")));
+        graphQl.SetupQuery("Labels", LabelsJson(false, null, ("bug", "d73a4a", "lbl-1")));
         graphQl.SetupMutation("AddLabelsToIssue", @"{""addLabelsToLabelable"":{""clientMutationId"":null}}");
         var service = new GitHubLabelService(graphQl, new FakeRestClient());
 
@@ -91,7 +118,7 @@ public sealed class GitHubLabelServiceTests
     public async Task DetectUnknownLabelsAsync_ReturnsLabels_NotInConfiguredSet()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("Labels", LabelsJson(("bug", "d73a4a", "lbl-1"), ("mystery", "000000", "lbl-2")));
+        graphQl.SetupQuery("Labels", LabelsJson(false, null, ("bug", "d73a4a", "lbl-1"), ("mystery", "000000", "lbl-2")));
         var service = new GitHubLabelService(graphQl, new FakeRestClient());
 
         var result = await service.DetectUnknownLabelsAsync(Repo, new[] { "bug" }, CancellationToken.None);

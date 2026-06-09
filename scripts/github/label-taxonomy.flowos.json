@@ -43,7 +43,9 @@
     { "name": "domain:security",        "color": "ededed", "description": "Security domain." },
     { "name": "domain:telegram",        "color": "ededed", "description": "Telegram integration domain." },
     { "name": "domain:telegram-bot",    "color": "ededed", "description": "Telegram Bot adapter sub-domain." },
-    { "name": "domain:telegram-miniapp","color": "ededed", "description": "Telegram Mini App sub-domain." }
+    { "name": "domain:telegram-miniapp","color": "ededed", "description": "Telegram Mini App sub-domain." },
+    { "name": "domain:trust",           "color": "8b5cf6", "description": "Trust economy domain: TrustLedger, Довіра acts, Щаблі milestones." },
+    { "name": "domain:practitioner",    "color": "0ea5e9", "description": "Practitioner domain: PractitionerProfile, PublicPage, StudioCollaboration." }
   ],
   "risk": [
     { "name": "risk:tenant-isolation", "color": "b60205", "description": "Risk: cross-tenant data leakage or isolation breach." },
