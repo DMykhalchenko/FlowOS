@@ -13,6 +13,9 @@ public sealed class TelegramBotConfig : ITenantOwned
     /// <summary>Secret sent by Telegram in X-Telegram-Bot-Api-Secret-Token header. Used for constant-time validation.</summary>
     public string WebhookSecret { get; private set; } = string.Empty;
 
+    /// <summary>Bot API token used for outbound API calls (sending messages). Stored encrypted at rest via tenant key.</summary>
+    public string BotToken { get; private set; } = string.Empty;
+
     public string DefaultLocale { get; private set; } = "en";
     public IReadOnlyList<string> EnabledCommands { get; private set; } = [];
     public bool IsEnabled { get; private set; }
@@ -25,18 +28,21 @@ public sealed class TelegramBotConfig : ITenantOwned
         TenantId tenantId,
         string webhookToken,
         string webhookSecret,
+        string botToken,
         string defaultLocale,
         IReadOnlyList<string> enabledCommands,
         DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(webhookToken);
         ArgumentException.ThrowIfNullOrWhiteSpace(webhookSecret);
+        ArgumentException.ThrowIfNullOrWhiteSpace(botToken);
         return new TelegramBotConfig
         {
             Id = Guid.NewGuid(),
             TenantId = tenantId,
             WebhookToken = webhookToken,
             WebhookSecret = webhookSecret,
+            BotToken = botToken,
             DefaultLocale = defaultLocale,
             EnabledCommands = enabledCommands,
             IsEnabled = true,

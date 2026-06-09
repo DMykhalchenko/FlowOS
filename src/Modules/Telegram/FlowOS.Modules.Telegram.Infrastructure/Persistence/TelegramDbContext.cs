@@ -58,6 +58,7 @@ public sealed class TelegramDbContext : DbContext
              .HasColumnName("tenant_id");
             b.Property(x => x.WebhookToken).HasColumnName("webhook_token").HasMaxLength(256);
             b.Property(x => x.WebhookSecret).HasColumnName("webhook_secret").HasMaxLength(256);
+            b.Property(x => x.BotToken).HasColumnName("bot_token").HasMaxLength(256);
             b.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(10);
             b.Property(x => x.EnabledCommands)
              .HasColumnName("enabled_commands")
