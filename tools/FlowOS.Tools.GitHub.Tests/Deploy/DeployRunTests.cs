@@ -27,6 +27,7 @@ public class DeployRunTests
     };
 
     [Theory]
+    [InlineData("local", "compose.yaml", "flowos-web:local-smoke")]
     [InlineData("staging", "compose.staging.yaml", "flowos-web:dev")]
     [InlineData("production", "compose.prod.yaml", "flowos-web:latest")]
     [InlineData("prod", "compose.prod.yaml", "flowos-web:latest")]
@@ -56,6 +57,16 @@ public class DeployRunTests
         var result = WithGit(DevGit()).Run("production", dryRun: true, skipBackup: false, "b", "r", Now);
         Assert.True(result.IsFailure);
         Assert.Contains(result.Errors, e => e.Contains("production_requires_release_tag", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Run_LocalDryRun_SucceedsWithoutReleaseTag()
+    {
+        var result = WithGit(DevGit()).Run("local", dryRun: true, skipBackup: false, "b", "r", Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("local", result.Value!.Target.Name);
+        Assert.Equal("compose.yaml", result.Value.Target.ComposeFile);
     }
 
     [Fact]
