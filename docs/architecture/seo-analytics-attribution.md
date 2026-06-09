@@ -53,14 +53,19 @@ A small, stable set of named conversion events measured consistently across prop
 
 - Tenant storefronts are individually indexable and shareable so a studio can be found directly; the platform aggregates discovery without forcing tenants into a marketplace (scope guard: no full marketplace per project constraints).
 
-## Follow-Up Implementation Tasks
+## Implementation Status
 
-- Implement sitemap + robots generation with per-tenant indexing opt-out.
-- Add structured-data and Open Graph emission to public pages.
-- Wire the consent-gated GTM/GA4 tag layer with Consent Mode and tenant tagging.
-- Define the shared conversion-event taxonomy and emit it from the funnel surfaces.
-- Capture UTM/referrer attribution and persist to converting records.
-- Add Search Console / Bing verification + sitemap submission configuration.
+| Task | Status |
+|---|---|
+| Sitemap + robots generation | ✅ Done (#739) |
+| Structured data (JSON-LD) and Open Graph on public pages | ✅ Done (#739, #740) |
+| NAP consistency and GBP deep-link integration | ✅ Done (#741) |
+| Consent-gated GTM/GA4 tag layer with Consent Mode | ⏳ Pending |
+| Shared conversion-event taxonomy and funnel emission | ⏳ Pending |
+| UTM/referrer attribution persisted to converting records | ⏳ Pending |
+| Search Console / Bing verification + sitemap submission | ⏳ Pending |
+
+See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-data implementation details.
 
 ## References
 
