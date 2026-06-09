@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Process;
 
@@ -12,14 +13,15 @@ internal static class RelationAuditCommand
 {
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var mapPath = CommandHelper.GetOption(args, "--map");
         var outputPath = CommandHelper.GetOption(args, "--out");
 
-        if (owner is null || repo is null || mapPath is null || outputPath is null)
+        if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo) || mapPath is null || outputPath is null)
         {
-            Console.Error.WriteLine("Missing required parameter(s). Required: --owner, --repo, --map, --out");
+            Console.Error.WriteLine("Missing required parameter(s): --owner/--repo (or config defaults), --map, --out");
             return 1;
         }
 

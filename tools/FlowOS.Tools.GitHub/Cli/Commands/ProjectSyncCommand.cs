@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,12 +9,13 @@ internal static class ProjectSyncCommand
 {
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
-        var projectTitle = CommandHelper.GetOption(args, "--project");
-        if (owner is null || repo is null || projectTitle is null)
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
+        var projectTitle = CommandHelper.Resolve(args, "--project", config.Project.Title);
+        if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo) || string.IsNullOrWhiteSpace(projectTitle))
         {
-            Console.Error.WriteLine("Missing --owner, --repo or --project parameter.");
+            Console.Error.WriteLine("Missing --owner, --repo or --project. Provide via args or scripts/github/flowos-github.config.json.");
             return 1;
         }
 

@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,14 +9,15 @@ internal static class LabelSyncCommand
 {
     public static async Task<int> ExecuteAsync(IServiceProvider provider, string[] args)
     {
-        var owner = CommandHelper.GetOption(args, "--owner");
-        var repo = CommandHelper.GetOption(args, "--repo");
+        var config = provider.GetRequiredService<FlowOSGitHubConfig>();
+        var owner = CommandHelper.Resolve(args, "--owner", config.Repository.Owner);
+        var repo = CommandHelper.Resolve(args, "--repo", config.Repository.Name);
         var taxonomyPath = CommandHelper.GetOption(args, "--taxonomy");
         var dryRun = Array.Exists(args, a => string.Equals(a, "--dry-run", StringComparison.OrdinalIgnoreCase));
 
-        if (owner is null || repo is null || taxonomyPath is null)
+        if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repo) || taxonomyPath is null)
         {
-            Console.Error.WriteLine("Missing --owner, --repo or --taxonomy parameter.");
+            Console.Error.WriteLine("Missing --owner/--repo (or config defaults) or --taxonomy parameter.");
             return 1;
         }
 
