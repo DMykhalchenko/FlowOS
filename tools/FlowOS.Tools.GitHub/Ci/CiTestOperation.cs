@@ -14,7 +14,8 @@ public sealed record CiTestParams(
     bool PostComment,
     bool DryRun,
     string SourceRoot,
-    string? CoverageXmlPath);
+    string? CoverageXmlPath,
+    int AnalyzerThreshold = 0);
 
 public sealed record CiTestResult(
     int Total,
@@ -23,6 +24,8 @@ public sealed record CiTestResult(
     int Skipped,
     int ContainerExitCode,
     CoverletReport? Coverage,
+    RoslynWarningReport Warnings,
+    FormatCheckResult Format,
     string CommentBody);
 
 public sealed class CiTestOperation(IGitHubRestClient restClient)
@@ -32,49 +35,60 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
         var sourceRoot = Path.GetFullPath(command.SourceRoot);
+
+        if (command.DryRun)
+        {
+            Console.WriteLine("[DRY RUN] Would run: podman with build + test + format steps");
+            Console.WriteLine($"  Source: {sourceRoot}");
+            Console.WriteLine($"  Coverage: {command.WithCoverage}");
+            Console.WriteLine($"  Analyzer threshold: {command.AnalyzerThreshold}");
+            Console.WriteLine();
+            var emptyWarnings = new RoslynWarningReport(0, []);
+            var emptyFormat = new FormatCheckResult(false, []);
+            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true);
+            return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, dryComment));
+        }
+
         var coverageDir = Path.Combine(Path.GetTempPath(), $"flowos-ci-coverage-{Guid.NewGuid():N}");
 
         int containerExit;
         string testOutput;
+        string buildLog;
+        string formatLog;
+        int formatExitCode;
 
         try
         {
             Directory.CreateDirectory(coverageDir);
+            var argList = BuildPodmanArgList(sourceRoot, coverageDir, command.WithCoverage);
+            (containerExit, testOutput) = RunPodman(argList);
 
-            var podmanArgs = BuildPodmanArgs(sourceRoot, coverageDir, command.WithCoverage);
-
-            if (command.DryRun)
-            {
-                Console.WriteLine("[DRY RUN] Would run:");
-                Console.WriteLine($"  podman {podmanArgs}");
-                Console.WriteLine();
-                var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, command.DryRun);
-                return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, dryComment));
-            }
-
-            (containerExit, testOutput) = RunPodman(podmanArgs);
+            buildLog = TryReadFile(Path.Combine(coverageDir, "build.log"));
+            formatLog = TryReadFile(Path.Combine(coverageDir, "format.log"));
+            formatExitCode = TryReadExitCode(Path.Combine(coverageDir, "format.exitcode"));
         }
         finally
         {
-            if (!command.DryRun)
-            {
-                try { Directory.Delete(coverageDir, recursive: true); }
-                catch { }
-            }
+            try { Directory.Delete(coverageDir, recursive: true); }
+            catch { }
         }
 
         var (total, passed, failed, skipped) = ParseTestOutput(testOutput);
+        var warnings = RoslynWarningParser.Parse(buildLog);
+        var format = FormatCheckParser.Parse(formatLog, formatExitCode);
 
         CoverletReport? coverage = null;
         if (command.WithCoverage && command.CoverageXmlPath is not null)
             coverage = CoverletXmlParser.TryParse(command.CoverageXmlPath);
 
-        var commentBody = BuildCommentBody(total, passed, failed, skipped, containerExit, coverage, command.DryRun);
+        var commentBody = BuildCommentBody(
+            total, passed, failed, skipped, containerExit,
+            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false);
 
         Console.WriteLine(commentBody);
         Console.WriteLine();
 
-        if (command.PostComment && !command.DryRun)
+        if (command.PostComment)
         {
             var postResult = await PostOrUpdateCommentAsync(command.Repository, command.PrNumber, commentBody, cancellationToken)
                 .ConfigureAwait(false);
@@ -82,46 +96,78 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
                 return Result<CiTestResult>.Failure(postResult.Errors);
         }
 
-        if (!command.DryRun)
-            CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, success: failed == 0 && containerExit == 0);
+        var overallSuccess = failed == 0 && containerExit == 0
+            && warnings.TotalCount <= command.AnalyzerThreshold
+            && !format.HasViolations;
 
-        return Result<CiTestResult>.Success(new CiTestResult(total, passed, failed, skipped, containerExit, coverage, commentBody));
+        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
+
+        return Result<CiTestResult>.Success(
+            new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, commentBody));
     }
 
-    private static string BuildPodmanArgs(string sourceRoot, string coverageDir, bool withCoverage)
+    private static IReadOnlyList<string> BuildPodmanArgList(string sourceRoot, string coverageDir, bool withCoverage)
+    {
+        var args = new List<string> { "run", "--rm" };
+        args.Add("--volume"); args.Add($"{sourceRoot}:/src:ro");
+        args.Add("--volume"); args.Add($"{coverageDir}:/coverage:rw");
+        args.Add("--workdir"); args.Add("/src");
+        args.Add("mcr.microsoft.com/dotnet/sdk:10.0");
+        args.Add("sh");
+        args.Add("-c");
+        args.Add(BuildContainerScript(withCoverage));
+        return args;
+    }
+
+    private static string BuildContainerScript(bool withCoverage)
     {
         var sb = new StringBuilder();
-        sb.Append("run --rm");
-        sb.Append($" --volume \"{sourceRoot}:/src:ro\"");
-        sb.Append($" --volume \"{coverageDir}:/coverage:rw\"");
-        sb.Append(" --workdir /src");
-        sb.Append(" mcr.microsoft.com/dotnet/sdk:10.0");
 
+        // Redirect all MSBuild obj/bin writes to a container-ephemeral directory so the source
+        // volume can stay read-only and the host working tree is never touched.
+        const string artifacts = "--artifacts-path /tmp/artifacts";
+
+        // Step 1: Build and capture output for Roslyn warning analysis.
+        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > /coverage/build.log 2>&1; ");
+
+        // Step 2: Run tests. Save exit code before running format check.
         if (withCoverage)
         {
-            // Run dotnet test with Coverlet and write XML to the mounted volume.
-            sb.Append(" dotnet test FlowOS.sln -c Release --nologo -v minimal");
-            sb.Append(" --filter \"Category!=RequiresDocker\"");
-            sb.Append(" --collect:\"XPlat Code Coverage\"");
-            sb.Append(" --results-directory /coverage");
+            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
+            sb.Append(" --filter 'Category!=RequiresDocker'");
+            sb.Append(" --collect:'XPlat Code Coverage' --results-directory /coverage");
         }
         else
         {
-            sb.Append(" dotnet test FlowOS.sln -c Release --nologo -v minimal");
-            sb.Append(" --filter \"Category!=RequiresDocker\"");
+            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
+            sb.Append(" --filter 'Category!=RequiresDocker'");
         }
+
+        sb.Append("; TEST_EXIT=$?; ");
+
+        // Step 3: Check formatting without modifying source (mounted read-only).
+        // --property redirects MSBuild internals so format's own restore doesn't need to write to /src.
+        sb.Append("dotnet format FlowOS.sln --verify-no-changes --verbosity normal");
+        sb.Append(" --property ArtifactsPath=/tmp/artifacts");
+        sb.Append(" > /coverage/format.log 2>&1; ");
+        sb.Append("echo $? > /coverage/format.exitcode; ");
+
+        // Exit with the test result — analyzer and format gate failures are evaluated by the caller.
+        sb.Append("exit $TEST_EXIT");
 
         return sb.ToString();
     }
 
-    private static (int ExitCode, string Output) RunPodman(string args)
+    private static (int ExitCode, string Output) RunPodman(IReadOnlyList<string> argList)
     {
-        var psi = new ProcessStartInfo("podman", args)
+        var psi = new ProcessStartInfo("podman")
         {
             RedirectStandardOutput = true,
             RedirectStandardError  = true,
             UseShellExecute        = false,
         };
+        foreach (var arg in argList)
+            psi.ArgumentList.Add(arg);
 
         using var proc = SysProcess.Start(psi)
             ?? throw new InvalidOperationException("ci.podman_start_failed");
@@ -134,6 +180,22 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         proc.WaitForExit();
 
         return (proc.ExitCode, output.ToString());
+    }
+
+    private static string TryReadFile(string path)
+    {
+        try { return File.Exists(path) ? File.ReadAllText(path) : string.Empty; }
+        catch { return string.Empty; }
+    }
+
+    private static int TryReadExitCode(string path)
+    {
+        try
+        {
+            var text = TryReadFile(path).Trim();
+            return int.TryParse(text, out var code) ? code : 0;
+        }
+        catch { return 0; }
     }
 
     private static (int Total, int Passed, int Failed, int Skipped) ParseTestOutput(string output)
@@ -166,7 +228,9 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
     private static string BuildCommentBody(
         int total, int passed, int failed, int skipped, int exitCode,
-        CoverletReport? coverage, bool dryRun)
+        CoverletReport? coverage,
+        RoslynWarningReport warnings, FormatCheckResult format, int analyzerThreshold,
+        bool dryRun)
     {
         var sb = new StringBuilder();
         sb.AppendLine(CommentMarker);
@@ -180,14 +244,21 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             return sb.ToString();
         }
 
-        var status = failed > 0 || exitCode != 0 ? "FAILED" : "PASSED";
-        var icon   = failed > 0 || exitCode != 0 ? "❌" : "✅";
+        var testsFailed    = failed > 0 || exitCode != 0;
+        var analyzerFailed = warnings.TotalCount > analyzerThreshold;
+        var overallFailed  = testsFailed || analyzerFailed || format.HasViolations;
+
+        var status = overallFailed ? "FAILED" : "PASSED";
+        var icon   = overallFailed ? "❌" : "✅";
 
         sb.AppendLine($"## {icon} CI Test Report — {status}");
         sb.AppendLine();
-        sb.AppendLine($"| Tests | Passed | Failed | Skipped |");
-        sb.AppendLine($"|------:|-------:|-------:|--------:|");
+        sb.AppendLine("| Tests | Passed | Failed | Skipped |");
+        sb.AppendLine("|------:|-------:|-------:|--------:|");
         sb.AppendLine($"| {total} | {passed} | {failed} | {skipped} |");
+
+        AppendAnalyzerSection(sb, warnings, analyzerThreshold, analyzerFailed);
+        AppendFormatSection(sb, format);
 
         if (coverage is not null)
         {
@@ -210,6 +281,61 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine($"_Generated by `flowos-github ci test` at {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC_");
 
         return sb.ToString();
+    }
+
+    private static void AppendAnalyzerSection(
+        StringBuilder sb, RoslynWarningReport warnings, int threshold, bool analyzerFailed)
+    {
+        sb.AppendLine();
+        sb.AppendLine("### Analyzer Warnings");
+        sb.AppendLine();
+
+        if (warnings.TotalCount == 0)
+        {
+            sb.AppendLine("✅ No analyzer warnings.");
+            return;
+        }
+
+        var icon = analyzerFailed ? "❌" : "⚠️";
+        var topStr = warnings.TopCodes.Count > 0
+            ? string.Join(", ", warnings.TopCodes.Select(t => $"`{t.Code}` ({t.Count})"))
+            : "—";
+
+        sb.AppendLine("| Total | Top Codes |");
+        sb.AppendLine("|------:|-----------|");
+        sb.AppendLine($"| {icon} {warnings.TotalCount} | {topStr} |");
+
+        if (analyzerFailed)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"> **Gate:** {warnings.TotalCount} warning(s) exceed threshold of {threshold}. Resolve before merging.");
+        }
+    }
+
+    private static void AppendFormatSection(StringBuilder sb, FormatCheckResult format)
+    {
+        sb.AppendLine();
+        sb.AppendLine("### Format Check");
+        sb.AppendLine();
+
+        if (!format.HasViolations)
+        {
+            sb.AppendLine("✅ No formatting violations.");
+            return;
+        }
+
+        if (format.ViolatedFiles.Count == 0)
+        {
+            sb.AppendLine("❌ Formatting violations detected. Run `dotnet format` locally to fix.");
+            return;
+        }
+
+        sb.AppendLine($"❌ {format.ViolatedFiles.Count} file(s) with formatting violations:");
+        sb.AppendLine();
+        foreach (var file in format.ViolatedFiles)
+            sb.AppendLine($"- `{file}`");
+        sb.AppendLine();
+        sb.AppendLine("> Run `dotnet format` locally to fix violations.");
     }
 
     private static string Pct(double rate) => $"{rate * 100:F1}%";
