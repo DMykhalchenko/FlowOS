@@ -25,9 +25,13 @@ public sealed class WashiFormLayoutGuardTests
     }
 
     [Fact]
-    public void FlowButtonIcon_IsCenteredInsideRadzenButtonBox()
+    public void FlowButton_NativeVariantsAreStyled()
     {
-        Assert.Contains(".flow-button.rz-button .rz-button-box", AppCss);
+        // FlowButton is a native <button> (#839): icon+label center directly on .flow-button
+        // (inline-flex), no RadzenButton wrapper. The variant classes must be styled.
+        Assert.Contains(".flow-button-primary", AppCss);
+        Assert.Contains(".flow-button-secondary", AppCss);
+        Assert.Contains(".flow-button-ghost", AppCss);
     }
 
     private static string FindRepoRoot()

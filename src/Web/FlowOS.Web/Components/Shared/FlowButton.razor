@@ -1,14 +1,20 @@
-<RadzenButton Disabled="@Disabled"
-              ButtonType="@ButtonType"
-              ButtonStyle="@ResolvedButtonStyle"
-              Click="@Click"
-              class="@CssClass">
+@* Native washi button (#839, brief §3). Replaces the RadzenButton wrapper: a plain <button> we
+   fully own — no .rz-button-box wrapper (so the icon + label center directly) and no Radzen theme
+   CSS to fight. Variants: primary / secondary / ghost / destructive. Sizes: sm / md. *@
+
+<button type="@HtmlType"
+        class="@CssClass"
+        disabled="@Disabled"
+        @onclick="Click">
     @if (!string.IsNullOrWhiteSpace(Icon))
     {
-        <FlowIcon Name="@Icon" Size="16" />
+        <FlowIcon Name="@Icon" Size="@IconSize" />
     }
-    <span class="flow-button-label">@Text</span>
-</RadzenButton>
+    @if (!string.IsNullOrWhiteSpace(Text))
+    {
+        <span class="flow-button-label">@Text</span>
+    }
+</button>
 
 @code {
     [Parameter]
@@ -27,17 +33,34 @@
     public FlowButtonStyle Style { get; set; } = FlowButtonStyle.Primary;
 
     [Parameter]
+    public FlowButtonSize Size { get; set; } = FlowButtonSize.Medium;
+
+    [Parameter]
     public EventCallback<MouseEventArgs> Click { get; set; }
 
     [Parameter]
     public string? Class { get; set; }
 
-    private ButtonStyle ResolvedButtonStyle => Style switch
+    private int IconSize => Size == FlowButtonSize.Small ? 15 : 16;
+
+    private string HtmlType => ButtonType switch
     {
-        FlowButtonStyle.Secondary => ButtonStyle.Secondary,
-        FlowButtonStyle.Destructive => ButtonStyle.Danger,
-        _ => ButtonStyle.Primary
+        ButtonType.Submit => "submit",
+        ButtonType.Reset => "reset",
+        _ => "button"
     };
 
-    private string CssClass => string.Join(' ', new[] { "flow-button", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+    private string CssClass => string.Join(' ', new[]
+    {
+        "flow-button",
+        Style switch
+        {
+            FlowButtonStyle.Secondary => "flow-button-secondary",
+            FlowButtonStyle.Ghost => "flow-button-ghost",
+            FlowButtonStyle.Destructive => "flow-button-destructive",
+            _ => "flow-button-primary"
+        },
+        Size == FlowButtonSize.Small ? "flow-button-sm" : "flow-button-md",
+        Class
+    }.Where(c => !string.IsNullOrWhiteSpace(c)));
 }
