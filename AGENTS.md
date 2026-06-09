@@ -224,6 +224,7 @@ Config defaults (owner, repo, project, file paths) live in `scripts/github/flowo
 | Build the OCI image (on the host) | `flowos-github deploy build [--dry-run]` |
 | Deploy to a VPS environment | `flowos-github deploy run --env <staging\|production> [--dry-run] [--skip-backup]` |
 | Backup Postgres → R2 (nightly cron) | `flowos-github deploy backup --env <staging\|production> [--keep <N>] [--dry-run]` |
+| Interactive guided menu | `flowos-github menu` (interactive terminal; front-end over the commands) |
 
 #### `--report-out <path>` — machine-readable execution summary
 

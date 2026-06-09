@@ -23,7 +23,9 @@ if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
 
 // Offline (local-only) commands run on the build/deploy host and need no GitHub token or
 // services — they orchestrate git + podman locally. Dispatch them before the token gate.
-if (normalizedArgs.Length > 0 && normalizedArgs[0].Equals("deploy", StringComparison.OrdinalIgnoreCase))
+if (normalizedArgs.Length > 0
+    && (normalizedArgs[0].Equals("deploy", StringComparison.OrdinalIgnoreCase)
+        || normalizedArgs[0].Equals("menu", StringComparison.OrdinalIgnoreCase)))
 {
     return OfflineCommandDispatcher.Execute(normalizedArgs);
 }
@@ -107,6 +109,9 @@ static class OfflineCommandDispatcher
 {
     public static int Execute(string[] args)
     {
+        if (args.Length > 0 && args[0].Equals("menu", StringComparison.OrdinalIgnoreCase))
+            return MenuCommand.Execute(args);
+
         var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
         return command switch
         {
@@ -276,6 +281,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
         Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
         Console.WriteLine("  flowos-github deploy backup --env <staging|production> [--keep <N>] [--dry-run]   (local; pg_dump -> R2)");
+        Console.WriteLine("  flowos-github menu   (interactive; guided front-end over the commands)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
     }
 }
