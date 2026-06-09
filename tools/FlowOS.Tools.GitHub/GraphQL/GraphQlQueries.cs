@@ -68,8 +68,13 @@ public static class GraphQlQueries
   }
 }";
 
-    public static string Labels => @"query Labels($owner: String!, $name: String!, $first: Int!) {
-  repository(owner: $owner, name: $name) { labels(first: $first) { nodes { id name color description } } }
+    public static string Labels => @"query Labels($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    labels(first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { id name color description }
+    }
+  }
 }";
 
     public static string Milestones => @"query Milestones($owner: String!, $name: String!, $first: Int!) {

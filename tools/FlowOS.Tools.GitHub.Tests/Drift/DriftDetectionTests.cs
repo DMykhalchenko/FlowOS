@@ -334,6 +334,85 @@ public sealed class DriftDetectionTests
         Assert.Contains(findings, f => f.Category == FlowOSDriftCategory.MissingProjectFieldConfiguration);
     }
 
+    [Fact]
+    public void DetectLabelDrift_DowngradesLabelMissingToWarning_WhenSnapshotIsIncomplete()
+    {
+        var taxonomy = new FlowOS.Tools.GitHub.LocalRules.Models.FlowOSLabelTaxonomy
+        {
+            Labels = new[]
+            {
+                new FlowOS.Tools.GitHub.LocalRules.Models.FlowOSLabelDefinition { Name = "domain:trust", Color = "8b5cf6" },
+            },
+        };
+
+        var state = EmptyState() with
+        {
+            Labels = Array.Empty<FlowOSGitHubLabelSnapshot>(),
+            LabelsComplete = false,
+        };
+
+        var findings = RunLabelMissingDetection(taxonomy, state);
+
+        var finding = Assert.Single(findings, f => f.Category == FlowOSDriftCategory.LabelMissing && f.Field == "domain:trust");
+        Assert.Equal(FlowOSDriftSeverity.Warning, finding.Severity);
+        Assert.Contains("snapshot may be incomplete", finding.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(FlowOSDriftRecommendedAction.None, finding.RecommendedAction);
+    }
+
+    [Fact]
+    public void DetectLabelDrift_ReportsLabelMissingAsError_WhenSnapshotIsComplete()
+    {
+        var taxonomy = new FlowOS.Tools.GitHub.LocalRules.Models.FlowOSLabelTaxonomy
+        {
+            Labels = new[]
+            {
+                new FlowOS.Tools.GitHub.LocalRules.Models.FlowOSLabelDefinition { Name = "domain:trust", Color = "8b5cf6" },
+            },
+        };
+
+        var state = EmptyState() with
+        {
+            Labels = Array.Empty<FlowOSGitHubLabelSnapshot>(),
+            LabelsComplete = true,
+        };
+
+        var findings = RunLabelMissingDetection(taxonomy, state);
+
+        var finding = Assert.Single(findings, f => f.Category == FlowOSDriftCategory.LabelMissing && f.Field == "domain:trust");
+        Assert.Equal(FlowOSDriftSeverity.Error, finding.Severity);
+        Assert.Equal(FlowOSDriftRecommendedAction.CreateLabel, finding.RecommendedAction);
+    }
+
+    private static IReadOnlyList<FlowOSDriftFinding> RunLabelMissingDetection(
+        FlowOS.Tools.GitHub.LocalRules.Models.FlowOSLabelTaxonomy taxonomy, FlowOSGitHubStateSnapshot state)
+    {
+        var findings = new List<FlowOSDriftFinding>();
+        var githubLabelNames = state.Labels.Select(l => l.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var expected in taxonomy.Labels)
+        {
+            if (!githubLabelNames.Contains(expected.Name))
+            {
+                var severity = state.LabelsComplete ? FlowOSDriftSeverity.Error : FlowOSDriftSeverity.Warning;
+                var message = state.LabelsComplete
+                    ? $"Label '{expected.Name}' is defined in taxonomy but missing from GitHub."
+                    : $"Label '{expected.Name}' is defined in taxonomy but missing from the snapshot — snapshot may be incomplete; re-run 'state export' to verify.";
+                var action = state.LabelsComplete ? FlowOSDriftRecommendedAction.CreateLabel : FlowOSDriftRecommendedAction.None;
+
+                findings.Add(new FlowOSDriftFinding
+                {
+                    Category = FlowOSDriftCategory.LabelMissing,
+                    Severity = severity,
+                    Message = message,
+                    Field = expected.Name,
+                    RecommendedAction = action,
+                });
+            }
+        }
+
+        return findings;
+    }
+
     private static IReadOnlyList<FlowOSDriftFinding> RunLabelDetection(FlowOSGitHubStateSnapshot state)
     {
         var findings = new List<FlowOSDriftFinding>();
