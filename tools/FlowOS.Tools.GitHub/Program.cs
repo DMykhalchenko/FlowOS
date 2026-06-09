@@ -234,6 +234,8 @@ static class CommandDispatcher
                 return await CiRouteCommand.ExecuteAsync(provider, args);
             case "ci test":
                 return await CiTestCommand.ExecuteAsync(provider, args);
+            case "ci status":
+                return await CiStatusCommand.ExecuteAsync(args);
             case "daemon":
                 return await DaemonCommand.ExecuteAsync(provider, args);
             default:
