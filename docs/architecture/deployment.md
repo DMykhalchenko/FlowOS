@@ -2,10 +2,11 @@
 
 > **Hosting topology is decided in [ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)**
 > (Cloud Hosting & Cloudflare Edge): single VPS + Podman Compose (isolated staging/prod),
-> **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for Blazor Server), GHCR
-> image registry, self-hosted-runner pull-based delivery, and self-hosted Postgres with
-> nightly `pg_dump` → Cloudflare R2. Traefik is not required while a single web container sits
-> behind the tunnel. Implementation: epic #715.
+> **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for Blazor Server), **no image
+> registry — the image is built on the VPS from source**, **no GitHub Actions — build/deploy are
+> `flowos-github` tool commands** run on the host, and self-hosted Postgres with nightly
+> `pg_dump` → Cloudflare R2. Traefik is not required while a single web container sits behind the
+> tunnel. Implementation: epic #715.
 
 ## Stack
 

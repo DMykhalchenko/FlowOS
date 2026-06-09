@@ -21,6 +21,13 @@ if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
     return 0;
 }
 
+// Offline (local-only) commands run on the build/deploy host and need no GitHub token or
+// services — they orchestrate git + podman locally. Dispatch them before the token gate.
+if (normalizedArgs.Length > 0 && normalizedArgs[0].Equals("deploy", StringComparison.OrdinalIgnoreCase))
+{
+    return OfflineCommandDispatcher.Execute(normalizedArgs);
+}
+
 // Repo token: GITHUB_TOKEN first — always has repository access in CI.
 var repoToken = FlowOSGitHubProgram.ResolveRepoToken(normalizedArgs);
 if (string.IsNullOrWhiteSpace(repoToken))
@@ -95,6 +102,26 @@ services.AddSingleton<CiRouteOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
+
+static class OfflineCommandDispatcher
+{
+    public static int Execute(string[] args)
+    {
+        var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
+        return command switch
+        {
+            "deploy version" => DeployVersionCommand.Execute(args),
+            "deploy build" => DeployBuildCommand.Execute(args),
+            _ => Unknown(),
+        };
+
+        static int Unknown()
+        {
+            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run]");
+            return 1;
+        }
+    }
+}
 
 static class CommandDispatcher
 {
@@ -243,6 +270,8 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github health report --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github trace audit --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github ci route [--diff-base <ref>] [--label <l>]... [--out <path>] [--format text|json]");
+        Console.WriteLine("  flowos-github deploy version [--format text|json]   (local; no token)");
+        Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
     }
 }
