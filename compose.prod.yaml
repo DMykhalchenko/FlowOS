@@ -31,6 +31,15 @@ services:
       FLOWOS_APPLY_MIGRATIONS: ${FLOWOS_APPLY_MIGRATIONS:-false}   # `flowos-github deploy run` sets true
       ConnectionStrings__Platform: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Integrations: "Host=db;Port=5432;Database=${POSTGRES_DB:-flowos};Username=${POSTGRES_USER:-flowos};Password=${POSTGRES_PASSWORD}"
+      # Auth secrets — sourced from the host .env (.env.example documents them). Empty by default;
+      # an unset SigningKey keeps the JWT scheme off, an unset provider keeps that social login off.
+      Auth__Jwt__Issuer: ${Auth__Jwt__Issuer:-}
+      Auth__Jwt__Audience: ${Auth__Jwt__Audience:-}
+      Auth__Jwt__SigningKey: ${Auth__Jwt__SigningKey:-}
+      Auth__Social__Google__ClientId: ${Auth__Social__Google__ClientId:-}
+      Auth__Social__Google__ClientSecret: ${Auth__Social__Google__ClientSecret:-}
+      Auth__Social__Facebook__AppId: ${Auth__Social__Facebook__AppId:-}
+      Auth__Social__Facebook__AppSecret: ${Auth__Social__Facebook__AppSecret:-}
     restart: unless-stopped
     depends_on:
       db:

@@ -23,6 +23,20 @@
 - Staging
 - Production
 
+Each stage pairs a **compose file** (topology) with an **application-config profile** (non-secret
+settings) and the host **`.env`** (secrets). `ASPNETCORE_ENVIRONMENT` ties them together:
+
+| Stage | Compose file | `ASPNETCORE_ENVIRONMENT` | Config profile |
+|-------|--------------|--------------------------|----------------|
+| Local | `compose.yaml` | `Development` | `appsettings.Development.json` |
+| Demo | `compose.demo.yaml` | `Demo` | `appsettings.Demo.json` |
+| Staging | `compose.staging.yaml` | `Staging` | `appsettings.Staging.json` |
+| Production | `compose.prod.yaml` | `Production` | `appsettings.Production.json` |
+
+Profiles inherit `appsettings.json` and override only what differs per stage (Serilog minimum
+levels are quieter in Production, more verbose in Staging). They contain **no secrets** —
+connection strings and `Auth__*` come from the host `.env` (template: `.env.example`).
+
 ## Local Development
 
 - Run services via Podman Compose.
@@ -71,20 +85,25 @@ reaches `web` on `127.0.0.1`.
    the app; Postgres is internal to the compose network (prod has no host port).
 3. Clone the repo and publish the tool: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`.
 4. Create a gitignored `.env` in the repo root with the **deployment secrets** that
-   podman-compose and cloudflared read (these cannot live in committed `appsettings*.json`):
+   podman-compose and cloudflared read (these cannot live in committed `appsettings*.json`).
+   Copy the committed template and fill it in:
 
    ```sh
-   POSTGRES_USER=flowos
-   POSTGRES_PASSWORD=...            # required
-   POSTGRES_DB=flowos
-   FLOWOS_IMAGE_TAG=               # optional; defaults flowos-web:latest (prod) / :dev (staging)
-   CLOUDFLARE_TUNNEL_TOKEN=...      # cloudflared connector token (#720)
-   R2_ACCOUNT_ID= R2_ACCESS_KEY_ID= R2_SECRET_ACCESS_KEY= R2_BACKUP_BUCKET=   # backups (#732)
+   cp .env.example .env   # then edit: POSTGRES_PASSWORD, CLOUDFLARE_TUNNEL_TOKEN, R2_*, Auth__*
    ```
 
-> **Config vs secrets.** Application configuration lives in `appsettings.json` /
-> `appsettings.{Environment}.json` (env vars override per the .NET convention). The host `.env`
-> holds **only** the deployment secrets above — values consumed by compose/cloudflared, never
+   `.env.example` enumerates every key (Postgres, image/runtime, Cloudflare tunnel, R2 backups,
+   and the optional `Auth__*` JWT/social-login secrets the web container reads). Auth secrets are
+   passed through to the container as environment variables (`__` is the .NET config-section
+   separator), so an unset `Auth__Jwt__SigningKey` keeps the JWT API scheme off and an unset
+   provider pair keeps that social login off.
+
+> **Config vs secrets.** Application configuration lives in `appsettings.json` and the per-stage
+> profiles `appsettings.Production.json` / `appsettings.Staging.json` / `appsettings.Demo.json`
+> (selected by `ASPNETCORE_ENVIRONMENT`; env vars override per the .NET convention). Those files
+> hold **non-secret** config only — Serilog log levels, `AllowedHosts`, `Security:AllowedOrigins`.
+> The host `.env` holds **only** the deployment secrets (template: `.env.example`) — values
+> consumed by compose/cloudflared and the `Auth__*` / `ConnectionStrings__*` overrides, never
 > committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a dev-machine env var.
 
 ### Deploy (build-on-VPS)
