@@ -43,6 +43,9 @@ using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.ContentHub.Infrastructure;
+using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
+using FlowOS.Web.ContentHub;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Account;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -69,6 +72,7 @@ builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
+builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
 builder.Services.AddScoped<IPointsAwardPort, PointsAwardAdapter>();
 builder.Services.AddScoped<FlowOS.Web.Gamification.GamificationTriggerService>();
@@ -149,7 +153,8 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<PaymentsDbContext>("payments-db", tags: ["ready", "deep"])
     .AddDbContextCheck<GamificationDbContext>("gamification-db", tags: ["ready", "deep"])
     .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"])
-    .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"]);
+    .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"]);
 
 var app = builder.Build();
 
@@ -170,6 +175,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Container"
     await sp.GetRequiredService<GamificationDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ContentHubDbContext>().Database.MigrateAsync();
 
     await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
 }
@@ -207,6 +213,8 @@ app.MapPractitionerEndpoints();
 app.MapTrustLedgerEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();
+app.MapContentAdminEndpoints();
+app.MapPublicContentEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
