@@ -652,7 +652,10 @@ a {
     font-size: var(--text-sm, 13px);
 }
 
-.flow-data-grid .rz-datatable-thead th {
+/* Target plain thead/tbody: this Radzen version renders class-less <thead>/<tbody>
+   (the table carries rz-grid-table, not the old rz-datatable-thead/-tbody). The former
+   selectors matched nothing, so headers rendered unstyled and columns collapsed (#816). */
+.flow-data-grid thead th {
     background: var(--paper-deep, #dccdb2);
     color: var(--sumi-3, #897e6c);
     font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
@@ -662,20 +665,25 @@ a {
     text-transform: uppercase;
     border-bottom: 1px solid var(--line-1, rgba(42,38,32,.18));
     padding: var(--space-3, 12px) var(--space-4, 16px);
+    text-align: left;
 }
 
-.flow-data-grid .rz-datatable-tbody tr {
+.flow-data-grid tbody tr {
     background: var(--paper-1, #eee5d3);
     border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
     transition: background 0.1s ease;
 }
 
-.flow-data-grid .rz-datatable-tbody tr:hover {
+.flow-data-grid tbody td {
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+}
+
+.flow-data-grid tbody tr:hover {
     background: var(--paper-2, #f3ecdd);
 }
 
-.flow-data-grid .rz-datatable-tbody tr.rz-state-highlight,
-.flow-data-grid .rz-datatable-tbody tr[aria-selected="true"] {
+.flow-data-grid tbody tr.rz-state-highlight,
+.flow-data-grid tbody tr[aria-selected="true"] {
     background: var(--take-lo, rgba(94,122,63,.13));
     box-shadow: inset 3px 0 0 var(--take, #5e7a3f);
 }
