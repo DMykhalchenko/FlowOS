@@ -5,7 +5,7 @@
 #   flowos-github deploy build                       # → flowos-web:<version>, :dev
 #   FLOWOS_IMAGE_TAG=flowos-web:dev podman compose -f compose.staging.yaml up -d
 #
-# Secrets come from a gitignored .env on the host (see .env.example). Migrations are NOT
+# Secrets come from a gitignored .env on the host (see deployment.md). Migrations are NOT
 # auto-applied; the deploy command (#721) runs them explicitly.
 services:
   db:

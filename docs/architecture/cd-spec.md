@@ -141,11 +141,10 @@ environment. Minimal external cost.
 ### 3.1 Trigger
 - `workflow_dispatch` with inputs: `ref` (commit/tag, default current main) and
   `environment` (only `local` in Phase 1).
-- Runs on a **self-hosted runner on the local machine**, OR is a documented local
-  script (`scripts/deploy/local.ps1`) invoked by the operator. Either avoids
-  GH-hosted minutes for a localhost deploy. Self-hosted runner preferred once set
-  up (gives the same workflow surface as future cloud); script is the zero-setup
-  fallback.
+- Runs on the host via the tool — **`flowos-github deploy run --env <env>`** (build →
+  backup → migrate → up → health → record). No GitHub Actions and no deploy script
+  (ADR-0008 amendment). This avoids GH-hosted minutes entirely; the operator runs the
+  command on the box.
 
 ### 3.2 Steps
 1. **Checkout** the chosen `ref`.
@@ -170,10 +169,11 @@ environment. Minimal external cost.
   backup only if a safe restore is possible and data loss window is acceptable.
 - Each release record names its concrete rollback path (per deployment.md).
 
-### 3.4 Secrets & config (Phase 1)
-- Local secrets via a local `.env`/secret store, gitignored. Never in the repo,
-  never in workflow YAML. Document required keys in `deployment.md` or a
-  `.env.example` (names only, no values).
+### 3.4 Secrets & config
+- Application config lives in `appsettings.json` / `appsettings.{Environment}.json` (env vars
+  override per .NET convention). **Deployment secrets** (DB password, Cloudflare token, R2 keys)
+  consumed by compose/cloudflared live in a gitignored host `.env` — never in the repo. Required
+  keys are documented in `deployment.md` (no committed `.env.example`).
 
 ---
 
@@ -240,14 +240,13 @@ Cloudflare Edge); implementation tracked in epic #715.
 ---
 
 ## 7. Follow-up tasks
-- Phase 1: add `workflow_dispatch` deploy workflow (local) OR `scripts/deploy/local.ps1`
-  + self-hosted runner setup notes.
-- Phase 1: DB backup + migration runner script with abort-safe ordering.
-- Phase 1: health-verify script (poll liveness/readiness).
-- Phase 1: release-record format (SHA, migrations, image tags, rollback pointer).
-- CI cost pass: add caching, concurrency-cancel, paths-ignore for docs, fail-fast order.
-- `.env.example` with required secret key names.
-- Phase 2 items: see §4 OPEN.
+- ~~deploy command (build → backup → migrate → up → health → release record)~~ —
+  **done**: `flowos-github deploy run` (epic #715). Replaces the earlier deploy/health/backup
+  scripts; the release-record format ships with it.
+- Backup → R2 upload + restore runbook — #732.
+- Live VPS verification — #731.
+- Required deployment-secret keys documented in `deployment.md`; app config in `appsettings*.json` — done.
+- Phase 2 items: see §4 OPEN (resolved by ADR-0008).
 
 ---
 

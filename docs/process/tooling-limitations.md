@@ -61,7 +61,7 @@ Rules:
 2. Scripts must support dry-run / `-WhatIf` where mutation is possible.
 3. Scripts must verify post-conditions after mutation.
 4. Scripts must not trust exit code alone for GraphQL / Project relation operations.
-5. `.env.example` is the source for local defaults.
+5. App config lives in `appsettings*.json`; secrets come from a gitignored host `.env` (keys documented in `deployment.md`).
 6. Agents must prefer wrapper scripts over one-off `gh` / GraphQL commands.
 7. Backlog normalization must use `flowos-github` commands, not ad-hoc GitHub CLI or UI commands.
 8. If Project v2 or relation mutation is unavailable, scripts must print manual steps.

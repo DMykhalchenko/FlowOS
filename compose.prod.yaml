@@ -4,7 +4,7 @@
 #   flowos-github deploy build                       # → flowos-web:<version>, :latest
 #   FLOWOS_IMAGE_TAG=flowos-web:latest podman compose -f compose.prod.yaml up -d
 #
-# Secrets come from a gitignored .env on the host (see .env.example). No inbound app ports —
+# Secrets come from a gitignored .env on the host (see deployment.md). No inbound app ports —
 # Cloudflare Tunnel (the cloudflared service is added in #720) reaches web on 127.0.0.1.
 # Migrations are NOT auto-applied in Production; the deploy command (#721) runs them explicitly.
 services:

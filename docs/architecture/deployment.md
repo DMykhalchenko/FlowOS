@@ -53,8 +53,22 @@ reaches `web` on `127.0.0.1`.
 2. Firewall: allow SSH only. **No inbound app/DB ports** — egress-only Cloudflare Tunnel fronts
    the app; Postgres is internal to the compose network (prod has no host port).
 3. Clone the repo and publish the tool: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`.
-4. Copy `scripts/deploy/host-env.example` to `.env` (gitignored) and fill in secrets
-   (`POSTGRES_PASSWORD`, `CLOUDFLARE_TUNNEL_TOKEN`, R2 keys, …).
+4. Create a gitignored `.env` in the repo root with the **deployment secrets** that
+   podman-compose and cloudflared read (these cannot live in committed `appsettings*.json`):
+
+   ```sh
+   POSTGRES_USER=flowos
+   POSTGRES_PASSWORD=...            # required
+   POSTGRES_DB=flowos
+   FLOWOS_IMAGE_TAG=               # optional; defaults flowos-web:latest (prod) / :dev (staging)
+   CLOUDFLARE_TUNNEL_TOKEN=...      # cloudflared connector token (#720)
+   R2_ACCOUNT_ID= R2_ACCESS_KEY_ID= R2_SECRET_ACCESS_KEY= R2_BACKUP_BUCKET=   # backups (#732)
+   ```
+
+> **Config vs secrets.** Application configuration lives in `appsettings.json` /
+> `appsettings.{Environment}.json` (env vars override per the .NET convention). The host `.env`
+> holds **only** the deployment secrets above — values consumed by compose/cloudflared, never
+> committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a dev-machine env var.
 
 ### Deploy (build-on-VPS)
 
