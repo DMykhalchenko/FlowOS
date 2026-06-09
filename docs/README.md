@@ -241,6 +241,11 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 - `operations/observability-audit.md` — logs, telemetry, and audit rules
 - `operations/health-checks.md` — liveness/readiness/deep checks and degradation policy
+- `operations/telegram-setup.md` — Telegram bot registration, per-stage tokens, webhook vs polling, per-studio tenancy model (DECIDED)
+- `operations/liqpay-setup.md` — LiqPay registration, sandbox/live keys per stage, callback verification, tenancy model (OPEN)
+- `operations/google-integrations-setup.md` — Google OAuth/Calendar credential setup, scopes, per-stage redirect URIs; see `architecture/google-integration-blueprint.md` for the architecture
+- `operations/meta-integrations-setup.md` — Meta (Facebook/Instagram) app setup, Tier 1 vs Tier 2 scope decision; see `architecture/meta-integration-blueprint.md` for the architecture
+- `operations/seo-geo-discovery-guide.md` — tactical SEO/GEO-AI/Local implementation guide: priority order, structured data, NAP, GBP onboarding; see `architecture/seo-analytics-attribution.md` for strategy
 
 ---
 
