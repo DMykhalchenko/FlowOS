@@ -101,6 +101,7 @@ services.AddSingleton<GenerateProjectHealthReportOperation>();
 services.AddSingleton<AuditTraceabilityOperation>();
 services.AddSingleton<PrMergedOperation>();
 services.AddSingleton<CiRouteOperation>();
+services.AddSingleton<CiTestOperation>();
 
 var provider = services.BuildServiceProvider();
 return await CommandDispatcher.ExecuteAsync(normalizedArgs, provider);
@@ -231,6 +232,8 @@ static class CommandDispatcher
                 return await TraceAuditCommand.ExecuteAsync(provider, args);
             case "ci route":
                 return await CiRouteCommand.ExecuteAsync(provider, args);
+            case "ci test":
+                return await CiTestCommand.ExecuteAsync(provider, args);
             case "daemon":
                 return await DaemonCommand.ExecuteAsync(provider, args);
             default:
@@ -289,6 +292,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github health report --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github trace audit --snapshot <path> [--out <md>] [--json-out <json>]");
         Console.WriteLine("  flowos-github ci route [--diff-base <ref>] [--label <l>]... [--out <path>] [--format text|json]");
+        Console.WriteLine("  flowos-github ci test --pr <N> [--owner <o>] [--repo <r>] [--source <dir>] [--coverage] [--coverage-xml <path>] [--comment] [--dry-run]");
         Console.WriteLine("  flowos-github deploy version [--format text|json]   (local; no token)");
         Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
         Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
