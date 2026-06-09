@@ -150,7 +150,7 @@ Every agent-driven implementation task follows this sequence:
 2. **Implement** — read `docs/process/context-routing.md`; load only the documentation relevant to the task. Respect the [Architecture Rules](#architecture-rules) order.
 3. **Review** — run `/code-review` before committing; run `/security-review` for security-sensitive changes; run `/verify` if runtime behaviour changed. Resolve findings.
 4. **Commit** — stage and commit. The pre-commit hook runs `./dev.ps1 fast` as the gate.
-5. **`flowos-github work finish --issue <N>`** — validates a clean working tree, pushes the branch (triggering the pre-push CI gate), and opens the PR. Do not push manually before `work finish`.
+5. **`flowos-github work finish --issue <N>`** — validates a clean working tree, pushes the branch (pre-push CI gate is suppressed — tests run async), opens the PR, then launches `ci test --coverage --comment` in the background. Tests post a coverage comment to the PR when complete. Do not push manually before `work finish`.
 
 `flowos-github dev start` and `flowos-github pr open` are lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
 

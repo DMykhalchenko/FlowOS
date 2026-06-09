@@ -82,6 +82,9 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
                 return Result<CiTestResult>.Failure(postResult.Errors);
         }
 
+        if (!command.DryRun)
+            CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, success: failed == 0 && containerExit == 0);
+
         return Result<CiTestResult>.Success(new CiTestResult(total, passed, failed, skipped, containerExit, coverage, commentBody));
     }
 
