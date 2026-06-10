@@ -187,6 +187,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         // volume can stay read-only and the host working tree is never touched.
         const string artifacts = "--artifacts-path /tmp/artifacts";
 
+        // --artifacts-path relocates the test binaries outside the source tree, so guard tests that
+        // resolve the repo root by walking up from AppContext.BaseDirectory can't find FlowOS.sln and
+        // their static initializers throw. They honour REPO_ROOT first — point it at the mounted
+        // source root (the script's working directory) so source-reading tests pass (#918).
+        sb.Append("export REPO_ROOT=\"$(pwd)\"; ");
+
         sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > {coverageDir}/build.log 2>&1; ");
 
         if (withCoverage)

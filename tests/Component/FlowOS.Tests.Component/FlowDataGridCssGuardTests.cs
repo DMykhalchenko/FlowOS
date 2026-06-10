@@ -34,6 +34,12 @@ public sealed class FlowDataGridCssGuardTests
 
     private static string FindRepoRoot()
     {
+        // Honour REPO_ROOT first: under the CI container's --artifacts-path the test binaries live
+        // outside the source tree, so walking up from BaseDirectory can't find FlowOS.sln (#918).
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
         var current = AppContext.BaseDirectory;
         while (!string.IsNullOrWhiteSpace(current))
         {
