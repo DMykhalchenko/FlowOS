@@ -160,6 +160,8 @@ accents, serif "ink" display headings, geometric line icons, and the 忍 seal ar
 three viewports. The CRM list (`/admin/crm`) and the auth pages (sign-in/register/forgot-password,
 aside from F14) are the cleanest surfaces. Empty states (e.g. `/admin/schedule`, `/admin/crm`) are
 styled and centered. No horizontal-scroll or element-overflow was observed on rendering pages.
+(**Correction:** the second pass below — real-device iOS, finding **iOS-1** — found genuine
+DataGrid horizontal overflow that the Chrome DevTools emulation missed.)
 
 ## Recommendations → follow-up work
 
@@ -175,3 +177,59 @@ styled and centered. No horizontal-scroll or element-overflow was observed on re
 
 > Gaps never built (per page map) were not captured: student ЛК (`/me/*`), discovery (`/classes`),
 > student booking (`/book/{id}`), public profile (`/p/{slug}`), and the remaining system pages.
+
+---
+
+## Second pass — real-device iOS (2026-06-10)
+
+The first pass used Chrome DevTools **emulation** at 393px. This pass re-walks a subset of the
+authenticated admin surface on a **real iPhone (Safari, ~390px CSS width)** against the same Local
+Development stack and a freshly-provisioned studio. Real Safari exercises native form controls,
+momentum scroll, and intrinsic table widths that emulation does not — which is why it both **found
+new defects** and **confirmed several first-pass items are now fixed** in current `main`.
+
+Screenshots are committed under [`audit-783/mobile/`](audit-783/mobile/) (8 routes):
+`shop-products-overflow`, `scheduling-new-slot`, `bookings-new`, `notifications-error`,
+`crm-clients`, `payments-native-select`, `bookings-filter-raw-guid`, `memberships-new`.
+
+### New findings (real device only)
+
+#### iOS-1 · HIGH (mobile) · Real horizontal overflow on Shop list grids — code defect
+`/admin/shop/products` (and `/admin/shop/orders`) overflow horizontally on the real device: the
+`NAME · CATEGORY · PRICE · STOCK · AVAILABLE` grid runs off the right viewport edge and `AVAILABLE`
+is clipped off-screen, dragging the whole page into horizontal scroll. Root cause: `FlowDataGrid`
+wraps `RadzenDataGrid` and its CSS (`.flow-data-grid .rz-data-grid { overflow: hidden }`,
+`wwwroot/css/app.css`) has **no horizontal-scroll wrapper** — at 390px the grid's intrinsic column
+width exceeds the viewport, so the enclosing `.flow-panel`/page widen instead of the grid scrolling
+within its own bounds. This directly contradicts the first pass's emulated "no overflow observed"
+note (F10 only caught the run-on header). Fix: wrap the grid in an `overflow-x: auto` scroll
+container (or a card-per-row mobile layout) in `FlowDataGrid`. → candidate Bug.
+
+#### iOS-2 · LOW · Native `<select>` for the Payments status filter — cosmetic
+`/admin/payments` "Filter by status" is a bare native `<select class="flow-select">`
+(`PaymentListPage.razor:37-43`). On iOS Safari it renders the **system picker control** (system
+double-chevron, system font, white fill), visually inconsistent with the inset tan washi inputs
+around it. The `flow-select` class styles the box but cannot restyle the native control/chevron on
+iOS. Consider a Flow* select primitive or a custom-styled control.
+
+### Confirmed on real device (still open)
+
+| First-pass finding | Real-device evidence |
+|--------------------|----------------------|
+| **F4** muted/disabled-looking form submit buttons | `Create slot` / `Create booking` / `Create membership` all render muted sage — confirmed (`scheduling-new-slot`, `bookings-new`, `memberships-new`). |
+| **F5** inverted action hierarchy | `Back to …` pills read louder than the muted submit on every form — confirmed. |
+| **F6** raw GUID input (bookings filter) | `/admin/bookings` still exposes a free-text `Client GUID` (`BookingListPage.razor:34-40`, a `FlowInput`) instead of a client picker — confirmed (`bookings-filter-raw-guid`). |
+| Notifications load-error card | `/admin/notifications` shows the styled `Notifications unavailable / Retry` error state — confirmed (`notifications-error`). |
+
+### Status changes since the first pass (verified in `main` source)
+
+| Finding | New status | Evidence |
+|---------|-----------|----------|
+| **F2 (Bug #791)** no sign-out control | ✅ **Resolved** | Header now renders a `Sign out` button — `MainLayout.razor:49-53` (POST `/account/logout`); visible in every real-device capture. |
+| **F7 (Bug #794)** payments HTTP 500 on missing LiqPay key | ✅ **Resolved** | `/admin/payments` renders; `LiqPaySignatureService` accepts an empty key at construction and raises a typed `payment.liqpay_not_configured` only when signing is attempted — `LiqPaySignatureService.cs:13-16`. |
+| **F6** ISO-8601 UTC date/time inputs | ✅ **Resolved (date/time half)** | `schedule/new` and `memberships/new` now show formatted local pickers (`10.06.2026, 10:00`), not ISO strings (`scheduling-new-slot`, `memberships-new`). The **raw-GUID half remains open** (see F6 above). |
+| **F3 (Bug #793)** collapsed sidebar overlaps header / clips 忍 seal at iPhone width | ⚠️ **Not reproduced** | On the real device the mobile header renders cleanly — ☰ + `STUDIO` eyebrow + studio name + `Sign out` + theme toggle, no clipped seal or icon-rail overlap. Only a subset of routes was captured; confirm across all authenticated routes before closing #793. |
+
+> Method note: this is a single-operator manual pass on a fresh (empty) studio, so list/table
+> **density** under real data is still unaudited (carries over first-pass recommendation #5). The
+> iOS-1 overflow was visible even empty because the grid header alone exceeds 390px.
