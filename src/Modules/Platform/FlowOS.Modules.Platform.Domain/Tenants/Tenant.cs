@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Platform.Domain.Tenants;
@@ -81,9 +82,17 @@ public sealed class Tenant
         if (googleBusinessProfileUrl is not null && !IsValidGbpUrl(googleBusinessProfileUrl))
             throw new InvalidOperationException("tenant.invalid_gbp_url");
 
+        string? normalizedTelephone = null;
+        if (!string.IsNullOrWhiteSpace(telephone))
+        {
+            if (!PhoneNumber.TryCreate(telephone, out var parsedPhone))
+                throw new InvalidOperationException("tenant.invalid_telephone");
+            normalizedTelephone = parsedPhone.Value;
+        }
+
         StreetAddress = NullIfBlank(streetAddress);
         AddressLocality = NullIfBlank(addressLocality);
-        Telephone = NullIfBlank(telephone);
+        Telephone = normalizedTelephone;
         GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
 
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
