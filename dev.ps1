@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "ci", "format", "setup", "tools", "route", "local-up", "local-down", "demo-up", "demo-down", "demo-reset")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "route", "local-up", "local-down", "demo-up", "demo-down", "demo-reset")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -224,13 +224,13 @@ function Invoke-Test {
             # Filtered run: invoke dotnet test per project (solution-level --filter can't scope projects).
             foreach ($proj in $targets) {
                 $dotnetArgs = @("test", $proj, "-c", $Configuration, "--nologo", "-v", "minimal",
-                                "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+                                "--filter", "Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
                 Invoke-DotNet -Arguments $dotnetArgs
             }
         } else {
             # Full run.
             $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
-                            "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+                            "--filter", "Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
             Invoke-DotNet -Arguments $dotnetArgs
         }
     }
@@ -421,6 +421,72 @@ function Invoke-DemoReset {
     }
 }
 
+function Invoke-E2ETest {
+    param([switch]$NoBuild)
+
+    $e2eProject = Join-Path $repoRoot "tests\UI\FlowOS.UI.E2E.Tests\FlowOS.UI.E2E.Tests.csproj"
+
+    Invoke-Step -Name "Container runtime check" -Action {
+        $runtime = $null
+        foreach ($candidate in @("podman", "docker")) {
+            $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
+            if ($cmd) { $runtime = $candidate; break }
+        }
+        if (-not $runtime) {
+            throw "No container runtime found. Install Podman or Docker and ensure it is on PATH."
+        }
+        & $runtime info *>$null
+        if ($LASTEXITCODE -ne 0) {
+            throw "$runtime daemon is not running. Start it before running E2E tests."
+        }
+        Write-Host "  Runtime: $runtime" -ForegroundColor DarkGray
+    }
+
+    Invoke-Step -Name "Start app stack (Podman Compose)" -Action {
+        & podman-compose -f compose.yaml up -d --build
+        if ($LASTEXITCODE -ne 0) {
+            throw "podman-compose up failed."
+        }
+
+        $healthUrl = "http://localhost:8080/health/ready"
+        $deadline = [datetime]::UtcNow.AddSeconds(90)
+        Write-Host "  Waiting for $healthUrl ..." -ForegroundColor DarkGray
+        $ready = $false
+        while ([datetime]::UtcNow -lt $deadline) {
+            try {
+                $r = Invoke-WebRequest $healthUrl -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
+                if ($r.StatusCode -lt 300) { $ready = $true; break }
+            } catch {}
+            Start-Sleep -Seconds 3
+        }
+        if (-not $ready) {
+            throw "App did not become healthy at $healthUrl within 90 seconds."
+        }
+        Write-Host "  App ready." -ForegroundColor Green
+    }
+
+    $testError = $null
+    try {
+        $env:FLOWOS_E2E_BASE_URL = "http://localhost:8080"
+        $dotnetArgs = @("test", $e2eProject, "-c", $Configuration, "--nologo", "-v", "normal",
+                        "--filter", "Category=RequiresE2E")
+        if ($NoBuild) { $dotnetArgs += "--no-build" }
+
+        Invoke-Step -Name "E2E Tests ($Configuration)" -Action {
+            & dotnet @dotnetArgs
+            if ($LASTEXITCODE -ne 0) { throw "E2E tests failed." }
+        }
+    } catch {
+        $testError = $_
+    } finally {
+        Invoke-Step -Name "Stop app stack (Podman Compose)" -Action {
+            & podman-compose -f compose.yaml down
+        }
+    }
+
+    if ($null -ne $testError) { throw $testError }
+}
+
 function Write-BuildStamp {
     param(
         [Parameter(Mandatory = $true)]
@@ -515,6 +581,11 @@ switch ($Stage) {
         Invoke-Test -NoBuild -CollectCoverage
         Invoke-ContainerTest -NoBuild -CollectCoverage
         Invoke-CoverageReport
+    }
+    "e2e" {
+        Invoke-Restore
+        Invoke-Build -NoRestore
+        Invoke-E2ETest -NoBuild
     }
     "ci" {
         Invoke-Restore

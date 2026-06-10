@@ -10,5 +10,13 @@ public sealed class TenantContextMissingException : InvalidOperationException
         ErrorCode = errorCode;
     }
 
+    public TenantContextMissingException() : this(DefaultErrorCode) { }
+
+    public TenantContextMissingException(string? message, Exception? innerException)
+        : base(message, innerException)
+    {
+        ErrorCode = message ?? DefaultErrorCode;
+    }
+
     public string ErrorCode { get; }
 }
