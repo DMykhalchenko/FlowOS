@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using FlowOS.Tools.GitHub.Common;
-using SysProcess = System.Diagnostics.Process;
 
 namespace FlowOS.Tools.GitHub.Deploy;
 
@@ -80,7 +78,7 @@ public sealed class DeployRunOperation
         //    build: directive on compose up). The host never builds for staging/production.
         if (target.PullsFromRegistry)
         {
-            var pullExit = RunForward("podman", ["pull", imageRef], new());
+            var pullExit = DeployProcess.RunForward("podman", ["pull", imageRef]);
             if (pullExit != 0)
                 return Result<DeployRunOutcome>.Failure($"deploy.pull_failed (podman pull {imageRef} exit {pullExit})");
         }
@@ -93,8 +91,12 @@ public sealed class DeployRunOperation
                 return Result<DeployRunOutcome>.Failure(backup.Errors);
         }
 
-        // 3. Bring the stack up — migrations are applied by the web container on start.
-        var upExit = RunForward("podman", ["compose", "-f", target.ComposeFile, "up", "-d"], new()
+        // 3. Bring the stack up — migrations are applied by the web container on start. Build-from-source
+        //    envs (local/demo) add --build so `up` rebuilds the image from the current checkout.
+        string[] upArgs = target.BuildsFromSource
+            ? ["compose", "-f", target.ComposeFile, "up", "-d", "--build"]
+            : ["compose", "-f", target.ComposeFile, "up", "-d"];
+        var upExit = DeployProcess.RunForward("podman", upArgs, new Dictionary<string, string>
         {
             ["FLOWOS_IMAGE_TAG"] = imageRef,
             ["FLOWOS_APPLY_MIGRATIONS"] = "true",
@@ -137,28 +139,5 @@ public sealed class DeployRunOperation
         }
 
         return false;
-    }
-
-    private static int RunForward(string file, IReadOnlyList<string> args, Dictionary<string, string> env)
-    {
-        var psi = new ProcessStartInfo(file) { UseShellExecute = false };
-        foreach (var a in args)
-            psi.ArgumentList.Add(a);
-        foreach (var (k, v) in env)
-            psi.Environment[k] = v;
-
-        try
-        {
-            using var proc = SysProcess.Start(psi);
-            if (proc is null)
-                return 1;
-            proc.WaitForExit();
-            return proc.ExitCode;
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine($"command failed to start: {ex.Message}");
-            return 1;
-        }
     }
 }

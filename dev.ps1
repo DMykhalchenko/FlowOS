@@ -365,59 +365,54 @@ function Invoke-Tools {
     }
 }
 
+# The compose lifecycle (run/down/reset for local & demo) lives in the `flowos-github deploy` tool
+# (ADR-0008: deployment is tool-driven; dev.ps1 holds no orchestration logic). These stages are thin
+# wrappers that shell out to the published tool, preserving the familiar `./dev.ps1 <stage>` muscle memory.
+function Invoke-Deploy {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string[]]$DeployArgs
+    )
+
+    $exe = if ($IsWindows) { "flowos-github.exe" } else { "flowos-github" }
+    $tool = Join-Path $repoRoot ".flowos-tooling/bin/$exe"
+    if (-not (Test-Path -LiteralPath $tool)) {
+        throw "flowos-github not found at '$tool'. Run ./dev.ps1 tools to publish the local tools first."
+    }
+
+    & $tool @DeployArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "flowos-github $($DeployArgs -join ' ') failed."
+    }
+}
+
 function Invoke-LocalUp {
-    Invoke-Step -Name "Start local stack (Podman Compose)" -Action {
-        & podman-compose -f compose.yaml up -d --build
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose up failed."
-        }
-        Write-Host "Local stack started. Web: http://localhost:8080" -ForegroundColor Green
-        Write-Host "Health: http://localhost:8080/health/ready" -ForegroundColor DarkGray
+    Invoke-Step -Name "Start local stack (flowos-github deploy run --env local)" -Action {
+        Invoke-Deploy @("deploy", "run", "--env", "local")
     }
 }
 
 function Invoke-LocalDown {
-    Invoke-Step -Name "Stop local stack (Podman Compose)" -Action {
-        & podman-compose -f compose.yaml down
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose down failed."
-        }
-        Write-Host "Local stack stopped." -ForegroundColor Green
+    Invoke-Step -Name "Stop local stack (flowos-github deploy down --env local)" -Action {
+        Invoke-Deploy @("deploy", "down", "--env", "local")
     }
 }
 
 function Invoke-DemoUp {
-    Invoke-Step -Name "Start demo stack (Podman Compose)" -Action {
-        & podman-compose -f compose.demo.yaml up -d --build
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose up failed."
-        }
-        Write-Host "Demo stack started. Web: http://localhost:8081" -ForegroundColor Green
-        Write-Host "Seeded with the 'demo' profile (demo-studio tenant + Content Hub pages)." -ForegroundColor DarkGray
+    Invoke-Step -Name "Start demo stack (flowos-github deploy run --env demo)" -Action {
+        Invoke-Deploy @("deploy", "run", "--env", "demo")
     }
 }
 
 function Invoke-DemoDown {
-    Invoke-Step -Name "Stop demo stack (Podman Compose)" -Action {
-        & podman-compose -f compose.demo.yaml down
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose down failed."
-        }
-        Write-Host "Demo stack stopped." -ForegroundColor Green
+    Invoke-Step -Name "Stop demo stack (flowos-github deploy down --env demo)" -Action {
+        Invoke-Deploy @("deploy", "down", "--env", "demo")
     }
 }
 
 function Invoke-DemoReset {
-    Invoke-Step -Name "Reset & reseed demo stack (drop volume, rebuild, reseed)" -Action {
-        & podman-compose -f compose.demo.yaml down -v
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose down -v failed."
-        }
-        & podman-compose -f compose.demo.yaml up -d --build
-        if ($LASTEXITCODE -ne 0) {
-            throw "podman-compose up failed."
-        }
-        Write-Host "Demo reset complete — fresh DB, migrated and reseeded. Web: http://localhost:8081" -ForegroundColor Green
+    Invoke-Step -Name "Reset & reseed demo stack (flowos-github deploy reset --env demo)" -Action {
+        Invoke-Deploy @("deploy", "reset", "--env", "demo")
     }
 }
 
