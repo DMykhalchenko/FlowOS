@@ -57,44 +57,43 @@
 
         <section class="flow-panel" aria-label="NAP details">
             <h2>Business information</h2>
-            <div class="flow-form-stack">
-                <label>
-                    Street address
-                    <FlowInput Name="street-address"
-                               Value="@_streetAddress"
-                               ValueChanged="@(v => _streetAddress = v)"
-                               Placeholder="123 Main St" />
-                </label>
-                <label>
-                    City / locality
-                    <FlowInput Name="address-locality"
-                               Value="@_addressLocality"
-                               ValueChanged="@(v => _addressLocality = v)"
-                               Placeholder="New York" />
-                </label>
-                <label>
-                    Phone
+            <FlowForm>
+                <div class="flow-field-row">
+                    <FlowField Label="Street address">
+                        <FlowInput Name="street-address"
+                                   Value="@_streetAddress"
+                                   ValueChanged="@(v => _streetAddress = v)"
+                                   Placeholder="123 Main St" />
+                    </FlowField>
+                    <FlowField Label="City / locality">
+                        <FlowInput Name="address-locality"
+                                   Value="@_addressLocality"
+                                   ValueChanged="@(v => _addressLocality = v)"
+                                   Placeholder="New York" />
+                    </FlowField>
+                </div>
+                <FlowField Label="Phone">
                     <FlowInput Name="telephone"
+                               Type="tel"
                                Value="@_telephone"
                                ValueChanged="@(v => _telephone = v)"
-                               Placeholder="+1 555 000 0000"
-                               Type="tel" />
-                </label>
-            </div>
+                               Placeholder="+1 555 000 0000" />
+                </FlowField>
+            </FlowForm>
         </section>
 
         <section class="flow-panel" aria-label="Google Business Profile">
             <h2>Google Business Profile</h2>
             <p class="flow-muted">Link your Google Business Profile so visitors can navigate directly to your listing. Must be a <code>maps.google.com</code> or <code>maps.app.goo.gl</code> URL.</p>
-            <div class="flow-form-stack">
-                <label>
-                    Google Business Profile URL
+            <FlowForm>
+                <FlowField Label="Google Business Profile URL">
                     <FlowInput Name="gbp-url"
+                               Type="url"
                                Value="@_gbpUrl"
                                ValueChanged="@(v => _gbpUrl = v)"
                                Placeholder="https://maps.google.com/?cid=..." />
-                </label>
-            </div>
+                </FlowField>
+            </FlowForm>
         </section>
 
         <div class="flow-form-actions">
