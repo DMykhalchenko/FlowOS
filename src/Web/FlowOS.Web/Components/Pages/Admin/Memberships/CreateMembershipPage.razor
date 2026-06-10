@@ -44,7 +44,6 @@
                                Value="@_clientSearch"
                                ValueExpression="@(() => _clientSearch)"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
-                               ValueExpression="@(() => _clientSearch)"
                                Placeholder="Name or email" />
                 </FlowField>
                 <FlowButton Text="@(_isSearchingClients ? "Searching..." : "Search")"
@@ -80,7 +79,6 @@
                                    Value="@_planName"
                                    ValueExpression="@(() => _planName)"
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
-                                   ValueExpression="@(() => _planName)"
                                    Placeholder="10-class pass" />
                     </FlowField>
                     <FlowField Label="Visit count">
@@ -89,7 +87,6 @@
                                    Value="@_visitsText"
                                    ValueExpression="@(() => _visitsText)"
                                    ValueChanged="@(v => _visitsText = v ?? string.Empty)"
-                                   ValueExpression="@(() => _visitsText)"
                                    Placeholder="10" />
                     </FlowField>
                 </div>

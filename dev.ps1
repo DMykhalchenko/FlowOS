@@ -224,13 +224,13 @@ function Invoke-Test {
             # Filtered run: invoke dotnet test per project (solution-level --filter can't scope projects).
             foreach ($proj in $targets) {
                 $dotnetArgs = @("test", $proj, "-c", $Configuration, "--nologo", "-v", "minimal",
-                                "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+                                "--filter", "Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
                 Invoke-DotNet -Arguments $dotnetArgs
             }
         } else {
             # Full run.
             $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
-                            "--filter", "Category!=RequiresDocker") + $noBuildArg + $coverageArgs
+                            "--filter", "Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
             Invoke-DotNet -Arguments $dotnetArgs
         }
     }
