@@ -57,6 +57,7 @@ internal sealed class CommandReportWriter
 
         var json = JsonSerializer.Serialize(_report, JsonOptions);
         await File.WriteAllTextAsync(_outputPath, json).ConfigureAwait(false);
-        Console.WriteLine($"Report: {_outputPath}");
+        try { Console.WriteLine($"Report: {_outputPath}"); }
+        catch (ObjectDisposedException) { }
     }
 }

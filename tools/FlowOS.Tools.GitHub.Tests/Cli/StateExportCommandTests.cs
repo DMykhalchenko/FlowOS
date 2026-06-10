@@ -10,6 +10,7 @@ using Xunit;
 
 namespace FlowOS.Tools.GitHub.Tests.Cli;
 
+[Collection("ConsoleCapture")]
 public sealed class StateExportCommandTests
 {
     [Fact]
@@ -27,7 +28,7 @@ public sealed class StateExportCommandTests
             graphQl.SetupQuery("ProjectV2ByTitle", "{\"user\":{\"projectsV2\":{\"nodes\":[{\"id\":\"project-1\",\"title\":\"Test Project\"}]}},\"organization\":null}");
             graphQl.SetupQuery("ProjectItemsWithFieldValues", "{\"node\":{\"items\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"item-1\",\"content\":{\"__typename\":\"Issue\",\"number\":1,\"title\":\"Test issue\",\"state\":\"OPEN\",\"body\":\"\",\"labels\":{\"nodes\":[]},\"milestone\":null},\"fieldValues\":{\"nodes\":[]}}]}}}");
             graphQl.SetupQuery("OpenPullRequests", "{\"repository\":{\"pullRequests\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"pr-id\",\"number\":3,\"title\":\"PR\",\"body\":\"Closes #1\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[]},\"projectItems\":{\"nodes\":[]},\"closingIssuesReferences\":{\"nodes\":[{\"number\":1,\"title\":\"Test issue\"}]}}]}}}");
-            graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
+            graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
             graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[{\"title\":\"Alpha\",\"description\":null,\"state\":\"open\",\"dueOn\":null,\"id\":\"ms-1\"}]}}}");
 
             var labelService = new GitHubLabelService(graphQl, new FakeRestClient());

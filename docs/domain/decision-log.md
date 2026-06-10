@@ -594,6 +594,32 @@ Use this log to prevent implicit decisions and silent drift.
   governance (DEC-026); ensure weight config files are in repo and covered by
   CODEOWNERS community-owner rules once first community owners are added
 
+## DEC-028
+- Title: Content Hub public routing / slug scope
+- Status: Decided
+- Priority: P2
+- Owner: Website / Public Experience
+- Decision Deadline: 2026-06-10
+- Context: Content Hub pages (practitioner/studio-authored content for their students) need a
+  public URL namespace. Each studio or practitioner has their own host (subdomain or custom
+  domain); the public read path must resolve tenant by host upstream — never accept a raw
+  TenantId from a public client. The slug must be unique within the tenant's namespace.
+- Options:
+  - A: `/pages/{slug}` — reserved namespace, tenant resolved by host
+  - B: `/{slug}` at root — simpler but collides with `/admin`, `/me`, `/p/{slug}`, `/book`, `/classes`
+  - C: `/c/{slug}` — short prefix, no collisions
+- Current Direction: A — `/pages/{slug}`. Tenant resolved from host/subdomain upstream (existing
+  platform pattern). No raw TenantId accepted from the public client. Slug unique per tenant.
+  Unpublished or unknown slugs return 404. SEO metadata emitted in page head.
+  Rationale: practitioners and studios share content pages with their students; content is
+  tenant-scoped and host-resolved, consistent with how all other tenant-public surfaces work.
+- Impacted Docs: `docs/architecture/domain/content-hub-blueprint.md` (Decision #4),
+  `docs/domain/decision-log.md`, task #703
+- Risks if Delayed: #703 (Content Hub public page render) stays blocked; student-facing content
+  pages cannot be wired to the Website render layer.
+- Next Action: remove `status:blocked` + `needs-decision` from #703; implement Website render
+  integration for `/pages/{slug}` per `GetPublishedPageBySlugQuery`.
+
 ---
 
 ## Operating Rules

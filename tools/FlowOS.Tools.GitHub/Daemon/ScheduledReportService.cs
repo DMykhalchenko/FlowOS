@@ -109,7 +109,7 @@ internal sealed class ScheduledReportService(
         }).ConfigureAwait(false);
 
         state = state with { LastBacklogSync = now, LastStateExport = now };
-        await stateStore.SaveAsync(state, ct).ConfigureAwait(false);
+        await stateStore.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation("Daily tasks complete.");
         return state;
     }
@@ -148,7 +148,7 @@ internal sealed class ScheduledReportService(
         }).ConfigureAwait(false);
 
         state = state with { LastHealthReport = now };
-        await stateStore.SaveAsync(state, ct).ConfigureAwait(false);
+        await stateStore.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation("Weekly tasks complete.");
         return state;
     }

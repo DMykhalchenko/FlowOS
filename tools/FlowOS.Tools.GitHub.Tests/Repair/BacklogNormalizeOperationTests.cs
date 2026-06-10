@@ -23,7 +23,7 @@ public sealed class BacklogNormalizeOperationTests
         """;
 
     private static string EmptyLabelsJson => """
-        {"repository":{"labels":{"nodes":[]}}}
+        {"repository":{"labels":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}
         """;
 
     private static string EmptyMilestonesJson => """

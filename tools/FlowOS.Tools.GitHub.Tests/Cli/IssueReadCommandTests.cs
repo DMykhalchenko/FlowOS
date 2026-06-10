@@ -4,9 +4,11 @@ using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit;
 
 namespace FlowOS.Tools.GitHub.Tests.Cli;
 
+[Collection("ConsoleCapture")]
 public sealed class IssueReadCommandTests
 {
     [Fact]

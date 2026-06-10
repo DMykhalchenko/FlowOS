@@ -91,7 +91,7 @@ public sealed class GitHubIssueServiceTests
         graphQl.SetupMutation("CreateIssue", @"{""createIssue"":{""issue"":{""id"":""issue-node-2"",""number"":10,""title"":""T"",""body"":""""}}}");
         graphQl.SetupQuery("IssueByNumber", IssueJson(10, id: "issue-node-2"));
         // Labels query for ApplyLabels
-        graphQl.SetupQuery("Labels", @"{""repository"":{""labels"":{""nodes"":[{""name"":""bug"",""color"":""d73a4a"",""description"":null,""id"":""lbl-1""}]}}}");
+        graphQl.SetupQuery("Labels", @"{""repository"":{""labels"":{""pageInfo"":{""hasNextPage"":false,""endCursor"":null},""nodes"":[{""name"":""bug"",""color"":""d73a4a"",""description"":null,""id"":""lbl-1""}]}}}");
         // AddLabelsToIssue mutation
         graphQl.SetupMutation("AddLabelsToIssue", @"{""addLabelsToLabelable"":{""clientMutationId"":null}}");
 

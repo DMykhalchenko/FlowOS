@@ -19,7 +19,7 @@ public sealed class ExportGitHubStateOperationTests
             "]}}}";
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("OpenIssues", issueJson);
-        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[]}}}");
+        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[]}}}");
         graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[]}}}");
 
         var labelService = new GitHubLabelService(graphQl, new FakeRestClient());
@@ -45,7 +45,7 @@ public sealed class ExportGitHubStateOperationTests
             "]}}}";
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("OpenIssues", issueJson);
-        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[]}}}");
+        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[]}}}");
         graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[]}}}");
 
         var labelService = new GitHubLabelService(graphQl, new FakeRestClient());
@@ -66,7 +66,7 @@ public sealed class ExportGitHubStateOperationTests
     {
         var graphQl = new FakeGraphQlClient();
         graphQl.SetupQuery("OpenIssues", "{\"repository\":{\"issues\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"issue-id\",\"number\":1,\"title\":\"No mirror\",\"body\":\"No parent relation here.\",\"state\":\"OPEN\",\"milestone\":null,\"labels\":{\"nodes\":[]},\"projectItems\":{\"nodes\":[]}}]}}}");
-        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[]}}}");
+        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[]}}}");
         graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[]}}}");
 
         var labelService = new GitHubLabelService(graphQl, new FakeRestClient());
@@ -88,7 +88,7 @@ public sealed class ExportGitHubStateOperationTests
         graphQl.SetupQuery("ProjectV2ByTitle", "{\"user\":{\"projectsV2\":{\"nodes\":[{\"id\":\"project-1\",\"title\":\"Test Project\"}]}},\"organization\":null}");
         graphQl.SetupQuery("ProjectItemsWithFieldValues", "{\"node\":{\"items\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"item-1\",\"content\":{\"__typename\":\"Issue\",\"number\":2,\"title\":\"Test issue\",\"state\":\"OPEN\",\"body\":\"\",\"labels\":{\"nodes\":[]},\"milestone\":null},\"fieldValues\":{\"nodes\":[{\"field\":{\"name\":\"Status\"},\"name\":\"Ready\"}]}}]}}}");
         graphQl.SetupQuery("OpenPullRequests", "{\"repository\":{\"pullRequests\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"id\":\"pr-id\",\"number\":7,\"title\":\"PR\",\"body\":\"Closes #2\",\"state\":\"OPEN\",\"milestone\":{\"title\":\"Alpha\"},\"labels\":{\"nodes\":[{\"name\":\"type:task\"}]},\"projectItems\":{\"nodes\":[{\"id\":\"pr-project-item\"}]},\"closingIssuesReferences\":{\"nodes\":[{\"number\":2,\"title\":\"Test issue\"}]}}]}}}");
-        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
+        graphQl.SetupQuery("Labels", "{\"repository\":{\"labels\":{\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null},\"nodes\":[{\"name\":\"type:task\",\"color\":\"ffffff\",\"description\":\"desc\",\"id\":\"lbl-1\"}]}}}");
         graphQl.SetupQuery("Milestones", "{\"repository\":{\"milestones\":{\"nodes\":[{\"title\":\"Alpha\",\"description\":null,\"state\":\"open\",\"dueOn\":null,\"id\":\"ms-1\"}]}}}");
 
         var labelService = new GitHubLabelService(graphQl, new FakeRestClient());
