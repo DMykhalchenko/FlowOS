@@ -112,6 +112,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         args.Add("--volume"); args.Add($"{sourceRoot}:/src:ro");
         args.Add("--volume"); args.Add($"{coverageDir}:/coverage:rw");
         args.Add("--workdir"); args.Add("/src");
+        args.Add("--env"); args.Add("REPO_ROOT=/src");
         args.Add("mcr.microsoft.com/dotnet/sdk:10.0");
         args.Add("sh");
         args.Add("-c");
@@ -223,7 +224,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         var rest = line[(idx + key.Length)..].TrimStart();
         var end = 0;
         while (end < rest.Length && (char.IsDigit(rest[end]) || rest[end] == '-')) end++;
-        if (int.TryParse(rest[..end], out var v)) target = v;
+        if (int.TryParse(rest[..end], out var v)) target += v;
     }
 
     private static string BuildCommentBody(
