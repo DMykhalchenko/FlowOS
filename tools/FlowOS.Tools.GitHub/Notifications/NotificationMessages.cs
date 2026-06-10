@@ -27,4 +27,33 @@ internal static class NotificationMessages
             $"{(success ? "🚀" : "❌")} Deploy {(success ? "✓" : "✗")} {environment}",
             success ? $"{version} — {detail}" : detail,
             success ? NotificationUrgency.Normal : NotificationUrgency.Critical);
+
+    /// <summary>
+    /// One consolidated, glanceable notification for a daemon poll tick — counts in the title, a few
+    /// concrete items in the body. Returns null when nothing noteworthy happened (so the daemon stays
+    /// quiet rather than firing an empty notification).
+    /// </summary>
+    public static DesktopNotification? RepoActivity(
+        IReadOnlyList<(int Number, string Title)> opened,
+        IReadOnlyList<(int Number, string Title)> closed,
+        IReadOnlyList<int> mergedPrs)
+    {
+        var summary = new List<string>();
+        if (closed.Count > 0) summary.Add($"✓ {closed.Count} closed");
+        if (opened.Count > 0) summary.Add($"○ {opened.Count} opened");
+        if (mergedPrs.Count > 0) summary.Add($"⛙ {mergedPrs.Count} PR merged");
+        if (summary.Count == 0)
+            return null;
+
+        var lines = new List<string>();
+        lines.AddRange(closed.Take(3).Select(i => $"✓ #{i.Number} {Short(i.Title)}"));
+        lines.AddRange(opened.Take(3).Select(i => $"○ #{i.Number} {Short(i.Title)}"));
+        if (mergedPrs.Count > 0)
+            lines.Add($"⛙ PR {string.Join(", ", mergedPrs.Take(6).Select(p => $"#{p}"))}");
+
+        return new($"FlowOS — {string.Join(" · ", summary)}", string.Join("\n", lines));
+    }
+
+    private static string Short(string title)
+        => title.Length <= 48 ? title : title[..48].TrimEnd() + "…";
 }
