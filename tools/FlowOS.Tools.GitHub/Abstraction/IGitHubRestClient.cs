@@ -22,6 +22,7 @@ public interface IGitHubRestClient
     Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef repository, int issueNumber, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<IssueLifecycleInfo>>> ListIssueLifecycleSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<OpenPullRequestInfo>>> ListOpenPullRequestsAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken);
     Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken);
     Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken);
     Task<Result<string>> GetPullRequestHeadShaAsync(GitHubRepositoryRef repository, int prNumber, CancellationToken cancellationToken);

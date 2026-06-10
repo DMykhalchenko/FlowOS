@@ -306,6 +306,6 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
         Console.WriteLine("  flowos-github deploy backup --env <staging|production> [--keep <N>] [--dry-run]   (local; pg_dump -> R2)");
         Console.WriteLine("  flowos-github menu   (interactive; guided front-end over the commands)");
-        Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>]");
+        Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>] [--check-prs]   (--check-prs: auto-run ci test on PR open/push)");
     }
 }

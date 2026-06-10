@@ -33,15 +33,25 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         FlowOSGitHubConfig config,
         FakeRestClient restClient,
         SyncIssueOperation syncOp,
-        PrMergedOperation prOp)
+        PrMergedOperation prOp,
+        ICiCheckRunner? runner = null,
+        DaemonOptions? options = null)
         => new(
-            new DaemonOptions(TimeSpan.FromSeconds(60)),
+            options ?? new DaemonOptions(TimeSpan.FromSeconds(60)),
             store,
             config,
             restClient,
             syncOp,
             prOp,
+            runner ?? new FakeCiCheckRunner(),
             NullLogger<GitHubEventPollingService>.Instance);
+
+    private sealed class FakeCiCheckRunner : ICiCheckRunner
+    {
+        public List<int> Started { get; } = [];
+        public bool IsRunning { get; set; }
+        public void Start(int prNumber) => Started.Add(prNumber);
+    }
 
     private static SyncIssueOperation CreateSyncOp(StubIssueService issueService)
         => new(issueService, new StubProcessGuardService(), new StubProjectService());
@@ -83,6 +93,7 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
             restClient,
             CreateSyncOp(new StubIssueService(null)),
             CreatePrOp(),
+            new FakeCiCheckRunner(),
             NullLogger<GitHubEventPollingService>.Instance);
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
@@ -148,6 +159,54 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         Assert.True(prService.FetchedPrNumbers.Contains(7));
     }
 
+    [Fact]
+    public async Task Tick_LaunchesCiCheck_ForOpenPrWithNewSha_WhenEnabled()
+    {
+        var store = CreateStore();
+        await store.SaveAsync(DaemonState.Default(), CancellationToken.None);
+
+        var restClient = new FakeRestClient();
+        restClient.SetupOpenPrs([new OpenPullRequestInfo(11, "sha-abc123", IsDraft: false)]);
+
+        var runner = new FakeCiCheckRunner();
+        var sut = CreateService(store, _config, restClient, CreateSyncOp(new StubIssueService(null)), CreatePrOp(),
+            runner, new DaemonOptions(TimeSpan.FromSeconds(60), CheckPullRequests: true));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        _ = sut.StartAsync(cts.Token);
+        await Task.Delay(200, CancellationToken.None);
+        await sut.StopAsync(CancellationToken.None);
+
+        Assert.Contains(11, runner.Started);
+        var state = await store.LoadAsync(CancellationToken.None);
+        Assert.Equal("sha-abc123", state.CheckedPrShas[11]);
+    }
+
+    [Fact]
+    public async Task Tick_DoesNotLaunchCiCheck_WhenDisabled_OrDraft_OrAlreadyChecked()
+    {
+        var store = CreateStore();
+        await store.SaveAsync(DaemonState.Default() with { CheckedPrShas = new Dictionary<int, string> { [12] = "sha-old" } }, CancellationToken.None);
+
+        var restClient = new FakeRestClient();
+        restClient.SetupOpenPrs(
+        [
+            new OpenPullRequestInfo(12, "sha-old", IsDraft: false),   // unchanged → skip
+            new OpenPullRequestInfo(13, "sha-new", IsDraft: true),    // draft → skip
+        ]);
+
+        var runner = new FakeCiCheckRunner();
+        // CheckPullRequests defaults to false here → mode off.
+        var sut = CreateService(store, _config, restClient, CreateSyncOp(new StubIssueService(null)), CreatePrOp(), runner);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        _ = sut.StartAsync(cts.Token);
+        await Task.Delay(200, CancellationToken.None);
+        await sut.StopAsync(CancellationToken.None);
+
+        Assert.Empty(runner.Started);
+    }
+
     private static GitHubIssueDetails MakeIssue(int number)
     {
         var repo = new GitHubRepositoryRef("org", "repo");
@@ -193,6 +252,8 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
             => Task.FromResult(Result<IReadOnlyList<IssueLifecycleInfo>>.Failure("simulated failure"));
         public Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef r, DateTimeOffset since, CancellationToken c)
             => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure("simulated failure"));
+        public Task<Result<IReadOnlyList<OpenPullRequestInfo>>> ListOpenPullRequestsAsync(GitHubRepositoryRef r, CancellationToken c)
+            => Task.FromResult(Result<IReadOnlyList<OpenPullRequestInfo>>.Failure("simulated failure"));
         public Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
             => Task.FromResult(Result<IReadOnlyList<MergedBranchInfo>>.Failure("simulated failure"));
         public Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)

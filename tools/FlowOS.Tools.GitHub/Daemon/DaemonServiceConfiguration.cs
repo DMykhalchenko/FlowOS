@@ -33,6 +33,7 @@ internal static class DaemonServiceConfiguration
         services.AddSingleton<IGitHubMilestoneService, GitHubMilestoneService>();
         services.AddSingleton<IGitHubRelationService, GitHubRelationService>();
         services.AddSingleton<IGitHubPullRequestService, GitHubPullRequestService>();
+        services.AddSingleton<ICiCheckRunner, ContainerCiCheckRunner>();
         services.AddSingleton<IFlowOSBacklogMapReader, FlowOSBacklogMapReader>();
         services.AddSingleton<IFlowOSLabelTaxonomyReader, FlowOSLabelTaxonomyReader>();
         services.AddSingleton<IFlowOSMilestoneRoadmapReader, FlowOSMilestoneRoadmapReader>();
