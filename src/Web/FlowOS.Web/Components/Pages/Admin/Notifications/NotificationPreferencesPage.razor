@@ -1,5 +1,6 @@
 @page "/admin/notifications/preferences"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Web.Admin
@@ -25,21 +26,11 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="Look up preferences by recipient">
-            <h2>Recipient</h2>
-            <div class="flow-form-row">
-                <label>
-                    Recipient ID
-                    <FlowInput Name="preferences-recipient-id"
-                               Value="@_recipientId"
-                               ValueChanged="@(v => _recipientId = v)"
-                               Placeholder="e.g. client:abc123" />
-                </label>
-                <FlowButton Text="@(_isLoading ? "Loading..." : "Load")"
-                            Icon="search"
-                            Disabled="@(string.IsNullOrWhiteSpace(_recipientId) || _isLoading)"
-                            Click="@LoadAsync" />
-            </div>
+        <section class="flow-panel" aria-label="Select client">
+            <FlowClientPicker TenantId="@_tenantId!.Value"
+                              Selected="@_selectedClient"
+                              SelectedChanged="@OnClientSelectedAsync"
+                              Label="Client" />
         </section>
 
         @if (!string.IsNullOrWhiteSpace(_message))
@@ -106,8 +97,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string _recipientId = string.Empty;
-    private bool _isLoading;
+    private ClientDto? _selectedClient;
     private bool _loaded;
     private bool _forbidden;
     private string? _message;
@@ -125,18 +115,29 @@
         _forbidden = _tenantId is null;
     }
 
-    private async Task LoadAsync(MouseEventArgs e)
+    private async Task OnClientSelectedAsync(ClientDto? client)
     {
-        if (_tenantId is null || string.IsNullOrWhiteSpace(_recipientId)) return;
-
-        _isLoading = true;
-        _message = null;
+        _selectedClient = client;
         _loaded = false;
+        _message = null;
+        _notificationTypes.Clear();
+        _matrix.Clear();
+
+        if (client is null) return;
+
+        await LoadPreferencesAsync($"client:{client.Id}");
+    }
+
+    private async Task LoadPreferencesAsync(string recipientId)
+    {
+        if (_tenantId is null) return;
+
+        _message = null;
 
         try
         {
             var result = await NotificationsClient.GetPreferencesAsync(
-                _tenantId.Value.Value, _recipientId.Trim(), CancellationToken.None);
+                _tenantId.Value.Value, recipientId, CancellationToken.None);
 
             if (result.Kind != NotificationsAdminResultKind.Success)
             {
@@ -159,15 +160,15 @@
             _notificationTypes.Sort();
             _loaded = true;
         }
-        finally
+        catch
         {
-            _isLoading = false;
+            _message = "An unexpected error occurred. Please try again.";
         }
     }
 
     private async Task OnToggleAsync(string notificationType, NotificationChannel channel, bool isEnabled)
     {
-        if (_tenantId is null) return;
+        if (_tenantId is null || _selectedClient is null) return;
 
         var key = (notificationType, channel);
         _saving.Add(key);
@@ -176,7 +177,7 @@
         try
         {
             var result = await NotificationsClient.SetPreferenceAsync(
-                _tenantId.Value.Value, _recipientId.Trim(),
+                _tenantId.Value.Value, $"client:{_selectedClient.Id}",
                 notificationType, channel, isEnabled, CancellationToken.None);
 
             if (result.Kind == NotificationsAdminResultKind.Success)
