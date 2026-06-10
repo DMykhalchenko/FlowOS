@@ -1,4 +1,5 @@
 @page "/admin/schedule/new"
+@using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Scheduling
@@ -34,47 +35,50 @@
         }
 
         <section class="flow-panel" aria-label="Create schedule slot">
-            <FlowForm>
-                <FlowField Label="Title">
-                    <FlowInput Name="slot-title"
-                               Value="@_titleText"
-                               ValueChanged="@(v => _titleText = v)"
-                               Placeholder="Morning Vinyasa" />
-                </FlowField>
-                <div class="flow-field-range-group">
-                    <div class="flow-field-range">
-                        <FlowField Label="Start">
-                            <FlowInput Name="slot-start"
-                                       Type="datetime-local"
-                                       Value="@_startText"
-                                       ValueChanged="@(v => _startText = v)" />
-                        </FlowField>
-                        <span class="flow-field-range-arrow" aria-hidden="true">
-                            <FlowIcon Name="chevron-right" Size="18" />
-                        </span>
-                        <FlowField Label="End">
-                            <FlowInput Name="slot-end"
-                                       Type="datetime-local"
-                                       Value="@_endText"
-                                       ValueChanged="@(v => _endText = v)" />
-                        </FlowField>
+            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowField Label="Title">
+                        <FlowInput Name="slot-title"
+                                   @bind-Value="@_model.Title"
+                                   Placeholder="Morning Vinyasa" />
+                        <ValidationMessage For="@(() => _model.Title)" />
+                    </FlowField>
+                    <div class="flow-field-range-group">
+                        <div class="flow-field-range">
+                            <FlowField Label="Start">
+                                <FlowInput Name="slot-start"
+                                           Type="datetime-local"
+                                           @bind-Value="@_model.Start" />
+                                <ValidationMessage For="@(() => _model.Start)" />
+                            </FlowField>
+                            <span class="flow-field-range-arrow" aria-hidden="true">
+                                <FlowIcon Name="chevron-right" Size="18" />
+                            </span>
+                            <FlowField Label="End">
+                                <FlowInput Name="slot-end"
+                                           Type="datetime-local"
+                                           @bind-Value="@_model.End" />
+                                <ValidationMessage For="@(() => _model.End)" />
+                            </FlowField>
+                        </div>
+                        <p class="flow-field-help">Studio time (UTC)</p>
                     </div>
-                    <p class="flow-field-help">Studio time (UTC)</p>
-                </div>
-                <FlowField Label="Capacity">
-                    <FlowInput Name="slot-capacity"
-                               Type="number"
-                               Value="@_capacityText"
-                               ValueChanged="@(v => _capacityText = v)"
-                               Placeholder="12" />
-                </FlowField>
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
-                                Icon="add"
-                                Disabled="@(!CanCreate || _isLoading)"
-                                Click="@CreateAsync" />
-                </div>
-            </FlowForm>
+                    <FlowField Label="Capacity">
+                        <FlowInput Name="slot-capacity"
+                                   Type="number"
+                                   @bind-Value="@_model.Capacity"
+                                   Placeholder="12" />
+                        <ValidationMessage For="@(() => _model.Capacity)" />
+                    </FlowField>
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
+                                    Icon="add"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isLoading" />
+                    </div>
+                </FlowForm>
+            </EditForm>
         </section>
     }
 </section>
@@ -87,10 +91,7 @@
     private bool _isSuccess;
     private bool _isLoading;
 
-    private string _titleText = string.Empty;
-    private string _startText = string.Empty;
-    private string _endText = string.Empty;
-    private string _capacityText = string.Empty;
+    private readonly CreateSlotModel _model = new();
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
@@ -98,13 +99,6 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
-
-    private bool CanCreate =>
-        !string.IsNullOrWhiteSpace(_titleText) &&
-        TryParseUtc(_startText, out var start) &&
-        TryParseUtc(_endText, out var end) &&
-        end > start &&
-        int.TryParse(_capacityText, out var cap) && cap > 0;
 
     // The datetime-local picker yields a wall-clock value with no zone; treat it as UTC.
     private static bool TryParseUtc(string? text, out DateTimeOffset value)
@@ -127,15 +121,15 @@
     {
         var now = DateTimeOffset.UtcNow;
         var start = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(now.Hour + 1);
-        _startText = start.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        _endText = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _model.Start = start.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private async Task CreateAsync(MouseEventArgs _)
+    private async Task CreateAsync()
     {
-        if (!TryParseUtc(_startText, out var start)) return;
-        if (!TryParseUtc(_endText, out var end) || end <= start) return;
-        if (!int.TryParse(_capacityText, out var capacity) || capacity <= 0) return;
+        if (!TryParseUtc(_model.Start, out var start)) return;
+        if (!TryParseUtc(_model.End, out var end) || end <= start) return;
+        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0) return;
         if (_tenantId is null) return;
 
         _isLoading = true;
@@ -144,12 +138,12 @@
         try
         {
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _titleText.Trim(), start, end, capacity, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, CancellationToken.None);
 
             _isSuccess = true;
             _message = $"Slot \"{slot.Title}\" created ({slot.Status}).";
-            _titleText = string.Empty;
-            _capacityText = string.Empty;
+            _model.Title = string.Empty;
+            _model.Capacity = string.Empty;
             SetDefaultTimes();
         }
         catch (InvalidOperationException ex)
@@ -177,9 +171,21 @@
             : null;
     }
 
-    private enum CreateSlotState
+    private enum CreateSlotState { Ready, Forbidden }
+
+    private sealed class CreateSlotModel
     {
-        Ready,
-        Forbidden
+        [Required(ErrorMessage = "Title is required.")]
+        [MaxLength(200, ErrorMessage = "Title must be 200 characters or fewer.")]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessage = "Start time is required.")]
+        public string? Start { get; set; }
+
+        [Required(ErrorMessage = "End time is required.")]
+        public string? End { get; set; }
+
+        [Required(ErrorMessage = "Capacity is required.")]
+        public string? Capacity { get; set; }
     }
 }

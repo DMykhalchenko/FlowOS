@@ -1,4 +1,5 @@
 @page "/admin/shop/products/new"
+@using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -30,34 +31,51 @@
     else
     {
         <section class="flow-panel" aria-label="Create product form">
-            <FlowForm>
-                <FlowField Label="Name">
-                    <FlowInput Name="product-name" Value="@_name" ValueChanged="@(v => _name = v)" Placeholder="Product name" />
-                </FlowField>
-                <FlowField Label="Category">
-                    <FlowInput Name="product-category" Value="@_category" ValueChanged="@(v => _category = v)" Placeholder="Apparel" />
-                </FlowField>
-                <div class="flow-field-row">
-                    <FlowField Label="Price (UAH)">
-                        <FlowInput Name="product-price" Type="number" Value="@_priceText" ValueChanged="@(v => _priceText = v)" Placeholder="150.00" />
+            <EditForm Model="@_model" OnValidSubmit="@SubmitAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowField Label="Name">
+                        <FlowInput Name="product-name"
+                                   @bind-Value="@_model.Name"
+                                   Placeholder="Product name" />
+                        <ValidationMessage For="@(() => _model.Name)" />
                     </FlowField>
-                    <FlowField Label="Stock">
-                        <FlowInput Name="product-stock" Type="number" Value="@_stockText" ValueChanged="@(v => _stockText = v)" Placeholder="10" />
+                    <FlowField Label="Category">
+                        <FlowInput Name="product-category"
+                                   @bind-Value="@_model.Category"
+                                   Placeholder="Apparel" />
+                        <ValidationMessage For="@(() => _model.Category)" />
                     </FlowField>
-                </div>
+                    <div class="flow-field-row">
+                        <FlowField Label="Price (UAH)">
+                            <FlowInput Name="product-price"
+                                       Type="number"
+                                       @bind-Value="@_model.PriceText"
+                                       Placeholder="150.00" />
+                            <ValidationMessage For="@(() => _model.PriceText)" />
+                        </FlowField>
+                        <FlowField Label="Stock">
+                            <FlowInput Name="product-stock"
+                                       Type="number"
+                                       @bind-Value="@_model.StockText"
+                                       Placeholder="10" />
+                            <ValidationMessage For="@(() => _model.StockText)" />
+                        </FlowField>
+                    </div>
 
-                @if (!string.IsNullOrWhiteSpace(_message))
-                {
-                    <p class="@MessageClass" role="status">@_message</p>
-                }
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="@MessageClass" role="status">@_message</p>
+                    }
 
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
-                                Icon="add"
-                                Disabled="@(!CanSubmit || _isLoading)"
-                                Click="@SubmitAsync" />
-                </div>
-            </FlowForm>
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
+                                    Icon="add"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isLoading" />
+                    </div>
+                </FlowForm>
+            </EditForm>
         </section>
     }
 </section>
@@ -66,25 +84,17 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string _name = string.Empty;
-    private string _category = string.Empty;
-    private string _priceText = string.Empty;
-    private string _stockText = string.Empty;
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
     private bool _forbidden;
     private TenantId? _tenantId;
 
+    private readonly CreateProductModel _model = new();
+
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
-
-    private bool CanSubmit =>
-        !string.IsNullOrWhiteSpace(_name) &&
-        !string.IsNullOrWhiteSpace(_category) &&
-        decimal.TryParse(_priceText, out var p) && p > 0 &&
-        int.TryParse(_stockText, out var s) && s >= 0;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -92,11 +102,11 @@
         _forbidden = _tenantId is null;
     }
 
-    private async Task SubmitAsync(MouseEventArgs _)
+    private async Task SubmitAsync()
     {
         if (_tenantId is null) return;
-        if (!decimal.TryParse(_priceText, out var priceUah)) return;
-        if (!int.TryParse(_stockText, out var stock)) return;
+        if (!decimal.TryParse(_model.PriceText, out var priceUah) || priceUah <= 0) return;
+        if (!int.TryParse(_model.StockText, out var stock) || stock < 0) return;
 
         var priceKopecks = Money.FromUah(priceUah).Kopecks;
 
@@ -106,11 +116,14 @@
         try
         {
             var product = await ShopClient.CreateProductAsync(
-                _tenantId.Value, _name, _category, priceKopecks, stock, CancellationToken.None);
+                _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, CancellationToken.None);
 
             _isSuccess = true;
             _message = $"Product \"{product.Name}\" created.";
-            _name = _category = _priceText = _stockText = string.Empty;
+            _model.Name = string.Empty;
+            _model.Category = string.Empty;
+            _model.PriceText = string.Empty;
+            _model.StockText = string.Empty;
         }
         catch (InvalidOperationException ex)
         {
@@ -133,5 +146,22 @@
         if (AuthenticationStateTask is null) return null;
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class CreateProductModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        [MaxLength(200)]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessage = "Category is required.")]
+        [MaxLength(100)]
+        public string? Category { get; set; }
+
+        [Required(ErrorMessage = "Price is required.")]
+        public string? PriceText { get; set; }
+
+        [Required(ErrorMessage = "Stock is required.")]
+        public string? StockText { get; set; }
     }
 }

@@ -734,13 +734,24 @@ a {
     cursor: not-allowed;
 }
 
-/* error state — FlowField adds .flow-field-error when invalid (validation wiring tracked in #835) */
-.flow-field-error .flow-input {
+/* error state — via FlowField wrapper class or InputBase .invalid (EditContext) */
+.flow-field-error .flow-input,
+.flow-input.invalid {
     border-color: var(--ouchre, #b87333);
 }
 
-.flow-field-error .flow-input:focus {
+.flow-field-error .flow-input:focus,
+.flow-input.invalid:focus {
     box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
+}
+
+/* Blazor validation message — washi ouchre, under the input */
+.validation-message {
+    display: block;
+    font-size: var(--text-xs, 11px);
+    color: var(--ouchre, #b87333);
+    margin-top: 4px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
 }
 
 /* ── FlowForm / FlowField — washi form layout (#839, brief §1) ── */
