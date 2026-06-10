@@ -1,44 +1,29 @@
-@* Native washi input (#839, brief §2). Replaces the RadzenTextBox/RadzenPassword wrapper with a
-   plain <input> we fully own — no rz-* classes, no Radzen theme CSS, no Material font. Keeps the
-   Value/ValueChanged contract so every existing call site works unchanged (standalone, no EditForm).
+@* Native washi input (#839 §2, EditContext wiring added in #835). Extends InputBase<string?> so it
+   integrates with EditForm/EditContext for field-level validation while remaining backward-compatible:
+   standalone Value/ValueChanged call sites continue to work unchanged outside an EditForm; pages
+   that want validation use @bind-Value="@model.Prop" inside an EditForm.
 
-   Binds on the default change event (commit/blur), NOT oninput: on Blazor Server a per-keystroke
-   round-trip let a re-render reset the box to the lagging parent value mid-typing and dropped
-   characters. With change-event binding the browser owns the field while typing; the full value
-   syncs on blur. Per-keystroke validation is deferred to #835 (EditContext). *@
+   Binds on the default change event (commit/blur), NOT oninput: per-keystroke round-trips on Blazor
+   Server reset the box to the lagging parent value mid-typing and drop characters. The browser owns
+   the field while typing; the full value syncs on blur. *@
+
+@inherits InputBase<string?>
 
 <input type="@HtmlType"
-       class="@CssClass"
+       id="@Name"
        name="@Name"
+       class="@ComputedCssClass"
        placeholder="@Placeholder"
        disabled="@Disabled"
        @bind="CurrentValue" />
 
 @code {
-    [Parameter]
-    public string? Value { get; set; }
-
-    [Parameter]
-    public EventCallback<string?> ValueChanged { get; set; }
-
-    [Parameter]
-    public string? Name { get; set; }
-
-    [Parameter]
-    public string? Placeholder { get; set; }
-
-    [Parameter]
-    public bool Disabled { get; set; }
-
-    [Parameter]
-    public bool Password { get; set; }
-
-    /// <summary>HTML input type (text, tel, email, number, url, password). "password" masks the field.</summary>
-    [Parameter]
-    public string? Type { get; set; }
-
-    [Parameter]
-    public string? Class { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Password { get; set; }
+    [Parameter] public string? Type { get; set; }
+    [Parameter] public string? Class { get; set; }
 
     private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
 
@@ -46,11 +31,16 @@
         ? "password"
         : string.IsNullOrWhiteSpace(Type) ? "text" : Type!;
 
-    private string? CurrentValue
-    {
-        get => Value;
-        set => _ = ValueChanged.InvokeAsync(value);
-    }
+    private string ComputedCssClass =>
+        string.Join(' ', new[] { "flow-input", CssClass, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
 
-    private string CssClass => string.Join(' ', new[] { "flow-input", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
 }

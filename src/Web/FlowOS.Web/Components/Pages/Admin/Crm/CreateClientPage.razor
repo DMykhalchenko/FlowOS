@@ -1,4 +1,5 @@
 @page "/admin/crm/new"
+@using System.ComponentModel.DataAnnotations
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.CRM
@@ -34,49 +35,45 @@
         }
 
         <section class="flow-panel" aria-label="Create client">
-            <FlowForm>
-                <div class="flow-field-row">
-                    <FlowField Label="First name">
-                        <FlowInput Name="first-name"
-                                   Value="@_firstName"
-                                   ValueChanged="@(v => _firstName = v)"
-                                   Placeholder="First name" />
+            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <div class="flow-field-row">
+                        <FlowField Label="First name">
+                            <FlowInput Name="first-name"
+                                       @bind-Value="@_model.FirstName"
+                                       Placeholder="First name" />
+                            <ValidationMessage For="@(() => _model.FirstName)" />
+                        </FlowField>
+                        <FlowField Label="Last name">
+                            <FlowInput Name="last-name"
+                                       @bind-Value="@_model.LastName"
+                                       Placeholder="Last name" />
+                            <ValidationMessage For="@(() => _model.LastName)" />
+                        </FlowField>
+                    </div>
+                    <FlowField Label="Email">
+                        <FlowInput Name="email"
+                                   Type="email"
+                                   @bind-Value="@_model.Email"
+                                   Placeholder="email@example.com" />
+                        <ValidationMessage For="@(() => _model.Email)" />
                     </FlowField>
-                    <FlowField Label="Last name">
-                        <FlowInput Name="last-name"
-                                   Value="@_lastName"
-                                   ValueChanged="@(v => _lastName = v)"
-                                   Placeholder="Last name" />
+                    <FlowField Label="Phone" Help="Optional">
+                        <FlowInput Name="phone"
+                                   Type="tel"
+                                   @bind-Value="@_model.Phone"
+                                   Placeholder="Phone" />
                     </FlowField>
-                </div>
-                <FlowField Label="Email">
-                    <FlowInput Name="email"
-                               Type="email"
-                               Value="@_email"
-                               ValueChanged="@(v => _email = v)"
-                               Placeholder="email@example.com" />
-                </FlowField>
-                <FlowField Label="Phone" Help="Optional">
-                    <FlowInput Name="phone"
-                               Type="tel"
-                               Value="@_phone"
-                               ValueChanged="@(v => _phone = v)"
-                               Placeholder="Phone" />
-                </FlowField>
-                <p class="flow-muted">GDPR consent is recorded on behalf of the client at creation.</p>
-                @if (!CanCreate && HasInput)
-                {
-                    <p class="flow-inline-message flow-inline-message-warning" role="status">
-                        First name, last name, and email are required.
-                    </p>
-                }
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
-                                Icon="person_add"
-                                Disabled="@(!CanCreate || _isLoading)"
-                                Click="@CreateAsync" />
-                </div>
-            </FlowForm>
+                    <p class="flow-muted">GDPR consent is recorded on behalf of the client at creation.</p>
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create client")"
+                                    Icon="person_add"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isLoading" />
+                    </div>
+                </FlowForm>
+            </EditForm>
         </section>
     }
 </section>
@@ -89,10 +86,7 @@
     private bool _isSuccess;
     private bool _isLoading;
 
-    private string _firstName = string.Empty;
-    private string _lastName = string.Empty;
-    private string _email = string.Empty;
-    private string _phone = string.Empty;
+    private readonly CreateClientModel _model = new();
 
     private TenantId? _tenantId;
     private CreateClientState State { get; set; } = CreateClientState.Ready;
@@ -101,24 +95,13 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    private bool CanCreate =>
-        !string.IsNullOrWhiteSpace(_firstName) &&
-        !string.IsNullOrWhiteSpace(_lastName) &&
-        !string.IsNullOrWhiteSpace(_email);
-
-    private bool HasInput =>
-        !string.IsNullOrWhiteSpace(_firstName) ||
-        !string.IsNullOrWhiteSpace(_lastName) ||
-        !string.IsNullOrWhiteSpace(_email) ||
-        !string.IsNullOrWhiteSpace(_phone);
-
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateClientState.Forbidden : CreateClientState.Ready;
     }
 
-    private async Task CreateAsync(MouseEventArgs _)
+    private async Task CreateAsync()
     {
         if (_tenantId is null) return;
 
@@ -128,16 +111,16 @@
         try
         {
             var client = await CrmClient.CreateClientAsync(
-                _tenantId.Value, _firstName, _lastName, _email,
-                string.IsNullOrWhiteSpace(_phone) ? null : _phone,
+                _tenantId.Value, _model.FirstName!, _model.LastName!, _model.Email!,
+                string.IsNullOrWhiteSpace(_model.Phone) ? null : _model.Phone,
                 CancellationToken.None);
 
             _isSuccess = true;
             _message = $"Client {client.FirstName} {client.LastName} created.";
-            _firstName = string.Empty;
-            _lastName = string.Empty;
-            _email = string.Empty;
-            _phone = string.Empty;
+            _model.FirstName = string.Empty;
+            _model.LastName = string.Empty;
+            _model.Email = string.Empty;
+            _model.Phone = null;
         }
         catch (InvalidOperationException ex)
         {
@@ -165,4 +148,23 @@
     }
 
     private enum CreateClientState { Ready, Forbidden }
+
+    private sealed class CreateClientModel
+    {
+        [Required(ErrorMessage = "First name is required.")]
+        [MaxLength(100)]
+        public string? FirstName { get; set; }
+
+        [Required(ErrorMessage = "Last name is required.")]
+        [MaxLength(100)]
+        public string? LastName { get; set; }
+
+        [Required(ErrorMessage = "Email is required.")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+        [MaxLength(200)]
+        public string? Email { get; set; }
+
+        [MaxLength(50)]
+        public string? Phone { get; set; }
+    }
 }
