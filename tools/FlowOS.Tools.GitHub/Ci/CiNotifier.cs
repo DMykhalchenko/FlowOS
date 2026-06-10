@@ -17,6 +17,15 @@ internal static class CiNotifier
         TryDesktopNotification(prNumber, passed, failed, success);
     }
 
+    public static void NotifyPrOpened(int prNumber, string url)
+        => Send($"🔗 PR #{prNumber} opened", url);
+
+    public static void NotifyTestsStarted(int prNumber)
+        => Send($"⏳ PR #{prNumber} — CI running", "Tests started in background");
+
+    public static void NotifyLaunchFailed(int prNumber, string reason)
+        => Send($"❌ PR #{prNumber} — CI launch failed", reason);
+
     // ── Result artifact ──────────────────────────────────────────────────────
 
     private static void WriteResultArtifact(string repoRoot, int prNumber, int passed, int failed, int total, bool success)
@@ -45,7 +54,11 @@ internal static class CiNotifier
         var icon = success ? "✅" : "❌";
         var title = $"{icon} PR #{prNumber} — {(success ? "PASSED" : "FAILED")}";
         var body = $"{passed} passed · {failed} failed";
+        Send(title, body);
+    }
 
+    private static void Send(string title, string body)
+    {
         if (OperatingSystem.IsWindows())
         {
             if (!TryBurntToast(title, body))
@@ -53,7 +66,7 @@ internal static class CiNotifier
         }
         else if (OperatingSystem.IsLinux())
         {
-            TryNotifySend(title, body, success);
+            TryNotifySend(title, body);
         }
         else if (OperatingSystem.IsMacOS())
         {
@@ -89,10 +102,9 @@ internal static class CiNotifier
             timeoutMs: 8000);
     }
 
-    private static void TryNotifySend(string title, string body, bool success)
+    private static void TryNotifySend(string title, string body)
     {
-        var urgency = success ? "normal" : "critical";
-        RunSilent("notify-send", $"--urgency={urgency} \"{title}\" \"{body}\"", timeoutMs: 5000);
+        RunSilent("notify-send", $"\"{title}\" \"{body}\"", timeoutMs: 5000);
     }
 
     private static void TryOsaScript(string title, string body)
