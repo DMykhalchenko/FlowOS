@@ -1,4 +1,5 @@
 using FlowOS.Tools.GitHub.Deploy;
+using FlowOS.Tools.GitHub.Notifications;
 
 namespace FlowOS.Tools.GitHub.Cli.Commands;
 
@@ -23,7 +24,9 @@ internal static class DeployRunCommand
         var result = new DeployRunOperation().Run(env, dryRun, skipBackup, backupDir, releasesDir, DateTimeOffset.UtcNow, imageDigest);
         if (result.IsFailure)
         {
-            Console.Error.WriteLine($"deploy run failed: {string.Join("; ", result.Errors)}");
+            var reason = string.Join("; ", result.Errors);
+            Console.Error.WriteLine($"deploy run failed: {reason}");
+            DesktopNotifier.Send(NotificationMessages.DeployResult(env ?? "?", version: "", success: false, detail: reason));
             return 1;
         }
 
@@ -48,6 +51,8 @@ internal static class DeployRunCommand
         Console.WriteLine($"release:     {outcome.Record.FileName()}");
         Console.WriteLine($"healthy:     {outcome.Target.HealthUrl}");
         Console.WriteLine(outcome.Record.RollbackHint());
+        DesktopNotifier.Send(NotificationMessages.DeployResult(
+            outcome.Target.Name, outcome.Version.SemVer, success: true, detail: "healthy"));
         return 0;
     }
 }
