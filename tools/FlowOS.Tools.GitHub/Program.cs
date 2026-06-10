@@ -46,7 +46,7 @@ var projectToken = FlowOSGitHubProgram.ResolveProjectToken(normalizedArgs) ?? re
 var services = new ServiceCollection();
 services.AddSingleton(config);
 services.AddSingleton<IGitHubGraphQlClient>(_ => new GitHubGraphQlClient(new HttpClient(), repoToken));
-services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient(), repoToken));
+services.AddSingleton<IGitHubRestClient>(_ => new GitHubRestClient(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, repoToken));
 services.AddSingleton<IGitHubProcessGuardService, GitHubProcessGuardService>();
 services.AddSingleton<IGitHubNodeIdResolver, GitHubNodeIdResolver>();
 services.AddSingleton<IGitHubIssueService, GitHubIssueService>();
