@@ -778,11 +778,22 @@ a {
     color: var(--sumi-3, #6f6450);
 }
 
-/* Group short related fields side by side (e.g. Start / End); collapses on narrow screens. */
+/* Group short related fields side by side (e.g. Start / End); collapses on narrow screens.
+   The row owns the vertical rhythm so it matches a single .flow-field — otherwise the right
+   column (:last-child) would zero its own margin and the row would sit tighter than its peers. */
 .flow-field-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
+    margin-bottom: 22px;
+}
+
+.flow-field-row:last-child {
+    margin-bottom: 0;
+}
+
+.flow-field-row .flow-field {
+    margin-bottom: 0;
 }
 
 @media (max-width: 560px) {
@@ -825,12 +836,31 @@ a {
     }
 }
 
-/* Inline search: a field that grows + an action button aligned to the input. */
+/* The picker is a form section: it owns the 22px rhythm so both its search and selected states sit
+   evenly with neighbouring fields, and its inner fields don't add a second margin. */
+.flow-client-picker {
+    margin-bottom: 22px;
+}
+
+.flow-client-picker:last-child {
+    margin-bottom: 0;
+}
+
+.flow-client-picker .flow-field {
+    margin-bottom: 0;
+}
+
+/* Inline search: a field that grows + an action button aligned to the input. The field's own
+   bottom margin is zeroed so align-items:end lines the button up with the input edge, not 22px below. */
 .flow-search-row {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: end;
     gap: 12px;
+}
+
+.flow-search-row .flow-field {
+    margin-bottom: 0;
 }
 
 @media (max-width: 560px) {
