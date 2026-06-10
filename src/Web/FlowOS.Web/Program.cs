@@ -46,6 +46,7 @@ using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure;
+using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.LearningPaths;
 using FlowOS.Web.Practitioner;
@@ -174,6 +175,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"])
     .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"])
     .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"]);
 
 var app = builder.Build();
@@ -204,6 +206,7 @@ if (applyMigrations)
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<ContentHubDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<LearningPathsDbContext>().Database.MigrateAsync();
 
     // Dev convenience only — never seed a StudioOwner in staging/production.
     if (isLocalEnvironment)

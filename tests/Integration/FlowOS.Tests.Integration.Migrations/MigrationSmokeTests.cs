@@ -13,6 +13,7 @@ using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
+using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
 
@@ -129,6 +130,13 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LearningPaths_MigratesCleanly()
+    {
+        await using var ctx = new LearningPathsDbContext(Options<LearningPathsDbContext>("learning_paths"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
     public async Task NoDuplicateMigrationIds()
     {
         var allIds = new List<(string Module, string Id)>();
@@ -154,6 +162,7 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         Collect<GamificationDbContext>("gamification");
         Collect<PractitionerDbContext>("practitioner");
         Collect<TelegramDbContext>("telegram");
+        Collect<LearningPathsDbContext>("learning_paths");
 
         // Each module owns its own schema and __EFMigrationsHistory table, so
         // cross-module ID collisions are harmless. Only intra-module duplicates
