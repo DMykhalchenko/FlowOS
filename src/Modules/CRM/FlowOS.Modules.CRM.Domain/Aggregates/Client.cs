@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Contact;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
@@ -62,7 +63,7 @@ public sealed class Client : ITenantOwned
             firstName.Trim(),
             lastName.Trim(),
             parsedEmail.Value,
-            phone?.Trim())
+            NormalizePhone(phone))
         {
             GdprConsentGiven = true,
             GdprConsentAt = DateTimeOffset.UtcNow
@@ -107,7 +108,18 @@ public sealed class Client : ITenantOwned
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
         Email = parsedEmail.Value;
-        Phone = phone?.Trim();
+        Phone = NormalizePhone(phone);
+    }
+
+    // Optional contact phone: blank → null; otherwise validated/normalized via the shared VO.
+    private static string? NormalizePhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+            return null;
+        if (!PhoneNumber.TryCreate(phone, out var parsed))
+            throw new InvalidOperationException("crm.client_phone_invalid");
+
+        return parsed.Value;
     }
 
     public void Block()

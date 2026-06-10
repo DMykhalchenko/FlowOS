@@ -11,6 +11,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.Suspended] = "Обліковий запис тенанта призупинено.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Контекст тенанта не визначено.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Студію не знайдено.",
+        [DomainErrorCodes.Tenant.InvalidTelephone] = "Номер телефону студії недійсний.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
@@ -30,6 +31,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientNameRequired] = "Ім'я та прізвище клієнта є обов'язковими.",
         [DomainErrorCodes.Crm.ClientEmailRequired] = "Електронна адреса клієнта є обов'язковою.",
         [DomainErrorCodes.Crm.ClientEmailInvalid] = "Електронна адреса клієнта недійсна.",
+        [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Номер телефону клієнта недійсний.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано і не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
 
@@ -95,6 +97,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Tenant.Suspended] = "Tenant account is suspended.",
         [DomainErrorCodes.Tenant.ContextRequired] = "Tenant context is required.",
         [DomainErrorCodes.Tenant.SlugNotFound] = "Studio not found.",
+        [DomainErrorCodes.Tenant.InvalidTelephone] = "Studio phone number is not valid.",
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
@@ -114,6 +117,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Crm.ClientNameRequired] = "Client first and last name are required.",
         [DomainErrorCodes.Crm.ClientEmailRequired] = "Client email address is required.",
         [DomainErrorCodes.Crm.ClientEmailInvalid] = "Client email address is not valid.",
+        [DomainErrorCodes.Crm.ClientPhoneInvalid] = "Client phone number is not valid.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
 

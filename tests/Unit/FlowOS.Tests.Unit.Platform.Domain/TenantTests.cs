@@ -101,7 +101,8 @@ public sealed class TenantTests
 
         Assert.Equal("123 Main St", tenant.StreetAddress);
         Assert.Equal("New York", tenant.AddressLocality);
-        Assert.Equal("+1 555 000 0000", tenant.Telephone);
+        // Telephone is now normalized through the PhoneNumber VO (separators stripped).
+        Assert.Equal("+15550000000", tenant.Telephone);
         Assert.Equal("https://maps.google.com/?cid=12345", tenant.GoogleBusinessProfileUrl);
         Assert.Single(tenant.DomainEvents.OfType<StudioSettingsUpdated>());
     }
@@ -136,6 +137,17 @@ public sealed class TenantTests
             tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Now));
 
         Assert.Equal("tenant.invalid_gbp_url", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_InvalidTelephone_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, "not-a-phone", null, Now));
+
+        Assert.Equal("tenant.invalid_telephone", ex.Message);
     }
 
     [Fact]

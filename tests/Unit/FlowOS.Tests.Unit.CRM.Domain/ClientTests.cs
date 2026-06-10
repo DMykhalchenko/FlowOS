@@ -67,6 +67,16 @@ public sealed class ClientTests
         Assert.Equal("crm.client_email_invalid", ex.Message);
     }
 
+    [Theory]
+    [InlineData("not-a-phone")]
+    [InlineData("12345")]
+    public void Create_InvalidPhone_Throws(string phone)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.Create(Tenant, "Ana", "Doe", "ana@example.com", phone, gdprConsentGiven: true));
+        Assert.Equal("crm.client_phone_invalid", ex.Message);
+    }
+
     [Fact]
     public void Create_DefaultStatus_IsActive()
     {
