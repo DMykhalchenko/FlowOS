@@ -26,6 +26,7 @@ if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
 // services — they orchestrate git + podman locally. Dispatch them before the token gate.
 if (normalizedArgs.Length > 0
     && (normalizedArgs[0].Equals("deploy", StringComparison.OrdinalIgnoreCase)
+        || normalizedArgs[0].Equals("tools", StringComparison.OrdinalIgnoreCase)
         || normalizedArgs[0].Equals("menu", StringComparison.OrdinalIgnoreCase)))
 {
     return OfflineCommandDispatcher.Execute(normalizedArgs);
@@ -119,15 +120,16 @@ static class OfflineCommandDispatcher
         return command switch
         {
             "deploy version" => DeployVersionCommand.Execute(args),
-            "deploy build" => DeployBuildCommand.Execute(args),
-            "deploy run" => DeployRunCommand.Execute(args),
-            "deploy backup" => DeployBackupCommand.Execute(args),
+            "deploy build"   => DeployBuildCommand.Execute(args),
+            "deploy run"     => DeployRunCommand.Execute(args),
+            "deploy backup"  => DeployBackupCommand.Execute(args),
+            "tools image"    => ToolsImageCommand.Execute(args),
             _ => Unknown(),
         };
 
         static int Unknown()
         {
-            Console.Error.WriteLine("Unknown deploy command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run] | deploy backup --env <staging|production> [--keep N]");
+            Console.Error.WriteLine("Unknown offline command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run] | deploy backup --env <staging|production> [--keep N] | tools image [--no-push] [--dry-run]");
             return 1;
         }
     }
