@@ -838,16 +838,28 @@ a {
 
 /* The picker is a form section: it owns the 22px rhythm so both its search and selected states sit
    evenly with neighbouring fields, and its inner fields don't add a second margin. */
-.flow-client-picker {
+.flow-client-picker,
+.flow-slot-picker {
     margin-bottom: 22px;
 }
 
-.flow-client-picker:last-child {
+.flow-client-picker:last-child,
+.flow-slot-picker:last-child {
     margin-bottom: 0;
 }
 
-.flow-client-picker .flow-field {
+.flow-client-picker .flow-field,
+.flow-slot-picker .flow-field {
     margin-bottom: 0;
+}
+
+/* Separate the search/label area from the results grid (or its empty-state line) so the picker has
+   the same label→content rhythm as a normal field instead of the grid sitting flush on the label. */
+.flow-client-picker .flow-data-grid,
+.flow-slot-picker .flow-data-grid,
+.flow-client-picker > .flow-muted,
+.flow-slot-picker > .flow-muted {
+    margin-top: 12px;
 }
 
 /* Inline search: a field that grows + an action button aligned to the input. The field's own
@@ -911,17 +923,33 @@ a {
     font-size: var(--text-sm, 13px);
 }
 
+/* Radzen defaults to border-collapse:separate with 2px spacing — the gaps expose the table
+   background and read as boxy vertical seams between cells. Collapse them to clean hairline rows. */
+.flow-data-grid table {
+    border-collapse: collapse;
+    border-spacing: 0;
+    width: 100%;
+}
+
+/* One coherent header (brief §6): a sans eyebrow row on the same paper as the body, separated from
+   the rows by a single hairline — not a heavy serif block with boxy per-cell fills. */
 .flow-data-grid thead th {
-    background: var(--paper-deep, #dccdb2);
+    background: var(--paper-1, #eee5d3);
     color: var(--sumi-3, #897e6c);
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-xs, 11px);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     border-bottom: 1px solid var(--line-1, rgba(42,38,32,.18));
-    padding: var(--space-3, 12px) var(--space-4, 16px);
+    padding: 10px var(--space-4, 16px);
     text-align: left;
+    cursor: default;
+}
+
+/* Picker grids are non-sortable pick-lists: suppress Radzen's sort cursor/affordance on the header. */
+.flow-data-grid thead th.rz-sortable-column {
+    cursor: default;
 }
 
 .flow-data-grid tbody tr {
@@ -930,8 +958,20 @@ a {
     transition: background 0.1s ease;
 }
 
+.flow-data-grid tbody tr:last-child {
+    border-bottom: none;
+}
+
 .flow-data-grid tbody td {
     padding: var(--space-3, 12px) var(--space-4, 16px);
+    vertical-align: middle;
+}
+
+/* Kill Radzen's per-cell vertical rules so the table reads as hairline rows, not a grid of boxes. */
+.flow-data-grid th,
+.flow-data-grid td {
+    border-left: none;
+    border-right: none;
 }
 
 

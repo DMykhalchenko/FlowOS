@@ -138,7 +138,7 @@
         {
             var updated = await ShopClient.CancelOrderAsync(_tenantId.Value, order.Id, CancellationToken.None);
             _isSuccess = true;
-            _message = $"Order {updated.Id} cancelled.";
+            _message = "Order cancelled.";
 
             var idx = _orders.FindIndex(o => o.Id == order.Id);
             if (idx >= 0)
