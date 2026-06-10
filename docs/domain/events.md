@@ -553,6 +553,44 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: repeated disable/revoke commands are safe once the capability is inactive
 
+## Learning Paths
+
+### StudentEnrolled
+- Classification: Domain Event
+- Description: A student was enrolled into a learning path.
+- Producer Context: Learning Paths
+- Consumer Contexts: Gamification (points award), Notifications, Analytics
+- Required Data: TenantId, EnrollmentId, LearningPathId, ClientId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by EnrollmentId; re-enrolment after withdrawal creates a new EnrollmentId
+
+### StepCompleted
+- Classification: Domain Event
+- Description: A student completed a step within their enrollment.
+- Producer Context: Learning Paths
+- Consumer Contexts: Gamification (points award), Analytics
+- Required Data: TenantId, EnrollmentId, LearningPathId, ClientId, StepId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: completing the same step twice is idempotent — the event is raised only on first completion
+
+### EnrollmentCompleted
+- Classification: Domain Event
+- Description: A student completed all required steps in a learning path.
+- Producer Context: Learning Paths
+- Consumer Contexts: Gamification (bonus points), Notifications, Analytics, Certificates
+- Required Data: TenantId, EnrollmentId, LearningPathId, ClientId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: raised once per enrollment; dedupe by EnrollmentId
+
+### EnrollmentWithdrawn
+- Classification: Domain Event
+- Description: A student withdrew from a learning path enrollment.
+- Producer Context: Learning Paths
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, EnrollmentId, LearningPathId, ClientId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: withdrawal is terminal; a new enrollment creates a distinct EnrollmentId
+
 ## Automation
 
 ### WorkflowTriggered

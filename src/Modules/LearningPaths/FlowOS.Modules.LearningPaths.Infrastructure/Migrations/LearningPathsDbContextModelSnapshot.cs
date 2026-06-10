@@ -22,6 +22,49 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_id");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTimeOffset>("EnrolledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enrolled_at");
+
+                    b.Property<Guid>("LearningPathId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("learning_path_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ClientId")
+                        .HasDatabaseName("ix_enrollments_tenant_client");
+
+                    b.HasIndex("TenantId", "LearningPathId", "ClientId", "Status")
+                        .HasDatabaseName("ix_enrollments_active_lookup");
+
+                    b.ToTable("enrollments", "learning_paths");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath", b =>
                 {
                     b.Property<Guid>("Id")
@@ -72,6 +115,40 @@ namespace FlowOS.Modules.LearningPaths.Infrastructure.Migrations
                         .HasDatabaseName("ix_learning_paths_tenant_status");
 
                     b.ToTable("learning_paths", "learning_paths");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.Enrollment", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.LearningPaths.Domain.Aggregates.StepProgress", "Progress", b1 =>
+                        {
+                            b1.Property<Guid>("enrollment_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("StepId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("step_id");
+
+                            b1.Property<DateTimeOffset?>("CompletedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("completed_at");
+
+                            b1.Property<bool>("IsComplete")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_complete");
+
+                            b1.Property<bool>("IsRequired")
+                                .HasColumnType("boolean")
+                                .HasColumnName("is_required");
+
+                            b1.HasKey("enrollment_id", "StepId");
+
+                            b1.ToTable("enrollment_step_progress", "learning_paths");
+
+                            b1.WithOwner()
+                                .HasForeignKey("enrollment_id");
+                        });
+
+                    b.Navigation("Progress");
                 });
 
             modelBuilder.Entity("FlowOS.Modules.LearningPaths.Domain.Aggregates.LearningPath", b =>

@@ -3,6 +3,7 @@
     <ProjectReference Include="..\FlowOS.Modules.LearningPaths.Application\FlowOS.Modules.LearningPaths.Application.csproj" />
     <ProjectReference Include="..\FlowOS.Modules.LearningPaths.Domain\FlowOS.Modules.LearningPaths.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Infrastructure\FlowOS.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Modules\Gamification\FlowOS.Modules.Gamification.Application\FlowOS.Modules.Gamification.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

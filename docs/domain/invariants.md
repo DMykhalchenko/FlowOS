@@ -333,6 +333,45 @@ This is a source of truth for:
 
 ---
 
+## Learning Paths
+
+### INV-LP-001
+- Context: Learning Paths
+- Aggregate: Enrollment
+- Rule: Enrollment can only be created against a Published learning path.
+- Severity: High
+- Error Code: `enrollment.path_not_published`
+
+### INV-LP-002
+- Context: Learning Paths
+- Aggregate: Enrollment
+- Rule: A client may not hold more than one Active enrollment per learning path per tenant.
+- Severity: High
+- Error Code: `enrollment.already_enrolled`
+
+### INV-LP-003
+- Context: Learning Paths
+- Aggregate: Enrollment
+- Rule: Step progress mutations (MarkStepComplete, Withdraw) require Status = Active.
+- Severity: High
+- Error Code: `enrollment.not_active`
+
+### INV-LP-004
+- Context: Learning Paths
+- Aggregate: Enrollment
+- Rule: MarkStepComplete must reference a StepId that exists in the enrollment's progress list.
+- Severity: High
+- Error Code: `enrollment.step_not_in_path`
+
+### INV-LP-005
+- Context: Learning Paths
+- Aggregate: Enrollment
+- Rule: Enrollment transitions to Completed when all required steps are marked complete; optional steps do not block completion.
+- Severity: High
+- Error Code: n/a (automatic state transition)
+
+---
+
 ## Automation
 
 ### INV-AUTO-001

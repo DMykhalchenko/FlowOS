@@ -1,5 +1,7 @@
 using FlowOS.Modules.LearningPaths.Application.Commands;
+using FlowOS.Modules.LearningPaths.Application.Ports;
 using FlowOS.Modules.LearningPaths.Application.Queries;
+using FlowOS.Modules.LearningPaths.Infrastructure.Adapters;
 using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,14 @@ public static class LearningPathsInfrastructureExtensions
         services.AddScoped<UnpublishLearningPathHandler>();
         services.AddScoped<ArchiveLearningPathHandler>();
         services.AddScoped<GetTenantLearningPathsQueryHandler>();
+
+        services.AddScoped<IEnrollmentRepository, EnrollmentRepository>();
+        services.AddScoped<IPointsPort, GamificationPointsAdapter>();
+        services.AddScoped<EnrolStudentHandler>();
+        services.AddScoped<MarkStepCompleteHandler>();
+        services.AddScoped<WithdrawEnrollmentHandler>();
+        services.AddScoped<GetStudentEnrollmentsQueryHandler>();
+        services.AddScoped<GetEnrollmentProgressQueryHandler>();
 
         return services;
     }
