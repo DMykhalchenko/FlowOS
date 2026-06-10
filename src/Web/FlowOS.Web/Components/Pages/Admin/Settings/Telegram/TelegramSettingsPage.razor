@@ -71,22 +71,21 @@
             <section class="flow-panel" aria-label="Connect a bot">
                 <h2>Connect Bot</h2>
                 <p class="flow-muted">Enter the token from <a href="https://t.me/BotFather" target="_blank" rel="noopener noreferrer">@@BotFather</a> to connect your Telegram bot.</p>
-                <div class="flow-form-stack">
-                    <label>
-                        Bot Token
+                <FlowForm>
+                    <FlowField Label="Bot Token">
                         <FlowInput Name="telegram-bot-token"
+                                   Type="password"
                                    Value="@_botToken"
                                    ValueChanged="@(v => _botToken = v)"
-                                   Placeholder="1234567890:ABC..."
-                                   Type="password" />
-                    </label>
+                                   Placeholder="1234567890:ABC..." />
+                    </FlowField>
                     <div class="flow-form-actions">
                         <FlowButton Text="@(_isLoading ? "Connecting…" : "Connect")"
                                     Icon="link"
                                     Disabled="@(!CanConnect || _isLoading)"
                                     Click="@ConnectAsync" />
                     </div>
-                </div>
+                </FlowForm>
             </section>
         }
     }
