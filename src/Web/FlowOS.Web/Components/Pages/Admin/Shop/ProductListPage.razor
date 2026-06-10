@@ -1,4 +1,5 @@
 @page "/admin/shop/products"
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Admin
@@ -151,7 +152,7 @@
     [
         new() { Header = "Name", Value = p => p.Name },
         new() { Header = "Category", Value = p => p.Category },
-        new() { Header = "Price", Value = p => $"{p.PriceKopecks / 100m:F2} UAH" },
+        new() { Header = "Price", Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() },
         new() { Header = "Stock", Value = p => p.StockCount },
         new() { Header = "Available", Value = p => p.IsAvailable ? "Yes" : "No" },
     ];

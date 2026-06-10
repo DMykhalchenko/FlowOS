@@ -1,4 +1,5 @@
 @page "/admin/shop/products/new"
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Shop
@@ -97,7 +98,7 @@
         if (!decimal.TryParse(_priceText, out var priceUah)) return;
         if (!int.TryParse(_stockText, out var stock)) return;
 
-        var priceKopecks = (long)(priceUah * 100);
+        var priceKopecks = Money.FromUah(priceUah).Kopecks;
 
         _isLoading = true;
         _message = null;

@@ -1,4 +1,5 @@
 @page "/admin/shop/orders"
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Admin
@@ -171,7 +172,7 @@
     [
         new() { Header = "Order ID", Value = o => o.Id },
         new() { Header = "Client ID", Value = o => o.ClientId },
-        new() { Header = "Total", Value = o => $"{o.TotalKopecks / 100m:F2} UAH" },
+        new() { Header = "Total", Value = o => Money.FromKopecks(o.TotalKopecks).ToDisplay() },
         new() { Header = "Status", Value = o => o.Status, Template = o => @<span class="@BadgeClass(o.Status)">@o.Status</span> },
         new() { Header = "Placed", Value = o => o.PlacedAt.ToString("g") },
         new()

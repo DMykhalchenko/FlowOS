@@ -1,4 +1,5 @@
 @page "/admin/payments"
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.Aggregates
@@ -185,7 +186,7 @@
     [
         new() { Header = "Order ID", Value = p => p.OrderId },
         new() { Header = "Client ID", Value = p => p.ClientId },
-        new() { Header = "Amount", Value = p => $"{p.AmountKopecks / 100m:F2} UAH" },
+        new() { Header = "Amount", Value = p => Money.FromKopecks(p.AmountKopecks).ToDisplay() },
         new() { Header = "Description", Value = p => p.Description },
         new() { Header = "Status", Value = p => p.Status, Template = p => @<span class="@BadgeClass(p.Status)">@p.Status</span> },
         new() { Header = "Created", Value = p => p.CreatedAt.ToString("g") },

@@ -1,5 +1,6 @@
 @* Washi product picker (#864, brief §5): list available catalog products and add one to an order —
    so admins never type a product GUID. Reuses the shop products query; emits the chosen product. *@
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Shop
@@ -55,7 +56,7 @@
     [
         new() { Header = "Product", Value = p => p.Name },
         new() { Header = "Category", Value = p => p.Category },
-        new() { Header = "Price", Value = p => FormatPrice(p) },
+        new() { Header = "Price", Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() },
         new()
         {
             Header = string.Empty,
@@ -80,7 +81,4 @@
             _isLoading = false;
         }
     }
-
-    private static string FormatPrice(ProductDto product) =>
-        (product.PriceKopecks / 100m).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " UAH";
 }

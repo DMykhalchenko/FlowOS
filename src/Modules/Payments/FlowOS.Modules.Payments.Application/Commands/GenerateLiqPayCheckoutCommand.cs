@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Payments.Application.Queries;
 using FlowOS.Modules.Payments.Domain.Aggregates;
@@ -38,7 +39,7 @@ public sealed class GenerateLiqPayCheckoutHandler
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         // Amount in LiqPay is in major currency units (hryvnias), 2 decimal places.
-        var amountHryvnias = command.AmountKopecks / 100m;
+        var amountHryvnias = Money.FromKopecks(command.AmountKopecks).Uah;
 
         var payload = new
         {
