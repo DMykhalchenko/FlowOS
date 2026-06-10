@@ -35,9 +35,16 @@
 
 <main id="lp-main">
     <section class="lp-hero" aria-labelledby="lp-hero-title">
+        <div class="lp-wave-bg" aria-hidden="true">
+            <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                <path class="lp-wbg-1" d="M-20,180 C120,90 260,250 380,150 S560,60 640,150" />
+                <path class="lp-wbg-2" d="M-20,260 C140,180 250,320 400,230 S580,150 650,230" />
+                <path class="lp-wbg-3" d="M-20,340 C120,280 280,400 400,320 S580,250 650,320" />
+            </svg>
+        </div>
         <div class="lp-hero-inner">
             <div class="lp-hero-copy">
-                <p class="lp-eyebrow lp-reveal lp-d1">和 · Practitioner-first studio platform</p>
+                <p class="lp-eyebrow lp-reveal lp-d1">Practitioner-first platform</p>
                 <h1 id="lp-hero-title" class="lp-reveal lp-d1">Your practice.<br />Your people.<br />Your name on it.</h1>
                 <p class="lp-lede lp-reveal lp-d2">
                     FlowOS gives independent teachers and studios everything to run bookings,
@@ -50,17 +57,22 @@
                 </div>
                 <p class="lp-hero-note lp-reveal lp-d4">Free to start. Your data is yours, exportable any time.</p>
             </div>
-            <div class="lp-hero-mark lp-reveal lp-d2" aria-hidden="true">
-                <div class="lp-seal-card washi-surface">
-                    <FlowOSSeal Size="FlowSealSize.Splash" />
-                    <span class="lp-seal-word">FlowOS</span>
-                    <span class="lp-seal-sub">忍 · 和紙</span>
-                </div>
+            <div class="lp-hero-visual lp-reveal lp-d2" aria-hidden="true">
+                <svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+                    <circle class="lp-hv-sun" cx="270" cy="150" r="46"/>
+                    <path class="lp-hv-crest lp-hv1" d="M10,300 C70,250 110,330 170,280 C230,230 250,160 320,170 C370,177 380,230 360,270"/>
+                    <path class="lp-hv-crest lp-hv2" d="M20,350 C90,300 130,370 200,320 C260,278 290,210 350,225"/>
+                    <path class="lp-hv-crest lp-hv3" d="M30,250 C80,210 120,270 165,235 C210,200 235,150 290,158"/>
+                    <circle class="lp-hv-spray" cx="175" cy="278" r="3"/>
+                    <circle class="lp-hv-spray" cx="250" cy="200" r="2.4"/>
+                    <circle class="lp-hv-spray" cx="120" cy="318" r="2.2"/>
+                    <circle class="lp-hv-spray" cx="320" cy="172" r="2.6"/>
+                </svg>
             </div>
         </div>
     </section>
 
-    <section class="lp-values" aria-labelledby="lp-values-title">
+    <section class="lp-values lp-zone-raised" aria-labelledby="lp-values-title">
         <div class="lp-section-inner">
             <h2 id="lp-values-title" class="lp-scroll">Built so the practice stays yours</h2>
             <p class="lp-section-lede lp-scroll">
@@ -68,19 +80,19 @@
                 the teacher owns the relationship, the brand, and the earned trust.
             </p>
             <ul class="lp-grid" role="list">
-                <li class="lp-card washi-surface lp-scroll">
+                <li class="lp-value-item lp-scroll">
                     <h3>Portable brand</h3>
                     <p>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</p>
                 </li>
-                <li class="lp-card washi-surface lp-scroll">
+                <li class="lp-value-item lp-scroll">
                     <h3>Clients are yours</h3>
                     <p>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</p>
                 </li>
-                <li class="lp-card washi-surface lp-scroll">
+                <li class="lp-value-item lp-scroll">
                     <h3>Reputation you earn</h3>
                     <p>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</p>
                 </li>
-                <li class="lp-card washi-surface lp-scroll">
+                <li class="lp-value-item lp-scroll">
                     <h3>Less admin, more practice</h3>
                     <p>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</p>
                 </li>
@@ -98,12 +110,20 @@
                     <p>Set up your studio, your services, and your schedule. It's yours from the first minute.</p>
                 </li>
                 <li class="lp-step lp-scroll">
-                    <span class="lp-step-num" aria-hidden="true">二</span>
+                    <span class="lp-step-connector" aria-hidden="true">
+                        <svg viewBox="0 0 80 44" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M0,22 C20,8 60,36 80,22" fill="none" stroke="var(--wave)" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+                        </svg>
+                    </span>
                     <h3>Invite your clients</h3>
                     <p>Bring the students you already teach. They book, pay, and stay in touch — under your name.</p>
                 </li>
                 <li class="lp-step lp-scroll">
-                    <span class="lp-step-num" aria-hidden="true">三</span>
+                    <span class="lp-step-connector" aria-hidden="true">
+                        <svg viewBox="0 0 80 44" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M0,22 C20,8 60,36 80,22" fill="none" stroke="var(--wave)" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+                        </svg>
+                    </span>
                     <h3>Teach — the rest runs itself</h3>
                     <p>Reminders, payments, and attendance handle themselves while your reputation compounds.</p>
                 </li>
@@ -111,10 +131,10 @@
         </div>
     </section>
 
-    <section class="lp-final" aria-labelledby="lp-final-title">
-        <div class="lp-final-card washi-surface lp-scroll">
+    <section class="lp-final lp-zone-deep" aria-labelledby="lp-final-title">
+        <div class="lp-section-inner lp-scroll">
             <h2 id="lp-final-title">A practice that's yours to keep.</h2>
-            <p>Start free today. Keep your brand, your clients, and the trust you earn.</p>
+            <p class="lp-final-sub">Start free today. Keep your brand, your clients, and the trust you earn.</p>
             <div class="lp-hero-cta">
                 <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">Create your practice</a>
                 <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">Sign in</a>

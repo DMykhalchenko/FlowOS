@@ -269,6 +269,10 @@
     --take-lo:   rgba(94,122,63,.13);
     --take-glow: rgba(94,122,63,.22);
 
+    /* 水 wave — water blue — brand flow motif */
+    --wave:    #4a6075;
+    --wave-lo: rgba(74,96,117,.14);
+
     /* 黄土 ouchre — warm secondary */
     --ouchre:    #b87333;
     --ouchre-hi: #c9843f;
@@ -395,6 +399,10 @@
     --ouchre:    #c98843;
     --ouchre-hi: #d89a52;
     --ouchre-lo: rgba(201,136,67,.14);
+
+    /* 水 wave — water blue — brand flow motif */
+    --wave:    #6a86a0;
+    --wave-lo: rgba(106,134,160,.16);
 
     --ai:    #6a8aa0;
     --ai-lo: rgba(106,138,160,.12);
