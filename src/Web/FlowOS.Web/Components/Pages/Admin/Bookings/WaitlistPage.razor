@@ -2,6 +2,8 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Booking.Application.Queries
 @using FlowOS.Modules.Booking.Domain.ValueObjects
+@using FlowOS.Modules.CRM.Application.Queries
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Booking
 @using FlowOS.Web.Admin
 @inject IWaitlistClient WaitlistClient
@@ -33,26 +35,22 @@
 
         <section class="flow-panel" aria-label="Look up waitlist entry">
             <h2>Look up entry</h2>
-            <div class="flow-form-row">
-                <label>
-                    Client ID
-                    <FlowInput Name="waitlist-client-id"
-                               Value="@_clientIdText"
-                               ValueChanged="@(v => _clientIdText = v)"
-                               Placeholder="Client GUID" />
-                </label>
-                <label>
-                    Slot ID
-                    <FlowInput Name="waitlist-slot-id"
-                               Value="@_slotIdText"
-                               ValueChanged="@(v => _slotIdText = v)"
-                               Placeholder="Slot GUID" />
-                </label>
-                <FlowButton Text="@(_isLoading ? "Looking up..." : "Look up")"
-                            Icon="search"
-                            Disabled="@(!CanLookup || _isLoading)"
-                            Click="@LookupAsync" />
-            </div>
+            <FlowForm>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_lookupClient"
+                                  SelectedChanged="@(c => { _lookupClient = c; _entry = null; _message = null; })"
+                                  Label="Client" />
+                <FlowSlotPicker TenantId="@_tenantId.Value"
+                                Selected="@_lookupSlot"
+                                SelectedChanged="@(s => { _lookupSlot = s; _entry = null; _message = null; })"
+                                Label="Slot" />
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Looking up..." : "Look up")"
+                                Icon="search"
+                                Disabled="@(!CanLookup || _isLoading)"
+                                Click="@LookupAsync" />
+                </div>
+            </FlowForm>
         </section>
 
         @if (_entry is not null)
@@ -103,33 +101,22 @@
 
         <section class="flow-panel" aria-label="Join waitlist for a slot">
             <h2>Add to waitlist</h2>
-            <div class="flow-form-row">
-                <label>
-                    Client ID
-                    <FlowInput Name="join-client-id"
-                               Value="@_joinClientIdText"
-                               ValueChanged="@(v => _joinClientIdText = v)"
-                               Placeholder="Client GUID" />
-                </label>
-                <label>
-                    Slot ID
-                    <FlowInput Name="join-slot-id"
-                               Value="@_joinSlotIdText"
-                               ValueChanged="@(v => _joinSlotIdText = v)"
-                               Placeholder="Slot GUID" />
-                </label>
-                <label>
-                    Slot capacity
-                    <FlowInput Name="join-capacity"
-                               Value="@_joinCapacityText"
-                               ValueChanged="@(v => _joinCapacityText = v)"
-                               Placeholder="e.g. 12" />
-                </label>
-                <FlowButton Text="@(_isLoading ? "Saving..." : "Join waitlist")"
-                            Icon="playlist_add"
-                            Disabled="@(!CanJoin || _isLoading)"
-                            Click="@JoinAsync" />
-            </div>
+            <FlowForm>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_joinClient"
+                                  SelectedChanged="@(c => _joinClient = c)"
+                                  Label="Client" />
+                <FlowSlotPicker TenantId="@_tenantId!.Value"
+                                Selected="@_joinSlot"
+                                SelectedChanged="@(s => _joinSlot = s)"
+                                Label="Slot" />
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Saving..." : "Join waitlist")"
+                                Icon="playlist_add"
+                                Disabled="@(!CanJoin || _isLoading)"
+                                Click="@JoinAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>
@@ -143,11 +130,10 @@
     private bool _isSuccess;
     private bool _isLoading;
 
-    private string _clientIdText = string.Empty;
-    private string _slotIdText = string.Empty;
-    private string _joinClientIdText = string.Empty;
-    private string _joinSlotIdText = string.Empty;
-    private string _joinCapacityText = string.Empty;
+    private ClientDto? _lookupClient;
+    private ScheduleSlotDto? _lookupSlot;
+    private ClientDto? _joinClient;
+    private ScheduleSlotDto? _joinSlot;
 
     private TenantId? _tenantId;
 
@@ -157,13 +143,8 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
-    private bool CanLookup =>
-        Guid.TryParse(_clientIdText, out _) && Guid.TryParse(_slotIdText, out _);
-
-    private bool CanJoin =>
-        Guid.TryParse(_joinClientIdText, out _) &&
-        Guid.TryParse(_joinSlotIdText, out _) &&
-        int.TryParse(_joinCapacityText, out var cap) && cap > 0;
+    private bool CanLookup => _lookupClient is not null && _lookupSlot is not null;
+    private bool CanJoin => _joinClient is not null && _joinSlot is not null;
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
@@ -176,9 +157,8 @@
 
     private async Task LookupAsync(MouseEventArgs _)
     {
-        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return;
-        if (!Guid.TryParse(_slotIdText, out var slotGuid)) return;
-        if (_tenantId is null) return;
+        if (_lookupClient is null || _lookupSlot is null || _tenantId is null) return;
+        var tenantId = _tenantId.Value;
 
         _isLoading = true;
         _message = null;
@@ -187,9 +167,9 @@
         try
         {
             _entry = await WaitlistClient.GetEntryAsync(
-                _tenantId.Value,
-                new ClientId(clientGuid),
-                new SlotId(slotGuid),
+                tenantId,
+                new ClientId(_lookupClient.Id),
+                new SlotId(_lookupSlot.Id),
                 CancellationToken.None);
 
             if (_entry is null)
@@ -216,10 +196,8 @@
 
     private async Task JoinAsync(MouseEventArgs _)
     {
-        if (!Guid.TryParse(_joinClientIdText, out var clientGuid)) return;
-        if (!Guid.TryParse(_joinSlotIdText, out var slotGuid)) return;
-        if (!int.TryParse(_joinCapacityText, out var capacity) || capacity <= 0) return;
-        if (_tenantId is null) return;
+        if (_joinClient is null || _joinSlot is null || _tenantId is null) return;
+        var tenantId = _tenantId.Value;
 
         _isLoading = true;
         _message = null;
@@ -227,17 +205,16 @@
         try
         {
             var entry = await WaitlistClient.JoinAsync(
-                _tenantId.Value,
-                new ClientId(clientGuid),
-                new SlotId(slotGuid),
-                capacity,
+                tenantId,
+                new ClientId(_joinClient.Id),
+                new SlotId(_joinSlot.Id),
+                _joinSlot.Capacity,
                 CancellationToken.None);
 
             _isSuccess = true;
             _message = $"Joined waitlist at position #{entry.Position}.";
-            _joinClientIdText = string.Empty;
-            _joinSlotIdText = string.Empty;
-            _joinCapacityText = string.Empty;
+            _joinClient = null;
+            _joinSlot = null;
         }
         catch (InvalidOperationException ex)
         {
@@ -258,6 +235,7 @@
     private async Task LeaveAsync(MouseEventArgs _)
     {
         if (_entry is null || _tenantId is null) return;
+        var tenantId = _tenantId.Value;
 
         _isLoading = true;
         _message = null;
@@ -265,7 +243,7 @@
         try
         {
             await WaitlistClient.LeaveAsync(
-                _tenantId.Value,
+                tenantId,
                 new WaitlistEntryId(_entry.Id),
                 CancellationToken.None);
 
