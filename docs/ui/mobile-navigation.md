@@ -9,15 +9,22 @@ Define the mobile navigation pattern for the authenticated workspace shell (`Mai
 
 This document specifies behaviour, breakpoints, states, and accessibility. It does not implement components; a follow-up task delivers it.
 
-## Chosen Pattern — Icon Rail + Drawer
+> **Amended 2026-06-10 (#847):** the persistent **icon rail** is dropped in favour of a plain
+> **off-canvas drawer**. In review the always-on 56px rail ate content width on small screens and
+> read poorly. The drawer model below supersedes the rail; the accessibility contract is unchanged.
+
+## Chosen Pattern — Off-canvas Drawer
 
 | | Decision |
 |---|---|
-| **Rail** | A persistent left rail (~62px) of large icons (24px), always visible on mobile. Holds a menu toggle (☰) plus the primary destinations. Reaches the thumb at the screen edge. |
-| **Drawer** | Tapping ☰ (or a rail icon whose label is ambiguous) slides out a labelled menu (~212px) listing **all** destinations with the studio name as its header. |
-| **Why** | Only pattern that keeps all 12 destinations reachable without a nested "More", and the rail preserves the active-section context at all times. |
+| **Content** | Full-width on mobile (`grid-template-columns: minmax(0, 1fr)`); no persistent rail eating width. |
+| **Trigger** | A **hamburger (☰) in the header** opens the drawer. |
+| **Drawer** | Slides in from the left over a scrim (~264px, max 82vw) listing **all** destinations (icon + label) with the FlowOS brand / studio header. |
+| **Close** | Tap a destination, tap the scrim, the in-drawer toggle (✕), or press `Esc`. |
+| **Why** | Gives mobile content the full width, keeps all destinations one tap away, and matches the calm washi shell instead of a cramped rail. |
 
-Rejected alternatives (see #648): **bottom navigation** (4 items + "More" hides half the destinations) and **hamburger + bottom-sheet** (navigation fully hidden until opened).
+Rejected alternatives (see #648): **persistent icon rail** (ate width, cramped — the superseded
+variant), **bottom navigation** (4 items + "More" hides half the destinations).
 
 ## Breakpoints
 
