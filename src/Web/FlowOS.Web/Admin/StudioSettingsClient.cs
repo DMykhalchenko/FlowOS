@@ -9,7 +9,9 @@ public sealed record StudioSettingsDto(
     string? StreetAddress,
     string? AddressLocality,
     string? Telephone,
-    string? GoogleBusinessProfileUrl);
+    string? GoogleBusinessProfileUrl,
+    bool IsGoogleSignInEnabled,
+    bool IsFacebookSignInEnabled);
 
 public interface IStudioSettingsClient
 {
@@ -39,7 +41,9 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.StreetAddress,
             tenant.AddressLocality,
             tenant.Telephone,
-            tenant.GoogleBusinessProfileUrl);
+            tenant.GoogleBusinessProfileUrl,
+            tenant.IsGoogleSignInEnabled,
+            tenant.IsFacebookSignInEnabled);
     }
 
     public Task UpdateAsync(

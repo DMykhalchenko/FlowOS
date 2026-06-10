@@ -102,12 +102,62 @@
                         Disabled="@_isLoading"
                         Click="@SaveAsync" />
         </div>
+
+        <section class="flow-panel" aria-label="Social sign-in providers">
+            <h2>Social sign-in</h2>
+            <p class="flow-muted">Enable or disable social sign-in for each provider. Disabling a provider blocks new sign-ins via that provider but does not remove existing linked accounts.</p>
+
+            <div class="flow-provider-list">
+                <div class="flow-provider-row">
+                    <span class="flow-provider-name">Google</span>
+                    @if (_settings!.IsGoogleSignInEnabled)
+                    {
+                        <span class="flow-badge flow-badge-success">Enabled</span>
+                        <form method="post" action="/account/google-sign-in-enabled" class="flow-provider-action">
+                            <input type="hidden" name="Enabled" value="false" />
+                            <button type="submit" class="flow-btn-link flow-btn-danger">Disable</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="flow-badge">Disabled</span>
+                        <form method="post" action="/account/google-sign-in-enabled" class="flow-provider-action">
+                            <input type="hidden" name="Enabled" value="true" />
+                            <button type="submit" class="flow-btn-link">Enable</button>
+                        </form>
+                    }
+                </div>
+
+                <div class="flow-provider-row">
+                    <span class="flow-provider-name">Facebook</span>
+                    @if (_settings!.IsFacebookSignInEnabled)
+                    {
+                        <span class="flow-badge flow-badge-success">Enabled</span>
+                        <form method="post" action="/account/facebook-sign-in-enabled" class="flow-provider-action">
+                            <input type="hidden" name="Enabled" value="false" />
+                            <button type="submit" class="flow-btn-link flow-btn-danger">Disable</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="flow-badge">Disabled</span>
+                        <form method="post" action="/account/facebook-sign-in-enabled" class="flow-provider-action">
+                            <input type="hidden" name="Enabled" value="true" />
+                            <button type="submit" class="flow-btn-link">Enable</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </section>
     }
 </section>
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "success")]
+    public string? SuccessCode { get; set; }
 
     private TenantId? _tenantId;
     private StudioSettingsDto? _settings;
@@ -126,6 +176,19 @@
         _forbidden = _tenantId is null;
         if (!_forbidden)
             await LoadAsync();
+
+        if (!string.IsNullOrWhiteSpace(SuccessCode) && _message is null)
+        {
+            _message = SuccessCode switch
+            {
+                "google_sign_in_enabled"    => "Google sign-in enabled.",
+                "google_sign_in_disabled"   => "Google sign-in disabled.",
+                "facebook_sign_in_enabled"  => "Facebook sign-in enabled.",
+                "facebook_sign_in_disabled" => "Facebook sign-in disabled.",
+                _ => null
+            };
+            _isError = false;
+        }
     }
 
     private async Task LoadAsync()
