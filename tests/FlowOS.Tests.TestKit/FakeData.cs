@@ -12,11 +12,6 @@ public sealed class FakeData
 {
     private readonly Faker _faker;
 
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="seed">Fixed seed → reproducible output. Default 1337.</param>
-    /// <param name="locale">Bogus locale, e.g. "en", "ru", "uk".</param>
     public FakeData(int seed = 1337, string locale = "en")
         => _faker = new Faker(locale) { Random = new Randomizer(seed) };
 
