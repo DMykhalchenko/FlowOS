@@ -1,15 +1,18 @@
 @* Native washi input (#839, brief §2). Replaces the RadzenTextBox/RadzenPassword wrapper with a
    plain <input> we fully own — no rz-* classes, no Radzen theme CSS, no Material font. Keeps the
-   Value/ValueChanged contract so every existing call site works unchanged (standalone, no EditForm
-   required). EditContext/validation integration is tracked separately (#835). *@
+   Value/ValueChanged contract so every existing call site works unchanged (standalone, no EditForm).
+
+   Binds on the default change event (commit/blur), NOT oninput: on Blazor Server a per-keystroke
+   round-trip let a re-render reset the box to the lagging parent value mid-typing and dropped
+   characters. With change-event binding the browser owns the field while typing; the full value
+   syncs on blur. Per-keystroke validation is deferred to #835 (EditContext). *@
 
 <input type="@HtmlType"
        class="@CssClass"
        name="@Name"
        placeholder="@Placeholder"
        disabled="@Disabled"
-       @bind="CurrentValue"
-       @bind:event="oninput" />
+       @bind="CurrentValue" />
 
 @code {
     [Parameter]
