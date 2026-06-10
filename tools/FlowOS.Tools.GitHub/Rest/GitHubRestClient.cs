@@ -452,4 +452,30 @@ internal sealed class GitHubRestClient : IGitHubRestClient
             ? Result.Success()
             : Result.Failure($"DELETE branch '{branchName}' failed: {response.StatusCode}");
     }
+
+    public async Task<Result<string>> GetPullRequestHeadShaAsync(GitHubRepositoryRef repository, int prNumber, CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.GetAsync($"repos/{repository.Owner}/{repository.Name}/pulls/{prNumber}", cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<string>.Failure($"REST PR lookup failed: {response.StatusCode}");
+
+        var payload = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!payload.TryGetProperty("head", out var head) || !head.TryGetProperty("sha", out var sha))
+            return Result<string>.Failure("PR payload missing head.sha");
+
+        return Result<string>.Success(sha.GetString() ?? string.Empty);
+    }
+
+    public async Task<Result> PostCommitStatusAsync(GitHubRepositoryRef repository, string sha, string state, string context, string? description, CancellationToken cancellationToken)
+    {
+        var body = new Dictionary<string, string?> { ["state"] = state, ["context"] = context };
+        if (description is not null) body["description"] = description;
+
+        var requestBody = JsonSerializer.Serialize(body, _serializerOptions);
+        using var content = new StringContent(requestBody, System.Text.Encoding.UTF8, "application/json");
+        var response = await _httpClient.PostAsync($"repos/{repository.Owner}/{repository.Name}/statuses/{sha}", content, cancellationToken).ConfigureAwait(false);
+        return response.IsSuccessStatusCode
+            ? Result.Success()
+            : Result.Failure($"REST post commit status failed: {response.StatusCode}");
+    }
 }

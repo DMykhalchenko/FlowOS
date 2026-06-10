@@ -30,7 +30,8 @@ public sealed record CiTestResult(
 
 public sealed class CiTestOperation(IGitHubRestClient restClient)
 {
-    private const string CommentMarker = "<!-- flowos-ci-test-report -->";
+    private const string CommentMarker    = "<!-- flowos-ci-test-report -->";
+    private const string StatusContext    = "flowos-ci/test";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
@@ -50,6 +51,21 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         }
 
         var coverageDir = Path.Combine(Path.GetTempPath(), $"flowos-ci-coverage-{Guid.NewGuid():N}");
+
+        string? headSha = null;
+        if (command.PostComment)
+        {
+            var shaResult = await restClient.GetPullRequestHeadShaAsync(command.Repository, command.PrNumber, cancellationToken).ConfigureAwait(false);
+            if (shaResult.IsSuccess && shaResult.Value is { Length: > 0 } sha)
+            {
+                headSha = sha;
+                await restClient.PostCommitStatusAsync(command.Repository, headSha, "pending", StatusContext, "Running…", cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                Console.Error.WriteLine($"[ci status] Could not resolve PR HEAD SHA: {string.Join("; ", shaResult.Errors)}");
+            }
+        }
 
         int containerExit;
         string testOutput;
@@ -88,19 +104,29 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         Console.WriteLine(commentBody);
         Console.WriteLine();
 
+        var overallSuccess = failed == 0 && containerExit == 0
+            && warnings.TotalCount <= command.AnalyzerThreshold
+            && !format.HasViolations;
+
+        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
+
         if (command.PostComment)
         {
             var postResult = await PostOrUpdateCommentAsync(command.Repository, command.PrNumber, commentBody, cancellationToken)
                 .ConfigureAwait(false);
             if (postResult.IsFailure)
                 return Result<CiTestResult>.Failure(postResult.Errors);
+
+            if (headSha is not null)
+            {
+                var statusState = overallSuccess ? "success" : "failure";
+                var statusDesc  = overallSuccess
+                    ? $"{passed}/{total} passed"
+                    : $"{failed} failed — see PR comment";
+                await restClient.PostCommitStatusAsync(command.Repository, headSha, statusState, StatusContext, statusDesc, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
-
-        var overallSuccess = failed == 0 && containerExit == 0
-            && warnings.TotalCount <= command.AnalyzerThreshold
-            && !format.HasViolations;
-
-        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
 
         return Result<CiTestResult>.Success(
             new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, commentBody));

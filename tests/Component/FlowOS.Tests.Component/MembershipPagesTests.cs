@@ -57,7 +57,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         ];
 
         var cut = RenderMembershipListPage(tenantId);
-        cut.Find("input").Input(clientId.ToString());
+        cut.Find("input").Change(clientId.ToString());
         cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
 
         cut.WaitForAssertion(() =>
@@ -94,10 +94,10 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
 
         var inputs = cut.FindAll("input");
-        inputs.Single(i => i.GetAttribute("name") == "membership-plan-name").Input("Founders pass");
-        inputs.Single(i => i.GetAttribute("name") == "membership-visits").Input("12");
-        inputs.Single(i => i.GetAttribute("name") == "membership-valid-from").Input("2026-06-06T09:00:00Z");
-        inputs.Single(i => i.GetAttribute("name") == "membership-valid-until").Input("2026-08-06T09:00:00Z");
+        inputs.Single(i => i.GetAttribute("name") == "membership-plan-name").Change("Founders pass");
+        inputs.Single(i => i.GetAttribute("name") == "membership-visits").Change("12");
+        inputs.Single(i => i.GetAttribute("name") == "membership-valid-from").Change("2026-06-06T09:00:00Z");
+        inputs.Single(i => i.GetAttribute("name") == "membership-valid-until").Change("2026-08-06T09:00:00Z");
         cut.FindAll("button").First(b => b.TextContent.Contains("Create membership", StringComparison.OrdinalIgnoreCase)).Click();
 
         cut.WaitForAssertion(() =>
@@ -129,12 +129,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         ];
 
         var cut = RenderMembershipListPage(tenantId);
-        cut.Find("input").Input(clientId.ToString());
+        cut.Find("input").Change(clientId.ToString());
         cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
         cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.FindAll("input").Single(i => i.GetAttribute("name") == "suspend-reason").Input("client.request");
+        cut.FindAll("input").Single(i => i.GetAttribute("name") == "suspend-reason").Change("client.request");
         cut.FindAll("button").First(b => b.TextContent.Contains("Confirm suspend", StringComparison.OrdinalIgnoreCase)).Click();
 
         cut.WaitForAssertion(() =>
