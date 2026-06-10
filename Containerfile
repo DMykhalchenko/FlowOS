@@ -19,6 +19,14 @@ RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/pub
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 ARG VERSION
 WORKDIR /app
+
+# Npgsql negotiates auth via System.Net.Security, which P/Invokes libgssapi_krb5.so.2. The .NET
+# Debian runtime image deliberately omits Kerberos/GSSAPI, so startup migrations crash with
+# "libgssapi_krb5.so.2: cannot open shared object file". Install the GSSAPI runtime library.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgssapi-krb5-2 \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /app/publish ./
 
 # Static OCI labels. image.source links the GHCR package to the repo (inherits visibility/access,
