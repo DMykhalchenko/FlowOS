@@ -88,6 +88,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         Console.WriteLine(commentBody);
         Console.WriteLine();
 
+        var overallSuccess = failed == 0 && containerExit == 0
+            && warnings.TotalCount <= command.AnalyzerThreshold
+            && !format.HasViolations;
+
+        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
+
         if (command.PostComment)
         {
             var postResult = await PostOrUpdateCommentAsync(command.Repository, command.PrNumber, commentBody, cancellationToken)
@@ -95,12 +101,6 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             if (postResult.IsFailure)
                 return Result<CiTestResult>.Failure(postResult.Errors);
         }
-
-        var overallSuccess = failed == 0 && containerExit == 0
-            && warnings.TotalCount <= command.AnalyzerThreshold
-            && !format.HasViolations;
-
-        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
 
         return Result<CiTestResult>.Success(
             new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, commentBody));
