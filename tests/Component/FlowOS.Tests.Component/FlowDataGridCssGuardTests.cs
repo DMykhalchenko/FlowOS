@@ -1,0 +1,48 @@
+using System.Text.RegularExpressions;
+
+namespace FlowOS.Tests.Component;
+
+// Guard for #897: a too-wide FlowDataGrid must scroll horizontally within its own card on narrow
+// viewports, not clip its columns and drag the whole page into horizontal scroll. bUnit has no
+// layout engine, so this asserts the committed CSS rule rather than computed layout.
+public sealed class FlowDataGridCssGuardTests
+{
+    [Fact]
+    public void FlowDataGrid_RootRule_ScrollsHorizontally_WithinOwnBox()
+    {
+        // Radzen puts the flow-data-grid class on the grid's own root (it also carries rz-data-grid),
+        // so the scroll container must target that compound selector. See #897.
+        var rule = ExtractRuleBlock(ReadAppCss(), ".flow-data-grid.rz-data-grid");
+
+        Assert.Contains("overflow-x: auto", rule);
+        Assert.Contains("max-width: 100%", rule);
+    }
+
+    private static string ReadAppCss()
+    {
+        var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css");
+        Assert.True(File.Exists(path), $"app.css not found at {path}");
+        return File.ReadAllText(path);
+    }
+
+    private static string ExtractRuleBlock(string css, string selector)
+    {
+        var match = Regex.Match(css, Regex.Escape(selector) + @"\s*\{(?<body>[^}]*)\}");
+        Assert.True(match.Success, $"CSS rule '{selector}' not found in app.css");
+        return match.Groups["body"].Value;
+    }
+
+    private static string FindRepoRoot()
+    {
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}

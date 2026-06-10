@@ -963,6 +963,17 @@ a {
     font-size: var(--text-sm, 13px);
 }
 
+/* Radzen applies our class to the grid's own root element (it carries both `rz-data-grid` and
+   `flow-data-grid`), so the rule above — a descendant selector — never matches; these declarations
+   target the real element. On a narrow viewport the inner table's intrinsic column width can exceed
+   the phone width (the header row alone > 390px), so scroll it within the grid's own box instead of
+   letting it push the whole page into horizontal scroll (#897). */
+.flow-data-grid.rz-data-grid {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 /* Radzen defaults to border-collapse:separate with 2px spacing — the gaps expose the table
    background and read as boxy vertical seams between cells. Collapse them to clean hairline rows. */
 .flow-data-grid table {
