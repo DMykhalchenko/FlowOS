@@ -25,8 +25,10 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
     [Fact]
     public void Should_Render_Input_With_Flow_Class()
     {
+        string? value = "Studio";
         var cut = Render<FlowInput>(parameters => parameters
-            .Add(p => p.Value, "Studio")
+            .Add(p => p.Value, value)
+            .Add(p => p.ValueExpression, () => value)
             .Add(p => p.Placeholder, "Studio name"));
 
         Assert.Contains("flow-input", cut.Markup);
