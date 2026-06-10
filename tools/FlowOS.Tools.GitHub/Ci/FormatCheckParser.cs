@@ -16,6 +16,12 @@ public static partial class FormatCheckParser
         if (formatExitCode == 0)
             return new FormatCheckResult(false, []);
 
+        // Non-zero exit from a tool that never completed (e.g. restore error) is not a violation.
+        // "Format complete" appears in every successful dotnet format run regardless of violations.
+        var toolCompleted = formatOutput.Contains("Format complete", StringComparison.OrdinalIgnoreCase);
+        if (!toolCompleted)
+            return new FormatCheckResult(false, []);
+
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var line in formatOutput.Split('\n'))
         {

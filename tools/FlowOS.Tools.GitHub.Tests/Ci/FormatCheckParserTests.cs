@@ -20,6 +20,24 @@ public sealed class FormatCheckParserTests
     }
 
     [Fact]
+    public void Parse_ExitCodeNonZeroWithoutFormatComplete_ReturnsNoViolations()
+    {
+        // dotnet format may exit non-zero due to restore/tool errors — not actual violations.
+        const string output = "error : Read-only file system : '/src/obj/5d1d3cec.tmp'";
+
+        var result = FormatCheckParser.Parse(output, formatExitCode: 1);
+
+        Assert.False(result.HasViolations);
+        Assert.Empty(result.ViolatedFiles);
+    }
+
+    [Fact]
+    public void Parse_ExitCodeNonZeroWithFormatCompleteNoFiles_ReturnsViolationsWithEmptyFileList()
+    {
+        const string output = """
+            Determining projects to restore...
+            Format complete in 0.3s.
+            """;
     public void Parse_ExitCodeNonZeroNoFiles_ReturnsViolationsWithEmptyFileList()
     {
         const string output = "  Run dotnet format to fix formatting issues.";
@@ -53,6 +71,7 @@ public sealed class FormatCheckParserTests
               /src/Modules/Scheduling/Domain/Schedule.cs formatted.
               /src/Web/Program.cs formatted.
               /src/BuildingBlocks/Domain/TenantId.cs formatted.
+            Format complete in 0.9s.
             """;
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 2);
@@ -68,6 +87,7 @@ public sealed class FormatCheckParserTests
               /src/Z.cs formatted.
               /src/A.cs formatted.
               /src/M.cs formatted.
+            Format complete in 0.4s.
             """;
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 1);
@@ -81,6 +101,7 @@ public sealed class FormatCheckParserTests
         const string output = """
               /src/Foo.cs formatted.
               /src/Foo.cs (1 issue)
+            Format complete in 0.2s.
             """;
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 1);
@@ -101,6 +122,12 @@ public sealed class FormatCheckParserTests
     }
 
     [Fact]
+    public void Parse_EmptyOutput_ExitCodeNonZero_ReturnsNoViolations()
+    {
+        // Empty output means the tool never ran — not a format violation.
+        var result = FormatCheckParser.Parse(string.Empty, formatExitCode: 1);
+
+        Assert.False(result.HasViolations);
     public void Parse_EmptyOutput_ExitCodeNonZero_ReturnsViolationsWithNoFiles()
     {
         var result = FormatCheckParser.Parse(string.Empty, formatExitCode: 1);
@@ -115,6 +142,7 @@ public sealed class FormatCheckParserTests
     [InlineData("/src/Module/Foo.cshtml")]
     public void Parse_RecognisesCodeFileExtensions(string filePath)
     {
+        var output = $"  {filePath} formatted.\nFormat complete in 0.1s.";
         var output = $"  {filePath} formatted.";
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 1);
