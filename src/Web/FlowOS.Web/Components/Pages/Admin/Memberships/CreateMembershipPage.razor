@@ -44,6 +44,7 @@
                                Value="@_clientSearch"
                                ValueExpression="@(() => _clientSearch)"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
+                               ValueExpression="@(() => _clientSearch)"
                                Placeholder="Name or email" />
                 </FlowField>
                 <FlowButton Text="@(_isSearchingClients ? "Searching..." : "Search")"
@@ -79,6 +80,7 @@
                                    Value="@_planName"
                                    ValueExpression="@(() => _planName)"
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
+                                   ValueExpression="@(() => _planName)"
                                    Placeholder="10-class pass" />
                     </FlowField>
                     <FlowField Label="Visit count">
@@ -87,6 +89,7 @@
                                    Value="@_visitsText"
                                    ValueExpression="@(() => _visitsText)"
                                    ValueChanged="@(v => _visitsText = v ?? string.Empty)"
+                                   ValueExpression="@(() => _visitsText)"
                                    Placeholder="10" />
                     </FlowField>
                 </div>
@@ -96,8 +99,8 @@
                             <FlowInput Name="membership-valid-from"
                                        Type="datetime-local"
                                        Value="@_validFromText"
-                                       ValueExpression="@(() => _validFromText)"
-                                       ValueChanged="@(v => _validFromText = v ?? string.Empty)" />
+                                       ValueChanged="@(v => _validFromText = v ?? string.Empty)"
+                                       ValueExpression="@(() => _validFromText)" />
                         </FlowField>
                         <span class="flow-field-range-arrow" aria-hidden="true">
                             <FlowIcon Name="chevron-right" Size="18" />
@@ -106,8 +109,8 @@
                             <FlowInput Name="membership-valid-until"
                                        Type="datetime-local"
                                        Value="@_validUntilText"
-                                       ValueExpression="@(() => _validUntilText)"
-                                       ValueChanged="@(v => _validUntilText = v ?? string.Empty)" />
+                                       ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
+                                       ValueExpression="@(() => _validUntilText)" />
                         </FlowField>
                     </div>
                     <p class="flow-field-help">Studio time (UTC)</p>

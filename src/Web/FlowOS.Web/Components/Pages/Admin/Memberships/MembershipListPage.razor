@@ -67,6 +67,7 @@
                                        Value="@_suspendReasonCode"
                                        ValueExpression="@(() => _suspendReasonCode)"
                                        ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
+                                       ValueExpression="@(() => _suspendReasonCode)"
                                        Placeholder="e.g. client.request" />
                         </label>
                         <div class="flow-action-row">
