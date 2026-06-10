@@ -1,0 +1,86 @@
+@* Washi product picker (#864, brief §5): list available catalog products and add one to an order —
+   so admins never type a product GUID. Reuses the shop products query; emits the chosen product. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Shop.Application.Queries
+@using FlowOS.Web.Shop
+@inject IShopAdminClient ShopClient
+
+<div class="flow-product-picker">
+    <div class="flow-field">
+        <span class="flow-field-label-text">@Label</span>
+        <span class="flow-field-help">Available catalog products.</span>
+    </div>
+
+    @if (_isLoading)
+    {
+        <p class="flow-muted">Loading products…</p>
+    }
+    else if (_products.Count > 0)
+    {
+        <FlowDataGrid TItem="ProductDto"
+                      Items="@_products"
+                      Columns="@Columns"
+                      AllowPaging="false"
+                      AllowSorting="false"
+                      EmptyText="No products." />
+    }
+    else
+    {
+        <p class="flow-muted">No available products.</p>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TenantId TenantId { get; set; }
+
+    [Parameter] public EventCallback<ProductDto> OnAdd { get; set; }
+
+    [Parameter] public string Label { get; set; } = "Add product";
+
+    private List<ProductDto> _products = [];
+    private bool _isLoading;
+    private bool _loaded;
+
+    private IReadOnlyList<FlowDataGridColumn<ProductDto>> Columns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<ProductDto>>? _columns;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loaded || TenantId == default) return;
+        _loaded = true;
+        await LoadAsync();
+    }
+
+    private IReadOnlyList<FlowDataGridColumn<ProductDto>> BuildColumns() =>
+    [
+        new() { Header = "Product", Value = p => p.Name },
+        new() { Header = "Category", Value = p => p.Category },
+        new() { Header = "Price", Value = p => FormatPrice(p) },
+        new()
+        {
+            Header = string.Empty,
+            Template = p => @<FlowButton Text="Add"
+                                         Icon="add"
+                                         Style="FlowButtonStyle.Secondary"
+                                         Size="FlowButtonSize.Small"
+                                         Click="@(_ => OnAdd.InvokeAsync(p))" />
+        }
+    ];
+
+    private async Task LoadAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            var result = await ShopClient.GetProductsAsync(TenantId, 1, 50, CancellationToken.None);
+            _products = result.Items.Where(p => p.IsAvailable).ToList();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private static string FormatPrice(ProductDto product) =>
+        (product.PriceKopecks / 100m).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " UAH";
+}

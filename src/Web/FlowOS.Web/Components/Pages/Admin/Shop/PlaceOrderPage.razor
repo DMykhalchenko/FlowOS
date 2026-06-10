@@ -1,5 +1,6 @@
 @page "/admin/shop/orders/new"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Shop.Application.Commands
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Admin
@@ -16,8 +17,8 @@
             <h1 id="place-order-title">Place Order</h1>
         </div>
         <FlowButton Text="Back to orders"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/shop/orders"))" />
     </header>
 
@@ -31,53 +32,55 @@
     else
     {
         <section class="flow-panel" aria-label="Place order form">
-            <div class="flow-form-stack">
-                <label>
-                    Client ID
-                    <FlowInput Name="order-client-id" Value="@_clientId" ValueChanged="@(v => _clientId = v)" Placeholder="Client GUID" />
-                </label>
-            </div>
+            <FlowForm>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@(c => _selectedClient = c)"
+                                  Label="Client" />
 
-            <h2>Line Items</h2>
-            @foreach (var (item, index) in _lineItems.Select((x, i) => (x, i)))
-            {
-                <div class="flow-form-row">
-                    <label>
-                        Product ID
-                        <FlowInput Name="@($"item-product-{index}")"
-                                   Value="@item.ProductId"
-                                   ValueChanged="@(v => item.ProductId = v)"
-                                   Placeholder="Product GUID" />
-                    </label>
-                    <label>
-                        Qty
-                        <FlowInput Name="@($"item-qty-{index}")"
-                                   Value="@item.QuantityText"
-                                   ValueChanged="@(v => item.QuantityText = v)"
-                                   Placeholder="1" />
-                    </label>
-                    <FlowButton Text="Remove"
-                                Icon="remove"
-                                Style="FlowButtonStyle.Destructive"
-                                Click="@(_ => _lineItems.RemoveAt(index))" />
+                @if (_lineItems.Count > 0)
+                {
+                    <FlowField Label="Line items">
+                        <div class="flow-line-items">
+                            @foreach (var item in _lineItems)
+                            {
+                                <div class="flow-line-item">
+                                    <span class="flow-line-item-name">
+                                        @item.Product.Name
+                                        <span class="flow-muted">· @FormatPrice(item.Product)</span>
+                                    </span>
+                                    <FlowInput Name="@($"qty-{item.Product.Id}")"
+                                               Type="number"
+                                               Class="flow-line-item-qty"
+                                               Value="@item.QuantityText"
+                                               ValueChanged="@(v => item.QuantityText = v ?? string.Empty)" />
+                                    <FlowButton Text="Remove"
+                                                Icon="remove"
+                                                Style="FlowButtonStyle.Ghost"
+                                                Size="FlowButtonSize.Small"
+                                                Click="@(_ => _lineItems.Remove(item))" />
+                                </div>
+                            }
+                        </div>
+                    </FlowField>
+                }
+
+                <FlowProductPicker TenantId="@_tenantId.Value"
+                                   OnAdd="@AddProduct"
+                                   Label="Add product" />
+
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="@MessageClass" role="status">@_message</p>
+                }
+
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Placing..." : "Place order")"
+                                Icon="shopping_cart"
+                                Disabled="@(!CanSubmit || _isLoading)"
+                                Click="@SubmitAsync" />
                 </div>
-            }
-
-            <div class="flow-action-row">
-                <FlowButton Text="Add line item" Icon="add" Style="FlowButtonStyle.Secondary" Click="@(_ => _lineItems.Add(new()))" />
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(_message))
-            {
-                <p class="@MessageClass" role="status">@_message</p>
-            }
-
-            <div class="flow-action-row">
-                <FlowButton Text="@(_isLoading ? "Placing..." : "Place order")"
-                            Icon="shopping_cart"
-                            Disabled="@(!CanSubmit || _isLoading)"
-                            Click="@SubmitAsync" />
-            </div>
+            </FlowForm>
         </section>
     }
 </section>
@@ -88,12 +91,12 @@
 
     private sealed class LineItemModel
     {
-        public string ProductId { get; set; } = string.Empty;
+        public required ProductDto Product { get; init; }
         public string QuantityText { get; set; } = "1";
     }
 
-    private string _clientId = string.Empty;
-    private List<LineItemModel> _lineItems = [new()];
+    private ClientDto? _selectedClient;
+    private List<LineItemModel> _lineItems = [];
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
@@ -105,9 +108,9 @@
         : "flow-inline-message flow-inline-message-error";
 
     private bool CanSubmit =>
-        Guid.TryParse(_clientId, out _) &&
+        _selectedClient is not null &&
         _lineItems.Count > 0 &&
-        _lineItems.All(l => Guid.TryParse(l.ProductId, out _) && int.TryParse(l.QuantityText, out var q) && q > 0);
+        _lineItems.All(l => int.TryParse(l.QuantityText, out var q) && q > 0);
 
     protected override async Task OnParametersSetAsync()
     {
@@ -115,13 +118,24 @@
         _forbidden = _tenantId is null;
     }
 
+    private void AddProduct(ProductDto product)
+    {
+        var existing = _lineItems.FirstOrDefault(l => l.Product.Id == product.Id);
+        if (existing is not null)
+        {
+            existing.QuantityText = int.TryParse(existing.QuantityText, out var q) ? (q + 1).ToString() : "1";
+            return;
+        }
+
+        _lineItems.Add(new LineItemModel { Product = product });
+    }
+
     private async Task SubmitAsync(MouseEventArgs _)
     {
-        if (_tenantId is null) return;
-        if (!Guid.TryParse(_clientId, out var clientGuid)) return;
+        if (_tenantId is null || _selectedClient is null) return;
 
         var items = _lineItems
-            .Select(l => new OrderItemRequest(Guid.Parse(l.ProductId), int.Parse(l.QuantityText)))
+            .Select(l => new OrderItemRequest(l.Product.Id, int.Parse(l.QuantityText)))
             .ToList();
 
         _isLoading = true;
@@ -129,11 +143,11 @@
 
         try
         {
-            var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, clientGuid, items, CancellationToken.None);
+            var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, _selectedClient.Id, items, CancellationToken.None);
             _isSuccess = true;
             _message = $"Order placed. Total: {order.TotalKopecks / 100m:F2} UAH.";
-            _clientId = string.Empty;
-            _lineItems = [new()];
+            _selectedClient = null;
+            _lineItems = [];
         }
         catch (InvalidOperationException ex)
         {
@@ -150,6 +164,9 @@
             _isLoading = false;
         }
     }
+
+    private static string FormatPrice(ProductDto product) =>
+        (product.PriceKopecks / 100m).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " UAH";
 
     private async Task<TenantId?> ResolveTenantAsync()
     {

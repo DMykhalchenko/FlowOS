@@ -839,17 +839,20 @@ a {
 /* The picker is a form section: it owns the 22px rhythm so both its search and selected states sit
    evenly with neighbouring fields, and its inner fields don't add a second margin. */
 .flow-client-picker,
-.flow-slot-picker {
+.flow-slot-picker,
+.flow-product-picker {
     margin-bottom: 22px;
 }
 
 .flow-client-picker:last-child,
-.flow-slot-picker:last-child {
+.flow-slot-picker:last-child,
+.flow-product-picker:last-child {
     margin-bottom: 0;
 }
 
 .flow-client-picker .flow-field,
-.flow-slot-picker .flow-field {
+.flow-slot-picker .flow-field,
+.flow-product-picker .flow-field {
     margin-bottom: 0;
 }
 
@@ -857,9 +860,35 @@ a {
    the same label→content rhythm as a normal field instead of the grid sitting flush on the label. */
 .flow-client-picker .flow-data-grid,
 .flow-slot-picker .flow-data-grid,
+.flow-product-picker .flow-data-grid,
 .flow-client-picker > .flow-muted,
-.flow-slot-picker > .flow-muted {
+.flow-slot-picker > .flow-muted,
+.flow-product-picker > .flow-muted {
     margin-top: 12px;
+}
+
+/* Order line items: product name grows, a narrow qty field, a quiet remove — one row per product. */
+.flow-line-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.flow-line-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+}
+
+.flow-line-item-name {
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi, #2a2620);
+}
+
+.flow-line-item-qty {
+    width: 72px;
 }
 
 /* Inline search: a field that grows + an action button aligned to the input. The field's own
