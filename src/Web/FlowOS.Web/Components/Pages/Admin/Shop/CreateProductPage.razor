@@ -14,8 +14,8 @@
             <h1 id="create-product-title">New Product</h1>
         </div>
         <FlowButton Text="Back to products"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/shop/products"))" />
     </header>
 
@@ -29,36 +29,34 @@
     else
     {
         <section class="flow-panel" aria-label="Create product form">
-            <div class="flow-form-stack">
-                <label>
-                    Name
+            <FlowForm>
+                <FlowField Label="Name">
                     <FlowInput Name="product-name" Value="@_name" ValueChanged="@(v => _name = v)" Placeholder="Product name" />
-                </label>
-                <label>
-                    Category
-                    <FlowInput Name="product-category" Value="@_category" ValueChanged="@(v => _category = v)" Placeholder="e.g. Apparel" />
-                </label>
-                <label>
-                    Price (UAH)
-                    <FlowInput Name="product-price" Value="@_priceText" ValueChanged="@(v => _priceText = v)" Placeholder="e.g. 150.00" />
-                </label>
-                <label>
-                    Stock
-                    <FlowInput Name="product-stock" Value="@_stockText" ValueChanged="@(v => _stockText = v)" Placeholder="e.g. 10" />
-                </label>
-            </div>
+                </FlowField>
+                <FlowField Label="Category">
+                    <FlowInput Name="product-category" Value="@_category" ValueChanged="@(v => _category = v)" Placeholder="Apparel" />
+                </FlowField>
+                <div class="flow-field-row">
+                    <FlowField Label="Price (UAH)">
+                        <FlowInput Name="product-price" Type="number" Value="@_priceText" ValueChanged="@(v => _priceText = v)" Placeholder="150.00" />
+                    </FlowField>
+                    <FlowField Label="Stock">
+                        <FlowInput Name="product-stock" Type="number" Value="@_stockText" ValueChanged="@(v => _stockText = v)" Placeholder="10" />
+                    </FlowField>
+                </div>
 
-            @if (!string.IsNullOrWhiteSpace(_message))
-            {
-                <p class="@MessageClass" role="status">@_message</p>
-            }
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="@MessageClass" role="status">@_message</p>
+                }
 
-            <div class="flow-action-row">
-                <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
-                            Icon="add"
-                            Disabled="@(!CanSubmit || _isLoading)"
-                            Click="@SubmitAsync" />
-            </div>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
+                                Icon="add"
+                                Disabled="@(!CanSubmit || _isLoading)"
+                                Click="@SubmitAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>

@@ -38,6 +38,9 @@ public sealed class FormatCheckParserTests
             Determining projects to restore...
             Format complete in 0.3s.
             """;
+    public void Parse_ExitCodeNonZeroNoFiles_ReturnsViolationsWithEmptyFileList()
+    {
+        const string output = "  Run dotnet format to fix formatting issues.";
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 1);
 
@@ -125,6 +128,11 @@ public sealed class FormatCheckParserTests
         var result = FormatCheckParser.Parse(string.Empty, formatExitCode: 1);
 
         Assert.False(result.HasViolations);
+    public void Parse_EmptyOutput_ExitCodeNonZero_ReturnsViolationsWithNoFiles()
+    {
+        var result = FormatCheckParser.Parse(string.Empty, formatExitCode: 1);
+
+        Assert.True(result.HasViolations);
         Assert.Empty(result.ViolatedFiles);
     }
 
@@ -135,6 +143,7 @@ public sealed class FormatCheckParserTests
     public void Parse_RecognisesCodeFileExtensions(string filePath)
     {
         var output = $"  {filePath} formatted.\nFormat complete in 0.1s.";
+        var output = $"  {filePath} formatted.";
 
         var result = FormatCheckParser.Parse(output, formatExitCode: 1);
 

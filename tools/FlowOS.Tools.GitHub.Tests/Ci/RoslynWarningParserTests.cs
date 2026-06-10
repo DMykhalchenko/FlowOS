@@ -89,6 +89,14 @@ public sealed class RoslynWarningParserTests
 
         Assert.Equal(0, result.TotalCount);
         Assert.Empty(result.TopCodes);
+    public void Parse_NuGetWarning_IsRecognized()
+    {
+        const string output = "  warning NU1701: Package 'Foo' targets 'net6.0' instead of the project target framework [proj.csproj]";
+
+        var result = RoslynWarningParser.Parse(output);
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("NU1701", result.TopCodes[0].Code);
     }
 
     [Fact]
@@ -138,7 +146,9 @@ public sealed class RoslynWarningParserTests
     [InlineData("CA1031")]
     [InlineData("IDE0059")]
     [InlineData("SA1200")]
-    public void Parse_RecognisesRoslynWarningCodeFormats(string code)
+    [InlineData("MSB3245")]
+    [InlineData("NETSDK1138")]
+    public void Parse_RecognisesCommonWarningCodeFormats(string code)
     {
         var output = $"/src/Foo.cs(1,1): warning {code}: message [proj.csproj]";
 

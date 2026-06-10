@@ -567,94 +567,254 @@ a {
     }
 }
 
-/* ── FlowButton — washi revalue (#514) ── */
-.flow-button.rz-button {
+/* ── FlowButton — native washi (#839, brief §3; was a RadzenButton wrapper) ── */
+.flow-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    min-height: 38px;
-    border-radius: 11px;
+    gap: 8px;
+    border: 1px solid transparent;
+    border-radius: 10px;
     padding: 0 var(--space-4, 16px);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-sm, 13px);
     font-weight: 600;
-    transition: background 0.12s ease, box-shadow 0.12s ease;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, color 0.12s ease;
 }
 
-.flow-button.rz-button .flow-button-label:empty {
+.flow-button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--paper, #efe7d6), 0 0 0 4px var(--take, #5e7a3f);
+}
+
+.flow-button .flow-button-label:empty {
     display: none;
 }
 
-.flow-button.rz-button.rz-primary {
-    background: var(--take, #5e7a3f);
-    color: var(--ink-on-take, #181712);
-    border: none;
+.flow-button:disabled {
+    opacity: 0.5;
+    box-shadow: none;
+    cursor: not-allowed;
 }
 
-.flow-button.rz-button.rz-primary:hover:not(:disabled) {
+/* sizes */
+.flow-button-md {
+    min-height: 40px;
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-button-sm {
+    min-height: 32px;
+    padding: 0 var(--space-3, 12px);
+    font-size: var(--text-xs, 12px);
+}
+
+/* primary — the single filled action per view */
+.flow-button-primary {
+    background: var(--take, #5e7a3f);
+    color: var(--ink-on-take, #181712);
+}
+
+.flow-button-primary:hover:not(:disabled) {
     background: var(--take-hi, #6e8c4a);
     box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
 }
 
-/* Quiet ghost secondary so it never out-shouts the primary action; without this the
-   variant falls back to the browser-default <button> (grey, outset bevel border) (#819). */
-.flow-button.rz-button.rz-secondary {
+/* secondary — quiet hairline outline */
+.flow-button-secondary {
     background: transparent;
     color: var(--sumi-2, #574f43);
-    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+    border-color: var(--line-1, rgba(42,38,32,.18));
 }
 
-.flow-button.rz-button.rz-secondary:hover:not(:disabled) {
+.flow-button-secondary:hover:not(:disabled) {
     background: var(--take-lo, rgba(94,122,63,.13));
     color: var(--take, #5e7a3f);
     border-color: var(--take, #5e7a3f);
 }
 
-.flow-button.rz-button:disabled {
-    background: var(--paper-deep, #dccdb2) !important;
-    color: var(--sumi-3, #897e6c) !important;
-    box-shadow: none !important;
-    border: none !important;
-    cursor: not-allowed;
-    opacity: 1;
-}
-
-.flow-button.rz-button.rz-danger {
+/* ghost — text-only, for back-links so they never outweigh the page title */
+.flow-button-ghost {
     background: transparent;
-    border: 1px solid var(--ouchre, #b87333);
-    color: var(--ouchre, #b87333);
+    color: var(--sumi-2, #574f43);
+    padding: 0 var(--space-2, 8px);
 }
 
-.flow-button.rz-button.rz-danger:hover:not(:disabled) {
+.flow-button-ghost:hover:not(:disabled) {
+    background: var(--take-lo, rgba(94,122,63,.13));
+    color: var(--take, #5e7a3f);
+}
+
+/* destructive */
+.flow-button-destructive {
+    background: transparent;
+    color: var(--ouchre, #b87333);
+    border-color: var(--ouchre, #b87333);
+}
+
+.flow-button-destructive:hover:not(:disabled) {
     background: var(--ouchre-lo, rgba(184,115,51,.13));
 }
 
-/* ── FlowInput — washi revalue (#514) ── */
-.flow-input.rz-textbox,
-.flow-input.rz-password {
+/* ── FlowInput — native washi (#839, brief §2; was a RadzenTextBox/Password wrapper) ── */
+.flow-input {
     width: 100%;
-    min-height: 38px;
-    border-radius: 8px;
-    background: var(--paper-2, #f3ecdd);
+    box-sizing: border-box;
+    min-height: 40px;
+    border-radius: 9px;
+    /* Inset well (darker than the panel) so the field is clearly bounded in both themes. */
+    background: var(--paper-deep, #dccdb2);
     border: 1px solid var(--line-1, rgba(42,38,32,.18));
     color: var(--sumi, #2a2620);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
-    padding: 0 var(--space-3, 12px);
-    transition: border-color 0.1s ease, box-shadow 0.1s ease;
+    padding: 0 12px;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
 }
 
-.flow-input.rz-textbox:focus,
-.flow-input.rz-password:focus {
+.flow-input:hover:not(:disabled):not(:focus) {
+    border-color: var(--sumi-3, #6f6450);
+}
+
+.flow-input:focus {
     border-color: var(--take, #5e7a3f);
-    box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.13));
+    box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.16));
     outline: none;
 }
 
-.flow-input.rz-textbox::placeholder,
-.flow-input.rz-password::placeholder {
+.flow-input::placeholder {
     color: var(--sumi-4, #b3a68d);
+    opacity: 0.65;
+    font-weight: 400;
+}
+
+.flow-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* error state — FlowField adds .flow-field-error when invalid (validation wiring tracked in #835) */
+.flow-field-error .flow-input {
+    border-color: var(--ouchre, #b87333);
+}
+
+.flow-field-error .flow-input:focus {
+    box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
+}
+
+/* ── FlowForm / FlowField — washi form layout (#839, brief §1) ── */
+.flow-form {
+    max-width: 640px;
+}
+
+.flow-field {
+    margin-bottom: 22px;
+}
+
+.flow-field:last-child {
+    margin-bottom: 0;
+}
+
+.flow-field-label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.flow-field-label-text {
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--sumi-3, #6f6450);
+}
+
+.flow-field-help {
+    display: block;
+    margin-top: 6px;
+    font-size: var(--text-xs, 12px);
+    color: var(--sumi-3, #6f6450);
+}
+
+/* Group short related fields side by side (e.g. Start / End); collapses on narrow screens. */
+.flow-field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+@media (max-width: 560px) {
+    .flow-field-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* A connected range: Start —→ End with one shared hint, instead of repeating it per field. */
+.flow-field-range-group {
+    margin-bottom: 22px;
+}
+
+.flow-field-range {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: end;
+    gap: 12px;
+}
+
+.flow-field-range .flow-field {
+    margin-bottom: 0;
+}
+
+.flow-field-range-arrow {
+    display: flex;
+    align-items: center;
+    height: 40px; /* aligns the arrow with the inputs, not the labels */
+    color: var(--sumi-3, #6f6450);
+}
+
+@media (max-width: 560px) {
+    .flow-field-range {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .flow-field-range-arrow {
+        display: none;
+    }
+}
+
+/* Inline search: a field that grows + an action button aligned to the input. */
+.flow-search-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 12px;
+}
+
+@media (max-width: 560px) {
+    .flow-search-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Form action row — primary action sits at the start; full-width only on mobile. */
+.flow-form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+    .flow-form-actions {
+        flex-direction: column;
+    }
+
+    .flow-form-actions .flow-button {
+        width: 100%;
+    }
 }
 
 /* ── FlowDataGrid — washi revalue (#514, #816) ── */

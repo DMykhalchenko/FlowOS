@@ -14,8 +14,8 @@
             <h1 id="create-slot-title">New slot</h1>
         </div>
         <FlowButton Text="Back to schedule"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/schedule"))" />
     </header>
 
@@ -34,41 +34,47 @@
         }
 
         <section class="flow-panel" aria-label="Create schedule slot">
-            <h2>Slot details</h2>
-            <div class="flow-form-col">
-                <label>
-                    Title
+            <FlowForm>
+                <FlowField Label="Title">
                     <FlowInput Name="slot-title"
                                Value="@_titleText"
                                ValueChanged="@(v => _titleText = v)"
-                               Placeholder="e.g. Morning Vinyasa" />
-                </label>
-                <label>
-                    Start (UTC)
-                    <FlowInput Name="slot-start"
-                               Value="@_startText"
-                               ValueChanged="@(v => _startText = v)"
-                               Placeholder="e.g. 2025-06-10T09:00:00Z" />
-                </label>
-                <label>
-                    End (UTC)
-                    <FlowInput Name="slot-end"
-                               Value="@_endText"
-                               ValueChanged="@(v => _endText = v)"
-                               Placeholder="e.g. 2025-06-10T10:00:00Z" />
-                </label>
-                <label>
-                    Capacity
+                               Placeholder="Morning Vinyasa" />
+                </FlowField>
+                <div class="flow-field-range-group">
+                    <div class="flow-field-range">
+                        <FlowField Label="Start">
+                            <FlowInput Name="slot-start"
+                                       Type="datetime-local"
+                                       Value="@_startText"
+                                       ValueChanged="@(v => _startText = v)" />
+                        </FlowField>
+                        <span class="flow-field-range-arrow" aria-hidden="true">
+                            <FlowIcon Name="chevron-right" Size="18" />
+                        </span>
+                        <FlowField Label="End">
+                            <FlowInput Name="slot-end"
+                                       Type="datetime-local"
+                                       Value="@_endText"
+                                       ValueChanged="@(v => _endText = v)" />
+                        </FlowField>
+                    </div>
+                    <p class="flow-field-help">Studio time (UTC)</p>
+                </div>
+                <FlowField Label="Capacity">
                     <FlowInput Name="slot-capacity"
+                               Type="number"
                                Value="@_capacityText"
                                ValueChanged="@(v => _capacityText = v)"
-                               Placeholder="e.g. 12" />
-                </label>
-                <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
-                            Icon="add"
-                            Disabled="@(!CanCreate || _isLoading)"
-                            Click="@CreateAsync" />
-            </div>
+                               Placeholder="12" />
+                </FlowField>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
+                                Icon="add"
+                                Disabled="@(!CanCreate || _isLoading)"
+                                Click="@CreateAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>
@@ -95,10 +101,20 @@
 
     private bool CanCreate =>
         !string.IsNullOrWhiteSpace(_titleText) &&
-        DateTimeOffset.TryParse(_startText, out var start) &&
-        DateTimeOffset.TryParse(_endText, out var end) &&
+        TryParseUtc(_startText, out var start) &&
+        TryParseUtc(_endText, out var end) &&
         end > start &&
         int.TryParse(_capacityText, out var cap) && cap > 0;
+
+    // The datetime-local picker yields a wall-clock value with no zone; treat it as UTC.
+    private static bool TryParseUtc(string? text, out DateTimeOffset value)
+        => DateTimeOffset.TryParse(
+            text,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+            out value);
+
+    protected override void OnInitialized() => SetDefaultTimes();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -106,10 +122,19 @@
         State = _tenantId is null ? CreateSlotState.Forbidden : CreateSlotState.Ready;
     }
 
+    // Prefill the pickers: Start = the next full hour (UTC), End = Start + 1h (typical session).
+    private void SetDefaultTimes()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var start = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(now.Hour + 1);
+        _startText = start.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _endText = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private async Task CreateAsync(MouseEventArgs _)
     {
-        if (!DateTimeOffset.TryParse(_startText, out var start)) return;
-        if (!DateTimeOffset.TryParse(_endText, out var end) || end <= start) return;
+        if (!TryParseUtc(_startText, out var start)) return;
+        if (!TryParseUtc(_endText, out var end) || end <= start) return;
         if (!int.TryParse(_capacityText, out var capacity) || capacity <= 0) return;
         if (_tenantId is null) return;
 
@@ -124,9 +149,8 @@
             _isSuccess = true;
             _message = $"Slot \"{slot.Title}\" created ({slot.Status}).";
             _titleText = string.Empty;
-            _startText = string.Empty;
-            _endText = string.Empty;
             _capacityText = string.Empty;
+            SetDefaultTimes();
         }
         catch (InvalidOperationException ex)
         {
