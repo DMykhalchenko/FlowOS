@@ -66,6 +66,36 @@ function Invoke-OptionalGitHubCheck {
     }
 }
 
+function Invoke-SecretScan {
+    $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
+    if (-not (Test-Path -LiteralPath $gitleaks)) {
+        $cmd = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
+        if (-not $cmd) { $cmd = Get-Command "gitleaks" -ErrorAction SilentlyContinue }
+        if ($cmd) {
+            $gitleaks = $cmd.Source
+        }
+        else {
+            throw "FlowOS pre-commit: gitleaks not found. Run ./dev.ps1 setup to install the secret scanner (downloads gitleaks into .flowos-tooling/bin)."
+        }
+    }
+
+    Write-Host "FlowOS pre-commit: scanning staged changes for secrets (gitleaks)"
+    $config = Join-Path $repoRoot ".gitleaks.toml"
+    & $gitleaks protect --staged --redact --no-banner --config $config
+    if ($LASTEXITCODE -ne 0) {
+        throw @"
+FlowOS pre-commit: secret scan BLOCKED this commit. gitleaks matched sensitive data in a staged change (see the finding above for file, line, and rule).
+
+Remediate before committing:
+  - remove the secret from the staged file; use a placeholder or move it to an untracked .env (see .env.example);
+  - if it is a false positive, add a scoped allowlist entry (path or regex) to .gitleaks.toml;
+  - rotate any credential that was real and is now exposed in history.
+
+Do not bypass with --no-verify.
+"@
+    }
+}
+
 if (-not (Test-Path -LiteralPath $toolingEnvScript)) {
     throw "FlowOS pre-commit hook cannot find tooling environment script at '$toolingEnvScript'."
 }
@@ -75,6 +105,8 @@ if (-not (Test-Path -LiteralPath $devScript)) {
 
 . $toolingEnvScript
 $null = Initialize-FlowOSLocalToolingEnvironment -RepositoryRoot $repoRoot
+
+Invoke-SecretScan
 
 if ($env:FLOWOS_HOOK_CONTEXT_INDEX -ne "0") {
     Write-Host "FlowOS pre-commit: refreshing context index and guide"
