@@ -40,6 +40,22 @@ For container-related changes, run Podman smoke checks when Podman is available:
 - `podman build --file Containerfile --tag flowos-web:local-smoke .`
 - `podman-compose -f compose.yaml config`
 
+## Secret Scanning (pre-commit)
+
+The pre-commit hook's **first** step scans staged changes for sensitive data with
+[`gitleaks`](https://github.com/gitleaks/gitleaks) (`gitleaks protect --staged`). A commit is
+**blocked** when a secret is matched; the finding prints the file, line, and rule. This is a
+fail-closed gate: if gitleaks is missing, the hook stops and tells you to run `./dev.ps1 setup`.
+
+- **Dependency:** `gitleaks` (pinned version). `./dev.ps1 setup` downloads it into
+  `.flowos-tooling/bin/` for the current OS/arch — no system package manager or admin rights needed.
+- **Rules:** the gitleaks default ruleset (PEM private keys, cloud-provider keys, bearer/API tokens)
+  plus a FlowOS connection-string-password rule. Configured in `.gitleaks.toml` at the repo root.
+- **Placeholders pass:** empty values, `***`, `<…>`, `REPLACE_ME`/`CHANGEME`, `your_*_here`, the local
+  dev credential (`flowos_dev`), `.env.example`, and `*.example` files are allowlisted and never block.
+- **False positive?** Add a scoped `paths`/`regexes` entry to the allowlist in `.gitleaks.toml` rather
+  than bypassing the hook. **Never** use `--no-verify`. Rotate any credential that was real and staged.
+
 ## Pull Request Expectations
 
 Use `.github/pull_request_template.md` and include:

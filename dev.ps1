@@ -520,6 +520,62 @@ function Write-BuildStamp {
     }
 }
 
+$gitleaksVersion = "8.18.4"
+
+function Install-Gitleaks {
+    $binDir = Join-Path $repoRoot ".flowos-tooling/bin"
+    $exe = if ($IsWindows) { "gitleaks.exe" } else { "gitleaks" }
+    $target = Join-Path $binDir $exe
+
+    if (Test-Path -LiteralPath $target) {
+        $existing = (& $target version 2>$null)
+        if ($existing -and $existing.Trim() -eq $gitleaksVersion) {
+            Write-Host "  gitleaks $gitleaksVersion already installed at: $target" -ForegroundColor DarkGray
+            return
+        }
+    }
+
+    $os = if ($IsWindows) { "windows" } elseif ($IsMacOS) { "darwin" } else { "linux" }
+    $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+        "X64" { "x64" }
+        "Arm64" { "arm64" }
+        "X86" { "x32" }
+        "Arm" { "armv7" }
+        default { "x64" }
+    }
+    $ext = if ($IsWindows) { "zip" } else { "tar.gz" }
+    $asset = "gitleaks_${gitleaksVersion}_${os}_${arch}.$ext"
+    $url = "https://github.com/gitleaks/gitleaks/releases/download/v${gitleaksVersion}/$asset"
+
+    New-Item -ItemType Directory -Force -Path $binDir | Out-Null
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) $asset
+    Write-Host "  Downloading $url" -ForegroundColor DarkGray
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
+    }
+    catch {
+        Write-Host "  Download failed: $($_.Exception.Message). Install gitleaks $gitleaksVersion manually into $binDir." -ForegroundColor Yellow
+        return
+    }
+
+    if ($IsWindows) {
+        $extractDir = Join-Path ([System.IO.Path]::GetTempPath()) "gitleaks-$gitleaksVersion"
+        if (Test-Path -LiteralPath $extractDir) { Remove-Item -Recurse -Force $extractDir }
+        Expand-Archive -Path $tmp -DestinationPath $extractDir -Force
+        Copy-Item -Force (Join-Path $extractDir $exe) $target
+    }
+    else {
+        & tar -xzf $tmp -C $binDir $exe
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "  Extraction failed for $tmp." -ForegroundColor Yellow
+            return
+        }
+        & chmod +x $target
+    }
+    Remove-Item -Force $tmp -ErrorAction SilentlyContinue
+    Write-Host "  gitleaks $gitleaksVersion installed at: $target" -ForegroundColor Green
+}
+
 function Invoke-Setup {
     Invoke-Step -Name "Configure hooks path" -Action {
         & git config core.hooksPath .githooks
@@ -548,6 +604,10 @@ function Invoke-Setup {
         } else {
             Write-Host "  reportgenerator installed." -ForegroundColor Green
         }
+    }
+
+    Invoke-Step -Name "Install gitleaks (secret scanner for the pre-commit hook)" -Action {
+        Install-Gitleaks
     }
 }
 

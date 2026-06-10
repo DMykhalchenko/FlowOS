@@ -1,0 +1,43 @@
+# FlowOS secret-scan configuration.
+#
+# Consumed by `gitleaks protect --staged` as the first step of the pre-commit hook (#903, TRC-GOV-004).
+# Extends the gitleaks default ruleset (PEM private keys, cloud provider keys, bearer/API tokens, …)
+# and adds a FlowOS connection-string-password rule. The allowlist lets documented placeholders and
+# example/template files through so local dev config and docs never block a commit.
+title = "FlowOS"
+
+[extend]
+useDefault = true
+
+# --- FlowOS-specific rule: connection string with a real embedded password ----------------------
+# Catches `Password=<value>` / `Pwd=<value>` in connection strings. Placeholder values (empty, ***,
+# <…>, REPLACE_ME, the local dev credential) are excluded by the rule allowlist below.
+[[rules]]
+id = "flowos-connection-string-password"
+description = "Connection string with a non-placeholder embedded password"
+regex = '''(?i)\b(?:password|pwd)\s*=\s*(?P<secret>[^\s;'"<*][^;'"]{2,})'''
+keywords = ["password", "pwd"]
+
+[rules.allowlist]
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(flowos_dev|postgres|changeme|replace_me|example|placeholder|secret|password)$''',
+]
+
+# --- Global allowlist ---------------------------------------------------------------------------
+[allowlist]
+description = "FlowOS placeholders, example values, and template/doc files"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''\.example$''',
+  '''(^|/)docs/process/developer-workflow\.md$''',
+]
+regexTarget = "secret"
+regexes = [
+  '''(?i)REPLACE_ME''',
+  '''(?i)CHANGE_?ME''',
+  '''(?i)your[-_ ]?(api[-_ ]?key|token|secret|password)[-_ ]?here''',
+  '''^\*{3,}$''',
+  '''^<[^>\n]{0,60}>$''',
+  '''(?i)^flowos_dev$''',
+]
