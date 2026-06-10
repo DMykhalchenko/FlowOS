@@ -289,7 +289,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Booking {updated.Id} cancelled.";
+            _message = "Booking cancelled.";
             _cancelTarget = null;
 
             var idx = _bookings.FindIndex(b => b.Id == booking.Id);

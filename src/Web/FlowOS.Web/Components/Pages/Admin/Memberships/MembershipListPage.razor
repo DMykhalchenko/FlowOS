@@ -242,7 +242,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Membership {updated.Id} suspended.";
+            _message = $"{updated.PlanName} membership suspended.";
             _suspendTarget = null;
 
             var idx = _memberships.FindIndex(m => m.Id == membership.Id);
