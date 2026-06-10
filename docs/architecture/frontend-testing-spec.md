@@ -7,8 +7,8 @@ Trace ID: TRC-FE-TESTING-001
 | Tier | Project | What it tests | Gate |
 |------|---------|---------------|------|
 | Component (bUnit) | `tests/Component/FlowOS.Tests.Component` | Blazor component logic, CSS guards, layout | `fast` / `ci` |
-| E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `RequiresE2E` category (separate CI job) |
-| Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | `workflow_dispatch` / pre-release |
+| E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `./dev.ps1 e2e` (Podman-orchestrated) |
+| Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | Manual / pre-release (`lhci autorun`) |
 
 ## E2E Project — `tests/UI/FlowOS.UI.E2E.Tests`
 
@@ -44,24 +44,23 @@ Auth-gated tests **skip gracefully** (return without assertion) when credentials
 ### Running locally
 
 ```powershell
-# 1. Start the app
-cd D:\Business\FlowOS
-. ./scripts/tooling/activate.ps1
-# (or use your preferred local-up command)
-
-# 2. Install Playwright browsers once
+# 1. Install Playwright browsers once (after the first build)
+dotnet build tests/UI/FlowOS.UI.E2E.Tests/FlowOS.UI.E2E.Tests.csproj
 pwsh tests/UI/FlowOS.UI.E2E.Tests/bin/Debug/net10.0/playwright.ps1 install chromium webkit
 
-# 3. Run all E2E tests
-$env:FLOWOS_E2E_BASE_URL = "http://localhost:5000"
+# 2. (Optional) set auth credentials for auth-gated tests
 $env:FLOWOS_E2E_EMAIL    = "you@example.com"
 $env:FLOWOS_E2E_PASSWORD = "your-password"
-dotnet test tests/UI/FlowOS.UI.E2E.Tests --filter "Category=RequiresE2E" -v normal
+
+# 3. Run the full E2E suite — starts Podman Compose, runs tests, tears down
+./dev.ps1 e2e
 
 # 4. Refresh visual baselines
 $env:FLOWOS_E2E_UPDATE_SNAPSHOTS = "1"
-dotnet test tests/UI/FlowOS.UI.E2E.Tests --filter "Category=RequiresE2E&FullyQualifiedName~VisualRegressionTests"
+./dev.ps1 e2e
 ```
+
+`./dev.ps1 e2e` starts `compose.yaml` on port 8080, waits for `/health/ready`, runs all `[Trait("Category", "RequiresE2E")]` tests, and stops the stack — even when tests fail.
 
 ## Scenarios
 
@@ -135,7 +134,14 @@ First-run behaviour: if the baseline file is absent, the screenshot is saved and
 
 ## Lighthouse CI — `lighthouserc.js`
 
-Runs on `workflow_dispatch` only (pre-release gate). Mobile emulation: iPhone 15 viewport.
+Run manually before a release. Mobile emulation: iPhone 15 viewport.
+
+```powershell
+# Requires lhci installed globally: npm i -g @lhci/cli
+./dev.ps1 local-up
+lhci autorun
+./dev.ps1 local-down
+```
 
 | Metric | Threshold | Severity |
 |--------|-----------|----------|
@@ -147,18 +153,13 @@ Runs on `workflow_dispatch` only (pre-release gate). Mobile emulation: iPhone 15
 
 Audited URLs: `/`, `/p/demo`, `/s/demo/classes`.
 
-## CI workflow — `.github/workflows/e2e.yml`
+## `dev.ps1` integration
 
-| Job | Trigger | Tests run |
-|-----|---------|-----------|
-| `smoke` | PR touching `src/Web/**` or `tests/UI/**` | `NavSmokeTests` + `SignInTests` |
-| `matrix` | Push to `main` or `workflow_dispatch` | Full `RequiresE2E` suite |
-| `lighthouse` | `workflow_dispatch` only (after `matrix`) | Lighthouse CI |
+E2E tests run entirely under Podman — no GitHub Actions required.
 
-**Prerequisites for the `matrix` job:**
-- Repository secrets: `FLOWOS_E2E_EMAIL`, `FLOWOS_E2E_PASSWORD`, `FLOWOS_E2E_TEST_SLUG`
-- `appsettings.Testing.json` in `src/Web/FlowOS.Web/` must configure the app to start without external services (Telegram webhook, Google OAuth, etc.). Pending: tracked in the CI setup phase.
+| Stage | Command | What it does |
+|-------|---------|--------------|
+| E2E | `./dev.ps1 e2e` | Restore → Build → start `compose.yaml` → wait for health → run `RequiresE2E` → stop stack |
+| Local stack only | `./dev.ps1 local-up` / `local-down` | Start/stop without running tests |
 
-## `dev.ps1` changes
-
-`Category!=RequiresE2E` was added to the unit/ci test filter so E2E tests do not run during `fast` or `ci` stages.
+The `fast` and `ci` stages exclude `RequiresE2E` via `--filter "Category!=RequiresDocker&Category!=RequiresE2E"` so tests that require a running app do not fail normal builds.
