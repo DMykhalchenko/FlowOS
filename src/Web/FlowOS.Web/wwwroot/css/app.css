@@ -989,14 +989,24 @@ a {
    Self-contained neutral (secondary) button so the primary credential button keeps visual
    priority. The inline <svg> has only a viewBox and no width/height, so without an explicit
    icon size it stretches to fill the button; constrain it to an inline glyph. */
+/* Auth method chooser (#862) — sign-in/register present equal "Continue with …" methods. Email is a
+   native <details> disclosure (no JS, works pre-auth/CSP); its <summary> is styled as a method button
+   matching the social buttons. The action verb appears once: the revealed form's submit. */
+.auth-methods {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
 .signin-btn-google,
-.signin-btn-facebook {
+.signin-btn-facebook,
+.auth-method {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     width: 100%;
-    min-height: 40px;
+    min-height: 44px;
     border-radius: 8px;
     background: var(--paper-1, #ece4d3);
     color: var(--sumi, #2a2620);
@@ -1010,31 +1020,45 @@ a {
 }
 
 .signin-btn-google:hover,
-.signin-btn-facebook:hover {
+.signin-btn-facebook:hover,
+.auth-method:hover {
     background: var(--paper-2, #f3ecdd);
     border-color: var(--take, #5e7a3f);
 }
 
+.signin-btn-google:focus-visible,
+.signin-btn-facebook:focus-visible,
+.auth-method:focus-visible {
+    outline: none;
+    border-color: var(--take, #5e7a3f);
+    box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.13));
+}
+
+/* Strip the native disclosure triangle so the summary reads as a clean button. */
+.auth-method {
+    list-style: none;
+}
+
+.auth-method::-webkit-details-marker {
+    display: none;
+}
+
+/* Once expanded, the email summary becomes the section header for the revealed credential form. */
+.auth-email[open] > .auth-method {
+    margin-bottom: 14px;
+    background: transparent;
+    border-color: transparent;
+    cursor: default;
+}
+
+.auth-email[open] > .auth-method:hover {
+    background: transparent;
+}
+
 .signin-google-icon,
-.signin-facebook-icon {
+.signin-facebook-icon,
+.auth-method svg {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-}
-
-/* "or" separator between the credential form and the social buttons. */
-.signin-divider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--sumi-3, #897e6c);
-    font-size: 12px;
-}
-
-.signin-divider::before,
-.signin-divider::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line-1, rgba(42, 38, 32, .18));
 }
