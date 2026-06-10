@@ -45,6 +45,7 @@
                 </label>
                 <FlowButton Text="@(_isLoading ? "Loading..." : "Load")"
                             Icon="search"
+                            Style="FlowButtonStyle.Secondary"
                             Disabled="@_isLoading"
                             Click="@LoadFirstPageAsync" />
             </div>

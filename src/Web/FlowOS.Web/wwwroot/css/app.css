@@ -652,6 +652,17 @@ a {
     cursor: not-allowed;
 }
 
+/* A disabled primary is still the dominant action of the view — just not yet available. The bare
+   0.5 opacity above washes the olive fill into a sickly, broken-looking translucent shape that an
+   outline secondary then visually outranks (audit F4/F5). Give it a solid muted fill instead so the
+   primary slot keeps its weight over secondary/ghost. Disabled controls are exempt from AA contrast. */
+.flow-button-primary:disabled {
+    opacity: 1;
+    background: var(--paper-deep, #dccdb2);
+    color: var(--sumi-3, #897e6c);
+    border-color: var(--line-1, rgba(42,38,32,.18));
+}
+
 /* sizes */
 .flow-button-md {
     min-height: 40px;
@@ -757,6 +768,16 @@ a {
 .flow-field-error .flow-input:focus,
 .flow-input.invalid:focus {
     box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
+}
+
+/* iOS Safari auto-zooms when a focused form control's font-size is < 16px. Desktop keeps the denser
+   13px; on touch devices (coarse pointer — phones/tablets) bump controls to 16px so tapping a field
+   never zooms the viewport. */
+@media (pointer: coarse) {
+    .flow-input,
+    .flow-select {
+        font-size: 16px;
+    }
 }
 
 /* Blazor validation message — washi ouchre, under the input */

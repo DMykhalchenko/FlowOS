@@ -38,6 +38,7 @@
                 </label>
                 <FlowButton Text="@(_isLoading ? "Searching..." : "Search")"
                             Icon="search"
+                            Style="FlowButtonStyle.Secondary"
                             Disabled="@_isLoading"
                             Click="@SearchAsync" />
             </div>
