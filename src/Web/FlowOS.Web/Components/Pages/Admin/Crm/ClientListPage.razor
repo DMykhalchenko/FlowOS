@@ -33,8 +33,7 @@
                 <label>
                     Search
                     <FlowInput Name="client-search"
-                               Value="@_searchTerm"
-                               ValueChanged="@(v => _searchTerm = v)"
+                               @bind-Value="_searchTerm"
                                Placeholder="Name or email" />
                 </label>
                 <FlowButton Text="@(_isLoading ? "Searching..." : "Search")"

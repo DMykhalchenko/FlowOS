@@ -75,8 +75,7 @@
                     <FlowField Label="Bot Token">
                         <FlowInput Name="telegram-bot-token"
                                    Type="password"
-                                   Value="@_botToken"
-                                   ValueChanged="@(v => _botToken = v)"
+                                   @bind-Value="_botToken"
                                    Placeholder="1234567890:ABC..." />
                     </FlowField>
                     <div class="flow-form-actions">

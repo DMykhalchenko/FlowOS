@@ -1,0 +1,349 @@
+@page "/admin/content/{Id:guid}"
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.ContentHub
+@inject IContentAdminClient ContentClient
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Page - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="edit-content-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Content Hub</p>
+            <h1 id="edit-content-title">@(_page?.Title ?? "Edit Page")</h1>
+        </div>
+        <FlowButton Text="Back to content"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
+                    Click="@(() => Navigation.NavigateTo("/admin/content"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Content management requires a selected studio context.</p>
+        </section>
+    }
+    else if (_loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading page...</p>
+        </section>
+    }
+    else if (_page is null)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Page not found</h2>
+            <p>This content page does not exist or has been removed.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Edit content page">
+            <div class="flow-field-row flow-field-row-meta">
+                <span class="@BadgeClass(_page.Status)">@_page.Status</span>
+                <span class="flow-muted">Updated @_page.UpdatedAt.ToString("d MMM yyyy")</span>
+            </div>
+
+            <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowField Label="Title">
+                        <FlowInput Name="content-title"
+                                   @bind-Value="@_model.Title"
+                                   Placeholder="Page title" />
+                        <ValidationMessage For="@(() => _model.Title)" />
+                    </FlowField>
+                    <FlowField Label="Slug">
+                        <FlowInput Name="content-slug"
+                                   @bind-Value="@_model.Slug"
+                                   Placeholder="about-us" />
+                        <ValidationMessage For="@(() => _model.Slug)" />
+                    </FlowField>
+                    <FlowField Label="Body (Markdown)">
+                        <FlowInput Name="content-body"
+                                   @bind-Value="@_model.Body"
+                                   Placeholder="Write your content here..." />
+                        <ValidationMessage For="@(() => _model.Body)" />
+                    </FlowField>
+
+                    <details class="flow-details">
+                        <summary class="flow-muted">SEO metadata (optional)</summary>
+                        <div class="flow-details-content">
+                            <FlowField Label="Meta title">
+                                <FlowInput Name="content-meta-title"
+                                           @bind-Value="@_model.MetaTitle"
+                                           Placeholder="Override page title for search engines" />
+                            </FlowField>
+                            <FlowField Label="Meta description">
+                                <FlowInput Name="content-meta-description"
+                                           @bind-Value="@_model.MetaDescription"
+                                           Placeholder="Brief page description for search results" />
+                            </FlowField>
+                            <FlowField Label="OG image URL">
+                                <FlowInput Name="content-og-image"
+                                           @bind-Value="@_model.OgImageUrl"
+                                           Placeholder="https://..." />
+                            </FlowField>
+                        </div>
+                    </details>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="@MessageClass" role="status">@_message</p>
+                    }
+
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isMutating ? "Saving..." : "Save")"
+                                    Icon="save"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isMutating" />
+                    </div>
+                </FlowForm>
+            </EditForm>
+        </section>
+
+        <section class="flow-panel" aria-label="Page lifecycle">
+            <h2>Lifecycle</h2>
+            <div class="flow-action-row">
+                @if (_page.Status == "Draft")
+                {
+                    <FlowButton Text="Publish"
+                                Icon="publish"
+                                Disabled="@_isMutating"
+                                Click="@PublishAsync" />
+                }
+                @if (_page.Status == "Published")
+                {
+                    <FlowButton Text="Unpublish"
+                                Icon="unpublished"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isMutating"
+                                Click="@UnpublishAsync" />
+                }
+                @if (_page.Status != "Archived")
+                {
+                    <FlowButton Text="Archive"
+                                Icon="archive"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_isMutating"
+                                Click="@ArchiveAsync" />
+                }
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private ContentPageDto? _page;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isMutating;
+    private bool _loading = true;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+
+    private readonly EditContentModel _model = new();
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _forbidden = true;
+            _loading = false;
+            return;
+        }
+
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        _loading = true;
+
+        try
+        {
+            _page = await ContentClient.GetPageAsync(_tenantId!.Value, Id, CancellationToken.None);
+            if (_page is not null)
+                PopulateModel(_page);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void PopulateModel(ContentPageDto page)
+    {
+        _model.Title = page.Title;
+        _model.Slug = page.Slug;
+        _model.Body = page.Body;
+        _model.MetaTitle = page.MetaTitle;
+        _model.MetaDescription = page.MetaDescription;
+        _model.OgImageUrl = page.OgImageUrl;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_tenantId is null || _page is null) return;
+
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            if (_model.Slug != _page.Slug)
+            {
+                _page = await ContentClient.ChangeSlugAsync(
+                    _tenantId.Value, Id, _model.Slug!, CancellationToken.None);
+            }
+
+            _page = await ContentClient.UpdatePageAsync(
+                _tenantId.Value, Id, _model.Title!, _model.Body ?? string.Empty,
+                _model.MetaTitle, _model.MetaDescription, _model.OgImageUrl,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = "Page saved.";
+            PopulateModel(_page);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task PublishAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.PublishAsync(_tenantId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Page published.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task UnpublishAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.UnpublishAsync(_tenantId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Page moved back to draft.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ArchiveAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.ArchiveAsync(_tenantId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Page archived.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class EditContentModel
+    {
+        [Required(ErrorMessage = "Title is required.")]
+        [MaxLength(500)]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessage = "Slug is required.")]
+        [MaxLength(200)]
+        public string? Slug { get; set; }
+
+        public string? Body { get; set; }
+        public string? MetaTitle { get; set; }
+        public string? MetaDescription { get; set; }
+        public string? OgImageUrl { get; set; }
+    }
+}

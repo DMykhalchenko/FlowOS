@@ -12,6 +12,7 @@
             <FlowField Label="@Label">
                 <FlowInput Name="client-picker-search"
                            Value="@_search"
+                           ValueExpression="@(() => _search)"
                            ValueChanged="@(v => _search = v ?? string.Empty)"
                            Placeholder="Search by name or email" />
             </FlowField>

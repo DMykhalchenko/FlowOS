@@ -1,0 +1,148 @@
+@page "/admin/content/new"
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.ContentHub
+@inject IContentAdminClient ContentClient
+@inject NavigationManager Navigation
+
+<PageTitle>New Page - FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="create-content-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Content Hub</p>
+            <h1 id="create-content-title">New Page</h1>
+        </div>
+        <FlowButton Text="Back to content"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
+                    Click="@(() => Navigation.NavigateTo("/admin/content"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Content management requires a selected studio context.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Create content page form">
+            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowField Label="Title">
+                        <FlowInput Name="content-title"
+                                   @bind-Value="@_model.Title"
+                                   Placeholder="Page title" />
+                        <ValidationMessage For="@(() => _model.Title)" />
+                    </FlowField>
+                    <FlowField Label="Slug">
+                        <FlowInput Name="content-slug"
+                                   @bind-Value="@_model.Slug"
+                                   Placeholder="about-us" />
+                        <ValidationMessage For="@(() => _model.Slug)" />
+                    </FlowField>
+                    <FlowField Label="Body (Markdown)">
+                        <FlowInput Name="content-body"
+                                   @bind-Value="@_model.Body"
+                                   Placeholder="Write your content here..." />
+                        <ValidationMessage For="@(() => _model.Body)" />
+                    </FlowField>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="@MessageClass" role="status">@_message</p>
+                    }
+
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create page")"
+                                    Icon="add"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isLoading" />
+                    </div>
+                </FlowForm>
+            </EditForm>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+
+    private readonly CreateContentModel _model = new();
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var page = await ContentClient.CreatePageAsync(
+                _tenantId.Value, _model.Slug!, _model.Title!, _model.Body ?? string.Empty,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = $"Page \"{page.Title}\" created.";
+            _model.Title = string.Empty;
+            _model.Slug = string.Empty;
+            _model.Body = string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class CreateContentModel
+    {
+        [Required(ErrorMessage = "Title is required.")]
+        [MaxLength(500)]
+        public string? Title { get; set; }
+
+        [Required(ErrorMessage = "Slug is required.")]
+        [MaxLength(200)]
+        public string? Slug { get; set; }
+
+        public string? Body { get; set; }
+    }
+}

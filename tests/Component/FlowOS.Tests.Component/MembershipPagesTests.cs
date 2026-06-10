@@ -93,11 +93,10 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
         cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
 
-        var inputs = cut.FindAll("input");
-        inputs.Single(i => i.GetAttribute("name") == "membership-plan-name").Change("Founders pass");
-        inputs.Single(i => i.GetAttribute("name") == "membership-visits").Change("12");
-        inputs.Single(i => i.GetAttribute("name") == "membership-valid-from").Change("2026-06-06T09:00:00Z");
-        inputs.Single(i => i.GetAttribute("name") == "membership-valid-until").Change("2026-08-06T09:00:00Z");
+        cut.Find("input[name=membership-plan-name]").Change("Founders pass");
+        cut.Find("input[name=membership-visits]").Change("12");
+        cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
+        cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
         cut.FindAll("button").First(b => b.TextContent.Contains("Create membership", StringComparison.OrdinalIgnoreCase)).Click();
 
         cut.WaitForAssertion(() =>

@@ -1,0 +1,132 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Content;
+using FlowOS.Web.ContentHub;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class CreateContentPageTests : FlowOSTestContext
+{
+    private readonly FakeContentAdminClient _contentClient = new();
+
+    public CreateContentPageTests()
+    {
+        Services.AddSingleton<IContentAdminClient>(_contentClient);
+    }
+
+    [Fact]
+    public void Should_Show_Validation_Error_When_Title_Missing_On_Submit()
+    {
+        var cut = RenderPage();
+
+        cut.Find("button[type=submit]").Click();
+
+        Assert.Contains("Title is required", cut.Markup);
+    }
+
+    [Fact]
+    public void Should_Show_Validation_Error_When_Slug_Missing_On_Submit()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=content-title]").Change("About Us");
+        cut.Find("button[type=submit]").Click();
+
+        Assert.Contains("Slug is required", cut.Markup);
+    }
+
+    [Fact]
+    public void Should_Clear_Form_After_Successful_Create()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=content-title]").Change("About Us");
+        cut.Find("input[name=content-slug]").Change("about-us");
+        cut.Find("button[type=submit]").Click();
+
+        Assert.Contains("created", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(string.Empty, cut.Find("input[name=content-title]").GetAttribute("value") ?? string.Empty);
+        Assert.Equal(string.Empty, cut.Find("input[name=content-slug]").GetAttribute("value") ?? string.Empty);
+    }
+
+    [Fact]
+    public void Should_Preserve_Inputs_When_Api_Returns_Error()
+    {
+        _contentClient.ThrowOnCreate = true;
+        var cut = RenderPage();
+
+        cut.Find("input[name=content-title]").Change("About Us");
+        cut.Find("input[name=content-slug]").Change("about-us");
+        cut.Find("button[type=submit]").Click();
+
+        Assert.Equal("About Us", cut.Find("input[name=content-title]").GetAttribute("value"));
+        Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Should_Show_Forbidden_When_No_Tenant()
+    {
+        var cut = RenderPage(includeTenant: false);
+
+        Assert.Contains("Access unavailable", cut.Markup);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(bool includeTenant = true)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, "Admin"),
+            new(ClaimTypes.Role, FlowOSRoles.Instructor)
+        };
+        if (includeTenant)
+            claims.Add(new Claim("tenant_id", Guid.NewGuid().ToString()));
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateContentPage>());
+    }
+
+    private sealed class FakeContentAdminClient : IContentAdminClient
+    {
+        public bool ThrowOnCreate { get; set; }
+
+        public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(
+            TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ContentPageListItemDto>([], 0, page, pageSize));
+
+        public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+            => Task.FromResult<ContentPageDto?>(null);
+
+        public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken)
+        {
+            if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(new ContentPageDto(
+                Guid.NewGuid(), slug, title, body, "Markdown", null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+        }
+
+        public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> ArchiveAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}

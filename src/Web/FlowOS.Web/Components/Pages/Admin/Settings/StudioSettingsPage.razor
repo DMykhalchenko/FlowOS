@@ -61,22 +61,19 @@
                 <div class="flow-field-row">
                     <FlowField Label="Street address">
                         <FlowInput Name="street-address"
-                                   Value="@_streetAddress"
-                                   ValueChanged="@(v => _streetAddress = v)"
+                                   @bind-Value="_streetAddress"
                                    Placeholder="123 Main St" />
                     </FlowField>
                     <FlowField Label="City / locality">
                         <FlowInput Name="address-locality"
-                                   Value="@_addressLocality"
-                                   ValueChanged="@(v => _addressLocality = v)"
+                                   @bind-Value="_addressLocality"
                                    Placeholder="New York" />
                     </FlowField>
                 </div>
                 <FlowField Label="Phone">
                     <FlowInput Name="telephone"
                                Type="tel"
-                               Value="@_telephone"
-                               ValueChanged="@(v => _telephone = v)"
+                               @bind-Value="_telephone"
                                Placeholder="+1 555 000 0000" />
                 </FlowField>
             </FlowForm>
@@ -89,8 +86,7 @@
                 <FlowField Label="Google Business Profile URL">
                     <FlowInput Name="gbp-url"
                                Type="url"
-                               Value="@_gbpUrl"
-                               ValueChanged="@(v => _gbpUrl = v)"
+                               @bind-Value="_gbpUrl"
                                Placeholder="https://maps.google.com/?cid=..." />
                 </FlowField>
             </FlowForm>

@@ -113,29 +113,25 @@
                     <label>
                         First name
                         <FlowInput Name="edit-first-name"
-                                   Value="@_editFirstName"
-                                   ValueChanged="@(v => _editFirstName = v)"
+                                   @bind-Value="_editFirstName"
                                    Placeholder="First name" />
                     </label>
                     <label>
                         Last name
                         <FlowInput Name="edit-last-name"
-                                   Value="@_editLastName"
-                                   ValueChanged="@(v => _editLastName = v)"
+                                   @bind-Value="_editLastName"
                                    Placeholder="Last name" />
                     </label>
                     <label>
                         Email
                         <FlowInput Name="edit-email"
-                                   Value="@_editEmail"
-                                   ValueChanged="@(v => _editEmail = v)"
+                                   @bind-Value="_editEmail"
                                    Placeholder="Email" />
                     </label>
                     <label>
                         Phone
                         <FlowInput Name="edit-phone"
-                                   Value="@_editPhone"
-                                   ValueChanged="@(v => _editPhone = v)"
+                                   @bind-Value="_editPhone"
                                    Placeholder="Phone (optional)" />
                     </label>
                     <FlowButton Text="@(_isLoading ? "Saving..." : "Save changes")"
