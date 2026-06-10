@@ -1,9 +1,10 @@
 # UX Foundation — Method, References & Test Contract
 
 Trace ID: TRC-UX-FOUNDATION-001
-Status: Foundation. The method is SETTLED; specific numeric values marked
-**[verify]** must be confirmed against a live source (web / Claude Code) before
-being treated as ground truth.
+Status: Foundation — VERIFIED 2026-06-11. The method is SETTLED. All [verify]
+markers resolved via live source fetch; audit trail in references/ux-foundation-sources.md.
+Key outcomes: Hoober zone % → no hard figures in primary source (qualitative zones);
+MIT TouchLab mm → 1.6–2cm fingertip confirmed; M3 48dp → M3 pages 404, M2 basis.
 Related and composed-with (does not replace these — sits above them as the method):
 - design-concept.md (TRC-DESIGN-CONCEPT-001) — washi tokens (palette/type/space): VALUES
 - design-philosophy.md — the *why* (stillness, depth-via-material, restraint)
@@ -45,7 +46,7 @@ sources rather than taste. Three layers, each measured:
 
 | Layer | Canonical reference | What it provides |
 |---|---|---|
-| **Component structure** | **Atomic Design — Brad Frost** (atomicdesign.bradfrost.com) | the bottom-up vocabulary: atom → molecule → organism → template → page; build & approve each level before the next |
+| **Component structure** | **Atomic Design — Brad Frost** (atomicdesign.bradfrost.com) | the vocabulary: atom → molecule → organism → template → page. Note: Frost states "atomic design is not a linear process" — the level names are his; the sequential build-gate (approve before ascending) is FlowOS engineering discipline, not a Frost claim. |
 | **Input ergonomics** | **Steven Hoober** (thumb-zone field research, *Designing Mobile Interfaces*) · **Apple HIG** (44pt) · **Material 3** (48dp) · **Fitts's Law** (pointer) | reachable zones + minimum target sizes, differentiated by input type |
 | **Anthropometry** | population **percentile hand/finger tables** (5th–95th), already encoded in HIG/Material target sizes | target sizes sized for a *population*, not an individual |
 
@@ -59,11 +60,14 @@ Honest boundaries of the ergonomic layer (so the method stays honest, not pseudo
   past that, grip variance exceeds the effect — stop. HIG's 44 already *is* the
   anthropometry computed; don't re-derive it.
 
-Values that are stable and used directly (no verify needed): touch target ≥44px
-(HIG) / ≥48dp (Material); 8px spacing grid (4px half-step); body ≥16px on mobile
-(also prevents iOS focus auto-zoom); Fitts's Law as the pointer model.
-Values marked **[verify]** below (specific thumb-zone percentages, specific
-percentile millimetres) must be confirmed on a live source before fixing.
+Values that are stable and confirmed (sources in references/ux-foundation-sources.md):
+touch target ≥44px (HIG / WCAG 2.1 — 44 CSS px) / ≥48dp (Material Design M2
+baseline; M3 pages were inaccessible at verification 2026-06-11 — same standard);
+8px spacing grid (4px half-step); body ≥16px on mobile (also prevents iOS focus
+auto-zoom); Fitts's Law as the pointer model (Fitts 1954, MT = a + b·log₂(2D/W)).
+Anthropometric basis: MIT TouchLab fingertip 1.6–2cm, NNG minimum 1cm×1cm; the
+44pt/48dp standards encode this range (no single derivation paper — consensus).
+Values that were [verify] are now resolved; see references/ux-foundation-sources.md.
 
 ---
 
@@ -189,9 +193,12 @@ Assertion families:
   metrics hold; no full-width control on desktop; form ≤640px.
 - **Organism**: placement law holds (primary action in the right place; filter is
   not the page hero; list precedes filter in hierarchy); reflow correct per class.
-- **Ergonomic**: primary action within the reachable thumb-zone on phone classes
-  **[verify zone %]**; pointer-frequent actions respect Fitts (closer/larger) on
-  desktop; target ≥ population percentile **[verify mm]**.
+- **Ergonomic**: primary action within Hoober's natural-reach zone on phone classes
+  (lower portion of screen — qualitative diagram, no hard percentage in primary
+  source; practical proxy: bottom-third of screen, reachable without grip shift for
+  ~49% one-handed users per Hoober 2013); pointer-frequent actions respect Fitts
+  (closer/larger — MT = a + b·log₂(2D/W)) on desktop; tap target ≥44px (encodes
+  fingertip 1.6–2cm / NNG 1cm×1cm minimum — MIT TouchLab via NNG/WCAG 2.1).
 - **Connection (flow-line)**: hidden ends; never crosses text illegibly; survives
   reflow; and the **non-load-bearing test** (render with/without overlay →
   identical component metrics across the matrix). See addendum-001.
@@ -209,9 +216,11 @@ frontend-ux skill defines the discipline, this contract enforces it.
   and verified by Claude Code's render loop (rsvg/Playwright → inspect → correct),
   not authored blind. This document gives the *contract*; the render loop produces
   the *picture* and proves it against the contract.
-- **[verify] values** (thumb-zone percentages, anthropometric millimetres) are by
-  memory (Jan 2026) and must be confirmed on a live source before being fixed as
-  ground truth — consistent with the project's resource-and-honesty principle.
+- **[verify] values** were resolved on 2026-06-11 via live fetch; see
+  references/ux-foundation-sources.md for the full audit trail. Key outcomes:
+  Hoober zone percentages → no hard figures in primary source, replaced with
+  qualitative description; MIT TouchLab mm → 1.6–2cm fingertip confirmed via
+  NNG/WCAG; Material 3 48dp → source pages 404, M2 basis noted, value unchanged.
 - Numbers in §5's table are illustrative of the *shape*; the authoritative per-class
   numbers are computed when each component is built and tested.
 
@@ -228,8 +237,18 @@ frontend-ux skill defines the discipline, this contract enforces it.
 5. Flow-line overlay comes after templates exist, as the non-load-bearing layer.
 
 ## References
-- Atomic Design: https://atomicdesign.bradfrost.com
-- Apple HIG (layout/ergonomics), Material 3 (specs), Fitts's Law
-- Steven Hoober — thumb-zone research **[verify current figures]**
+- Atomic Design: https://atomicdesign.bradfrost.com/chapter-2/ — five-level vocabulary
+  (Frost explicitly: "not a linear process"; FlowOS build-gate is project practice)
+- Apple HIG touch targets: https://developer.apple.com/design/human-interface-guidelines/accessibility — 44pt minimum
+- WCAG 2.1 SC 2.5.5 — Target Size: https://www.w3.org/WAI/WCAG21/Understanding/target-size.html — 44 CSS px; cites MIT TouchLab
+- Material Design (M2) accessibility: https://m2.material.io/design/usability/accessibility.html — 48dp
+  (M3 pages inaccessible 2026-06-11; see references/ux-foundation-sources.md §3)
+- Fitts's Law: Fitts, P. M. (1954). JESP 47(6):381–391. DOI:10.1037/h0055392
+  Shannon/MacKenzie form (ISO 9241): ID = log₂(D/W + 1)
+- Steven Hoober — thumb-zone: https://www.uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php
+  (colour-coded reach zones — qualitative; no hard % figures; ~49% one-handed, ~75% thumb)
+- MIT TouchLab fingertip dimensions: cited in NNG https://www.nngroup.com/articles/touch-target-size/
+  and WCAG 2.1 (fingertip 1.6–2cm; NNG minimum 1cm×1cm)
+- Full source audit: docs/ui/references/ux-foundation-sources.md
 - Radzen Blazor components: https://blazor.radzen.com
 - All composed-with FlowOS docs listed in the header
