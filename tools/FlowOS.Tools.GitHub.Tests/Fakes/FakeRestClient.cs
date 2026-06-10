@@ -108,4 +108,10 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     public Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
         => Task.FromResult(Result.Success());
+
+    public Task<Result<string>> GetPullRequestHeadShaAsync(GitHubRepositoryRef repository, int prNumber, CancellationToken cancellationToken)
+        => Task.FromResult(Result<string>.Success(string.Empty));
+
+    public Task<Result> PostCommitStatusAsync(GitHubRepositoryRef repository, string sha, string state, string context, string? description, CancellationToken cancellationToken)
+        => Task.FromResult(Result.Success());
 }
