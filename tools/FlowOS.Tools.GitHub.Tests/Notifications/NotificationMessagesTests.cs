@@ -1,3 +1,4 @@
+using FlowOS.Tools.GitHub.Health.Models;
 using FlowOS.Tools.GitHub.Notifications;
 
 namespace FlowOS.Tools.GitHub.Tests.Notifications;
@@ -53,6 +54,55 @@ public sealed class NotificationMessagesTests
 
         Assert.Contains("PR #910", n.Title);
         Assert.Contains("pull/910", n.Body);
+    }
+
+    [Fact]
+    public void HealthSummary_Healthy_IsNormalUrgency_AndSummarisesCounts()
+    {
+        var report = new ProjectHealthReport
+        {
+            Summary = new ProjectHealthSummary
+            {
+                Verdict = HealthVerdict.Healthy,
+                TotalOpenIssues = 12,
+                CriticalCount = 0,
+                WarningCount = 2,
+            },
+        };
+
+        var n = NotificationMessages.HealthSummary(report);
+
+        Assert.Contains("Healthy", n.Title);
+        Assert.Contains("12 open", n.Body);
+        Assert.Contains("0 blocking", n.Body);
+        Assert.Contains("2 warnings", n.Body);
+        Assert.Equal(NotificationUrgency.Normal, n.Urgency);
+    }
+
+    [Fact]
+    public void HealthSummary_Critical_IsCriticalUrgency_AndListsBlockers()
+    {
+        var report = new ProjectHealthReport
+        {
+            Summary = new ProjectHealthSummary
+            {
+                Verdict = HealthVerdict.Critical,
+                TotalOpenIssues = 20,
+                CriticalCount = 1,
+                WarningCount = 0,
+            },
+            BlockedIssues =
+            [
+                new HealthFinding(777, "blocked task", HealthSeverity.Critical, "blocked", "Blocked by #1"),
+            ],
+        };
+
+        var n = NotificationMessages.HealthSummary(report);
+
+        Assert.Contains("Critical", n.Title);
+        Assert.Contains("1 blocking", n.Body);
+        Assert.Contains("#777", n.Body);
+        Assert.Equal(NotificationUrgency.Critical, n.Urgency);
     }
 
     [Fact]

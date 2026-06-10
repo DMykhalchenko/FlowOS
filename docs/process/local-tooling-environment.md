@@ -85,6 +85,20 @@ Branch name auto-detection: when `FLOWOS_HOOK_GITHUB_CHECKS=1` and neither `FLOW
 
 GitHub hook checks are read-only. Hooks must not close issues, edit PRs, apply project fields, repair relations, or run mutation-capable commands implicitly.
 
+## Desktop Notifications
+
+`flowos-github` raises OS desktop notifications on lifecycle events — `work finish` (PR opened),
+`ci test` (pass/fail), `deploy run` (success/fail + health), the daemon's consolidated per-poll
+issue/PR activity, and a twice-daily health-report summary. Notifications are ambient, glanceable,
+and never block the command.
+
+- **Linux dependency:** the Linux sender shells out to `notify-send` (libnotify — package
+  `libnotify-bin` on Debian/Ubuntu). When `notify-send` is absent, no display is available, or the
+  process is non-interactive/CI, the notifier no-ops silently — it never throws or blocks. macOS uses
+  `osascript`; Windows uses BurntToast / WinRT toast.
+- **Opt-out:** set `FLOWOS_NO_DESKTOP_NOTIFY=1` (also `true`/`yes`) to suppress all desktop
+  notifications. The test suite sets this automatically so runs never pop a toast.
+
 ## Troubleshooting
 
 ### NuGet lock contention
