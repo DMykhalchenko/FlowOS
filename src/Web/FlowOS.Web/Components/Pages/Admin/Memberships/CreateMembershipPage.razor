@@ -17,8 +17,8 @@
             <h1 id="create-membership-title">New membership</h1>
         </div>
         <FlowButton Text="Back to memberships"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/memberships"))" />
     </header>
 
@@ -38,16 +38,16 @@
 
         <section class="flow-panel" aria-label="Select client">
             <h2>Select client</h2>
-            <div class="flow-form-row">
-                <label>
-                    Search
+            <div class="flow-search-row">
+                <FlowField Label="Search">
                     <FlowInput Name="membership-client-search"
                                Value="@_clientSearch"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
                                Placeholder="Name or email" />
-                </label>
+                </FlowField>
                 <FlowButton Text="@(_isSearchingClients ? "Searching..." : "Search")"
                             Icon="search"
+                            Style="FlowButtonStyle.Secondary"
                             Disabled="@_isSearchingClients"
                             Click="@SearchClientsAsync" />
             </div>
@@ -71,40 +71,49 @@
 
         <section class="flow-panel" aria-label="Create membership">
             <h2>Membership details</h2>
-            <div class="flow-form-row">
-                <label>
-                    Plan name
-                    <FlowInput Name="membership-plan-name"
-                               Value="@_planName"
-                               ValueChanged="@(v => _planName = v ?? string.Empty)"
-                               Placeholder="e.g. 10-class pass" />
-                </label>
-                <label>
-                    Visit count
-                    <FlowInput Name="membership-visits"
-                               Value="@_visitsText"
-                               ValueChanged="@(v => _visitsText = v ?? string.Empty)"
-                               Placeholder="e.g. 10" />
-                </label>
-                <label>
-                    Valid from (UTC)
-                    <FlowInput Name="membership-valid-from"
-                               Value="@_validFromText"
-                               ValueChanged="@(v => _validFromText = v ?? string.Empty)"
-                               Placeholder="e.g. 2026-06-06T09:00:00Z" />
-                </label>
-                <label>
-                    Valid until (UTC)
-                    <FlowInput Name="membership-valid-until"
-                               Value="@_validUntilText"
-                               ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
-                               Placeholder="e.g. 2026-07-06T09:00:00Z" />
-                </label>
-                <FlowButton Text="@(_isCreating ? "Creating..." : "Create membership")"
-                            Icon="add"
-                            Disabled="@(!CanCreate || _isCreating)"
-                            Click="@CreateAsync" />
-            </div>
+            <FlowForm>
+                <div class="flow-field-row">
+                    <FlowField Label="Plan name">
+                        <FlowInput Name="membership-plan-name"
+                                   Value="@_planName"
+                                   ValueChanged="@(v => _planName = v ?? string.Empty)"
+                                   Placeholder="10-class pass" />
+                    </FlowField>
+                    <FlowField Label="Visit count">
+                        <FlowInput Name="membership-visits"
+                                   Type="number"
+                                   Value="@_visitsText"
+                                   ValueChanged="@(v => _visitsText = v ?? string.Empty)"
+                                   Placeholder="10" />
+                    </FlowField>
+                </div>
+                <div class="flow-field-range-group">
+                    <div class="flow-field-range">
+                        <FlowField Label="Valid from">
+                            <FlowInput Name="membership-valid-from"
+                                       Type="datetime-local"
+                                       Value="@_validFromText"
+                                       ValueChanged="@(v => _validFromText = v ?? string.Empty)" />
+                        </FlowField>
+                        <span class="flow-field-range-arrow" aria-hidden="true">
+                            <FlowIcon Name="chevron-right" Size="18" />
+                        </span>
+                        <FlowField Label="Valid until">
+                            <FlowInput Name="membership-valid-until"
+                                       Type="datetime-local"
+                                       Value="@_validUntilText"
+                                       ValueChanged="@(v => _validUntilText = v ?? string.Empty)" />
+                        </FlowField>
+                    </div>
+                    <p class="flow-field-help">Studio time (UTC)</p>
+                </div>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isCreating ? "Creating..." : "Create membership")"
+                                Icon="add"
+                                Disabled="@(!CanCreate || _isCreating)"
+                                Click="@CreateAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>
@@ -140,15 +149,32 @@
         _selectedClient is not null &&
         !string.IsNullOrWhiteSpace(_planName) &&
         int.TryParse(_visitsText, out var visits) && visits > 0 &&
-        DateTimeOffset.TryParse(_validFromText, out var validFrom) &&
-        DateTimeOffset.TryParse(_validUntilText, out var validUntil) &&
+        TryParseUtc(_validFromText, out var validFrom) &&
+        TryParseUtc(_validUntilText, out var validUntil) &&
         validUntil > validFrom;
+
+    protected override void OnInitialized() => SetDefaultDates();
 
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
     }
+
+    // Default the validity window to today → +30 days (studio-local, stored as UTC).
+    private void SetDefaultDates()
+    {
+        var from = new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
+        _validFromText = from.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _validUntilText = from.AddDays(30).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryParseUtc(string? text, out DateTimeOffset value)
+        => DateTimeOffset.TryParse(
+            text,
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+            out value);
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildClientColumns() =>
     [
@@ -210,8 +236,8 @@
     {
         if (_selectedClient is null) return;
         if (!int.TryParse(_visitsText, out var visits) || visits <= 0) return;
-        if (!DateTimeOffset.TryParse(_validFromText, out var validFrom)) return;
-        if (!DateTimeOffset.TryParse(_validUntilText, out var validUntil) || validUntil <= validFrom) return;
+        if (!TryParseUtc(_validFromText, out var validFrom)) return;
+        if (!TryParseUtc(_validUntilText, out var validUntil) || validUntil <= validFrom) return;
         if (_tenantId is null) return;
 
         _isCreating = true;
@@ -232,8 +258,7 @@
             _message = $"Membership {membership.Id} created for {_selectedClient.FirstName} {_selectedClient.LastName}.";
             _planName = string.Empty;
             _visitsText = string.Empty;
-            _validFromText = string.Empty;
-            _validUntilText = string.Empty;
+            SetDefaultDates();
         }
         catch (InvalidOperationException ex)
         {

@@ -786,6 +786,20 @@ a {
     }
 }
 
+/* Inline search: a field that grows + an action button aligned to the input. */
+.flow-search-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 12px;
+}
+
+@media (max-width: 560px) {
+    .flow-search-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Form action row — primary action sits at the start; full-width only on mobile. */
 .flow-form-actions {
     display: flex;
