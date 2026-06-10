@@ -39,37 +39,32 @@
                 <div class="flow-field-row">
                     <FlowField Label="Order ID">
                         <FlowInput Name="checkout-order-id"
-                                   Value="@_orderId"
-                                   ValueChanged="@(v => _orderId = v)"
+                                   @bind-Value="_orderId"
                                    Placeholder="Unique order identifier" />
                     </FlowField>
                     <FlowField Label="Amount (kopecks)" Help="10000 = 100.00 UAH">
                         <FlowInput Name="checkout-amount"
                                    Type="number"
-                                   Value="@_amountText"
-                                   ValueChanged="@(v => _amountText = v)"
+                                   @bind-Value="_amountText"
                                    Placeholder="10000" />
                     </FlowField>
                 </div>
                 <FlowField Label="Description">
                     <FlowInput Name="checkout-description"
-                               Value="@_description"
-                               ValueChanged="@(v => _description = v)"
+                               @bind-Value="_description"
                                Placeholder="Payment description" />
                 </FlowField>
                 <div class="flow-field-row">
                     <FlowField Label="Callback URL">
                         <FlowInput Name="checkout-callback"
                                    Type="url"
-                                   Value="@_callbackUrl"
-                                   ValueChanged="@(v => _callbackUrl = v)"
+                                   @bind-Value="_callbackUrl"
                                    Placeholder="https://..." />
                     </FlowField>
                     <FlowField Label="Return URL">
                         <FlowInput Name="checkout-return"
                                    Type="url"
-                                   Value="@_returnUrl"
-                                   ValueChanged="@(v => _returnUrl = v)"
+                                   @bind-Value="_returnUrl"
                                    Placeholder="https://..." />
                     </FlowField>
                 </div>

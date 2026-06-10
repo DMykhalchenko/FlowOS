@@ -1,6 +1,11 @@
 @page "/admin/content"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
 @using FlowOS.Web.Admin
+@using FlowOS.Web.ContentHub
+@inject IContentAdminClient ContentClient
+@inject NavigationManager Navigation
 
 <PageTitle>Content Hub - FlowOS</PageTitle>
 
@@ -12,35 +17,116 @@
         </div>
         <FlowButton Text="New page"
                     Icon="add"
-                    Disabled="true" />
+                    Click="@(() => Navigation.NavigateTo("/admin/content/new"))"
+                    Disabled="@(_state == ContentListState.Forbidden)" />
     </header>
 
-    @if (_forbidden)
+    @if (_state == ContentListState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>Access unavailable</h2>
             <p>Content management requires a selected studio context.</p>
         </section>
     }
+    else if (_state == ContentListState.Loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading pages...</p>
+        </section>
+    }
     else
     {
-        <section class="flow-panel flow-state-panel" aria-label="Content Hub status">
-            <h2>Content Hub is being prepared</h2>
-            <p class="flow-muted">
-                Draft and published pages will appear here once the content service
-                is available. The editor entry point is reserved above.
-            </p>
-        </section>
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
 
-        <section class="flow-panel" aria-label="Drafts">
-            <h2>Drafts</h2>
-            <p class="flow-muted">No drafts yet.</p>
-        </section>
+        <div class="flow-filter-row" role="group" aria-label="Filter by status">
+            @foreach (var label in StatusFilters)
+            {
+                <FlowButton Text="@label"
+                            Style="@(ActiveFilter == label ? FlowButtonStyle.Primary : FlowButtonStyle.Ghost)"
+                            Click="@(() => SetStatusFilterAsync(label))" />
+            }
+        </div>
 
-        <section class="flow-panel" aria-label="Published">
-            <h2>Published</h2>
-            <p class="flow-muted">No published pages yet.</p>
-        </section>
+        @if (_pages.Count == 0)
+        {
+            <section class="flow-panel flow-state-panel">
+                <p class="flow-muted">No content pages yet. Create one to get started.</p>
+            </section>
+        }
+        else
+        {
+            <section class="flow-panel" aria-label="Content page list">
+                <table class="flow-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Slug</th>
+                            <th>Status</th>
+                            <th>Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _pages)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="flow-link" href="/admin/content/@item.Id">@item.Title</a>
+                                </td>
+                                <td class="flow-muted">/@item.Slug</td>
+                                <td><span class="@BadgeClass(item.Status)">@item.Status</span></td>
+                                <td class="flow-muted">@item.UpdatedAt.ToString("d MMM yyyy")</td>
+                                <td class="flow-action-cell">
+                                    @if (item.Status == "Draft")
+                                    {
+                                        <FlowButton Text="Publish"
+                                                    Icon="publish"
+                                                    Disabled="@_isMutating"
+                                                    Click="@(() => PublishAsync(item.Id))" />
+                                    }
+                                    @if (item.Status == "Published")
+                                    {
+                                        <FlowButton Text="Unpublish"
+                                                    Icon="unpublished"
+                                                    Style="FlowButtonStyle.Secondary"
+                                                    Disabled="@_isMutating"
+                                                    Click="@(() => UnpublishAsync(item.Id))" />
+                                    }
+                                    @if (item.Status != "Archived")
+                                    {
+                                        <FlowButton Text="Archive"
+                                                    Icon="archive"
+                                                    Style="FlowButtonStyle.Destructive"
+                                                    Disabled="@_isMutating"
+                                                    Click="@(() => ArchiveAsync(item.Id))" />
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (_totalPages > 1)
+                {
+                    <div class="flow-pagination">
+                        <FlowButton Text="Previous"
+                                    Icon="chevron_left"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Disabled="@(_page <= 1 || _isMutating)"
+                                    Click="@PreviousPageAsync" />
+                        <span class="flow-muted">Page @_page of @_totalPages</span>
+                        <FlowButton Text="Next"
+                                    Icon="chevron_right"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Disabled="@(_page >= _totalPages || _isMutating)"
+                                    Click="@NextPageAsync" />
+                    </div>
+                }
+            </section>
+        }
     }
 </section>
 
@@ -48,10 +134,199 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private bool _forbidden;
+    private List<ContentPageListItemDto> _pages = [];
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isMutating;
+    private int _page = 1;
+    private int _totalPages;
+    private const int PageSize = 20;
+    private ContentPageStatus? _statusFilter;
+    private TenantId? _tenantId;
+    private ContentListState _state = ContentListState.Loading;
+
+    private static readonly string[] StatusFilters = ["All", "Draft", "Published", "Archived"];
+
+    private string ActiveFilter => _statusFilter switch
+    {
+        ContentPageStatus.Draft     => "Draft",
+        ContentPageStatus.Published => "Published",
+        ContentPageStatus.Archived  => "Archived",
+        _                           => "All"
+    };
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
     protected override async Task OnParametersSetAsync()
-        => _forbidden = await ResolveTenantAsync() is null;
+    {
+        _tenantId = await ResolveTenantAsync();
+        if (_tenantId is null)
+        {
+            _state = ContentListState.Forbidden;
+            return;
+        }
+
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var result = await ContentClient.GetPagesAsync(
+                _tenantId!.Value, _statusFilter, _page, PageSize, CancellationToken.None);
+
+            _pages = [.. result.Items];
+            _totalPages = result.TotalPages;
+            _state = ContentListState.Ready;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _state = ContentListState.Ready;
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+            _state = ContentListState.Ready;
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task SetStatusFilterAsync(string label)
+    {
+        _statusFilter = label switch
+        {
+            "Draft"     => ContentPageStatus.Draft,
+            "Published" => ContentPageStatus.Published,
+            "Archived"  => ContentPageStatus.Archived,
+            _           => (ContentPageStatus?)null
+        };
+        _page = 1;
+        await LoadPageAsync();
+    }
+
+    private async Task PublishAsync(Guid id)
+    {
+        if (_tenantId is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var updated = await ContentClient.PublishAsync(_tenantId.Value, id, CancellationToken.None);
+            _isSuccess = true;
+            _message = $"\"{updated.Title}\" published.";
+            UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task UnpublishAsync(Guid id)
+    {
+        if (_tenantId is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var updated = await ContentClient.UnpublishAsync(_tenantId.Value, id, CancellationToken.None);
+            _isSuccess = true;
+            _message = $"\"{updated.Title}\" moved back to draft.";
+            UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ArchiveAsync(Guid id)
+    {
+        if (_tenantId is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            var updated = await ContentClient.ArchiveAsync(_tenantId.Value, id, CancellationToken.None);
+            _isSuccess = true;
+            _message = $"\"{updated.Title}\" archived.";
+            UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred. Please try again.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private void UpdateInList(Guid id, string status, DateTimeOffset updatedAt)
+    {
+        var idx = _pages.FindIndex(p => p.Id == id);
+        if (idx >= 0)
+        {
+            var p = _pages[idx];
+            _pages[idx] = new ContentPageListItemDto(p.Id, p.Slug, p.Title, status, p.PublishedAt, updatedAt);
+        }
+    }
+
+    private Task PreviousPageAsync(MouseEventArgs _)
+    {
+        _page--;
+        return LoadPageAsync();
+    }
+
+    private Task NextPageAsync(MouseEventArgs _)
+    {
+        _page++;
+        return LoadPageAsync();
+    }
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
@@ -59,4 +334,6 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
+
+    private enum ContentListState { Loading, Ready, Forbidden }
 }

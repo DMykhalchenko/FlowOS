@@ -34,8 +34,7 @@
                 <label>
                     Client ID
                     <FlowInput Name="memberships-client-id"
-                               Value="@_clientIdText"
-                               ValueChanged="@(v => _clientIdText = v)"
+                               @bind-Value="_clientIdText"
                                Placeholder="Client GUID" />
                 </label>
                 <FlowButton Text="@(_isLoading ? "Loading..." : "Search")"
@@ -66,6 +65,7 @@
                             Reason code
                             <FlowInput Name="suspend-reason"
                                        Value="@_suspendReasonCode"
+                                       ValueExpression="@(() => _suspendReasonCode)"
                                        ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
                                        Placeholder="e.g. client.request" />
                         </label>

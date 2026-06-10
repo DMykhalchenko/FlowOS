@@ -42,6 +42,7 @@
                 <FlowField Label="Search">
                     <FlowInput Name="membership-client-search"
                                Value="@_clientSearch"
+                               ValueExpression="@(() => _clientSearch)"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
                                Placeholder="Name or email" />
                 </FlowField>
@@ -76,6 +77,7 @@
                     <FlowField Label="Plan name">
                         <FlowInput Name="membership-plan-name"
                                    Value="@_planName"
+                                   ValueExpression="@(() => _planName)"
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
                                    Placeholder="10-class pass" />
                     </FlowField>
@@ -83,6 +85,7 @@
                         <FlowInput Name="membership-visits"
                                    Type="number"
                                    Value="@_visitsText"
+                                   ValueExpression="@(() => _visitsText)"
                                    ValueChanged="@(v => _visitsText = v ?? string.Empty)"
                                    Placeholder="10" />
                     </FlowField>
@@ -93,6 +96,7 @@
                             <FlowInput Name="membership-valid-from"
                                        Type="datetime-local"
                                        Value="@_validFromText"
+                                       ValueExpression="@(() => _validFromText)"
                                        ValueChanged="@(v => _validFromText = v ?? string.Empty)" />
                         </FlowField>
                         <span class="flow-field-range-arrow" aria-hidden="true">
@@ -102,6 +106,7 @@
                             <FlowInput Name="membership-valid-until"
                                        Type="datetime-local"
                                        Value="@_validUntilText"
+                                       ValueExpression="@(() => _validUntilText)"
                                        ValueChanged="@(v => _validUntilText = v ?? string.Empty)" />
                         </FlowField>
                     </div>

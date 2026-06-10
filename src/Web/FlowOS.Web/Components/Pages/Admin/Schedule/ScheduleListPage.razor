@@ -107,8 +107,7 @@
                                             <label>
                                                 Reason code
                                                 <FlowInput Name="cancel-reason"
-                                                           Value="@_cancelReasonCode"
-                                                           ValueChanged="@(v => _cancelReasonCode = v)"
+                                                           @bind-Value="_cancelReasonCode"
                                                            Placeholder="e.g. studio.closure" />
                                             </label>
                                             <div class="flow-action-row">

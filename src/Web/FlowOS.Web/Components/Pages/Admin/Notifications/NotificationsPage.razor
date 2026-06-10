@@ -53,24 +53,21 @@
             <label>
                 Template key
                 <FlowInput Name="notification-template-key"
-                           Value="@_templateKey"
-                           ValueChanged="@((value) => _templateKey = value)"
+                           @bind-Value="_templateKey"
                            Disabled="@_isSubmitting"
                            Placeholder="attendance.present" />
             </label>
             <label>
                 Recipient
                 <FlowInput Name="notification-recipient-ref"
-                           Value="@_recipientRef"
-                           ValueChanged="@((value) => _recipientRef = value)"
+                           @bind-Value="_recipientRef"
                            Disabled="@_isSubmitting"
                            Placeholder="client:123" />
             </label>
             <label>
                 Correlation key
                 <FlowInput Name="notification-correlation-key"
-                           Value="@_correlationKey"
-                           ValueChanged="@((value) => _correlationKey = value)"
+                           @bind-Value="_correlationKey"
                            Disabled="@_isSubmitting"
                            Placeholder="booking:abc" />
             </label>

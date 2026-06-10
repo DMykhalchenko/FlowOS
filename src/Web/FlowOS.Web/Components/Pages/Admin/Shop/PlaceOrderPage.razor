@@ -54,6 +54,7 @@
                                                Type="number"
                                                Class="flow-line-item-qty"
                                                Value="@item.QuantityText"
+                                               ValueExpression="@(() => item.QuantityText)"
                                                ValueChanged="@(v => item.QuantityText = v ?? string.Empty)" />
                                     <FlowButton Text="Remove"
                                                 Icon="remove"
