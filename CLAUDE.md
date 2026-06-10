@@ -23,7 +23,8 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 
 | Stage | Skills |
 |-------|--------|
-| Pre-implementation (UI with a Figma link) | `/figma-use` (before any `use_figma` call) |
+| Pre-implementation (any UI/frontend work) | `/frontend-ux` — rationale before code, canon check, mobile-first ergonomics, self-review checklist |
+| Pre-implementation (UI with a Figma link) | `/figma-use` (before any `use_figma` call) — run after `/frontend-ux` when a Figma file is involved |
 | Post-implementation, pre-PR | `/code-review`, `/verify` (if runtime behaviour changed) |
 | Security-sensitive changes | `/security-review` |
 | Cleanup / refactor | `/simplify` |
