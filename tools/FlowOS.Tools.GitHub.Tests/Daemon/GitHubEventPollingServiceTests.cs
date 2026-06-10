@@ -197,6 +197,10 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
             => Task.FromResult(Result<IReadOnlyList<MergedBranchInfo>>.Failure("simulated failure"));
         public Task<Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
             => Task.FromResult(Result.Failure("simulated failure"));
+        public Task<Result<string>> GetPullRequestHeadShaAsync(GitHubRepositoryRef repository, int prNumber, CancellationToken cancellationToken)
+            => Task.FromResult(Result<string>.Failure("simulated failure"));
+        public Task<Result> PostCommitStatusAsync(GitHubRepositoryRef repository, string sha, string state, string context, string? description, CancellationToken cancellationToken)
+            => Task.FromResult(Result.Failure("simulated failure"));
     }
 
     private sealed class StubIssueService(GitHubIssueDetails? issue) : IGitHubIssueService

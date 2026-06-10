@@ -254,5 +254,9 @@ public sealed class MilestoneNormalizeOperationTests
 
         public Task<FlowOS.Tools.GitHub.Common.Result> DeleteBranchAsync(GitHubRepositoryRef repository, string branchName, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Tools.GitHub.Common.Result.Success());
+        public Task<FlowOS.Tools.GitHub.Common.Result<string>> GetPullRequestHeadShaAsync(GitHubRepositoryRef repository, int prNumber, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result<string>.Success(string.Empty));
+        public Task<FlowOS.Tools.GitHub.Common.Result> PostCommitStatusAsync(GitHubRepositoryRef repository, string sha, string state, string context, string? description, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Tools.GitHub.Common.Result.Success());
     }
 }
