@@ -54,4 +54,25 @@ public sealed class NotificationMessagesTests
         Assert.Contains("PR #910", n.Title);
         Assert.Contains("pull/910", n.Body);
     }
+
+    [Fact]
+    public void RepoActivity_Null_WhenNothingHappened()
+        => Assert.Null(NotificationMessages.RepoActivity([], [], []));
+
+    [Fact]
+    public void RepoActivity_SummarisesCountsAndItems()
+    {
+        var n = NotificationMessages.RepoActivity(
+            opened: [(909, "[Task] Landing")],
+            closed: [(907, "[Bug] build break")],
+            mergedPrs: [908]);
+
+        Assert.NotNull(n);
+        Assert.Contains("1 closed", n!.Title);
+        Assert.Contains("1 opened", n.Title);
+        Assert.Contains("1 PR merged", n.Title);
+        Assert.Contains("#907", n.Body);
+        Assert.Contains("#909", n.Body);
+        Assert.Contains("#908", n.Body);
+    }
 }

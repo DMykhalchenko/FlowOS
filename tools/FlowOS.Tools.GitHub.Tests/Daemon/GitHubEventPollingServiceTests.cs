@@ -104,7 +104,7 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         var restClient = new FakeRestClient();
         restClient.SetupIssuesUpdatedSince(
         [
-            (42, DateTimeOffset.UtcNow.AddMinutes(-5)),
+            new IssueLifecycleInfo(42, "Issue 42", IsOpen: true, DateTimeOffset.UtcNow.AddMinutes(-5), null, DateTimeOffset.UtcNow.AddMinutes(-5)),
         ]);
 
         var issue = MakeIssue(42);
@@ -189,8 +189,8 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
             => Task.FromResult(Result<(int, string)>.Success((1, "https://github.com/test/pr/1")));
         public Task<Result<IReadOnlyList<GitHubIssueComment>>> ListCommentsAsync(GitHubRepositoryRef r, int n, CancellationToken c)
             => Task.FromResult(Result<IReadOnlyList<GitHubIssueComment>>.Success([]));
-        public Task<Result<IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)>>> ListIssuesUpdatedSinceAsync(GitHubRepositoryRef r, DateTimeOffset since, CancellationToken c)
-            => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure("simulated failure"));
+        public Task<Result<IReadOnlyList<IssueLifecycleInfo>>> ListIssueLifecycleSinceAsync(GitHubRepositoryRef r, DateTimeOffset since, CancellationToken c)
+            => Task.FromResult(Result<IReadOnlyList<IssueLifecycleInfo>>.Failure("simulated failure"));
         public Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(GitHubRepositoryRef r, DateTimeOffset since, CancellationToken c)
             => Task.FromResult(Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure("simulated failure"));
         public Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)

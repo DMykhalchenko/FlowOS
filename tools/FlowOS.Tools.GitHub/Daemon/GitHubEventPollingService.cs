@@ -1,6 +1,7 @@
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Notifications;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -52,7 +53,7 @@ internal sealed class GitHubEventPollingService(
 
         logger.LogInformation("Poll tick. Cursor: {Cursor}.", cursor);
 
-        var issuesResult = await restClient.ListIssuesUpdatedSinceAsync(repo, cursor, ct).ConfigureAwait(false);
+        var issuesResult = await restClient.ListIssueLifecycleSinceAsync(repo, cursor, ct).ConfigureAwait(false);
         var prsResult = await restClient.ListMergedPullRequestsSinceAsync(repo, cursor, ct).ConfigureAwait(false);
 
         if (issuesResult.IsFailure)
@@ -63,13 +64,21 @@ internal sealed class GitHubEventPollingService(
 
         var issueCount = 0;
         var prCount = 0;
+        var opened = new List<(int Number, string Title)>();
+        var closed = new List<(int Number, string Title)>();
+        var mergedPrNumbers = new List<int>();
 
         if (issuesResult.IsSuccess)
         {
-            foreach (var (number, _) in issuesResult.Value!)
+            foreach (var issue in issuesResult.Value!)
             {
-                await SyncIssueAsync(repo, number, project, ct).ConfigureAwait(false);
+                await SyncIssueAsync(repo, issue.Number, project, ct).ConfigureAwait(false);
                 issueCount++;
+
+                if (issue.CreatedAt >= cursor)
+                    opened.Add((issue.Number, issue.Title));
+                else if (!issue.IsOpen && issue.ClosedAt is { } closedAt && closedAt >= cursor)
+                    closed.Add((issue.Number, issue.Title));
             }
         }
 
@@ -78,9 +87,16 @@ internal sealed class GitHubEventPollingService(
             foreach (var (number, _) in prsResult.Value!)
             {
                 await ProcessMergedPrAsync(repo, number, ct).ConfigureAwait(false);
+                mergedPrNumbers.Add(number);
                 prCount++;
             }
         }
+
+        // One consolidated desktop notification per tick (fewer-but-informative) — no-ops when the
+        // display is unavailable or FLOWOS_NO_DESKTOP_NOTIFY is set.
+        var activity = NotificationMessages.RepoActivity(opened, closed, mergedPrNumbers);
+        if (activity is not null)
+            DesktopNotifier.Send(activity);
 
         var newCursor = DateTimeOffset.UtcNow;
         await stateStore.SaveAsync(state with { EventCursor = newCursor }, ct).ConfigureAwait(false);

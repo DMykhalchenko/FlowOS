@@ -303,20 +303,20 @@ internal sealed class GitHubRestClient : IGitHubRestClient
         return Result<IReadOnlyList<GitHubIssueComment>>.Success(comments);
     }
 
-    public async Task<Result<IReadOnlyList<(int Number, DateTimeOffset UpdatedAt)>>> ListIssuesUpdatedSinceAsync(
+    public async Task<Result<IReadOnlyList<IssueLifecycleInfo>>> ListIssueLifecycleSinceAsync(
         GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
     {
         var sinceStr = since.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
         var url = $"repos/{repository.Owner}/{repository.Name}/issues?since={sinceStr}&state=all&per_page=100";
         var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode)
-            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Failure($"REST list issues failed: {response.StatusCode}");
+            return Result<IReadOnlyList<IssueLifecycleInfo>>.Failure($"REST list issues failed: {response.StatusCode}");
 
         var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (data is null)
-            return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success([]);
+            return Result<IReadOnlyList<IssueLifecycleInfo>>.Success([]);
 
-        var issues = new List<(int Number, DateTimeOffset UpdatedAt)>();
+        var issues = new List<IssueLifecycleInfo>();
         foreach (var item in data)
         {
             // GitHub issues API returns both issues and PRs; skip PRs.
@@ -329,10 +329,21 @@ internal sealed class GitHubRestClient : IGitHubRestClient
             if (!DateTimeOffset.TryParse(updEl.GetString(), out var updatedAt))
                 continue;
 
-            issues.Add((numEl.GetInt32(), updatedAt));
+            var title = item.TryGetProperty("title", out var titleEl) ? titleEl.GetString() ?? string.Empty : string.Empty;
+            var isOpen = !(item.TryGetProperty("state", out var stateEl) && stateEl.GetString() == "closed");
+
+            var createdAt = item.TryGetProperty("created_at", out var crEl) && DateTimeOffset.TryParse(crEl.GetString(), out var c)
+                ? c : updatedAt;
+
+            DateTimeOffset? closedAt = item.TryGetProperty("closed_at", out var clEl)
+                && clEl.ValueKind != JsonValueKind.Null
+                && DateTimeOffset.TryParse(clEl.GetString(), out var cl)
+                ? cl : null;
+
+            issues.Add(new IssueLifecycleInfo(numEl.GetInt32(), title, isOpen, createdAt, closedAt, updatedAt));
         }
 
-        return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(issues);
+        return Result<IReadOnlyList<IssueLifecycleInfo>>.Success(issues);
     }
 
     public async Task<Result<IReadOnlyList<(int Number, DateTimeOffset MergedAt)>>> ListMergedPullRequestsSinceAsync(
