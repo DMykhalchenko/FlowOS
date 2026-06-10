@@ -48,7 +48,7 @@ Note: "client area" splits into **discovery** (public, available classes) and
 |-------|------|--------|
 | `/admin/schedule` | Slot list | washi-done |
 | `/admin/schedule/new` | Create slot | washi-done |
-| `/admin/bookings` | Booking list | washi-done |
+| `/admin/bookings` | Booking list | washi-done — F6: client filter is still a raw `Client GUID` text input |
 | `/admin/bookings/new` | Create booking | washi-done |
 | `/admin/bookings/waitlist` | Waitlist | washi-done |
 | `/admin/attendance` | Attendance | washi-done |
@@ -58,14 +58,14 @@ Note: "client area" splits into **discovery** (public, available classes) and
 | `/admin/crm/{id}` | Client card | washi-done |
 | `/admin/memberships` | Membership list | washi-done |
 | `/admin/memberships/new` | Create membership | washi-done |
-| `/admin/payments` | Payment list | washi-done |
+| `/admin/payments` | Payment list | washi-done — iOS-2: status filter is a native `<select>` (cosmetic) |
 | `/admin/payments/checkout` | Checkout | washi-done |
 | `/admin/notifications` | Send notification | washi-done |
 | `/admin/notifications/preferences` | Notification preferences | washi-done |
 | `/admin/gamification` | Leaderboard / rewards | washi-done |
-| `/admin/shop/products` | Product catalog | washi-done |
+| `/admin/shop/products` | Product catalog | washi-done — **iOS-1: DataGrid overflows horizontally at 390px** (no scroll wrapper) |
 | `/admin/shop/products/new` | Create product | washi-done |
-| `/admin/shop/orders` | Orders | washi-done |
+| `/admin/shop/orders` | Orders | washi-done — **iOS-1: same DataGrid overflow** |
 | `/admin/shop/orders/new` | Create order | washi-done |
 | `/admin/content` | Content Hub list | washi-done (shell — #580; backing query is a flagged dependency) |
 | `/admin/content/new`, `/admin/content/{id}` | Content page editor | **GAP** — UX spec: content-hub-ux-blueprint.md (#443) |
