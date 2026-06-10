@@ -35,7 +35,15 @@
 
     <div class="flow-main">
         <header class="flow-header">
-            <div>
+            <button type="button"
+                    class="flow-header-toggle"
+                    @onclick="ToggleDrawer"
+                    aria-controls="flow-nav"
+                    aria-expanded="@(_isDrawerOpen ? "true" : "false")"
+                    aria-label="Open navigation menu">
+                <FlowIcon Name="menu" Size="20" />
+            </button>
+            <div class="flow-header-title">
                 <span class="flow-header-label">Studio</span>
                 <strong>@TenantLabel</strong>
             </div>

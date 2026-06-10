@@ -244,14 +244,78 @@ a {
     text-transform: uppercase;
 }
 
-.flow-user-pill {
-    min-height: 30px;
-    align-content: center;
-    border: 1px solid var(--line-1);
-    border-radius: 999px;
-    color: var(--sumi-2);
-    font-size: var(--text-sm);
-    padding: 0 var(--space-3);
+.flow-header-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.flow-header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+}
+
+/* §9 — one coherent set of quiet ghost controls (was: oval pill + default rectangle + square). */
+.flow-user-pill,
+.flow-logout-btn,
+.flow-theme-switch,
+.flow-header-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+    background: transparent;
+    color: var(--sumi-2, #574f43);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-user-pill,
+.flow-logout-btn {
+    padding: 0 var(--space-3, 12px);
+}
+
+.flow-logout-btn,
+.flow-theme-switch,
+.flow-header-toggle {
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.flow-theme-switch,
+.flow-header-toggle {
+    width: 34px;
+    padding: 0;
+}
+
+/* The header hamburger is mobile-only (shown in the ≤760px media query); no border. */
+.flow-header-toggle {
+    display: none;
+    border-color: transparent;
+    color: var(--sumi, #2a2620);
+}
+
+.flow-logout-btn:hover,
+.flow-theme-switch:hover,
+.flow-header-toggle:hover {
+    background: var(--take-lo, rgba(94,122,63,.13));
+    color: var(--take, #5e7a3f);
+    border-color: var(--take, #5e7a3f);
+}
+
+.flow-logout-btn:focus-visible,
+.flow-theme-switch:focus-visible,
+.flow-header-toggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--paper, #efe7d6), 0 0 0 4px var(--take, #5e7a3f);
+}
+
+.flow-logout-form {
+    display: inline-flex;
+    margin: 0;
 }
 
 .flow-content {
@@ -483,73 +547,48 @@ a {
 
 /* ── Responsive ── */
 @media (max-width: 760px) {
-    /* Mobile: a slim icon rail on the left + content; the rail expands into a
-       labelled drawer overlay when toggled (see docs/ui/mobile-navigation.md). */
+    /* Mobile: content is full-width; the sidebar is an off-canvas drawer opened by the header
+       hamburger and closed by the scrim / in-drawer toggle (see docs/ui/mobile-navigation.md). */
     .flow-shell {
-        grid-template-columns: 56px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .flow-sidebar {
-        position: sticky;
-        top: 0;
-        z-index: 30;
-        height: 100vh;
-        min-width: 0;
-        gap: var(--space-3);
-        padding: var(--space-2);
-        overflow: hidden;
-        transition: width 0.18s ease;
-    }
-
-    .flow-nav {
-        display: grid;
-        gap: var(--space-1);
-        min-width: 0;
-        overflow-y: auto;
-    }
-
-    /* Rail state: icons only, centred; labels and brand hidden. */
-    .flow-nav-link {
-        justify-content: center;
-        white-space: nowrap;
-    }
-
-    .flow-nav-label,
-    .flow-brand {
-        display: none;
-    }
-
-    .flow-nav-toggle {
-        display: inline-grid;
-    }
-
-    /* Drawer state: the sidebar overlays as a wide labelled panel above a scrim. */
-    .flow-shell.drawer-open .flow-sidebar {
         position: fixed;
-        width: 240px;
-        box-shadow: 8px 0 24px rgba(20, 18, 14, 0.18);
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 264px;
+        max-width: 82vw;
+        z-index: 30;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 8px 0 24px rgba(20, 18, 14, 0.22);
     }
 
-    .flow-shell.drawer-open .flow-nav-link {
-        justify-content: flex-start;
-    }
-
-    .flow-shell.drawer-open .flow-nav-label {
-        display: inline;
-    }
-
-    .flow-shell.drawer-open .flow-brand {
-        display: flex;
+    .flow-shell.drawer-open .flow-sidebar {
+        transform: none;
     }
 
     .flow-shell.drawer-open .flow-scrim {
         display: block;
     }
 
+    /* The in-drawer toggle closes the drawer; the header hamburger opens it. */
+    .flow-nav-toggle {
+        display: inline-grid;
+    }
+
+    .flow-header-toggle {
+        display: inline-flex;
+    }
+
+    .flow-user-pill {
+        display: none; /* email pill hidden on mobile to save width */
+    }
+
     .flow-header {
-        align-items: flex-start;
-        flex-direction: column;
-        justify-content: center;
+        gap: var(--space-3);
         padding: var(--space-4);
     }
 
