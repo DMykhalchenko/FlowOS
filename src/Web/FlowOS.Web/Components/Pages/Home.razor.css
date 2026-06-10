@@ -156,6 +156,8 @@ p { margin: 0; }
     display: flex;
     justify-content: center;
     align-items: center;
+    max-height: 220px;
+    overflow: hidden;
 }
 .lp-hero-visual svg { width: 100%; max-width: 380px; height: auto; }
 
@@ -244,6 +246,11 @@ p { margin: 0; }
 }
 .lp-footer-links { display: flex; gap: 18px; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
+
+/* Background wave bg only on desktop — on mobile it crosses copy text */
+@media (max-width: 879px) {
+    .lp-wave-bg { display: none; }
+}
 
 /* ── Responsive ── */
 @media (min-width: 880px) {
