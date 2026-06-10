@@ -10,5 +10,13 @@ public sealed class TenantScopeViolationException : InvalidOperationException
         ErrorCode = errorCode;
     }
 
+    public TenantScopeViolationException() : base()
+    {
+    }
+
+    public TenantScopeViolationException(string? message, Exception? innerException) : base(message, innerException)
+    {
+    }
+
     public string ErrorCode { get; }
 }
