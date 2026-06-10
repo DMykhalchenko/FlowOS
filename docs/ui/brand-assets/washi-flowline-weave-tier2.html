@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — Flow Line, Tier 2 (weave over/under a component)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;600&family=Zen+Kaku+Gothic+Antique:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{--serif:'Zen Old Mincho',serif;--sans:'Zen Kaku Gothic New',sans-serif;--num:'Zen Kaku Gothic Antique',sans-serif;}
+.washi-light{
+  --paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;
+  --sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;
+  --line:rgba(42,38,32,.13);--take:#5e7a3f;--take-deep:#4a6232;--on-take:#f3ecdd;
+  --wave:#4a6075;
+  --grain-op:.5;--grain-bl:multiply;
+}
+.washi-dark{
+  --paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;
+  --sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;
+  --line:rgba(235,226,207,.10);--take:#88a55f;--take-deep:#6e8c4a;--on-take:#13160e;
+  --wave:#6a86a0;
+  --grain-op:.35;--grain-bl:overlay;
+}
+body{font-family:var(--sans);background:#0a0907;padding:36px;display:flex;flex-direction:column;gap:34px;align-items:center;}
+.t{font-family:var(--serif);font-size:13px;color:rgba(255,255,255,.5);align-self:flex-start;margin-left:max(0px,calc(50% - 460px));}
+.note{max-width:920px;color:rgba(255,255,255,.5);font-size:13px;line-height:1.7;}
+.note b{color:rgba(255,255,255,.82);}
+.board{width:920px;max-width:100%;border-radius:16px;position:relative;overflow:hidden;background:var(--paper);box-shadow:0 26px 64px rgba(0,0,0,.5);padding:54px 60px;}
+.grain{position:absolute;inset:0;z-index:9;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:var(--grain-op);mix-blend-mode:var(--grain-bl);}
+
+.demo-title{font-family:var(--serif);font-size:13px;color:var(--sumi-3);margin-bottom:18px;}
+
+/* ============================================================
+   THE WEAVE MECHANIC
+   A component-local stage. The flow line lives in TWO svg layers:
+   .flow-under  (z below the cards)  — segments that go BEHIND blocks
+   .flow-over   (z above the cards)  — segments that ride ON TOP
+   Same path drawn in both; each layer is MASKED so only its part shows.
+   Result: the line appears to weave over one block and under the next.
+   ============================================================ */
+.stage{position:relative;}
+
+/* the two label/card blocks the line weaves through */
+.row{position:relative;display:flex;gap:28px;align-items:stretch;z-index:2;}
+.panel{position:relative;flex:1;background:var(--paper-2);border-radius:14px;padding:26px 28px;z-index:2;}
+.washi-dark .panel{background:var(--paper-1);}
+.panel .eye{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--take);margin-bottom:8px;}
+.panel h3{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--sumi);margin-bottom:8px;}
+.panel p{font-size:14px;line-height:1.55;color:var(--sumi-2);}
+.panel .metric{font-family:var(--num);font-size:30px;font-weight:500;color:var(--sumi);}
+
+/* a label/chip the line emerges FROM */
+.chip{position:relative;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--take);color:var(--on-take);font-size:13px;font-weight:600;z-index:3;margin-bottom:30px;}
+
+/* flow line layers */
+.flow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.flow.under{z-index:1;}   /* behind panels (panels are z-2) */
+.flow.over{z-index:5;}    /* above panels */
+.flow path{fill:none;stroke:var(--wave);stroke-width:2;stroke-linecap:round;}
+.flow .accent{stroke:var(--take);}
+
+/* draw-on transient */
+.flow path.draw{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 2.2s cubic-bezier(.22,1,.36,1) forwards;}
+@keyframes draw{to{stroke-dashoffset:0;}}
+@media (prefers-reduced-motion: reduce){.flow path.draw{animation:none;stroke-dashoffset:0;}}
+
+.legend{margin-top:22px;font-size:12px;color:var(--sumi-3);line-height:1.6;}
+.legend b{color:var(--sumi-2);}
+.cap{margin-top:8px;font-size:11px;color:var(--sumi-3);}
+</style>
+</head>
+<body>
+
+<div class="note">
+<b>Tier 2 — the weave mechanic on one component group.</b> The flow line emerges from the
+chip (top-left), rides <b>over</b> the first panel, then dives <b>under</b> the second — the
+"out of one, vanishing under another" effect. Done with two SVG layers (under z-1, over z-5)
+around the panels (z-2); each layer shows only its segment, so one continuous line appears to
+weave through the material. Static by default; draws on once. The paths here are hand-authored
+to illustrate the mechanic — in product they'd be computed from the panels' real geometry
+(d3 curve through anchor points + ResizeObserver), so it survives resize/mobile.
+</div>
+
+<!-- LIGHT -->
+<div class="t">flow line · weave over/under · light</div>
+<div class="board washi-light">
+  <div class="grain"></div>
+  <div class="demo-title">Довіра ledger — example panels with the brand flow line woven through</div>
+
+  <div class="stage">
+    <div class="chip">忍 Довіра</div>
+
+    <!-- UNDER layer: the segment that passes behind the 2nd panel -->
+    <svg class="flow under" viewBox="0 0 800 320" preserveAspectRatio="none">
+      <!-- continues the line through where panel 2 sits (≈ x 420–800) -->
+      <path class="accent draw" style="animation-delay:.4s"
+        d="M70,70 C200,30 320,150 430,140 C560,128 660,210 780,150"/>
+    </svg>
+
+    <div class="row">
+      <div class="panel">
+        <div class="eye">Portable</div>
+        <h3>Your brand</h3>
+        <p>The line rides over this panel — it sits above the surface here.</p>
+      </div>
+      <div class="panel">
+        <div class="eye">Earned</div>
+        <h3>Your trust</h3>
+        <p>…and dives under this one — the line is hidden behind this panel, then re-emerges.</p>
+        <div class="metric">128</div>
+      </div>
+    </div>
+
+    <!-- OVER layer: the segment that rides on top of the 1st panel -->
+    <svg class="flow over" viewBox="0 0 800 320" preserveAspectRatio="none">
+      <!-- only the portion over panel 1 (≈ x 0–400) is meant to read on top -->
+      <path class="accent draw"
+        d="M70,70 C200,30 320,150 430,140"/>
+      <!-- re-emergence after panel 2, riding on top again toward exit -->
+      <path class="draw" style="animation-delay:.9s"
+        d="M690,168 C730,176 760,150 790,120"/>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <b>Reading:</b> chip → line <b>over</b> panel 1 (accent, on top) → <b>under</b> panel 2
+    (behind, you see it enter and exit) → re-emerges and exits top-right. One nerve through
+    the component group.
+  </div>
+  <div class="cap">Mechanic illustration — real paths computed from panel geometry; chip 忍 is placeholder for the gyōsho mark.</div>
+</div>
+
+<!-- DARK -->
+<div class="t">flow line · weave over/under · dark</div>
+<div class="board washi-dark">
+  <div class="grain"></div>
+  <div class="demo-title">Same mechanic, dark theme — wave line in --wave + --take</div>
+
+  <div class="stage">
+    <div class="chip">忍 Довіра</div>
+    <svg class="flow under" viewBox="0 0 800 320" preserveAspectRatio="none">
+      <path class="accent draw" style="animation-delay:.4s"
+        d="M70,70 C200,30 320,150 430,140 C560,128 660,210 780,150"/>
+    </svg>
+    <div class="row">
+      <div class="panel">
+        <div class="eye">Portable</div>
+        <h3>Your brand</h3>
+        <p>The line rides over this panel — above the surface here.</p>
+      </div>
+      <div class="panel">
+        <div class="eye">Earned</div>
+        <h3>Your trust</h3>
+        <p>…and dives under this one — hidden behind, then re-emerges.</p>
+        <div class="metric">128</div>
+      </div>
+    </div>
+    <svg class="flow over" viewBox="0 0 800 320" preserveAspectRatio="none">
+      <path class="accent draw" d="M70,70 C200,30 320,150 430,140"/>
+      <path class="draw" style="animation-delay:.9s" d="M690,168 C730,176 760,150 790,120"/>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <b>Note:</b> on dark the line is --wave (water) with a --take accent segment; same z-layer
+    weave. Faint enough not to fight text, present enough to read as a through-line.
+  </div>
+</div>
+
+<div class="note" style="margin-top:6px;">
+<b>What to judge:</b> does the over→under→re-emerge weave read as "one line through the
+material"? Is it brand-defining or distracting? Right strength? This is the smallest, most
+reliable case (one component group); if it lands, the system spec generalises it — anchors a
+component declares ("line enters here / exits here"), an overlay that computes the curve, and
+the masking that hides segments behind blocks.
+</div>
+
+</body>
+</html>
