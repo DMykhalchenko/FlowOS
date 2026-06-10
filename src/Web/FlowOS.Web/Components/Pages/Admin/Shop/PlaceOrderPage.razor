@@ -1,4 +1,5 @@
 @page "/admin/shop/orders/new"
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Shop.Application.Commands
@@ -47,7 +48,7 @@
                                 <div class="flow-line-item">
                                     <span class="flow-line-item-name">
                                         @item.Product.Name
-                                        <span class="flow-muted">· @FormatPrice(item.Product)</span>
+                                        <span class="flow-muted">· @Money.FromKopecks(item.Product.PriceKopecks).ToDisplay()</span>
                                     </span>
                                     <FlowInput Name="@($"qty-{item.Product.Id}")"
                                                Type="number"
@@ -145,7 +146,7 @@
         {
             var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, _selectedClient.Id, items, CancellationToken.None);
             _isSuccess = true;
-            _message = $"Order placed. Total: {order.TotalKopecks / 100m:F2} UAH.";
+            _message = $"Order placed. Total: {Money.FromKopecks(order.TotalKopecks).ToDisplay()}.";
             _selectedClient = null;
             _lineItems = [];
         }
@@ -164,9 +165,6 @@
             _isLoading = false;
         }
     }
-
-    private static string FormatPrice(ProductDto product) =>
-        (product.PriceKopecks / 100m).ToString("F2", System.Globalization.CultureInfo.InvariantCulture) + " UAH";
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
