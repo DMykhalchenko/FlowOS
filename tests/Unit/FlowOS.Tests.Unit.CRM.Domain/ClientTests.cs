@@ -56,6 +56,17 @@ public sealed class ClientTests
         Assert.True(ex.Message is "crm.client_name_required" or "crm.client_email_required");
     }
 
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("missing@")]
+    [InlineData("Display Name <ana@example.com>")]
+    public void Create_InvalidEmail_Throws(string email)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.Create(Tenant, "Ana", "Doe", email, gdprConsentGiven: true));
+        Assert.Equal("crm.client_email_invalid", ex.Message);
+    }
+
     [Fact]
     public void Create_DefaultStatus_IsActive()
     {

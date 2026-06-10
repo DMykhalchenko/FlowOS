@@ -1,6 +1,8 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+// Aliased: the aggregate exposes a string `Email` property that would shadow the VO type name.
+using ContactEmail = FlowOS.BuildingBlocks.Domain.Contact.Email;
 
 namespace FlowOS.Modules.CRM.Domain.Aggregates;
 
@@ -49,6 +51,8 @@ public sealed class Client : ITenantOwned
             throw new InvalidOperationException("crm.client_name_required");
         if (string.IsNullOrWhiteSpace(email))
             throw new InvalidOperationException("crm.client_email_required");
+        if (!ContactEmail.TryCreate(email, out var parsedEmail))
+            throw new InvalidOperationException("crm.client_email_invalid");
         if (!gdprConsentGiven)
             throw new InvalidOperationException("crm.gdpr_consent_required");
 
@@ -57,7 +61,7 @@ public sealed class Client : ITenantOwned
             tenantId,
             firstName.Trim(),
             lastName.Trim(),
-            email.Trim().ToLowerInvariant(),
+            parsedEmail.Value,
             phone?.Trim())
         {
             GdprConsentGiven = true,
@@ -97,10 +101,12 @@ public sealed class Client : ITenantOwned
             throw new InvalidOperationException("crm.client_name_required");
         if (string.IsNullOrWhiteSpace(email))
             throw new InvalidOperationException("crm.client_email_required");
+        if (!ContactEmail.TryCreate(email, out var parsedEmail))
+            throw new InvalidOperationException("crm.client_email_invalid");
 
         FirstName = firstName.Trim();
         LastName = lastName.Trim();
-        Email = email.Trim().ToLowerInvariant();
+        Email = parsedEmail.Value;
         Phone = phone?.Trim();
     }
 

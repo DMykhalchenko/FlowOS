@@ -29,6 +29,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Crm.ClientNameRequired] = "Ім'я та прізвище клієнта є обов'язковими.",
         [DomainErrorCodes.Crm.ClientEmailRequired] = "Електронна адреса клієнта є обов'язковою.",
+        [DomainErrorCodes.Crm.ClientEmailInvalid] = "Електронна адреса клієнта недійсна.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Клієнта заблоковано і не можна деактивувати.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Клієнта не знайдено.",
 
@@ -112,6 +113,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Crm.ClientNameRequired] = "Client first and last name are required.",
         [DomainErrorCodes.Crm.ClientEmailRequired] = "Client email address is required.",
+        [DomainErrorCodes.Crm.ClientEmailInvalid] = "Client email address is not valid.",
         [DomainErrorCodes.Crm.ClientBlocked] = "Client is blocked and cannot be inactivated.",
         [DomainErrorCodes.Crm.ClientNotFound] = "Client not found.",
 

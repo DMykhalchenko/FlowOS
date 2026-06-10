@@ -37,6 +37,7 @@ public static class DomainErrorCodes
     {
         public const string ClientNameRequired = "crm.client_name_required";
         public const string ClientEmailRequired = "crm.client_email_required";
+        public const string ClientEmailInvalid = "crm.client_email_invalid";
         public const string ClientBlocked = "crm.client_blocked";
         public const string ClientNotFound = "crm.client_not_found";
     }
