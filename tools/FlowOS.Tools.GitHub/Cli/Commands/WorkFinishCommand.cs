@@ -258,7 +258,7 @@ internal static class WorkFinishCommand
             UseShellExecute        = false,
             RedirectStandardOutput = false,
             RedirectStandardError  = false,
-            CreateNoWindow         = false,
+            CreateNoWindow         = true,
         };
 
         try
