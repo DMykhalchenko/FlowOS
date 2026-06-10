@@ -42,6 +42,7 @@
                 <FlowField Label="Search">
                     <FlowInput Name="membership-client-search"
                                Value="@_clientSearch"
+                               ValueExpression="@(() => _clientSearch)"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
                                ValueExpression="@(() => _clientSearch)"
                                Placeholder="Name or email" />
@@ -77,6 +78,7 @@
                     <FlowField Label="Plan name">
                         <FlowInput Name="membership-plan-name"
                                    Value="@_planName"
+                                   ValueExpression="@(() => _planName)"
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
                                    ValueExpression="@(() => _planName)"
                                    Placeholder="10-class pass" />
@@ -85,6 +87,7 @@
                         <FlowInput Name="membership-visits"
                                    Type="number"
                                    Value="@_visitsText"
+                                   ValueExpression="@(() => _visitsText)"
                                    ValueChanged="@(v => _visitsText = v ?? string.Empty)"
                                    ValueExpression="@(() => _visitsText)"
                                    Placeholder="10" />

@@ -65,6 +65,7 @@
                             Reason code
                             <FlowInput Name="suspend-reason"
                                        Value="@_suspendReasonCode"
+                                       ValueExpression="@(() => _suspendReasonCode)"
                                        ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
                                        ValueExpression="@(() => _suspendReasonCode)"
                                        Placeholder="e.g. client.request" />

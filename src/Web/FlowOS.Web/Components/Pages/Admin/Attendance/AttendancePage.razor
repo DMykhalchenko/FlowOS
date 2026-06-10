@@ -47,6 +47,7 @@
                     Booking ID
                     <FlowInput Name="attendance-booking-id"
                                Value="@_bookingIdText"
+                               ValueExpression="@(() => _bookingIdText)"
                                ValueChanged="@OnBookingIdChanged"
                                Placeholder="Paste booking ID" />
                 </label>

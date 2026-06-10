@@ -1,6 +1,11 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Content;
+using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,44 +15,105 @@ namespace FlowOS.Tests.Component;
 
 public sealed class ContentHubPageTests : FlowOSTestContext
 {
+    private readonly FakeContentAdminClient _contentClient = new();
+
     public ContentHubPageTests()
     {
         Services.AddRadzenComponents();
+        Services.AddSingleton<IContentAdminClient>(_contentClient);
     }
 
     [Fact]
-    public void Should_Render_Prepared_Shell_When_Tenant_Present()
+    public void Should_Render_Forbidden_When_No_Tenant()
     {
-        var cut = RenderContentHubPage(Guid.NewGuid());
-
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("Content Hub", cut.Markup);
-            Assert.Contains("Content Hub is being prepared", cut.Markup);
-            Assert.Contains("Drafts", cut.Markup);
-            Assert.Contains("Published", cut.Markup);
-            Assert.DoesNotContain("Access unavailable", cut.Markup);
-        });
-    }
-
-    [Fact]
-    public void Should_Render_Forbidden_State_When_No_Tenant_Context()
-    {
-        var cut = RenderContentHubPage(tenantId: null);
+        var cut = RenderPage(tenantId: null);
 
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("Access unavailable", cut.Markup);
-            Assert.DoesNotContain("Content Hub is being prepared", cut.Markup);
+            Assert.DoesNotContain("flow-table", cut.Markup);
         });
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderContentHubPage(Guid? tenantId)
+    [Fact]
+    public void Should_Render_Empty_State_When_No_Pages()
+    {
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("No content pages yet", cut.Markup);
+            Assert.DoesNotContain("flow-table", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Should_Render_List_When_Pages_Exist()
+    {
+        _contentClient.Pages = [
+            new ContentPageListItemDto(Guid.NewGuid(), "about", "About Us", "Draft", null, DateTimeOffset.UtcNow),
+            new ContentPageListItemDto(Guid.NewGuid(), "pricing", "Pricing", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
+        ];
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("About Us", cut.Markup);
+            Assert.Contains("Pricing", cut.Markup);
+            Assert.Contains("about", cut.Markup);
+            Assert.Contains("pricing", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Should_Show_Publish_Button_For_Draft_Pages()
+    {
+        _contentClient.Pages = [
+            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Draft", null, DateTimeOffset.UtcNow)
+        ];
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Publish", cut.Markup));
+    }
+
+    [Fact]
+    public void Should_Show_Unpublish_Button_For_Published_Pages()
+    {
+        _contentClient.Pages = [
+            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
+        ];
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains("Unpublish", cut.Markup));
+    }
+
+    [Fact]
+    public void Should_Not_Show_Archive_Action_Button_For_Archived_Pages()
+    {
+        _contentClient.Pages = [
+            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Archived", null, DateTimeOffset.UtcNow)
+        ];
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Archived", cut.Markup);
+            Assert.DoesNotContain(">Archive<", cut.Markup);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? tenantId)
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.Name, "Receptionist"),
-            new(ClaimTypes.Role, FlowOSRoles.Receptionist)
+            new(ClaimTypes.Name, "Admin"),
+            new(ClaimTypes.Role, FlowOSRoles.Instructor)
         };
         if (tenantId is { } id)
             claims.Add(new Claim("tenant_id", id.ToString()));
@@ -58,5 +124,62 @@ public sealed class ContentHubPageTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<ContentHubPage>());
+    }
+
+    private sealed class FakeContentAdminClient : IContentAdminClient
+    {
+        public IReadOnlyList<ContentPageListItemDto> Pages { get; set; } = [];
+        public bool ThrowOnMutation { get; set; }
+
+        public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(
+            TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            var filtered = status is null
+                ? Pages
+                : Pages.Where(p => p.Status == status.ToString()).ToList();
+            return Task.FromResult(new PagedResult<ContentPageListItemDto>([.. filtered], filtered.Count, page, pageSize));
+        }
+
+        public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+            => Task.FromResult<ContentPageDto?>(null);
+
+        public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(MakeDto(Guid.NewGuid(), slug, title, "Draft"));
+        }
+
+        public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(MakeDto(id, "slug", title, "Draft"));
+        }
+
+        public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("content.slug_taken");
+            return Task.FromResult(MakeDto(id, slug, "Title", "Draft"));
+        }
+
+        public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(MakeDto(id, "slug", "Title", "Published"));
+        }
+
+        public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(MakeDto(id, "slug", "Title", "Draft"));
+        }
+
+        public Task<ContentPageDto> ArchiveAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
+        {
+            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(MakeDto(id, "slug", "Title", "Archived"));
+        }
+
+        private static ContentPageDto MakeDto(Guid id, string slug, string title, string status)
+            => new(id, slug, title, string.Empty, "Markdown", null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
     }
 }
