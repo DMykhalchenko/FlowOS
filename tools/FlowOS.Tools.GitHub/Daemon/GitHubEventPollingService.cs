@@ -15,6 +15,7 @@ internal sealed class GitHubEventPollingService(
     IGitHubRestClient restClient,
     SyncIssueOperation syncIssueOperation,
     PrMergedOperation prMergedOperation,
+    ICiCheckRunner ciCheckRunner,
     ILogger<GitHubEventPollingService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -98,12 +99,47 @@ internal sealed class GitHubEventPollingService(
         if (activity is not null)
             DesktopNotifier.Send(activity);
 
+        var checkedShas = await TryCheckPullRequestsAsync(repo, state.CheckedPrShas, ct).ConfigureAwait(false);
+
         var newCursor = DateTimeOffset.UtcNow;
-        await stateStore.SaveAsync(state with { EventCursor = newCursor }, ct).ConfigureAwait(false);
+        await stateStore.SaveAsync(state with { EventCursor = newCursor, CheckedPrShas = checkedShas }, ct).ConfigureAwait(false);
 
         logger.LogInformation(
             "Poll tick done. Issues synced: {IssueCount}. PRs processed: {PrCount}. Cursor advanced to {NewCursor}.",
             issueCount, prCount, newCursor);
+    }
+
+    // Opt-in self-hosted CI trigger: launch `ci test` for an open PR whose head SHA we haven't checked
+    // yet (new PR or fresh push). Serialized — at most one run in flight; a deferred PR is retried next
+    // tick because its SHA stays unrecorded until a launch succeeds.
+    private async Task<IReadOnlyDictionary<int, string>> TryCheckPullRequestsAsync(
+        GitHubRepositoryRef repo, IReadOnlyDictionary<int, string> checkedShas, CancellationToken ct)
+    {
+        if (!options.CheckPullRequests)
+            return checkedShas;
+
+        if (ciCheckRunner.IsRunning)
+        {
+            logger.LogDebug("PR check: a ci test is still running; deferring this tick.");
+            return checkedShas;
+        }
+
+        var openResult = await restClient.ListOpenPullRequestsAsync(repo, ct).ConfigureAwait(false);
+        if (openResult.IsFailure)
+        {
+            logger.LogWarning("PR check: could not list open PRs: {Error}", string.Join("; ", openResult.Errors));
+            return checkedShas;
+        }
+
+        var next = openResult.Value!
+            .FirstOrDefault(pr => !pr.IsDraft && checkedShas.GetValueOrDefault(pr.Number) != pr.HeadSha);
+        if (next is null)
+            return checkedShas;
+
+        logger.LogInformation("PR check: launching ci test for PR #{Pr} ({Sha}).", next.Number, next.HeadSha[..Math.Min(7, next.HeadSha.Length)]);
+        ciCheckRunner.Start(next.Number);
+
+        return new Dictionary<int, string>(checkedShas) { [next.Number] = next.HeadSha };
     }
 
     private async Task SyncIssueAsync(GitHubRepositoryRef repo, int issueNumber, string project, CancellationToken ct)

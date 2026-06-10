@@ -31,7 +31,10 @@ internal sealed class DaemonStateStore(string filePath)
                 EventCursor: dto.EventCursor ?? DateTimeOffset.UtcNow.AddMinutes(-5),
                 LastBacklogSync: dto.LastBacklogSync,
                 LastStateExport: dto.LastStateExport,
-                LastHealthReport: dto.LastHealthReport);
+                LastHealthReport: dto.LastHealthReport)
+            {
+                CheckedPrShas = dto.CheckedPrShas ?? new Dictionary<int, string>(),
+            };
         }
         catch (Exception)
         {
@@ -49,7 +52,8 @@ internal sealed class DaemonStateStore(string filePath)
             state.EventCursor,
             state.LastBacklogSync,
             state.LastStateExport,
-            state.LastHealthReport);
+            state.LastHealthReport,
+            state.CheckedPrShas);
 
         var json = JsonSerializer.Serialize(dto, JsonOptions);
 
@@ -63,5 +67,6 @@ internal sealed class DaemonStateStore(string filePath)
         DateTimeOffset? EventCursor,
         DateTimeOffset? LastBacklogSync,
         DateTimeOffset? LastStateExport,
-        DateTimeOffset? LastHealthReport);
+        DateTimeOffset? LastHealthReport,
+        IReadOnlyDictionary<int, string>? CheckedPrShas = null);
 }

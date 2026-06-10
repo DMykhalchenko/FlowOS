@@ -90,12 +90,19 @@ internal sealed class FakeRestClient : IGitHubRestClient
 
     private IReadOnlyList<IssueLifecycleInfo> _issuesUpdatedSince = [];
     private IReadOnlyList<(int Number, DateTimeOffset MergedAt)> _mergedPrsSince = [];
+    private IReadOnlyList<OpenPullRequestInfo> _openPrs = [];
 
     public void SetupIssuesUpdatedSince(IReadOnlyList<IssueLifecycleInfo> issues)
         => _issuesUpdatedSince = issues;
 
     public void SetupMergedPrsSince(IReadOnlyList<(int Number, DateTimeOffset MergedAt)> prs)
         => _mergedPrsSince = prs;
+
+    public void SetupOpenPrs(IReadOnlyList<OpenPullRequestInfo> prs)
+        => _openPrs = prs;
+
+    public Task<Result<IReadOnlyList<OpenPullRequestInfo>>> ListOpenPullRequestsAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
+        => Task.FromResult(Result<IReadOnlyList<OpenPullRequestInfo>>.Success(_openPrs));
 
     public Task<Result<IReadOnlyList<IssueLifecycleInfo>>> ListIssueLifecycleSinceAsync(GitHubRepositoryRef repository, DateTimeOffset since, CancellationToken cancellationToken)
         => Task.FromResult(Result<IReadOnlyList<IssueLifecycleInfo>>.Success(_issuesUpdatedSince));

@@ -19,6 +19,9 @@ internal static class DaemonCommand
             return 1;
         }
 
+        var checkPrs = CommandHelper.HasFlag(args, "--check-prs")
+            || string.Equals(Environment.GetEnvironmentVariable("FLOWOS_DAEMON_CHECK_PRS"), "1", StringComparison.Ordinal);
+
         var config = provider.GetRequiredService<FlowOSGitHubConfig>();
         var repoToken = FlowOSGitHubProgram.ResolveRepoToken(args);
         var projectToken = FlowOSGitHubProgram.ResolveProjectToken(args) ?? repoToken;
@@ -43,7 +46,7 @@ internal static class DaemonCommand
             .ConfigureServices(services =>
             {
                 DaemonServiceConfiguration.Register(services, config, repoToken!, projectToken!);
-                services.AddSingleton(_ => new DaemonOptions(TimeSpan.FromSeconds(pollIntervalSeconds)));
+                services.AddSingleton(_ => new DaemonOptions(TimeSpan.FromSeconds(pollIntervalSeconds), checkPrs));
                 services.AddHostedService<GitHubEventPollingService>();
                 services.AddHostedService<ScheduledReportService>();
                 // ScheduledReportService is registered in a follow-up task.
@@ -53,10 +56,11 @@ internal static class DaemonCommand
 
         var logger = host.Services.GetRequiredService<ILogger<DaemonHost>>();
         logger.LogInformation(
-            "flowos-github daemon starting. Poll interval: {PollInterval}s. Repo: {Owner}/{Repo}.",
+            "flowos-github daemon starting. Poll interval: {PollInterval}s. Repo: {Owner}/{Repo}. PR auto-check: {CheckPrs}.",
             pollIntervalSeconds,
             config.Repository.Owner,
-            config.Repository.Name);
+            config.Repository.Name,
+            checkPrs ? "on" : "off");
 
         await host.RunAsync().ConfigureAwait(false);
         return 0;

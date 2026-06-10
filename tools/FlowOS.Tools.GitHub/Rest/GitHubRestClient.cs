@@ -379,6 +379,40 @@ internal sealed class GitHubRestClient : IGitHubRestClient
         return Result<IReadOnlyList<(int, DateTimeOffset)>>.Success(prs);
     }
 
+    public async Task<Result<IReadOnlyList<OpenPullRequestInfo>>> ListOpenPullRequestsAsync(
+        GitHubRepositoryRef repository, CancellationToken cancellationToken)
+    {
+        var url = $"repos/{repository.Owner}/{repository.Name}/pulls?state=open&per_page=100";
+        var response = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
+            return Result<IReadOnlyList<OpenPullRequestInfo>>.Failure($"REST list open PRs failed: {response.StatusCode}");
+
+        var data = await response.Content.ReadFromJsonAsync<JsonElement[]>(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return Result<IReadOnlyList<OpenPullRequestInfo>>.Success([]);
+
+        var prs = new List<OpenPullRequestInfo>();
+        foreach (var item in data)
+        {
+            if (!item.TryGetProperty("number", out var numEl))
+                continue;
+
+            var sha = item.TryGetProperty("head", out var headEl)
+                && headEl.TryGetProperty("sha", out var shaEl)
+                ? shaEl.GetString() ?? string.Empty
+                : string.Empty;
+
+            if (sha.Length == 0)
+                continue;
+
+            var isDraft = item.TryGetProperty("draft", out var draftEl) && draftEl.ValueKind == JsonValueKind.True;
+
+            prs.Add(new OpenPullRequestInfo(numEl.GetInt32(), sha, isDraft));
+        }
+
+        return Result<IReadOnlyList<OpenPullRequestInfo>>.Success(prs);
+    }
+
     public async Task<Result<IReadOnlyList<MergedBranchInfo>>> ListMergedBranchesAsync(
         GitHubRepositoryRef repository, int? olderThanDays, CancellationToken cancellationToken)
     {
