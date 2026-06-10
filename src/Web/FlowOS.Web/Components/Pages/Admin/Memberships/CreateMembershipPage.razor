@@ -212,7 +212,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = ex.Message;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
@@ -263,7 +263,7 @@
         catch (InvalidOperationException ex)
         {
             _isSuccess = false;
-            _message = ex.Message;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {

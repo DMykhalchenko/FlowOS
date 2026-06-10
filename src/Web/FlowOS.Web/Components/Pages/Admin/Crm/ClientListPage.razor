@@ -184,7 +184,7 @@
         }
         catch (InvalidOperationException ex)
         {
-            _message = ex.Message;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
             State = ClientListState.Error;
         }
         catch
