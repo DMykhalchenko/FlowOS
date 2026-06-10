@@ -239,36 +239,46 @@ internal static class WorkFinishCommand
 
     private static void LaunchCiTestBackground(int prNumber, string[] args)
     {
-        // Resolve the executable path so the child process finds the same binary regardless
-        // of working-directory or PATH state at the time it starts.
-        var exe = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
-        if (string.IsNullOrWhiteSpace(exe))
-        {
-            Console.Error.WriteLine("[ci test] Could not resolve tool path — skipping background run.");
-            return;
-        }
+        // Run ci test in the tool container image so it always uses the latest published binary
+        // without requiring a manual host rebuild after merges. --pull=newer makes Podman fetch
+        // a newer digest only when one exists -- subsequent runs use the cached layer.
+        var repoRoot = Directory.GetCurrentDirectory();
+        var owner    = CommandHelper.GetOption(args, "--owner");
+        var repo     = CommandHelper.GetOption(args, "--repo");
 
-        // Forward --owner / --repo so the child uses the same repository context.
-        var ownerArg = CommandHelper.GetOption(args, "--owner") is { } o ? $" --owner {o}" : string.Empty;
-        var repoArg  = CommandHelper.GetOption(args, "--repo")  is { } r ? $" --repo {r}"  : string.Empty;
-        var ciArgs   = $"ci test --pr {prNumber}{ownerArg}{repoArg} --coverage --comment";
-
-        var psi = new System.Diagnostics.ProcessStartInfo(exe, ciArgs)
+        var psi = new System.Diagnostics.ProcessStartInfo("podman")
         {
-            UseShellExecute        = false,
-            RedirectStandardOutput = false,
-            RedirectStandardError  = false,
-            CreateNoWindow         = true,
+            UseShellExecute  = false,
+            CreateNoWindow   = true,
+            WorkingDirectory = repoRoot,
         };
+
+        psi.ArgumentList.Add("run");
+        psi.ArgumentList.Add("--rm");
+        psi.ArgumentList.Add("--pull=newer");
+        psi.ArgumentList.Add("--volume"); psi.ArgumentList.Add($"{repoRoot}:/src:ro");
+        psi.ArgumentList.Add("--workdir"); psi.ArgumentList.Add("/src");
+        // Inherit token env vars from host without exposing values in process args.
+        foreach (var envVar in new[] { "GITHUB_TOKEN", "GH_TOKEN", "FLOWOS_GITHUB_TOKEN", "FLOWOS_GITHUB_PAT" })
+            psi.ArgumentList.Add($"--env={envVar}");
+        psi.ArgumentList.Add("--env=FLOWOS_IN_CONTAINER=1");
+        psi.ArgumentList.Add(FlowOS.Tools.GitHub.Deploy.GhcrToolImage.Latest);
+        psi.ArgumentList.Add("ci"); psi.ArgumentList.Add("test");
+        psi.ArgumentList.Add("--pr"); psi.ArgumentList.Add(prNumber.ToString());
+        psi.ArgumentList.Add("--source"); psi.ArgumentList.Add("/src");
+        psi.ArgumentList.Add("--coverage");
+        psi.ArgumentList.Add("--comment");
+        if (owner is not null) { psi.ArgumentList.Add("--owner"); psi.ArgumentList.Add(owner); }
+        if (repo  is not null) { psi.ArgumentList.Add("--repo");  psi.ArgumentList.Add(repo); }
 
         try
         {
             var proc = System.Diagnostics.Process.Start(psi);
-            Console.WriteLine($"[ci test] Launched background run for PR #{prNumber} (pid={proc?.Id}).");
+            Console.WriteLine($"[ci test] Launched containerized run for PR #{prNumber} (image={FlowOS.Tools.GitHub.Deploy.GhcrToolImage.Latest}, pid={proc?.Id}).");
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[ci test] Failed to launch background process: {ex.Message}");
+            Console.Error.WriteLine($"[ci test] Failed to launch container: {ex.Message}");
         }
     }
 

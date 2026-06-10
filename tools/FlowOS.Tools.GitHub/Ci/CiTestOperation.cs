@@ -37,9 +37,16 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     {
         var sourceRoot = Path.GetFullPath(command.SourceRoot);
 
+        // When running inside the tool container (FLOWOS_IN_CONTAINER=1) the SDK is already
+        // present — dotnet commands run directly without spawning a nested Podman container.
+        var inContainer = string.Equals(
+            Environment.GetEnvironmentVariable("FLOWOS_IN_CONTAINER"), "1",
+            StringComparison.Ordinal);
+
         if (command.DryRun)
         {
-            Console.WriteLine("[DRY RUN] Would run: podman with build + test + format steps");
+            var mode = inContainer ? "in-container" : "podman";
+            Console.WriteLine($"[DRY RUN] Would run: {mode} with build + test + format steps");
             Console.WriteLine($"  Source: {sourceRoot}");
             Console.WriteLine($"  Coverage: {command.WithCoverage}");
             Console.WriteLine($"  Analyzer threshold: {command.AnalyzerThreshold}");
@@ -72,16 +79,35 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         string buildLog;
         string formatLog;
         int formatExitCode;
+        CoverletReport? coverage = null;
 
         try
         {
             Directory.CreateDirectory(coverageDir);
-            var argList = BuildPodmanArgList(sourceRoot, coverageDir, command.WithCoverage);
-            (containerExit, testOutput) = RunPodman(argList);
 
-            buildLog = TryReadFile(Path.Combine(coverageDir, "build.log"));
-            formatLog = TryReadFile(Path.Combine(coverageDir, "format.log"));
+            if (inContainer)
+            {
+                var script = BuildScript(command.WithCoverage, coverageDir);
+                (containerExit, testOutput) = RunScript(script, sourceRoot);
+            }
+            else
+            {
+                var argList = BuildPodmanArgList(sourceRoot, coverageDir, command.WithCoverage);
+                (containerExit, testOutput) = RunPodman(argList);
+            }
+
+            buildLog      = TryReadFile(Path.Combine(coverageDir, "build.log"));
+            formatLog     = TryReadFile(Path.Combine(coverageDir, "format.log"));
             formatExitCode = TryReadExitCode(Path.Combine(coverageDir, "format.exitcode"));
+
+            if (command.WithCoverage)
+            {
+                var xmlPath = command.CoverageXmlPath
+                    ?? Directory.EnumerateFiles(coverageDir, "coverage.cobertura.xml", SearchOption.AllDirectories)
+                               .FirstOrDefault();
+                if (xmlPath is not null)
+                    coverage = CoverletXmlParser.TryParse(xmlPath);
+            }
         }
         finally
         {
@@ -92,10 +118,6 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         var (total, passed, failed, skipped) = ParseTestOutput(testOutput);
         var warnings = RoslynWarningParser.Parse(buildLog);
         var format = FormatCheckParser.Parse(formatLog, formatExitCode);
-
-        CoverletReport? coverage = null;
-        if (command.WithCoverage && command.CoverageXmlPath is not null)
-            coverage = CoverletXmlParser.TryParse(command.CoverageXmlPath);
 
         var commentBody = BuildCommentBody(
             total, passed, failed, skipped, containerExit,
@@ -142,11 +164,14 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         args.Add("mcr.microsoft.com/dotnet/sdk:10.0");
         args.Add("sh");
         args.Add("-c");
-        args.Add(BuildContainerScript(withCoverage));
+        args.Add(BuildScript(withCoverage, "/coverage"));
         return args;
     }
 
-    private static string BuildContainerScript(bool withCoverage)
+    // Generates the sh script that builds, tests, and format-checks the solution.
+    // coverageDir is the path where build.log, format.log, format.exitcode, and coverage XML land.
+    // In Podman mode this is "/coverage" (container-side mount); in-container it is a host temp dir.
+    private static string BuildScript(bool withCoverage, string coverageDir)
     {
         var sb = new StringBuilder();
 
@@ -154,15 +179,13 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         // volume can stay read-only and the host working tree is never touched.
         const string artifacts = "--artifacts-path /tmp/artifacts";
 
-        // Step 1: Build and capture output for Roslyn warning analysis.
-        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > /coverage/build.log 2>&1; ");
+        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > {coverageDir}/build.log 2>&1; ");
 
-        // Step 2: Run tests. Save exit code before running format check.
         if (withCoverage)
         {
             sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
             sb.Append(" --filter 'Category!=RequiresDocker'");
-            sb.Append(" --collect:'XPlat Code Coverage' --results-directory /coverage");
+            sb.Append($" --collect:'XPlat Code Coverage' --results-directory {coverageDir}");
         }
         else
         {
@@ -172,14 +195,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
         sb.Append("; TEST_EXIT=$?; ");
 
-        // Step 3: Check formatting without modifying source (mounted read-only).
-        // --property redirects MSBuild internals so format's own restore doesn't need to write to /src.
+        // --property redirects MSBuild internals so format's own restore doesn't need to write to source.
         sb.Append("dotnet format FlowOS.sln --verify-no-changes --verbosity normal");
         sb.Append(" --property ArtifactsPath=/tmp/artifacts");
-        sb.Append(" > /coverage/format.log 2>&1; ");
-        sb.Append("echo $? > /coverage/format.exitcode; ");
+        sb.Append($" > {coverageDir}/format.log 2>&1; ");
+        sb.Append($"echo $? > {coverageDir}/format.exitcode; ");
 
-        // Exit with the test result — analyzer and format gate failures are evaluated by the caller.
         sb.Append("exit $TEST_EXIT");
 
         return sb.ToString();
@@ -198,6 +219,31 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
         using var proc = SysProcess.Start(psi)
             ?? throw new InvalidOperationException("ci.podman_start_failed");
+
+        var output = new StringBuilder();
+        proc.OutputDataReceived += (_, e) => { if (e.Data is not null) { output.AppendLine(e.Data); Console.WriteLine(e.Data); } };
+        proc.ErrorDataReceived  += (_, e) => { if (e.Data is not null) { output.AppendLine(e.Data); Console.Error.WriteLine(e.Data); } };
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        proc.WaitForExit();
+
+        return (proc.ExitCode, output.ToString());
+    }
+
+    private static (int ExitCode, string Output) RunScript(string script, string workingDir)
+    {
+        var psi = new ProcessStartInfo("sh")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError  = true,
+            UseShellExecute        = false,
+            WorkingDirectory       = workingDir,
+        };
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add(script);
+
+        using var proc = SysProcess.Start(psi)
+            ?? throw new InvalidOperationException("ci.script_start_failed");
 
         var output = new StringBuilder();
         proc.OutputDataReceived += (_, e) => { if (e.Data is not null) { output.AppendLine(e.Data); Console.WriteLine(e.Data); } };
