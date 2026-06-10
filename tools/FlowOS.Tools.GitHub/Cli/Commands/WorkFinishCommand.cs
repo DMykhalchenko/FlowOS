@@ -105,6 +105,7 @@ internal static class WorkFinishCommand
         foreach (var item in report.ManualVerificationRequired)
             Console.WriteLine($"Manual Verification Required: {item}");
 
+        FlowOS.Tools.GitHub.Ci.CiNotifier.NotifyPrOpened(report.PullRequestNumber, report.Url);
         LaunchCiTestBackground(report.PullRequestNumber, args);
 
         reportWriter.SetProcessed(1);
@@ -275,10 +276,12 @@ internal static class WorkFinishCommand
         {
             var proc = System.Diagnostics.Process.Start(psi);
             Console.WriteLine($"[ci test] Launched containerized run for PR #{prNumber} (image={FlowOS.Tools.GitHub.Deploy.GhcrToolImage.Latest}, pid={proc?.Id}).");
+            FlowOS.Tools.GitHub.Ci.CiNotifier.NotifyTestsStarted(prNumber);
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"[ci test] Failed to launch container: {ex.Message}");
+            FlowOS.Tools.GitHub.Ci.CiNotifier.NotifyLaunchFailed(prNumber, ex.Message);
         }
     }
 
