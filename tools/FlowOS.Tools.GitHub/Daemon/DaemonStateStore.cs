@@ -34,6 +34,7 @@ internal sealed class DaemonStateStore(string filePath)
                 LastHealthReport: dto.LastHealthReport)
             {
                 CheckedPrShas = dto.CheckedPrShas ?? new Dictionary<int, string>(),
+                LastHealthSummary = dto.LastHealthSummary,
             };
         }
         catch (Exception)
@@ -53,7 +54,8 @@ internal sealed class DaemonStateStore(string filePath)
             state.LastBacklogSync,
             state.LastStateExport,
             state.LastHealthReport,
-            state.CheckedPrShas);
+            state.CheckedPrShas,
+            state.LastHealthSummary);
 
         var json = JsonSerializer.Serialize(dto, JsonOptions);
 
@@ -68,5 +70,6 @@ internal sealed class DaemonStateStore(string filePath)
         DateTimeOffset? LastBacklogSync,
         DateTimeOffset? LastStateExport,
         DateTimeOffset? LastHealthReport,
-        IReadOnlyDictionary<int, string>? CheckedPrShas = null);
+        IReadOnlyDictionary<int, string>? CheckedPrShas = null,
+        DateTimeOffset? LastHealthSummary = null);
 }

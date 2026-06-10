@@ -192,6 +192,53 @@ public sealed class ScheduledReportServiceTests : IDisposable
         Assert.NotNull(state.LastHealthReport);
     }
 
+    [Fact]
+    public async Task HealthSummary_FiresWhenLastHealthSummaryIsNull()
+    {
+        var store = CreateStore();
+        var recentRun = DateTimeOffset.UtcNow.AddHours(-1);
+        await store.SaveAsync(DaemonState.Default() with
+        {
+            LastBacklogSync = recentRun,
+            LastStateExport = recentRun,
+            LastHealthReport = recentRun,
+            LastHealthSummary = null,
+        }, CancellationToken.None);
+
+        var sut = CreateService(store);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        _ = sut.StartAsync(cts.Token);
+        await Task.Delay(1000, CancellationToken.None);
+        await sut.StopAsync(CancellationToken.None);
+
+        var state = await store.LoadAsync(CancellationToken.None);
+        Assert.NotNull(state.LastHealthSummary);
+    }
+
+    [Fact]
+    public async Task HealthSummary_DoesNotFireWhenRecentlyRun()
+    {
+        var store = CreateStore();
+        var recentRun = DateTimeOffset.UtcNow.AddHours(-1);
+        await store.SaveAsync(DaemonState.Default() with
+        {
+            LastBacklogSync = recentRun,
+            LastHealthReport = recentRun,
+            LastHealthSummary = recentRun,
+        }, CancellationToken.None);
+
+        var sut = CreateService(store);
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        _ = sut.StartAsync(cts.Token);
+        await Task.Delay(1000, CancellationToken.None);
+        await sut.StopAsync(CancellationToken.None);
+
+        var state = await store.LoadAsync(CancellationToken.None);
+        Assert.Equal(recentRun, state.LastHealthSummary);
+    }
+
     private sealed class StubIssueService : IGitHubIssueService
     {
         public Task<Result<GitHubIssueDetails>> GetIssueAsync(GitHubRepositoryRef r, int n, CancellationToken c)

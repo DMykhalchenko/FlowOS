@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Notifications;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.StateExport.Models;
 using Microsoft.Extensions.Hosting;
@@ -21,6 +22,7 @@ internal sealed class ScheduledReportService(
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DailyThreshold = TimeSpan.FromHours(23);
     private static readonly TimeSpan WeeklyThreshold = TimeSpan.FromHours(167); // 6d 23h
+    private static readonly TimeSpan HealthSummaryThreshold = TimeSpan.FromHours(12); // twice daily
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -66,8 +68,9 @@ internal sealed class ScheduledReportService(
 
         var dailyDue = state.LastBacklogSync is null || (now - state.LastBacklogSync.Value) > DailyThreshold;
         var weeklyDue = state.LastHealthReport is null || (now - state.LastHealthReport.Value) > WeeklyThreshold;
+        var healthSummaryDue = state.LastHealthSummary is null || (now - state.LastHealthSummary.Value) > HealthSummaryThreshold;
 
-        if (!dailyDue && !weeklyDue)
+        if (!dailyDue && !weeklyDue && !healthSummaryDue)
             return;
 
         if (dailyDue)
@@ -75,6 +78,9 @@ internal sealed class ScheduledReportService(
 
         if (weeklyDue)
             state = await RunWeeklyTasksAsync(state, ct).ConfigureAwait(false);
+
+        if (healthSummaryDue)
+            state = await RunHealthSummaryAsync(state, ct).ConfigureAwait(false);
     }
 
     private async Task<DaemonState> RunDailyTasksAsync(DaemonState state, CancellationToken ct)
@@ -150,6 +156,30 @@ internal sealed class ScheduledReportService(
         state = state with { LastHealthReport = now };
         await stateStore.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
         logger.LogInformation("Weekly tasks complete.");
+        return state;
+    }
+
+    private async Task<DaemonState> RunHealthSummaryAsync(DaemonState state, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        await RunTaskAsync("health-summary-notify", async () =>
+        {
+            var snapshot = await LoadSnapshotAsync(ct).ConfigureAwait(false);
+            if (snapshot is null) return;
+
+            var result = healthReportOperation.Execute(new GenerateProjectHealthReportCommand(snapshot, SnapshotPath));
+            if (result.IsFailure)
+                throw new InvalidOperationException(string.Join("; ", result.Errors));
+
+            DesktopNotifier.Send(NotificationMessages.HealthSummary(result.Value!));
+            logger.LogInformation("Health-summary notification sent (verdict: {Verdict}).", result.Value!.Summary.Verdict);
+        }).ConfigureAwait(false);
+
+        // Advance the cursor even when the snapshot is missing, so a perpetually-absent snapshot does
+        // not recompile-and-fail on every tick. The next snapshot export reopens the 12h window.
+        state = state with { LastHealthSummary = now };
+        await stateStore.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
         return state;
     }
 

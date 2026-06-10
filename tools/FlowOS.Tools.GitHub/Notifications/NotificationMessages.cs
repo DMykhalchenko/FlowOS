@@ -1,3 +1,5 @@
+using FlowOS.Tools.GitHub.Health.Models;
+
 namespace FlowOS.Tools.GitHub.Notifications;
 
 /// <summary>
@@ -52,6 +54,40 @@ internal static class NotificationMessages
             lines.Add($"⛙ PR {string.Join(", ", mergedPrs.Take(6).Select(p => $"#{p}"))}");
 
         return new($"FlowOS — {string.Join(" · ", summary)}", string.Join("\n", lines));
+    }
+
+    /// <summary>
+    /// Twice-daily project-health headline — verdict in the title, the blocking-gap counts and a few
+    /// concrete blockers in the body. Critical urgency when there are critical findings so it cuts
+    /// through; otherwise normal. Glanceable: the operator sees whether the backlog is healthy without
+    /// opening the report file.
+    /// </summary>
+    public static DesktopNotification HealthSummary(ProjectHealthReport report)
+    {
+        var s = report.Summary;
+        var (emoji, urgency) = s.Verdict switch
+        {
+            HealthVerdict.Critical => ("🔴", NotificationUrgency.Critical),
+            HealthVerdict.NeedsAttention => ("🟡", NotificationUrgency.Normal),
+            _ => ("🟢", NotificationUrgency.Normal),
+        };
+
+        var counts = new List<string>
+        {
+            $"{s.TotalOpenIssues} open",
+            $"{s.CriticalCount} blocking",
+            $"{s.WarningCount} warnings",
+        };
+
+        var lines = new List<string> { string.Join(" · ", counts) };
+        var blockers = report.MissingParentRelations
+            .Concat(report.BlockedIssues)
+            .Concat(report.IssuesInClosedMilestones)
+            .Take(3)
+            .Select(f => f.IssueNumber is int n ? $"⚠ #{n} {Short(f.Detail)}" : $"⚠ {Short(f.Detail)}");
+        lines.AddRange(blockers);
+
+        return new($"{emoji} FlowOS health — {s.Verdict}", string.Join("\n", lines), urgency);
     }
 
     private static string Short(string title)
