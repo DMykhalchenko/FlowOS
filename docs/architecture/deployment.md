@@ -39,8 +39,25 @@ connection strings and `Auth__*` come from the host `.env` (template: `.env.exam
 
 ## Local Development
 
-- Run services via Podman Compose.
-- Use environment-specific configuration and local secrets.
+The compose lifecycle for the build-from-source environments (`local`, `demo`) is owned by the
+`flowos-github deploy` command surface — the tool is the single owner of run/deploy orchestration
+(ADR-0008: deployment is tool-driven; `dev.ps1` holds no process logic).
+
+```sh
+flowos-github deploy run   --env local         # build + start the local stack (web on :8080)
+flowos-github deploy down  --env local         # stop (containers + network; DB volume kept)
+flowos-github deploy run   --env demo          # build + start the seeded demo stack (web on :8081)
+flowos-github deploy down  --env demo          # stop the demo stack
+flowos-github deploy reset --env <local|demo>  # down -v (drop DB volume) + rebuild + reseed
+```
+
+- `run`/`reset` for `local`/`demo` build from source via each compose file's `build:` directive
+  (`up -d --build`); migrations apply on web start. `reset` drops the database volume and is **refused**
+  for `staging`/`production` (a typed `deploy.reset_refused_for_registry_env` error).
+- Each command accepts `--dry-run` to print the ordered plan without executing.
+- `dev.ps1` keeps `local-up` / `local-down` / `demo-up` / `demo-down` / `demo-reset` as **thin wrappers**
+  over these commands (muscle memory preserved; logic lives in the tool). The build/test/hook stages
+  (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`, `setup`, `tools`) stay in `dev.ps1`.
 
 ## Demo
 

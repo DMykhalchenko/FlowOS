@@ -28,6 +28,7 @@ public class DeployRunTests
 
     [Theory]
     [InlineData("local", "compose.yaml", "flowos-web:local-smoke")]
+    [InlineData("demo", "compose.demo.yaml", "flowos-web:demo")]
     [InlineData("staging", "compose.staging.yaml", "ghcr.io/dmykhalchenko/flowos-web:dev")]
     [InlineData("production", "compose.prod.yaml", "ghcr.io/dmykhalchenko/flowos-web:latest")]
     [InlineData("prod", "compose.prod.yaml", "ghcr.io/dmykhalchenko/flowos-web:latest")]
@@ -37,6 +38,43 @@ public class DeployRunTests
         Assert.NotNull(t);
         Assert.Equal(file, t!.ComposeFile);
         Assert.Equal(tag, t.DefaultImageTag);
+    }
+
+    [Theory]
+    [InlineData("local", false)]
+    [InlineData("demo", false)]
+    [InlineData("staging", true)]
+    [InlineData("production", true)]
+    public void Resolve_BuildsFromSource_IsInverseOfPullsFromRegistry(string env, bool pulls)
+    {
+        var t = DeployTarget.Resolve(env)!;
+        Assert.Equal(pulls, t.PullsFromRegistry);
+        Assert.Equal(!pulls, t.BuildsFromSource);
+    }
+
+    [Fact]
+    public void Resolve_Demo_RunsOn8081()
+        => Assert.Equal("http://127.0.0.1:8081/health/ready", DeployTarget.Resolve("demo")!.HealthUrl);
+
+    [Fact]
+    public void Run_DemoDryRun_BuildsFromSource_NoPullStep_DeployUsesBuild()
+    {
+        var result = WithGit(DevGit()).Run("demo", dryRun: true, skipBackup: true, "b", "r", Now);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("demo", result.Value!.Target.Name);
+        Assert.DoesNotContain(result.Value.Plan.Steps, s => s.Name == "pull");
+        var deploy = result.Value.Plan.Steps.Single(s => s.Name == "deploy");
+        Assert.Contains("--build", deploy.Command);
+    }
+
+    [Fact]
+    public void Run_StagingDeployStep_DoesNotBuild()
+    {
+        var result = WithGit(DevGit()).Run("staging", dryRun: true, skipBackup: true, "b", "r", Now);
+
+        var deploy = result.Value!.Plan.Steps.Single(s => s.Name == "deploy");
+        Assert.DoesNotContain("--build", deploy.Command);
     }
 
     [Fact]

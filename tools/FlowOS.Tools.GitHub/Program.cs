@@ -122,6 +122,8 @@ static class OfflineCommandDispatcher
             "deploy version" => DeployVersionCommand.Execute(args),
             "deploy build"   => DeployBuildCommand.Execute(args),
             "deploy run"     => DeployRunCommand.Execute(args),
+            "deploy down"    => DeployDownCommand.Execute(args),
+            "deploy reset"   => DeployResetCommand.Execute(args),
             "deploy backup"  => DeployBackupCommand.Execute(args),
             "tools image"    => ToolsImageCommand.Execute(args),
             _ => Unknown(),
@@ -129,7 +131,7 @@ static class OfflineCommandDispatcher
 
         static int Unknown()
         {
-            Console.Error.WriteLine("Unknown offline command. Try: deploy version | deploy build [--dry-run] | deploy run --env <staging|production> [--dry-run] | deploy backup --env <staging|production> [--keep N] | tools image [--no-push] [--dry-run]");
+            Console.Error.WriteLine("Unknown offline command. Try: deploy version | deploy build [--dry-run] | deploy run --env <local|demo|staging|production> [--dry-run] | deploy down --env <env> [--dry-run] | deploy reset --env <local|demo> [--dry-run] | deploy backup --env <staging|production> [--keep N] | tools image [--no-push] [--dry-run]");
             return 1;
         }
     }
@@ -303,7 +305,9 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github ci test --pr <N> [--owner <o>] [--repo <r>] [--source <dir>] [--coverage] [--coverage-xml <path>] [--comment] [--dry-run]");
         Console.WriteLine("  flowos-github deploy version [--format text|json]   (local; no token)");
         Console.WriteLine("  flowos-github deploy build [--image <name>] [--containerfile <path>] [--context <dir>] [--dry-run]   (local; no token)");
-        Console.WriteLine("  flowos-github deploy run --env <staging|production> [--dry-run] [--skip-backup]   (local; no token)");
+        Console.WriteLine("  flowos-github deploy run --env <local|demo|staging|production> [--dry-run] [--skip-backup]   (local; no token)");
+        Console.WriteLine("  flowos-github deploy down --env <local|demo|staging|production> [--dry-run]   (local; podman compose down)");
+        Console.WriteLine("  flowos-github deploy reset --env <local|demo> [--dry-run]   (local; down -v + rebuild + reseed)");
         Console.WriteLine("  flowos-github deploy backup --env <staging|production> [--keep <N>] [--dry-run]   (local; pg_dump -> R2)");
         Console.WriteLine("  flowos-github menu   (interactive; guided front-end over the commands)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>] [--check-prs]   (--check-prs: auto-run ci test on PR open/push)");

@@ -27,10 +27,14 @@ public sealed record DeployRunPlan(DeployTarget Target, string ImageTag, string 
                  "pg_dump", "-U", "${POSTGRES_USER:-flowos}", "-d", "${POSTGRES_DB:-flowos}"]));
         }
 
+        // Build-from-source envs (local/demo) rebuild the image on up; registry-backed envs run the pulled image.
+        string[] upCommand = target.BuildsFromSource
+            ? ["podman", "compose", "-f", target.ComposeFile, "up", "-d", "--build"]
+            : ["podman", "compose", "-f", target.ComposeFile, "up", "-d"];
         steps.Add(new DeployRunStep(
             "deploy",
             $"bring up the stack on {ImageTagDisplay(imageTag)}; migrations are applied on web start (FLOWOS_APPLY_MIGRATIONS=true)",
-            ["podman", "compose", "-f", target.ComposeFile, "up", "-d"]));
+            upCommand));
 
         steps.Add(new DeployRunStep(
             "health",
