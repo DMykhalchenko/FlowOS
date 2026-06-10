@@ -6,9 +6,11 @@ using FlowOS.Tools.GitHub.Models;
 using FlowOS.Tools.GitHub.Operations;
 using FlowOS.Tools.GitHub.Process;
 using Microsoft.Extensions.DependencyInjection;
+using Xunit;
 
 namespace FlowOS.Tools.GitHub.Tests.Cli;
 
+[Collection("ConsoleCapture")]
 public sealed class IssueCreateCommandTests
 {
     private static string[] MakeArgs(params string[] extra)

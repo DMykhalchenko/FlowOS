@@ -22,7 +22,7 @@ public sealed class ProcessAuditOperationTests
         }
         """;
 
-    private static string EmptyLabelsJson  => """{"repository":{"labels":{"nodes":[]}}}""";
+    private static string EmptyLabelsJson  => """{"repository":{"labels":{"pageInfo":{"hasNextPage":false,"endCursor":null},"nodes":[]}}}""";
     private static string EmptyMilestonesJson => """{"repository":{"milestones":{"nodes":[]}}}""";
 
     private static string MinimalBacklogMap => """
