@@ -245,6 +245,8 @@
 /* ── Washi token system — light (和紙) ── */
 :root,
 [data-theme="light"] {
+    /* Native form controls (date pickers, spinners, validation bubbles) follow the theme. */
+    color-scheme: light;
     /* Paper surfaces */
     --paper:      #e8ddc8;
     --paper-1:    #eee5d3;
@@ -367,6 +369,8 @@
 
 /* ── Washi token system — dark (墨) ── */
 [data-theme="dark"] {
+    /* Native form controls (date pickers, spinners, validation bubbles) follow the theme. */
+    color-scheme: dark;
     /* Paper surfaces — sumi-soaked, never pure black */
     --paper:      #181712;
     --paper-1:    #201d17;

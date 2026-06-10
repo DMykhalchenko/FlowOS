@@ -1,5 +1,6 @@
 @page "/admin/payments/checkout"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Payments.Application.Commands
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Payments
@@ -15,8 +16,8 @@
             <h1 id="checkout-title">New Checkout</h1>
         </div>
         <FlowButton Text="Back to payments"
-                    Icon="arrow_back"
-                    Style="FlowButtonStyle.Secondary"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/payments"))" />
     </header>
 
@@ -30,51 +31,48 @@
     else
     {
         <section class="flow-panel" aria-label="Checkout form">
-            <h2>Payment details</h2>
-            <div class="flow-form-stack">
-                <label>
-                    Client ID
-                    <FlowInput Name="checkout-client-id"
-                               Value="@_clientId"
-                               ValueChanged="@(v => _clientId = v)"
-                               Placeholder="Client GUID" />
-                </label>
-                <label>
-                    Order ID
-                    <FlowInput Name="checkout-order-id"
-                               Value="@_orderId"
-                               ValueChanged="@(v => _orderId = v)"
-                               Placeholder="Unique order identifier" />
-                </label>
-                <label>
-                    Amount (kopecks)
-                    <FlowInput Name="checkout-amount"
-                               Value="@_amountText"
-                               ValueChanged="@(v => _amountText = v)"
-                               Placeholder="e.g. 10000 = 100.00 UAH" />
-                </label>
-                <label>
-                    Description
+            <FlowForm>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@(c => _selectedClient = c)"
+                                  Label="Client" />
+                <div class="flow-field-row">
+                    <FlowField Label="Order ID">
+                        <FlowInput Name="checkout-order-id"
+                                   Value="@_orderId"
+                                   ValueChanged="@(v => _orderId = v)"
+                                   Placeholder="Unique order identifier" />
+                    </FlowField>
+                    <FlowField Label="Amount (kopecks)" Help="10000 = 100.00 UAH">
+                        <FlowInput Name="checkout-amount"
+                                   Type="number"
+                                   Value="@_amountText"
+                                   ValueChanged="@(v => _amountText = v)"
+                                   Placeholder="10000" />
+                    </FlowField>
+                </div>
+                <FlowField Label="Description">
                     <FlowInput Name="checkout-description"
                                Value="@_description"
                                ValueChanged="@(v => _description = v)"
                                Placeholder="Payment description" />
-                </label>
-                <label>
-                    Callback URL
-                    <FlowInput Name="checkout-callback"
-                               Value="@_callbackUrl"
-                               ValueChanged="@(v => _callbackUrl = v)"
-                               Placeholder="https://..." />
-                </label>
-                <label>
-                    Return URL
-                    <FlowInput Name="checkout-return"
-                               Value="@_returnUrl"
-                               ValueChanged="@(v => _returnUrl = v)"
-                               Placeholder="https://..." />
-                </label>
-            </div>
+                </FlowField>
+                <div class="flow-field-row">
+                    <FlowField Label="Callback URL">
+                        <FlowInput Name="checkout-callback"
+                                   Type="url"
+                                   Value="@_callbackUrl"
+                                   ValueChanged="@(v => _callbackUrl = v)"
+                                   Placeholder="https://..." />
+                    </FlowField>
+                    <FlowField Label="Return URL">
+                        <FlowInput Name="checkout-return"
+                                   Type="url"
+                                   Value="@_returnUrl"
+                                   ValueChanged="@(v => _returnUrl = v)"
+                                   Placeholder="https://..." />
+                    </FlowField>
+                </div>
 
             @if (!string.IsNullOrWhiteSpace(_message))
             {
@@ -99,12 +97,13 @@
                 </div>
             }
 
-            <div class="flow-action-row">
-                <FlowButton Text="@(_isLoading ? "Generating..." : "Generate checkout")"
-                            Icon="payment"
-                            Disabled="@(!CanSubmit || _isLoading)"
-                            Click="@SubmitAsync" />
-            </div>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? "Generating..." : "Generate checkout")"
+                                Icon="payment"
+                                Disabled="@(!CanSubmit || _isLoading)"
+                                Click="@SubmitAsync" />
+                </div>
+            </FlowForm>
         </section>
     }
 </section>
@@ -113,7 +112,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string _clientId = string.Empty;
+    private ClientDto? _selectedClient;
     private string _orderId = string.Empty;
     private string _amountText = string.Empty;
     private string _description = string.Empty;
@@ -132,7 +131,7 @@
         : "flow-inline-message flow-inline-message-error";
 
     private bool CanSubmit =>
-        Guid.TryParse(_clientId, out _) &&
+        _selectedClient is not null &&
         !string.IsNullOrWhiteSpace(_orderId) &&
         long.TryParse(_amountText, out var amount) && amount > 0 &&
         !string.IsNullOrWhiteSpace(_description) &&
@@ -148,7 +147,7 @@
     private async Task SubmitAsync(MouseEventArgs _)
     {
         if (_tenantId is null) return;
-        if (!Guid.TryParse(_clientId, out var clientGuid)) return;
+        if (_selectedClient is null) return;
         if (!long.TryParse(_amountText, out var amountKopecks)) return;
 
         _isLoading = true;
@@ -158,7 +157,7 @@
         try
         {
             _checkoutResult = await PaymentClient.GenerateCheckoutAsync(
-                _tenantId.Value, clientGuid, _orderId, amountKopecks,
+                _tenantId.Value, _selectedClient.Id, _orderId, amountKopecks,
                 _description, _callbackUrl, _returnUrl,
                 CancellationToken.None);
 
