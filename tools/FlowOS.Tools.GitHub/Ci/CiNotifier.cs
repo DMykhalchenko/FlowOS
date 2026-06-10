@@ -73,8 +73,10 @@ internal static class CiNotifier
     private static void TryWinRtToast(string title, string body)
     {
         // Windows.UI.Notifications WinRT API — available on Windows 10/11 without extra packages.
+        // Use the PowerShell AUMID which is already registered in Windows; an arbitrary app name
+        // ('FlowOS CI') is not registered and CreateToastNotifier silently drops the toast.
         var script = """
-            $app = 'FlowOS CI'
+            $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
             $xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent(
                 [Windows.UI.Notifications.ToastTemplateType]::ToastText02)
             $xml.GetElementsByTagName('text')[0].AppendChild($xml.CreateTextNode($args[0])) | Out-Null
