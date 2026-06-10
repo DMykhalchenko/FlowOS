@@ -28,10 +28,17 @@ public sealed record CiTestResult(
     FormatCheckResult Format,
     string CommentBody);
 
+internal sealed record FailedTest(string Name, string? Reason);
+
 public sealed class CiTestOperation(IGitHubRestClient restClient)
 {
     private const string CommentMarker    = "<!-- flowos-ci-test-report -->";
     private const string StatusContext    = "flowos-ci/test";
+
+    // Exclude both container-only (Testcontainers) and browser-only (Playwright/axe/visual) suites —
+    // neither can run in the headless tool container. Must match dev.ps1's gate so the two never drift
+    // (RequiresE2E leaking in produced nondeterministic CI runs after #909 added the E2E suite).
+    private const string TestCategoryFilter = "Category!=RequiresDocker&Category!=RequiresE2E";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
@@ -53,7 +60,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             Console.WriteLine();
             var emptyWarnings = new RoslynWarningReport(0, []);
             var emptyFormat = new FormatCheckResult(false, []);
-            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true);
+            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true, []);
             return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, dryComment));
         }
 
@@ -116,12 +123,13 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         }
 
         var (total, passed, failed, skipped) = ParseTestOutput(testOutput);
+        var failedTests = ParseFailedTests(testOutput);
         var warnings = RoslynWarningParser.Parse(buildLog);
         var format = FormatCheckParser.Parse(formatLog, formatExitCode);
 
         var commentBody = BuildCommentBody(
             total, passed, failed, skipped, containerExit,
-            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false);
+            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false, failedTests);
 
         Console.WriteLine(commentBody);
         Console.WriteLine();
@@ -184,13 +192,13 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         if (withCoverage)
         {
             sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
-            sb.Append(" --filter 'Category!=RequiresDocker'");
+            sb.Append($" --filter '{TestCategoryFilter}'");
             sb.Append($" --collect:'XPlat Code Coverage' --results-directory {coverageDir}");
         }
         else
         {
             sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
-            sb.Append(" --filter 'Category!=RequiresDocker'");
+            sb.Append($" --filter '{TestCategoryFilter}'");
         }
 
         sb.Append("; TEST_EXIT=$?; ");
@@ -299,11 +307,59 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         if (int.TryParse(rest[..end], out var v)) target += v;
     }
 
+    // dotnet console logger prints each failure as "  Failed <FQN> [12 ms]" followed by an
+    // "Error Message:" block. Pull the test name + first error line so a reviewer can tell a real
+    // failure from a flaky one without opening logs.
+    internal static IReadOnlyList<FailedTest> ParseFailedTests(string output)
+    {
+        var lines = output.Split('\n');
+        var result = new List<FailedTest>();
+        var seen = new HashSet<string>();
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i].TrimStart();
+            if (!line.StartsWith("Failed ", StringComparison.Ordinal) || line.StartsWith("Failed!", StringComparison.Ordinal))
+                continue;
+
+            var rest = line["Failed ".Length..].Trim();
+            var bracket = rest.IndexOf(" [", StringComparison.Ordinal);
+            var name = (bracket >= 0 ? rest[..bracket] : rest).Trim();
+            if (name.Length == 0 || !seen.Add(name))
+                continue;
+
+            string? reason = null;
+            for (var j = i + 1; j < Math.Min(i + 8, lines.Length); j++)
+            {
+                if (!lines[j].Contains("Error Message:", StringComparison.Ordinal))
+                    continue;
+                for (var k = j + 1; k < Math.Min(j + 4, lines.Length); k++)
+                {
+                    var r = lines[k].Trim();
+                    if (r.Length > 0) { reason = r; break; }
+                }
+                break;
+            }
+
+            result.Add(new FailedTest(name, reason));
+        }
+
+        return result;
+    }
+
+    private static string ShortTestName(string fqn)
+    {
+        var parts = fqn.Split('.');
+        return parts.Length >= 2 ? $"{parts[^2]}.{parts[^1]}" : fqn;
+    }
+
+    private static string Truncate(string s, int max)
+        => s.Length <= max ? s : s[..max].TrimEnd() + "…";
+
     private static string BuildCommentBody(
         int total, int passed, int failed, int skipped, int exitCode,
         CoverletReport? coverage,
         RoslynWarningReport warnings, FormatCheckResult format, int analyzerThreshold,
-        bool dryRun)
+        bool dryRun, IReadOnlyList<FailedTest> failedTests)
     {
         var sb = new StringBuilder();
         sb.AppendLine(CommentMarker);
@@ -330,6 +386,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine("|------:|-------:|-------:|--------:|");
         sb.AppendLine($"| {total} | {passed} | {failed} | {skipped} |");
 
+        AppendFailedTestsSection(sb, failedTests);
         AppendAnalyzerSection(sb, warnings, analyzerThreshold, analyzerFailed);
         AppendFormatSection(sb, format);
 
@@ -354,6 +411,26 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine($"_Generated by `flowos-github ci test` at {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC_");
 
         return sb.ToString();
+    }
+
+    private static void AppendFailedTestsSection(StringBuilder sb, IReadOnlyList<FailedTest> failedTests)
+    {
+        if (failedTests.Count == 0)
+            return;
+
+        const int cap = 25;
+        sb.AppendLine();
+        sb.AppendLine($"### Failed tests ({failedTests.Count})");
+        sb.AppendLine();
+        foreach (var ft in failedTests.Take(cap))
+        {
+            sb.AppendLine(ft.Reason is { Length: > 0 } reason
+                ? $"- `{ShortTestName(ft.Name)}` — {Truncate(reason, 160)}"
+                : $"- `{ShortTestName(ft.Name)}`");
+        }
+
+        if (failedTests.Count > cap)
+            sb.AppendLine($"- _…and {failedTests.Count - cap} more_");
     }
 
     private static void AppendAnalyzerSection(
