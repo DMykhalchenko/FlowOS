@@ -1,5 +1,7 @@
 # Payment Patterns
 
+Trace ID: TRC-PATTERN-PAYMENT-001
+
 ## Purpose
 
 Define payment workflow boundaries for FlowOS with LiqPay as primary provider.

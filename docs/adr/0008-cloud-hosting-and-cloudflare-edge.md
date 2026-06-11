@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-06-09
+- Trace ID: TRC-ADR-0008
 - Amended: 2026-06-09 — delivery revised to **no GitHub Actions and no image registry**: the
   image is built on the VPS from source and all release/deploy logic lives in the
   `flowos-github` tool (see §3, §4). GitHub Actions is avoided entirely (private-repo

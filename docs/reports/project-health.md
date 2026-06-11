@@ -1,5 +1,8 @@
 # FlowOS Project Health Dashboard
 
+Trace ID: TRC-REPORT-HEALTH-001
+
+
 **Generated:** 2026-06-10T04:21:23.5718292+00:00  
 **Snapshot:** `.tmp/flowos/state/github-state.json`  
 **Verdict:** `Critical`

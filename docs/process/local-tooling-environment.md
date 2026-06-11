@@ -1,5 +1,8 @@
 # Local Tooling Environment Isolation
 
+Trace ID: TRC-PROC-LOCAL-ENV-001
+
+
 ## Purpose
 
 Define the deterministic repository-local environment model for FlowOS quality gates and git hooks.

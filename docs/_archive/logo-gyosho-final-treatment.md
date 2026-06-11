@@ -1,4 +1,4 @@
-<!-- STATUS: SUPERSEDED — brand mark is the word "flow" (monoline, no kanji). See brand-mark-wordmark-and-spinner-addendum-002.md. Current truth: .claude/skills/frontend-ux/references/brand-mark.md -->
+<!-- STATUS: ARCHIVED — 忍 engraved logo final treatment (low-contrast engrave, one-time depth glint). Voided: no kanji anywhere in brand. Current brand truth: brand-mark-wordmark-and-spinner.md (TRC-BRAND-WORDMARK-001). -->
 
 # Logo 忍 — Final Treatment (addendum to logo-gyosho-brief)
 

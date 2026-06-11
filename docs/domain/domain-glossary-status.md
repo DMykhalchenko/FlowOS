@@ -1,4 +1,6 @@
-﻿# Domain Glossary Status
+# Domain Glossary Status
+
+Trace ID: TRC-DOMAIN-GLOSSARY-001
 
 ## Purpose
 

@@ -1,4 +1,6 @@
-﻿# Error Handling
+# Error Handling
+
+Trace ID: TRC-ERROR-HANDLING-001
 
 ## Core Model
 

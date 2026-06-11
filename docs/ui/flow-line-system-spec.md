@@ -51,8 +51,7 @@ one family of calm washi strokes.
 5. **Static by default; transient draw-on only.** May draw on ONCE at load
    (stroke-dashoffset), then rest. No looping, ever. Respects
    `prefers-reduced-motion` (appears already-drawn, no animation).
-6. **Brand mark is separate.** The single 忍 lives only in the header. The flow
-   line never carries the glyph; they are distinct brand elements.
+6. **Brand mark is separate.** The logo ("flow" wordmark) is a distinct element from the flow line. They are never merged; the line never carries the logo glyph.
 7. **Never fights text.** The line must not cross text in a way that harms
    legibility; it lives in margins, gaps, and behind/around content, faint.
 
@@ -133,6 +132,31 @@ Render clean variants and choose:
 - Performance budget is relaxed (audience on capable devices) but still: static
   path by default, recompute only on resize, no scroll-driven work, reduced-motion
   honored.
+
+---
+
+## INVARIANT — the flow line is never load-bearing
+
+The flow line is **decoration painted over layout, never the glue holding layout together.**
+
+1. **Layout is independent of the line.** Components are placed solely by their own layout rules. The flow line has zero influence on position, size, spacing, or reflow of any block.
+2. **Anchors are one-directional (publish-only).** A component *publishes* anchor points but does **not** know, depend on, or change behaviour based on whether a line actually connects. No component renders differently, sizes differently, or waits on the line.
+3. **The line is a consumer, never a director.** The overlay reads anchors and draws over them. It may never move, stretch, hold, or reflow a block to suit itself.
+4. **Graceful absence.** If the line cannot lay cleanly — insufficient room, mobile reflow, missing anchors, reduced-motion, render budget — it simply does **not draw on that span**. A missing segment is a valid, silent state, not an error.
+5. **Fully removable.** Removing the entire flow-line overlay leaves the interface **identical in function and composition.** The line adds character, never capability or structure.
+
+### Structural test
+```
+Test: flow-line-is-decorative
+  Render any page WITH the flow-line overlay enabled.
+  Render the same page WITH the overlay disabled.
+  Assert: every component's layout metrics (position, size, spacing) are
+          IDENTICAL between the two renders, across 375 / 390 / 430 / 820 / 1024 / 1440.
+  Pass = the line changed nothing structural.
+  Fail = the line is load-bearing and must be decoupled.
+```
+
+Run this on every page that uses the flow line. Failure means an anchor or overlay has leaked into layout.
 
 ---
 

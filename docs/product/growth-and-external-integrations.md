@@ -1,5 +1,8 @@
 # Growth and External Integrations Blueprint
 
+Trace ID: TRC-PRODUCT-GROWTH-001
+
+
 Trace Scope: TRC-GROWTH-001, TRC-INTEGRATIONS-001, TRC-SEO-001
 Related: #329
 

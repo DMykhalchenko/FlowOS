@@ -1,5 +1,8 @@
 # Tooling and Execution Limitations
 
+Trace ID: TRC-PROC-TOOLING-LIMITS-001
+
+
 ## Purpose
 
 Capture practical tooling/runtime limitations that affect delivery flow, and define expected fallback behavior.

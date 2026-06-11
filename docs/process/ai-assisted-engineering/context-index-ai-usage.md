@@ -1,5 +1,8 @@
 # FlowOS Context Index — AI Usage Guide
 
+Trace ID: TRC-PROC-CONTEXT-AI-001
+
+
 The context index tells AI agents (Claude, Codex, ChatGPT, Copilot) which local files to load for a given task. Load the guide **before** opening large documentation clusters.
 
 ---

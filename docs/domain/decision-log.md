@@ -1,4 +1,7 @@
-﻿# Decision Log
+# Decision Log
+
+Trace ID: TRC-DOMAIN-DECISIONS-001
+
 
 ## Purpose
 

@@ -1,4 +1,7 @@
-﻿# Module Boundaries
+# Module Boundaries
+
+Trace ID: TRC-MODULE-BOUNDARIES-001
+
 
 ## Global Rules
 

@@ -1,5 +1,8 @@
 # Project Field Taxonomy Setup
 
+Trace ID: TRC-PROC-FIELD-TAXONOMY-001
+
+
 **Date:** 2026-06-01
 **Related:** #197, #194, #192
 **Status:** Action required — GitHub Project options must be configured manually

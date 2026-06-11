@@ -1,5 +1,8 @@
 # Milestone Closure Runbook
 
+Trace ID: TRC-PROC-MILESTONE-CLOSURE-001
+
+
 ## Purpose
 
 Define the required steps to close a FlowOS milestone after its release has shipped. This runbook is the canonical Phase 8 handoff gate between "release published" and "milestone closed."

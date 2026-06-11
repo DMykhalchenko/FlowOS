@@ -1,3 +1,5 @@
+<!-- STATUS: ARCHIVED — non-load-bearing invariant merged into flow-line-system-spec.md (TRC-FLOWLINE-001). Retained as decision trail. -->
+
 # Flow Line System — Addendum 001: Non-load-bearing invariant
 
 Trace ID: TRC-FLOWLINE-001-A001

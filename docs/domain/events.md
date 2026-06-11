@@ -1,4 +1,7 @@
-﻿# Domain Events Catalog
+# Domain Events Catalog
+
+Trace ID: TRC-DOMAIN-EVENTS-001
+
 
 Purpose: classify and document key events by bounded context.
 

@@ -1,3 +1,5 @@
+<!-- STATUS: ARCHIVED — orientation handoff from 2026-05 design session. References old 忍 logo (voided), old persona model (superseded by personas-human-first.md). Not a current-truth document. -->
+
 # Claude Code Handoff — Washi / Practitioner-First Design Session
 
 Trace ID: TRC-CC-HANDOFF-001

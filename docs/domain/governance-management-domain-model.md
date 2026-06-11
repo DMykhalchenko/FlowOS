@@ -1,6 +1,6 @@
 # Governance Management Domain Model
 
-Trace ID: TRC-GOV-001
+Trace ID: TRC-DOMAIN-GOV-001
 Related issues: #121 (Feature), #122 (this task), #119 (Epic)
 
 ---

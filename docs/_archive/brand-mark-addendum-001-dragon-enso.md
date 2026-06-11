@@ -1,4 +1,4 @@
-<!-- STATUS: SUPERSEDED by addendum-002 (TRC-BRAND-WORDMARK-001-A002) — ensō-as-brand-spinner is void; current brand truth: .claude/skills/frontend-ux/references/brand-mark.md -->
+<!-- STATUS: ARCHIVED — superseded brand exploration. Dragon S-curve and ensō-spinner decisions both voided in addendum-002. Current brand truth: brand-mark-wordmark-and-spinner.md (TRC-BRAND-WORDMARK-001). -->
 
 # Brand Mark Revision — Addendum 001: No kanji; flowing wordmark + ensō spinner
 

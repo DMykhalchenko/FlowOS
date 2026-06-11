@@ -1,5 +1,8 @@
 # Persistence Strategy
 
+Trace ID: TRC-PERSISTENCE-001
+
+
 ## Purpose
 
 This document defines how FlowOS persists data while preserving modular boundaries, tenant isolation, auditability, maintainability, and SaaS readiness.

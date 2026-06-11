@@ -1,5 +1,8 @@
 # Tenant Context Foundation (M0 #20)
 
+Trace ID: TRC-TENANT-CONTEXT-001
+
+
 ## Purpose
 
 Define the minimal tenant context abstraction used by application handlers and infrastructure adapters before auth (`#21`) and EF query policy hardening.

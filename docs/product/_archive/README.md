@@ -14,5 +14,7 @@ Files here are retained as a record of how decisions were reached.
 | `human-first-model-open-resolutions-4.md` | Archived — resolution log R4 (OPEN-5: weight model already in trust-economy) | `docs/domain/intent-commitment-event-spec.md` §Stage 4 |
 | `human-first-model-open-resolutions-5.md` | Archived — resolution log R5 (OPEN-2, OPEN-3, OPEN-4; model closed) | `docs/domain/place-characteristics-schema.md`, `docs/product/human-first-model-spec.md` |
 
+| `personas-and-workflow-journeys.md` | Archived — superseded | Studio-centric persona model; superseded by `docs/product/personas-human-first.md` (human-first model) |
+
 **Do not edit these files.** They are historical records.
 The authoritative documents are the ones listed in the "Processed into" column.

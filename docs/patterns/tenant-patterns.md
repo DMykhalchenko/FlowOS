@@ -1,5 +1,8 @@
 # Tenant Patterns
 
+Trace ID: TRC-PATTERN-TENANT-001
+
+
 ## Mandatory Rules
 
 - every tenant-owned entity has `TenantId`

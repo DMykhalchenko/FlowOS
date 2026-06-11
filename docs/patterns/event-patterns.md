@@ -1,5 +1,7 @@
 # Event Patterns
 
+Trace ID: TRC-PATTERN-EVENTS-001
+
 ## Purpose
 
 Define how modules in FlowOS communicate without tight coupling.

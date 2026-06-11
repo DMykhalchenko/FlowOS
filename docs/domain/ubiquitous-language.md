@@ -1,4 +1,7 @@
-﻿# Ubiquitous Language
+# Ubiquitous Language
+
+Trace ID: TRC-UBIQUITOUS-LANGUAGE-001
+
 
 Purpose: define shared terminology for FlowOS and avoid semantic drift between modules.
 

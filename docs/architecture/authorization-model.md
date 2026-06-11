@@ -1,4 +1,6 @@
-﻿# Authorization Model
+# Authorization Model
+
+Trace ID: TRC-AUTHZ-001
 
 ## Role Sets
 

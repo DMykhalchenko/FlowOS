@@ -1,5 +1,8 @@
 # Social Authentication Baseline
 
+Trace ID: TRC-SEC-SOCIAL-AUTH-001
+
+
 ## Purpose
 
 Define secure registration and authentication with external social providers.

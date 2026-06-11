@@ -2,6 +2,7 @@
 
 Trace ID: TRC-CONSTITUTION-GOV-001
 Related: TRC-CONSTITUTION-001
+Skills: `.claude/skills/critic-lenses/SKILL.md` (TRC-SKILL-CRITIC-LENSES-001) — standard-bound review against constitution, trust-economy, human-first, UX
 
 ---
 

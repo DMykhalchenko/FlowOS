@@ -1,5 +1,7 @@
 # Bug Reporting Baseline
 
+Trace ID: TRC-PROC-BUG-001
+
 ## Purpose
 
 Define a consistent system for reporting, triaging, and resolving defects.

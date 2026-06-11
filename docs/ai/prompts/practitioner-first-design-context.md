@@ -1,5 +1,8 @@
 # Design Context — Practitioner-First Platform
 
+Trace ID: TRC-AI-PROMPT-PRACTITIONER-001
+
+
 ## Purpose
 
 This prompt provides the accumulated design context for FlowOS's practitioner-first

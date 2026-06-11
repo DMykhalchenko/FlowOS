@@ -1,4 +1,6 @@
-﻿# Localization
+# Localization
+
+Trace ID: TRC-LOCALIZATION-001
 
 ## Supported Languages
 

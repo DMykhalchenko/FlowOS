@@ -1,5 +1,8 @@
 # FlowOS Context Research Index — Research Note
 
+Trace ID: TRC-PROC-CONTEXT-RESEARCH-001
+
+
 ## Decision
 
 **Implement now:** a deterministic, file-based context index (Option B — `FlowOS.Tools.ContextIndex`).

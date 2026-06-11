@@ -1,4 +1,4 @@
-<!-- STATUS: SUPERSEDED — studio-centric persona model. Active replacement: personas-human-first.md (TRC-PERSONAS-HF-001). The human-first model defines Student/Practitioner/Studio as facets of one person. This file is retained as historical reference; do not use for new design or implementation work. -->
+<!-- STATUS: ARCHIVED — studio-centric persona model (StudioOwner/StudioAdmin/Receptionist/Instructor/Client org-actor model). Superseded by personas-human-first.md (TRC-PERSONAS-HF-001) — human-first facet model (Practitioner/Studio/Student as facets of one person). Do not use for new design or implementation work. -->
 
 # User Personas and Workflow Journeys
 

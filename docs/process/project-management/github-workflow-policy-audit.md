@@ -1,5 +1,8 @@
 # GitHub Workflow Policy Audit
 
+Trace ID: TRC-PROC-GITHUB-AUDIT-001
+
+
 > **Superseded:** All GitHub Actions workflows were removed in issue #632. Scheduled automation now runs via `flowos-github daemon`. This document is retained as historical record only.
 
 **Date:** 2026-06-01  

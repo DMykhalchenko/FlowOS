@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-06-09
+- Trace ID: TRC-ADR-0007
 
 ## Context
 

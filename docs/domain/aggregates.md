@@ -1,4 +1,7 @@
-﻿# Aggregates
+# Aggregates
+
+Trace ID: TRC-AGGREGATES-001
+
 
 ## Purpose
 

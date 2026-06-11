@@ -1,5 +1,8 @@
 # Eventing Architecture
 
+Trace ID: TRC-EVENTING-001
+
+
 ## Purpose
 
 FlowOS uses event-driven communication between modules to preserve strict modular boundaries inside a modular monolith while still enabling end-to-end workflows.

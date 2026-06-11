@@ -1,4 +1,6 @@
-﻿# FlowOS GitHub Workflow
+﻿<!-- STATUS: ARCHIVED — early M0-M4 GitHub workflow notes. Superseded by docs/process/developer-workflow.md and docs/process/project-management/. -->
+
+# FlowOS GitHub Workflow
 
 ## GitHub Milestones
 

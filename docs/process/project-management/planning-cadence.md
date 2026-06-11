@@ -1,5 +1,7 @@
 # Planning Cadence
 
+Trace ID: TRC-PROC-PLANNING-CADENCE-001
+
 ## Purpose
 
 Define the recurring FlowOS planning rhythm and required output for each delivery phase.

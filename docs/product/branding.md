@@ -312,7 +312,7 @@ Accessibility checks:
 
 - `docs/ui/design-system.md` — token definitions, typography, component rules
 - `docs/product/ux-ia.md` — page inventory, UX principles, landing motion model
-- `docs/product/personas-and-workflow-journeys.md` — user intent and workflow priorities
+- `docs/product/personas-human-first.md` — user intent and workflow priorities (see docs/product/_archive/personas-and-workflow-journeys.md for historical studio-centric model)
 - `docs/product/information-architecture.md` — product surfaces, route groups, and channel handoff model
 - `docs/patterns/blazor-patterns.md` — Blazor component and styling patterns
 - `docs/architecture/tenant-strategy.md` — tenant isolation rules

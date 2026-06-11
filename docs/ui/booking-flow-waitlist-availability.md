@@ -1,6 +1,6 @@
 # Booking Flow, Waitlist, and Availability UX
 
-Trace IDs: TRC-BOOKING-BACKEND-001, TRC-UI-BLUEPRINT-001
+Trace IDs: TRC-UI-BOOKING-FLOW-001, TRC-UI-BLUEPRINT-001
 Related: #335, #426, #427, #435, #437, #441, #444
 Figma: https://www.figma.com/design/2Q2PW4VChiai9KmyzdfquK
 

@@ -1,6 +1,6 @@
 # AI-Assisted Backlog Refinement
 
-Trace ID: TRC-GOV-001
+Trace ID: TRC-PROC-AI-BACKLOG-001
 Related: TRC-TBD-GOVERNANCE (issue #138), `docs/process/project-management/issue-traceability-rules.md`
 
 ---
