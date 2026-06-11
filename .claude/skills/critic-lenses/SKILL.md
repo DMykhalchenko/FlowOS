@@ -1,5 +1,14 @@
 # SKILL.md — Critic Lenses (FlowOS decision review)
 
+Trace ID: TRC-SKILL-CRITIC-LENSES-001
+Bound standards:
+  - `docs/product/product-constitution.md` (TRC-CONSTITUTION-001)
+  - `docs/product/trust-economy.md` (TRC-TRUST-ECONOMY-001)
+  - `docs/product/human-first-model-spec.md` (TRC-HUMAN-FIRST-SPEC-001)
+  - `docs/ui/ux-foundation.md` (TRC-UX-FOUNDATION-001)
+  - `docs/ui/flow-line-system-spec.md` (TRC-FLOWLINE-001)
+Related: TRC-CONSTITUTION-GOV-001 (`docs/process/constitution-governance.md`)
+
 > Place at `.claude/skills/critic-lenses/SKILL.md`.
 > A standard-bound review tool, NOT roleplay personas. Each lens checks a decision
 > against a SPECIFIC fixed standard and reports violations — or states there are none.

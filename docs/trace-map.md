@@ -319,6 +319,12 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 - `product/product-constitution.md` and `product/vision.md` — constitutional docs; do not edit; if content is outdated, raise as governance task
 - `architecture/domain/first-vertical-slice-blueprint.md` — uses legacy TRC-001 format at line 21; normalise to TRC-ADR/blueprint scheme when touching this file
 
+## Skills
+
+| Path | Trace ID | Bound standards | Trigger |
+|---|---|---|---|
+| `.claude/skills/critic-lenses/SKILL.md` | TRC-SKILL-CRITIC-LENSES-001 | TRC-CONSTITUTION-001, TRC-TRUST-ECONOMY-001, TRC-HUMAN-FIRST-SPEC-001, TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001 | Review a proposed decision against FlowOS fixed standards before committing |
+
 ## T4 — Skill candidates (marked only, not created)
 
 These areas have enough recurring AI-assisted work to benefit from dedicated skills:
