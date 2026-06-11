@@ -76,11 +76,31 @@ internal sealed class ScheduledReportService(
         if (dailyDue)
             state = await RunDailyTasksAsync(state, ct).ConfigureAwait(false);
 
+        // The health report and summary publish from the snapshot — refresh it just-in-time so the
+        // figures are current, not up to a day stale. Skipped when the daily task already exported a
+        // fresh snapshot this tick.
+        if ((weeklyDue || healthSummaryDue) && !dailyDue)
+            await ExportSnapshotAsync(ct).ConfigureAwait(false);
+
         if (weeklyDue)
             state = await RunWeeklyTasksAsync(state, ct).ConfigureAwait(false);
 
         if (healthSummaryDue)
             state = await RunHealthSummaryAsync(state, ct).ConfigureAwait(false);
+    }
+
+    private async Task ExportSnapshotAsync(CancellationToken ct)
+    {
+        var repo = new GitHubRepositoryRef(config.Repository.Owner, config.Repository.Name);
+        Directory.CreateDirectory(Path.GetDirectoryName(SnapshotPath)!);
+        await RunTaskAsync("state-export", async () =>
+        {
+            var result = await exportOperation.ExecuteAsync(
+                new ExportGitHubStateCommand(repo, config.Project.Title, SnapshotPath), ct).ConfigureAwait(false);
+            if (result.IsFailure)
+                throw new InvalidOperationException(string.Join("; ", result.Errors));
+            logger.LogInformation("State export written to: {Path}.", SnapshotPath);
+        }).ConfigureAwait(false);
     }
 
     private async Task<DaemonState> RunDailyTasksAsync(DaemonState state, CancellationToken ct)
@@ -99,15 +119,7 @@ internal sealed class ScheduledReportService(
             logger.LogInformation("Backlog sync: {Total} issues scanned, {Changed} changed.", result.Value!.Total, result.Value.Changed);
         }).ConfigureAwait(false);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(SnapshotPath)!);
-        await RunTaskAsync("state-export", async () =>
-        {
-            var result = await exportOperation.ExecuteAsync(
-                new ExportGitHubStateCommand(repo, project, SnapshotPath), ct).ConfigureAwait(false);
-            if (result.IsFailure)
-                throw new InvalidOperationException(string.Join("; ", result.Errors));
-            logger.LogInformation("State export written to: {Path}.", SnapshotPath);
-        }).ConfigureAwait(false);
+        await ExportSnapshotAsync(ct).ConfigureAwait(false);
 
         await RunTaskAsync("context-index", async () =>
         {
