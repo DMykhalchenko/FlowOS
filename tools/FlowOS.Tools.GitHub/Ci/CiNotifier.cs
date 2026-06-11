@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FlowOS.Tools.GitHub.Ci.Models;
 using FlowOS.Tools.GitHub.Notifications;
 
 namespace FlowOS.Tools.GitHub.Ci;
@@ -10,10 +11,13 @@ namespace FlowOS.Tools.GitHub.Ci;
 /// </summary>
 internal static class CiNotifier
 {
-    public static void Notify(string repoRoot, int prNumber, int passed, int failed, int total, bool success)
+    public static void Notify(
+        string repoRoot, int prNumber, int passed, int failed, int skipped, int total, bool success,
+        int analyzerWarnings, bool formatClean, CiTestBreakdown breakdown)
     {
         WriteResultArtifact(repoRoot, prNumber, passed, failed, total, success);
-        DesktopNotifier.Send(NotificationMessages.CiResult(prNumber, passed, failed, success));
+        DesktopNotifier.Send(NotificationMessages.CiResult(
+            prNumber, passed, failed, skipped, success, analyzerWarnings, formatClean, breakdown));
     }
 
     public static void NotifyPrOpened(int prNumber, string url)

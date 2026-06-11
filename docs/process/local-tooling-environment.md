@@ -87,10 +87,15 @@ GitHub hook checks are read-only. Hooks must not close issues, edit PRs, apply p
 
 ## Desktop Notifications
 
-`flowos-github` raises OS desktop notifications on lifecycle events — `work finish` (PR opened),
+`flowos-github` raises OS desktop notifications on lifecycle events — `work start` (whether the
+started issue has complete process metadata, and what is missing if not), `work finish` (PR opened),
 `ci test` (pass/fail), `deploy run` (success/fail + health), the daemon's consolidated per-poll
 issue/PR activity, and a twice-daily health-report summary. Notifications are ambient, glanceable,
 and never block the command.
+
+The `ci test` notification carries the stage detail: passed/failed/**skipped** counts, a per-suite
+breakdown (unit / integration / component / architecture, parsed from the trx — UI/E2E and container
+suites are excluded from the gate), and the linter results (analyzer-warning count and format check).
 
 - **Linux dependency:** the Linux sender shells out to `notify-send` (libnotify — package
   `libnotify-bin` on Debian/Ubuntu). When `notify-send` is absent, no display is available, or the

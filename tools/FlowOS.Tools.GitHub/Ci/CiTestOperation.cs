@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using FlowOS.Tools.GitHub.Abstraction;
+using FlowOS.Tools.GitHub.Ci.Models;
 using FlowOS.Tools.GitHub.Common;
 using FlowOS.Tools.GitHub.Models;
 using SysProcess = System.Diagnostics.Process;
@@ -26,6 +27,7 @@ public sealed record CiTestResult(
     CoverletReport? Coverage,
     RoslynWarningReport Warnings,
     FormatCheckResult Format,
+    CiTestBreakdown Breakdown,
     string CommentBody);
 
 internal sealed record FailedTest(string Name, string? Reason);
@@ -60,8 +62,8 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             Console.WriteLine();
             var emptyWarnings = new RoslynWarningReport(0, []);
             var emptyFormat = new FormatCheckResult(false, []);
-            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true, []);
-            return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, dryComment));
+            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true, [], CiTestBreakdown.Empty);
+            return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, CiTestBreakdown.Empty, dryComment));
         }
 
         var coverageDir = Path.Combine(Path.GetTempPath(), $"flowos-ci-coverage-{Guid.NewGuid():N}");
@@ -84,9 +86,11 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         int containerExit;
         string testOutput;
         string buildLog;
+        string buildWarningsLog;
         string formatLog;
         int formatExitCode;
         CoverletReport? coverage = null;
+        CiTestBreakdown breakdown = CiTestBreakdown.Empty;
 
         try
         {
@@ -103,9 +107,13 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
                 (containerExit, testOutput) = RunPodman(argList);
             }
 
-            buildLog      = TryReadFile(Path.Combine(coverageDir, "build.log"));
-            formatLog     = TryReadFile(Path.Combine(coverageDir, "format.log"));
-            formatExitCode = TryReadExitCode(Path.Combine(coverageDir, "format.exitcode"));
+            buildLog        = TryReadFile(Path.Combine(coverageDir, "build.log"));
+            buildWarningsLog = TryReadFile(Path.Combine(coverageDir, "build-warnings.log"));
+            formatLog       = TryReadFile(Path.Combine(coverageDir, "format.log"));
+            formatExitCode  = TryReadExitCode(Path.Combine(coverageDir, "format.exitcode"));
+
+            // Parse the trx(s) before the finally deletes the results directory.
+            breakdown = TrxParser.ParseDirectory(coverageDir);
 
             if (command.WithCoverage)
             {
@@ -122,14 +130,18 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             catch { }
         }
 
-        var (total, passed, failed, skipped) = ParseTestOutput(testOutput);
+        // Prefer the structured trx totals; fall back to the console summary when no trx was produced.
+        var (total, passed, failed, skipped) = breakdown.IsEmpty
+            ? ParseTestOutput(testOutput)
+            : (breakdown.Total, breakdown.Passed, breakdown.Failed, breakdown.Skipped);
         var failedTests = ParseFailedTests(testOutput);
-        var warnings = RoslynWarningParser.Parse(buildLog);
+        var warnings = RoslynWarningParser.Parse(
+            string.IsNullOrWhiteSpace(buildWarningsLog) ? buildLog : buildWarningsLog);
         var format = FormatCheckParser.Parse(formatLog, formatExitCode);
 
         var commentBody = BuildCommentBody(
             total, passed, failed, skipped, containerExit,
-            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false, failedTests);
+            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false, failedTests, breakdown);
 
         Console.WriteLine(commentBody);
         Console.WriteLine();
@@ -138,7 +150,9 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             && warnings.TotalCount <= command.AnalyzerThreshold
             && !format.HasViolations;
 
-        CiNotifier.Notify(command.SourceRoot, command.PrNumber, passed, failed, total, overallSuccess);
+        CiNotifier.Notify(
+            command.SourceRoot, command.PrNumber, passed, failed, skipped, total, overallSuccess,
+            warnings.TotalCount, !format.HasViolations, breakdown);
 
         if (command.PostComment)
         {
@@ -159,7 +173,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         }
 
         return Result<CiTestResult>.Success(
-            new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, commentBody));
+            new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, breakdown, commentBody));
     }
 
     private static IReadOnlyList<string> BuildPodmanArgList(string sourceRoot, string coverageDir, bool withCoverage)
@@ -193,19 +207,18 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         // source root (the script's working directory) so source-reading tests pass (#918).
         sb.Append("export REPO_ROOT=\"$(pwd)\"; ");
 
-        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} > {coverageDir}/build.log 2>&1; ");
+        // Roslyn analyzer/compiler warnings go to a dedicated file logger (warningsonly) for a clean,
+        // structured parse — independent of the full build console log. Single-quoted so sh does not
+        // split on the ';' separating the flp parameters.
+        sb.Append($"dotnet build FlowOS.sln -c Release --nologo {artifacts} '-flp:logfile={coverageDir}/build-warnings.log;warningsonly;verbosity=normal' > {coverageDir}/build.log 2>&1; ");
 
+        // Always emit a trx (default unique name per project) into the results dir so results can be
+        // parsed and categorised by project/namespace. Coverage collection is added on top when asked.
+        sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
+        sb.Append($" --filter '{TestCategoryFilter}'");
+        sb.Append($" --logger trx --results-directory {coverageDir}");
         if (withCoverage)
-        {
-            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
-            sb.Append($" --filter '{TestCategoryFilter}'");
-            sb.Append($" --collect:'XPlat Code Coverage' --results-directory {coverageDir}");
-        }
-        else
-        {
-            sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
-            sb.Append($" --filter '{TestCategoryFilter}'");
-        }
+            sb.Append(" --collect:'XPlat Code Coverage'");
 
         sb.Append("; TEST_EXIT=$?; ");
 
@@ -365,7 +378,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         int total, int passed, int failed, int skipped, int exitCode,
         CoverletReport? coverage,
         RoslynWarningReport warnings, FormatCheckResult format, int analyzerThreshold,
-        bool dryRun, IReadOnlyList<FailedTest> failedTests)
+        bool dryRun, IReadOnlyList<FailedTest> failedTests, CiTestBreakdown breakdown)
     {
         var sb = new StringBuilder();
         sb.AppendLine(CommentMarker);
@@ -392,6 +405,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine("|------:|-------:|-------:|--------:|");
         sb.AppendLine($"| {total} | {passed} | {failed} | {skipped} |");
 
+        AppendCategorySection(sb, breakdown);
         AppendFailedTestsSection(sb, failedTests);
         AppendAnalyzerSection(sb, warnings, analyzerThreshold, analyzerFailed);
         AppendFormatSection(sb, format);
@@ -417,6 +431,22 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine($"_Generated by `flowos-github ci test` at {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm} UTC_");
 
         return sb.ToString();
+    }
+
+    private static void AppendCategorySection(StringBuilder sb, CiTestBreakdown breakdown)
+    {
+        if (breakdown.IsEmpty)
+            return;
+
+        sb.AppendLine();
+        sb.AppendLine("### Tests by suite");
+        sb.AppendLine();
+        sb.AppendLine("| Suite | Passed | Failed | Skipped |");
+        sb.AppendLine("|-------|-------:|-------:|--------:|");
+        foreach (var c in breakdown.NonEmpty)
+            sb.AppendLine($"| {c.Category} | {c.Passed} | {c.Failed} | {c.Skipped} |");
+        sb.AppendLine();
+        sb.AppendLine("_UI/E2E (`RequiresE2E`) and container (`RequiresDocker`) suites are excluded from this gate._");
     }
 
     private static void AppendFailedTestsSection(StringBuilder sb, IReadOnlyList<FailedTest> failedTests)
