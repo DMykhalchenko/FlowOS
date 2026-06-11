@@ -36,6 +36,21 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Should_Render_Select_With_Flow_Class_And_Options()
+    {
+        string? value = "Europe/Kyiv";
+        var cut = Render<FlowSelect>(parameters => parameters
+            .Add(p => p.Value, value)
+            .Add(p => p.ValueExpression, () => value)
+            .Add(p => p.Name, "time-zone")
+            .AddChildContent("<option value=\"UTC\">UTC</option><option value=\"Europe/Kyiv\">Europe/Kyiv</option>"));
+
+        Assert.Contains("flow-select", cut.Markup);
+        Assert.Contains("Europe/Kyiv", cut.Markup);
+        Assert.Equal("Europe/Kyiv", cut.Find("select").GetAttribute("value"));
+    }
+
+    [Fact]
     public void Should_Render_DataGrid_From_Flow_Column_Definitions()
     {
         var rows = new[] { new TestRow("Morning flow", "Active") };

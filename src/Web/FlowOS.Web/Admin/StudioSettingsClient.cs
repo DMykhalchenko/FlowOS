@@ -10,13 +10,14 @@ public sealed record StudioSettingsDto(
     string? AddressLocality,
     string? Telephone,
     string? GoogleBusinessProfileUrl,
+    string TimeZoneId,
     bool IsGoogleSignInEnabled,
     bool IsFacebookSignInEnabled);
 
 public interface IStudioSettingsClient
 {
     Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
-    Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, CancellationToken cancellationToken);
+    Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken);
 }
 
 public sealed class StudioSettingsClient : IStudioSettingsClient
@@ -42,6 +43,7 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
             tenant.AddressLocality,
             tenant.Telephone,
             tenant.GoogleBusinessProfileUrl,
+            tenant.TimeZoneId,
             tenant.IsGoogleSignInEnabled,
             tenant.IsFacebookSignInEnabled);
     }
@@ -53,8 +55,9 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         string? addressLocality,
         string? telephone,
         string? googleBusinessProfileUrl,
+        string timeZoneId,
         CancellationToken cancellationToken)
         => _updateHandler.HandleAsync(
-            new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl),
+            new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId),
             cancellationToken);
 }

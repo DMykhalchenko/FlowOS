@@ -7,10 +7,13 @@ public sealed class Tenant
 {
     private readonly List<object> _events = [];
 
+    public const string DefaultTimeZoneId = "UTC";
+
     public TenantId Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     public TenantStatus Status { get; private set; } = TenantStatus.Active;
+    public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
     public string? StreetAddress { get; private set; }
     public string? AddressLocality { get; private set; }
     public string? Telephone { get; private set; }
@@ -77,10 +80,14 @@ public sealed class Tenant
         string? addressLocality,
         string? telephone,
         string? googleBusinessProfileUrl,
+        string timeZoneId,
         DateTimeOffset now)
     {
         if (googleBusinessProfileUrl is not null && !IsValidGbpUrl(googleBusinessProfileUrl))
             throw new InvalidOperationException("tenant.invalid_gbp_url");
+
+        if (string.IsNullOrWhiteSpace(timeZoneId) || !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
+            throw new InvalidOperationException("tenant.invalid_timezone");
 
         string? normalizedTelephone = null;
         if (!string.IsNullOrWhiteSpace(telephone))
@@ -94,6 +101,7 @@ public sealed class Tenant
         AddressLocality = NullIfBlank(addressLocality);
         Telephone = normalizedTelephone;
         GoogleBusinessProfileUrl = NullIfBlank(googleBusinessProfileUrl);
+        TimeZoneId = timeZoneId;
 
         _events.Add(new StudioSettingsUpdated(Id, actor, now));
     }

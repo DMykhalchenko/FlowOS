@@ -13,4 +13,5 @@ public sealed record UpdateStudioSettingsCommand(
     string? StreetAddress,
     string? AddressLocality,
     string? Telephone,
-    string? GoogleBusinessProfileUrl);
+    string? GoogleBusinessProfileUrl,
+    string TimeZoneId);

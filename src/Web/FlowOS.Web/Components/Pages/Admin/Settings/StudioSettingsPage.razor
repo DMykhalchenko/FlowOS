@@ -76,6 +76,15 @@
                                @bind-Value="_telephone"
                                Placeholder="+1 555 000 0000" />
                 </FlowField>
+                <FlowField Label="Timezone">
+                    <FlowSelect Name="time-zone" @bind-Value="_timeZone">
+                        @foreach (var tz in TimeZones)
+                        {
+                            <option value="@tz.Id">@tz.Id</option>
+                        }
+                    </FlowSelect>
+                    <p class="flow-muted flow-field-help">Class times are displayed in this timezone.</p>
+                </FlowField>
             </FlowForm>
         </section>
 
@@ -161,7 +170,11 @@
     private string _addressLocality = string.Empty;
     private string _telephone = string.Empty;
     private string _gbpUrl = string.Empty;
+    private string _timeZone = "UTC";
     private string? _message;
+
+    private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
+        TimeZoneInfo.GetSystemTimeZones().OrderBy(tz => tz.Id, StringComparer.Ordinal).ToList();
     private bool _isError;
     private bool _isLoading;
     private bool _forbidden;
@@ -197,6 +210,7 @@
             _addressLocality = _settings.AddressLocality ?? string.Empty;
             _telephone = _settings.Telephone ?? string.Empty;
             _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
+            _timeZone = _settings.TimeZoneId;
         }
     }
 
@@ -219,6 +233,7 @@
                 NullIfBlank(_addressLocality),
                 NullIfBlank(_telephone),
                 NullIfBlank(_gbpUrl),
+                _timeZone,
                 CancellationToken.None);
 
             _message = "Settings saved.";
@@ -228,6 +243,11 @@
         catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_gbp_url")
         {
             _message = "Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.";
+            _isError = true;
+        }
+        catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_timezone")
+        {
+            _message = "Invalid timezone. Choose a timezone from the list.";
             _isError = true;
         }
         catch

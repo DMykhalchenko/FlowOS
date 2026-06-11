@@ -1,0 +1,35 @@
+@* Native washi select (canon: components.md → FlowInput / FlowSelect; .flow-select styling added for
+   #898). Extends InputBase<string?> like FlowInput so it works both standalone (Value/ValueChanged) and
+   inside an EditForm/EditContext. The caller supplies <option> elements as ChildContent. On touch devices
+   the browser renders its native picker (canon: native pickers on mobile). #937 can adopt this wrapper in
+   place of the raw <select class="flow-select"> still used on the Notifications and Payments pages. *@
+
+@inherits InputBase<string?>
+
+<select id="@Name"
+        name="@Name"
+        class="@ComputedCssClass"
+        disabled="@Disabled"
+        @bind="CurrentValueAsString">
+    @ChildContent
+</select>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string ComputedCssClass =>
+        string.Join(' ', new[] { "flow-select", CssClass, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
+}
