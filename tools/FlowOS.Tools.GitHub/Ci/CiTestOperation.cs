@@ -37,9 +37,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     private const string CommentMarker    = "<!-- flowos-ci-test-report -->";
     private const string StatusContext    = "flowos-ci/test";
 
-    // Exclude both container-only (Testcontainers) and browser-only (Playwright/axe/visual) suites —
-    // neither can run in the headless tool container. Must match dev.ps1's gate so the two never drift
-    // (RequiresE2E leaking in produced nondeterministic CI runs after #909 added the E2E suite).
+    // Exclude the container (Testcontainers) and browser (Playwright/axe/visual) suites — neither can
+    // run inside this gate's headless SDK container. RequiresContainer tests spin up their own Postgres
+    // container via the Docker-compatible socket, which isn't reachable from within the nested CI
+    // container ("container-in-container"); they run on the host via `./dev.ps1 integration`. Enabling
+    // them in the gate (mount the host Podman socket) is tracked in #954. RequiresE2E needs a browser
+    // and a running app. Must match dev.ps1's gate filter so the two never drift (#909).
     private const string TestCategoryFilter = "Category!=RequiresContainer&Category!=RequiresE2E";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
@@ -439,10 +442,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     // Suites the gate filter (TestCategoryFilter) deliberately skips — surfaced in the report so a
     // reader sees what did NOT run here and how to run it, rather than silently omitting them. These
     // run on the host (the headless CI container has no nested container runtime or browser).
-    private static readonly (string Label, string Trait, string RunWith)[] ExcludedSuites =
+    private static readonly (string Label, string Trait, string RunWith, string Why)[] ExcludedSuites =
     [
-        ("Container (Testcontainers / Postgres)", "RequiresContainer", "./dev.ps1 integration"),
-        ("UI / E2E (Playwright)", "RequiresE2E", "./dev.ps1 e2e"),
+        ("Container (Testcontainers / Postgres)", "RequiresContainer", "./dev.ps1 integration",
+            "can't start a nested container inside the CI container (#954)"),
+        ("UI / E2E (Playwright)", "RequiresE2E", "./dev.ps1 e2e",
+            "needs a browser and a running app"),
     ];
 
     private static void AppendCategorySection(StringBuilder sb, CiTestBreakdown breakdown)
@@ -461,7 +466,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine();
         sb.AppendLine("**Excluded by gate filter** (not run here — run on the host):");
         foreach (var e in ExcludedSuites)
-            sb.AppendLine($"- {e.Label} — `Category={e.Trait}`, via `{e.RunWith}`");
+            sb.AppendLine($"- {e.Label} — `Category={e.Trait}`, via `{e.RunWith}` ({e.Why})");
     }
 
     private static void AppendFailedTestsSection(StringBuilder sb, IReadOnlyList<FailedTest> failedTests)
