@@ -138,6 +138,8 @@ Procedural reference lives in on-demand skills — load the one that matches the
 - **`flowos-tooling`** — the full `flowos-github` / `flowos-context` command reference, `--report-out` schema, delivery & iteration planning, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
 - **`flowos-deploy`** — the deployment runbook (`flowos-github deploy *`, GHCR pull-based single-image model, ADR-0008). Deployment is tool-driven, never GitHub Actions.
 
+Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
+
 Publish/activate the CLI when the binary is stale: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
 
 ## GitHub access — route by operation type
