@@ -155,6 +155,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 | Path | Trace ID | Topic |
 |---|---|---|
+| `../AGENTS.md` (repo root) | TRC-PROC-AGENT-CONFIG-001 | AI agent configuration & operating standard (settings, hooks, skills, MCP, plugins) |
 | `process/ai-assisted-engineering/ai-backlog-refinement.md` | TRC-PROC-AI-BACKLOG-001 | AI-assisted backlog refinement |
 | `process/ai-assisted-engineering/context-index-ai-usage.md` | TRC-PROC-CONTEXT-AI-001 | Context index AI usage |
 | `process/ai-assisted-engineering/context-index-research.md` | TRC-PROC-CONTEXT-RESEARCH-001 | Context index research |
@@ -324,6 +325,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | Path | Trace ID | Bound standards | Trigger |
 |---|---|---|---|
 | `.claude/skills/critic-lenses/SKILL.md` | TRC-SKILL-CRITIC-LENSES-001 | TRC-CONSTITUTION-001, TRC-TRUST-ECONOMY-001, TRC-HUMAN-FIRST-SPEC-001, TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001 | Review a proposed decision against FlowOS fixed standards before committing |
+| `.claude/skills/flowos-build/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | Build/test commands, build-stamp cache, verbose-output offload |
+| `.claude/skills/flowos-tooling/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | flowos-github / flowos-context CLI reference, daemon artifacts, config-files source-of-truth |
+| `.claude/skills/flowos-deploy/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001, TRC-ADR-0008 | Deployment runbook (flowos-github deploy *, GHCR pull-based model) |
 
 ## T4 — Skill candidates (marked only, not created)
 
