@@ -41,16 +41,23 @@ public sealed class AuditTraceabilityOperation
             var fields = TraceBodyParser.Parse(issue.Body);
 
             // ── Trace IDs ────────────────────────────────────────────────────
-            if (string.IsNullOrWhiteSpace(fields.TraceIds))
+            // Epics declare traceability via Trace Scope (per epic.yml); all other types use Trace IDs.
+            var traceIdentifier = issueType is FlowOSIssueType.Epic ? fields.TraceScope : fields.TraceIds;
+
+            if (string.IsNullOrWhiteSpace(traceIdentifier))
             {
                 missingTraceId++;
+                var fieldName = issueType is FlowOSIssueType.Epic ? "Trace Scope" : "Trace IDs";
+                var action = issueType is FlowOSIssueType.Epic
+                    ? "Add a 'Trace Scope: TRC-<DOMAIN>-<NNN>' line to the epic body per the epic template."
+                    : "Add a 'Trace IDs: TRC-<DOMAIN>-<NNN>' line to the issue body. Assign a real trace ID from the traceability matrix (docs/domain/traceability-matrix.md).";
                 blocking.Add(new TraceAuditFinding(
                     issue.Number, issue.Title,
                     "TRACE-001",
-                    $"#{issue.Number} ({issueType}) has no Trace IDs field.",
-                    "Add a 'Trace IDs: TRC-<DOMAIN>-<NNN>' line to the issue body. Assign a real trace ID from the traceability matrix (docs/domain/traceability-matrix.md)."));
+                    $"#{issue.Number} ({issueType}) has no {fieldName} field.",
+                    action));
             }
-            else if (TraceBodyParser.IsTrcTbd(fields.TraceIds))
+            else if (TraceBodyParser.IsTrcTbd(traceIdentifier))
             {
                 withTrcTbd++;
                 blocking.Add(new TraceAuditFinding(
