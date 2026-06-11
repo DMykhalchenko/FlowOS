@@ -1,5 +1,7 @@
 # AGENTS.md
 
+Trace ID: TRC-PROC-AGENT-CONFIG-001
+
 Canonical operating rules for all AI agents working in the FlowOS repository. This file is the single source of truth. Read it before doing any non-trivial work. Procedural reference (CLI commands, build, deployment) lives in on-demand skills — see [Tooling, Build & Deploy](#tooling-build--deploy).
 
 ## Project
