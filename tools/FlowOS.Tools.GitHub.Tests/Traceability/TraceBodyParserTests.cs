@@ -75,4 +75,21 @@ public sealed class TraceBodyParserTests
         Assert.True(TraceBodyParser.Parse("Parent relation: 128").HasParentRelation);
         Assert.False(TraceBodyParser.Parse("No parent here").HasParentRelation);
     }
+
+    [Fact]
+    public void Parse_ExtractsTraceScope_WhenPresent()
+    {
+        var fields = TraceBodyParser.Parse("Trace Scope: TRC-GOV-001, TRC-GOV-002");
+
+        Assert.Equal("TRC-GOV-001, TRC-GOV-002", fields.TraceScope);
+        Assert.Null(fields.TraceIds);
+    }
+
+    [Fact]
+    public void Parse_TraceScopeIsNull_WhenAbsent()
+    {
+        var fields = TraceBodyParser.Parse("Trace IDs: TRC-GOV-001");
+
+        Assert.Null(fields.TraceScope);
+    }
 }

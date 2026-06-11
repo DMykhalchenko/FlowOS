@@ -104,11 +104,31 @@ public sealed class AuditTraceabilityOperationTests
     [Fact]
     public void Execute_SkipsEpics_FromParentAndCqsChecks()
     {
-        var snapshot = BuildSnapshot([Epic(1, "Trace IDs: TRC-GOV-001")]);
+        var snapshot = BuildSnapshot([Epic(1, "Trace Scope: TRC-GOV-001")]);
 
         var result = _operation.Execute(new AuditTraceabilityCommand(snapshot, "snapshot.json"));
 
         Assert.Empty(result.Value!.BlockingErrors);
+    }
+
+    [Fact]
+    public void Execute_NoTrace001_WhenEpicHasTraceScope()
+    {
+        var snapshot = BuildSnapshot([Epic(1, "Trace Scope: TRC-GOV-001\nCoverage Goal: full")]);
+
+        var result = _operation.Execute(new AuditTraceabilityCommand(snapshot, "snapshot.json"));
+
+        Assert.DoesNotContain(result.Value!.BlockingErrors, f => f.Code == "TRACE-001" && f.IssueNumber == 1);
+    }
+
+    [Fact]
+    public void Execute_Trace001_WhenEpicHasNoTraceScope()
+    {
+        var snapshot = BuildSnapshot([Epic(1, "Coverage Goal: full")]);
+
+        var result = _operation.Execute(new AuditTraceabilityCommand(snapshot, "snapshot.json"));
+
+        Assert.Contains(result.Value!.BlockingErrors, f => f.Code == "TRACE-001" && f.IssueNumber == 1);
     }
 
     [Fact]
