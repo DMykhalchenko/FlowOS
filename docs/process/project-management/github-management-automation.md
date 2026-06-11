@@ -320,7 +320,7 @@ Start the daemon:
 flowos-github daemon [--poll-interval 60]
 ```
 
-Daemon output files are written to stable paths — see `AGENTS.md` → Daemon Artifacts.
+Daemon output files are written to stable paths — see the `flowos-tooling` skill → Daemon-maintained artifacts.
 
 Mutations (relation repair apply, label sync, milestone normalize apply) must be triggered **manually** via direct CLI invocation with explicit `--apply --confirm` flags. The daemon never calls mutation commands.
 
