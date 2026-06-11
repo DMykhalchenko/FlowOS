@@ -1,6 +1,6 @@
-/* ── Landing page — washi light, practitioner-first (#509 / TRC-LANDING-UI-001) ──
-   Scoped CSS (CSP-safe, served via FlowOS.Web.styles.css). The .lp-root base rule
-   lives in LandingLayout.razor.css because the wrapper element is rendered there. */
+/* ── Landing page — washi brand modernization (#930 / TRC-LANDING-FIX-001) ──
+   Scoped CSS. Base state fully visible — motion is purely additive (reduced-motion
+   and non-supporting browsers always see content). .lp-root in LandingLayout.razor.css. */
 
 .lp-skip {
     position: absolute;
@@ -71,7 +71,7 @@ p { margin: 0; }
     font-size: var(--text-md);
     font-weight: 600;
     text-decoration: none;
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 9px 18px;
     border: 1px solid transparent;
     transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease;
@@ -87,12 +87,43 @@ p { margin: 0; }
     outline-offset: 2px;
 }
 
+/* ── Tonal zones ── */
+.lp-zone-raised { background: var(--paper-1); }
+.lp-zone-deep   { background: var(--paper-deep); }
+
 /* ── Hero ── */
-.lp-hero { padding: 56px 0 24px; }
+.lp-hero {
+    position: relative;
+    padding: 52px 0 20px;
+    overflow: hidden;
+}
+
+/* Background diagonal wave lines — default: drawn and visible */
+.lp-wave-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.lp-wave-bg svg {
+    position: absolute;
+    right: -4%;
+    top: -8%;
+    width: 80%;
+    height: 130%;
+}
+.lp-wave-bg path { fill: none; stroke-linecap: round; }
+.lp-wbg-1 { stroke: var(--wave); stroke-width: 1.2; opacity: .22; }
+.lp-wbg-2 { stroke: var(--take); stroke-width: 1.0; opacity: .15; }
+.lp-wbg-3 { stroke: var(--wave); stroke-width: .9;  opacity: .12; }
+
 .lp-hero-inner {
+    position: relative;
+    z-index: 1;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 40px;
+    gap: 36px;
     align-items: center;
 }
 .lp-eyebrow {
@@ -111,37 +142,41 @@ p { margin: 0; }
     letter-spacing: -0.01em;
 }
 .lp-lede {
-    margin-top: 20px;
+    margin-top: 18px;
     max-width: 36rem;
     font-size: var(--text-lg);
     line-height: 1.6;
     color: var(--sumi-2);
 }
-.lp-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
-.lp-hero-note { margin-top: 14px; font-size: var(--text-sm); color: var(--sumi-3); }
+.lp-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-3); }
 
-.lp-hero-mark { display: flex; justify-content: center; }
-.lp-seal-card {
+/* Right column — wave crest visual; default: drawn at final opacities */
+.lp-hero-visual {
     display: flex;
-    flex-direction: column;
+    justify-content: center;
     align-items: center;
-    gap: 12px;
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    border-radius: 20px;
-    padding: 44px 56px;
-    box-shadow: var(--shadow-lg);
+    max-height: 220px;
+    overflow: hidden;
 }
-.lp-seal-card > * { position: relative; z-index: 1; }
-.lp-seal-word { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--sumi); }
-.lp-seal-sub { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); letter-spacing: 0.15em; }
+.lp-hero-visual svg { width: 100%; max-width: 380px; height: auto; }
 
-/* ── Sections ── */
-.lp-values, .lp-steps { padding: 64px 0; }
-.lp-values { border-top: 1px solid var(--line); }
-.lp-section-inner > h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 700; }
+.lp-hv-sun   { fill: var(--ouchre); opacity: .14; }
+.lp-hv-crest { fill: none; stroke-linecap: round; }
+.lp-hv1      { stroke: var(--wave); stroke-width: 1.8; opacity: .6;  }
+.lp-hv2      { stroke: var(--take); stroke-width: 1.5; opacity: .5;  }
+.lp-hv3      { stroke: var(--wave); stroke-width: 1.1; opacity: .34; }
+.lp-hv-spray { fill: var(--wave);   opacity: .5; }
+
+/* ── Values ── */
+.lp-values { padding: 52px 0; }
+
+.lp-section-inner > h2 {
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 700;
+}
 .lp-section-lede {
-    margin-top: 14px;
+    margin-top: 12px;
     max-width: 40rem;
     font-size: var(--text-lg);
     line-height: 1.6;
@@ -150,63 +185,55 @@ p { margin: 0; }
 
 .lp-grid {
     list-style: none;
-    margin: 36px 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
-}
-.lp-card {
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    border-radius: 14px;
-    padding: 24px;
-}
-.lp-card > * { position: relative; z-index: 1; }
-.lp-card h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 8px; }
-.lp-card p { color: var(--sumi-2); line-height: 1.55; }
-
-/* ── Steps ── */
-.lp-steps { border-top: 1px solid var(--line); }
-.lp-steps-list {
-    list-style: none;
     margin: 32px 0 0;
     padding: 0;
     display: grid;
     grid-template-columns: 1fr;
-    gap: 24px;
+    gap: 0;
+}
+
+/* Value items — no borders; separated by hairline + space */
+.lp-value-item {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--line);
+}
+.lp-value-item:first-child { border-top: 1px solid var(--line); }
+.lp-value-item h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
+.lp-value-item p  { color: var(--sumi-2); line-height: 1.55; }
+
+/* ── Steps ── */
+.lp-steps { padding: 52px 0; }
+.lp-steps-list {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
 }
 .lp-step-num {
     display: inline-grid;
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 10px;
+    border-radius: 8px;
     background: var(--take-lo);
     color: var(--take);
     font-family: var(--serif);
     font-size: 22px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 .lp-step h3 { font-size: var(--text-xl); font-weight: 600; margin-bottom: 6px; }
-.lp-step p { color: var(--sumi-2); line-height: 1.55; }
+.lp-step p  { color: var(--sumi-2); line-height: 1.55; }
 
-/* ── Final CTA ── */
-.lp-final { padding: 24px 20px 72px; }
-.lp-final-card {
-    max-width: 760px;
-    margin: 0 auto;
-    text-align: center;
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    border-radius: 20px;
-    padding: 48px 28px;
-    box-shadow: var(--shadow-md);
-}
-.lp-final-card > * { position: relative; z-index: 1; }
-.lp-final-card h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; }
-.lp-final-card > p { margin-top: 12px; color: var(--sumi-2); font-size: var(--text-lg); }
-.lp-final-card .lp-hero-cta { justify-content: center; }
+/* Connector — hidden on mobile */
+.lp-step-connector { display: none; }
+
+/* ── Final CTA band — no card, full-width tonal zone ── */
+.lp-final { padding: 56px 0 72px; }
+.lp-final h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; }
+.lp-final-sub { margin-top: 12px; color: var(--sumi-2); font-size: var(--text-lg); }
+.lp-final .lp-hero-cta { margin-top: 24px; }
 
 /* ── Footer ── */
 .lp-footer { border-top: 1px solid var(--line-1); padding: 28px 0 40px; }
@@ -220,28 +247,90 @@ p { margin: 0; }
 .lp-footer-links { display: flex; gap: 18px; }
 .lp-copy { font-family: var(--num); font-size: var(--text-sm); color: var(--sumi-3); width: 100%; }
 
-/* ── Responsive — desktop up ── */
-@media (min-width: 880px) {
-    .lp-hero { padding: 88px 0 48px; }
-    .lp-hero-inner { grid-template-columns: 1.15fr 0.85fr; gap: 56px; }
-    .lp-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
-    .lp-steps-list { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+/* Background wave bg only on desktop — on mobile it crosses copy text */
+@media (max-width: 879px) {
+    .lp-wave-bg { display: none; }
 }
 
-/* ── Entrance motion — sanctioned for the landing page only.
-      Base state is fully visible; motion is purely additive so
-      reduced-motion and non-supporting browsers always show content. ── */
+/* ── Responsive ── */
+@media (min-width: 880px) {
+    .lp-hero { padding: 80px 0 44px; }
+    .lp-hero-inner { grid-template-columns: 1.15fr 0.85fr; gap: 48px; }
+
+    .lp-grid { grid-template-columns: repeat(2, 1fr); }
+    .lp-value-item:nth-child(odd)  { padding-right: 32px; }
+    .lp-value-item:nth-child(even) { padding-left: 32px; border-left: 1px solid var(--line); }
+
+    .lp-steps-list {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0;
+        align-items: start;
+    }
+    .lp-step { position: relative; padding: 0 24px; }
+    .lp-step:first-child { padding-left: 0; }
+    .lp-step:last-child  { padding-right: 0; }
+
+    /* Connector sits between step-num badges, straddling the column boundary */
+    .lp-step-connector {
+        display: block;
+        position: absolute;
+        left: -20px;
+        top: 10px;
+        width: 40px;
+        height: 24px;
+    }
+    .lp-step-connector svg { width: 100%; height: 100%; }
+}
+
+/* ── Entrance animations — sanctioned, additive only ── */
 @media (prefers-reduced-motion: no-preference) {
+    /* Hero copy */
     .lp-reveal {
         opacity: 0;
         transform: translateY(18px);
-        animation: lp-rise .8s cubic-bezier(.2, .7, .2, 1) forwards;
+        animation: lp-rise .8s cubic-bezier(.2,.7,.2,1) forwards;
     }
     .lp-d1 { animation-delay: .05s; }
     .lp-d2 { animation-delay: .15s; }
     .lp-d3 { animation-delay: .27s; }
     .lp-d4 { animation-delay: .38s; }
 
+    /* Background wave draw-on once (override visible default to hidden, then animate in) */
+    .lp-wbg-1,
+    .lp-wbg-2,
+    .lp-wbg-3 {
+        stroke-dasharray: 2000;
+        stroke-dashoffset: 2000;
+        opacity: 0;
+        animation: lp-draw-wave 2.4s cubic-bezier(.22,1,.36,1) forwards;
+    }
+    .lp-wbg-1 { animation-name: lp-draw-wbg1; }
+    .lp-wbg-2 { animation-name: lp-draw-wbg2; animation-delay: .18s; }
+    .lp-wbg-3 { animation-name: lp-draw-wbg3; animation-delay: .34s; }
+
+    /* Hero crest draw-on once */
+    .lp-hv-sun   { opacity: 0; animation: lp-fade-sun   1.8s ease .8s  forwards; }
+    .lp-hv-spray { opacity: 0; animation: lp-fade-spray 1.6s ease 1.4s forwards; }
+    .lp-hv1 {
+        opacity: 0;
+        stroke-dasharray: 3000;
+        stroke-dashoffset: 3000;
+        animation: lp-draw-hv1 2.6s cubic-bezier(.22,1,.36,1) .15s forwards;
+    }
+    .lp-hv2 {
+        opacity: 0;
+        stroke-dasharray: 3000;
+        stroke-dashoffset: 3000;
+        animation: lp-draw-hv2 2.6s cubic-bezier(.22,1,.36,1) .35s forwards;
+    }
+    .lp-hv3 {
+        opacity: 0;
+        stroke-dasharray: 3000;
+        stroke-dashoffset: 3000;
+        animation: lp-draw-hv3 2.6s cubic-bezier(.22,1,.36,1) .55s forwards;
+    }
+
+    /* Scroll-driven section reveal */
     @supports (animation-timeline: view()) {
         .lp-scroll {
             opacity: 0;
@@ -253,6 +342,16 @@ p { margin: 0; }
     }
 }
 
-@keyframes lp-rise {
-    to { opacity: 1; transform: none; }
-}
+/* keyframes */
+@keyframes lp-rise { to { opacity: 1; transform: none; } }
+
+@keyframes lp-draw-wbg1 { to { stroke-dashoffset: 0; opacity: .22; } }
+@keyframes lp-draw-wbg2 { to { stroke-dashoffset: 0; opacity: .15; } }
+@keyframes lp-draw-wbg3 { to { stroke-dashoffset: 0; opacity: .12; } }
+
+@keyframes lp-draw-hv1  { to { stroke-dashoffset: 0; opacity: .6;  } }
+@keyframes lp-draw-hv2  { to { stroke-dashoffset: 0; opacity: .5;  } }
+@keyframes lp-draw-hv3  { to { stroke-dashoffset: 0; opacity: .34; } }
+
+@keyframes lp-fade-sun   { to { opacity: .14; } }
+@keyframes lp-fade-spray { to { opacity: .5;  } }
