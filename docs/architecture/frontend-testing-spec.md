@@ -162,4 +162,4 @@ E2E tests run entirely under Podman — no GitHub Actions required.
 | E2E | `./dev.ps1 e2e` | Restore → Build → start `compose.yaml` → wait for health → run `RequiresE2E` → stop stack |
 | Local stack only | `./dev.ps1 local-up` / `local-down` | Start/stop without running tests |
 
-The `fast` and `ci` stages exclude `RequiresE2E` via `--filter "Category!=RequiresDocker&Category!=RequiresE2E"` so tests that require a running app do not fail normal builds.
+The `fast` and `ci` stages exclude `RequiresE2E` via `--filter "Category!=RequiresContainer&Category!=RequiresE2E"` so tests that require a running app do not fail normal builds.

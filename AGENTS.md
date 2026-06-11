@@ -118,7 +118,7 @@ Layering: Domain → Application → Infrastructure → UI.
 # Unit tests only, with Coverlet XML + HTML report (artifacts/coverage-report/)
 ./dev.ps1 coverage
 
-# Full integration run — unit tests + container tests (RequiresDocker) + merged coverage report
+# Full integration run — unit tests + container tests (RequiresContainer) + merged coverage report
 # Requires Podman or Docker daemon running locally. Run before opening a PR that touches container-tested code.
 ./dev.ps1 integration
 
@@ -140,7 +140,7 @@ If the pre-commit hook fails, fix the issue — never use `--no-verify`. Do not 
 - Every new domain behaviour must have a unit test before the PR is opened. Cover tenant isolation for critical tenant-scoped flows.
 - Never leave a newly added test commented out or `[Skip]`-ed without a tracking issue.
 - Run relevant tests or state explicitly why they were not run.
-- Tests that require a running container (e.g. Testcontainers/PostgreSQL) must carry `[Trait("Category", "RequiresDocker")]`. They are excluded from `fast` and `ci` gates and run only via `./dev.ps1 integration`. Do not add this trait to in-memory domain or application tests — those belong in the standard unit/integration test projects and must run in every gate.
+- Tests that require a running container (e.g. Testcontainers/PostgreSQL) must carry `[Trait("Category", "RequiresContainer")]`. They are excluded from `fast` and `ci` gates and run only via `./dev.ps1 integration`. Do not add this trait to in-memory domain or application tests — those belong in the standard unit/integration test projects and must run in every gate.
 
 ## Implementation Lifecycle
 

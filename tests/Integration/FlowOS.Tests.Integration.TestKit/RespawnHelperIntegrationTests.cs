@@ -5,7 +5,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Integration.TestKit;
 
-[Trait("Category", "RequiresDocker")]
+[Trait("Category", "RequiresContainer")]
 public sealed class RespawnHelperIntegrationTests : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
