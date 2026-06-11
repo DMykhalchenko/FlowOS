@@ -1,4 +1,6 @@
-﻿# Reporting and Analytics
+# Reporting and Analytics
+
+Trace ID: TRC-REPORTING-001
 
 ## Types
 

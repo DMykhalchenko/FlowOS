@@ -1,4 +1,7 @@
-﻿# Bounded Contexts
+# Bounded Contexts
+
+Trace ID: TRC-BOUNDED-CONTEXTS-001
+
 
 ## Platform / Tenancy
 - Purpose: tenant lifecycle, tenant isolation, tenant configuration, and tenant visual identity.

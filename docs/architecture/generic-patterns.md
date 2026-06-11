@@ -1,4 +1,6 @@
-﻿# Generic Patterns
+# Generic Patterns
+
+Trace ID: TRC-GENERIC-PATTERNS-001
 
 FlowOS should use C# generics where they improve consistency and type safety.
 

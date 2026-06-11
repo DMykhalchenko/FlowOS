@@ -1,5 +1,8 @@
 # Audit System Requirements
 
+Trace ID: TRC-SEC-AUDIT-001
+
+
 ## Purpose
 
 Define mandatory requirements for a production-grade audit system in FlowOS.

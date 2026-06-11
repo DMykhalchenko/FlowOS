@@ -1,5 +1,7 @@
 # Observability and Audit Baseline
 
+Trace ID: TRC-OPS-OBSERVABILITY-001
+
 ## Observability Stack
 
 - .NET Aspire

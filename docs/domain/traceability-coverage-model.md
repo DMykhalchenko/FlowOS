@@ -1,6 +1,6 @@
 # Traceability Coverage Model
 
-Trace ID: TRC-GOV-001
+Trace ID: TRC-DOMAIN-TRACEABILITY-001
 Related issues: #129 (Feature), #140 (this task), #119 (Epic)
 
 ---

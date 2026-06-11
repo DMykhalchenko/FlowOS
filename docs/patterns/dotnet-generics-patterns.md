@@ -1,5 +1,7 @@
 # .NET Generics Patterns
 
+Trace ID: TRC-PATTERN-GENERICS-001
+
 ## Purpose
 
 Encourage intentional use of .NET generics to improve reuse, type safety, and module consistency.

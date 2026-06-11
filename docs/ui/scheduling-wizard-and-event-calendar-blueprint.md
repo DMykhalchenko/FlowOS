@@ -20,7 +20,7 @@ This document is a UX contract that downstream Blazor implementation tasks consu
 | **Public/student event calendar (discovery)** | **This doc** |
 | **Rescheduling flow (cancel + rebook composite)** | **This doc** |
 | **Telegram → Web handoff into the wizard** | **This doc** (contract); conversational UX in `telegram-experience.md` |
-| Booking / waitlist / cancellation **state messaging and copy** | `booking-flow-waitlist-availability.md` (TRC-BOOKING-BACKEND-001) |
+| Booking / waitlist / cancellation **state messaging and copy** | `booking-flow-waitlist-availability.md` (TRC-UI-BOOKING-FLOW-001) |
 | Admin & practitioner **internal calendars**, hoteling tiles, slot detail/roster | `calendar-hoteling-spec.md` (TRC-UI-CALENDAR-001) |
 | Backend contracts (commands, queries, events, invariants) | `scheduling-booking-blueprint.md` (TRC-BOOKING-BACKEND-001) |
 

@@ -1,5 +1,6 @@
 # Backend Capability Architecture for UX, Channels, and Product Extensions
 
+Trace ID: TRC-BACKEND-CAPABILITY-001
 Trace Scope: TRC-BACKEND-CAPABILITY-001, TRC-UX-BACKEND-001, TRC-CHANNELS-BACKEND-001
 Related: #370, #321, #329, #371, #372, #373, #435, #437, #444
 

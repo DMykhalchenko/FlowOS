@@ -1,4 +1,7 @@
-﻿# Domain Workflows
+# Domain Workflows
+
+Trace ID: TRC-DOMAIN-WORKFLOWS-001
+
 
 Purpose: describe business behavior and state transitions before aggregates, schemas, APIs, or UI design.
 

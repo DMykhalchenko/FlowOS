@@ -1,5 +1,7 @@
 # Search and Discovery Baseline (SEO/GEO)
 
+Trace ID: TRC-PRODUCT-SEARCH-001
+
 ## Purpose
 
 Define mandatory discoverability requirements for search engines and modern AI-driven discovery surfaces.

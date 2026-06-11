@@ -1,5 +1,7 @@
 # Development Coding Rules
 
+Trace ID: TRC-PATTERN-DEV-RULES-001
+
 ## Constants Over Magic Values
 
 - prefer constants for repeated strings and repeated primitive values

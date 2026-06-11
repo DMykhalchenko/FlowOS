@@ -1,4 +1,6 @@
-﻿# Upgrade Strategy
+# Upgrade Strategy
+
+Trace ID: TRC-UPGRADE-001
 
 ## Covered Components
 

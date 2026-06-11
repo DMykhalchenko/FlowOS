@@ -1,5 +1,8 @@
 # GitHub Management Automation
 
+Trace ID: TRC-PROC-GITHUB-AUTOMATION-001
+
+
 ## Principles
 
 ### CLI-First Rule

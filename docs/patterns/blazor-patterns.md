@@ -1,5 +1,8 @@
 # Blazor Patterns
 
+Trace ID: TRC-PATTERN-BLAZOR-001
+
+
 ## Purpose
 
 Define UI composition boundaries for FlowOS custom website and admin/client areas.

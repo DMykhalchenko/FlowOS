@@ -1,4 +1,7 @@
-﻿# Solution Structure
+# Solution Structure
+
+Trace ID: TRC-SOLUTION-STRUCTURE-001
+
 
 ## Recommended Layout
 

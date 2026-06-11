@@ -1,5 +1,7 @@
 # Shop Domain Baseline
 
+Trace ID: TRC-DOMAIN-SHOP-001
+
 ## Core Rule
 
 Mini shop is part of FlowOS scope, but this is not a full marketplace platform.

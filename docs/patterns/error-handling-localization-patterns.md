@@ -1,5 +1,7 @@
 # Error Handling and Localization Patterns
 
+Trace ID: TRC-PATTERN-ERROR-L10N-001
+
 ## Core Rule
 
 All user-facing errors must be localized to Ukrainian (`uk-UA`) by default.

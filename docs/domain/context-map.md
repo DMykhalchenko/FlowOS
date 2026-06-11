@@ -1,4 +1,6 @@
-﻿# Context Map
+# Context Map
+
+Trace ID: TRC-CONTEXT-MAP-001
 
 Purpose: define inter-context relationships, contracts, and boundary-safe data exchange.
 

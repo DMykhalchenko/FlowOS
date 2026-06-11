@@ -1,6 +1,6 @@
 # FlowOS — UI/UX Visual Audit (2026-06)
 
-Trace ID: TRC-UI-PLAN-001
+Trace ID: TRC-UI-VISUAL-AUDIT-001
 Related: [`ui-page-map-and-plan.md`](ui-page-map-and-plan.md), [`ui-system-spec.md`](ui-system-spec.md), [`../product/design-concept.md`](../product/design-concept.md)
 Issue: #782 · Status: complete (first pass)
 

@@ -1,4 +1,6 @@
-﻿# Notification Architecture
+# Notification Architecture
+
+Trace ID: TRC-NOTIFICATION-ARCH-001
 
 ## Core Concepts
 

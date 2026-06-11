@@ -1,5 +1,7 @@
 # Security Baseline
 
+Trace ID: TRC-SEC-BASELINE-001
+
 ## Purpose
 
 Define minimum security requirements for FlowOS across application, infrastructure, and data handling layers.

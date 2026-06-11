@@ -1,5 +1,8 @@
 # GitHub Script Migration Inventory
 
+Trace ID: TRC-PROC-GITHUB-MIGRATION-001
+
+
 All PowerShell scripts in `scripts/github/` have been deleted. The CLI-first migration is complete in terms of script removal. Some CLI replacement commands are still pending implementation.
 
 **Rule:** `FlowOS.Tools.GitHub` CLI is the canonical interface for all GitHub and process automation. No PowerShell scripts with business logic may be added.

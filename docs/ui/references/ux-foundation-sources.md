@@ -1,6 +1,6 @@
 # UX Foundation — Source Verification
 
-Trace ID: TRC-UX-FOUNDATION-001 (companion to ux-foundation.md)
+Trace ID: TRC-UX-FOUNDATION-SOURCES-001 (companion to ux-foundation.md)
 Verified: 2026-06-11 via live web fetch (Claude Code / WebFetch tool)
 Related: docs/ui/ux-foundation.md
 

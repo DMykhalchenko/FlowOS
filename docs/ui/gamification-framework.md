@@ -1,6 +1,6 @@
 # Gamification, Rewards, and Engagement Framework
 
-Trace IDs: TRC-GAMIFICATION-001
+Trace IDs: TRC-UI-GAMIFICATION-001
 Related: #330, #439
 
 ## Purpose

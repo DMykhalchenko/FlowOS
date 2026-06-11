@@ -1,5 +1,7 @@
 # EF Core Patterns
 
+Trace ID: TRC-PATTERN-EFCORE-001
+
 ## Purpose
 
 Document EF Core conventions for PostgreSQL and tenant-aware persistence.

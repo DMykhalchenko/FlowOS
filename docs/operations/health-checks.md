@@ -1,5 +1,7 @@
 # Health Checks Baseline
 
+Trace ID: TRC-OPS-HEALTH-001
+
 ## Purpose
 
 Define a standard health-check model for FlowOS services.

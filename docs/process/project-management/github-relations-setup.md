@@ -1,5 +1,7 @@
 # GitHub Relations Setup
 
+Trace ID: TRC-PROC-GITHUB-RELATIONS-001
+
 ## Purpose
 
 Define a safe, repeatable, idempotent process to apply and verify GitHub issue hierarchy and dependency relations for FlowOS planning.

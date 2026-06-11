@@ -1,5 +1,8 @@
 # FlowOS Technology Stack
 
+Trace ID: TRC-STACK-001
+
+
 # Purpose
 
 This document defines the preferred technology stack for FlowOS.

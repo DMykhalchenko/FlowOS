@@ -1,4 +1,7 @@
-﻿# Extensibility
+# Extensibility
+
+Trace ID: TRC-EXTENSIBILITY-001
+
 
 ## Strategy
 

@@ -1,4 +1,6 @@
-﻿# Security
+# Security
+
+Trace ID: TRC-SEC-ARCH-001
 
 ## Authentication Model
 

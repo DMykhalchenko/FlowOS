@@ -1,5 +1,7 @@
 # FlowOS Architecture Baseline
 
+Trace ID: TRC-ARCH-001
+
 ## Purpose
 
 This document defines the initial architecture baseline for FlowOS before solution initialization.

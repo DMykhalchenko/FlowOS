@@ -1,4 +1,6 @@
-﻿# First Vertical Slice
+﻿<!-- STATUS: ARCHIVED — early M1 planning snapshot. Superseded by docs/domain/first-vertical-slice.md and docs/architecture/domain/first-vertical-slice-blueprint.md. -->
+
+# First Vertical Slice
 
 ## Slice
 

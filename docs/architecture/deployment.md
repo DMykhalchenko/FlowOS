@@ -1,4 +1,7 @@
-﻿# Deployment
+# Deployment
+
+Trace ID: TRC-DEPLOY-001
+
 
 > **Hosting topology is decided in [ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md)**
 > (Cloud Hosting & Cloudflare Edge, amended §3/§4 2026-06-09): single VPS + Podman Compose

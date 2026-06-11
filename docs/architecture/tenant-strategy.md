@@ -1,4 +1,6 @@
-﻿# Tenant Strategy
+# Tenant Strategy
+
+Trace ID: TRC-TENANT-STRATEGY-001
 
 ## TenantId Strategy
 

@@ -1,3 +1,5 @@
+<!-- STATUS: ARCHIVED — historical M0 sprint refinement report. M0 milestone closed. -->
+
 # FlowOS Planning Report
 
 - Phase: MonthlyRefinement

@@ -1,4 +1,6 @@
-﻿# Out of Scope
+# Out of Scope
+
+Trace ID: TRC-PRODUCT-OUT-OF-SCOPE-001
 
 The following are explicitly out of current scope:
 

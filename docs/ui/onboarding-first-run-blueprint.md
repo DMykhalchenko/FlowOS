@@ -1,8 +1,8 @@
 # Onboarding, Setup Wizard & First-Run Experience UX Blueprint
 
-Trace ID: TRC-ONBOARDING-001
+Trace ID: TRC-ONBOARDING-STUDIO-001
 Related: TRC-UI-BLUEPRINT-001, TRC-UI-SYSTEM-001, TRC-PUBLIC-BOOKING-001
-Depends on: personas-and-workflow-journeys.md, information-architecture.md (product + ui), authentication-authorization.md, design-system.md, ui-system-spec.md
+Depends on: personas-human-first.md, information-architecture.md (product + ui), authentication-authorization.md, design-system.md, ui-system-spec.md
 Issue: #333
 Parent: #321
 

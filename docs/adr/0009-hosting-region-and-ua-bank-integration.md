@@ -2,6 +2,7 @@
 
 - Status: Proposed (research note feeding ADR-0008)
 - Date: 2026-06-09
+- Trace ID: TRC-ADR-0009
 - Relates to: [ADR-0008](0008-cloud-hosting-and-cloudflare-edge.md) (Cloud Hosting & Cloudflare Edge),
   `deployment.md` (TRC-DEPLOY-001)
 - Decision driver: future integration with **monobank Acquiring** and **PrivatBank / LiqPay**

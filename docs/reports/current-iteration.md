@@ -1,5 +1,8 @@
 # Current Iteration Report
 
+Trace ID: TRC-REPORT-ITERATION-001
+
+
 - Iteration: M0 Quality Gates
 - Milestone scope: M0 - Foundation & Pre-MVP Setup
 - Active (status: in-progress): 0

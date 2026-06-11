@@ -1,3 +1,5 @@
+<!-- STATUS: ARCHIVED — design decision trail for the "flow" wordmark. Content merged into brand-mark-wordmark-and-spinner.md (TRC-BRAND-WORDMARK-001). Retained as decision record. -->
+
 # Brand Mark — Addendum 002: Final wordmark = "flow", text only
 
 Trace ID: TRC-BRAND-WORDMARK-001-A002
