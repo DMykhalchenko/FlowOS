@@ -40,7 +40,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     // Exclude both container-only (Testcontainers) and browser-only (Playwright/axe/visual) suites —
     // neither can run in the headless tool container. Must match dev.ps1's gate so the two never drift
     // (RequiresE2E leaking in produced nondeterministic CI runs after #909 added the E2E suite).
-    private const string TestCategoryFilter = "Category!=RequiresDocker&Category!=RequiresE2E";
+    private const string TestCategoryFilter = "Category!=RequiresContainer&Category!=RequiresE2E";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
@@ -117,9 +117,12 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
             if (command.WithCoverage)
             {
+                // With --logger trx, VSTest also copies each cobertura into the trx attachments
+                // ("…/In/<host>/coverage.cobertura.xml"). Skip those copies so the coverlet output is
+                // picked as before — otherwise FirstOrDefault may land on an attachment and under-report.
                 var xmlPath = command.CoverageXmlPath
                     ?? Directory.EnumerateFiles(coverageDir, "coverage.cobertura.xml", SearchOption.AllDirectories)
-                               .FirstOrDefault();
+                               .FirstOrDefault(p => !p.Replace('\\', '/').Contains("/In/", StringComparison.Ordinal));
                 if (xmlPath is not null)
                     coverage = CoverletXmlParser.TryParse(xmlPath);
             }
@@ -433,6 +436,15 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         return sb.ToString();
     }
 
+    // Suites the gate filter (TestCategoryFilter) deliberately skips — surfaced in the report so a
+    // reader sees what did NOT run here and how to run it, rather than silently omitting them. These
+    // run on the host (the headless CI container has no nested container runtime or browser).
+    private static readonly (string Label, string Trait, string RunWith)[] ExcludedSuites =
+    [
+        ("Container (Testcontainers / Postgres)", "RequiresContainer", "./dev.ps1 integration"),
+        ("UI / E2E (Playwright)", "RequiresE2E", "./dev.ps1 e2e"),
+    ];
+
     private static void AppendCategorySection(StringBuilder sb, CiTestBreakdown breakdown)
     {
         if (breakdown.IsEmpty)
@@ -445,8 +457,11 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine("|-------|-------:|-------:|--------:|");
         foreach (var c in breakdown.NonEmpty)
             sb.AppendLine($"| {c.Category} | {c.Passed} | {c.Failed} | {c.Skipped} |");
+
         sb.AppendLine();
-        sb.AppendLine("_UI/E2E (`RequiresE2E`) and container (`RequiresDocker`) suites are excluded from this gate._");
+        sb.AppendLine("**Excluded by gate filter** (not run here — run on the host):");
+        foreach (var e in ExcludedSuites)
+            sb.AppendLine($"- {e.Label} — `Category={e.Trait}`, via `{e.RunWith}`");
     }
 
     private static void AppendFailedTestsSection(StringBuilder sb, IReadOnlyList<FailedTest> failedTests)

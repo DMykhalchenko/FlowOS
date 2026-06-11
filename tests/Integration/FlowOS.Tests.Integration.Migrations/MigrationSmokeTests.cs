@@ -19,7 +19,7 @@ using Testcontainers.PostgreSql;
 
 namespace FlowOS.Tests.Integration.Migrations;
 
-[Trait("Category", "RequiresDocker")]
+[Trait("Category", "RequiresContainer")]
 public sealed class MigrationSmokeTests : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
