@@ -32,6 +32,29 @@
       "Bash(gh issue view:*)",
       "Bash(gh pr view:*)",
       "Bash(gh label list:*)"
+    ],
+    "deny": [
+      "Bash(git push origin main)",
+      "Bash(git push origin master)",
+      "Bash(git push * main)",
+      "Bash(git push * master)",
+      "Bash(git push * main:*)",
+      "Bash(git push * master:*)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git push * HEAD:master)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-push-main.sh"
+          }
+        ]
+      }
     ]
   }
 }
