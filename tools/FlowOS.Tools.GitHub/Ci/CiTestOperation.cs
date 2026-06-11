@@ -124,14 +124,21 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
             if (command.WithCoverage)
             {
-                // With --logger trx, VSTest also copies each cobertura into the trx attachments
-                // ("…/In/<host>/coverage.cobertura.xml"). Skip those copies so the coverlet output is
-                // picked as before — otherwise FirstOrDefault may land on an attachment and under-report.
-                var xmlPath = command.CoverageXmlPath
-                    ?? Directory.EnumerateFiles(coverageDir, "coverage.cobertura.xml", SearchOption.AllDirectories)
-                               .FirstOrDefault(p => !p.Replace('\\', '/').Contains("/In/", StringComparison.Ordinal));
-                if (xmlPath is not null)
-                    coverage = CoverletXmlParser.TryParse(xmlPath);
+                if (command.CoverageXmlPath is not null)
+                {
+                    // Explicit single-file override — honour it as-is.
+                    coverage = CoverletXmlParser.TryParse(command.CoverageXmlPath);
+                }
+                else
+                {
+                    // Merge all per-project cobertura files into one solution-wide report.
+                    // Exclude the trx attachment copies ("…/In/…") that VSTest writes alongside the
+                    // originals so the same data is never counted twice (#952).
+                    var xmlPaths = Directory.EnumerateFiles(
+                            coverageDir, "coverage.cobertura.xml", SearchOption.AllDirectories)
+                        .Where(p => !p.Replace('\\', '/').Contains("/In/", StringComparison.Ordinal));
+                    coverage = CoverletXmlParser.MergeAll(xmlPaths);
+                }
             }
         }
         finally
