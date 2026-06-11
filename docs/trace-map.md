@@ -328,6 +328,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `.claude/skills/flowos-build/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | Build/test commands, build-stamp cache, verbose-output offload |
 | `.claude/skills/flowos-tooling/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | flowos-github / flowos-context CLI reference, daemon artifacts, config-files source-of-truth |
 | `.claude/skills/flowos-deploy/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001, TRC-ADR-0008 | Deployment runbook (flowos-github deploy *, GHCR pull-based model) |
+| `.claude/skills/frontend-ux/SKILL.md` | TRC-SKILL-FRONTEND-UX-001 | TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001, TRC-UI-SYSTEM-001 | UX discipline before any `src/Web/**` UI work — placement rationale, mobile-first ergonomics, canon check |
+
+> Invariant: every `.claude/skills/*/SKILL.md` on disk has exactly one row above — the set registered here equals the set on disk. Add the row in the same change that adds the skill.
 
 ## T4 — Skill candidates (marked only, not created)
 
@@ -339,6 +342,5 @@ These areas have enough recurring AI-assisted work to benefit from dedicated ski
 | Backlog refinement | `flowos-issue-planner` (exists as subagent) | Any issue decomposition or Epic/Feature/Task creation |
 | Trust economy / constitution | `trust-economy-interpreter` | Questions about Довіра, Намір, Щаблі, Порука or the constitution |
 | Testing strategy | `flowos-testing-reviewer` (exists as subagent) | Test coverage review or new test category |
-| UI rationale | `frontend-ux` (exists as project skill) | Any UI/frontend work in `src/Web/` |
 | Context index | `context-index-builder` | Rebuilding or auditing the context index when daemon is stale |
 | Architecture review | `flowos-architecture-reviewer` (exists as subagent) | ADR authorship, module boundary questions |
