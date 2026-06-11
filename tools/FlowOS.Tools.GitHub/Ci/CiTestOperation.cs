@@ -43,7 +43,11 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     // container ("container-in-container"); they run on the host via `./dev.ps1 integration`. Enabling
     // them in the gate (mount the host Podman socket) is tracked in #954. RequiresE2E needs a browser
     // and a running app. Must match dev.ps1's gate filter so the two never drift (#909).
-    private const string TestCategoryFilter = "Category!=RequiresContainer&Category!=RequiresE2E";
+    //
+    // RequiresDocker is the pre-rename name of RequiresContainer (#952). It is excluded too so a tool
+    // image / source built across the rename can't leak the suite either way — remove the RequiresDocker
+    // clause once the rename has fully propagated (main + the daemon's tool image on RequiresContainer).
+    private const string TestCategoryFilter = "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
