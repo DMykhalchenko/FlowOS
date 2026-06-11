@@ -4,6 +4,7 @@ namespace FlowOS.Tools.GitHub.Traceability;
 
 public sealed record ParsedTraceFields(
     string? TraceIds,
+    string? TraceScope,
     string? InvariantsCovered,
     string? EventsAffected,
     string? CommandQueryScope,
@@ -17,11 +18,12 @@ public static class TraceBodyParser
     public static ParsedTraceFields Parse(string body)
     {
         if (string.IsNullOrWhiteSpace(body))
-            return new ParsedTraceFields(null, null, null, null, false);
+            return new ParsedTraceFields(null, null, null, null, null, false);
 
         var lines = body.Split('\n');
         return new ParsedTraceFields(
             TraceIds: ExtractField(lines, "Trace IDs", "Trace ID"),
+            TraceScope: ExtractField(lines, "Trace Scope"),
             InvariantsCovered: ExtractField(lines, "Invariants Covered"),
             EventsAffected: ExtractField(lines, "Events Affected"),
             CommandQueryScope: ExtractField(lines, "Command/Query Scope"),
