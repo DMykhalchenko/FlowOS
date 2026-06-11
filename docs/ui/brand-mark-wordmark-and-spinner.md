@@ -1,3 +1,5 @@
+<!-- STATUS: SUPERSEDED — this doc and addendum-001 are superseded by addendum-002 (TRC-BRAND-WORDMARK-001-A002). Current truth: .claude/skills/frontend-ux/references/brand-mark.md -->
+
 # Brand Mark Revision — Flowing Wordmark + 忍 Spinner
 
 Trace ID: TRC-BRAND-WORDMARK-001

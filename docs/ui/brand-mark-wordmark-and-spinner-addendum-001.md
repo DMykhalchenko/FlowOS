@@ -1,3 +1,5 @@
+<!-- STATUS: SUPERSEDED by addendum-002 (TRC-BRAND-WORDMARK-001-A002) — ensō-as-brand-spinner is void; current brand truth: .claude/skills/frontend-ux/references/brand-mark.md -->
+
 # Brand Mark Revision — Addendum 001: No kanji; flowing wordmark + ensō spinner
 
 Trace ID: TRC-BRAND-WORDMARK-001-A001

@@ -1,3 +1,5 @@
+<!-- STATUS: SUPERSEDED — brand mark is the word "flow" (monoline, no kanji). See brand-mark-wordmark-and-spinner-addendum-002.md. Current truth: .claude/skills/frontend-ux/references/brand-mark.md -->
+
 # Logo 忍 — Final Treatment (addendum to logo-gyosho-brief)
 
 Trace ID: TRC-LOGO-GYOSHO-001 (addendum 2)

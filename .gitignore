@@ -61,11 +61,12 @@ docs/reports/release-readiness.md
 # Local tooling environment isolation cache
 .flowos-tooling/
 
-# Claude Code: track shared team settings, subagents, and project commands; ignore personal/local files
+# Claude Code: track shared team settings, subagents, project commands, and skill references; ignore personal/local files
 .claude/*
 !.claude/settings.json
 !.claude/agents/
 !.claude/commands/
+!.claude/skills/
 docs/.tmp.driveupload/
 .github/.tmp.driveupload
 forge/brand/nin-path.txt
