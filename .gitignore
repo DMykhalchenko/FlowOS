@@ -67,6 +67,7 @@ docs/reports/release-readiness.md
 !.claude/agents/
 !.claude/commands/
 !.claude/skills/
+!.claude/hooks/
 docs/.tmp.driveupload/
 .github/.tmp.driveupload
 forge/brand/nin-path.txt
