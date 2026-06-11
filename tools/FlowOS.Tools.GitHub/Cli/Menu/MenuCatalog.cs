@@ -76,6 +76,11 @@ public static class MenuCatalog
         new("Deploy", "Backup Postgres → R2", ["deploy", "backup"],
             [new("--env", "Environment:", MenuInputKind.Choice, Choices: Envs),
              new("--keep", "Keep newest N:", MenuInputKind.Number, Default: "14")]),
+
+        // Daemon (long-running; foreground — Ctrl-C returns to the menu)
+        new("Daemon", "Start daemon (event polling + scheduled reports)", ["daemon"],
+            [new("--poll-interval", "Poll interval (seconds):", MenuInputKind.Number, Default: "300"),
+             new("--check-prs", "Auto-run CI on PR open/push?", MenuInputKind.Flag, DefaultOn: false)]),
     ];
 
     public static IReadOnlyList<string> Groups { get; } =
