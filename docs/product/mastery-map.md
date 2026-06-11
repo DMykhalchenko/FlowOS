@@ -147,6 +147,25 @@ for documenting the settled concept above.
 
 ---
 
+## View filtering (settled — from human-first model)
+
+The у-сін element taxonomy defined here drives view and feed filtering across all facets:
+
+- A user selects one or more elements in the onboarding wizard and can change them later.
+- These selections filter the Student discovery feed, the Practitioner studio-browsing feed,
+  and the Studio practitioner-browsing feed.
+- Within a selected element, the user can further filter by specific discipline.
+- This applies uniformly across all three facets (Student / Practitioner / Studio).
+
+Implementation note: the element/discipline taxonomy defined in this document (discipline →
+element cluster mapping) is the data source for the element picker in the onboarding wizard
+and the shell-level filter. The discipline mapping (OPEN item 1 below) must be authored
+before the wizard and filter can be implemented.
+
+See human-first-model-spec.md §HF-7 and onboarding-spec.md §Step 1.
+
+---
+
 ## Required synchronised edits (so docs don't drift)
 
 When the OPEN items close, these must update together:

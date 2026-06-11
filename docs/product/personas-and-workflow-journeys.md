@@ -1,6 +1,9 @@
+<!-- STATUS: SUPERSEDED — studio-centric persona model. Active replacement: personas-human-first.md (TRC-PERSONAS-HF-001). The human-first model defines Student/Practitioner/Studio as facets of one person. This file is retained as historical reference; do not use for new design or implementation work. -->
+
 # User Personas and Workflow Journeys
 
 Trace IDs: TRC-UX-JOURNEYS-001
+Status: SUPERSEDED by personas-human-first.md (TRC-PERSONAS-HF-001).
 Related: #326
 
 ## Purpose

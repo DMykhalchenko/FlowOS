@@ -1,0 +1,116 @@
+# Registration and Onboarding — Specification
+
+Trace ID: TRC-ONBOARDING-001
+Status: Settled at model level. UI authoring pending (M5).
+Related:
+- human-first-model-spec.md (TRC-HUMAN-FIRST-SPEC-001) — source (§HF-2)
+- personas-human-first.md (TRC-PERSONAS-HF-001) — persona model
+- information-architecture.md (TRC-UX-IA-001) — route model
+
+---
+
+## Principles
+
+- **One entry for everyone.** The landing is identical regardless of intended facet.
+  No "I'm a teacher / studio / client" split before registration.
+- **Lightweight barrier.** Registration should require as little friction as possible.
+  Phone-number based authentication is preferred over email+password.
+- **Facet chosen by the person, not assigned by the system.**
+- **Verification gates booking, not browsing.** A person may explore content without
+  verified contact; booking a session requires a verified contact.
+- **Irreversibility of facet records.** Once a Practitioner or Studio facet is started,
+  the record can be paused but not deleted (immutable ledger principle).
+
+---
+
+## Registration flow
+
+### Entry
+Single `/` (or `/join`) landing. No role-split. Phone number (or email as fallback) is
+the registration credential. OTP / magic-link preferred over passwords.
+
+### Post-registration wizard
+Immediately after successful registration (or on first sign-in), the user is guided through
+a short wizard. The wizard is skippable but strongly encouraged.
+
+**Step 1 — у-сін elements (practice interests)**
+Which practice clusters interest you?
+- Presented as the five element families (Wood / Fire / Earth / Metal / Water) with their
+  associated discipline names visible (Vinyasa, Power yoga, Hatha, Pilates, Yin, etc.).
+- Multi-select. Can select one or several.
+- These selections drive the initial feed filtering (see HF-7 in human-first-model-spec.md).
+
+**Step 2 — preferred facet**
+How do you plan to use FlowOS primarily?
+- Student — I'm looking for practices, teachers, and studios.
+- Practitioner — I lead or teach practices.
+- Studio — I provide a space for practices.
+- "I'm not sure yet" routes to Student (lowest-friction default).
+- All facets can be added later — this is just the starting point.
+
+**Step 3 — facet-specific additional questions (optional)**
+- Student: preferred location / distance? availability windows?
+- Practitioner: disciplines? years of practice? do you have a regular studio?
+- Studio: space type (yoga studio / gym / home / outdoor)? disciplines welcomed?
+  capacity? city?
+- All fields are optional here; can be completed later in profile settings.
+
+### After wizard
+User lands on a dashboard appropriate to their chosen facet:
+- Student → discovery feed filtered by their selected elements.
+- Practitioner → empty practitioner dashboard with a "complete your profile" prompt.
+- Studio → empty studio dashboard with a "describe your space" prompt.
+
+The facet switcher is visible in the shell at all times (top nav or sidebar). The user
+can add or switch facets immediately after onboarding.
+
+---
+
+## Verification gate for booking
+
+Contact verification is a prerequisite for booking a session. This may be:
+- Phone number OTP confirmation (if not already done at registration).
+- Email confirmation.
+
+Until verified, the user may:
+- Browse Studios and Practitioners.
+- Express interest via the Feedback/expressed-demand mechanism.
+- Complete their profile.
+
+Until verified, the user may NOT:
+- Book a session.
+- Make a Commitment.
+- Appear as a confirmed participant in any event.
+
+---
+
+## Facet activation after onboarding
+
+A user may activate additional facets at any time from their profile settings:
+- "Activate Practitioner facet" — prompts for discipline declaration and profile setup.
+- "Activate Studio facet" — prompts for space description.
+
+Each facet activation is recorded as a fact (immutable record). Starting a facet cannot
+be undone — only paused (the record that this person started acting as a Practitioner or
+Studio remains).
+
+---
+
+## Auth/identity architecture note
+
+The existing `Identity & Access` bounded context handles authentication. This spec does
+not change its architecture. Points that may need adjustment:
+
+- The wizard and onboarding flow live at `/account/onboarding` (or similar) under the
+  existing auth surface.
+- The facet switcher is a product-layer concern, not an auth-layer concern; the auth
+  layer issues claims for activated facets.
+- Phone-number auth: if not yet implemented, this is a separate auth story.
+  The onboarding UX assumes it; fallback to email+password if phone auth is deferred.
+
+---
+
+## Open (authoring, not design)
+- Specific field list for Step 3 additional questions (input for Epic #452 or M5 task).
+- Exact wizard UI component (→ UI task, informed by UX archetypes and mobile-first rules).
+- Phone auth implementation (→ auth task if not yet in scope).
