@@ -54,6 +54,26 @@ public class MenuCatalogTests
     }
 
     [Fact]
+    public void Build_Daemon_PollIntervalAndCheckPrs()
+    {
+        var args = MenuArgBuilder.Build(Spec("daemon"),
+            new Dictionary<string, string> { ["--poll-interval"] = "120", ["--check-prs"] = "true" });
+        Assert.Equal(new[] { "daemon", "--poll-interval", "120", "--check-prs" }, args);
+    }
+
+    [Fact]
+    public void Build_Daemon_CheckPrsOff_OmitsFlag()
+    {
+        var args = MenuArgBuilder.Build(Spec("daemon"),
+            new Dictionary<string, string> { ["--poll-interval"] = "300", ["--check-prs"] = "false" });
+        Assert.Equal(new[] { "daemon", "--poll-interval", "300" }, args);
+    }
+
+    [Fact]
+    public void Catalog_HasDaemonGroup()
+        => Assert.Contains("Daemon", MenuCatalog.Groups);
+
+    [Fact]
     public void Catalog_EveryEntryIsWellFormed()
     {
         Assert.NotEmpty(MenuCatalog.All);

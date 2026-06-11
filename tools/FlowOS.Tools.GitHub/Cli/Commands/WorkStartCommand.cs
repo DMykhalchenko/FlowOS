@@ -1,7 +1,9 @@
+using System.Text;
 using FlowOS.Tools.GitHub.Abstraction;
 using FlowOS.Tools.GitHub.Cli.Report;
 using FlowOS.Tools.GitHub.Config;
 using FlowOS.Tools.GitHub.Models;
+using FlowOS.Tools.GitHub.Notifications;
 using FlowOS.Tools.GitHub.Operations;
 using Microsoft.Extensions.DependencyInjection;
 using FlowOS.Tools.GitHub.ProjectFields;
@@ -98,10 +100,47 @@ internal static class WorkStartCommand
         }
 
         await TrySetStatusInProgressAsync(provider, issue).ConfigureAwait(false);
+        await NotifyMetadataReadinessAsync(provider, issue).ConfigureAwait(false);
 
         reportWriter.SetProcessed(1);
         await reportWriter.WriteAsync(0).ConfigureAwait(false);
         return 0;
+    }
+
+    /// <summary>
+    /// Best-effort desktop notification summarising whether the started issue has complete process
+    /// metadata, and what is missing if not. Never throws — a notification failure must not fail the start.
+    /// </summary>
+    private static async Task NotifyMetadataReadinessAsync(IServiceProvider provider, GitHubIssueDetails issue)
+    {
+        try
+        {
+            var guard = provider.GetRequiredService<IGitHubProcessGuardService>();
+            var result = await guard.ValidateIssueReadinessAsync(issue, CancellationToken.None).ConfigureAwait(false);
+            var missing = result.Violations.Select(v => HumanizeViolation(v.Code)).ToList();
+            DesktopNotifier.Send(NotificationMessages.IssueReadiness(issue.Number, result.IsSuccess, missing));
+        }
+        catch
+        {
+            // Notification is ambient and best-effort; never block work start on it.
+        }
+    }
+
+    private static string HumanizeViolation(string code)
+    {
+        var name = code.StartsWith("Missing", StringComparison.Ordinal) ? code["Missing".Length..]
+                 : code.StartsWith("Unknown", StringComparison.Ordinal) ? code["Unknown".Length..]
+                 : code;
+
+        var sb = new StringBuilder();
+        foreach (var ch in name)
+        {
+            if (char.IsUpper(ch) && sb.Length > 0)
+                sb.Append(' ');
+            sb.Append(char.ToLowerInvariant(ch));
+        }
+
+        return sb.Length > 0 ? sb.ToString() : code;
     }
 
     private static async Task TrySetStatusInProgressAsync(IServiceProvider provider, GitHubIssueDetails issue)

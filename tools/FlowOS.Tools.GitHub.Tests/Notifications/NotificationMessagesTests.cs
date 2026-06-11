@@ -1,3 +1,4 @@
+using FlowOS.Tools.GitHub.Ci.Models;
 using FlowOS.Tools.GitHub.Health.Models;
 using FlowOS.Tools.GitHub.Notifications;
 
@@ -5,25 +6,68 @@ namespace FlowOS.Tools.GitHub.Tests.Notifications;
 
 public sealed class NotificationMessagesTests
 {
+    private static CiTestBreakdown Breakdown(params (CiTestCategory Cat, int P, int F, int S)[] cats)
+        => new(cats.Select(c => new CiCategoryResult(c.Cat, c.P, c.F, c.S)).ToList());
+
     [Fact]
-    public void CiResult_Pass_IsNormalUrgency_AndSummarisesCounts()
+    public void CiResult_Pass_IsNormalUrgency_AndSummarisesCountsAndLinters()
     {
-        var n = NotificationMessages.CiResult(908, passed: 142, failed: 0, success: true);
+        var n = NotificationMessages.CiResult(
+            908, passed: 142, failed: 0, skipped: 1, success: true,
+            analyzerWarnings: 0, formatClean: true, CiTestBreakdown.Empty);
 
         Assert.Contains("PR #908", n.Title);
         Assert.Contains("PASSED", n.Title);
         Assert.Contains("142 passed", n.Body);
+        Assert.Contains("1 skipped", n.Body);
+        Assert.Contains("analyzers: 0", n.Body);
+        Assert.Contains("format ✓", n.Body);
         Assert.Equal(NotificationUrgency.Normal, n.Urgency);
     }
 
     [Fact]
     public void CiResult_Fail_IsCriticalUrgency()
     {
-        var n = NotificationMessages.CiResult(908, passed: 139, failed: 3, success: false);
+        var n = NotificationMessages.CiResult(
+            908, passed: 139, failed: 3, skipped: 0, success: false,
+            analyzerWarnings: 2, formatClean: false, CiTestBreakdown.Empty);
 
         Assert.Contains("FAILED", n.Title);
         Assert.Contains("3 failed", n.Body);
+        Assert.Contains("analyzers: 2", n.Body);
+        Assert.Contains("format ✗", n.Body);
         Assert.Equal(NotificationUrgency.Critical, n.Urgency);
+    }
+
+    [Fact]
+    public void CiResult_WithBreakdown_ShowsPerSuiteCounts()
+    {
+        var n = NotificationMessages.CiResult(
+            908, passed: 160, failed: 1, skipped: 0, success: false,
+            analyzerWarnings: 0, formatClean: true,
+            Breakdown((CiTestCategory.Unit, 120, 0, 0), (CiTestCategory.Integration, 39, 1, 0)));
+
+        Assert.Contains("unit 120✓", n.Body);
+        Assert.Contains("integration 39✓ 1✗", n.Body);
+    }
+
+    [Fact]
+    public void IssueReadiness_Ready_NoMissing()
+    {
+        var n = NotificationMessages.IssueReadiness(442, ready: true, []);
+        Assert.Contains("#442", n.Title);
+        Assert.Contains("complete", n.Title);
+        Assert.Equal(NotificationUrgency.Normal, n.Urgency);
+    }
+
+    [Fact]
+    public void IssueReadiness_NotReady_ListsMissing()
+    {
+        var n = NotificationMessages.IssueReadiness(442, ready: false, ["type label", "milestone", "Trace IDs"]);
+        Assert.Contains("incomplete", n.Title);
+        Assert.Contains("type label", n.Body);
+        Assert.Contains("milestone", n.Body);
+        Assert.Contains("Trace IDs", n.Body);
     }
 
     [Fact]
