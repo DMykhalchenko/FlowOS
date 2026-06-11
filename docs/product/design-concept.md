@@ -170,6 +170,8 @@ Scale:
 
 ## Logo — the seal
 
+> **SUPERSEDED** — the brand mark is now the word **"flow"** (monoline brush, flowing `o`, `--take`, no kanji, no badge). See `brand-mark-wordmark-and-spinner-addendum-002.md` (TRC-BRAND-WORDMARK-001-A002) or `.claude/skills/frontend-ux/references/brand-mark.md`. The `FlowOSSeal` (忍) component remains in use as the admin-shell legacy mark (#602), not the new brand mark.
+
 The mark is a carved seal (印章) bearing the kanji **忍 (nin / osu)** —
 perseverance, endurance. It is the "osu" spirit of the martial path: patience
 and steady progress. This makes the logo a manifesto of the product's value, not

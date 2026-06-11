@@ -1,0 +1,169 @@
+# Washi Design Tokens
+
+Sources: design-concept.md (TRC-DESIGN-CONCEPT-001), ui-system-spec.md (TRC-UI-SYSTEM-001)
+Status: SETTLED values. Tenant may override --take with own primary (must pass WCAG AA).
+
+---
+
+## Palette — Light theme ([data-theme="light"])
+
+```css
+/* Paper surfaces — warm, never stark white */
+--paper:      #e8ddc8;   /* page base */
+--paper-1:    #eee5d3;   /* raised cards, panels */
+--paper-2:    #f3ecdd;   /* inputs, highest surface */
+--paper-deep: #dccdb2;   /* sidebar, recessed, dividers */
+
+/* Sumi ink — text */
+--sumi:   #2a2620;   /* primary text */
+--sumi-2: #574f43;   /* secondary */
+--sumi-3: #897e6c;   /* tertiary, captions */
+--sumi-4: #b3a68d;   /* faintest */
+
+--line:   rgba(42,38,32,.10);   /* hairline */
+--line-1: rgba(42,38,32,.18);   /* emphasized */
+
+/* 竹 take — bamboo green — PRIMARY action, life, trust */
+--take:      #5e7a3f;
+--take-hi:   #6e8c4a;   /* hover */
+--take-lo:   rgba(94,122,63,.13);    /* fills, active nav, tier badge */
+--take-glow: rgba(94,122,63,.22);    /* CTA glow */
+
+/* 黄土 ouchre — warm secondary, tiger's coat */
+--ouchre:    #b87333;
+--ouchre-hi: #c9843f;
+--ouchre-lo: rgba(184,115,51,.13);   /* top-3 ranks, streaks */
+
+--ai:    #3a5466;   /* 藍 indigo — info accent, rare */
+--ai-lo: rgba(58,84,102,.1);
+--sakura:#c08a7a;   /* faded soft accent, rare */
+
+--ink-on-take: #181712;   /* text on bamboo-green buttons */
+--grain-opacity: 0.5;
+--grain-blend: multiply;
+```
+
+## Palette — Dark theme ([data-theme="dark"])
+
+```css
+--paper:      #181712;
+--paper-1:    #201d17;
+--paper-2:    #28241d;
+--paper-deep: #12100c;
+
+--sumi:   #ebe2cf;   /* warm paper-tone text, NOT white */
+--sumi-2: #aea48c;
+--sumi-3: #7b7261;
+--sumi-4: #504a3e;
+
+--line:   rgba(235,226,207,.08);
+--line-1: rgba(235,226,207,.14);
+
+--take:      #88a55f;
+--take-hi:   #9bb872;
+--take-lo:   rgba(136,165,95,.14);
+--take-glow: rgba(136,165,95,.20);
+
+--ouchre:    #c98843;
+--ouchre-hi: #d89a52;
+--ouchre-lo: rgba(201,136,67,.14);
+
+--ai:    #6a8aa0;
+--ai-lo: rgba(106,138,160,.12);
+--sakura:#c08a7a;
+
+--ink-on-take: #181712;
+--grain-opacity: 0.35;
+--grain-blend: overlay;
+```
+
+## Discipline palette (mastery map only — not general UI)
+
+Light / dark — internal element labels, never shown in UI:
+```css
+--wood:  #6f8a4e / #8ba566;   /* flowing — Vinyasa, Flow, Mobility */
+--fire:  #b25a42 / #ca6e54;   /* strong — Power, Dance, Hot */
+--earth: #bb8a3e / #cf9f54;   /* grounding — Hatha, Alignment */
+--metal: #9a958c / #b0aaa0;   /* precise — Pilates, Barre */
+--water: #4a6075 / #6a86a0;   /* still — Yin, Restore, Meditation */
+```
+
+## Colour role logic
+
+- **竹 bamboo green** → primary buttons, active nav, tier badge, "spots available", delta chips
+- **黄土 ochre** → avatar borders, top-3 ranks, streaks, "few spots" warnings
+- **墨 sumi** → all text
+- **paper** → all surfaces (depth = tone steps + hairline, no drop shadows)
+- Tenant may override `--take`; must pass WCAG AA on paper (light) and sumi (dark)
+- `--ouchre` is platform-level and is never overridden
+
+## Theme switching
+
+```css
+[data-theme="light"]  → washi light token set
+[data-theme="dark"]   → sumi dark token set
+```
+Default follows `prefers-color-scheme`. User override persists. Text in dark is warm paper-tone (`--sumi`), never pure white.
+
+## Typography
+
+```css
+--sans:  'Zen Kaku Gothic New', system-ui, sans-serif;   /* UI, body, labels */
+--serif: 'Zen Old Mincho', Georgia, serif;               /* names, headings, brand */
+--num:   'Zen Kaku Gothic Antique', system-ui, sans-serif; /* numbers, metrics, IDs */
+```
+
+| Role | Size | Weight | Tracking | Font |
+|------|------|--------|----------|------|
+| Display (metric values) | 26–32px | 700 | -0.02em | num |
+| H1 (name / page title) | clamp(24px,3vw,30px) | 600 | -0.01em | serif |
+| H2 (card title) | 15px | 500 | 0 | sans |
+| Body | 14px | 400 | -0.01em | sans |
+| Body-sm (meta) | 12–13px | 400 | 0 | sans |
+| Label (eyebrow) | 11px | 600 | 0.10em uppercase | serif |
+| Mono-num (inline) | 13px | 500 | 0.02em | num |
+
+Rules: Mincho serif for names/titles/wordmark. Gothic sans for all UI/body. Gothic Antique for all numbers. Never scale font-size with viewport except H1 clamp.
+
+**Mobile minimum:** body ≥ 16px (prevents iOS Safari auto-zoom on focused inputs).
+
+## Spacing (4px base)
+
+```css
+--sp-1: 4px    --sp-2: 8px    --sp-3: 12px   --sp-4: 16px
+--sp-5: 20px   --sp-6: 24px   --sp-8: 32px   --sp-10: 40px
+--sp-12: 48px  --sp-16: 64px
+```
+
+Admin surfaces: card pad `--sp-3`–`--sp-4`, row gap `--sp-2`.
+Tenant/public: section rhythm `--sp-6`–`--sp-12`, card pad `--sp-4`.
+
+## Radii
+
+```css
+--r-sm: 8px     /* inputs, small buttons, badges-as-rect */
+--r-md: 11px    /* cards, panels, primary buttons */
+--r-lg: 14px    /* large cards, date tiles */
+--r-xl: 18px    /* hero containers, full-bleed feature blocks */
+--r-pill: 100px /* badges, chips, tier signal, mobile CTAs */
+```
+
+## Surface depth
+
+```
+paper-deep → sidebar, recessed wells, dividers
+paper      → page background
+paper-1    → cards, panels, list rows
+paper-2    → inputs, highest raised element
+```
+
+Depth = warm tone steps + 1px hairline. **No drop shadows.** Every card gets 1px `--line` edge. Primary CTA may use `box-shadow` with `--take-glow` — nowhere else.
+
+## Texture — washi grain
+
+Every surface: inline SVG fractal noise, `::before` pseudo-element.
+- Light: opacity 0.5, mix-blend multiply
+- Dark: opacity 0.35, mix-blend overlay
+- Mobile: raise baseFrequency to ~0.75
+
+Brush-stroke divider: `height 1px; background: linear-gradient(90deg, transparent, --line-1 20% 80%, transparent)`

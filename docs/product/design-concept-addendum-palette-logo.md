@@ -57,7 +57,9 @@ names and these colours surface.
 
 ---
 
-## 2. Logo — SETTLED
+## 2. Logo — SUPERSEDED
+
+> **SUPERSEDED** — the brand mark is now the word **"flow"** (monoline brush, flowing `o`, `--take`, no kanji, no badge). See `brand-mark-wordmark-and-spinner-addendum-002.md` (TRC-BRAND-WORDMARK-001-A002) or `.claude/skills/frontend-ux/references/brand-mark.md`. Content below is historical.
 
 The mark is a **static seal** bearing 忍 (nin / osu — perseverance, the spirit of
 the long path).

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — De-carded Landing (modernization)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{--serif:'Zen Old Mincho',serif;--sans:'Zen Kaku Gothic New',sans-serif;}
+.washi-light{
+  --paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;
+  --sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;
+  --line:rgba(42,38,32,.13);--take:#5e7a3f;--take-deep:#4a6232;
+  --on-take:#f3ecdd;--wave:#4a6075;
+  --grain-op:.5;--grain-bl:multiply;
+}
+.washi-dark{
+  --paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;
+  --sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;
+  --line:rgba(235,226,207,.10);--take:#88a55f;--take-deep:#6e8c4a;
+  --on-take:#13160e;--wave:#6a86a0;
+  --grain-op:.35;--grain-bl:overlay;
+}
+body{font-family:var(--sans);background:#0a0907;padding:30px;display:flex;flex-direction:column;gap:34px;align-items:center;}
+.t{font-family:var(--serif);font-size:13px;color:rgba(255,255,255,.5);align-self:flex-start;margin-left:max(0px,calc(50% - 620px));}
+.frame{width:1240px;max-width:100%;border-radius:14px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,.5);}
+.grain{position:absolute;inset:0;z-index:6;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:var(--grain-op);mix-blend-mode:var(--grain-bl);}
+
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.05em;color:var(--take);text-transform:uppercase;margin-bottom:14px;}
+h2{font-family:var(--serif);font-size:38px;font-weight:600;color:var(--sumi);letter-spacing:-.01em;line-height:1.1;}
+.lede{font-size:16px;line-height:1.6;color:var(--sumi-2);max-width:460px;margin-top:16px;}
+.btn{font-family:var(--sans);font-size:15px;font-weight:600;padding:13px 24px;border-radius:8px;border:1px solid transparent;cursor:pointer;}
+.btn-pri{background:var(--take);color:var(--on-take);}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--sumi);}
+
+/* ============ BEFORE ============ */
+.before{position:relative;background:var(--paper);padding:48px 56px;}
+.before .cardgrid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px;}
+.before .card{border:1px solid var(--line);border-radius:14px;padding:28px;background:var(--paper);}
+.before .card h3{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--sumi);margin-bottom:10px;}
+.before .card p{font-size:14px;line-height:1.55;color:var(--sumi-3);}
+.before .ctabox{border:1px solid var(--line);border-radius:16px;padding:48px;text-align:center;margin-top:40px;background:var(--paper);}
+.before .ctabox h2{margin-bottom:14px;}
+.before .ctabox .cta{display:flex;gap:14px;justify-content:center;margin-top:24px;}
+.badge{position:absolute;top:14px;left:16px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--sumi-3);text-transform:uppercase;}
+
+/* ============ AFTER ============ */
+.after-wrap{display:flex;flex-direction:column;}
+/* zone 1: values — de-carded, hairline-separated, asymmetric */
+.after .zone-values{position:relative;background:var(--paper-1);padding:64px 56px;}
+.after .vhead{max-width:620px;margin-bottom:8px;}
+.after .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:30px;}
+.after .vitem{padding:30px 36px 30px 0;border-top:1px solid var(--line);}
+.after .vitem:nth-child(odd){padding-right:48px;}
+.after .vitem:nth-child(even){padding-left:48px;border-left:1px solid var(--line);}
+.after .vitem h3{font-family:var(--serif);font-size:21px;font-weight:600;color:var(--sumi);margin-bottom:9px;}
+.after .vitem p{font-size:14px;line-height:1.58;color:var(--sumi-2);}
+.after .vitem .ic{width:22px;height:22px;margin-bottom:14px;}
+.after .vitem .ic *{fill:none;stroke:var(--take);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+
+/* zone 2: process flow with wave connector */
+.after .zone-process{position:relative;background:var(--paper);padding:64px 56px;overflow:hidden;}
+.after .flowline{position:absolute;left:0;right:0;top:148px;height:60px;z-index:1;pointer-events:none;opacity:.45;}
+.after .flowline path{fill:none;stroke:var(--wave);stroke-width:1.2;stroke-linecap:round;}
+.after .steps{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:24px;}
+.after .step .n{font-family:var(--serif);font-size:14px;color:var(--take);font-weight:600;margin-bottom:10px;}
+.after .step h3{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--sumi);margin-bottom:8px;}
+.after .step p{font-size:13.5px;line-height:1.55;color:var(--sumi-2);}
+
+/* zone 3: final CTA — accent band, no card */
+.after .zone-cta{position:relative;background:var(--take);padding:72px 56px;text-align:center;}
+.after .zone-cta h2{color:var(--on-take);}
+.after .zone-cta p{color:var(--on-take);opacity:.82;font-size:16px;margin-top:14px;}
+.after .zone-cta .cta{display:flex;gap:14px;justify-content:center;margin-top:28px;}
+.after .zone-cta .btn-pri{background:var(--on-take);color:var(--take-deep);}
+.after .zone-cta .btn-ghost{border-color:rgba(243,236,221,.4);color:var(--on-take);}
+.cap{padding:10px 18px;font-size:11px;color:var(--sumi-3);background:var(--paper-2);}
+</style>
+</head>
+<body>
+
+<!-- ============ BEFORE ============ -->
+<div class="t">BEFORE · bordered cards, centered, flat tone (current build)</div>
+<div class="frame washi-light">
+  <div class="before">
+    <div class="grain"></div>
+    <span class="badge">before</span>
+    <div style="max-width:620px;">
+      <div class="eyebrow">Why FlowOS</div>
+      <h2>Built so the practice stays yours</h2>
+      <p class="lede">Most platforms rent you your own students. FlowOS is built the other way around.</p>
+    </div>
+    <div class="cardgrid">
+      <div class="card"><h3>Portable brand</h3><p>Your name, not ours. Clients see you, your studio, your craft.</p></div>
+      <div class="card"><h3>Clients are yours</h3><p>No lock-in. Your relationships and history belong to you.</p></div>
+      <div class="card"><h3>Reputation you earn</h3><p>A trust ledger that records real, earned standing — Довіра.</p></div>
+      <div class="card"><h3>Less admin, more practice</h3><p>Bookings, schedules, payments handled — so your hours go to teaching.</p></div>
+    </div>
+    <div class="ctabox">
+      <h2>A practice that's yours to keep.</h2>
+      <p class="lede" style="margin:14px auto 0;">Start free today.</p>
+      <div class="cta"><button class="btn btn-pri">Create your practice</button><button class="btn btn-ghost">Sign in</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ AFTER ============ -->
+<div class="t">AFTER · de-carded, tonal zones, asymmetric, wave-connected, accent CTA band</div>
+<div class="frame washi-light">
+  <div class="after after-wrap">
+
+    <!-- values zone -->
+    <div class="zone-values">
+      <div class="grain"></div>
+      <span class="badge">after · values (de-carded, hairline grid)</span>
+      <div class="vhead">
+        <div class="eyebrow">Why FlowOS</div>
+        <h2>Built so the practice stays yours</h2>
+        <p class="lede">Most platforms rent you your own students. FlowOS is built the other way around — the teacher owns the relationship, the brand, and the earned trust.</p>
+      </div>
+      <div class="vgrid">
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M6 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><h3>Portable brand</h3><p>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/></svg><h3>Clients are yours</h3><p>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4.5"/></svg><h3>Reputation you earn</h3><p>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/></svg><h3>Less admin, more practice</h3><p>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</p></div>
+      </div>
+    </div>
+
+    <!-- process zone with wave connector -->
+    <div class="zone-process">
+      <div class="grain"></div>
+      <span class="badge">after · process (wave connects the steps)</span>
+      <div class="vhead" style="margin-bottom:10px;">
+        <div class="eyebrow">How it works</div>
+        <h2>Start in an afternoon</h2>
+      </div>
+      <svg class="flowline" viewBox="0 0 1100 60" preserveAspectRatio="none">
+        <path d="M40,30 C220,-5 300,55 480,30 C660,5 740,55 920,30 C1000,18 1040,26 1060,30"/>
+      </svg>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Create your practice</h3><p>Set up your studio, your services, and your schedule. It's yours from the first minute.</p></div>
+        <div class="step"><div class="n">02</div><h3>Invite your clients</h3><p>Bring the students you already teach. They book, pay, and stay in touch — under your name.</p></div>
+        <div class="step"><div class="n">03</div><h3>The rest runs itself</h3><p>Reminders, payments, and attendance handle themselves while your reputation compounds.</p></div>
+      </div>
+    </div>
+
+    <!-- final CTA accent band -->
+    <div class="zone-cta">
+      <div class="grain"></div>
+      <span class="badge" style="color:rgba(243,236,221,.6);">after · CTA (accent band, no card)</span>
+      <h2>A practice that's yours to keep.</h2>
+      <p>Start free today. Keep your brand, your clients, and the trust you earn.</p>
+      <div class="cta"><button class="btn btn-pri">Create your practice</button><button class="btn btn-ghost">Sign in</button></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- AFTER dark -->
+<div class="t">AFTER · dark</div>
+<div class="frame washi-dark">
+  <div class="after after-wrap">
+    <div class="zone-values">
+      <div class="grain"></div>
+      <div class="vhead">
+        <div class="eyebrow">Why FlowOS</div>
+        <h2>Built so the practice stays yours</h2>
+        <p class="lede">Most platforms rent you your own students. FlowOS is built the other way around — the teacher owns the relationship, the brand, and the earned trust.</p>
+      </div>
+      <div class="vgrid">
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M6 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg><h3>Portable brand</h3><p>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="M4 10h16"/></svg><h3>Clients are yours</h3><p>No lock-in. Your relationships and history belong to you — exportable any time.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4.5"/></svg><h3>Reputation you earn</h3><p>A trust ledger that records real, earned standing — Довіра — not vanity metrics.</p></div>
+        <div class="vitem"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16M8 3v4M16 3v4"/></svg><h3>Less admin, more practice</h3><p>Bookings, schedules, payments handled — so your hours go to teaching, not spreadsheets.</p></div>
+      </div>
+    </div>
+    <div class="zone-process">
+      <div class="grain"></div>
+      <div class="vhead" style="margin-bottom:10px;">
+        <div class="eyebrow">How it works</div>
+        <h2>Start in an afternoon</h2>
+      </div>
+      <svg class="flowline" viewBox="0 0 1100 60" preserveAspectRatio="none">
+        <path d="M40,30 C220,-5 300,55 480,30 C660,5 740,55 920,30 C1000,18 1040,26 1060,30"/>
+      </svg>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Create your practice</h3><p>Set up your studio, your services, and your schedule.</p></div>
+        <div class="step"><div class="n">02</div><h3>Invite your clients</h3><p>Bring the students you already teach — under your name.</p></div>
+        <div class="step"><div class="n">03</div><h3>The rest runs itself</h3><p>Reminders, payments, attendance handle themselves.</p></div>
+      </div>
+    </div>
+    <div class="zone-cta">
+      <div class="grain"></div>
+      <h2>A practice that's yours to keep.</h2>
+      <p>Start free today. Keep your brand, your clients, and the trust you earn.</p>
+      <div class="cta"><button class="btn btn-pri">Create your practice</button><button class="btn btn-ghost">Sign in</button></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
