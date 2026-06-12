@@ -84,6 +84,30 @@ public sealed class NotificationsPageTests : FlowOSTestContext
         });
     }
 
+    [Fact]
+    public void Should_Render_State_Panel_When_Access_Forbidden()
+    {
+        // A user with a valid role but no tenant_id claim triggers the Forbidden state,
+        // which renders the flow-state-panel with heading + body copy.
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Owner"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.StudioOwner)
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<NotificationsPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-state-panel", cut.Markup);
+            Assert.Contains("Access unavailable", cut.Markup);
+            Assert.Contains("studio", cut.Markup);
+        });
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderNotificationsPage(Guid tenantId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
