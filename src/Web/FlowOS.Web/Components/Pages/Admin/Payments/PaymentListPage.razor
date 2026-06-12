@@ -35,13 +35,16 @@
             <div class="flow-form-row">
                 <label>
                     Status
-                    <select class="flow-select" @onchange="OnStatusChanged">
+                    <FlowSelect Name="status-filter"
+                                Value="_statusText"
+                                ValueExpression="() => _statusText"
+                                ValueChanged="OnStatusChanged">
                         <option value="">All</option>
                         @foreach (var s in _statuses)
                         {
                             <option value="@s">@s</option>
                         }
-                    </select>
+                    </FlowSelect>
                 </label>
                 <FlowButton Text="@(_isLoading ? "Loading..." : "Load")"
                             Icon="search"
@@ -101,6 +104,7 @@
     private const int PageSize = 20;
 
     private PaymentStatus? _statusFilter;
+    private string? _statusText;
     private TenantId? _tenantId;
 
     private static readonly string[] _statuses = Enum.GetNames<PaymentStatus>();
@@ -118,10 +122,10 @@
         _forbidden = _tenantId is null;
     }
 
-    private Task OnStatusChanged(ChangeEventArgs e)
+    private void OnStatusChanged(string? value)
     {
-        _statusFilter = Enum.TryParse<PaymentStatus>(e.Value?.ToString(), ignoreCase: true, out var parsed) ? parsed : null;
-        return Task.CompletedTask;
+        _statusText = value;
+        _statusFilter = Enum.TryParse<PaymentStatus>(value, ignoreCase: true, out var parsed) ? parsed : null;
     }
 
     private Task LoadFirstPageAsync(MouseEventArgs _)

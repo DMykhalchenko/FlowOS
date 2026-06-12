@@ -43,12 +43,12 @@
         <section class="flow-panel flow-notification-form" aria-label="Request notification">
             <label>
                 Channel
-                <select class="flow-select" @bind="_channelText" disabled="@_isSubmitting">
+                <FlowSelect Name="notification-channel" @bind-Value="_channelText" Disabled="@_isSubmitting">
                     @foreach (var channel in Channels)
                     {
                         <option value="@channel.ToString()">@channel</option>
                     }
-                </select>
+                </FlowSelect>
             </label>
             <label>
                 Template key
