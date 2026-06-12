@@ -4,7 +4,6 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Admin;
 using FlowOS.Web.Components.Pages.Admin.Settings;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +28,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         _settingsClient.Settings = new StudioSettingsDto(
             "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true);
         // Only Google's credentials are configured (its scheme is registered); Facebook is not.
-        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeSchemeProvider("Google"));
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider("Google"));
 
         var cut = RenderStudioSettingsPage(tenantId);
 
@@ -55,7 +54,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
             "Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true);
-        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeSchemeProvider());
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
 
         var cut = RenderStudioSettingsPage(tenantId);
 
@@ -108,28 +107,4 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         }
     }
 
-    private sealed class FakeSchemeProvider : IAuthenticationSchemeProvider
-    {
-        private readonly List<AuthenticationScheme> _schemes;
-
-        public FakeSchemeProvider(params string[] names) =>
-            _schemes = [.. names.Select(n => new AuthenticationScheme(n, n, typeof(CookieAuthenticationHandler)))];
-
-        public Task<IEnumerable<AuthenticationScheme>> GetAllSchemesAsync() =>
-            Task.FromResult<IEnumerable<AuthenticationScheme>>(_schemes);
-
-        public Task<AuthenticationScheme?> GetSchemeAsync(string name) =>
-            Task.FromResult(_schemes.FirstOrDefault(s => s.Name == name));
-
-        public Task<IEnumerable<AuthenticationScheme>> GetRequestHandlerSchemesAsync() =>
-            Task.FromResult<IEnumerable<AuthenticationScheme>>([]);
-
-        public Task<AuthenticationScheme?> GetDefaultAuthenticateSchemeAsync() => Task.FromResult<AuthenticationScheme?>(null);
-        public Task<AuthenticationScheme?> GetDefaultChallengeSchemeAsync() => Task.FromResult<AuthenticationScheme?>(null);
-        public Task<AuthenticationScheme?> GetDefaultForbidSchemeAsync() => Task.FromResult<AuthenticationScheme?>(null);
-        public Task<AuthenticationScheme?> GetDefaultSignInSchemeAsync() => Task.FromResult<AuthenticationScheme?>(null);
-        public Task<AuthenticationScheme?> GetDefaultSignOutSchemeAsync() => Task.FromResult<AuthenticationScheme?>(null);
-        public void AddScheme(AuthenticationScheme scheme) { }
-        public void RemoveScheme(string name) { }
-    }
 }
