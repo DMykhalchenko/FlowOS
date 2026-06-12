@@ -18,6 +18,17 @@ public sealed class FlowDataGridCssGuardTests
         Assert.Contains("max-width: 100%", rule);
     }
 
+    [Fact]
+    public void AdminPage_GridChildren_CanShrinkBelowContent()
+    {
+        // The grid's overflow-x:auto only engages if the panel holding it can shrink to the page grid
+        // track. flow-admin-page is display:grid, whose items default to min-width:auto and refuse to
+        // shrink below a wide table — so the page, not the grid, overflows. See #938, #944.
+        var rule = ExtractRuleBlock(ReadAppCss(), ".flow-admin-page > *");
+
+        Assert.Contains("min-width: 0", rule);
+    }
+
     private static string ReadAppCss()
     {
         var path = Path.Combine(FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css");

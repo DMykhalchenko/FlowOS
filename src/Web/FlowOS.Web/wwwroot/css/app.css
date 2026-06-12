@@ -349,6 +349,14 @@ a {
     max-width: 960px;
 }
 
+/* Grid items default to min-width:auto, so a child wider than its track (a wide FlowDataGrid whose
+   intrinsic table width > phone width) refuses to shrink and drags the whole page into horizontal
+   scroll — the grid's own overflow-x:auto never engages. min-width:0 lets each panel shrink to the
+   track so the inner scroll container bounds the overflow instead (#938, #944; follow-on to #897). */
+.flow-admin-page > * {
+    min-width: 0;
+}
+
 .flow-admin-page-header {
     display: flex;
     align-items: flex-end;
