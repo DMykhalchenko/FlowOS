@@ -143,5 +143,77 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
         Assert.Contains($"aria-label=\"{name}\"", cut.Markup);
     }
 
+    [Fact]
+    public void FlowDataGrid_Renders_Column_Headers()
+    {
+        var rows = new[] { new TestRow("Morning flow", "Active") };
+        var columns = new[]
+        {
+            new FlowDataGridColumn<TestRow> { Header = "Class", Value = row => row.Name },
+            new FlowDataGridColumn<TestRow> { Header = "Status", Value = row => row.Status }
+        };
+
+        var cut = Render<FlowDataGrid<TestRow>>(parameters => parameters
+            .Add(p => p.Items, rows)
+            .Add(p => p.Columns, columns)
+            .Add(p => p.AllowPaging, false));
+
+        Assert.Contains("Class", cut.Markup);
+        Assert.Contains("Status", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowDataGrid_Renders_EmptyText_When_Items_Is_Empty()
+    {
+        var columns = new[]
+        {
+            new FlowDataGridColumn<TestRow> { Header = "Class", Value = row => row.Name }
+        };
+
+        var cut = Render<FlowDataGrid<TestRow>>(parameters => parameters
+            .Add(p => p.Items, Array.Empty<TestRow>())
+            .Add(p => p.Columns, columns)
+            .Add(p => p.EmptyText, "No classes found.")
+            .Add(p => p.AllowPaging, false));
+
+        Assert.Contains("No classes found.", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowInput_Disabled_State_Sets_Html_Attribute()
+    {
+        string? value = null;
+        var cut = Render<FlowInput>(parameters => parameters
+            .Add(p => p.Value, value)
+            .Add(p => p.ValueExpression, () => value)
+            .Add(p => p.Disabled, true));
+
+        Assert.True(cut.Find("input").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void FlowInput_ReadOnly_State_Sets_Html_Attribute()
+    {
+        string? value = "Studio";
+        var cut = Render<FlowInput>(parameters => parameters
+            .Add(p => p.Value, value)
+            .Add(p => p.ValueExpression, () => value)
+            .Add(p => p.ReadOnly, true));
+
+        Assert.True(cut.Find("input").HasAttribute("readonly"));
+    }
+
+    [Fact]
+    public void FlowInput_Renders_Placeholder()
+    {
+        string? value = null;
+        var cut = Render<FlowInput>(parameters => parameters
+            .Add(p => p.Value, value)
+            .Add(p => p.ValueExpression, () => value)
+            .Add(p => p.Placeholder, "Enter your name"));
+
+        Assert.Equal("Enter your name", cut.Find("input").GetAttribute("placeholder"));
+    }
+
     private sealed record TestRow(string Name, string Status);
 }

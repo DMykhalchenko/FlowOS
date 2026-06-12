@@ -19,11 +19,15 @@ Trace ID: TRC-FE-TESTING-001
 - Radzen services registered via `Services.AddRadzenComponents()` where required
 - Runs in `fast` / `ci` gates — no container or browser required
 
+### Gate Rule
+
+Any PR that introduces a new `Flow*` component or a new page-level state variant (e.g., a forbidden, error, or empty-state panel) **must include a bUnit test in the same PR**. The test must cover the new render path and assert on the rendered markup (class names, attribute values, or visible text) — not just that the component renders without throwing.
+
 ### Test classes
 
 | Class | Covers |
 |-------|--------|
-| `FlowWrapperComponentTests` | FlowButton, FlowInput, FlowSelect, FlowCheckbox, FlowDataGrid (with data), FlowIcon washi/SVG contract |
+| `FlowWrapperComponentTests` | FlowButton, FlowInput (disabled/readonly/placeholder), FlowSelect, FlowCheckbox, FlowDataGrid (headers + empty-state), FlowIcon washi/SVG contract |
 | `FlowSelectCssGuardTests` | `.flow-select` CSS: strips native chrome for iOS Safari (#898) |
 | `FlowDataGridCssGuardTests` | `.flow-data-grid` overflow-x, `.flow-admin-page > *` min-width guard (#897, #938, #944) |
 | `AdminFilterControlsGuardTests` | Source guards: FlowSelect in dropdowns, FlowClientPicker in client filters, FlowCheckbox in notification prefs, no form-post OAuth toggles (#935, #937, #939, #943, #983) |
@@ -37,17 +41,13 @@ Trace ID: TRC-FE-TESTING-001
 | `CreateSlotPageTests` | Create slot page |
 | `CreateContentPageTests` | Create content page |
 | `MembershipPagesTests` | Membership pages |
-| `NotificationsPageTests` | Notifications admin page |
+| `NotificationsPageTests` | Notifications admin page (pending list, tenant isolation, forbidden state panel) |
 | `AttendancePageTests` | Attendance page |
 | `AuthProviderButtonsTests` | Auth provider buttons |
 | `StudioSettingsPageTests` | Studio settings page |
 | `ScheduleTimeFormatterTests` | Schedule time formatter |
 
 **Status:** ✅ Done
-
-### Pending
-
-- [ ] `FlowDataGrid` header/empty-state, `FlowInput` disabled/readonly/error states, state panel (`flow-state-panel`) — expand `FlowWrapperComponentTests` or add a dedicated class
 
 ## E2E Project — `tests/UI/FlowOS.UI.E2E.Tests`
 
