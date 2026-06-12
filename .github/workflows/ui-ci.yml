@@ -1,0 +1,46 @@
+# Runs the bUnit component test suite when UI source or test files change.
+# Path filter keeps this off all pure-backend PRs.
+name: UI CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/Web/**'
+      - 'tests/Component/**'
+      - 'tests/UI/**'
+      - '.github/workflows/ui-ci.yml'
+  pull_request:
+    paths:
+      - 'src/Web/**'
+      - 'tests/Component/**'
+      - 'tests/UI/**'
+      - '.github/workflows/ui-ci.yml'
+
+jobs:
+  component-tests:
+    name: bUnit component tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Run bUnit component tests
+        run: >
+          dotnet test
+          tests/Component/FlowOS.Tests.Component/FlowOS.Tests.Component.csproj
+          -c Debug
+          --logger "trx;LogFileName=component.trx"
+          --results-dir artifacts/test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: component-test-results
+          path: artifacts/test-results/*.trx
+          retention-days: 7
