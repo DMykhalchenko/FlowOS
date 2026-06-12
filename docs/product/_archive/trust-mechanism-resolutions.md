@@ -1,3 +1,9 @@
+<!--
+CONSOLIDATED — this file has been processed into docs/product/trust-mechanism-spec.md
+(TRC-TRUST-MECH-SPEC-001). It is retained here as a historical record of how decisions
+were reached. Do not edit.
+-->
+
 # Trust Mechanism — Resolutions (Rank, Host, Proof-of-Participation)
 
 Trace ID: TRC-TRUST-MECH-RES-001

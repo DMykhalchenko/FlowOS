@@ -1,3 +1,9 @@
+<!--
+CONSOLIDATED — this file has been renamed and lightly restructured into
+docs/product/market-thesis.md (TRC-MARKET-THESIS-001). It is retained here as a
+historical record. Do not edit.
+-->
+
 # Market Thesis — Why FlowOS Exists (the structural diagnosis)
 
 Trace ID: TRC-MARKET-THESIS-001

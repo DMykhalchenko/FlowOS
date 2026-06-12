@@ -9,7 +9,8 @@ Sourced from (read directly, not memory):
 - product-constitution.md (TRC-CONSTITUTION-001)
 - trust-economy.md (TRC-TRUST-ECONOMY-001) — 7 invariants
 - constitution-governance.md (TRC-CONSTITUTION-GOV-001)
-- decision-log.md (TRC-DOMAIN-DECISIONS-001) — DEC-001..008 only; no constitutional DECs
+- decision-log.md (TRC-DOMAIN-DECISIONS-001) — DEC-001..028
+- trust-mechanism-spec.md (TRC-TRUST-MECH-SPEC-001) — consolidated mechanism spec
 
 ---
 
@@ -52,34 +53,42 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 ## THE LOAD-BEARING GAPS (declared, no mechanism)
 
 ### GAP-1 — Довіра core mechanic: act → ledger → balance
-- **Mechanism: NONE.** trust-economy lists invariants + act *examples*
-  (`SessionCompleted`, `LateCancellation`) but defines no machinery for how an act
-  becomes a delta, how deltas form a balance, where the ledger lives, how balance is
-  derived (invariant 6 says derived-not-stored — but the derivation isn't specified).
+- **Mechanism: PARTIAL — direction established.** `trust-mechanism-spec.md`
+  (TRC-TRUST-MECH-SPEC-001) defines the target model: act → immutable ledger entry →
+  derived balance; telos framing; core loop; invariant checks. Implementation has not
+  started. The Намір/Commitment/event work (`intent-commitment-event-spec.md`) gives
+  ONE class of act a mechanism; the general act→ledger→balance engine is still unbuilt.
 - **Load-bearing: CRITICAL.** Everything trust-related sits on this.
 - **Irreversible: HIGH.** Real people's acts accumulate here; the ledger is immutable
   by invariant 6 — you cannot re-interpret history later.
-- Note: the Намір/Commitment/event work (intent-commitment-event-spec) is the first
-  attempt to give ONE class of act a mechanism. The general act→ledger→balance engine
-  is still undefined.
+- Next action: implement TrustLedger aggregate per the spec; encode opaque-ID
+  constraint (DEC-022) and no-stored-balance constraint (DEC-017) as aggregate invariants.
 
 ### GAP-2 — Trust weights (additive × multiplier) + DEC-027
-- **Mechanism: NONE.** trust-economy refers to community-governed weights via
-  **DEC-027** — but **DEC-027 does not exist in decision-log.md** (log holds
-  DEC-001..008, all booking/membership/payments; no constitutional decisions).
-  Without weights, an act cannot become a number.
+- **Mechanism: PARTIAL — direction established, implementation blocked.** The weight
+  model is specified in `trust-mechanism-spec.md`: base delta × multiplier M, with
+  M derived from objective act attributes (DEC-024). Community governance is the
+  decided approach (DEC-027). **DEC-027 exists in decision-log.md as status Proposed**
+  (not missing; not yet Decided). Implementation of any trust delta is blocked until
+  DEC-027 transitions to Decided.
 - **Load-bearing: CRITICAL.** GAP-1 cannot compute deltas without this.
-- **Irreversible: HIGH.** Changing weights after acts exist re-prices history.
-- Includes: who governs weights, how versioned, how a weight change applies (forward
-  only? — must be, given immutable ledger).
+- **Irreversible: HIGH.** Changing weights after acts exist re-prices history; forward-only
+  application is a hard constraint given the immutable ledger.
+- Next action: resolve DEC-027 (community governance mechanism design); publish initial
+  weight parameters as versioned, publicly auditable configuration before any delta
+  implementation ships.
 
 ### GAP-3 — Shared-act / occurrence proof (invariant 2)
-- **Mechanism: NONE/PARTIAL.** Invariant 2 (signal valid only from a direct
-  participant; no hearsay) is declared. The mechanism to *prove participation*
-  (occurrence fact: did it happen, who was present) is the OPEN item we flagged in
-  the intent/event work.
+- **Mechanism: PARTIAL — CLOSED AT DIRECTION LEVEL.** `trust-mechanism-spec.md`
+  defines the slot-as-pre-signed-contract model: Host's part at slot creation +
+  Practitioner's part on arrival + Client's part on recorded presence → presence-key
+  assembled = act occurred. OPEN-K2 (brittleness) is resolved. OPEN-K3 (literal
+  keypair crypto vs domain abstraction) and OPEN-K5 (group class quorum) remain. Online
+  events (OPEN-K4) are explicitly deferred; physical model is the working baseline.
 - **Load-bearing: HIGH.** Gates every trust signal's validity.
 - **Irreversible: MED.**
+- Next action: implement the slot-as-contract aggregate and presence-key assembly per
+  the spec; resolve K3 before building any signature machinery.
 
 ### GAP-4 — Порука (guarantor endorsement)
 - **Mechanism: NONE.** Mentioned in trust-economy as tenant-level endorsement. No

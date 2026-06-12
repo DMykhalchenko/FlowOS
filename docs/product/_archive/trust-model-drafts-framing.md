@@ -1,3 +1,9 @@
+<!--
+CONSOLIDATED — this file has been processed into docs/product/trust-mechanism-spec.md
+(TRC-TRUST-MECH-SPEC-001). It is retained here as a historical record of how decisions
+were reached. Do not edit.
+-->
+
 # Trust Model Drafts — Framing for Working Through Them
 
 Trace ID: TRC-TRUST-DRAFTS-FRAMING-001
