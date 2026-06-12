@@ -10,6 +10,45 @@ Trace ID: TRC-FE-TESTING-001
 | E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `./dev.ps1 e2e` (Podman-orchestrated) |
 | Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | Manual / pre-release (`lhci autorun`) |
 
+## Component Tier — `tests/Component/FlowOS.Tests.Component`
+
+### Stack
+
+- **bUnit** 2.7.2 — Blazor component rendering and interaction
+- **xUnit** — test runner (consistent with the full suite)
+- Radzen services registered via `Services.AddRadzenComponents()` where required
+- Runs in `fast` / `ci` gates — no container or browser required
+
+### Test classes
+
+| Class | Covers |
+|-------|--------|
+| `FlowWrapperComponentTests` | FlowButton, FlowInput, FlowSelect, FlowCheckbox, FlowDataGrid (with data), FlowIcon washi/SVG contract |
+| `FlowSelectCssGuardTests` | `.flow-select` CSS: strips native chrome for iOS Safari (#898) |
+| `FlowDataGridCssGuardTests` | `.flow-data-grid` overflow-x, `.flow-admin-page > *` min-width guard (#897, #938, #944) |
+| `AdminFilterControlsGuardTests` | Source guards: FlowSelect in dropdowns, FlowClientPicker in client filters, FlowCheckbox in notification prefs, no form-post OAuth toggles (#935, #937, #939, #943, #983) |
+| `LandingPageTests` | Landing page renders |
+| `RedirectToSignInTests` | Unauthenticated routes redirect to sign-in |
+| `MainLayoutTests` | Main layout renders |
+| `DashboardRoutingTests` | Dashboard routing |
+| `DashboardCreateStudioTests` | Create studio flow on dashboard |
+| `ClientListPageTests` | Client list page |
+| `ContentHubPageTests` | Content hub page |
+| `CreateSlotPageTests` | Create slot page |
+| `CreateContentPageTests` | Create content page |
+| `MembershipPagesTests` | Membership pages |
+| `NotificationsPageTests` | Notifications admin page |
+| `AttendancePageTests` | Attendance page |
+| `AuthProviderButtonsTests` | Auth provider buttons |
+| `StudioSettingsPageTests` | Studio settings page |
+| `ScheduleTimeFormatterTests` | Schedule time formatter |
+
+**Status:** ✅ Done
+
+### Pending
+
+- [ ] `FlowDataGrid` header/empty-state, `FlowInput` disabled/readonly/error states, state panel (`flow-state-panel`) — expand `FlowWrapperComponentTests` or add a dedicated class
+
 ## E2E Project — `tests/UI/FlowOS.UI.E2E.Tests`
 
 ### Stack
