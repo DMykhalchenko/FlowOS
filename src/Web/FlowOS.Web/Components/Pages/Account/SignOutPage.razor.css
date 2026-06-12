@@ -46,6 +46,9 @@
     }
 
     .signout-cancel {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         color: var(--sumi-3, #897e6c);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
