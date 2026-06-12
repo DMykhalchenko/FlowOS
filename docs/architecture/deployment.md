@@ -62,6 +62,27 @@ flowos-github deploy reset --env <local|demo>  # down -v (drop DB volume) + rebu
   over these commands (muscle memory preserved; logic lives in the tool). The build/test/hook stages
   (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`, `setup`, `tools`) stay in `dev.ps1`.
 
+### Observability dashboard (local / demo only)
+
+`compose.yaml` and `compose.demo.yaml` include a standalone **.NET Aspire dashboard**
+(`mcr.microsoft.com/dotnet/aspire-dashboard`) — an OTLP sink and trace/metric/log viewer (no Aspire
+AppHost). It comes up automatically with the stack (`deploy run`/`reset` runs the whole compose file),
+so a developer gets telemetry with no extra steps. The `web` service exports OpenTelemetry to it via
+`Observability__OtlpEndpoint=http://aspire-dashboard:18889` (maps to the `Observability:OtlpEndpoint`
+app-config key read by `ObservabilityExtensions`).
+
+- Dashboard UI: **`http://localhost:18888`** (local) · **`http://127.0.0.1:18890`** (demo — distinct
+  port so demo and local run side by side).
+- Auth: `DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true` — anonymous, acceptable because both stacks
+  are local and not internet-exposed.
+- **Staging/production: the dashboard is deliberately NOT in `compose.staging.yaml` / `compose.prod.yaml`.**
+  An unsecured, anonymous dashboard must never be internet-exposed with tenant data. If a hosted
+  dashboard is ever wanted, it must be put behind Cloudflare Access (see [Access](#access-staging-only))
+  and use authenticated mode — tracked separately.
+
+Traces export today; metrics and logs follow once the app-side OpenTelemetry pipeline is completed
+(see issue #1002).
+
 ## Demo
 
 A self-contained, reproducible stack with synthetic data — for walkthroughs and manual exploration,

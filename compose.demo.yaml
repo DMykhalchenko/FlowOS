@@ -25,6 +25,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Standalone .NET Aspire dashboard (OTLP sink + viewer). Demo box is not internet-exposed, so
+  # anonymous auth is acceptable. UI on http://127.0.0.1:18890 — distinct from local's 18888 so
+  # the demo and local stacks can run side by side. Never added to staging/prod compose.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+      ASPNETCORE_URLS: "http://+:18888"
+      DOTNET_DASHBOARD_OTLP_ENDPOINT_URL: "http://+:18889"
+    ports:
+      - "127.0.0.1:18890:18888"
+
   web:
     build:
       context: .
@@ -38,9 +50,13 @@ services:
       FLOWOS_SEED_PROFILE: demo
       ConnectionStrings__Platform: "Host=db;Port=5432;Database=flowos;Username=flowos;Password=flowos_demo"
       ConnectionStrings__Integrations: "Host=db;Port=5432;Database=flowos;Username=flowos;Password=flowos_demo"
+      # Export OpenTelemetry (traces now; metrics/logs after #1002) to the Aspire dashboard.
+      Observability__OtlpEndpoint: "http://aspire-dashboard:18889"
     depends_on:
       db:
         condition: service_healthy
+      aspire-dashboard:
+        condition: service_started
 
 volumes:
   flowos_demo_pgdata:

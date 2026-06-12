@@ -8,6 +8,8 @@ namespace FlowOS.Web.Observability;
 
 internal static class ObservabilityExtensions
 {
+    private const string ServiceName = "FlowOS.Web";
+
     internal static IServiceCollection AddFlowOsObservability(
         this IServiceCollection services,
         IConfiguration configuration)
