@@ -20,6 +20,7 @@ on:
 jobs:
   component-tests:
     name: bUnit component tests
+    if: false  # temporarily disabled — re-enable when billing is restored
     runs-on: ubuntu-latest
 
     steps:
