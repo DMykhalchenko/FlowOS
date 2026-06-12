@@ -2,8 +2,10 @@
 @attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authorization
 @inject IStudioSettingsClient SettingsClient
+@inject IAuthenticationSchemeProvider SchemeProvider
 @inject NavigationManager Nav
 
 <PageTitle>Studio Settings - FlowOS</PageTitle>
@@ -108,61 +110,33 @@
                         Click="@SaveAsync" />
         </div>
 
-        <section class="flow-panel" aria-label="Social sign-in providers">
-            <h2>Social sign-in</h2>
-            <p class="flow-muted">Enable or disable social sign-in for each provider. Disabling a provider blocks new sign-ins via that provider but does not remove existing linked accounts.</p>
+        @if (_googleConfigured || _facebookConfigured)
+        {
+            <section class="flow-panel" aria-label="Social sign-in providers">
+                <h2>Social sign-in</h2>
+                <p class="flow-muted">Enable or disable social sign-in for each configured provider. Disabling a provider blocks new sign-ins via that provider but does not remove existing linked accounts.</p>
 
-            <div class="flow-provider-list">
-                <div class="flow-provider-row">
-                    <span class="flow-provider-name">Google</span>
-                    @if (_settings!.IsGoogleSignInEnabled)
+                <div class="flow-provider-list">
+                    @foreach (var provider in ConfiguredProviders)
                     {
-                        <span class="flow-badge flow-badge-success">Enabled</span>
-                        <form method="post" action="/account/google-sign-in-enabled" class="flow-provider-action">
-                            <input type="hidden" name="Enabled" value="false" />
-                            <button type="submit" class="flow-btn-link flow-btn-danger">Disable</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <span class="flow-badge">Disabled</span>
-                        <form method="post" action="/account/google-sign-in-enabled" class="flow-provider-action">
-                            <input type="hidden" name="Enabled" value="true" />
-                            <button type="submit" class="flow-btn-link">Enable</button>
-                        </form>
+                        <div class="flow-provider-row">
+                            <span class="flow-provider-name">@provider.Name</span>
+                            <span class="flow-badge @(provider.Enabled ? "flow-badge-success" : null)">@(provider.Enabled ? "Enabled" : "Disabled")</span>
+                            <FlowButton Text="@(provider.Enabled ? "Disable" : "Enable")"
+                                        Style="@(provider.Enabled ? FlowButtonStyle.Destructive : FlowButtonStyle.Secondary)"
+                                        Disabled="@_isProviderSaving"
+                                        Click="@(_ => provider.ToggleAsync())" />
+                        </div>
                     }
                 </div>
-
-                <div class="flow-provider-row">
-                    <span class="flow-provider-name">Facebook</span>
-                    @if (_settings!.IsFacebookSignInEnabled)
-                    {
-                        <span class="flow-badge flow-badge-success">Enabled</span>
-                        <form method="post" action="/account/facebook-sign-in-enabled" class="flow-provider-action">
-                            <input type="hidden" name="Enabled" value="false" />
-                            <button type="submit" class="flow-btn-link flow-btn-danger">Disable</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <span class="flow-badge">Disabled</span>
-                        <form method="post" action="/account/facebook-sign-in-enabled" class="flow-provider-action">
-                            <input type="hidden" name="Enabled" value="true" />
-                            <button type="submit" class="flow-btn-link">Enable</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </section>
+            </section>
+        }
     }
 </section>
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    [SupplyParameterFromQuery(Name = "success")]
-    public string? SuccessCode { get; set; }
 
     private TenantId? _tenantId;
     private StudioSettingsDto? _settings;
@@ -178,6 +152,21 @@
     private bool _isError;
     private bool _isLoading;
     private bool _forbidden;
+    private bool _googleConfigured;
+    private bool _facebookConfigured;
+    private bool _isProviderSaving;
+
+    private IEnumerable<ProviderRow> ConfiguredProviders
+    {
+        get
+        {
+            if (_settings is null) yield break;
+            if (_googleConfigured)
+                yield return new ProviderRow("Google", _settings.IsGoogleSignInEnabled, ToggleGoogleAsync);
+            if (_facebookConfigured)
+                yield return new ProviderRow("Facebook", _settings.IsFacebookSignInEnabled, ToggleFacebookAsync);
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -186,18 +175,11 @@
         if (!_forbidden)
             await LoadAsync();
 
-        if (!string.IsNullOrWhiteSpace(SuccessCode) && _message is null)
-        {
-            _message = SuccessCode switch
-            {
-                "google_sign_in_enabled"    => "Google sign-in enabled.",
-                "google_sign_in_disabled"   => "Google sign-in disabled.",
-                "facebook_sign_in_enabled"  => "Facebook sign-in enabled.",
-                "facebook_sign_in_disabled" => "Facebook sign-in disabled.",
-                _ => null
-            };
-            _isError = false;
-        }
+        // A provider toggle is only meaningful when its credentials are configured (the auth scheme is
+        // registered); otherwise it would be a no-op button, so the row is not rendered.
+        var schemes = await SchemeProvider.GetAllSchemesAsync();
+        _googleConfigured = schemes.Any(s => s.Name == "Google");
+        _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
     }
 
     private async Task LoadAsync()
@@ -223,8 +205,7 @@
 
         try
         {
-            var actor = (await (AuthenticationStateTask ?? Task.FromResult<AuthenticationState>(null!)))
-                ?.User?.Identity?.Name ?? "admin";
+            var actor = await ResolveActorAsync();
 
             await SettingsClient.UpdateAsync(
                 _tenantId.Value,
@@ -278,6 +259,51 @@
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
 
+    private async Task<string> ResolveActorAsync()
+    {
+        if (AuthenticationStateTask is null) return "admin";
+        var state = await AuthenticationStateTask;
+        return state.User.Identity?.Name ?? "admin";
+    }
+
+    private Task ToggleGoogleAsync()
+        => SetProviderAsync(
+            !_settings!.IsGoogleSignInEnabled,
+            (actor, enabled) => SettingsClient.SetGoogleSignInEnabledAsync(_tenantId!.Value, actor, enabled, CancellationToken.None));
+
+    private Task ToggleFacebookAsync()
+        => SetProviderAsync(
+            !_settings!.IsFacebookSignInEnabled,
+            (actor, enabled) => SettingsClient.SetFacebookSignInEnabledAsync(_tenantId!.Value, actor, enabled, CancellationToken.None));
+
+    private async Task SetProviderAsync(bool enabled, Func<string, bool, Task> apply)
+    {
+        if (_tenantId is null || _isProviderSaving) return;
+
+        _isProviderSaving = true;
+        _message = null;
+
+        try
+        {
+            var actor = await ResolveActorAsync();
+            await apply(actor, enabled);
+            await LoadAsync();
+            _message = "Social sign-in updated.";
+            _isError = false;
+        }
+        catch
+        {
+            _message = "An unexpected error occurred.";
+            _isError = true;
+        }
+        finally
+        {
+            _isProviderSaving = false;
+        }
+    }
+
     private static string? NullIfBlank(string value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record ProviderRow(string Name, bool Enabled, Func<Task> ToggleAsync);
 }

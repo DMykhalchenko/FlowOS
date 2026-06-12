@@ -60,9 +60,6 @@ public static class AccountEndpoints
         app.MapPost("/account/unlink-google", HandleUnlinkGoogle)
            .RequireAuthorization();
 
-        app.MapPost("/account/google-sign-in-enabled", HandleSetGoogleSignInEnabled)
-           .RequireAuthorization(policy => policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin));
-
         app.MapGet("/account/facebook-challenge", HandleFacebookChallenge)
            .AllowAnonymous();
 
@@ -81,9 +78,6 @@ public static class AccountEndpoints
 
         app.MapPost("/account/unlink-facebook", HandleUnlinkFacebook)
            .RequireAuthorization();
-
-        app.MapPost("/account/facebook-sign-in-enabled", HandleSetFacebookSignInEnabled)
-           .RequireAuthorization(policy => policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin));
 
         return app;
     }
@@ -449,24 +443,6 @@ public static class AccountEndpoints
         return Results.Redirect("/account/settings/security?success=unlinked");
     }
 
-    private static async Task<IResult> HandleSetGoogleSignInEnabled(
-        HttpContext ctx,
-        UserManager<FlowOSUser> userManager,
-        SetGoogleSignInEnabledHandler handler,
-        [Microsoft.AspNetCore.Mvc.FromForm] SetGoogleSignInEnabledRequest request,
-        CancellationToken cancellationToken)
-    {
-        var user = await userManager.GetUserAsync(ctx.User);
-        if (user?.TenantId is not { } tenantId)
-            return Results.Forbid();
-
-        await handler.HandleAsync(
-            new SetGoogleSignInEnabledCommand(tenantId, user.Email ?? user.Id.ToString(), request.Enabled),
-            cancellationToken);
-
-        return Results.Redirect($"/admin/settings/studio?success=google_sign_in_{(request.Enabled ? "enabled" : "disabled")}");
-    }
-
     private static IResult HandleFacebookChallenge(HttpContext ctx, string? returnUrl)
     {
         var sanitized = SanitizeReturnUrl(returnUrl);
@@ -638,23 +614,6 @@ public static class AccountEndpoints
         return Results.Redirect("/account/settings/security?success=facebook_unlinked");
     }
 
-    private static async Task<IResult> HandleSetFacebookSignInEnabled(
-        HttpContext ctx,
-        UserManager<FlowOSUser> userManager,
-        SetFacebookSignInEnabledHandler handler,
-        [Microsoft.AspNetCore.Mvc.FromForm] SetFacebookSignInEnabledRequest request,
-        CancellationToken cancellationToken)
-    {
-        var user = await userManager.GetUserAsync(ctx.User);
-        if (user?.TenantId is not { } tenantId)
-            return Results.Forbid();
-
-        await handler.HandleAsync(
-            new SetFacebookSignInEnabledCommand(tenantId, user.Email ?? user.Id.ToString(), request.Enabled),
-            cancellationToken);
-
-        return Results.Redirect($"/admin/settings/studio?success=facebook_sign_in_{(request.Enabled ? "enabled" : "disabled")}");
-    }
 
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
@@ -691,6 +650,4 @@ internal sealed record LoginRequest(string? Email, string? Password, string? Ret
 internal sealed record RegisterRequest(string? FullName, string? Email, string? Password, string? ConfirmPassword);
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
-internal sealed record SetGoogleSignInEnabledRequest(bool Enabled);
-internal sealed record SetFacebookSignInEnabledRequest(bool Enabled);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
