@@ -192,6 +192,7 @@ Every non-trivial PR must include:
 
 ## References
 
+- `docs/architecture/frontend-testing-spec.md` (TRC-FE-TESTING-001) — E2E, bUnit, and Lighthouse CI tiers, browser profiles, and scenario inventory
 - `docs/process/definition-of-done.md`
 - `docs/process/quality-gates.md`
 - `docs/process/developer-workflow.md`
