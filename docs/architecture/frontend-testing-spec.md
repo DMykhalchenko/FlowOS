@@ -10,6 +10,10 @@ Trace ID: TRC-FE-TESTING-001
 | E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `./dev.ps1 e2e` (Podman-orchestrated) |
 | Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | Manual / pre-release (`lhci autorun`) |
 
+## Gate Rule — Component tier (bUnit)
+
+Any PR that introduces a new `Flow*` component or a new page-level state variant (e.g., a forbidden, error, or empty-state panel) **must include a bUnit test in the same PR**. The test must cover the new render path and assert on the rendered markup (class names, attribute values, or visible text) — not just that the component renders without throwing.
+
 ## E2E Project — `tests/UI/FlowOS.UI.E2E.Tests`
 
 ### Stack
