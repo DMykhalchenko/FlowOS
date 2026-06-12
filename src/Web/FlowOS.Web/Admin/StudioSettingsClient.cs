@@ -18,17 +18,27 @@ public interface IStudioSettingsClient
 {
     Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken);
+    Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
+    Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
 }
 
 public sealed class StudioSettingsClient : IStudioSettingsClient
 {
     private readonly ITenantRepository _repository;
     private readonly UpdateStudioSettingsHandler _updateHandler;
+    private readonly SetGoogleSignInEnabledHandler _googleHandler;
+    private readonly SetFacebookSignInEnabledHandler _facebookHandler;
 
-    public StudioSettingsClient(ITenantRepository repository, UpdateStudioSettingsHandler updateHandler)
+    public StudioSettingsClient(
+        ITenantRepository repository,
+        UpdateStudioSettingsHandler updateHandler,
+        SetGoogleSignInEnabledHandler googleHandler,
+        SetFacebookSignInEnabledHandler facebookHandler)
     {
         _repository = repository;
         _updateHandler = updateHandler;
+        _googleHandler = googleHandler;
+        _facebookHandler = facebookHandler;
     }
 
     public async Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -60,4 +70,10 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
         => _updateHandler.HandleAsync(
             new UpdateStudioSettingsCommand(tenantId, actor, streetAddress, addressLocality, telephone, googleBusinessProfileUrl, timeZoneId),
             cancellationToken);
+
+    public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+        => _googleHandler.HandleAsync(new SetGoogleSignInEnabledCommand(tenantId, actor, enabled), cancellationToken);
+
+    public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+        => _facebookHandler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken);
 }
