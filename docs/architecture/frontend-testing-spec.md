@@ -10,9 +10,44 @@ Trace ID: TRC-FE-TESTING-001
 | E2E (Playwright) | `tests/UI/FlowOS.UI.E2E.Tests` | Sign-in flow, navigation, booking, WCAG, touch targets, visual regression | `./dev.ps1 e2e` (Podman-orchestrated) |
 | Lighthouse CI | `lighthouserc.js` | LCP, CLS, INP on mobile profile for public pages | Manual / pre-release (`lhci autorun`) |
 
-## Gate Rule — Component tier (bUnit)
+## Component Tier — `tests/Component/FlowOS.Tests.Component`
+
+### Stack
+
+- **bUnit** 2.7.2 — Blazor component rendering and interaction
+- **xUnit** — test runner (consistent with the full suite)
+- Radzen services registered via `Services.AddRadzenComponents()` where required
+- Runs in `fast` / `ci` gates — no container or browser required
+
+### Gate Rule
 
 Any PR that introduces a new `Flow*` component or a new page-level state variant (e.g., a forbidden, error, or empty-state panel) **must include a bUnit test in the same PR**. The test must cover the new render path and assert on the rendered markup (class names, attribute values, or visible text) — not just that the component renders without throwing.
+
+### Test classes
+
+| Class | Covers |
+|-------|--------|
+| `FlowWrapperComponentTests` | FlowButton, FlowInput (disabled/readonly/placeholder), FlowSelect, FlowCheckbox, FlowDataGrid (headers + empty-state), FlowIcon washi/SVG contract |
+| `FlowSelectCssGuardTests` | `.flow-select` CSS: strips native chrome for iOS Safari (#898) |
+| `FlowDataGridCssGuardTests` | `.flow-data-grid` overflow-x, `.flow-admin-page > *` min-width guard (#897, #938, #944) |
+| `AdminFilterControlsGuardTests` | Source guards: FlowSelect in dropdowns, FlowClientPicker in client filters, FlowCheckbox in notification prefs, no form-post OAuth toggles (#935, #937, #939, #943, #983) |
+| `LandingPageTests` | Landing page renders |
+| `RedirectToSignInTests` | Unauthenticated routes redirect to sign-in |
+| `MainLayoutTests` | Main layout renders |
+| `DashboardRoutingTests` | Dashboard routing |
+| `DashboardCreateStudioTests` | Create studio flow on dashboard |
+| `ClientListPageTests` | Client list page |
+| `ContentHubPageTests` | Content hub page |
+| `CreateSlotPageTests` | Create slot page |
+| `CreateContentPageTests` | Create content page |
+| `MembershipPagesTests` | Membership pages |
+| `NotificationsPageTests` | Notifications admin page (pending list, tenant isolation, forbidden state panel) |
+| `AttendancePageTests` | Attendance page |
+| `AuthProviderButtonsTests` | Auth provider buttons |
+| `StudioSettingsPageTests` | Studio settings page |
+| `ScheduleTimeFormatterTests` | Schedule time formatter |
+
+**Status:** ✅ Done
 
 ## E2E Project — `tests/UI/FlowOS.UI.E2E.Tests`
 
