@@ -67,7 +67,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            Assert.Contains("attendance.present", cut.Markup);
+            // The pending-notifications grid shows the internal template key "attendance.present" as a
+            // readable label (#939). (The send form keeps the raw key as an input placeholder/example.)
+            Assert.Contains("Attendance · Present", cut.Markup);
             Assert.Contains("client:1", cut.Markup);
             Assert.DoesNotContain("payment.failed", cut.Markup);
             Assert.DoesNotContain("client:2", cut.Markup);

@@ -30,6 +30,18 @@ public sealed class AdminFilterControlsGuardTests
         Assert.DoesNotContain("Client GUID", content);
     }
 
+    // Guard for #939: the notification-preferences matrix must use the washi FlowCheckbox, not a raw
+    // <input type="checkbox"> (inconsistent, unstyled control).
+    [Fact]
+    public void NotificationPreferences_UseFlowCheckbox_NotRawInput()
+    {
+        var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
+            "src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationPreferencesPage.razor"));
+
+        Assert.Contains("<FlowCheckbox", content);
+        Assert.DoesNotContain("type=\"checkbox\"", content);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");

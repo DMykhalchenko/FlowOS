@@ -51,6 +51,20 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Should_Toggle_Value_Through_FlowCheckbox()
+    {
+        var toggled = false;
+        var cut = Render<FlowCheckbox>(parameters => parameters
+            .Add(p => p.Value, false)
+            .Add(p => p.ValueChanged, (bool v) => toggled = v));
+
+        Assert.Contains("flow-checkbox", cut.Markup);
+        cut.Find("input[type=checkbox]").Change(true);
+
+        Assert.True(toggled);
+    }
+
+    [Fact]
     public void Should_Render_DataGrid_From_Flow_Column_Definitions()
     {
         var rows = new[] { new TestRow("Morning flow", "Active") };

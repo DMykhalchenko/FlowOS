@@ -487,6 +487,36 @@ a {
     outline-offset: 1px;
 }
 
+/* ── Checkbox ── */
+.flow-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: pointer;
+}
+
+.flow-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    /* Tint the native check to the washi take green; theme-aware via the token. */
+    accent-color: var(--take);
+    cursor: pointer;
+}
+
+.flow-checkbox input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--take-lo);
+    outline-offset: 2px;
+}
+
+.flow-checkbox-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.flow-checkbox-disabled input[type="checkbox"] {
+    cursor: not-allowed;
+}
+
 /* ── Status badges ── */
 .flow-status-badge {
     min-height: 30px;

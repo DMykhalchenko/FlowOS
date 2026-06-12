@@ -114,7 +114,7 @@
 
     private static readonly IReadOnlyList<FlowDataGridColumn<NotificationDto>> Columns =
     [
-        new() { Header = "Template", Value = row => row.TemplateKey },
+        new() { Header = "Template", Value = row => FormatTemplateKey(row.TemplateKey) },
         new() { Header = "Recipient", Value = row => row.RecipientRef },
         new() { Header = "Channel", Value = row => row.Channel },
         new() { Header = "Correlation", Value = row => row.CorrelationKey },
@@ -269,6 +269,19 @@
     private static bool CanManageNotifications(ClaimsPrincipal user)
         => user.Identity?.IsAuthenticated == true
            && AllowedRoles.Any(user.IsInRole);
+
+    // Internal template keys are dot/underscore-namespaced (e.g. "attendance.present"); show admins a
+    // readable label ("Attendance · Present") instead of the raw key (#939).
+    private static string FormatTemplateKey(string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return key;
+
+        var segments = key.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var readable = segments.Select(segment =>
+            CultureInfo.InvariantCulture.TextInfo.ToTitleCase(segment.Replace('_', ' ')));
+        return string.Join(" · ", readable);
+    }
 
     private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
     {
