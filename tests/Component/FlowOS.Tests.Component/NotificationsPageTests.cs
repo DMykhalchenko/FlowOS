@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
-using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
@@ -24,7 +23,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<INotificationsAdminClient>(_notificationsClient);
-        Services.AddSingleton<ICrmAdminClient>(new FakeCrmAdminClient());
+        // The admin notification form embeds a FlowClientPicker (recipient selector, #946/#992),
+        // which @injects ICrmAdminClient — register a stub so the page renders.
+        Services.AddSingleton<ICrmAdminClient>(new StubCrmAdminClient());
     }
 
     [Fact]
@@ -73,8 +74,8 @@ public sealed class NotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // Template keys are formatted as readable labels (#939): "attendance.present" → "Attendance · Present".
-            // Typed refs are formatted: "client:1" → "Client · 1"; raw values never appear in the grid.
+            // The pending-notifications grid shows the internal template key "attendance.present" as a
+            // readable label (#939) and the typed recipient ref "client:1" as "Client · 1" (#992).
             Assert.Contains("Attendance · Present", cut.Markup);
             Assert.Contains("Client · 1", cut.Markup);
             Assert.DoesNotContain("payment.failed", cut.Markup);
@@ -163,22 +164,21 @@ public sealed class NotificationsPageTests : FlowOSTestContext
             => throw new NotSupportedException("SetPreference is not used by these tests.");
     }
 
-    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    private sealed class StubCrmAdminClient : ICrmAdminClient
     {
-        public Task<PagedResult<ClientDto>> SearchClientsAsync(
-            TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
 
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => Task.FromResult<ClientDto?>(null);
 
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not used by these tests.");
+            => throw new NotSupportedException();
 
         public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not used by these tests.");
+            => throw new NotSupportedException();
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Not used by these tests.");
+            => throw new NotSupportedException();
     }
 }
