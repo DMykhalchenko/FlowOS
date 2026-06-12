@@ -10,23 +10,16 @@ Trace ID: TRC-OPS-OBSERVABILITY-001
 - Loki
 - Prometheus
 
-### Implemented telemetry (OpenTelemetry export)
+## App-Side OTel Implementation — `FlowOS.Web`
 
-`AddFlowOsObservability` (`src/Web/FlowOS.Web/Observability/ObservabilityExtensions.cs`) wires the
-OpenTelemetry pipeline; all OTLP export is gated on the `Observability:OtlpEndpoint` config key
-(env `Observability__OtlpEndpoint`) and is a no-op when unset:
+Config key: `Observability:OtlpEndpoint` (env: `Observability__OtlpEndpoint`). All export is conditional on this key being set — the app runs without it.
 
-- **Traces** — ASP.NET Core, HttpClient, Npgsql (`"Npgsql"` ActivitySource), and the
-  `"FlowOS.Telegram"` source; exported via OTLP (gRPC).
-- **Metrics** — ASP.NET Core, HttpClient, .NET Runtime, and the `"Npgsql"` Meter; exported via OTLP.
-- **Logs** — Serilog (console JSON stays) with an OTLP sink (`Serilog.Sinks.OpenTelemetry`, gRPC).
-  `CorrelationId` and `TenantId` are pushed to `LogContext` by `CorrelationIdMiddleware` /
-  `TenantIdEnricherMiddleware`, so they ride along as OTLP log attributes (satisfies the logging
-  rules below). No secrets are logged.
-- **Resource** — `service.name=FlowOS.Web` plus the assembly informational version.
-
-Locally/demo, a standalone **.NET Aspire dashboard** receives this OTLP stream — see
-[deployment.md → Observability dashboard](../architecture/deployment.md#observability-dashboard-local--demo-only).
+| Signal | Status | Detail |
+|--------|--------|--------|
+| **Traces** | ✅ | AspNetCore + HttpClient instrumentation; custom sources `FlowOS.Telegram` and `Npgsql`; OTLP export |
+| **Metrics** | ✅ | AspNetCore + HttpClient + Runtime instrumentation; `Npgsql` meter; OTLP export |
+| **Logs** | ✅ | OTel logging bridge adds OTLP export additive to Serilog |
+| **Resource** | ✅ | `AddService("FlowOS.Web", serviceVersion: <asm-version>)`, `AddTelemetrySdk()`, `AddEnvironmentVariableDetector()` |
 
 ## Advanced Health Checks
 
