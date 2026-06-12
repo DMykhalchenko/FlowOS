@@ -2,43 +2,65 @@
 
 Trace ID: TRC-LOCALIZATION-001
 
+This document is the source of truth for the FlowOS localization architecture. The UI i18n
+implementation tracked by epic [#942](https://github.com/DMykhalchenko/FlowOS/issues/942)
+(**TRC-I18N-001**) realizes the UI-localization portion described here.
+
 ## Supported Languages
 
-- Ukrainian (`uk-UA`) default
-- English (`en`) supported
-- Russian (`ru`) optional
+- English (`en`) — **default** and resource fallback.
+- Ukrainian (`uk`) — first-class second language.
+
+Adding a language is a one-line change in `SupportedCultures`
+(`src/Web/FlowOS.Web/Localization/SupportedCultures.cs`) plus its `.resx` set; the wiring is
+culture-agnostic. (An earlier draft named `uk-UA` as default and `ru` as optional — superseded by the
+epic #942 decision above: `en` default, EN/UK only.)
 
 ## Strategy
 
-- Domain returns error codes only.
-- Localization is applied in API/UI/notification layers.
-- Templates are keyed by stable identifiers.
+- Domain returns error **codes** only — no localized text in the domain layer.
+- Localization is applied in the UI / API / notification layers, keyed by stable identifiers.
+- UI strings resolve through `IStringLocalizer`; shared chrome uses `IStringLocalizer<SharedResource>`
+  backed by `Resources/Localization/SharedResource.{culture}.resx`, page strings use per-page resources.
 
-## Localization Areas
+## UI mechanism (epic #942 / TRC-I18N-001)
 
-- Error localization
-- Notification localization
-- UI localization
+Standard ASP.NET Core localization, wired in the Web composition root:
 
-## Fallback Behavior
+- `AddFlowOsLocalization()` (`Localization/LocalizationExtensions.cs`) registers
+  `AddLocalization(ResourcesPath = "Resources")` and configures `RequestLocalizationOptions`.
+- `app.UseFlowOsRequestLocalization()` activates the `RequestLocalization` middleware **after
+  authentication**, so the user-setting culture provider can read the signed-in user's claim.
 
-1. Tenant preferred language
-2. User preferred language
-3. System default `uk-UA`
-4. Fallback `en` if key missing
+## Culture resolution order
 
-## Tenant Language Settings
+Precedence, highest first (`ConfigureRequestLocalization`):
 
-- Default tenant language
-- Allowed language set per tenant
-- Optional per-channel language overrides
+1. **User setting** — `UserSettingRequestCultureProvider` reads the `culture` claim of the
+   authenticated user. Extension point for the persisted per-user setting (#1015); until then the
+   claim is absent and resolution falls through.
+2. **Cookie** — the standard `.AspNetCore.Culture` cookie (anonymous / pre-persistence).
+3. **`Accept-Language`** — the browser header.
+4. **Default** — `en`. An unsupported resolved culture also falls back here.
+
+## Formatting
+
+Dates, numbers, and currency render per the resolved `CurrentCulture`. Stored values never change;
+only display formatting is culture-aware. Money formatting coordinates with the `Money` value object
+(display only).
+
+## Scope boundaries
+
+- **In scope:** user-facing Blazor pages/components in `src/Web/FlowOS.Web`; domain-error and
+  validation message display (#1018, reusing the existing `DomainErrorLocalizer`); the language
+  switcher (#1015).
+- **Out of scope (now):** languages beyond EN/UK; API/event/log/persisted-data localization;
+  tenant-authored Content Hub / Learning Path content; per-tenant language sets; Telegram surfaces;
+  RTL layout.
 
 ## Rules
 
-- No localized text in domain layer.
-- Missing localization keys must be detectable in CI.
+- No localized text in the domain layer.
+- Missing localization keys must be detectable (no missing-key fallback text visible in UK on covered pages).
 
-## Examples
-
-- `booking.class_is_full` -> `uk-UA`: localized phrase
-- Same code -> `en`: translated phrase
+Related: `docs/patterns/error-handling-localization-patterns.md` (TRC-PATTERN-ERROR-L10N-001).

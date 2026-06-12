@@ -42,6 +42,7 @@ using FlowOS.Web.Notifications;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
+using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
@@ -113,6 +114,7 @@ builder.Services.AddScoped<IMembershipValidationPort, MembershipValidationAdapte
 builder.Services.AddScoped<IMembershipConsumePort, MembershipConsumeAdapter>();
 
 builder.Services.AddTenantIntegrationAdminAuthorization();
+builder.Services.AddFlowOsLocalization();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
@@ -246,6 +248,9 @@ app.UseRateLimiter();
 app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
+// After authentication so the user-setting culture provider can read the signed-in user's claim;
+// provider chain then falls through to cookie → Accept-Language → default (epic #942, #1014).
+app.UseFlowOsRequestLocalization();
 app.UseAntiforgery();
 app.UseMiddleware<TenantIdEnricherMiddleware>();
 
