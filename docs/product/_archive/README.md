@@ -15,6 +15,10 @@ Files here are retained as a record of how decisions were reached.
 | `human-first-model-open-resolutions-5.md` | Archived — resolution log R5 (OPEN-2, OPEN-3, OPEN-4; model closed) | `docs/domain/place-characteristics-schema.md`, `docs/product/human-first-model-spec.md` |
 
 | `personas-and-workflow-journeys.md` | Archived — superseded | Studio-centric persona model; superseded by `docs/product/personas-human-first.md` (human-first model) |
+| `trust-mechanism-resolutions.md` | Archived — resolution log R1 (TrustRank removed, Host=witness, assembled-key direction) | `docs/product/trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) |
+| `trust-mechanism-resolutions-2.md` | Archived — resolution log R2 (slot=pre-signed contract, closes OPEN-K2) | `docs/product/trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) |
+| `trust-model-drafts-framing.md` | Archived — telos framing (conscience-as-limiter; Covey machinery inverted) | `docs/product/trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) |
+| `market-thesis-why-flowos-exists.md` | Archived — original draft; renamed and lightly restructured | `docs/product/market-thesis.md` (TRC-MARKET-THESIS-001) |
 
 **Do not edit these files.** They are historical records.
 The authoritative documents are the ones listed in the "Processed into" column.
