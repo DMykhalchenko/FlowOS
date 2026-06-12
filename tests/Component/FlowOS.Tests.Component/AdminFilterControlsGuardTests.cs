@@ -42,6 +42,17 @@ public sealed class AdminFilterControlsGuardTests
         Assert.DoesNotContain("type=\"checkbox\"", content);
     }
 
+    // Guard for #943: attendance lookup must be client-picker driven, never a raw booking-GUID paste.
+    [Fact]
+    public void Attendance_LookupUsesClientPicker_NotRawBookingGuid()
+    {
+        var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
+            "src/Web/FlowOS.Web/Components/Pages/Admin/Attendance/AttendancePage.razor"));
+
+        Assert.Contains("<FlowClientPicker", content);
+        Assert.DoesNotContain("Paste booking ID", content);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
