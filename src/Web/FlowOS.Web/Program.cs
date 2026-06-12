@@ -64,10 +64,24 @@ using Radzen;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((ctx, cfg) =>
+{
     cfg.ReadFrom.Configuration(ctx.Configuration)
        .Enrich.FromLogContext()
        .Enrich.WithProperty("Application", "FlowOS.Web")
-       .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter()));
+       .WriteTo.Console(new Serilog.Formatting.Compact.CompactJsonFormatter());
+
+    // Export logs via OTLP when an endpoint is configured (Aspire dashboard, etc.). The console
+    // sink stays; LogContext already carries CorrelationId + TenantId, so they ride along as OTLP
+    // log attributes. No-op when the endpoint is unset.
+    var otlpEndpoint = ctx.Configuration["Observability:OtlpEndpoint"];
+    if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        cfg.WriteTo.OpenTelemetry(o =>
+        {
+            o.Endpoint = otlpEndpoint;
+            o.Protocol = Serilog.Sinks.OpenTelemetry.OtlpProtocol.Grpc;
+            o.ResourceAttributes = new Dictionary<string, object> { ["service.name"] = "FlowOS.Web" };
+        });
+});
 
 builder.Services.AddPlatformInfrastructure(builder.Configuration);
 builder.Services.AddIntegrationsInfrastructure(builder.Configuration);
