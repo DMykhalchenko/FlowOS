@@ -1,8 +1,13 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Commands;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Notifications;
+using FlowOS.Web.CRM;
 using FlowOS.Web.Notifications;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -19,6 +24,7 @@ public sealed class NotificationsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<INotificationsAdminClient>(_notificationsClient);
+        Services.AddSingleton<ICrmAdminClient>(new FakeCrmAdminClient());
     }
 
     [Fact]
@@ -67,13 +73,37 @@ public sealed class NotificationsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The pending-notifications grid shows the internal template key "attendance.present" as a
-            // readable label (#939). (The send form keeps the raw key as an input placeholder/example.)
+            // Template keys are formatted as readable labels (#939): "attendance.present" → "Attendance · Present".
+            // Typed refs are formatted: "client:1" → "Client · 1"; raw values never appear in the grid.
             Assert.Contains("Attendance · Present", cut.Markup);
-            Assert.Contains("client:1", cut.Markup);
+            Assert.Contains("Client · 1", cut.Markup);
             Assert.DoesNotContain("payment.failed", cut.Markup);
             Assert.DoesNotContain("client:2", cut.Markup);
             Assert.Equal(tenantId, _notificationsClient.LastTenantId);
+        });
+    }
+
+    [Fact]
+    public void Should_Render_State_Panel_When_Access_Forbidden()
+    {
+        // A user with a valid role but no tenant_id claim triggers the Forbidden state,
+        // which renders the flow-state-panel with heading + body copy.
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Owner"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.StudioOwner)
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<NotificationsPage>());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("flow-state-panel", cut.Markup);
+            Assert.Contains("Access unavailable", cut.Markup);
+            Assert.Contains("studio", cut.Markup);
         });
     }
 
@@ -131,5 +161,24 @@ public sealed class NotificationsPageTests : FlowOSTestContext
             bool isEnabled,
             CancellationToken cancellationToken)
             => throw new NotSupportedException("SetPreference is not used by these tests.");
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(
+            TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientDto?>(null);
+
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Not used by these tests.");
+
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Not used by these tests.");
+
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Not used by these tests.");
     }
 }

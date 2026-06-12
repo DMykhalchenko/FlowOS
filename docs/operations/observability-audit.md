@@ -10,6 +10,17 @@ Trace ID: TRC-OPS-OBSERVABILITY-001
 - Loki
 - Prometheus
 
+## App-Side OTel Implementation — `FlowOS.Web`
+
+Config key: `Observability:OtlpEndpoint` (env: `Observability__OtlpEndpoint`). All export is conditional on this key being set — the app runs without it.
+
+| Signal | Status | Detail |
+|--------|--------|--------|
+| **Traces** | ✅ | AspNetCore + HttpClient instrumentation; custom sources `FlowOS.Telegram` and `Npgsql`; OTLP export |
+| **Metrics** | ✅ | AspNetCore + HttpClient + Runtime instrumentation; `Npgsql` meter; OTLP export |
+| **Logs** | ✅ | OTel logging bridge adds OTLP export additive to Serilog |
+| **Resource** | ✅ | `AddService("FlowOS.Web", serviceVersion: <asm-version>)`, `AddTelemetrySdk()`, `AddEnvironmentVariableDetector()` |
+
 ## Advanced Health Checks
 
 Use multi-level health checks from the beginning:
