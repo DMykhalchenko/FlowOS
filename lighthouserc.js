@@ -1,11 +1,13 @@
 /** @type {import('@lhci/cli').LighthouseRCConfig} */
+const base = (process.env.LHCI_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+
 module.exports = {
   ci: {
     collect: {
       url: [
-        'http://localhost:5000/',
-        'http://localhost:5000/p/demo',
-        'http://localhost:5000/s/demo/classes',
+        `${base}/`,
+        `${base}/p/demo`,
+        `${base}/s/demo/classes`,
       ],
       settings: {
         emulatedFormFactor: 'mobile',
