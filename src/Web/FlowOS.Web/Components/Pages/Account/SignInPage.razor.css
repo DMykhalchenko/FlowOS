@@ -63,6 +63,9 @@
     }
 
     .forgot {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         align-self: flex-end;
         font-size: 12px;
     }
@@ -88,6 +91,9 @@
     }
 
     .signin-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         color: var(--take, #5e7a3f);
         font-size: 13px;
         text-decoration: none;
