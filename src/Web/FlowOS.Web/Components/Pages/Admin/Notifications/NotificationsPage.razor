@@ -1,5 +1,7 @@
 @page "/admin/notifications"
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Notifications.Application.Queries
 @using FlowOS.Modules.Notifications.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -51,26 +53,33 @@
                 </FlowSelect>
             </label>
             <label>
-                Template key
-                <FlowInput Name="notification-template-key"
-                           @bind-Value="_templateKey"
-                           Disabled="@_isSubmitting"
-                           Placeholder="attendance.present" />
+                Template
+                <FlowSelect Name="notification-template-key"
+                            Value="@_templateKey"
+                            ValueExpression="@(() => _templateKey)"
+                            ValueChanged="@((string? v) => OnTemplateChanged(v))"
+                            Disabled="@_isSubmitting">
+                    <option value="">Choose a template…</option>
+                    @foreach (var t in NotificationTemplates.All)
+                    {
+                        <option value="@t.Key">@t.Label</option>
+                    }
+                </FlowSelect>
             </label>
-            <label>
-                Recipient
-                <FlowInput Name="notification-recipient-ref"
-                           @bind-Value="_recipientRef"
-                           Disabled="@_isSubmitting"
-                           Placeholder="client:123" />
-            </label>
-            <label>
-                Correlation key
-                <FlowInput Name="notification-correlation-key"
-                           @bind-Value="_correlationKey"
-                           Disabled="@_isSubmitting"
-                           Placeholder="booking:abc" />
-            </label>
+            <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
+                              Selected="@_selectedClient"
+                              SelectedChanged="@((ClientDto? c) => _selectedClient = c)"
+                              Label="Recipient" />
+            @if (SelectedTemplate?.RequiresCorrelationKey == true)
+            {
+                <label>
+                    @SelectedTemplate.CorrelationKeyLabel
+                    <FlowInput Name="notification-correlation-key"
+                               @bind-Value="_correlationKey"
+                               Disabled="@_isSubmitting"
+                               Placeholder="@SelectedTemplate.CorrelationKeyPlaceholder" />
+                </label>
+            }
             <FlowButton Text="@SubmitText"
                         Icon="send"
                         Disabled="@(!CanSubmit)"
@@ -114,12 +123,12 @@
 
     private static readonly IReadOnlyList<FlowDataGridColumn<NotificationDto>> Columns =
     [
-        new() { Header = "Template", Value = row => FormatTemplateKey(row.TemplateKey) },
-        new() { Header = "Recipient", Value = row => row.RecipientRef },
-        new() { Header = "Channel", Value = row => row.Channel },
-        new() { Header = "Correlation", Value = row => row.CorrelationKey },
-        new() { Header = "Requested", Value = row => row.RequestedAtUtc.ToString("u", CultureInfo.InvariantCulture) },
-        new() { Header = "Status", Template = RenderStatus }
+        new() { Header = "Template",    Value = row => FormatTemplateKey(row.TemplateKey) },
+        new() { Header = "Recipient",   Value = row => FormatTypedRef(row.RecipientRef) },
+        new() { Header = "Channel",     Value = row => row.Channel },
+        new() { Header = "Correlation", Value = row => FormatCorrelationKey(row.CorrelationKey) },
+        new() { Header = "Requested",   Value = row => row.RequestedAtUtc.ToString("u", CultureInfo.InvariantCulture) },
+        new() { Header = "Status",      Template = RenderStatus }
     ];
 
     [CascadingParameter]
@@ -129,11 +138,14 @@
     private Guid? _tenantId;
     private string? _message;
     private string? _templateKey;
-    private string? _recipientRef;
+    private ClientDto? _selectedClient;
     private string? _correlationKey;
     private string _channelText = NotificationChannel.Telegram.ToString();
     private bool _isSubmitting;
     private NotificationsPageState State { get; set; } = NotificationsPageState.Loading;
+
+    private NotificationTemplateDescriptor? SelectedTemplate =>
+        NotificationTemplates.All.FirstOrDefault(t => t.Key == _templateKey);
 
     private string StatusLabel => State switch
     {
@@ -148,8 +160,8 @@
         !_isSubmitting
         && Enum.TryParse<NotificationChannel>(_channelText, out _)
         && !string.IsNullOrWhiteSpace(_templateKey)
-        && !string.IsNullOrWhiteSpace(_recipientRef)
-        && !string.IsNullOrWhiteSpace(_correlationKey);
+        && _selectedClient is not null
+        && (SelectedTemplate?.RequiresCorrelationKey != true || !string.IsNullOrWhiteSpace(_correlationKey));
 
     private string MessageClass => State == NotificationsPageState.ValidationError
         ? "flow-inline-message flow-inline-message-warning"
@@ -183,6 +195,12 @@
         await LoadPendingAsync();
     }
 
+    private void OnTemplateChanged(string? value)
+    {
+        _templateKey = value;
+        _correlationKey = null;
+    }
+
     private async Task RequestNotificationAsync(MouseEventArgs args)
     {
         if (_tenantId is null || !CanSubmit)
@@ -195,17 +213,24 @@
 
         try
         {
+            var recipientRef = $"client:{_selectedClient!.Id}";
+            // For templates without a correlation entity, use the template key as a stable
+            // correlation marker — the domain requires a non-empty value.
+            var correlationKey = SelectedTemplate?.RequiresCorrelationKey == true
+                ? _correlationKey!
+                : _templateKey!;
+
             var input = new NotificationRequestInput(
                 Enum.Parse<NotificationChannel>(_channelText),
                 _templateKey!,
-                _recipientRef!,
-                _correlationKey!);
+                recipientRef,
+                correlationKey);
 
             var result = await NotificationsClient.RequestAsync(_tenantId.Value, input, CancellationToken.None);
 
             if (result.Kind == NotificationsAdminResultKind.Success)
             {
-                _message = $"Notification requested for {result.Value!.RecipientRef}.";
+                _message = $"Notification requested for {_selectedClient!.FirstName} {_selectedClient!.LastName}.";
                 ClearForm();
                 await LoadPendingAsync();
             }
@@ -251,7 +276,7 @@
     private void ClearForm()
     {
         _templateKey = null;
-        _recipientRef = null;
+        _selectedClient = null;
         _correlationKey = null;
     }
 
@@ -270,7 +295,7 @@
         => user.Identity?.IsAuthenticated == true
            && AllowedRoles.Any(user.IsInRole);
 
-    // Internal template keys are dot/underscore-namespaced (e.g. "attendance.present"); show admins a
+    // Internal template keys are dot-namespaced (e.g. "attendance.present"); show admins a
     // readable label ("Attendance · Present") instead of the raw key (#939).
     private static string FormatTemplateKey(string key)
     {
@@ -278,10 +303,28 @@
             return key;
 
         var segments = key.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var readable = segments.Select(segment =>
-            CultureInfo.InvariantCulture.TextInfo.ToTitleCase(segment.Replace('_', ' ')));
+        var readable = segments.Select(s => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.Replace('_', ' ')));
         return string.Join(" · ", readable);
     }
+
+    // Typed refs (e.g. "client:<guid>") are formatted as "Client · 3fa85f64…".
+    // Non-typed values fall back to the template-key formatter.
+    private static string FormatTypedRef(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return value;
+        var colon = value.IndexOf(':');
+        if (colon < 0) return FormatTemplateKey(value);
+
+        var type = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value[..colon]);
+        var id = value[(colon + 1)..];
+        return id.Length > 8 ? $"{type} · {id[..8]}…" : $"{type} · {id}";
+    }
+
+    // When the correlation key is the template key itself (non-entity templates), show "—".
+    private static string FormatCorrelationKey(string correlationKey) =>
+        string.IsNullOrWhiteSpace(correlationKey) || !correlationKey.Contains(':')
+            ? "—"
+            : FormatTypedRef(correlationKey);
 
     private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
     {
