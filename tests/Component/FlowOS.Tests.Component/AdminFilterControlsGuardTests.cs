@@ -53,6 +53,18 @@ public sealed class AdminFilterControlsGuardTests
         Assert.DoesNotContain("Paste booking ID", content);
     }
 
+    // Guard for #983: studio settings OAuth toggles must be interactive (FlowButton), not a native
+    // server-side <form method="post"> to the (now removed) /account/*-sign-in-enabled endpoints.
+    [Fact]
+    public void StudioSettings_OAuthToggles_AreInteractive_NotFormPost()
+    {
+        var content = File.ReadAllText(Path.Combine(FindRepoRoot(),
+            "src/Web/FlowOS.Web/Components/Pages/Admin/Settings/StudioSettingsPage.razor"));
+
+        Assert.DoesNotContain("sign-in-enabled", content);
+        Assert.DoesNotContain("method=\"post\"", content);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");

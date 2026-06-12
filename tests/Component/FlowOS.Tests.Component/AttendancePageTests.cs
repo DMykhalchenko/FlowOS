@@ -177,5 +177,11 @@ public sealed class AttendancePageTests : FlowOSTestContext
 
         public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
+
+        public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }
