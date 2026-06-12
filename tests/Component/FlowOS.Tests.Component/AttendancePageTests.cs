@@ -1,9 +1,17 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Admin;
 using FlowOS.Web.Attendance;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Pages.Admin.Attendance;
+using FlowOS.Web.CRM;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,11 +22,43 @@ namespace FlowOS.Tests.Component;
 public sealed class AttendancePageTests : FlowOSTestContext
 {
     private readonly FakeAttendanceAdminClient _attendanceClient = new();
+    private readonly FakeBookingAdminClient _bookingClient = new();
+    private readonly FakeCrmAdminClient _crmClient = new();
+    private readonly FakeStudioSettingsClient _settingsClient = new();
 
     public AttendancePageTests()
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<IAttendanceAdminClient>(_attendanceClient);
+        Services.AddSingleton<IBookingAdminClient>(_bookingClient);
+        Services.AddSingleton<ICrmAdminClient>(_crmClient);
+        Services.AddSingleton<IStudioSettingsClient>(_settingsClient);
+    }
+
+    [Fact]
+    public void Lookup_SelectsClient_ListsBookings_AndNavigatesToBooking()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] =
+            [new ClientDto(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false)];
+        _bookingClient.BookingsByClient[clientId] =
+            [new BookingDto(bookingId, clientId, Guid.NewGuid(), "Confirmed", DateTimeOffset.Parse("2026-06-16T07:00:00Z"), null, null, null)];
+
+        var cut = RenderAttendancePage(bookingId: null, tenantId);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("Confirmed", cut.Markup));
+        Assert.DoesNotContain(clientId.ToString(), cut.Markup);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Mark attendance", StringComparison.OrdinalIgnoreCase)).Click();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith($"/admin/attendance/{bookingId}", nav.Uri);
     }
 
     [Fact]
@@ -40,7 +80,7 @@ public sealed class AttendancePageTests : FlowOSTestContext
         Assert.DoesNotContain("Something went wrong", cut.Markup);
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAttendancePage(Guid bookingId, Guid tenantId)
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAttendancePage(Guid? bookingId, Guid tenantId)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -81,5 +121,61 @@ public sealed class AttendancePageTests : FlowOSTestContext
 
             return Task.FromResult(AttendanceAdminResult.AlreadyMarked());
         }
+    }
+
+    private sealed class FakeBookingAdminClient : IBookingAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<BookingDto>> BookingsByClient { get; } = [];
+
+        public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
+            TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            BookingsByClient.TryGetValue(clientId, out var bookings);
+            bookings ??= [];
+            return Task.FromResult(new PagedResult<BookingDto>(bookings, bookings.Count, page, pageSize));
+        }
+
+        public Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<BookingDto> CancelBookingAsync(TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            ClientsByTenant.TryGetValue(tenantId.Value, out var clients);
+            clients ??= [];
+            return Task.FromResult(new PagedResult<ClientDto>(clients, clients.Count, page, pageSize));
+        }
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class FakeStudioSettingsClient : IStudioSettingsClient
+    {
+        public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<StudioSettingsDto?>(
+                new StudioSettingsDto("Studio", null, null, null, null, "UTC", IsGoogleSignInEnabled: true, IsFacebookSignInEnabled: true));
+
+        public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }

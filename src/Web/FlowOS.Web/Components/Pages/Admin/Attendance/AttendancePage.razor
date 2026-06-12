@@ -1,10 +1,18 @@
 @page "/admin/attendance"
 @page "/admin/attendance/{BookingId:guid}"
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Attendance.Application.Commands
 @using FlowOS.Modules.Attendance.Application.Queries
+@using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Admin
 @using FlowOS.Web.Attendance
+@using FlowOS.Web.Booking
+@using FlowOS.Web.Scheduling
 @inject IAttendanceAdminClient AttendanceClient
+@inject IBookingAdminClient BookingClient
+@inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
 
 <PageTitle>Attendance - FlowOS</PageTitle>
@@ -43,32 +51,52 @@
         @if (State == AttendancePageState.SelectBooking)
         {
             <section class="flow-panel flow-attendance-lookup" aria-label="Find attendance record">
-                <label>
-                    Booking ID
-                    <FlowInput Name="attendance-booking-id"
-                               Value="@_bookingIdText"
-                               ValueExpression="@(() => _bookingIdText)"
-                               ValueChanged="@OnBookingIdChanged"
-                               Placeholder="Paste booking ID" />
-                </label>
-                <FlowButton Text="Open record"
-                            Icon="search"
-                            Disabled="@(!CanOpenBooking)"
-                            Click="@OpenBookingAsync" />
+                <h2>Find a booking</h2>
+                <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@OnClientSelectedAsync"
+                                  Label="Client" />
+
+                @if (_selectedClient is not null)
+                {
+                    @if (_clientBookings.Count == 0)
+                    {
+                        <p class="flow-muted">No bookings for this client yet.</p>
+                    }
+                    else
+                    {
+                        <table class="flow-table">
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Booked</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var booking in _clientBookings)
+                                {
+                                    <tr>
+                                        <td><span class="@BadgeClass(booking.Status)">@booking.Status</span></td>
+                                        <td>@ScheduleTimeFormatter.ToStudioLocal(booking.RequestedAtUtc, _studioTimeZone)</td>
+                                        <td>
+                                            <FlowButton Text="Mark attendance"
+                                                        Icon="event_available"
+                                                        Style="FlowButtonStyle.Secondary"
+                                                        Click="@(() => OpenBooking(booking.Id))" />
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                }
             </section>
         }
         else
         {
             <section class="flow-panel flow-attendance-summary" aria-label="Attendance record">
                 <dl>
-                    <div>
-                        <dt>Booking</dt>
-                        <dd>@BookingId</dd>
-                    </div>
-                    <div>
-                        <dt>Record</dt>
-                        <dd>@(_record?.Id.ToString() ?? "Not created yet")</dd>
-                    </div>
                     <div>
                         <dt>Current status</dt>
                         <dd>@StatusLabel</dd>
@@ -115,9 +143,13 @@
     private AttendanceDto? _record;
     private Guid? _tenantId;
     private string? _message;
-    private string? _bookingIdText;
+    private ClientDto? _selectedClient;
+    private List<BookingDto> _clientBookings = [];
+    private TimeZoneInfo _studioTimeZone = TimeZoneInfo.Utc;
     private AttendanceMark? _pendingMark;
     private AttendancePageState State { get; set; } = AttendancePageState.Loading;
+
+    private const int RecentBookingsPageSize = 20;
 
     private string StatusLabel => State switch
     {
@@ -133,7 +165,8 @@
         ? "flow-inline-message flow-inline-message-warning"
         : "flow-inline-message flow-inline-message-success";
 
-    private bool CanOpenBooking => Guid.TryParse(_bookingIdText, out var parsed) && parsed != Guid.Empty;
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
     protected override async Task OnParametersSetAsync()
     {
@@ -149,14 +182,17 @@
         }
 
         _tenantId = tenantId;
+        var settings = await StudioSettingsClient.GetAsync(new TenantId(tenantId), CancellationToken.None);
+        _studioTimeZone = ScheduleTimeFormatter.ResolveTimeZone(settings?.TimeZoneId);
+
         if (BookingId is null || BookingId == Guid.Empty)
         {
-            _bookingIdText = null;
+            _selectedClient = null;
+            _clientBookings = [];
             State = AttendancePageState.SelectBooking;
             return;
         }
 
-        _bookingIdText = BookingId.Value.ToString();
         try
         {
             var result = await AttendanceClient.GetByBookingAsync(tenantId, BookingId.Value, CancellationToken.None);
@@ -224,20 +260,24 @@
     private string ActionText(string label)
         => _pendingMark is null ? $"Mark {label}" : "Saving...";
 
-    private Task OnBookingIdChanged(string? value)
+    private async Task OnClientSelectedAsync(ClientDto? client)
     {
-        _bookingIdText = value;
-        return Task.CompletedTask;
-    }
+        _selectedClient = client;
+        _clientBookings = [];
 
-    private Task OpenBookingAsync(MouseEventArgs args)
-    {
-        if (Guid.TryParse(_bookingIdText, out var bookingId) && bookingId != Guid.Empty)
+        if (client is null || _tenantId is null)
         {
-            Navigation.NavigateTo($"/admin/attendance/{bookingId}");
+            return;
         }
 
-        return Task.CompletedTask;
+        var result = await BookingClient.GetClientBookingsAsync(
+            new TenantId(_tenantId.Value), client.Id, 1, RecentBookingsPageSize, CancellationToken.None);
+        _clientBookings = [.. result.Items];
+    }
+
+    private void OpenBooking(Guid bookingId)
+    {
+        Navigation.NavigateTo($"/admin/attendance/{bookingId}");
     }
 
     private async Task<ClaimsPrincipal> GetUserAsync()
