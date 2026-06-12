@@ -33,6 +33,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         var otherTenantId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
         var otherClientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
         _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
         [
             new MembershipDto(
@@ -57,8 +58,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         ];
 
         var cut = RenderMembershipListPage(tenantId);
-        cut.Find("input").Change(clientId.ToString());
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        SelectClientViaPicker(cut);
 
         cut.WaitForAssertion(() =>
         {
@@ -115,6 +115,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
         var membershipId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
         _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
         [
             new MembershipDto(
@@ -128,8 +129,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         ];
 
         var cut = RenderMembershipListPage(tenantId);
-        cut.Find("input").Change(clientId.ToString());
-        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        SelectClientViaPicker(cut);
 
         cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
         cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
@@ -161,6 +161,17 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<CreateMembershipPage>());
+    }
+
+    private static ClientDto SeedClient(Guid clientId) =>
+        new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
+
+    // Drive the FlowClientPicker: run a search, then select the (only) returned client.
+    private static void SelectClientViaPicker(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut)
+    {
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
     }
 
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>

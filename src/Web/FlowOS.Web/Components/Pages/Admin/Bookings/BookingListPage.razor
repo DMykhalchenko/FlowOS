@@ -1,6 +1,7 @@
 @page "/admin/bookings"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Booking.Application.Queries
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Booking
 @inject IBookingAdminClient BookingClient
@@ -30,19 +31,10 @@
     {
         <section class="flow-panel" aria-label="Look up bookings by client">
             <h2>Filter by client</h2>
-            <div class="flow-form-row">
-                <label>
-                    Client ID
-                    <FlowInput Name="bookings-client-id"
-                               @bind-Value="_clientIdText"
-                               Placeholder="Client GUID" />
-                </label>
-                <FlowButton Text="@(_isLoading ? "Loading..." : "Search")"
-                            Icon="search"
-                            Style="FlowButtonStyle.Secondary"
-                            Disabled="@(!CanSearch || _isLoading)"
-                            Click="@SearchAsync" />
-            </div>
+            <FlowClientPicker TenantId="@_tenantId!.Value"
+                              Selected="@_selectedClient"
+                              SelectedChanged="@OnClientSelectedAsync"
+                              Label="Client" />
         </section>
 
         @if (!string.IsNullOrWhiteSpace(_message))
@@ -166,7 +158,7 @@
     private int _totalPages;
     private const int PageSize = 20;
 
-    private string _clientIdText = string.Empty;
+    private ClientDto? _selectedClient;
 
     private BookingDto? _cancelTarget;
     private Guid? _cancellingId;
@@ -180,8 +172,6 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
-
-    private bool CanSearch => Guid.TryParse(_clientIdText, out _);
 
     private bool CanConfirmCancel =>
         DateTimeOffset.TryParse(_cancelClassStartText, out _) &&
@@ -197,13 +187,18 @@
         State = _tenantId is null ? BookingListState.Forbidden : BookingListState.Ready;
     }
 
-    private async Task SearchAsync(MouseEventArgs _)
+    private async Task OnClientSelectedAsync(ClientDto? client)
     {
-        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return;
-        if (_tenantId is null) return;
+        _selectedClient = client;
+        if (client is null || _tenantId is null)
+        {
+            _bookings = [];
+            State = BookingListState.Ready;
+            return;
+        }
 
         _page = 1;
-        await LoadPageAsync(clientGuid);
+        await LoadPageAsync(client.Id);
     }
 
     private async Task LoadPageAsync(Guid clientGuid)
@@ -239,16 +234,16 @@
 
     private Task PreviousPageAsync(MouseEventArgs _)
     {
-        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return Task.CompletedTask;
+        if (_selectedClient is null) return Task.CompletedTask;
         _page--;
-        return LoadPageAsync(clientGuid);
+        return LoadPageAsync(_selectedClient.Id);
     }
 
     private Task NextPageAsync(MouseEventArgs _)
     {
-        if (!Guid.TryParse(_clientIdText, out var clientGuid)) return Task.CompletedTask;
+        if (_selectedClient is null) return Task.CompletedTask;
         _page++;
-        return LoadPageAsync(clientGuid);
+        return LoadPageAsync(_selectedClient.Id);
     }
 
     private Task ShowCancelFormAsync(BookingDto booking)
