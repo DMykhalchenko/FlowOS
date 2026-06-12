@@ -1,0 +1,31 @@
+@using System.Globalization
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+
+<form method="post" action="/culture/set" class="flow-lang-switch" aria-label="@Localizer["Common.Language"]">
+    <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+    @foreach (var lang in Cultures)
+    {
+        var isActive = lang == Current;
+        var cssClass = isActive ? "flow-lang-option is-active" : "flow-lang-option";
+        var ariaCurrent = isActive ? "true" : null;
+        <button type="submit" name="culture" value="@lang" disabled="@isActive"
+                class="@cssClass" aria-current="@ariaCurrent" title="@NativeName(lang)">
+            @lang.ToUpperInvariant()
+        </button>
+    }
+</form>
+
+@code {
+    private static readonly string[] Cultures = ["en", "uk"];
+
+    private static string Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+
+    private string ReturnUrl => "/" + Nav.ToBaseRelativePath(Nav.Uri);
+
+    private static string NativeName(string lang) => lang switch
+    {
+        "uk" => "Українська",
+        _ => "English",
+    };
+}
