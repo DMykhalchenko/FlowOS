@@ -6,6 +6,9 @@ if (args.Length == 0 || IsHelpRequest(args))
     return args.Length == 0 ? 1 : 0;
 }
 
+if (args[0].Equals("diagram", StringComparison.OrdinalIgnoreCase))
+    return DiagramCommand.Execute(args);
+
 var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
 return command switch
 {
@@ -26,6 +29,7 @@ static void PrintHelp()
     Console.WriteLine("  flowos-context index build    [--root <path>] [--out <path>] [--include <pattern>]... [--exclude <pattern>]...");
     Console.WriteLine("  flowos-context index validate [--index <path>] [--root <path>] [--max-age-days <n>]");
     Console.WriteLine("  flowos-context guide build    [--index <path>] [--out <path>]");
+    Console.WriteLine("  flowos-context diagram        (--path <dir> | --module <Name>) [--out <file>] [--title <t>]");
     Console.WriteLine();
     Console.WriteLine("Defaults:");
     Console.WriteLine("  --root        auto-detected from current directory (walks up to find .git)");
