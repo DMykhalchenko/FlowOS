@@ -407,6 +407,48 @@ a {
     gap: var(--space-2);
 }
 
+/* ── Detail lists (key/value pairs — profile pages, booking detail, CRM) ── */
+.flow-detail-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.flow-detail-list > div {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: var(--space-3);
+    align-items: baseline;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
+}
+
+.flow-detail-list > div:last-child {
+    border-bottom: none;
+}
+
+.flow-detail-list dt {
+    color: var(--sumi-3, #897e6c);
+    font-size: var(--text-xs, 11px);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+}
+
+.flow-detail-list dd {
+    margin: 0;
+    color: var(--sumi, #2a2620);
+    font-size: var(--text-sm, 13px);
+}
+
+@media (max-width: 560px) {
+    .flow-detail-list > div {
+        grid-template-columns: 1fr;
+        gap: var(--space-1);
+    }
+}
+
 /* ── Attendance ── */
 .flow-attendance-summary dl {
     display: grid;
@@ -633,6 +675,8 @@ a {
 
     .flow-header-toggle {
         display: inline-flex;
+        width: 44px;
+        height: 44px;
     }
 
     .flow-user-pill {
@@ -832,6 +876,21 @@ a {
     max-width: 640px;
 }
 
+/* Stacked column of form labels + inputs (edit panels, inline forms without FlowForm/FlowField). */
+.flow-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+.flow-form-col label {
+    display: grid;
+    gap: var(--space-1, 4px);
+    color: var(--sumi-2, #574f43);
+    font-size: var(--text-sm, 13px);
+    font-weight: 600;
+}
+
 .flow-field {
     margin-bottom: 22px;
 }
@@ -994,6 +1053,34 @@ a {
     }
 }
 
+/* Form row — a label/select that grows to fill space + an action button at the end.
+   Same grid contract as .flow-search-row; use when the left slot is a select or
+   a non-text-search label rather than a search field. */
+.flow-form-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 12px;
+}
+
+.flow-form-row .flow-field {
+    margin-bottom: 0;
+}
+
+.flow-form-row label {
+    display: grid;
+    gap: var(--space-1, 4px);
+    color: var(--sumi-2, #574f43);
+    font-size: var(--text-sm, 13px);
+    font-weight: 600;
+}
+
+@media (max-width: 560px) {
+    .flow-form-row {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Selected entity in a picker (client/slot/product) — a quiet inset chip with a Change action. */
 .flow-picker-selected {
     display: flex;
@@ -1023,6 +1110,15 @@ a {
     .flow-form-actions .flow-button {
         width: 100%;
     }
+}
+
+/* Action row — flex row of buttons within a panel or detail view.
+   Sits after content (dl, text, etc.) and provides its own top spacing. */
+.flow-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3, 12px);
+    margin-top: var(--space-4, 16px);
 }
 
 /* ── FlowDataGrid — washi revalue (#514, #816) ── */
@@ -1185,4 +1281,78 @@ a {
     width: 18px;
     height: 18px;
     flex-shrink: 0;
+}
+
+/* ── Native HTML tables — washi styling (list/detail pages that don't use RadzenDataGrid) ── */
+.flow-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-table thead th {
+    background: var(--paper-1, #eee5d3);
+    color: var(--sumi-3, #897e6c);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: var(--text-xs, 11px);
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--line-1, rgba(42,38,32,.18));
+    padding: 10px var(--space-4, 16px);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.flow-table tbody tr {
+    background: var(--paper-1, #eee5d3);
+    border-bottom: 1px solid var(--line, rgba(42,38,32,.10));
+    transition: background 0.1s ease;
+}
+
+.flow-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.flow-table tbody tr:hover {
+    background: var(--paper-2, #f3ecdd);
+}
+
+.flow-table tbody td {
+    padding: var(--space-3, 12px) var(--space-4, 16px);
+    vertical-align: middle;
+}
+
+.flow-table th,
+.flow-table td {
+    border-left: none;
+    border-right: none;
+}
+
+/* Horizontally scrollable wrapper for tables that may overflow on narrow screens. */
+.flow-table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Pagination — Previous / page indicator / Next. */
+.flow-pagination {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    margin-top: var(--space-4, 16px);
+    flex-wrap: wrap;
+}
+
+/* ── CRM / entity status badges ── */
+.flow-status-badge-active {
+    background: var(--take-lo, rgba(94,122,63,.13));
+    color: var(--take, #5e7a3f);
+}
+
+.flow-status-badge-inactive {
+    background: var(--paper-deep, #dccdb2);
+    color: var(--sumi-3, #897e6c);
 }

@@ -192,6 +192,28 @@ lhci autorun
 
 Audited URLs: `/`, `/p/demo`, `/s/demo/classes`.
 
+### GitHub Actions pre-release gate
+
+`.github/workflows/lighthouse-ci.yml` provides a `workflow_dispatch` step. Start the
+app first (locally or point to a staging URL), then trigger the audit:
+
+```powershell
+# Against a local stack
+./dev.ps1 local-up
+gh workflow run lighthouse-ci.yml -f base_url=http://localhost:5000
+./dev.ps1 local-down
+
+# Against staging
+gh workflow run lighthouse-ci.yml -f base_url=https://staging.example.com
+```
+
+The workflow installs `@lhci/cli`, runs `lhci autorun` with `LHCI_BASE_URL` set to the
+provided URL, and uploads the report as a GitHub Actions artifact (retained 30 days).
+The run **blocks the release** if any `error`-severity threshold is breached (LCP, CLS, INP).
+
+`lighthouserc.js` reads `LHCI_BASE_URL` at runtime; local runs default to
+`http://localhost:5000`.
+
 ## `dev.ps1` integration
 
 E2E tests run entirely under Podman — no GitHub Actions required.
