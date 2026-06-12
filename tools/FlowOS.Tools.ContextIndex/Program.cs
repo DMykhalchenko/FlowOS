@@ -6,6 +6,9 @@ if (args.Length == 0 || IsHelpRequest(args))
     return args.Length == 0 ? 1 : 0;
 }
 
+if (args[0].Equals("menu", StringComparison.OrdinalIgnoreCase))
+    return MenuCommand.Execute(args);
+
 if (args[0].Equals("diagram", StringComparison.OrdinalIgnoreCase))
     return args.Length > 1 && args[1].Equals("modules", StringComparison.OrdinalIgnoreCase)
         ? DiagramModulesCommand.Execute(args)
@@ -33,6 +36,7 @@ static void PrintHelp()
     Console.WriteLine("  flowos-context guide build    [--index <path>] [--out <path>]");
     Console.WriteLine("  flowos-context diagram        (--path <dir> | --module <Name>) [--out <file>] [--title <t>]");
     Console.WriteLine("  flowos-context diagram modules [--root <dir>] [--out <file>] [--title <t>]");
+    Console.WriteLine("  flowos-context menu           (interactive; guided front-end over the commands)");
     Console.WriteLine();
     Console.WriteLine("Defaults:");
     Console.WriteLine("  --root        auto-detected from current directory (walks up to find .git)");
