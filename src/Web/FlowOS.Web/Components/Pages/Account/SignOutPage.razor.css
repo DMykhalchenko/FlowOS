@@ -16,7 +16,7 @@
     .signout-message {
         margin: 0;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 14px;
+        font-size: 16px;
         color: var(--sumi-3, #897e6c);
     }
 
@@ -28,13 +28,13 @@
 
     .signout-btn {
         width: 100%;
-        min-height: 40px;
+        min-height: 48px;
         border-radius: 8px;
         background: var(--take, #5e7a3f);
         color: var(--ink-on-take, #181712);
         border: none;
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 14px;
+        font-size: 16px;
         font-weight: 600;
         cursor: pointer;
         transition: background 0.12s ease, box-shadow 0.12s ease;

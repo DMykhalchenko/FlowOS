@@ -38,6 +38,43 @@ public sealed class AuthMethodChooserGuardTests
         Assert.Contains("<details class=\"auth-email\">", Register);
     }
 
+    // #940 DoD: OAuth icons retain their brand colors — not monochrome currentColor.
+    [Theory]
+    [InlineData("SignInPage.razor")]
+    [InlineData("RegisterPage.razor")]
+    public void OAuthIcons_UseBrandColors_NotCurrentColor(string page)
+    {
+        var content = File.ReadAllText(Path.Combine(
+            RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", page));
+
+        Assert.DoesNotContain("fill=\"currentColor\"", content);
+        Assert.Contains("#4285F4", content); // Google blue
+        Assert.Contains("#1877F2", content); // Facebook blue
+    }
+
+    // #940 DoD: auth inputs are ≥44px touch targets at ≥16px (no iOS focus auto-zoom).
+    [Theory]
+    [InlineData("SignInPage.razor.css")]
+    [InlineData("RegisterPage.razor.css")]
+    [InlineData("ForgotPasswordPage.razor.css")]
+    [InlineData("ResetPasswordPage.razor.css")]
+    public void AuthInputs_MeetTouchTargetAndFontSize(string css)
+    {
+        var rule = ExtractRuleBlock(File.ReadAllText(Path.Combine(
+            RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", css)), ".flow-field");
+
+        Assert.Contains("min-height: 44px", rule);
+        Assert.Contains("font-size: 16px", rule);
+    }
+
+    private static string ExtractRuleBlock(string css, string selector)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(
+            css, System.Text.RegularExpressions.Regex.Escape(selector) + @"\s*\{(?<body>[^}]*)\}");
+        Assert.True(match.Success, $"CSS rule '{selector}' not found");
+        return match.Groups["body"].Value;
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
