@@ -4,6 +4,7 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
+@inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
 
 <PageTitle>Schedule - FlowOS</PageTitle>
@@ -51,8 +52,8 @@
                 <table class="flow-table">
                     <thead>
                         <tr>
-                            <th>Start (UTC)</th>
-                            <th>End (UTC)</th>
+                            <th>Start</th>
+                            <th>End</th>
                             <th>Capacity</th>
                             <th>Status</th>
                             <th>Availability</th>
@@ -63,8 +64,8 @@
                         @foreach (var slot in _slots)
                         {
                             <tr>
-                                <td>@slot.StartUtc.ToString("g")</td>
-                                <td>@slot.EndUtc.ToString("g")</td>
+                                <td>@ScheduleTimeFormatter.ToStudioLocal(slot.StartUtc, _studioTimeZone)</td>
+                                <td>@ScheduleTimeFormatter.ToStudioLocal(slot.EndUtc, _studioTimeZone)</td>
                                 <td>@slot.Capacity</td>
                                 <td><span class="@BadgeClass(slot.Status)">@slot.Status</span></td>
                                 <td>
@@ -167,6 +168,7 @@
     private string _cancelReasonCode = string.Empty;
 
     private TenantId? _tenantId;
+    private TimeZoneInfo _studioTimeZone = TimeZoneInfo.Utc;
     private ScheduleListState State { get; set; } = ScheduleListState.Loading;
 
     private string MessageClass => _isSuccess
@@ -186,6 +188,9 @@
             State = ScheduleListState.Forbidden;
             return;
         }
+
+        var settings = await StudioSettingsClient.GetAsync(_tenantId.Value, CancellationToken.None);
+        _studioTimeZone = ScheduleTimeFormatter.ResolveTimeZone(settings?.TimeZoneId);
 
         await LoadPageAsync();
     }
