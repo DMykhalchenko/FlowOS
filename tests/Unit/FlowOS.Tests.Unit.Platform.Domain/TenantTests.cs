@@ -97,6 +97,7 @@ public sealed class TenantTests
             "New York",
             "+1 555 000 0000",
             "https://maps.google.com/?cid=12345",
+            Tenant.DefaultTimeZoneId,
             Now);
 
         Assert.Equal("123 Main St", tenant.StreetAddress);
@@ -112,7 +113,7 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.app.goo.gl/abc123", Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.app.goo.gl/abc123", Tenant.DefaultTimeZoneId, Now);
 
         Assert.Equal("https://maps.app.goo.gl/abc123", tenant.GoogleBusinessProfileUrl);
     }
@@ -121,9 +122,9 @@ public sealed class TenantTests
     public void UpdateStudioSettings_NullGbpUrl_ClearsField()
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.google.com/?cid=1", Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://maps.google.com/?cid=1", Tenant.DefaultTimeZoneId, Now);
 
-        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, Tenant.DefaultTimeZoneId, Now);
 
         Assert.Null(tenant.GoogleBusinessProfileUrl);
     }
@@ -134,7 +135,7 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Now));
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, "https://example.com/maps", Tenant.DefaultTimeZoneId, Now));
 
         Assert.Equal("tenant.invalid_gbp_url", ex.Message);
     }
@@ -145,7 +146,7 @@ public sealed class TenantTests
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            tenant.UpdateStudioSettings("owner@studio.com", null, null, "not-a-phone", null, Now));
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, "not-a-phone", null, Tenant.DefaultTimeZoneId, Now));
 
         Assert.Equal("tenant.invalid_telephone", ex.Message);
     }
@@ -155,10 +156,39 @@ public sealed class TenantTests
     {
         var tenant = Tenant.Create(Id, "Studio A", "studio-a");
 
-        tenant.UpdateStudioSettings("owner@studio.com", "   ", "", "  ", null, Now);
+        tenant.UpdateStudioSettings("owner@studio.com", "   ", "", "  ", null, Tenant.DefaultTimeZoneId, Now);
 
         Assert.Null(tenant.StreetAddress);
         Assert.Null(tenant.AddressLocality);
         Assert.Null(tenant.Telephone);
+    }
+
+    [Fact]
+    public void Create_DefaultsTimeZoneToUtc()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        Assert.Equal("UTC", tenant.TimeZoneId);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_ValidTimeZone_Persists()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Europe/Kyiv", Now);
+
+        Assert.Equal("Europe/Kyiv", tenant.TimeZoneId);
+    }
+
+    [Fact]
+    public void UpdateStudioSettings_InvalidTimeZone_Throws()
+    {
+        var tenant = Tenant.Create(Id, "Studio A", "studio-a");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            tenant.UpdateStudioSettings("owner@studio.com", null, null, null, null, "Mars/Olympus_Mons", Now));
+
+        Assert.Equal("tenant.invalid_timezone", ex.Message);
     }
 }
