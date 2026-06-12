@@ -15,6 +15,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Standalone .NET Aspire dashboard — an OTLP sink + trace/metric/log viewer. Pure dev tool
+  # (no Aspire AppHost). Anonymous auth, local/demo only — never in staging/prod compose, since
+  # an unsecured dashboard must not be internet-exposed with tenant data. UI on http://localhost:18888.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+      ASPNETCORE_URLS: "http://+:18888"
+      DOTNET_DASHBOARD_OTLP_ENDPOINT_URL: "http://+:18889"
+    ports:
+      - "18888:18888"
+
   web:
     build:
       context: .
@@ -26,9 +38,13 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Platform: "Host=db;Port=5432;Database=flowos;Username=flowos;Password=flowos_dev"
       ConnectionStrings__Integrations: "Host=db;Port=5432;Database=flowos;Username=flowos;Password=flowos_dev"
+      # Export OpenTelemetry (traces now; metrics/logs after #1002) to the Aspire dashboard.
+      Observability__OtlpEndpoint: "http://aspire-dashboard:18889"
     depends_on:
       db:
         condition: service_healthy
+      aspire-dashboard:
+        condition: service_started
 
 volumes:
   postgres_data:
