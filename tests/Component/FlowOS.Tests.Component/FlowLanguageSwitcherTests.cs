@@ -7,12 +7,6 @@ namespace FlowOS.Tests.Component;
 
 public sealed class FlowLanguageSwitcherTests : FlowOSTestContext
 {
-    public FlowLanguageSwitcherTests()
-    {
-        Services.AddLogging();
-        Services.AddLocalization(options => options.ResourcesPath = "Resources");
-    }
-
     [Fact]
     public void Renders_BothLanguages_AsCultureSubmitButtons()
     {

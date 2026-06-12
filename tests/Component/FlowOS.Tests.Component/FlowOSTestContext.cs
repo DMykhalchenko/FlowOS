@@ -15,6 +15,11 @@ public abstract class FlowOSTestContext : BunitContext
             options.AddPolicy(AuthorizationPolicies.StudioStaff, p => p.RequireAuthenticatedUser()));
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AllowAuthorizationService>();
+
+        // Mirror the app's cross-cutting localization DI so any component/layout that embeds a
+        // localized control (e.g. FlowLanguageSwitcher in the header) renders under bUnit.
+        Services.AddLogging();
+        Services.AddLocalization(options => options.ResourcesPath = "Resources");
     }
 
     internal sealed class AllowAuthorizationService : IAuthorizationService
