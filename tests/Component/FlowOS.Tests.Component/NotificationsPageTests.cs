@@ -1,8 +1,12 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Notifications;
+using FlowOS.Web.CRM;
 using FlowOS.Web.Notifications;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -19,6 +23,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<INotificationsAdminClient>(_notificationsClient);
+        // The admin notification form embeds a FlowClientPicker (recipient selector, #946/#992),
+        // which @injects ICrmAdminClient — register a stub so the page renders.
+        Services.AddSingleton<ICrmAdminClient>(new StubCrmAdminClient());
     }
 
     [Fact]
@@ -68,9 +75,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             // The pending-notifications grid shows the internal template key "attendance.present" as a
-            // readable label (#939). (The send form keeps the raw key as an input placeholder/example.)
+            // readable label (#939) and the typed recipient ref "client:1" as "Client · 1" (#992).
             Assert.Contains("Attendance · Present", cut.Markup);
-            Assert.Contains("client:1", cut.Markup);
+            Assert.Contains("Client · 1", cut.Markup);
             Assert.DoesNotContain("payment.failed", cut.Markup);
             Assert.DoesNotContain("client:2", cut.Markup);
             Assert.Equal(tenantId, _notificationsClient.LastTenantId);
@@ -131,5 +138,23 @@ public sealed class NotificationsPageTests : FlowOSTestContext
             bool isEnabled,
             CancellationToken cancellationToken)
             => throw new NotSupportedException("SetPreference is not used by these tests.");
+    }
+
+    private sealed class StubCrmAdminClient : ICrmAdminClient
+    {
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientDto?>(null);
+
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 }
