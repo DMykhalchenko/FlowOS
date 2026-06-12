@@ -17,6 +17,19 @@ public sealed class AdminFilterControlsGuardTests
         Assert.DoesNotContain("<select", content);
     }
 
+    // Guard for #935 (F6): admin list pages must filter clients via FlowClientPicker (name/email search),
+    // never a raw client-GUID input — studio admins are non-technical and must not see or type UUIDs.
+    [Theory]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/BookingListPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor")]
+    public void ClientFilter_UsesFlowClientPicker_NotRawGuidInput(string relativePath)
+    {
+        var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
+
+        Assert.Contains("<FlowClientPicker", content);
+        Assert.DoesNotContain("Client GUID", content);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
