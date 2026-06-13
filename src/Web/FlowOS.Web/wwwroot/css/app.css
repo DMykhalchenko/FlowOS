@@ -1346,6 +1346,13 @@ a {
     -webkit-overflow-scrolling: touch;
 }
 
+/* Full-bleed: table extends to panel edges so column headers align with panel border,
+   eliminating the horizontal offset from the panel's own padding. */
+.flow-panel .flow-table-wrapper {
+    margin-left: calc(-1 * var(--space-4));
+    margin-right: calc(-1 * var(--space-4));
+}
+
 /* Pagination — Previous / page indicator / Next. */
 .flow-pagination {
     display: flex;
