@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+# On Windows, delegate to the PowerShell implementation when pwsh is available.
+if command -v pwsh >/dev/null 2>&1; then
+  exec pwsh -NoProfile -NonInteractive -File "$(dirname -- "$0")/filter-build-output.ps1"
+fi
+
 # PreToolUse(Bash) hook: trims the bulk of MSBuild/dotnet build output before it
 # reaches the model's context. It rewrites a known-verbose build/test command to
 # pipe through a noise filter, dropping only the per-project "Project -> .../X.dll"
