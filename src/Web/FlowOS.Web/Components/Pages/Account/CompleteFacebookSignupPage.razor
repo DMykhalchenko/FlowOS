@@ -1,12 +1,15 @@
 @page "/account/complete-facebook-signup-form"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Complete sign-up — FlowOS</PageTitle>
+<PageTitle>@Localizer["CompleteFacebookSignup.PageTitle"] — FlowOS</PageTitle>
 
 <div class="signin-form">
-    <h1 class="signin-title">One more step</h1>
-    <p class="signin-subtitle">Facebook did not share your email address. Please enter it to complete sign-up.</p>
+    <h1 class="signin-title">@Localizer["CompleteFacebookSignup.Title"]</h1>
+    <p class="signin-subtitle">@Localizer["CompleteFacebookSignup.Subtitle"]</p>
 
     @if (!string.IsNullOrWhiteSpace(ErrorMessage))
     {
@@ -17,7 +20,7 @@
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
 
         <label class="field-label">
-            Email
+            @Shared["Common.Email"]
             <input type="email"
                    name="Email"
                    class="flow-field"
@@ -26,7 +29,7 @@
                    required />
         </label>
 
-        <button type="submit" class="signin-btn">Continue</button>
+        <button type="submit" class="signin-btn">@Localizer["CompleteFacebookSignup.Continue"]</button>
     </form>
 </div>
 
@@ -39,9 +42,9 @@
 
     private string? ErrorMessage => ErrorCode switch
     {
-        "email_required"    => "Please enter your email address.",
-        "email_taken"       => "That email is linked to a different account.",
-        "create_failed"     => "Could not create account. Please try again.",
+        "email_required"    => Localizer["CompleteFacebookSignup.Error.EmailRequired"].Value,
+        "email_taken"       => Localizer["CompleteFacebookSignup.Error.EmailTaken"],
+        "create_failed"     => Localizer["CompleteFacebookSignup.Error.CreateFailed"],
         _ => null
     };
 }

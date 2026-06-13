@@ -226,4 +226,22 @@
   <data name="Table.Updated" xml:space="preserve">
     <value>Updated</value>
   </data>
+  <data name="Common.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Common.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Common.ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Common.SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Common.Register" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="Common.BackToSignIn" xml:space="preserve">
+    <value>Back to sign in</value>
+  </data>
 </root>

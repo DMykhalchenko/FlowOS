@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SignIn.PageTitle" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.ContinueWithEmail" xml:space="preserve">
+    <value>Continue with email</value>
+  </data>
+  <data name="SignIn.ForgotPassword" xml:space="preserve">
+    <value>Forgot password?</value>
+  </data>
+  <data name="SignIn.ContinueWithGoogle" xml:space="preserve">
+    <value>Continue with Google</value>
+  </data>
+  <data name="SignIn.ContinueWithFacebook" xml:space="preserve">
+    <value>Continue with Facebook</value>
+  </data>
+  <data name="SignIn.NoAccount" xml:space="preserve">
+    <value>Don't have an account?</value>
+  </data>
+  <data name="SignIn.Error.Invalid" xml:space="preserve">
+    <value>Invalid email or password.</value>
+  </data>
+  <data name="SignIn.Error.Locked" xml:space="preserve">
+    <value>Account locked. Try again in 15 minutes.</value>
+  </data>
+  <data name="SignIn.Error.Missing" xml:space="preserve">
+    <value>Please enter your email and password.</value>
+  </data>
+  <data name="SignIn.Error.GoogleFailed" xml:space="preserve">
+    <value>Google sign-in failed. Please try again.</value>
+  </data>
+  <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
+    <value>Google sign-in is disabled for this studio.</value>
+  </data>
+  <data name="SignIn.Error.GoogleNoEmail" xml:space="preserve">
+    <value>Google did not provide an email address.</value>
+  </data>
+  <data name="SignIn.Error.GoogleLinkFailed" xml:space="preserve">
+    <value>Could not link your Google account.</value>
+  </data>
+  <data name="SignIn.Error.GoogleCreateFailed" xml:space="preserve">
+    <value>Could not create account. Please try again.</value>
+  </data>
+  <data name="SignIn.Error.FacebookFailed" xml:space="preserve">
+    <value>Facebook sign-in failed. Please try again.</value>
+  </data>
+  <data name="SignIn.Error.FacebookDisabled" xml:space="preserve">
+    <value>Facebook sign-in is disabled for this studio.</value>
+  </data>
+  <data name="SignIn.Error.FacebookLinkFailed" xml:space="preserve">
+    <value>Could not link your Facebook account.</value>
+  </data>
+  <data name="SignIn.Error.FacebookCreateFailed" xml:space="preserve">
+    <value>Could not create account. Please try again.</value>
+  </data>
+  <data name="SignIn.Error.FacebookSessionExpired" xml:space="preserve">
+    <value>Facebook sign-in session expired. Please try again.</value>
+  </data>
+  <data name="Register.PageTitle" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.ContinueWithEmail" xml:space="preserve">
+    <value>Continue with email</value>
+  </data>
+  <data name="Register.FullName" xml:space="preserve">
+    <value>Full name</value>
+  </data>
+  <data name="Register.CreateAccount" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.ContinueWithGoogle" xml:space="preserve">
+    <value>Continue with Google</value>
+  </data>
+  <data name="Register.ContinueWithFacebook" xml:space="preserve">
+    <value>Continue with Facebook</value>
+  </data>
+  <data name="Register.HaveAccount" xml:space="preserve">
+    <value>Already have an account?</value>
+  </data>
+  <data name="ForgotPassword.PageTitle" xml:space="preserve">
+    <value>Forgot password</value>
+  </data>
+  <data name="ForgotPassword.Title" xml:space="preserve">
+    <value>Forgot password</value>
+  </data>
+  <data name="ForgotPassword.Sent" xml:space="preserve">
+    <value>If an account exists for that email, a reset link has been sent. Check your inbox.</value>
+  </data>
+  <data name="ForgotPassword.Hint" xml:space="preserve">
+    <value>Enter your email and we'll send you a reset link.</value>
+  </data>
+  <data name="ForgotPassword.SendResetLink" xml:space="preserve">
+    <value>Send reset link</value>
+  </data>
+  <data name="ResetPassword.PageTitle" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="ResetPassword.Title" xml:space="preserve">
+    <value>Reset password</value>
+  </data>
+  <data name="ResetPassword.Done" xml:space="preserve">
+    <value>Password updated.</value>
+  </data>
+  <data name="ResetPassword.InvalidLink" xml:space="preserve">
+    <value>Invalid or expired reset link.</value>
+  </data>
+  <data name="ResetPassword.NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="ResetPassword.SetNewPassword" xml:space="preserve">
+    <value>Set new password</value>
+  </data>
+  <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
+    <value>Passwords do not match.</value>
+  </data>
+  <data name="ResetPassword.Error.Failed" xml:space="preserve">
+    <value>Password reset failed. The link may have expired.</value>
+  </data>
+  <data name="ResetPassword.Error.Missing" xml:space="preserve">
+    <value>All fields are required.</value>
+  </data>
+  <data name="VerifyEmail.PageTitle" xml:space="preserve">
+    <value>Verify email</value>
+  </data>
+  <data name="VerifyEmail.Title" xml:space="preserve">
+    <value>Verify email</value>
+  </data>
+  <data name="VerifyEmail.Success" xml:space="preserve">
+    <value>Email verified.</value>
+  </data>
+  <data name="VerifyEmail.Failed" xml:space="preserve">
+    <value>Verification failed. The link may have expired.</value>
+  </data>
+  <data name="VerifyEmail.RequestNewLink" xml:space="preserve">
+    <value>Request a new link</value>
+  </data>
+  <data name="VerifyEmail.Hint" xml:space="preserve">
+    <value>Check your inbox for a verification email and click the link inside.</value>
+  </data>
+  <data name="SecuritySettings.PageTitle" xml:space="preserve">
+    <value>Security Settings</value>
+  </data>
+  <data name="SecuritySettings.Eyebrow" xml:space="preserve">
+    <value>Account · Security</value>
+  </data>
+  <data name="SecuritySettings.Title" xml:space="preserve">
+    <value>Sign-in methods</value>
+  </data>
+  <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
+    <value>Linked accounts</value>
+  </data>
+  <data name="SecuritySettings.Linked" xml:space="preserve">
+    <value>Linked</value>
+  </data>
+  <data name="SecuritySettings.NotLinked" xml:space="preserve">
+    <value>Not linked</value>
+  </data>
+  <data name="SecuritySettings.Unlink" xml:space="preserve">
+    <value>Unlink</value>
+  </data>
+  <data name="SecuritySettings.LinkGoogle" xml:space="preserve">
+    <value>Link Google</value>
+  </data>
+  <data name="SecuritySettings.LinkFacebook" xml:space="preserve">
+    <value>Link Facebook</value>
+  </data>
+  <data name="SecuritySettings.Status.Unlinked" xml:space="preserve">
+    <value>Google account unlinked successfully.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookUnlinked" xml:space="preserve">
+    <value>Facebook account unlinked successfully.</value>
+  </data>
+  <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
+    <value>Cannot unlink — this is your only sign-in method.</value>
+  </data>
+  <data name="SecuritySettings.Status.AlreadyLinked" xml:space="preserve">
+    <value>Your Google account is already linked.</value>
+  </data>
+  <data name="SecuritySettings.Status.NotLinked" xml:space="preserve">
+    <value>No Google account is linked.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookAlreadyLinked" xml:space="preserve">
+    <value>Your Facebook account is already linked.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookNotLinked" xml:space="preserve">
+    <value>No Facebook account is linked.</value>
+  </data>
+  <data name="CompleteFacebookSignup.PageTitle" xml:space="preserve">
+    <value>Complete sign-up</value>
+  </data>
+  <data name="CompleteFacebookSignup.Title" xml:space="preserve">
+    <value>One more step</value>
+  </data>
+  <data name="CompleteFacebookSignup.Subtitle" xml:space="preserve">
+    <value>Facebook did not share your email address. Please enter it to complete sign-up.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.EmailRequired" xml:space="preserve">
+    <value>Please enter your email address.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.EmailTaken" xml:space="preserve">
+    <value>That email is linked to a different account.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
+    <value>Could not create account. Please try again.</value>
+  </data>
+  <data name="SignOut.PageTitle" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SignOut.Title" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="SignOut.Message" xml:space="preserve">
+    <value>Are you sure you want to sign out of FlowOS?</value>
+  </data>
+</root>
