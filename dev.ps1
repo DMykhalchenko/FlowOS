@@ -189,6 +189,16 @@ function Resolve-CiTestTargets {
     return $projects.ToArray()
 }
 
+function Test-PodmanAvailable {
+    if (-not (Get-Command "podman" -ErrorAction SilentlyContinue)) { return $false }
+    try {
+        & podman info *>$null
+        return $LASTEXITCODE -eq 0
+    } catch {
+        return $false
+    }
+}
+
 function Invoke-Test {
     param(
         [switch]$NoBuild,
@@ -219,18 +229,28 @@ function Invoke-Test {
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
 
+    # RequiresContainer tests run when Podman is available — matches CiTestOperation.TestCategoryFilter
+    # so the two never drift (#909). Graceful fallback excludes them with a warning when Podman is not running.
+    $podmanAvailable = Test-PodmanAvailable
+    $testFilter = if ($podmanAvailable) {
+        "Category!=RequiresDocker&Category!=RequiresE2E"
+    } else {
+        Write-Host "  [test filter] Podman not running — RequiresContainer excluded. Run './dev.ps1 integration' to include." -ForegroundColor DarkGray
+        "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E"
+    }
+
     Invoke-Step -Name $stepName -Action {
         if ($null -ne $targets) {
             # Filtered run: invoke dotnet test per project (solution-level --filter can't scope projects).
             foreach ($proj in $targets) {
                 $dotnetArgs = @("test", $proj, "-c", $Configuration, "--nologo", "-v", "minimal",
-                                "--filter", "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
+                                "--filter", $testFilter) + $noBuildArg + $coverageArgs
                 Invoke-DotNet -Arguments $dotnetArgs
             }
         } else {
             # Full run.
             $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
-                            "--filter", "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E") + $noBuildArg + $coverageArgs
+                            "--filter", $testFilter) + $noBuildArg + $coverageArgs
             Invoke-DotNet -Arguments $dotnetArgs
         }
     }

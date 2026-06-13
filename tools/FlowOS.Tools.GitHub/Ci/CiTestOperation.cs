@@ -37,17 +37,15 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
     private const string CommentMarker    = "<!-- flowos-ci-test-report -->";
     private const string StatusContext    = "flowos-ci/test";
 
-    // Exclude the container (Testcontainers) and browser (Playwright/axe/visual) suites — neither can
-    // run inside this gate's headless SDK container. RequiresContainer tests spin up their own Postgres
-    // container via the Docker-compatible socket, which isn't reachable from within the nested CI
-    // container ("container-in-container"); they run on the host via `./dev.ps1 integration`. Enabling
-    // them in the gate (mount the host Podman socket) is tracked in #954. RequiresE2E needs a browser
-    // and a running app. Must match dev.ps1's gate filter so the two never drift (#909).
-    //
-    // RequiresDocker is the pre-rename name of RequiresContainer (#952). It is excluded too so a tool
-    // image / source built across the rename can't leak the suite either way — remove the RequiresDocker
-    // clause once the rename has fully propagated (main + the daemon's tool image on RequiresContainer).
-    private const string TestCategoryFilter = "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E";
+    // When the host Podman socket is available, RequiresContainer runs inside the CI container via a
+    // mounted socket (-v host.sock:/run/podman/podman.sock + DOCKER_HOST + RYUK_DISABLED). When the
+    // socket is not found the suite is excluded with a clear warning — graceful fallback (#954).
+    // RequiresDocker is the pre-rename name of RequiresContainer (#952) — excluded during the rename
+    // window; remove once fully propagated. RequiresE2E needs a browser and a running app.
+    // Must match dev.ps1's gate filter so the two never drift (#909).
+    private const string TestCategoryFilter = "Category!=RequiresDocker&Category!=RequiresE2E";
+    // Fallback filter when the Podman socket is unavailable — RequiresContainer also excluded.
+    private const string TestCategoryFilterFallback = "Category!=RequiresContainer&Category!=RequiresDocker&Category!=RequiresE2E";
 
     public async Task<Result<CiTestResult>> ExecuteAsync(CiTestParams command, CancellationToken cancellationToken)
     {
@@ -69,7 +67,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             Console.WriteLine();
             var emptyWarnings = new RoslynWarningReport(0, []);
             var emptyFormat = new FormatCheckResult(false, []);
-            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true, [], CiTestBreakdown.Empty);
+            var dryComment = BuildCommentBody(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, command.AnalyzerThreshold, dryRun: true, [], CiTestBreakdown.Empty, containerSuiteEnabled: true);
             return Result<CiTestResult>.Success(new CiTestResult(0, 0, 0, 0, 0, null, emptyWarnings, emptyFormat, CiTestBreakdown.Empty, dryComment));
         }
 
@@ -92,6 +90,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
         int containerExit;
         string testOutput;
+        bool containerSuiteEnabled;
         string buildLog;
         string buildWarningsLog;
         string formatLog;
@@ -105,12 +104,20 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
             if (inContainer)
             {
-                var script = BuildScript(command.WithCoverage, coverageDir);
+                // Socket env vars (DOCKER_HOST, RYUK_DISABLED) are expected to be pre-set when the
+                // host socket was mounted into this tool container by the operator.
+                var socketPath = FindPodmanSocketPath();
+                containerSuiteEnabled = socketPath is not null;
+                if (!containerSuiteEnabled)
+                    Console.WriteLine("[ci test] Podman socket not found — RequiresContainer suite excluded (graceful fallback).");
+                var filter = containerSuiteEnabled ? TestCategoryFilter : TestCategoryFilterFallback;
+                var script = BuildScript(command.WithCoverage, coverageDir, filter);
                 (containerExit, testOutput) = RunScript(script, sourceRoot);
             }
             else
             {
-                var argList = BuildPodmanArgList(sourceRoot, coverageDir, command.WithCoverage);
+                var (argList, socketPath) = BuildPodmanArgList(sourceRoot, coverageDir, command.WithCoverage);
+                containerSuiteEnabled = socketPath is not null;
                 (containerExit, testOutput) = RunPodman(argList);
             }
 
@@ -158,7 +165,8 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
 
         var commentBody = BuildCommentBody(
             total, passed, failed, skipped, containerExit,
-            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false, failedTests, breakdown);
+            coverage, warnings, format, command.AnalyzerThreshold, dryRun: false, failedTests, breakdown,
+            containerSuiteEnabled);
 
         Console.WriteLine(commentBody);
         Console.WriteLine();
@@ -193,24 +201,87 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
             new CiTestResult(total, passed, failed, skipped, containerExit, coverage, warnings, format, breakdown, commentBody));
     }
 
-    private static IReadOnlyList<string> BuildPodmanArgList(string sourceRoot, string coverageDir, bool withCoverage)
+    private static (IReadOnlyList<string> Args, string? SocketPath) BuildPodmanArgList(
+        string sourceRoot, string coverageDir, bool withCoverage)
     {
+        var socketPath = FindPodmanSocketPath();
+
         var args = new List<string> { "run", "--rm" };
         args.Add("--volume"); args.Add($"{sourceRoot}:/src:ro");
         args.Add("--volume"); args.Add($"{coverageDir}:/coverage:rw");
         args.Add("--workdir"); args.Add("/src");
         args.Add("--env"); args.Add("REPO_ROOT=/src");
+
+        if (socketPath is not null)
+        {
+            args.Add("--volume"); args.Add($"{socketPath}:/run/podman/podman.sock");
+            args.Add("--env"); args.Add("DOCKER_HOST=unix:///run/podman/podman.sock");
+            args.Add("--env"); args.Add("RYUK_DISABLED=true");
+            args.Add("--env"); args.Add("TESTCONTAINERS_RYUK_DISABLED=true");
+        }
+        else
+        {
+            Console.WriteLine("[ci test] Podman socket not found — RequiresContainer suite excluded (graceful fallback). " +
+                              "Ensure the Podman service is running or set DOCKER_HOST to a unix:// socket to enable it.");
+        }
+
+        var filter = socketPath is not null ? TestCategoryFilter : TestCategoryFilterFallback;
         args.Add("mcr.microsoft.com/dotnet/sdk:10.0");
         args.Add("sh");
         args.Add("-c");
-        args.Add(BuildScript(withCoverage, "/coverage"));
-        return args;
+        args.Add(BuildScript(withCoverage, "/coverage", filter));
+
+        return (args, socketPath);
+    }
+
+    private static string? FindPodmanSocketPath()
+    {
+        // DOCKER_HOST override: if it already points at a unix socket, honour it.
+        var dockerHost = Environment.GetEnvironmentVariable("DOCKER_HOST");
+        if (dockerHost?.StartsWith("unix://", StringComparison.Ordinal) == true)
+            return dockerHost["unix://".Length..];
+
+        // File.Exists returns false for socket-type files on .NET — probe via 'sh -c test -S'.
+        var xdgRuntime = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
+        var candidates = new List<string>();
+        if (!string.IsNullOrEmpty(xdgRuntime))
+            candidates.Add(Path.Combine(xdgRuntime, "podman", "podman.sock"));
+        candidates.Add("/run/podman/podman.sock");
+
+        foreach (var path in candidates)
+        {
+            if (ProbeSocket(path)) return path;
+        }
+
+        return null;
+    }
+
+    private static bool ProbeSocket(string path)
+    {
+        try
+        {
+            var psi = new ProcessStartInfo("sh")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            psi.ArgumentList.Add("-c");
+            psi.ArgumentList.Add($"test -S \"{path}\"");
+            using var proc = SysProcess.Start(psi);
+            proc?.WaitForExit(1000);
+            return proc?.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     // Generates the sh script that builds, tests, and format-checks the solution.
     // coverageDir is the path where build.log, format.log, format.exitcode, and coverage XML land.
     // In Podman mode this is "/coverage" (container-side mount); in-container it is a host temp dir.
-    private static string BuildScript(bool withCoverage, string coverageDir)
+    private static string BuildScript(bool withCoverage, string coverageDir, string filter)
     {
         var sb = new StringBuilder();
 
@@ -232,7 +303,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         // Always emit a trx (default unique name per project) into the results dir so results can be
         // parsed and categorised by project/namespace. Coverage collection is added on top when asked.
         sb.Append($"dotnet test FlowOS.sln -c Release --nologo -v minimal {artifacts}");
-        sb.Append($" --filter '{TestCategoryFilter}'");
+        sb.Append($" --filter '{filter}'");
         sb.Append($" --logger trx --results-directory {coverageDir}");
         if (withCoverage)
             sb.Append(" --collect:'XPlat Code Coverage'");
@@ -395,7 +466,8 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         int total, int passed, int failed, int skipped, int exitCode,
         CoverletReport? coverage,
         RoslynWarningReport warnings, FormatCheckResult format, int analyzerThreshold,
-        bool dryRun, IReadOnlyList<FailedTest> failedTests, CiTestBreakdown breakdown)
+        bool dryRun, IReadOnlyList<FailedTest> failedTests, CiTestBreakdown breakdown,
+        bool containerSuiteEnabled)
     {
         var sb = new StringBuilder();
         sb.AppendLine(CommentMarker);
@@ -422,7 +494,7 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         sb.AppendLine("|------:|-------:|-------:|--------:|");
         sb.AppendLine($"| {total} | {passed} | {failed} | {skipped} |");
 
-        AppendCategorySection(sb, breakdown);
+        AppendCategorySection(sb, breakdown, containerSuiteEnabled);
         AppendFailedTestsSection(sb, failedTests);
         AppendAnalyzerSection(sb, warnings, analyzerThreshold, analyzerFailed);
         AppendFormatSection(sb, format);
@@ -450,18 +522,21 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         return sb.ToString();
     }
 
-    // Suites the gate filter (TestCategoryFilter) deliberately skips — surfaced in the report so a
-    // reader sees what did NOT run here and how to run it, rather than silently omitting them. These
-    // run on the host (the headless CI container has no nested container runtime or browser).
-    private static readonly (string Label, string Trait, string RunWith, string Why)[] ExcludedSuites =
-    [
-        ("Container (Testcontainers / Postgres)", "RequiresContainer", "./dev.ps1 integration",
-            "can't start a nested container inside the CI container (#954)"),
-        ("UI / E2E (Playwright)", "RequiresE2E", "./dev.ps1 e2e",
-            "needs a browser and a running app"),
-    ];
+    // Suites that the gate filter deliberately skips — surfaced in the report so a reader sees what
+    // did NOT run here. Container suite is only excluded when the Podman socket is unavailable
+    // (graceful fallback); otherwise it runs via the mounted socket (#954).
+    private static IReadOnlyList<(string Label, string Trait, string RunWith, string Why)> GetExcludedSuites(
+        bool containerSuiteEnabled)
+    {
+        var list = new List<(string, string, string, string)>();
+        if (!containerSuiteEnabled)
+            list.Add(("Container (Testcontainers / Postgres)", "RequiresContainer", "./dev.ps1 integration",
+                "Podman socket unavailable — graceful fallback; run on the host via ./dev.ps1 integration"));
+        list.Add(("UI / E2E (Playwright)", "RequiresE2E", "./dev.ps1 e2e", "needs a browser and a running app"));
+        return list;
+    }
 
-    private static void AppendCategorySection(StringBuilder sb, CiTestBreakdown breakdown)
+    private static void AppendCategorySection(StringBuilder sb, CiTestBreakdown breakdown, bool containerSuiteEnabled)
     {
         if (breakdown.IsEmpty)
             return;
@@ -474,10 +549,14 @@ public sealed class CiTestOperation(IGitHubRestClient restClient)
         foreach (var c in breakdown.NonEmpty)
             sb.AppendLine($"| {c.Category} | {c.Passed} | {c.Failed} | {c.Skipped} |");
 
-        sb.AppendLine();
-        sb.AppendLine("**Excluded by gate filter** (not run here — run on the host):");
-        foreach (var e in ExcludedSuites)
-            sb.AppendLine($"- {e.Label} — `Category={e.Trait}`, via `{e.RunWith}` ({e.Why})");
+        var excluded = GetExcludedSuites(containerSuiteEnabled);
+        if (excluded.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("**Excluded by gate filter** (not run here — run on the host):");
+            foreach (var e in excluded)
+                sb.AppendLine($"- {e.Label} — `Category={e.Trait}`, via `{e.RunWith}` ({e.Why})");
+        }
     }
 
     private static void AppendFailedTestsSection(StringBuilder sb, IReadOnlyList<FailedTest> failedTests)
