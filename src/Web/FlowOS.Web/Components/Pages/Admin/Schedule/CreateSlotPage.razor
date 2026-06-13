@@ -51,6 +51,7 @@
                             <FlowField Label="@Localizer["CreateSlot.Start"]">
                                 <FlowInput Name="slot-start"
                                            Type="datetime-local"
+                                           Min="@_minDateTime"
                                            @bind-Value="@_model.Start" />
                                 <ValidationMessage For="@(() => _model.Start)" />
                             </FlowField>
@@ -97,6 +98,8 @@
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
+    private static readonly string _minDateTime =
+        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", System.Globalization.CultureInfo.InvariantCulture);
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
