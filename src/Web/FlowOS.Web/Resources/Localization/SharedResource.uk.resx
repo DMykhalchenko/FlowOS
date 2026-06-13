@@ -67,4 +67,112 @@
   <data name="Common.Save" xml:space="preserve">
     <value>Зберегти</value>
   </data>
+  <data name="Common.New" xml:space="preserve">
+    <value>Новий</value>
+  </data>
+  <data name="Common.View" xml:space="preserve">
+    <value>Переглянути</value>
+  </data>
+  <data name="Common.Retry" xml:space="preserve">
+    <value>Повторити</value>
+  </data>
+  <data name="Common.Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Common.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Common.Searching" xml:space="preserve">
+    <value>Пошук...</value>
+  </data>
+  <data name="Common.Previous" xml:space="preserve">
+    <value>Попередня</value>
+  </data>
+  <data name="Common.Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Common.Loading" xml:space="preserve">
+    <value>Завантаження...</value>
+  </data>
+  <data name="Common.AccessUnavailable" xml:space="preserve">
+    <value>Доступ недоступний</value>
+  </data>
+  <data name="Common.UnexpectedError" xml:space="preserve">
+    <value>Сталася неочікувана помилка. Спробуйте ще раз.</value>
+  </data>
+  <data name="Common.PageOf" xml:space="preserve">
+    <value>Сторінка {0} з {1}</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Панель</value>
+  </data>
+  <data name="Nav.Crm" xml:space="preserve">
+    <value>CRM</value>
+  </data>
+  <data name="Nav.Schedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Nav.Bookings" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="Nav.Attendance" xml:space="preserve">
+    <value>Відвідуваність</value>
+  </data>
+  <data name="Nav.Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Nav.Memberships" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="Nav.Payments" xml:space="preserve">
+    <value>Платежі</value>
+  </data>
+  <data name="Nav.Shop" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Nav.ContentHub" xml:space="preserve">
+    <value>Контент</value>
+  </data>
+  <data name="Nav.Gamification" xml:space="preserve">
+    <value>Гейміфікація</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Header.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Header.SignOut" xml:space="preserve">
+    <value>Вийти</value>
+  </data>
+  <data name="Header.OpenNav" xml:space="preserve">
+    <value>Відкрити меню навігації</value>
+  </data>
+  <data name="Header.CloseNav" xml:space="preserve">
+    <value>Закрити меню навігації</value>
+  </data>
+  <data name="Header.NoStudio" xml:space="preserve">
+    <value>Студію не вибрано</value>
+  </data>
+  <data name="Header.StudioClaimMissing" xml:space="preserve">
+    <value>Дані студії відсутні</value>
+  </data>
+  <data name="Header.SignedOut" xml:space="preserve">
+    <value>Не авторизовано</value>
+  </data>
+  <data name="Error.BoundaryTitle" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Error.BoundaryBody" xml:space="preserve">
+    <value>Оновіть сторінку або поверніться до робочого простору.</value>
+  </data>
+  <data name="Table.Name" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="Table.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Table.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
 </root>

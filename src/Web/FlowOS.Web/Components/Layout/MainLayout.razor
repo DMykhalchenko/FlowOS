@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Web
 
@@ -11,7 +12,7 @@
                     @onclick="ToggleDrawer"
                     aria-controls="flow-nav"
                     aria-expanded="@(_isDrawerOpen ? "true" : "false")"
-                    aria-label="@(_isDrawerOpen ? "Close navigation menu" : "Open navigation menu")">
+                    aria-label="@(_isDrawerOpen ? Localizer["Header.CloseNav"] : Localizer["Header.OpenNav"])">
                 <FlowIcon Name="@(_isDrawerOpen ? "close" : "menu")" Size="20" />
             </button>
             <a class="flow-brand" href="/dashboard" @onclick="CloseDrawer">
@@ -40,11 +41,11 @@
                     @onclick="ToggleDrawer"
                     aria-controls="flow-nav"
                     aria-expanded="@(_isDrawerOpen ? "true" : "false")"
-                    aria-label="Open navigation menu">
+                    aria-label="@Localizer["Header.OpenNav"]">
                 <FlowIcon Name="menu" Size="20" />
             </button>
             <div class="flow-header-title">
-                <span class="flow-header-label">Studio</span>
+                <span class="flow-header-label">@Localizer["Header.Studio"]</span>
                 <strong>@TenantLabel</strong>
             </div>
             <div class="flow-header-actions">
@@ -57,12 +58,12 @@
                         <form method="post" action="/account/logout" class="flow-logout-form">
                             <button type="submit" class="flow-logout-btn">
                                 <FlowIcon Name="exit_to_app" Size="18" />
-                                <span>Sign out</span>
+                                <span>@Localizer["Header.SignOut"]</span>
                             </button>
                         </form>
                     </Authorized>
                     <NotAuthorized>
-                        <span class="flow-user-pill">Signed out</span>
+                        <span class="flow-user-pill">@Localizer["Header.SignedOut"]</span>
                     </NotAuthorized>
                 </AuthorizeView>
                 <FlowLanguageSwitcher />
@@ -77,8 +78,8 @@
                 </ChildContent>
                 <ErrorContent>
                     <section class="flow-page-empty" role="alert">
-                        <h1>Something went wrong</h1>
-                        <p>Refresh the page or return to the workspace.</p>
+                        <h1>@Localizer["Error.BoundaryTitle"]</h1>
+                        <p>@Localizer["Error.BoundaryBody"]</p>
                     </section>
                 </ErrorContent>
             </ErrorBoundary>
@@ -90,46 +91,46 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string TenantLabel { get; set; } = "No studio selected";
+    private string TenantLabel { get; set; } = string.Empty;
 
     // Mobile drawer state. On desktop the sidebar is always the full labelled nav and
     // this flag has no visual effect (the toggle and scrim are hidden by CSS).
     private bool _isDrawerOpen;
 
-    private static readonly NavItem DashboardNavItem = new("Dashboard", "/dashboard", "dashboard");
+    private static readonly NavItem DashboardNavItem = new("Nav.Dashboard", "/dashboard", "dashboard");
 
     // Staff destinations require the StudioStaff policy; hide them from users who would only
     // hit a 403, so navigation visibility never exceeds authorization.
     private static readonly IReadOnlyList<NavItem> StaffNavItems =
     [
-        new("CRM",          "/admin/crm",            "clients"),
-        new("Schedule",     "/admin/schedule",       "schedule"),
-        new("Bookings",     "/admin/bookings",       "bookings"),
-        new("Attendance",   "/admin/attendance",     "attendance"),
-        new("Notifications","/admin/notifications",  "notification"),
-        new("Memberships",  "/admin/memberships",    "membership"),
-        new("Payments",     "/admin/payments",       "payment"),
-        new("Shop",         "/admin/shop/products",  "shop"),
-        new("Content Hub",  "/admin/content",        "content"),
-        new("Gamification", "/admin/gamification",   "gamification"),
-        new("Settings",     "/admin/settings",       "settings")
+        new("Nav.Crm",           "/admin/crm",            "clients"),
+        new("Nav.Schedule",      "/admin/schedule",       "schedule"),
+        new("Nav.Bookings",      "/admin/bookings",       "bookings"),
+        new("Nav.Attendance",    "/admin/attendance",     "attendance"),
+        new("Nav.Notifications", "/admin/notifications",  "notification"),
+        new("Nav.Memberships",   "/admin/memberships",    "membership"),
+        new("Nav.Payments",      "/admin/payments",       "payment"),
+        new("Nav.Shop",          "/admin/shop/products",  "shop"),
+        new("Nav.ContentHub",    "/admin/content",        "content"),
+        new("Nav.Gamification",  "/admin/gamification",   "gamification"),
+        new("Nav.Settings",      "/admin/settings",       "settings")
     ];
 
     private RenderFragment RenderNavLink(NavItem item) =>
         @<a class="flow-nav-link @(IsActive(item.Href) ? "active" : "")"
             href="@item.Href"
-            title="@item.Label"
+            title="@Localizer[item.LabelKey]"
             aria-current="@(IsActive(item.Href) ? "page" : null)"
             @onclick="CloseDrawer">
             <FlowIcon Name="@item.Icon" Size="18" />
-            <span class="flow-nav-label">@item.Label</span>
+            <span class="flow-nav-label">@Localizer[item.LabelKey]</span>
         </a>;
 
     protected override async Task OnParametersSetAsync()
     {
         if (AuthenticationStateTask is null)
         {
-            TenantLabel = "No studio selected";
+            TenantLabel = Localizer["Header.NoStudio"];
             return;
         }
 
@@ -153,15 +154,15 @@
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string ResolveTenantLabel(ClaimsPrincipal user)
+    private string ResolveTenantLabel(ClaimsPrincipal user)
     {
         if (user.Identity?.IsAuthenticated != true)
-            return "No studio selected";
+            return Localizer["Header.NoStudio"];
 
         return user.FindFirst(FlowClaimTypes.StudioName)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value
-            ?? "Studio claim missing";
+            ?? Localizer["Header.StudioClaimMissing"];
     }
 
     private static string UserLabel(ClaimsPrincipal user)
@@ -169,5 +170,5 @@
             ?? user.FindFirst(ClaimTypes.Email)?.Value
             ?? "Signed in";
 
-    private sealed record NavItem(string Label, string Href, string Icon);
+    private sealed record NavItem(string LabelKey, string Href, string Icon);
 }
