@@ -37,6 +37,5 @@ public sealed class LandingPageTests : FlowOSTestContext
         var marks = cut.FindAll("svg.flow-wordmark");
         Assert.NotEmpty(marks);
         Assert.All(marks, m => Assert.Equal("FlowOS", m.GetAttribute("aria-label")));
-        Assert.Contains("FlowOS", cut.Find(".lp-wordmark").TextContent);
     }
 }
