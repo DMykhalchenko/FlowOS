@@ -64,7 +64,7 @@
                     <option value="">@Localizer["Notifications.ChooseTemplate"]</option>
                     @foreach (var t in NotificationTemplates.All)
                     {
-                        <option value="@t.Key">@t.Label</option>
+                        <option value="@t.Key">@Localizer[t.LabelKey]</option>
                     }
                 </FlowSelect>
             </label>
@@ -75,11 +75,11 @@
             @if (SelectedTemplate?.RequiresCorrelationKey == true)
             {
                 <label>
-                    @SelectedTemplate.CorrelationKeyLabel
+                    @Localizer[SelectedTemplate.CorrelationKeyLabelKey]
                     <FlowInput Name="notification-correlation-key"
                                @bind-Value="_correlationKey"
                                Disabled="@_isSubmitting"
-                               Placeholder="@SelectedTemplate.CorrelationKeyPlaceholder" />
+                               Placeholder="@(SelectedTemplate.CorrelationKeyPlaceholderKey is null ? "" : Localizer[SelectedTemplate.CorrelationKeyPlaceholderKey])" />
                 </label>
             }
             <FlowButton Text="@SubmitText"
