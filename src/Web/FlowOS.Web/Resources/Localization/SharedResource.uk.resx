@@ -151,6 +151,9 @@
   <data name="Header.CloseNav" xml:space="preserve">
     <value>Закрити меню навігації</value>
   </data>
+  <data name="Nav.More" xml:space="preserve">
+    <value>Ще</value>
+  </data>
   <data name="Header.NoStudio" xml:space="preserve">
     <value>Студію не вибрано</value>
   </data>
