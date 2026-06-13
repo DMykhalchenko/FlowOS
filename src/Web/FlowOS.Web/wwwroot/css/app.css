@@ -692,6 +692,16 @@ a {
         display: none; /* email pill hidden on mobile to save width */
     }
 
+    /* Collapse sign-out to icon-only on mobile; the text "Вийти / Sign out" is too wide and
+       leaves the studio name no room to render — causing it to overflow the header. */
+    .flow-logout-btn span {
+        display: none;
+    }
+    .flow-logout-btn {
+        width: 34px;
+        padding: 0;
+    }
+
     .flow-header {
         gap: var(--space-3);
         padding: var(--space-4);
@@ -861,10 +871,13 @@ a {
     box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
 }
 
-/* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor). */
+/* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor).
+   min-width: 0 prevents the browser's intrinsic format-string width from overflowing on narrow
+   viewports; padding-right leaves room for the browser's native picker button (Android ~40px). */
 .flow-input[type="datetime-local"] {
     cursor: pointer;
-    padding-right: 10px;
+    padding-right: 36px;
+    min-width: 0;
 }
 
 /* iOS Safari auto-zooms when a focused form control's font-size is < 16px. Desktop keeps the denser
