@@ -1,16 +1,19 @@
 # Constitutional Mechanism Gap Map
 
 Trace ID: TRC-MECHANISM-GAP-MAP-001
-Status: Navigator for the platform-hardening phase. Maps each constitutional aspect
+Status: Updated post-session consolidation (TRC-TRUST-MECH-RES-003..009,
+TRC-TRUST-MECH-EDGE-001/002, TRC-OPEN-CORE-RES-001/002, DEC-027 Decided).
+Navigator for the platform-hardening phase. Maps each constitutional aspect
 to whether a MECHANISM exists, how load-bearing it is, and how irreversible.
 This is a map of priorities, NOT a set of decisions. Work each node separately,
 slowly, checked against the constitution.
 Sourced from (read directly, not memory):
 - product-constitution.md (TRC-CONSTITUTION-001)
 - trust-economy.md (TRC-TRUST-ECONOMY-001) — 7 invariants
-- constitution-governance.md (TRC-CONSTITUTION-GOV-001)
-- decision-log.md (TRC-DOMAIN-DECISIONS-001) — DEC-001..028
+- docs/process/constitution-governance.md (TRC-CONSTITUTION-GOV-001)
+- docs/domain/decision-log.md (TRC-DOMAIN-DECISIONS-001) — DEC-001..028
 - trust-mechanism-spec.md (TRC-TRUST-MECH-SPEC-001) — consolidated mechanism spec
+- licensing-and-monetization.md (TRC-PRODUCT-LICENSING-001) §17
 
 ---
 
@@ -45,121 +48,160 @@ The gap is between *declaration* ("Довіра is non-convertible") and *mechan
 | Aspect | Mechanism | Notes |
 |---|---|---|
 | Constitution amendment | EXISTS | quorum 100%, CODEOWNERS technical enforcement, amendment log |
-| Founder→community transfer (thresholds) | PARTIAL | constitution-governance.md sets thresholds — but they depend on Щаблі which has no mechanism (see GAP-5) |
+| Founder→community transfer (process) | PARTIAL | constitution-governance.md sets thresholds — but the milestone trigger ("100 practitioners with Майстер щабель") references Щаблі, which has been **removed** (trust ≠ mastery). The trigger is a dangling reference. **⚠ Governance task pending** (see note below). |
 | Dev-process governance | EXISTS | architecture/process/traceability/quality checks automated in CI |
+| Teacher↔Student relationship | MECHANISM DEFINED | Platform-scoped, directed graph (two independent edges), stored not derived — structural defense against studio capture. Specified in trust-mechanism-spec.md §Teacher↔Student. Implementation in Epic #452. |
+
+> **⚠ Governance-doc flag (DO NOT EDIT constitution-governance.md without quorum):**
+> `docs/process/constitution-governance.md` §Expansion policy references "100 active
+> practitioners with Майстер щабель" as a trigger for community representation. Щаблі
+> (the mastery-tier ladder) has been removed (trust ≠ mastery, RES-007). The trigger
+> is now void. A replacement trigger must be designed — either a non-seniority signal
+> of community maturity, or a deliberative decision without a metric trigger. This is a
+> **governance task**, not a product task. The governance document must NOT be silently
+> edited; changes require the same quorum as a constitutional amendment. Deferred until
+> after Open Core legal entity is established and the governance transfer is revisited.
 
 ---
 
 ## THE LOAD-BEARING GAPS (declared, no mechanism)
 
 ### GAP-1 — Довіра core mechanic: act → ledger → balance
-- **Mechanism: PARTIAL — direction established.** `trust-mechanism-spec.md`
-  (TRC-TRUST-MECH-SPEC-001) defines the target model: act → immutable ledger entry →
-  derived balance; telos framing; core loop; invariant checks. Implementation has not
-  started. The Намір/Commitment/event work (`intent-commitment-event-spec.md`) gives
-  ONE class of act a mechanism; the general act→ledger→balance engine is still unbuilt.
+- **Mechanism: PARTIAL — direction established, implementation unblocked.**
+  `trust-mechanism-spec.md` (TRC-TRUST-MECH-SPEC-001) defines the target model:
+  act → immutable ledger entry → derived balance; telos framing; core loop; invariant
+  checks. The act definition is resolved (three contributions: space/Host + knowledge/
+  Teacher + payment/Student). DEC-027 is now Decided (neutral 1.0 weights) so the
+  delta engine can be implemented. Implementation has not started.
 - **Load-bearing: CRITICAL.** Everything trust-related sits on this.
 - **Irreversible: HIGH.** Real people's acts accumulate here; the ledger is immutable
   by invariant 6 — you cannot re-interpret history later.
 - Next action: implement TrustLedger aggregate per the spec; encode opaque-ID
-  constraint (DEC-022) and no-stored-balance constraint (DEC-017) as aggregate invariants.
+  constraint (DEC-022) and no-stored-balance constraint (DEC-017) as aggregate
+  invariants; implement with neutral M = 1.0 initially per DEC-027.
 
 ### GAP-2 — Trust weights (additive × multiplier) + DEC-027
-- **Mechanism: PARTIAL — direction established, implementation blocked.** The weight
-  model is specified in `trust-mechanism-spec.md`: base delta × multiplier M, with
-  M derived from objective act attributes (DEC-024). Community governance is the
-  decided approach (DEC-027). **DEC-027 exists in decision-log.md as status Proposed**
-  (not missing; not yet Decided). Implementation of any trust delta is blocked until
-  DEC-027 transitions to Decided.
+- **Mechanism: PARTIAL — DEC-027 Decided. Implementation unblocked.**
+  Weight model specified in `trust-mechanism-spec.md §Weights`: base delta × multiplier
+  M (DEC-024). DEC-027 is now **Decided**: neutral 1.0 weights until a community
+  exists; multipliers (altruism, deception context) activate under community governance,
+  forward-only. Trust-delta implementation is unblocked. No re-pricing of historical
+  acts: the immutable ledger keeps neutral weights for pre-community acts permanently.
 - **Load-bearing: CRITICAL.** GAP-1 cannot compute deltas without this.
-- **Irreversible: HIGH.** Changing weights after acts exist re-prices history; forward-only
-  application is a hard constraint given the immutable ledger.
-- Next action: resolve DEC-027 (community governance mechanism design); publish initial
-  weight parameters as versioned, publicly auditable configuration before any delta
-  implementation ships.
+- **Irreversible: HIGH.** Forward-only weight changes are a hard constraint given the
+  immutable ledger; activating multipliers early without community governance would
+  violate the constitution.
+- Next action: implement trust-delta engine with neutral M = 1.0; externalize weight
+  configuration in versioned files covered by CODEOWNERS; document the
+  multiplier-activation protocol for when community governance is established.
 
 ### GAP-3 — Shared-act / occurrence proof (invariant 2)
-- **Mechanism: PARTIAL — CLOSED AT DIRECTION LEVEL.** `trust-mechanism-spec.md`
-  defines the slot-as-pre-signed-contract model: Host's part at slot creation +
-  Practitioner's part on arrival + Client's part on recorded presence → presence-key
-  assembled = act occurred. OPEN-K2 (brittleness) is resolved. OPEN-K3 (literal
-  keypair crypto vs domain abstraction) and OPEN-K5 (group class quorum) remain. Online
-  events (OPEN-K4) are explicitly deferred; physical model is the working baseline.
+- **Mechanism: PARTIAL — CLOSED AT DIRECTION LEVEL. K3 and K5 closed.**
+  `trust-mechanism-spec.md` defines the slot-as-pre-signed-contract model; the act
+  definition (three contributions); role-in-act rule; group class structure (K5 closed);
+  walk-in / commit-on-presence pattern; partial participation = no duration tracking.
+  K3 is closed architecturally: domain port IPresenceProof; first impl = mutual human
+  confirmation + host anchor; crypto optional later; Shamir rejected with reason.
+  K4 (online events) is explicitly deferred; physical model is the working baseline.
 - **Load-bearing: HIGH.** Gates every trust signal's validity.
 - **Irreversible: MED.**
-- Next action: implement the slot-as-contract aggregate and presence-key assembly per
-  the spec; resolve K3 before building any signature machinery.
+- Next action: implement the slot-as-contract aggregate and IPresenceProof domain port
+  per the spec; first implementation is mutual human confirmation.
 
 ### GAP-4 — Порука (guarantor endorsement)
-- **Mechanism: NONE.** Mentioned in trust-economy as tenant-level endorsement. No
-  model, no rules, no relation to Довіра deltas.
-- **Load-bearing: MED.**
-- **Irreversible: MED.**
+- **Mechanism: NONE — removed from active design.**
+  Порука is a standalone mechanism that holds nothing else up. The system is complete
+  without it. Marked **possible future, not MVP** — not carried as an open node.
+- **Load-bearing: LOW** (removed from dependency chain).
+- **Irreversible: LOW** (nothing built on it yet).
+- Next action: none for current phase.
 
-### GAP-5 — Щаблі (tiers / Майстер-щабель)
-- **Mechanism: NONE — and it is a hidden dependency.** constitution-governance.md
-  **depends** on Щаблі ("100 practitioners with Майстер щабель" gates community
-  ownership), but how a щабель is reached / derived from Довіра is undefined.
-- **Load-bearing: HIGH.** The founder→community power transfer references a quantity
-  that has no mechanism — a hidden cycle (governance ← щаблі ← Довіра ← weights).
-- **Irreversible: MED-HIGH.** Tiers granted then redefined = removing status people earned.
+### GAP-5 — Щаблі (tiers / tier ladder) — REMOVED
+- **Mechanism: NONE — and the concept has been removed (trust ≠ mastery).**
+  Щаблі (Намір→Учень→Практик→Майстер→Наставник) conflated mastery (an ascending curve)
+  with trust (constancy). Trust does not "grow" like mastery; it deepens in constancy.
+  Mastery, if ever modelled, belongs in a practice/discipline domain, never in the Довіра
+  ledger. Щаблі is removed from the mechanism entirely (RES-007).
+  Consequence: the governance-transfer trigger that referenced "100 practitioners with
+  Майстер щабель" is now void — flagged as a governance task (see DEFINED WELL table
+  note above). The governance transfer itself is deferred until after Open Core legal
+  entity is established.
+- **Load-bearing: N/A** (removed; what depended on it is now addressed differently:
+  governance transfer deferred; weight governance handled by DEC-027 community
+  mechanism without tiers).
+- **Irreversible: N/A.**
 
-### GAP-6 — Open-source kernel boundary (Article II.5)
-- **Mechanism: NONE.** Constitution promises the kernel (incl. "Довіра ledger
-  mechanics") stays open-source permanently; Pro/Enterprise may be proprietary. But
-  the kernel-vs-Pro split, separate codebases, and CLA are not defined by mechanism.
+### GAP-6 — Open-source kernel boundary (Article II.5) — RESOLVED IN PRINCIPLE
+- **Mechanism: DECIDED IN PRINCIPLE.** See `licensing-and-monetization.md §17`
+  (TRC-PRODUCT-LICENSING-001) and resolution logs TRC-OPEN-CORE-RES-001/002
+  (archived to `_archive/`).
+  Resolved:
+  - Kernel/Pro boundary = GitLab-style mono-repo, directory-scoped Pro license, Apache
+    kernel runnable standalone.
+  - Constitutional CLA (variant В) adopted in principle: rights collected, bound to
+    stay open + transfer only to community + never sold.
+  Open (lawyer required before first external contribution):
+  - CLA legal instrument must be drafted (open-source + Ukrainian civic-org law).
+  - Sub-question: future-entity clause now vs DCO bridge — lawyer call.
 - **Load-bearing: MED.** Affects licensing from the first commit of trust machinery.
 - **Irreversible: HIGH.** Licensing/CLA decisions are very hard to reverse once code
   and contributors exist.
+- Next action: engage lawyer to draft the constitutional CLA; define the `pro/` directory
+  structure and its LICENSE file before any external contributions or trust-machinery
+  commits.
 
 ---
 
-## The shape of the gaps: one load-bearing wall
+## The shape of the gaps: one load-bearing wall (updated)
 
-These are **not independent features.** They converge on the Довіра mechanic and
-chain upward:
+Dependency chain after session resolutions:
 
 ```
-weights (GAP-2) → act→ledger→balance (GAP-1) → Щаблі (GAP-5) → governance transfer
-                         ↑                                         ("New Harmony
-              shared-act proof (GAP-3)                            without illusions")
+weights (GAP-2 — Decided DEC-027) → act→ledger→balance (GAP-1 — unblocked)
+                                             ↑
+                              shared-act proof (GAP-3 — K3/K5 closed)
+                                             ↓
+                             governance transfer (deferred post Open Core)
+                             trigger TBD — no Щаблі (GAP-5 removed)
 ```
 
-Pull the Довіра mechanic and everything up to governance moves. This is one connected
-subsystem and it is the platform's load-bearing wall. It is also the first thing that
-**cannot be rebuilt**, because irreversible acts of real people accumulate under it.
+Порука (GAP-4) removed from dependency chain. Kernel-boundary (GAP-6) resolved in
+principle — CLA lawyer work gates first external contribution, not implementation start.
 
-Порука (GAP-4) hangs off Довіра; kernel-boundary (GAP-6) is orthogonal but gates
-licensing of all the above.
+Teacher↔Student relationship: mechanism defined (stored, platform-scoped, directed
+graph), not yet implemented. Feeds slot-visibility and notification functions (GAP-3
+implementation).
 
 ---
 
-## Recommended approach (not decided — for owner confirmation)
+## Recommended approach (updated)
 
-Do **not** design all of this at once — that would be the speed error this phase
-forbids. Instead, take the **one load-bearing wall — the Довіра mechanic
-(act → ledger → balance → weights, GAP-1 + GAP-2)** — and work it as thoroughly as
-human-first was worked: scenarios → open questions one at a time → resolutions checked
-against each invariant → a domain spec. The rest (Щаблі, Порука, kernel-boundary)
-hangs off it and clarifies once the core engine stands.
+The Довіра mechanic (GAP-1 + GAP-2) is now **implementation-unblocked**:
+- Act definition resolved (three contributions, role-in-act rule, group class, K5 closed)
+- DEC-027 Decided (neutral 1.0 weights; multipliers deferred to community)
+- K3 closed architecturally (IPresenceProof domain port; mutual confirmation first)
+- Teacher↔Student relationship specified
 
-Order of work, by dependency:
-1. **GAP-1 + GAP-2 together** (the engine and its weights — inseparable).
-2. **GAP-3** (occurrence proof — feeds the engine's validity).
-3. **GAP-5 Щаблі** (derives from the engine; unblocks governance transfer).
-4. **GAP-4 Порука** (hangs off the engine).
-5. **GAP-6 kernel boundary** (can run in parallel — licensing, not trust-logic; but
-   must be settled before the engine is publicly committed).
+Recommended implementation order:
+1. **TrustLedger aggregate** with neutral weight config (GAP-1 + GAP-2 together).
+2. **Slot-as-contract + IPresenceProof** (GAP-3 — mutual confirmation first; K4 online
+   stays deferred).
+3. **Teacher↔Student relationship** (platform-scoped directed graph; feeds slot-visibility
+   and notification routing).
+4. **CLA / kernel boundary** (GAP-6 — engage lawyer before first external contribution;
+   can run in parallel with trust engine implementation).
+5. **Governance transfer trigger** — deferred. Design after Open Core legal entity
+   exists; must not use Щаблі or seniority-based criteria.
 
-Each node: scenarios → one-question-at-a-time resolution → invariant check (via the
-constitution + trust invariants) → domain spec. Slowly. Run each proposed mechanism
-through the constitution before it is written, exactly as the critic-lenses skill
-prescribes.
+Each node: implement spec → domain unit tests → invariant checks against trust-economy
+and constitution → integration test. The ledger is immutable once live — no corrections
+without destroying trust in trust itself.
 
 ---
 
 ## What this map is for
+
 A navigator for the hardening phase. Before building any trust machinery, consult
-this map: is the aspect declared-only or mechanised? how load-bearing? how
-irreversible? Work the load-bearing wall first, one node at a time, checked against
-the constitution. Update this map as each gap moves from NONE → mechanism defined.
+this map: is the aspect declared-only or mechanised? how load-bearing? how irreversible?
+Work the load-bearing wall first, one node at a time, checked against the constitution.
+Update this map as each gap moves from NONE → mechanism defined → implemented.

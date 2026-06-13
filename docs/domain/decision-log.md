@@ -560,42 +560,50 @@ Use this log to prevent implicit decisions and silent drift.
 ---
 
 ## DEC-027
-- Title: Act weight governance is a community prerogative
-- Status: Proposed
+- Title: Act weight governance mechanism — neutral weights until community, multipliers with community
+- Status: Decided
 - Priority: P1
 - Owner: Platform Domain Lead → Community (post-MVP)
-- Decision Deadline: Before trust delta implementation
-- Context: DEC-024 and DEC-026 left multiplier M values and milestone thresholds
-  as open items "to be decided." The question is: decided by whom? If the platform
-  sets these unilaterally, it contradicts the core logic of the system — trust
-  is formed by participant acts and evaluated by participants, so the weights that
-  determine how much those acts are worth should also be a participant prerogative,
-  not a platform decision imposed on the community.
-  This is the same logic applied one level up: just as no actor can affect another's
-  Довіра without a shared act, the platform should not set the rules of Довіра
-  formation without community participation.
-- Proposed decision: Act weight parameters (base deltas per act type, multiplier M
-  values, milestone threshold values) are community-governed:
-  - Parameters live in a versioned, publicly auditable configuration
-  - Changes require a quorum of actors who have reached Майстер щабель or above
-  - The platform implements the weights; the community decides them
-  - The platform retains veto only over proposals that would violate constitutional
-    invariants (Довіра non-purchasable, non-negative floor, system non-actor rule)
-  Pre-community phase: founding team proposes initial values openly, publishes them
-  for community review before activation. No value is a hidden parameter.
-- Rationale: Consistency with the system's own logic. A platform that claims trust
-  is participant-driven but then sets the trust parameters centrally is structurally
-  dishonest. Community weight governance is also the best protection against the
-  platform optimising weights for engagement or revenue rather than genuine trust.
-- Impacted Docs: `product/trust-economy.md §Weight governance`,
-  `process/constitution-governance.md` (quorum model extends to weight governance),
-  DEC-024, DEC-026
-- Risks if Delayed: initial weights set by founding team may be treated as permanent
-  if governance mechanism is not built in from the start; community may not trust
-  the system if parameters feel opaque or arbitrary.
-- Next Action: design the weight governance mechanism in parallel with milestone
-  governance (DEC-026); ensure weight config files are in repo and covered by
-  CODEOWNERS community-owner rules once first community owners are added
+- Decision Deadline: —
+- Context: DEC-024 established the additive × multiplier weight model. The open
+  question was: who governs the multiplier M values and milestone thresholds?
+  The system holds a chicken-and-egg: weights must be community-governed (constitutional),
+  but no community exists at pre-MVP. Making DEC-027 "Decided" cannot mean "here are
+  the weight values" — that would be the founder unilaterally setting what must be
+  community-governed. "Decided" means the **mechanism of weight governance is decided**;
+  values remain configuration the community fills later.
+- Decision (variant Б — selected): **Neutral 1.0 weights until community exists;
+  multipliers activate with community, forward-only.**
+  - Until a community exists, all M values are neutral (1.0). Every act of kept
+    constancy weighs equally. Multipliers (altruism ×M>1, costly altruism ×M≫1,
+    deception ×negative) are switched off — they wait for a community to govern them.
+  - Neutral weight is not a contested founder decision; it is the absence of a value
+    judgment, leaving amplification to the body constitutionally entitled to decide it.
+  - When a community exists, multipliers activate under community governance and apply
+    **forward only** — the immutable ledger is never re-priced retroactively. Pre-community
+    acts keep their neutral weighting permanently.
+  Rejected alternatives:
+  - (А) Founder bootstrap weights, marked temporary: rejected — founder unilaterally
+    sets contested multipliers even if "temporary," violating "community-governed."
+  - (В) Block trust-deltas entirely until community: rejected — self-blocking; trust is
+    needed to grow the community that would govern trust. Worst chicken-and-egg.
+- Constitutional alignment: neutral M = 1.0 is the absence of judgment, not a founder
+  preference. This maps to trust ≠ mastery (RES-007): neutral weights = trust as pure
+  constancy (kept word / broke word). Multipliers (altruism, deception) are
+  interpretation of act meaning — a value judgment — which waits for the community.
+  Constancy is recordable now; interpretation waits.
+- Weight parameters are community-governed once community exists:
+  - Versioned, publicly auditable configuration
+  - Platform implements weights; community decides them
+  - Platform retains veto only over proposals that violate constitutional invariants
+    (Довіра non-purchasable, non-negative floor, system non-actor rule)
+- What this unblocks: trust-delta engine can be implemented now with neutral weights
+  (Δ = base_delta × 1.0). The mechanism runs; the ledger accumulates real constancy.
+- Impacted Docs: `product/trust-mechanism-spec.md §Weights`,
+  `product/constitutional-mechanism-gap-map.md (GAP-2)`, DEC-024
+- Next Action: implement TrustLedger with neutral weight config (M = 1.0); keep M
+  configuration externally versioned and CODEOWNERS-governed so community can take it
+  over without a code change
 
 ## DEC-028
 - Title: Content Hub public routing / slug scope

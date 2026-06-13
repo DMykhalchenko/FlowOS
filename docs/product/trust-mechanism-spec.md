@@ -2,9 +2,10 @@
 
 Trace ID: TRC-TRUST-MECH-SPEC-001
 Status: Current-truth specification. Consolidates TRC-TRUST-MECH-RES-001,
-TRC-TRUST-MECH-RES-002, and TRC-TRUST-DRAFTS-FRAMING-001. Resolution logs archived
-to docs/product/_archive/. Do not append resolution archaeology here — update the
-current-truth sections directly.
+TRC-TRUST-MECH-RES-002, TRC-TRUST-DRAFTS-FRAMING-001, and session resolutions
+TRC-TRUST-MECH-EDGE-001/002, TRC-TRUST-MECH-RES-003..009.
+Resolution logs archived to docs/product/_archive/. Do not append resolution
+archaeology here — update the current-truth sections directly.
 Related: trust-economy.md (7 invariants), product-constitution.md,
 constitutional-mechanism-gap-map.md, docs/domain/intent-commitment-event-spec.md,
 docs/domain/decision-log.md (DEC-017, DEC-023, DEC-024, DEC-025, DEC-027).
@@ -46,7 +47,7 @@ public act → immutable ledger entry → derived balance
 
 ---
 
-## Weights: additive × multiplier (DEC-024, DEC-027)
+## Weights: additive × multiplier (DEC-024, DEC-027 — Decided)
 
 Every act delta is computed as:
 
@@ -64,18 +65,26 @@ M is **never derived from actor self-declaration** (self-declaration is gameable
 Context deception — a declared act context that participants consistently signal as
 misrepresented — carries a **negative multiplier** (DEC-025).
 
-Weight parameters (base deltas, M values, milestone thresholds) are **community-governed**
-(DEC-027 — `docs/domain/decision-log.md §DEC-027`):
+**DEC-027 (Decided): Neutral 1.0 weights until community; multipliers activate with
+community, forward-only.**
+
+Pre-community phase: all M values are neutral (1.0). Every act of kept constancy weighs
+equally. Multipliers (altruism ×M>1, costly altruism ×M≫1, deception ×negative) are
+switched off — they wait for a community to govern them. Neutral weight is not a founder
+decision on contested values; it is the absence of judgment, leaving amplification to
+the body constitutionally entitled to decide it.
+
+When a community exists, multipliers activate under community governance and apply
+**forward only** — the immutable ledger is never re-priced retroactively. Acts recorded
+in the neutral phase keep their neutral weighting permanently.
+
+**Trust-delta implementation is unblocked.**
+
+Weight parameters (base deltas, M values) are **community-governed** once a community
+exists:
 - Versioned, publicly auditable configuration
-- Changes require a quorum of actors at Майстер щабель or above
 - Platform implements weights; community decides them
 - Platform retains veto only over proposals that violate constitutional invariants
-
-**DEC-027 is Proposed, not Decided. Implementation of any trust delta is blocked
-until DEC-027 transitions to Decided.**
-
-Weight changes apply **forward only** — the immutable ledger cannot be re-priced
-retroactively.
 
 ---
 
@@ -95,6 +104,148 @@ grants. The only path to Довіра is genuine participation.
 
 A signal's weight still reflects the emitter's standing — but that standing is derived
 from acts the emitter personally participated in, not from a transitive network graph.
+
+---
+
+## Trust ≠ Mastery (RES-007)
+
+Mastery and trust are different in kind and must never be merged in one mechanism.
+
+| | Mastery | Trust (Довіра) |
+|---|---|---|
+| Shape | An **ascending curve** — to grow you must surpass your former self | A **held horizontal line** — keeping your word, again and again |
+| Measured by | **Height reached** | **Absence of breaks over time** |
+| Standing still | Relative decline (others rise) | Maximal trust (you keep delivering) |
+| Needs | New achievement | Unchanging reliability |
+
+Довіра measures **constancy** — the volume and duration of kept commitments. It does
+not measure growth, skill, or height. "Kept their word for five years" is not rent and
+not mastery — it is proven constancy over time, and it legitimately means more than
+"kept their word for a month" because constancy is only provable across time. Time here
+is the medium in which constancy demonstrates itself, not a source of authority.
+
+**Щаблі (Намір→Учень→Практик→Майстер→Наставник) is removed.** It is a mastery
+ladder — growth, height, ascending tiers. Putting it inside the trust ledger conflates
+two things with opposite laws (growth vs constancy). Mastery, if ever modelled, belongs
+in a practice/discipline domain, never in the Довіра ledger.
+
+This clarifies **invariant 1 (no decay):** decay would punish lack of growth — but
+trust requires no growth, only constancy. "No decay" is a direct consequence of trust
+≠ mastery.
+
+---
+
+## Act = convergence of three contributions (RES-005)
+
+An act is the **meeting of three contributions of different natures**; without any one,
+there is no act:
+
+| Contribution | Provided by | Nature |
+|---|---|---|
+| Access to physical space | **Host** | place |
+| Knowledge / practice | **Teacher (Practitioner)** | skill |
+| Payment / resource | **Student(s) (Client)** | resource |
+
+The physical gathering IS the act. The presence-key does not create proof of a meeting
+that might not happen — it records the fact of a gathering that physically occurs.
+Contributions converge → act occurred.
+
+**Host = responsible person for the space (ownership-agnostic).** The Host is the
+person responsible for the space regardless of ownership form: may be the owner of the
+premises, or someone renting the space for an activity. What makes someone the Host is
+responsibility for providing the space on stated conditions, not title or ownership.
+In the act the Host represents the space (a condition of place), not themselves as a
+teacher. The person is responsible; the contribution is the space.
+
+### Trust moves on edges of matching nature
+
+The three contributions are necessary conditions of different nature — trust moves on
+**edges that match the contribution**:
+
+- **Student ↔ Teacher** — trust about **knowledge** (was the practice/teaching real
+  and valuable). The Host does NOT touch this edge (not theirs; invariant 2/3).
+- **Student ↔ Host** — trust about **space and honoured conditions** (clean, safe, as
+  promised). Each student may move this independently.
+- **Teacher ↔ Host** — trust about **space and honest partnership** (conditions met,
+  terms honest).
+
+**No Student ↔ Student edge from co-attendance.** Co-present students were not in an
+act with each other (neither taught nor hosted the other). Confirmation runs only along
+real act edges — this is the critical anti-gaming property: all-to-all confirmation
+would recreate the transitive N×N inflation that TrustRank removal was designed to kill.
+
+---
+
+## Role-in-act rule (EDGE-001)
+
+**One act → one person → one role.** The presence-key assembles only if **roles are
+filled by different people** — otherwise witness collapses into self-confirmation, which
+violates the independence required by invariants 2 and 3.
+
+Concretely: a person who owns the studio and is also a student in it cannot serve as
+Host-witness for an act in which they are also the student. Resolution: use mutual
+participant confirmation (the teacher confirms the student's presence, the student
+confirms the teacher's), or assign the visiting teacher the witness role for that act.
+A person cannot witness their own participation.
+
+---
+
+## Walk-in: commit-on-presence (EDGE-001)
+
+The slot (pre-signed contract) supports **late participant addition**: the Host adds
+the walk-in at session start using the same presence-recording act used for booked
+participants. Constitutionally clean (Host's act, Host's income).
+
+**The walk-in's Намір stage collapses:** they declared no prior intent; they commit by
+presence directly. Intent→Commitment two-stage shortcuts to Commitment-on-arrival. This
+is a documented variant in the act taxonomy (Epic #452 authoring), not a violation.
+No "broken Намір" is possible for a walk-in (they promised nothing in advance); only the
+post-act optional weighted signal applies.
+
+---
+
+## Group class structure (K5 — closed)
+
+A group class = **one teacher, N students, one Host slot.** Structurally it is **N acts
+sharing two of the three contributions** (Host and Teacher are common; student
+contribution multiplies):
+
+```
+{student_1, Host, Teacher}
+{student_2, Host, Teacher}
+...
+{student_N, Host, Teacher}
+```
+
+Trust-edge consequences:
+- **Student_i ↔ Teacher** — one edge per student (N signals possible).
+- **Student_i ↔ Host** — one edge per student (N signals possible).
+- **Teacher ↔ Host** — **one edge per session**, not per student. One signal each
+  direction regardless of class size.
+
+Students do not confirm each other from co-attendance (anti-gaming — see act edges rule
+above). Each student↔teacher edge is confirmed along that edge (mutual confirmation, K3
+base). Host and teacher confirm their partnership once.
+
+---
+
+## Partial participation: no duration tracking (RES-003)
+
+**No tracking by duration, ever.** Arrival/departure during a live session is a matter
+between the person and the teacher — not the system's.
+
+- The system does NOT record arrival/departure times, does NOT compute "present X of Y
+  minutes," has no concept of "partial presence" as a measured value.
+- Presence is **binary at the fact level**: the person was part of the act, or was not.
+  If they were physically there (even partly), the presence-key assembled → the act
+  occurred → they are eligible for the optional post-act trust signal.
+- **Partiality lives only in human judgment.** The teacher may reflect an early leave or
+  late arrival in their optional trust act — or not. The system neither knows nor scores
+  it.
+
+Measuring duration = system-as-judge (invariant 3 violation). This sits alongside the
+prior bans on decay, auto no-show penalty, and TrustRank: all are the same principle
+— the system records facts, humans move trust.
 
 ---
 
@@ -150,6 +301,40 @@ their own income accounting. Honest recording is aligned with the Host's self-in
 
 ---
 
+## Presence-key: domain abstraction (K3 — closed architecturally)
+
+K3 (proof of participation) is a **domain abstraction with swappable implementation**,
+defined as a domain port — e.g. `IPresenceProof` — meaning "the required parts
+assembled, the act occurred," with named, distinct participant roles (per the
+role-in-act rule).
+
+**First implementation (the simplest that satisfies the edge tests):** mutual human
+confirmation (participants confirm each other) with the Host as witness anchor when
+independent. Survives the dead-phone test (host records without participant device) and
+the combined-roles test (witness and participant are different people). Device codes
+(QR/rotating) may be added as optional strengthening; they are never the required link.
+
+**Crypto is an optional later implementation** of the same port — added only if/when
+portability of proof beyond the platform is actually needed.
+
+**Shamir's Secret Sharing is explicitly NOT a fit** (recorded so it is not revisited):
+1. There is no secret to reconstruct. The presence-key must prove specific people
+   participated — authentication/proof-of-participation, not secret-sharing.
+2. No dealer. No pre-known secret exists; participants generate confirmation by the
+   fact of presence.
+3. The K-of-N threshold is an anti-feature here. Shamir makes shares
+   interchangeable/anonymous within the threshold; this model requires specific,
+   identified participants (trust moves between named people). Opposite requirements.
+4. Shamir does not prove physical presence — shares can be forwarded to an absentee.
+
+**If/when a crypto layer is built:** NOT secret-sharing, but **identity-preserving
+signature aggregation** — each participant signs "I participated in act X" with their
+own key; the proof is a set of signatures from specific, identified participants
+(multi-signature / threshold signatures that retain who signed). Shamir hides *who*;
+this model must know *who*.
+
+---
+
 ## Presence-key ≠ quality verdict (OPEN-K1 — held)
 
 The assembled presence-key proves **the act occurred** (or that a specific
@@ -171,13 +356,79 @@ express values (trust). Conflating them would make the system a judge.
 
 ---
 
+## Teacher↔Student relationship (RES-009)
+
+### Stored, not derived — the structural principle
+
+The teacher↔student relationship is **explicitly stored at the platform level**,
+not derived from act history. This is a constitutional principle:
+
+If the relationship existed only as a derivative of acts, it would not solve studio
+capture — it would worsen it. Acts happen in studios; if the relationship is "history
+of acts," the studio where sessions occurred effectively holds the evidence of the bond.
+**An explicitly stored relationship at the platform level (IPlatformOwned, no TenantId)
+is the structural defense:** the bond belongs to the pair, lives outside any studio,
+and no studio can appropriate it because no studio stores it. This is market-thesis
+made concrete.
+
+The relationship can exist independently of acts (a teacher may have a relationship with
+a student before any sessions) — because it is stored explicitly, not inferred. The
+relationship is primary; acts are what happen along it.
+
+### Shape: directed graph — two independent edges
+
+- **teacher → student**
+- **student → teacher**
+
+Two directions, stored independently. Each side owns and controls their own outgoing
+edge. Either side severs their direction independently (teacher stops considering
+someone a student; student withdraws). The relationship is **platform-scoped**
+(IPlatformOwned, no TenantId) — portable across studios, never tenant-owned.
+
+### Three functions
+
+1. **Student sees which hosts have slots with their teacher.**
+   Query: relationship(student → teacher) × slots(teacher, host). The directed edge
+   gives "who my teachers are"; slots are host-attached.
+
+2. **Teacher sees "my students."** The teacher → student edges enumerate them.
+
+3. **Teacher notifies students — in-product only; data is not handed over.**
+   Notifications delivered inside the product (via INotificationChannel). The teacher's
+   edge grants the right to send through the platform — NOT possession of the student's
+   contact details. No student data transferred to the teacher beyond the necessary
+   minimum (display name to address them — not phone/email as an exportable asset).
+   The student controls their inbound edge: severing it stops the teacher's ability to
+   reach them.
+
+### Privacy-symmetric design
+
+The relationship protects **both** sides: the teacher from studio capture AND the
+student from becoming a contact-list asset. The teacher holds a channel right, revocable
+by the student — not an extractable student database.
+
+Constitution Article II (no data-as-asset): teacher holds a channel right, not the
+student's contact data. The student is not a harvestable asset — neither for the studio
+nor for the teacher.
+
+### Edge ≠ ledger (critical)
+
+Severing a relationship edge does **NOT** erase or modify the Довіра ledger. Past acts
+remain recorded immutable facts. The edge governs current connection and channel-right;
+the ledger governs history. Severing connection never rewrites act history.
+
+---
+
 ## Remaining OPEN items
 
 | ID | Question | Status |
 |---|---|---|
-| K3 | Literal keypair crypto vs domain abstraction for "parts / signatures." The slot-as-contract model leans toward signed parts on a contract aggregate — whether keypairs are literal cryptographic operations stays undecided. | Open |
 | K4 | Online events have no physical Host anchor → a separate proof-of-participation mechanism is needed. **Only the physical-presence model is the working baseline.** Online deferred. | Deferred |
-| K5 | Group class: for a class with multiple clients, is the presence-key per-client sub-act on one contract, or a single quorum? Each teacher↔client pair is likely its own trust sub-act; the slot contract holds many. | Open |
+
+Closed: K1 (held — quality verdict stays with participants, not presence-key), K2
+(slot-as-contract), K3 (domain port IPresenceProof; first impl = mutual confirmation;
+Shamir rejected with reason; signature-aggregation noted as crypto direction if needed),
+K5 (group = N shared-vertex acts; nature-matched edges; no student↔student).
 
 ---
 
@@ -246,9 +497,9 @@ flowchart TD
     OPT --> LD[Довіра ledger\nappend-only]
     LD --> DB[Derived balance\nnever stored as mutable field]
 
-    subgraph W [Weight model — DEC-024 / DEC-027]
+    subgraph W ["Weight model — DEC-024 / DEC-027 Decided"]
         WA[Base delta\nby act type] --> WM["× Multiplier M\nderived from act attributes"]
-        WM --> WG["Community-governed\nDEC-027 Proposed → blocks implementation"]
+        WM --> WG["Neutral 1.0 until community\nMultipliers activate with community · forward-only"]
     end
 
     OPT -.->|uses| W
