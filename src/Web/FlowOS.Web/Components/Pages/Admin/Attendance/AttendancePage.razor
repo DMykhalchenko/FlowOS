@@ -14,14 +14,16 @@
 @inject IBookingAdminClient BookingClient
 @inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Attendance - FlowOS</PageTitle>
+<PageTitle>@Localizer["Attendance.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="attendance-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Attendance</p>
-            <h1 id="attendance-title">Mark attendance</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Attendance"]</p>
+            <h1 id="attendance-title">@Localizer["Attendance.Title"]</h1>
         </div>
         <span class="@StatusBadgeClass">@StatusLabel</span>
     </header>
@@ -29,47 +31,47 @@
     @if (State == AttendancePageState.Loading)
     {
         <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading attendance record...</p>
+            <p class="flow-muted">@Localizer["Attendance.Loading"]</p>
         </section>
     }
     else if (State == AttendancePageState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Attendance can be managed by instructors, receptionists, and studio admins with a selected studio.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["Attendance.ForbiddenBody"]</p>
         </section>
     }
     else if (State == AttendancePageState.Error)
     {
         <section class="flow-page-empty" role="alert">
-            <h2>Something went wrong</h2>
-            <p>Could not load the attendance record. Refresh the page or try again later.</p>
+            <h2>@Localizer["Attendance.ErrorTitle"]</h2>
+            <p>@Localizer["Attendance.ErrorBody"]</p>
         </section>
     }
     else
     {
         @if (State == AttendancePageState.SelectBooking)
         {
-            <section class="flow-panel flow-attendance-lookup" aria-label="Find attendance record">
-                <h2>Find a booking</h2>
+            <section class="flow-panel flow-attendance-lookup" aria-label="@Localizer["Attendance.LookupAria"]">
+                <h2>@Localizer["Attendance.FindBooking"]</h2>
                 <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
                                   Selected="@_selectedClient"
                                   SelectedChanged="@OnClientSelectedAsync"
-                                  Label="Client" />
+                                  Label="@Shared["Common.Client"]" />
 
                 @if (_selectedClient is not null)
                 {
                     @if (_clientBookings.Count == 0)
                     {
-                        <p class="flow-muted">No bookings for this client yet.</p>
+                        <p class="flow-muted">@Localizer["Attendance.NoBookings"]</p>
                     }
                     else
                     {
                         <table class="flow-table">
                             <thead>
                                 <tr>
-                                    <th>Status</th>
-                                    <th>Booked</th>
+                                    <th>@Shared["Table.Status"]</th>
+                                    <th>@Localizer["Attendance.ColBooked"]</th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -80,7 +82,7 @@
                                         <td><span class="@BadgeClass(booking.Status)">@booking.Status</span></td>
                                         <td>@ScheduleTimeFormatter.ToStudioLocal(booking.RequestedAtUtc, _studioTimeZone)</td>
                                         <td>
-                                            <FlowButton Text="Mark attendance"
+                                            <FlowButton Text="@Localizer["Attendance.MarkAttendance"]"
                                                         Icon="event_available"
                                                         Style="FlowButtonStyle.Secondary"
                                                         Click="@(() => OpenBooking(booking.Id))" />
@@ -95,10 +97,10 @@
         }
         else
         {
-            <section class="flow-panel flow-attendance-summary" aria-label="Attendance record">
+            <section class="flow-panel flow-attendance-summary" aria-label="@Localizer["Attendance.RecordAria"]">
                 <dl>
                     <div>
-                        <dt>Current status</dt>
+                        <dt>@Localizer["Attendance.CurrentStatus"]</dt>
                         <dd>@StatusLabel</dd>
                     </div>
                 </dl>
@@ -111,12 +113,12 @@
                 </section>
             }
 
-            <section class="flow-panel flow-attendance-actions" aria-label="Mark attendance">
-                <FlowButton Text="@ActionText("Present")"
+            <section class="flow-panel flow-attendance-actions" aria-label="@Localizer["Attendance.ActionsAria"]">
+                <FlowButton Text="@ActionText("Present", Localizer["Attendance.Present"])"
                             Icon="check"
                             Disabled="@IsActionDisabled("Present")"
                             Click="@(() => MarkAsync(AttendanceMark.Present))" />
-                <FlowButton Text="@ActionText("No-show")"
+                <FlowButton Text="@ActionText("NoShow", Localizer["Attendance.NoShow"])"
                             Icon="close"
                             Style="FlowButtonStyle.Secondary"
                             Disabled="@IsActionDisabled("NoShow")"
@@ -153,13 +155,20 @@
 
     private string StatusLabel => State switch
     {
+        AttendancePageState.NotFound => Localizer["Attendance.StatusNotFound"],
+        AttendancePageState.Forbidden => Localizer["Attendance.StatusForbidden"],
+        _ => _record?.Status ?? Localizer["Attendance.StatusPending"]
+    };
+
+    private string StatusBadgeKey => State switch
+    {
         AttendancePageState.NotFound => "Not found",
         AttendancePageState.Forbidden => "Forbidden",
         _ => _record?.Status ?? "Pending"
     };
 
     private string StatusBadgeClass =>
-        $"flow-status-badge flow-status-badge-{StatusLabel.ToLowerInvariant().Replace(" ", "-")}";
+        $"flow-status-badge flow-status-badge-{StatusBadgeKey.ToLowerInvariant().Replace(" ", "-")}";
 
     private string MessageClass => State == AttendancePageState.AlreadyMarked
         ? "flow-inline-message flow-inline-message-warning"
@@ -196,7 +205,7 @@
         try
         {
             var result = await AttendanceClient.GetByBookingAsync(tenantId, BookingId.Value, CancellationToken.None);
-            ApplyResult(result, notFoundMessage: "No attendance record exists yet. Mark attendance to create it.");
+            ApplyResult(result, notFoundMessage: Localizer["Attendance.NotFoundMessage"]);
         }
         catch
         {
@@ -217,16 +226,16 @@
         try
         {
             var result = await AttendanceClient.MarkAsync(_tenantId.Value, BookingId!.Value, mark, CancellationToken.None);
-            ApplyResult(result, notFoundMessage: "Attendance record could not be found.");
+            ApplyResult(result, notFoundMessage: Localizer["Attendance.RecordNotFound"]);
             if (result.Kind == AttendanceAdminResultKind.Success)
             {
-                _message = $"Attendance marked as {result.Record!.Status}.";
+                _message = Localizer["Attendance.Marked", result.Record!.Status];
             }
         }
         catch
         {
             State = AttendancePageState.Error;
-            _message = "An unexpected error occurred. Please refresh and try again.";
+            _message = Localizer["Attendance.MarkError"];
         }
         finally
         {
@@ -246,7 +255,7 @@
         if (result.Kind == AttendanceAdminResultKind.AlreadyMarked)
         {
             State = AttendancePageState.AlreadyMarked;
-            _message = "This booking already has a different attendance mark. Refresh the record before changing it.";
+            _message = Localizer["Attendance.AlreadyMarked"];
             return;
         }
 
@@ -257,8 +266,8 @@
     private bool IsActionDisabled(string status)
         => _pendingMark is not null || string.Equals(_record?.Status, status, StringComparison.OrdinalIgnoreCase);
 
-    private string ActionText(string label)
-        => _pendingMark is null ? $"Mark {label}" : "Saving...";
+    private string ActionText(string statusKey, string label)
+        => _pendingMark is null ? Localizer["Attendance.MarkLabel", label] : Shared["Common.Saving"];
 
     private async Task OnClientSelectedAsync(ClientDto? client)
     {

@@ -6,16 +6,18 @@
 @using FlowOS.Web.ContentHub
 @inject IContentAdminClient ContentClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Content Hub - FlowOS</PageTitle>
+<PageTitle>@Localizer["ContentHub.Title"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="content-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Content Hub</p>
-            <h1 id="content-title">Content Hub</h1>
+            <p class="flow-eyebrow">@Shared["Nav.ContentHub"]</p>
+            <h1 id="content-title">@Localizer["ContentHub.Title"]</h1>
         </div>
-        <FlowButton Text="New page"
+        <FlowButton Text="@Localizer["ContentHub.NewPage"]"
                     Icon="add"
                     Click="@(() => Navigation.NavigateTo("/admin/content/new"))"
                     Disabled="@(_state == ContentListState.Forbidden)" />
@@ -24,14 +26,14 @@
     @if (_state == ContentListState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Content management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ContentHub.ForbiddenBody"]</p>
         </section>
     }
     else if (_state == ContentListState.Loading)
     {
         <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading pages...</p>
+            <p class="flow-muted">@Localizer["ContentHub.Loading"]</p>
         </section>
     }
     else
@@ -41,31 +43,31 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <div class="flow-filter-row" role="group" aria-label="Filter by status">
-            @foreach (var label in StatusFilters)
+        <div class="flow-filter-row" role="group" aria-label="@Localizer["ContentHub.FilterByStatus"]">
+            @foreach (var key in StatusFilters)
             {
-                <FlowButton Text="@label"
-                            Style="@(ActiveFilter == label ? FlowButtonStyle.Primary : FlowButtonStyle.Ghost)"
-                            Click="@(() => SetStatusFilterAsync(label))" />
+                <FlowButton Text="@FilterLabel(key)"
+                            Style="@(ActiveFilter == key ? FlowButtonStyle.Primary : FlowButtonStyle.Ghost)"
+                            Click="@(() => SetStatusFilterAsync(key))" />
             }
         </div>
 
         @if (_pages.Count == 0)
         {
             <section class="flow-panel flow-state-panel">
-                <p class="flow-muted">No content pages yet. Create one to get started.</p>
+                <p class="flow-muted">@Localizer["ContentHub.EmptyBody"]</p>
             </section>
         }
         else
         {
-            <section class="flow-panel" aria-label="Content page list">
+            <section class="flow-panel" aria-label="@Localizer["ContentHub.ListAria"]">
                 <table class="flow-table">
                     <thead>
                         <tr>
-                            <th>Title</th>
-                            <th>Slug</th>
-                            <th>Status</th>
-                            <th>Updated</th>
+                            <th>@Localizer["ContentHub.ColTitle"]</th>
+                            <th>@Localizer["ContentHub.ColSlug"]</th>
+                            <th>@Shared["Table.Status"]</th>
+                            <th>@Shared["Table.Updated"]</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -82,14 +84,14 @@
                                 <td class="flow-action-cell">
                                     @if (item.Status == "Draft")
                                     {
-                                        <FlowButton Text="Publish"
+                                        <FlowButton Text="@Shared["Common.Publish"]"
                                                     Icon="publish"
                                                     Disabled="@_isMutating"
                                                     Click="@(() => PublishAsync(item.Id))" />
                                     }
                                     @if (item.Status == "Published")
                                     {
-                                        <FlowButton Text="Unpublish"
+                                        <FlowButton Text="@Shared["Common.Unpublish"]"
                                                     Icon="unpublished"
                                                     Style="FlowButtonStyle.Secondary"
                                                     Disabled="@_isMutating"
@@ -97,7 +99,7 @@
                                     }
                                     @if (item.Status != "Archived")
                                     {
-                                        <FlowButton Text="Archive"
+                                        <FlowButton Text="@Shared["Common.Archive"]"
                                                     Icon="archive"
                                                     Style="FlowButtonStyle.Destructive"
                                                     Disabled="@_isMutating"
@@ -112,13 +114,13 @@
                 @if (_totalPages > 1)
                 {
                     <div class="flow-pagination">
-                        <FlowButton Text="Previous"
+                        <FlowButton Text="@Shared["Common.Previous"]"
                                     Icon="chevron_left"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page <= 1 || _isMutating)"
                                     Click="@PreviousPageAsync" />
-                        <span class="flow-muted">Page @_page of @_totalPages</span>
-                        <FlowButton Text="Next"
+                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                        <FlowButton Text="@Shared["Common.Next"]"
                                     Icon="chevron_right"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page >= _totalPages || _isMutating)"
@@ -153,6 +155,14 @@
         ContentPageStatus.Published => "Published",
         ContentPageStatus.Archived  => "Archived",
         _                           => "All"
+    };
+
+    private string FilterLabel(string key) => key switch
+    {
+        "Draft"     => Localizer["ContentHub.FilterDraft"],
+        "Published" => Localizer["ContentHub.FilterPublished"],
+        "Archived"  => Localizer["ContentHub.FilterArchived"],
+        _           => Localizer["ContentHub.FilterAll"]
     };
 
     private string MessageClass => _isSuccess
@@ -197,7 +207,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
             _state = ContentListState.Ready;
         }
         finally
@@ -229,7 +239,7 @@
         {
             var updated = await ContentClient.PublishAsync(_tenantId.Value, id, CancellationToken.None);
             _isSuccess = true;
-            _message = $"\"{updated.Title}\" published.";
+            _message = Localizer["ContentHub.Published", updated.Title];
             UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
@@ -240,7 +250,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -258,7 +268,7 @@
         {
             var updated = await ContentClient.UnpublishAsync(_tenantId.Value, id, CancellationToken.None);
             _isSuccess = true;
-            _message = $"\"{updated.Title}\" moved back to draft.";
+            _message = Localizer["ContentHub.Unpublished", updated.Title];
             UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
@@ -269,7 +279,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -287,7 +297,7 @@
         {
             var updated = await ContentClient.ArchiveAsync(_tenantId.Value, id, CancellationToken.None);
             _isSuccess = true;
-            _message = $"\"{updated.Title}\" archived.";
+            _message = Localizer["ContentHub.Archived", updated.Title];
             UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
@@ -298,7 +308,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

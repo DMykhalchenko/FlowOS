@@ -211,4 +211,19 @@
   <data name="Table.ClientId" xml:space="preserve">
     <value>Ідентифікатор клієнта</value>
   </data>
+  <data name="Common.Publish" xml:space="preserve">
+    <value>Опублікувати</value>
+  </data>
+  <data name="Common.Unpublish" xml:space="preserve">
+    <value>Зняти з публікації</value>
+  </data>
+  <data name="Common.Archive" xml:space="preserve">
+    <value>Архівувати</value>
+  </data>
+  <data name="Common.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="Table.Updated" xml:space="preserve">
+    <value>Оновлено</value>
+  </data>
 </root>

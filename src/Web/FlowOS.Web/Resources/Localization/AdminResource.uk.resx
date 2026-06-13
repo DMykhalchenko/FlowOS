@@ -874,4 +874,634 @@
   <data name="CreateMembership.Created" xml:space="preserve">
     <value>Абонемент створено для {0} {1}.</value>
   </data>
+  <data name="ContentHub.Title" xml:space="preserve">
+    <value>Контент</value>
+  </data>
+  <data name="ContentHub.NewPage" xml:space="preserve">
+    <value>Нова сторінка</value>
+  </data>
+  <data name="ContentHub.ForbiddenBody" xml:space="preserve">
+    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="ContentHub.Loading" xml:space="preserve">
+    <value>Завантаження сторінок...</value>
+  </data>
+  <data name="ContentHub.FilterByStatus" xml:space="preserve">
+    <value>Фільтр за статусом</value>
+  </data>
+  <data name="ContentHub.FilterAll" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="ContentHub.FilterDraft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="ContentHub.FilterPublished" xml:space="preserve">
+    <value>Опубліковано</value>
+  </data>
+  <data name="ContentHub.FilterArchived" xml:space="preserve">
+    <value>Архів</value>
+  </data>
+  <data name="ContentHub.EmptyBody" xml:space="preserve">
+    <value>Сторінок контенту ще немає. Створіть першу, щоб почати.</value>
+  </data>
+  <data name="ContentHub.ListAria" xml:space="preserve">
+    <value>Список сторінок контенту</value>
+  </data>
+  <data name="ContentHub.ColTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="ContentHub.ColSlug" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="ContentHub.Published" xml:space="preserve">
+    <value>«{0}» опубліковано.</value>
+  </data>
+  <data name="ContentHub.Unpublished" xml:space="preserve">
+    <value>«{0}» повернуто до чернеток.</value>
+  </data>
+  <data name="ContentHub.Archived" xml:space="preserve">
+    <value>«{0}» заархівовано.</value>
+  </data>
+  <data name="CreateContent.PageTitle" xml:space="preserve">
+    <value>Нова сторінка</value>
+  </data>
+  <data name="CreateContent.Title" xml:space="preserve">
+    <value>Нова сторінка</value>
+  </data>
+  <data name="CreateContent.BackToContent" xml:space="preserve">
+    <value>Назад до контенту</value>
+  </data>
+  <data name="CreateContent.ForbiddenBody" xml:space="preserve">
+    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateContent.FormAria" xml:space="preserve">
+    <value>Форма створення сторінки контенту</value>
+  </data>
+  <data name="CreateContent.FieldTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="CreateContent.TitlePlaceholder" xml:space="preserve">
+    <value>Назва сторінки</value>
+  </data>
+  <data name="CreateContent.Slug" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
+    <value>about-us</value>
+  </data>
+  <data name="CreateContent.Body" xml:space="preserve">
+    <value>Текст (Markdown)</value>
+  </data>
+  <data name="CreateContent.BodyPlaceholder" xml:space="preserve">
+    <value>Напишіть свій контент тут...</value>
+  </data>
+  <data name="CreateContent.Creating" xml:space="preserve">
+    <value>Створення...</value>
+  </data>
+  <data name="CreateContent.CreatePage" xml:space="preserve">
+    <value>Створити сторінку</value>
+  </data>
+  <data name="CreateContent.Created" xml:space="preserve">
+    <value>Сторінку «{0}» створено.</value>
+  </data>
+  <data name="EditContent.PageTitle" xml:space="preserve">
+    <value>Редагувати сторінку</value>
+  </data>
+  <data name="EditContent.FallbackTitle" xml:space="preserve">
+    <value>Редагувати сторінку</value>
+  </data>
+  <data name="EditContent.BackToContent" xml:space="preserve">
+    <value>Назад до контенту</value>
+  </data>
+  <data name="EditContent.ForbiddenBody" xml:space="preserve">
+    <value>Для керування контентом потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="EditContent.Loading" xml:space="preserve">
+    <value>Завантаження сторінки...</value>
+  </data>
+  <data name="EditContent.NotFoundTitle" xml:space="preserve">
+    <value>Сторінку не знайдено</value>
+  </data>
+  <data name="EditContent.NotFoundBody" xml:space="preserve">
+    <value>Ця сторінка контенту не існує або була видалена.</value>
+  </data>
+  <data name="EditContent.EditAria" xml:space="preserve">
+    <value>Редагувати сторінку контенту</value>
+  </data>
+  <data name="EditContent.UpdatedAt" xml:space="preserve">
+    <value>Оновлено {0}</value>
+  </data>
+  <data name="EditContent.FieldTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="EditContent.TitlePlaceholder" xml:space="preserve">
+    <value>Назва сторінки</value>
+  </data>
+  <data name="EditContent.Slug" xml:space="preserve">
+    <value>Адреса</value>
+  </data>
+  <data name="EditContent.SlugPlaceholder" xml:space="preserve">
+    <value>about-us</value>
+  </data>
+  <data name="EditContent.Body" xml:space="preserve">
+    <value>Текст (Markdown)</value>
+  </data>
+  <data name="EditContent.BodyPlaceholder" xml:space="preserve">
+    <value>Напишіть свій контент тут...</value>
+  </data>
+  <data name="EditContent.SeoSummary" xml:space="preserve">
+    <value>SEO-метадані (необов'язково)</value>
+  </data>
+  <data name="EditContent.MetaTitle" xml:space="preserve">
+    <value>Meta-заголовок</value>
+  </data>
+  <data name="EditContent.MetaTitlePlaceholder" xml:space="preserve">
+    <value>Замінити заголовок сторінки для пошукових систем</value>
+  </data>
+  <data name="EditContent.MetaDescription" xml:space="preserve">
+    <value>Meta-опис</value>
+  </data>
+  <data name="EditContent.MetaDescriptionPlaceholder" xml:space="preserve">
+    <value>Короткий опис сторінки для результатів пошуку</value>
+  </data>
+  <data name="EditContent.OgImageUrl" xml:space="preserve">
+    <value>URL зображення OG</value>
+  </data>
+  <data name="EditContent.OgImagePlaceholder" xml:space="preserve">
+    <value>https://...</value>
+  </data>
+  <data name="EditContent.Saving" xml:space="preserve">
+    <value>Збереження...</value>
+  </data>
+  <data name="EditContent.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditContent.LifecycleAria" xml:space="preserve">
+    <value>Життєвий цикл сторінки</value>
+  </data>
+  <data name="EditContent.Lifecycle" xml:space="preserve">
+    <value>Життєвий цикл</value>
+  </data>
+  <data name="EditContent.Saved" xml:space="preserve">
+    <value>Сторінку збережено.</value>
+  </data>
+  <data name="EditContent.PublishedMsg" xml:space="preserve">
+    <value>Сторінку опубліковано.</value>
+  </data>
+  <data name="EditContent.UnpublishedMsg" xml:space="preserve">
+    <value>Сторінку повернуто до чернеток.</value>
+  </data>
+  <data name="EditContent.ArchivedMsg" xml:space="preserve">
+    <value>Сторінку заархівовано.</value>
+  </data>
+  <data name="Attendance.PageTitle" xml:space="preserve">
+    <value>Відвідуваність</value>
+  </data>
+  <data name="Attendance.Title" xml:space="preserve">
+    <value>Позначити відвідуваність</value>
+  </data>
+  <data name="Attendance.Loading" xml:space="preserve">
+    <value>Завантаження запису відвідуваності...</value>
+  </data>
+  <data name="Attendance.ForbiddenBody" xml:space="preserve">
+    <value>Відвідуваністю можуть керувати інструктори, адміністратори стійки та адміністратори студії з вибраною студією.</value>
+  </data>
+  <data name="Attendance.ErrorTitle" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="Attendance.ErrorBody" xml:space="preserve">
+    <value>Не вдалося завантажити запис відвідуваності. Оновіть сторінку або спробуйте пізніше.</value>
+  </data>
+  <data name="Attendance.LookupAria" xml:space="preserve">
+    <value>Знайти запис відвідуваності</value>
+  </data>
+  <data name="Attendance.FindBooking" xml:space="preserve">
+    <value>Знайти бронювання</value>
+  </data>
+  <data name="Attendance.NoBookings" xml:space="preserve">
+    <value>У цього клієнта ще немає бронювань.</value>
+  </data>
+  <data name="Attendance.ColBooked" xml:space="preserve">
+    <value>Заброньовано</value>
+  </data>
+  <data name="Attendance.MarkAttendance" xml:space="preserve">
+    <value>Позначити відвідуваність</value>
+  </data>
+  <data name="Attendance.RecordAria" xml:space="preserve">
+    <value>Запис відвідуваності</value>
+  </data>
+  <data name="Attendance.CurrentStatus" xml:space="preserve">
+    <value>Поточний статус</value>
+  </data>
+  <data name="Attendance.ActionsAria" xml:space="preserve">
+    <value>Позначити відвідуваність</value>
+  </data>
+  <data name="Attendance.Present" xml:space="preserve">
+    <value>Присутній</value>
+  </data>
+  <data name="Attendance.NoShow" xml:space="preserve">
+    <value>Не з'явився</value>
+  </data>
+  <data name="Attendance.StatusNotFound" xml:space="preserve">
+    <value>Не знайдено</value>
+  </data>
+  <data name="Attendance.StatusForbidden" xml:space="preserve">
+    <value>Заборонено</value>
+  </data>
+  <data name="Attendance.StatusPending" xml:space="preserve">
+    <value>Очікує</value>
+  </data>
+  <data name="Attendance.NotFoundMessage" xml:space="preserve">
+    <value>Запису відвідуваності ще немає. Позначте відвідуваність, щоб створити його.</value>
+  </data>
+  <data name="Attendance.RecordNotFound" xml:space="preserve">
+    <value>Не вдалося знайти запис відвідуваності.</value>
+  </data>
+  <data name="Attendance.Marked" xml:space="preserve">
+    <value>Відвідуваність позначено як {0}.</value>
+  </data>
+  <data name="Attendance.AlreadyMarked" xml:space="preserve">
+    <value>Це бронювання вже має іншу позначку відвідуваності. Оновіть запис перед зміною.</value>
+  </data>
+  <data name="Attendance.MarkError" xml:space="preserve">
+    <value>Сталася неочікувана помилка. Оновіть сторінку та спробуйте ще раз.</value>
+  </data>
+  <data name="Attendance.MarkLabel" xml:space="preserve">
+    <value>Позначити: {0}</value>
+  </data>
+  <data name="Notifications.PageTitle" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Notifications.Title" xml:space="preserve">
+    <value>Операційні сповіщення</value>
+  </data>
+  <data name="Notifications.Loading" xml:space="preserve">
+    <value>Завантаження сповіщень в очікуванні...</value>
+  </data>
+  <data name="Notifications.ForbiddenBody" xml:space="preserve">
+    <value>Сповіщеннями можуть керувати власники студії, адміністратори студії та адміністратори стійки з вибраною студією.</value>
+  </data>
+  <data name="Notifications.ErrorTitle" xml:space="preserve">
+    <value>Сповіщення недоступні</value>
+  </data>
+  <data name="Notifications.RequestAria" xml:space="preserve">
+    <value>Запит сповіщення</value>
+  </data>
+  <data name="Notifications.Channel" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="Notifications.Template" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="Notifications.ChooseTemplate" xml:space="preserve">
+    <value>Оберіть шаблон…</value>
+  </data>
+  <data name="Notifications.Recipient" xml:space="preserve">
+    <value>Отримувач</value>
+  </data>
+  <data name="Notifications.EmptyTitle" xml:space="preserve">
+    <value>Немає сповіщень в очікуванні</value>
+  </data>
+  <data name="Notifications.EmptyBody" xml:space="preserve">
+    <value>Нові запити операційних сповіщень з'являтимуться тут, доки обробка доставки не просуне їх далі.</value>
+  </data>
+  <data name="Notifications.EmptyAria" xml:space="preserve">
+    <value>Немає сповіщень в очікуванні</value>
+  </data>
+  <data name="Notifications.GridEmpty" xml:space="preserve">
+    <value>Немає сповіщень в очікуванні.</value>
+  </data>
+  <data name="Notifications.ColTemplate" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="Notifications.ColRecipient" xml:space="preserve">
+    <value>Отримувач</value>
+  </data>
+  <data name="Notifications.ColChannel" xml:space="preserve">
+    <value>Канал</value>
+  </data>
+  <data name="Notifications.ColCorrelation" xml:space="preserve">
+    <value>Кореляція</value>
+  </data>
+  <data name="Notifications.ColRequested" xml:space="preserve">
+    <value>Запитано</value>
+  </data>
+  <data name="Notifications.ColStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="Notifications.StatusForbidden" xml:space="preserve">
+    <value>Заборонено</value>
+  </data>
+  <data name="Notifications.StatusError" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
+  <data name="Notifications.StatusPending" xml:space="preserve">
+    <value>{0} в очікуванні</value>
+  </data>
+  <data name="Notifications.Requesting" xml:space="preserve">
+    <value>Запит...</value>
+  </data>
+  <data name="Notifications.RequestNotification" xml:space="preserve">
+    <value>Запитати сповіщення</value>
+  </data>
+  <data name="Notifications.Requested" xml:space="preserve">
+    <value>Сповіщення запитано для {0} {1}.</value>
+  </data>
+  <data name="Notifications.RequestFailed" xml:space="preserve">
+    <value>Не вдалося створити запит сповіщення.</value>
+  </data>
+  <data name="Notifications.LoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити сповіщення в очікуванні.</value>
+  </data>
+  <data name="NotificationPreferences.PageTitle" xml:space="preserve">
+    <value>Налаштування сповіщень</value>
+  </data>
+  <data name="NotificationPreferences.Title" xml:space="preserve">
+    <value>Налаштування сповіщень</value>
+  </data>
+  <data name="NotificationPreferences.ForbiddenBody" xml:space="preserve">
+    <value>Для налаштувань сповіщень потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="NotificationPreferences.SelectClientAria" xml:space="preserve">
+    <value>Вибрати клієнта</value>
+  </data>
+  <data name="NotificationPreferences.MatrixAria" xml:space="preserve">
+    <value>Матриця налаштувань</value>
+  </data>
+  <data name="NotificationPreferences.Heading" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="NotificationPreferences.Intro" xml:space="preserve">
+    <value>Перемикайте, щоб увімкнути або вимкнути сповіщення за типом і каналом. Обов'язкові типи не можна вимкнути.</value>
+  </data>
+  <data name="NotificationPreferences.MatrixRegionAria" xml:space="preserve">
+    <value>Матриця налаштувань сповіщень</value>
+  </data>
+  <data name="NotificationPreferences.ColType" xml:space="preserve">
+    <value>Тип сповіщення</value>
+  </data>
+  <data name="NotificationPreferences.SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти.</value>
+  </data>
+  <data name="Gamification.PageTitle" xml:space="preserve">
+    <value>Гейміфікація</value>
+  </data>
+  <data name="Gamification.Title" xml:space="preserve">
+    <value>Досягнення</value>
+  </data>
+  <data name="Gamification.ForbiddenBody" xml:space="preserve">
+    <value>Для керування гейміфікацією потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="Gamification.LookupAria" xml:space="preserve">
+    <value>Пошук досягнень за клієнтом</value>
+  </data>
+  <data name="Gamification.FilterByClient" xml:space="preserve">
+    <value>Фільтр за клієнтом</value>
+  </data>
+  <data name="Gamification.ListAria" xml:space="preserve">
+    <value>Список досягнень</value>
+  </data>
+  <data name="Gamification.EmptyText" xml:space="preserve">
+    <value>Досягнень для цього клієнта не знайдено.</value>
+  </data>
+  <data name="Gamification.ColType" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="Gamification.ColUnlocked" xml:space="preserve">
+    <value>Розблоковано</value>
+  </data>
+  <data name="Gamification.ColUnlockedAt" xml:space="preserve">
+    <value>Розблоковано о</value>
+  </data>
+  <data name="Settings.PageTitle" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Settings.Intro" xml:space="preserve">
+    <value>Керуйте конфігурацією та інтеграціями вашої студії.</value>
+  </data>
+  <data name="Settings.StudioLabel" xml:space="preserve">
+    <value>Студія</value>
+  </data>
+  <data name="Settings.StudioDesc" xml:space="preserve">
+    <value>Профіль студії, контактні дані та публічна присутність</value>
+  </data>
+  <data name="Settings.TelegramLabel" xml:space="preserve">
+    <value>Telegram-бот</value>
+  </data>
+  <data name="Settings.TelegramDesc" xml:space="preserve">
+    <value>Підключіть і налаштуйте інтеграцію з Telegram</value>
+  </data>
+  <data name="StudioSettings.PageTitle" xml:space="preserve">
+    <value>Налаштування студії</value>
+  </data>
+  <data name="StudioSettings.Eyebrow" xml:space="preserve">
+    <value>Налаштування · Студія</value>
+  </data>
+  <data name="StudioSettings.Title" xml:space="preserve">
+    <value>Налаштування студії</value>
+  </data>
+  <data name="StudioSettings.ForbiddenBody" xml:space="preserve">
+    <value>Для налаштувань студії потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="StudioSettings.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="StudioSettings.CompletenessAria" xml:space="preserve">
+    <value>Повнота NAP</value>
+  </data>
+  <data name="StudioSettings.CompletenessHeading" xml:space="preserve">
+    <value>Повнота лістингу</value>
+  </data>
+  <data name="StudioSettings.AllComplete" xml:space="preserve">
+    <value>Усі обов'язкові поля заповнено.</value>
+  </data>
+  <data name="StudioSettings.CompleteFollowing" xml:space="preserve">
+    <value>Заповніть наступні поля, щоб покращити видимість у локальному пошуку:</value>
+  </data>
+  <data name="StudioSettings.FieldMissing" xml:space="preserve">
+    <value>{0} відсутнє</value>
+  </data>
+  <data name="StudioSettings.DetailsAria" xml:space="preserve">
+    <value>Дані NAP</value>
+  </data>
+  <data name="StudioSettings.BusinessInfo" xml:space="preserve">
+    <value>Інформація про бізнес</value>
+  </data>
+  <data name="StudioSettings.StreetAddress" xml:space="preserve">
+    <value>Вулиця та номер будинку</value>
+  </data>
+  <data name="StudioSettings.StreetAddressPlaceholder" xml:space="preserve">
+    <value>вул. Хрещатик, 1</value>
+  </data>
+  <data name="StudioSettings.City" xml:space="preserve">
+    <value>Місто / населений пункт</value>
+  </data>
+  <data name="StudioSettings.CityPlaceholder" xml:space="preserve">
+    <value>Київ</value>
+  </data>
+  <data name="StudioSettings.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="StudioSettings.PhonePlaceholder" xml:space="preserve">
+    <value>+380 50 000 0000</value>
+  </data>
+  <data name="StudioSettings.Timezone" xml:space="preserve">
+    <value>Часовий пояс</value>
+  </data>
+  <data name="StudioSettings.TimezoneHelp" xml:space="preserve">
+    <value>Час занять відображається у цьому часовому поясі.</value>
+  </data>
+  <data name="StudioSettings.GbpAria" xml:space="preserve">
+    <value>Профіль Google Business</value>
+  </data>
+  <data name="StudioSettings.GbpHeading" xml:space="preserve">
+    <value>Профіль Google Business</value>
+  </data>
+  <data name="StudioSettings.GbpIntro" xml:space="preserve">
+    <value>Прив'яжіть свій профіль Google Business, щоб відвідувачі могли перейти прямо до вашого лістингу. Має бути посилання maps.google.com або maps.app.goo.gl.</value>
+  </data>
+  <data name="StudioSettings.GbpLabel" xml:space="preserve">
+    <value>URL профілю Google Business</value>
+  </data>
+  <data name="StudioSettings.GbpPlaceholder" xml:space="preserve">
+    <value>https://maps.google.com/?cid=...</value>
+  </data>
+  <data name="StudioSettings.Saving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="StudioSettings.SaveSettings" xml:space="preserve">
+    <value>Зберегти налаштування</value>
+  </data>
+  <data name="StudioSettings.SocialAria" xml:space="preserve">
+    <value>Провайдери соціального входу</value>
+  </data>
+  <data name="StudioSettings.SocialHeading" xml:space="preserve">
+    <value>Соціальний вхід</value>
+  </data>
+  <data name="StudioSettings.SocialIntro" xml:space="preserve">
+    <value>Увімкніть або вимкніть соціальний вхід для кожного налаштованого провайдера. Вимкнення провайдера блокує нові входи через нього, але не видаляє вже прив'язані облікові записи.</value>
+  </data>
+  <data name="StudioSettings.Enabled" xml:space="preserve">
+    <value>Увімкнено</value>
+  </data>
+  <data name="StudioSettings.Disabled" xml:space="preserve">
+    <value>Вимкнено</value>
+  </data>
+  <data name="StudioSettings.Enable" xml:space="preserve">
+    <value>Увімкнути</value>
+  </data>
+  <data name="StudioSettings.Disable" xml:space="preserve">
+    <value>Вимкнути</value>
+  </data>
+  <data name="StudioSettings.MissingStudioName" xml:space="preserve">
+    <value>Назва студії</value>
+  </data>
+  <data name="StudioSettings.MissingStreetAddress" xml:space="preserve">
+    <value>Вулиця та номер будинку</value>
+  </data>
+  <data name="StudioSettings.MissingCity" xml:space="preserve">
+    <value>Місто / населений пункт</value>
+  </data>
+  <data name="StudioSettings.MissingPhone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="StudioSettings.Saved" xml:space="preserve">
+    <value>Налаштування збережено.</value>
+  </data>
+  <data name="StudioSettings.InvalidGbpUrl" xml:space="preserve">
+    <value>Недійсний URL профілю Google Business. Використовуйте посилання maps.google.com або maps.app.goo.gl.</value>
+  </data>
+  <data name="StudioSettings.InvalidTimezone" xml:space="preserve">
+    <value>Недійсний часовий пояс. Оберіть часовий пояс зі списку.</value>
+  </data>
+  <data name="StudioSettings.SaveError" xml:space="preserve">
+    <value>Сталася неочікувана помилка.</value>
+  </data>
+  <data name="StudioSettings.SocialUpdated" xml:space="preserve">
+    <value>Соціальний вхід оновлено.</value>
+  </data>
+  <data name="TelegramSettings.PageTitle" xml:space="preserve">
+    <value>Telegram-бот</value>
+  </data>
+  <data name="TelegramSettings.Eyebrow" xml:space="preserve">
+    <value>Налаштування · Інтеграції</value>
+  </data>
+  <data name="TelegramSettings.Title" xml:space="preserve">
+    <value>Telegram-бот</value>
+  </data>
+  <data name="TelegramSettings.ForbiddenBody" xml:space="preserve">
+    <value>Для налаштувань Telegram потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="TelegramSettings.StatusAria" xml:space="preserve">
+    <value>Стан підключення</value>
+  </data>
+  <data name="TelegramSettings.StatusHeading" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="TelegramSettings.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="TelegramSettings.State" xml:space="preserve">
+    <value>Стан</value>
+  </data>
+  <data name="TelegramSettings.Bot" xml:space="preserve">
+    <value>Бот</value>
+  </data>
+  <data name="TelegramSettings.Webhook" xml:space="preserve">
+    <value>Вебхук</value>
+  </data>
+  <data name="TelegramSettings.Disconnecting" xml:space="preserve">
+    <value>Відключення…</value>
+  </data>
+  <data name="TelegramSettings.DisconnectBot" xml:space="preserve">
+    <value>Відключити бота</value>
+  </data>
+  <data name="TelegramSettings.ConnectAria" xml:space="preserve">
+    <value>Підключити бота</value>
+  </data>
+  <data name="TelegramSettings.ConnectHeading" xml:space="preserve">
+    <value>Підключити бота</value>
+  </data>
+  <data name="TelegramSettings.ConnectIntro" xml:space="preserve">
+    <value>Введіть токен від {0}, щоб підключити свого Telegram-бота.</value>
+  </data>
+  <data name="TelegramSettings.BotToken" xml:space="preserve">
+    <value>Токен бота</value>
+  </data>
+  <data name="TelegramSettings.Connecting" xml:space="preserve">
+    <value>Підключення…</value>
+  </data>
+  <data name="TelegramSettings.Connect" xml:space="preserve">
+    <value>Підключити</value>
+  </data>
+  <data name="TelegramSettings.LoadStatusFailed" xml:space="preserve">
+    <value>Не вдалося завантажити стан бота.</value>
+  </data>
+  <data name="TelegramSettings.Connected" xml:space="preserve">
+    <value>Бота @{0} підключено.</value>
+  </data>
+  <data name="TelegramSettings.Disconnected" xml:space="preserve">
+    <value>Бота відключено.</value>
+  </data>
+  <data name="TelegramSettings.DisconnectFailed" xml:space="preserve">
+    <value>Не вдалося відключити.</value>
+  </data>
+  <data name="TelegramSettings.ConnectError" xml:space="preserve">
+    <value>Сталася неочікувана помилка.</value>
+  </data>
+  <data name="TelegramSettings.ErrInvalidToken" xml:space="preserve">
+    <value>Недійсний токен бота. Скопіюйте токен від @BotFather і спробуйте ще раз.</value>
+  </data>
+  <data name="TelegramSettings.ErrWebhookFailed" xml:space="preserve">
+    <value>Не вдалося зареєструвати вебхук. Переконайтеся, що ваш сервер є публічно доступним, і спробуйте ще раз.</value>
+  </data>
+  <data name="TelegramSettings.ErrBanned" xml:space="preserve">
+    <value>Цього бота заблоковано Telegram. Створіть нового бота через @BotFather.</value>
+  </data>
+  <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
+    <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
+  </data>
 </root>
