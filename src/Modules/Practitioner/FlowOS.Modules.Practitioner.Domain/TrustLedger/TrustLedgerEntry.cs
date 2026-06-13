@@ -10,7 +10,10 @@ public sealed record TrustLedgerEntry(
     decimal Multiplier,
     IReadOnlyList<TrustSubjectRef> Subjects,
     TrustSubjectRef Signaller,
-    DateTimeOffset OccurredAt)
+    DateTimeOffset OccurredAt,
+    // DEC-027 forward-only weighting — the config version that priced this entry is frozen here,
+    // so historical entries are provably never re-priced when multipliers later activate.
+    WeightConfigVersion WeightVersion)
 {
     // Invariant §5 — non-negative: effective delta is always >= 0.
     public decimal EffectiveDelta => Math.Max(0m, BaseDelta * Multiplier);
