@@ -1352,6 +1352,17 @@ a {
     border-right: none;
 }
 
+/* Action column: pinned to minimum width, buttons stay on one line. */
+.flow-table .flow-action-cell {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.flow-table .flow-action-cell .flow-button + .flow-button {
+    margin-left: var(--space-2, 8px);
+}
+
 /* Horizontally scrollable wrapper for tables that may overflow on narrow screens. */
 .flow-table-wrapper {
     overflow-x: auto;
