@@ -7,16 +7,18 @@
 @using FlowOS.Web.Payments
 @inject IPaymentAdminClient PaymentClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Payments - FlowOS</PageTitle>
+<PageTitle>@Localizer["PaymentList.Title"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="payments-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Payments</p>
-            <h1 id="payments-title">Payments</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Payments"]</p>
+            <h1 id="payments-title">@Localizer["PaymentList.Title"]</h1>
         </div>
-        <FlowButton Text="New checkout"
+        <FlowButton Text="@Localizer["PaymentList.NewCheckout"]"
                     Icon="add"
                     Click="@(() => Navigation.NavigateTo("/admin/payments/checkout"))" />
     </header>
@@ -24,29 +26,29 @@
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Payment management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["PaymentList.ForbiddenBody"]</p>
         </section>
     }
     else
     {
-        <section class="flow-panel" aria-label="Filter payments">
-            <h2>Filter by status</h2>
+        <section class="flow-panel" aria-label="@Localizer["PaymentList.FilterAria"]">
+            <h2>@Localizer["PaymentList.FilterByStatus"]</h2>
             <div class="flow-form-row">
                 <label>
-                    Status
+                    @Localizer["PaymentList.Status"]
                     <FlowSelect Name="status-filter"
                                 Value="_statusText"
                                 ValueExpression="() => _statusText"
                                 ValueChanged="OnStatusChanged">
-                        <option value="">All</option>
+                        <option value="">@Localizer["PaymentList.All"]</option>
                         @foreach (var s in _statuses)
                         {
                             <option value="@s">@s</option>
                         }
                     </FlowSelect>
                 </label>
-                <FlowButton Text="@(_isLoading ? "Loading..." : "Load")"
+                <FlowButton Text="@(_isLoading ? Shared["Common.Loading"] : Shared["Common.Load"])"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
                             Disabled="@_isLoading"
@@ -61,23 +63,23 @@
 
         @if (_payments.Count > 0 || _loaded)
         {
-            <section class="flow-panel" aria-label="Payment list">
+            <section class="flow-panel" aria-label="@Localizer["PaymentList.ListAria"]">
                 <FlowDataGrid TItem="PaymentDto"
                               Items="@_payments"
                               Columns="@PaymentColumns"
                               AllowPaging="false"
-                              EmptyText="No payments found." />
+                              EmptyText="@Localizer["PaymentList.EmptyText"]" />
 
                 @if (_totalPages > 1)
                 {
                     <div class="flow-pagination">
-                        <FlowButton Text="Previous"
+                        <FlowButton Text="@Shared["Common.Previous"]"
                                     Icon="chevron_left"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page <= 1 || _isLoading)"
                                     Click="@PreviousPageAsync" />
-                        <span class="flow-muted">Page @_page of @_totalPages</span>
-                        <FlowButton Text="Next"
+                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                        <FlowButton Text="@Shared["Common.Next"]"
                                     Icon="chevron_right"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page >= _totalPages || _isLoading)"
@@ -158,7 +160,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -189,13 +191,13 @@
 
     private IReadOnlyList<FlowDataGridColumn<PaymentDto>> BuildColumns() =>
     [
-        new() { Header = "Order ID", Value = p => p.OrderId },
-        new() { Header = "Client ID", Value = p => p.ClientId },
-        new() { Header = "Amount", Value = p => Money.FromKopecks(p.AmountKopecks).ToDisplay() },
-        new() { Header = "Description", Value = p => p.Description },
-        new() { Header = "Status", Value = p => p.Status, Template = p => @<span class="@BadgeClass(p.Status)">@p.Status</span> },
-        new() { Header = "Created", Value = p => p.CreatedAt.ToString("g") },
-        new() { Header = "Completed", Value = p => p.CompletedAt?.ToString("g") ?? "—" },
+        new() { Header = Shared["Table.OrderId"], Value = p => p.OrderId },
+        new() { Header = Shared["Table.ClientId"], Value = p => p.ClientId },
+        new() { Header = Localizer["PaymentList.ColAmount"], Value = p => Money.FromKopecks(p.AmountKopecks).ToDisplay() },
+        new() { Header = Localizer["PaymentList.ColDescription"], Value = p => p.Description },
+        new() { Header = Shared["Table.Status"], Value = p => p.Status, Template = p => @<span class="@BadgeClass(p.Status)">@p.Status</span> },
+        new() { Header = Localizer["PaymentList.ColCreated"], Value = p => p.CreatedAt.ToString("g") },
+        new() { Header = Localizer["PaymentList.ColCompleted"], Value = p => p.CompletedAt?.ToString("g") ?? "—" },
     ];
 
     private static string BadgeClass(string status) =>

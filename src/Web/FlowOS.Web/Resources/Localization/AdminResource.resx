@@ -499,4 +499,379 @@
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
     <value>Slot cancelled.</value>
   </data>
+  <data name="ProductList.Title" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="ProductList.NewProduct" xml:space="preserve">
+    <value>New product</value>
+  </data>
+  <data name="ProductList.ForbiddenBody" xml:space="preserve">
+    <value>Shop management requires a selected studio context.</value>
+  </data>
+  <data name="ProductList.ListAria" xml:space="preserve">
+    <value>Product list</value>
+  </data>
+  <data name="ProductList.EmptyText" xml:space="preserve">
+    <value>No products found.</value>
+  </data>
+  <data name="ProductList.LoadProducts" xml:space="preserve">
+    <value>Load products</value>
+  </data>
+  <data name="ProductList.ColCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="ProductList.ColPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="ProductList.ColStock" xml:space="preserve">
+    <value>Stock</value>
+  </data>
+  <data name="ProductList.ColAvailable" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="CreateProduct.PageTitle" xml:space="preserve">
+    <value>New Product</value>
+  </data>
+  <data name="CreateProduct.Title" xml:space="preserve">
+    <value>New Product</value>
+  </data>
+  <data name="CreateProduct.BackToProducts" xml:space="preserve">
+    <value>Back to products</value>
+  </data>
+  <data name="CreateProduct.ForbiddenBody" xml:space="preserve">
+    <value>Shop management requires a selected studio context.</value>
+  </data>
+  <data name="CreateProduct.FormAria" xml:space="preserve">
+    <value>Create product form</value>
+  </data>
+  <data name="CreateProduct.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CreateProduct.NamePlaceholder" xml:space="preserve">
+    <value>Product name</value>
+  </data>
+  <data name="CreateProduct.Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="CreateProduct.CategoryPlaceholder" xml:space="preserve">
+    <value>Apparel</value>
+  </data>
+  <data name="CreateProduct.PriceUah" xml:space="preserve">
+    <value>Price (UAH)</value>
+  </data>
+  <data name="CreateProduct.PricePlaceholder" xml:space="preserve">
+    <value>150.00</value>
+  </data>
+  <data name="CreateProduct.Stock" xml:space="preserve">
+    <value>Stock</value>
+  </data>
+  <data name="CreateProduct.StockPlaceholder" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="CreateProduct.CreateProduct" xml:space="preserve">
+    <value>Create product</value>
+  </data>
+  <data name="CreateProduct.Created" xml:space="preserve">
+    <value>Product "{0}" created.</value>
+  </data>
+  <data name="OrderList.Title" xml:space="preserve">
+    <value>Orders</value>
+  </data>
+  <data name="OrderList.PlaceOrder" xml:space="preserve">
+    <value>Place order</value>
+  </data>
+  <data name="OrderList.ForbiddenBody" xml:space="preserve">
+    <value>Shop management requires a selected studio context.</value>
+  </data>
+  <data name="OrderList.ListAria" xml:space="preserve">
+    <value>Order list</value>
+  </data>
+  <data name="OrderList.EmptyText" xml:space="preserve">
+    <value>No orders found.</value>
+  </data>
+  <data name="OrderList.ColTotal" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="OrderList.ColPlaced" xml:space="preserve">
+    <value>Placed</value>
+  </data>
+  <data name="OrderList.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="OrderList.Cancelling" xml:space="preserve">
+    <value>Cancelling...</value>
+  </data>
+  <data name="OrderList.Cancelled" xml:space="preserve">
+    <value>Order cancelled.</value>
+  </data>
+  <data name="PlaceOrder.PageTitle" xml:space="preserve">
+    <value>Place Order</value>
+  </data>
+  <data name="PlaceOrder.Title" xml:space="preserve">
+    <value>Place Order</value>
+  </data>
+  <data name="PlaceOrder.BackToOrders" xml:space="preserve">
+    <value>Back to orders</value>
+  </data>
+  <data name="PlaceOrder.ForbiddenBody" xml:space="preserve">
+    <value>Shop management requires a selected studio context.</value>
+  </data>
+  <data name="PlaceOrder.FormAria" xml:space="preserve">
+    <value>Place order form</value>
+  </data>
+  <data name="PlaceOrder.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="PlaceOrder.LineItems" xml:space="preserve">
+    <value>Line items</value>
+  </data>
+  <data name="PlaceOrder.AddProduct" xml:space="preserve">
+    <value>Add product</value>
+  </data>
+  <data name="PlaceOrder.Placing" xml:space="preserve">
+    <value>Placing...</value>
+  </data>
+  <data name="PlaceOrder.PlaceOrder" xml:space="preserve">
+    <value>Place order</value>
+  </data>
+  <data name="PlaceOrder.Placed" xml:space="preserve">
+    <value>Order placed. Total: {0}.</value>
+  </data>
+  <data name="PaymentList.Title" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="PaymentList.NewCheckout" xml:space="preserve">
+    <value>New checkout</value>
+  </data>
+  <data name="PaymentList.ForbiddenBody" xml:space="preserve">
+    <value>Payment management requires a selected studio context.</value>
+  </data>
+  <data name="PaymentList.FilterAria" xml:space="preserve">
+    <value>Filter payments</value>
+  </data>
+  <data name="PaymentList.FilterByStatus" xml:space="preserve">
+    <value>Filter by status</value>
+  </data>
+  <data name="PaymentList.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="PaymentList.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="PaymentList.ListAria" xml:space="preserve">
+    <value>Payment list</value>
+  </data>
+  <data name="PaymentList.EmptyText" xml:space="preserve">
+    <value>No payments found.</value>
+  </data>
+  <data name="PaymentList.ColAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="PaymentList.ColDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="PaymentList.ColCreated" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="PaymentList.ColCompleted" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Checkout.PageTitle" xml:space="preserve">
+    <value>New Payment Checkout</value>
+  </data>
+  <data name="Checkout.Title" xml:space="preserve">
+    <value>New Checkout</value>
+  </data>
+  <data name="Checkout.BackToPayments" xml:space="preserve">
+    <value>Back to payments</value>
+  </data>
+  <data name="Checkout.ForbiddenBody" xml:space="preserve">
+    <value>Payment management requires a selected studio context.</value>
+  </data>
+  <data name="Checkout.FormAria" xml:space="preserve">
+    <value>Checkout form</value>
+  </data>
+  <data name="Checkout.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Checkout.OrderId" xml:space="preserve">
+    <value>Order ID</value>
+  </data>
+  <data name="Checkout.OrderIdPlaceholder" xml:space="preserve">
+    <value>Unique order identifier</value>
+  </data>
+  <data name="Checkout.AmountKopecks" xml:space="preserve">
+    <value>Amount (kopecks)</value>
+  </data>
+  <data name="Checkout.AmountHelp" xml:space="preserve">
+    <value>10000 = 100.00 UAH</value>
+  </data>
+  <data name="Checkout.AmountPlaceholder" xml:space="preserve">
+    <value>10000</value>
+  </data>
+  <data name="Checkout.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Checkout.DescriptionPlaceholder" xml:space="preserve">
+    <value>Payment description</value>
+  </data>
+  <data name="Checkout.CallbackUrl" xml:space="preserve">
+    <value>Callback URL</value>
+  </data>
+  <data name="Checkout.ReturnUrl" xml:space="preserve">
+    <value>Return URL</value>
+  </data>
+  <data name="Checkout.UrlPlaceholder" xml:space="preserve">
+    <value>https://...</value>
+  </data>
+  <data name="Checkout.ResultAria" xml:space="preserve">
+    <value>Checkout result</value>
+  </data>
+  <data name="Checkout.Generated" xml:space="preserve">
+    <value>Checkout generated. Payment ID: {0}</value>
+  </data>
+  <data name="Checkout.RedirectHint" xml:space="preserve">
+    <value>Redirect the client to LiqPay using the data and signature below.</value>
+  </data>
+  <data name="Checkout.Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Checkout.Signature" xml:space="preserve">
+    <value>Signature</value>
+  </data>
+  <data name="Checkout.Generating" xml:space="preserve">
+    <value>Generating...</value>
+  </data>
+  <data name="Checkout.GenerateCheckout" xml:space="preserve">
+    <value>Generate checkout</value>
+  </data>
+  <data name="MembershipList.Title" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="MembershipList.NewMembership" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="MembershipList.ForbiddenBody" xml:space="preserve">
+    <value>Membership management requires a selected studio context.</value>
+  </data>
+  <data name="MembershipList.FilterAria" xml:space="preserve">
+    <value>Look up memberships by client</value>
+  </data>
+  <data name="MembershipList.FilterByClient" xml:space="preserve">
+    <value>Filter by client</value>
+  </data>
+  <data name="MembershipList.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="MembershipList.ListAria" xml:space="preserve">
+    <value>Membership list</value>
+  </data>
+  <data name="MembershipList.EmptyText" xml:space="preserve">
+    <value>No memberships found for this client.</value>
+  </data>
+  <data name="MembershipList.SuspendAria" xml:space="preserve">
+    <value>Suspend membership</value>
+  </data>
+  <data name="MembershipList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>e.g. client.request</value>
+  </data>
+  <data name="MembershipList.Suspending" xml:space="preserve">
+    <value>Suspending...</value>
+  </data>
+  <data name="MembershipList.ConfirmSuspend" xml:space="preserve">
+    <value>Confirm suspend</value>
+  </data>
+  <data name="MembershipList.ColPlan" xml:space="preserve">
+    <value>Plan</value>
+  </data>
+  <data name="MembershipList.ColMembershipId" xml:space="preserve">
+    <value>Membership ID</value>
+  </data>
+  <data name="MembershipList.ColVisits" xml:space="preserve">
+    <value>Visits</value>
+  </data>
+  <data name="MembershipList.ColValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="MembershipList.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="MembershipList.Suspended" xml:space="preserve">
+    <value>{0} membership suspended.</value>
+  </data>
+  <data name="CreateMembership.PageTitle" xml:space="preserve">
+    <value>New Membership</value>
+  </data>
+  <data name="CreateMembership.Title" xml:space="preserve">
+    <value>New membership</value>
+  </data>
+  <data name="CreateMembership.BackToMemberships" xml:space="preserve">
+    <value>Back to memberships</value>
+  </data>
+  <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
+    <value>Membership management requires a selected studio context.</value>
+  </data>
+  <data name="CreateMembership.SelectClientAria" xml:space="preserve">
+    <value>Select client</value>
+  </data>
+  <data name="CreateMembership.SelectClient" xml:space="preserve">
+    <value>Select client</value>
+  </data>
+  <data name="CreateMembership.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="CreateMembership.SearchPlaceholder" xml:space="preserve">
+    <value>Name or email</value>
+  </data>
+  <data name="CreateMembership.SelectedClient" xml:space="preserve">
+    <value>Selected {0} {1}.</value>
+  </data>
+  <data name="CreateMembership.NoClientsFound" xml:space="preserve">
+    <value>No clients found.</value>
+  </data>
+  <data name="CreateMembership.CreateAria" xml:space="preserve">
+    <value>Create membership</value>
+  </data>
+  <data name="CreateMembership.Details" xml:space="preserve">
+    <value>Membership details</value>
+  </data>
+  <data name="CreateMembership.PlanName" xml:space="preserve">
+    <value>Plan name</value>
+  </data>
+  <data name="CreateMembership.PlanNamePlaceholder" xml:space="preserve">
+    <value>10-class pass</value>
+  </data>
+  <data name="CreateMembership.VisitCount" xml:space="preserve">
+    <value>Visit count</value>
+  </data>
+  <data name="CreateMembership.VisitCountPlaceholder" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="CreateMembership.ValidFrom" xml:space="preserve">
+    <value>Valid from</value>
+  </data>
+  <data name="CreateMembership.ValidUntil" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
+  <data name="CreateMembership.StudioTime" xml:space="preserve">
+    <value>Studio time (UTC)</value>
+  </data>
+  <data name="CreateMembership.ColName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CreateMembership.ColEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="CreateMembership.ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="CreateMembership.SelectButton" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="CreateMembership.CreateMembership" xml:space="preserve">
+    <value>Create membership</value>
+  </data>
+  <data name="CreateMembership.Created" xml:space="preserve">
+    <value>Membership created for {0} {1}.</value>
+  </data>
 </root>

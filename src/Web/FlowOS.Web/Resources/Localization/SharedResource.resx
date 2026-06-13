@@ -193,4 +193,22 @@
   <data name="Common.ConfirmCancel" xml:space="preserve">
     <value>Confirm cancel</value>
   </data>
+  <data name="Common.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Common.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Common.Load" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="Table.OrderId" xml:space="preserve">
+    <value>Order ID</value>
+  </data>
+  <data name="Table.ClientId" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
 </root>

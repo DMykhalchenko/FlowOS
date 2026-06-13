@@ -7,16 +7,18 @@
 @inject IMembershipAdminClient MembershipClient
 @inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New Membership - FlowOS</PageTitle>
+<PageTitle>@Localizer["CreateMembership.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="create-membership-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Memberships</p>
-            <h1 id="create-membership-title">New membership</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Memberships"]</p>
+            <h1 id="create-membership-title">@Localizer["CreateMembership.Title"]</h1>
         </div>
-        <FlowButton Text="Back to memberships"
+        <FlowButton Text="@Localizer["CreateMembership.BackToMemberships"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/memberships"))" />
@@ -25,8 +27,8 @@
     @if (State == CreateMembershipState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Membership management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateMembership.ForbiddenBody"]</p>
         </section>
     }
     else
@@ -36,17 +38,17 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="Select client">
-            <h2>Select client</h2>
+        <section class="flow-panel" aria-label="@Localizer["CreateMembership.SelectClientAria"]">
+            <h2>@Localizer["CreateMembership.SelectClient"]</h2>
             <div class="flow-search-row">
-                <FlowField Label="Search">
+                <FlowField Label="@Localizer["CreateMembership.Search"]">
                     <FlowInput Name="membership-client-search"
                                Value="@_clientSearch"
                                ValueExpression="@(() => _clientSearch)"
                                ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
-                               Placeholder="Name or email" />
+                               Placeholder="@Localizer["CreateMembership.SearchPlaceholder"]" />
                 </FlowField>
-                <FlowButton Text="@(_isSearchingClients ? "Searching..." : "Search")"
+                <FlowButton Text="@(_isSearchingClients ? Shared["Common.Searching"] : Shared["Common.Search"])"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
                             Disabled="@_isSearchingClients"
@@ -56,7 +58,7 @@
             @if (_selectedClient is not null)
             {
                 <p class="flow-inline-message flow-inline-message-success" role="status">
-                    Selected @_selectedClient.FirstName @_selectedClient.LastName.
+                    @Localizer["CreateMembership.SelectedClient", _selectedClient.FirstName, _selectedClient.LastName]
                 </p>
             }
 
@@ -66,33 +68,33 @@
                               Items="@_clientResults"
                               Columns="@ClientColumns"
                               AllowPaging="false"
-                              EmptyText="No clients found." />
+                              EmptyText="@Localizer["CreateMembership.NoClientsFound"]" />
             }
         </section>
 
-        <section class="flow-panel" aria-label="Create membership">
-            <h2>Membership details</h2>
+        <section class="flow-panel" aria-label="@Localizer["CreateMembership.CreateAria"]">
+            <h2>@Localizer["CreateMembership.Details"]</h2>
             <FlowForm>
                 <div class="flow-field-row">
-                    <FlowField Label="Plan name">
+                    <FlowField Label="@Localizer["CreateMembership.PlanName"]">
                         <FlowInput Name="membership-plan-name"
                                    Value="@_planName"
                                    ValueExpression="@(() => _planName)"
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
-                                   Placeholder="10-class pass" />
+                                   Placeholder="@Localizer["CreateMembership.PlanNamePlaceholder"]" />
                     </FlowField>
-                    <FlowField Label="Visit count">
+                    <FlowField Label="@Localizer["CreateMembership.VisitCount"]">
                         <FlowInput Name="membership-visits"
                                    Type="number"
                                    Value="@_visitsText"
                                    ValueExpression="@(() => _visitsText)"
                                    ValueChanged="@(v => _visitsText = v ?? string.Empty)"
-                                   Placeholder="10" />
+                                   Placeholder="@Localizer["CreateMembership.VisitCountPlaceholder"]" />
                     </FlowField>
                 </div>
                 <div class="flow-field-range-group">
                     <div class="flow-field-range">
-                        <FlowField Label="Valid from">
+                        <FlowField Label="@Localizer["CreateMembership.ValidFrom"]">
                             <FlowInput Name="membership-valid-from"
                                        Type="datetime-local"
                                        Value="@_validFromText"
@@ -102,7 +104,7 @@
                         <span class="flow-field-range-arrow" aria-hidden="true">
                             <FlowIcon Name="chevron-right" Size="18" />
                         </span>
-                        <FlowField Label="Valid until">
+                        <FlowField Label="@Localizer["CreateMembership.ValidUntil"]">
                             <FlowInput Name="membership-valid-until"
                                        Type="datetime-local"
                                        Value="@_validUntilText"
@@ -110,10 +112,10 @@
                                        ValueExpression="@(() => _validUntilText)" />
                         </FlowField>
                     </div>
-                    <p class="flow-field-help">Studio time (UTC)</p>
+                    <p class="flow-field-help">@Localizer["CreateMembership.StudioTime"]</p>
                 </div>
                 <div class="flow-form-actions">
-                    <FlowButton Text="@(_isCreating ? "Creating..." : "Create membership")"
+                    <FlowButton Text="@(_isCreating ? Shared["Common.Creating"] : Localizer["CreateMembership.CreateMembership"])"
                                 Icon="add"
                                 Disabled="@(!CanCreate || _isCreating)"
                                 Click="@CreateAsync" />
@@ -183,13 +185,13 @@
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildClientColumns() =>
     [
-        new() { Header = "Name", Value = c => $"{c.FirstName} {c.LastName}" },
-        new() { Header = "Email", Value = c => c.Email },
-        new() { Header = "Status", Value = c => c.Status, Template = c => @<span class="@BadgeClass(c.Status)">@c.Status</span> },
+        new() { Header = Localizer["CreateMembership.ColName"], Value = c => $"{c.FirstName} {c.LastName}" },
+        new() { Header = Localizer["CreateMembership.ColEmail"], Value = c => c.Email },
+        new() { Header = Localizer["CreateMembership.ColStatus"], Value = c => c.Status, Template = c => @<span class="@BadgeClass(c.Status)">@c.Status</span> },
         new()
         {
             Header = string.Empty,
-            Template = c => @<FlowButton Text="Select"
+            Template = c => @<FlowButton Text="@Localizer["CreateMembership.SelectButton"]"
                                          Icon="check"
                                          Style="FlowButtonStyle.Secondary"
                                          Click="@(() => SelectClient(c))" />
@@ -222,7 +224,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -260,7 +262,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Membership created for {_selectedClient.FirstName} {_selectedClient.LastName}.";
+            _message = Localizer["CreateMembership.Created", _selectedClient.FirstName, _selectedClient.LastName];
             _planName = string.Empty;
             _visitsText = string.Empty;
             SetDefaultDates();
@@ -273,7 +275,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

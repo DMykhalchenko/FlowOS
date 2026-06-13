@@ -6,16 +6,18 @@
 @using FlowOS.Web.Payments
 @inject IPaymentAdminClient PaymentClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New Payment Checkout - FlowOS</PageTitle>
+<PageTitle>@Localizer["Checkout.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="checkout-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Payments</p>
-            <h1 id="checkout-title">New Checkout</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Payments"]</p>
+            <h1 id="checkout-title">@Localizer["Checkout.Title"]</h1>
         </div>
-        <FlowButton Text="Back to payments"
+        <FlowButton Text="@Localizer["Checkout.BackToPayments"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/payments"))" />
@@ -24,48 +26,48 @@
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Payment management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["Checkout.ForbiddenBody"]</p>
         </section>
     }
     else
     {
-        <section class="flow-panel" aria-label="Checkout form">
+        <section class="flow-panel" aria-label="@Localizer["Checkout.FormAria"]">
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
                                   SelectedChanged="@(c => _selectedClient = c)"
-                                  Label="Client" />
+                                  Label="@Localizer["Checkout.Client"]" />
                 <div class="flow-field-row">
-                    <FlowField Label="Order ID">
+                    <FlowField Label="@Localizer["Checkout.OrderId"]">
                         <FlowInput Name="checkout-order-id"
                                    @bind-Value="_orderId"
-                                   Placeholder="Unique order identifier" />
+                                   Placeholder="@Localizer["Checkout.OrderIdPlaceholder"]" />
                     </FlowField>
-                    <FlowField Label="Amount (kopecks)" Help="10000 = 100.00 UAH">
+                    <FlowField Label="@Localizer["Checkout.AmountKopecks"]" Help="@Localizer["Checkout.AmountHelp"]">
                         <FlowInput Name="checkout-amount"
                                    Type="number"
                                    @bind-Value="_amountText"
-                                   Placeholder="10000" />
+                                   Placeholder="@Localizer["Checkout.AmountPlaceholder"]" />
                     </FlowField>
                 </div>
-                <FlowField Label="Description">
+                <FlowField Label="@Localizer["Checkout.Description"]">
                     <FlowInput Name="checkout-description"
                                @bind-Value="_description"
-                               Placeholder="Payment description" />
+                               Placeholder="@Localizer["Checkout.DescriptionPlaceholder"]" />
                 </FlowField>
                 <div class="flow-field-row">
-                    <FlowField Label="Callback URL">
+                    <FlowField Label="@Localizer["Checkout.CallbackUrl"]">
                         <FlowInput Name="checkout-callback"
                                    Type="url"
                                    @bind-Value="_callbackUrl"
-                                   Placeholder="https://..." />
+                                   Placeholder="@Localizer["Checkout.UrlPlaceholder"]" />
                     </FlowField>
-                    <FlowField Label="Return URL">
+                    <FlowField Label="@Localizer["Checkout.ReturnUrl"]">
                         <FlowInput Name="checkout-return"
                                    Type="url"
                                    @bind-Value="_returnUrl"
-                                   Placeholder="https://..." />
+                                   Placeholder="@Localizer["Checkout.UrlPlaceholder"]" />
                     </FlowField>
                 </div>
 
@@ -76,16 +78,16 @@
 
             @if (_checkoutResult is not null)
             {
-                <div class="flow-panel flow-state-panel" aria-label="Checkout result">
-                    <p class="flow-inline-message flow-inline-message-success">Checkout generated. Payment ID: @_checkoutResult.PaymentId</p>
-                    <p class="flow-muted">Redirect the client to LiqPay using the data and signature below.</p>
+                <div class="flow-panel flow-state-panel" aria-label="@Localizer["Checkout.ResultAria"]">
+                    <p class="flow-inline-message flow-inline-message-success">@Localizer["Checkout.Generated", _checkoutResult.PaymentId]</p>
+                    <p class="flow-muted">@Localizer["Checkout.RedirectHint"]</p>
                     <div class="flow-form-stack">
                         <label>
-                            Data
+                            @Localizer["Checkout.Data"]
                             <textarea class="flow-textarea" readonly>@_checkoutResult.Data</textarea>
                         </label>
                         <label>
-                            Signature
+                            @Localizer["Checkout.Signature"]
                             <textarea class="flow-textarea" readonly>@_checkoutResult.Signature</textarea>
                         </label>
                     </div>
@@ -93,7 +95,7 @@
             }
 
                 <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Generating..." : "Generate checkout")"
+                    <FlowButton Text="@(_isLoading ? Localizer["Checkout.Generating"] : Localizer["Checkout.GenerateCheckout"])"
                                 Icon="payment"
                                 Disabled="@(!CanSubmit || _isLoading)"
                                 Click="@SubmitAsync" />
@@ -167,7 +169,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

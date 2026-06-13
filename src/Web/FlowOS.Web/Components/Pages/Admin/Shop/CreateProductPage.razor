@@ -6,16 +6,18 @@
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New Product - FlowOS</PageTitle>
+<PageTitle>@Localizer["CreateProduct.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="create-product-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Shop</p>
-            <h1 id="create-product-title">New Product</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Shop"]</p>
+            <h1 id="create-product-title">@Localizer["CreateProduct.Title"]</h1>
         </div>
-        <FlowButton Text="Back to products"
+        <FlowButton Text="@Localizer["CreateProduct.BackToProducts"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/shop/products"))" />
@@ -24,41 +26,41 @@
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Shop management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateProduct.ForbiddenBody"]</p>
         </section>
     }
     else
     {
-        <section class="flow-panel" aria-label="Create product form">
+        <section class="flow-panel" aria-label="@Localizer["CreateProduct.FormAria"]">
             <EditForm Model="@_model" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    <FlowField Label="Name">
+                    <FlowField Label="@Localizer["CreateProduct.Name"]">
                         <FlowInput Name="product-name"
                                    @bind-Value="@_model.Name"
-                                   Placeholder="Product name" />
+                                   Placeholder="@Localizer["CreateProduct.NamePlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Name)" />
                     </FlowField>
-                    <FlowField Label="Category">
+                    <FlowField Label="@Localizer["CreateProduct.Category"]">
                         <FlowInput Name="product-category"
                                    @bind-Value="@_model.Category"
-                                   Placeholder="Apparel" />
+                                   Placeholder="@Localizer["CreateProduct.CategoryPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Category)" />
                     </FlowField>
                     <div class="flow-field-row">
-                        <FlowField Label="Price (UAH)">
+                        <FlowField Label="@Localizer["CreateProduct.PriceUah"]">
                             <FlowInput Name="product-price"
                                        Type="number"
                                        @bind-Value="@_model.PriceText"
-                                       Placeholder="150.00" />
+                                       Placeholder="@Localizer["CreateProduct.PricePlaceholder"]" />
                             <ValidationMessage For="@(() => _model.PriceText)" />
                         </FlowField>
-                        <FlowField Label="Stock">
+                        <FlowField Label="@Localizer["CreateProduct.Stock"]">
                             <FlowInput Name="product-stock"
                                        Type="number"
                                        @bind-Value="@_model.StockText"
-                                       Placeholder="10" />
+                                       Placeholder="@Localizer["CreateProduct.StockPlaceholder"]" />
                             <ValidationMessage For="@(() => _model.StockText)" />
                         </FlowField>
                     </div>
@@ -69,7 +71,7 @@
                     }
 
                     <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create product")"
+                        <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateProduct.CreateProduct"])"
                                     Icon="add"
                                     ButtonType="ButtonType.Submit"
                                     Disabled="@_isLoading" />
@@ -119,7 +121,7 @@
                 _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Product \"{product.Name}\" created.";
+            _message = Localizer["CreateProduct.Created", product.Name];
             _model.Name = string.Empty;
             _model.Category = string.Empty;
             _model.PriceText = string.Empty;
@@ -133,7 +135,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
