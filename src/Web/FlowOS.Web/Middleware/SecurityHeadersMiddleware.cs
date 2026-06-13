@@ -12,10 +12,13 @@ internal sealed class SecurityHeadersMiddleware
         headers["X-Content-Type-Options"] = "nosniff";
         headers["X-Frame-Options"] = "DENY";
         headers["Referrer-Policy"] = "no-referrer";
+        // 'unsafe-inline' in style-src is required because RadzenDataGrid renders
+        // inline style= attributes for column widths and virtual scroll positioning.
+        // Remove when RadzenDataGrid is replaced with a native table component.
         headers["Content-Security-Policy"] =
             "default-src 'none'; " +
             "base-uri 'self'; " +
-            "style-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
             "script-src 'self'; " +
             "connect-src 'self'; " +
             "img-src 'self' data:; " +
