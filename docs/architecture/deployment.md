@@ -125,7 +125,26 @@ volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudfl
    (`loginctl enable-linger <user>` so containers survive logout).
 2. Firewall: allow SSH only. **No inbound app/DB ports** — egress-only Cloudflare Tunnel fronts
    the app; Postgres is internal to the compose network (prod has no host port).
-3. Clone the repo and publish the tool: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`.
+3. **Get the repo and the tool onto the host — the VPS has no .NET SDK, so it never builds the
+   tool either.** Two pieces must sit in the deploy working dir:
+   - The **repo working tree including `.git`** — `deploy run` reads the compose files and derives
+     the image version from git history. Clone it, or `rsync` it from the dev/CI host (the latter
+     avoids putting a GitHub credential on the VPS). Excluding `bin/`, `obj/`, and
+     `.flowos-tooling/` keeps the transfer small; `.git` must be kept.
+   - The **`flowos-github` binary, published self-contained off-host** (on the dev/CI host) and
+     copied over. `./dev.ps1 tools` / `activate.ps1` need the .NET SDK and must **not** run on the
+     VPS:
+
+     ```sh
+     # on the dev/CI host (has the SDK):
+     dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj \
+       -c Release -r linux-x64 --self-contained true \
+       -p:PublishSingleFile=true -p:PackAsTool=false -o out/
+     scp out/flowos-github <user>@<vps>:~/bin/flowos-github   # then: chmod +x ~/bin/flowos-github
+     ```
+
+   Run every `flowos-github deploy …` command **from the repo working dir** — its `.git` and
+   compose files are required (or pass `--image-digest` to deploy a promoted image without git).
 4. Authenticate Podman to GHCR so the VPS can pull the private image:
 
    ```sh
@@ -195,6 +214,10 @@ flowos-github deploy build                 # builds chiseled OCI image, pushes t
 # deploy run pulls the image by tag, runs pg_dump backup, migrates, compose up, health check
 flowos-github deploy run --env staging
 ```
+
+On the **first-ever** deploy to a fresh host the database container does not exist yet, so the
+pre-migration `pg_dump` has nothing to dump — run the first deploy with `--skip-backup`. Every
+subsequent deploy runs the backup normally.
 
 **Step 3 — promote staging digest to production (run on VPS):**
 
