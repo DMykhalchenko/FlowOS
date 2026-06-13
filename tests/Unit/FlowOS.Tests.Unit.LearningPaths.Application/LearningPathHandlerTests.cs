@@ -110,6 +110,67 @@ public class LearningPathHandlerTests
 
         Assert.Null(result);
     }
+
+    // ─── GetPublishedLearningPathQueryHandler ────────────────────────────────
+
+    [Fact]
+    public async Task GetPublishedLearningPath_PublishedPath_ReturnsDto()
+    {
+        var path = PathWithStep(Tenant, "intro");
+        path.Publish(DateTimeOffset.UtcNow);
+        var repo = new FakeLearningPathRepository(path);
+        var handler = new GetPublishedLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetPublishedLearningPathQuery(Tenant, "intro"),
+            CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal("intro", dto!.Slug);
+        Assert.Single(dto.Steps);
+    }
+
+    [Fact]
+    public async Task GetPublishedLearningPath_DraftPath_ReturnsNull()
+    {
+        var path = PathWithStep(Tenant, "draft-path");
+        var repo = new FakeLearningPathRepository(path);
+        var handler = new GetPublishedLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetPublishedLearningPathQuery(Tenant, "draft-path"),
+            CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetPublishedLearningPath_UnknownSlug_ReturnsNull()
+    {
+        var repo = new FakeLearningPathRepository();
+        var handler = new GetPublishedLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetPublishedLearningPathQuery(Tenant, "nonexistent"),
+            CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
+    [Fact]
+    public async Task GetPublishedLearningPath_DifferentTenant_ReturnsNull()
+    {
+        var path = PathWithStep(Tenant, "path");
+        path.Publish(DateTimeOffset.UtcNow);
+        var repo = new FakeLearningPathRepository(path);
+        var handler = new GetPublishedLearningPathQueryHandler(repo);
+
+        var dto = await handler.HandleAsync(
+            new GetPublishedLearningPathQuery(TenantId.New(), "path"),
+            CancellationToken.None);
+
+        Assert.Null(dto);
+    }
 }
 
 // ─── Test doubles ────────────────────────────────────────────────────────────
@@ -127,6 +188,9 @@ internal sealed class FakeLearningPathRepository : ILearningPathRepository
 
     public Task<LearningPath?> FindAsync(LearningPathId id, TenantId tenantId, CancellationToken cancellationToken)
         => Task.FromResult(_store.FirstOrDefault(p => p.Id == id && p.TenantId == tenantId));
+
+    public Task<LearningPath?> FindBySlugAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
+        => Task.FromResult(_store.FirstOrDefault(p => p.TenantId == tenantId && p.Slug == slug));
 
     public Task<bool> SlugExistsAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
         => Task.FromResult(_store.Any(p => p.TenantId == tenantId && p.Slug == slug));
