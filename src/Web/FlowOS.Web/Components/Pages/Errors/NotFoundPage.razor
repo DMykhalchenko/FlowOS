@@ -1,12 +1,14 @@
 @page "/error/404"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Page not found — FlowOS</PageTitle>
+<PageTitle>@Localizer["NotFound.PageTitle"]</PageTitle>
 
 <div class="error-page">
     <span class="error-code" aria-hidden="true">404</span>
-    <h1 class="error-title">Page not found</h1>
-    <p class="error-body">The page you're looking for doesn't exist or has been moved.</p>
-    <a href="/admin/schedule" class="error-btn">Go to dashboard</a>
+    <h1 class="error-title">@Localizer["NotFound.Title"]</h1>
+    <p class="error-body">@Localizer["NotFound.Body"]</p>
+    <a href="/admin/schedule" class="error-btn">@Localizer["NotFound.GoToDashboard"]</a>
 </div>

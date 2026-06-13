@@ -1,34 +1,36 @@
 @page "/"
 @layout LandingLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
 
 @if (!_redirecting)
 {
-<PageTitle>FlowOS — A practice that's yours to keep</PageTitle>
+<PageTitle>@Localizer["Home.PageTitle"]</PageTitle>
 <HeadContent>
-    <meta name="description" content="FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn." />
-    <meta property="og:title" content="FlowOS — A practice that's yours to keep" />
-    <meta property="og:description" content="FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn." />
+    <meta name="description" content="@Localizer["Home.MetaDescription"]" />
+    <meta property="og:title" content="@Localizer["Home.PageTitle"]" />
+    <meta property="og:description" content="@Localizer["Home.MetaDescription"]" />
     <meta property="og:url" content="@Navigation.BaseUri" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="FlowOS — A practice that's yours to keep" />
-    <meta name="twitter:description" content="FlowOS is the practitioner-first studio platform. Your brand. Your clients. Your reputation." />
+    <meta name="twitter:title" content="@Localizer["Home.PageTitle"]" />
+    <meta name="twitter:description" content="@Localizer["Home.MetaTwitterDescription"]" />
     <link rel="canonical" href="@Navigation.BaseUri" />
 </HeadContent>
 
-<a class="lp-skip" href="#lp-main">Skip to content</a>
+<a class="lp-skip" href="#lp-main">@Localizer["Home.SkipToContent"]</a>
 
 <header class="lp-nav washi-surface">
     <div class="lp-nav-inner">
-        <a class="lp-brand" href="/" aria-label="FlowOS home">
+        <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
             <FlowOSSeal Size="FlowSealSize.Header" />
             <span class="lp-wordmark">FlowOS</span>
         </a>
-        <nav class="lp-nav-actions" aria-label="Primary">
-            <a class="lp-link" href="/account/sign-in">Sign in</a>
-            <a class="lp-btn lp-btn-primary" href="/account/register">Get started</a>
+        <nav class="lp-nav-actions" aria-label="@Localizer["Home.NavPrimary"]">
+            <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+            <a class="lp-btn lp-btn-primary" href="/account/register">@Localizer["Home.GetStarted"]</a>
         </nav>
     </div>
 </header>
@@ -44,18 +46,16 @@
         </div>
         <div class="lp-hero-inner">
             <div class="lp-hero-copy">
-                <p class="lp-eyebrow lp-reveal lp-d1">Practitioner-first platform</p>
-                <h1 id="lp-hero-title" class="lp-reveal lp-d1">Your practice.<br />Your people.<br />Your name on it.</h1>
+                <p class="lp-eyebrow lp-reveal lp-d1">@Localizer["Home.HeroEyebrow"]</p>
+                <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
                 <p class="lp-lede lp-reveal lp-d2">
-                    FlowOS gives independent teachers and studios everything to run bookings,
-                    payments, and community — while you keep your brand, your clients, and the
-                    reputation you earn. No lock-in. No one standing between you and your students.
+                    @Localizer["Home.HeroLede"]
                 </p>
                 <div class="lp-hero-cta lp-reveal lp-d3">
-                    <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">Create your practice</a>
-                    <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">Sign in</a>
+                    <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+                    <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
                 </div>
-                <p class="lp-hero-note lp-reveal lp-d4">Free to start. Your data is yours, exportable any time.</p>
+                <p class="lp-hero-note lp-reveal lp-d4">@Localizer["Home.HeroNote"]</p>
             </div>
             <div class="lp-hero-visual lp-reveal lp-d2" aria-hidden="true">
                 <svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
@@ -74,27 +74,26 @@
 
     <section class="lp-values lp-zone-raised" aria-labelledby="lp-values-title">
         <div class="lp-section-inner">
-            <h2 id="lp-values-title" class="lp-scroll">Built so the practice stays yours</h2>
+            <h2 id="lp-values-title" class="lp-scroll">@Localizer["Home.ValuesTitle"]</h2>
             <p class="lp-section-lede lp-scroll">
-                Most platforms rent you your own students. FlowOS is built the other way around —
-                the teacher owns the relationship, the brand, and the earned trust.
+                @Localizer["Home.ValuesLede"]
             </p>
             <ul class="lp-grid" role="list">
                 <li class="lp-value-item lp-scroll">
-                    <h3>Portable brand</h3>
-                    <p>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</p>
+                    <h3>@Localizer["Home.Value1Title"]</h3>
+                    <p>@Localizer["Home.Value1Body"]</p>
                 </li>
                 <li class="lp-value-item lp-scroll">
-                    <h3>Clients are yours</h3>
-                    <p>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</p>
+                    <h3>@Localizer["Home.Value2Title"]</h3>
+                    <p>@Localizer["Home.Value2Body"]</p>
                 </li>
                 <li class="lp-value-item lp-scroll">
-                    <h3>Reputation you earn</h3>
-                    <p>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</p>
+                    <h3>@Localizer["Home.Value3Title"]</h3>
+                    <p>@Localizer["Home.Value3Body"]</p>
                 </li>
                 <li class="lp-value-item lp-scroll">
-                    <h3>Less admin, more practice</h3>
-                    <p>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</p>
+                    <h3>@Localizer["Home.Value4Title"]</h3>
+                    <p>@Localizer["Home.Value4Body"]</p>
                 </li>
             </ul>
         </div>
@@ -102,12 +101,12 @@
 
     <section class="lp-steps" aria-labelledby="lp-steps-title">
         <div class="lp-section-inner">
-            <h2 id="lp-steps-title" class="lp-scroll">Start in an afternoon</h2>
+            <h2 id="lp-steps-title" class="lp-scroll">@Localizer["Home.StepsTitle"]</h2>
             <ol class="lp-steps-list" role="list">
                 <li class="lp-step lp-scroll">
                     <span class="lp-step-num" aria-hidden="true">一</span>
-                    <h3>Create your practice</h3>
-                    <p>Set up your studio, your services, and your schedule. It's yours from the first minute.</p>
+                    <h3>@Localizer["Home.Step1Title"]</h3>
+                    <p>@Localizer["Home.Step1Body"]</p>
                 </li>
                 <li class="lp-step lp-scroll">
                     <span class="lp-step-connector" aria-hidden="true">
@@ -116,8 +115,8 @@
                         </svg>
                     </span>
                     <span class="lp-step-num" aria-hidden="true">二</span>
-                    <h3>Invite your clients</h3>
-                    <p>Bring the students you already teach. They book, pay, and stay in touch — under your name.</p>
+                    <h3>@Localizer["Home.Step2Title"]</h3>
+                    <p>@Localizer["Home.Step2Body"]</p>
                 </li>
                 <li class="lp-step lp-scroll">
                     <span class="lp-step-connector" aria-hidden="true">
@@ -126,8 +125,8 @@
                         </svg>
                     </span>
                     <span class="lp-step-num" aria-hidden="true">三</span>
-                    <h3>Teach — the rest runs itself</h3>
-                    <p>Reminders, payments, and attendance handle themselves while your reputation compounds.</p>
+                    <h3>@Localizer["Home.Step3Title"]</h3>
+                    <p>@Localizer["Home.Step3Body"]</p>
                 </li>
             </ol>
         </div>
@@ -135,11 +134,11 @@
 
     <section class="lp-final lp-zone-deep" aria-labelledby="lp-final-title">
         <div class="lp-section-inner lp-scroll">
-            <h2 id="lp-final-title">A practice that's yours to keep.</h2>
-            <p class="lp-final-sub">Start free today. Keep your brand, your clients, and the trust you earn.</p>
+            <h2 id="lp-final-title">@Localizer["Home.FinalTitle"]</h2>
+            <p class="lp-final-sub">@Localizer["Home.FinalSub"]</p>
             <div class="lp-hero-cta">
-                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">Create your practice</a>
-                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">Sign in</a>
+                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             </div>
         </div>
     </section>
@@ -147,15 +146,15 @@
 
 <footer class="lp-footer">
     <div class="lp-footer-inner">
-        <a class="lp-brand" href="/" aria-label="FlowOS home">
+        <a class="lp-brand" href="/" aria-label="@Localizer["Home.HomeAriaLabel"]">
             <FlowOSSeal Size="FlowSealSize.Nav" />
             <span class="lp-wordmark lp-wordmark-sm">FlowOS</span>
         </a>
-        <nav class="lp-footer-links" aria-label="Footer">
-            <a class="lp-link" href="/account/register">Create your practice</a>
-            <a class="lp-link" href="/account/sign-in">Sign in</a>
+        <nav class="lp-footer-links" aria-label="@Localizer["Home.FooterNavLabel"]">
+            <a class="lp-link" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+            <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
         </nav>
-        <p class="lp-copy">© @CurrentYear FlowOS · Practitioner-first by design</p>
+        <p class="lp-copy">@Localizer["Home.Copyright", CurrentYear]</p>
     </div>
 </footer>
 }

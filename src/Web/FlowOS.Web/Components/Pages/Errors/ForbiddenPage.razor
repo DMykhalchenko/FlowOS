@@ -1,19 +1,21 @@
 @page "/error/403"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Access denied — FlowOS</PageTitle>
+<PageTitle>@Localizer["Forbidden.PageTitle"]</PageTitle>
 
 <div class="error-page">
     <span class="error-code" aria-hidden="true">403</span>
-    <h1 class="error-title">Access denied</h1>
-    <p class="error-body">You don't have permission to view this page.</p>
+    <h1 class="error-title">@Localizer["Forbidden.Title"]</h1>
+    <p class="error-body">@Localizer["Forbidden.Body"]</p>
     <AuthorizeView>
         <Authorized>
-            <a href="/dashboard" class="error-btn">Back to workspace</a>
+            <a href="/dashboard" class="error-btn">@Localizer["Forbidden.BackToWorkspace"]</a>
         </Authorized>
         <NotAuthorized>
-            <a href="/account/sign-in" class="error-btn">Sign in</a>
+            <a href="/account/sign-in" class="error-btn">@Localizer["Forbidden.SignIn"]</a>
         </NotAuthorized>
     </AuthorizeView>
 </div>

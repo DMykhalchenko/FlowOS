@@ -280,4 +280,361 @@
   <data name="SignOut.Message" xml:space="preserve">
     <value>Are you sure you want to sign out of FlowOS?</value>
   </data>
+  <data name="Home.PageTitle" xml:space="preserve">
+    <value>FlowOS — A practice that's yours to keep</value>
+  </data>
+  <data name="Home.MetaDescription" xml:space="preserve">
+    <value>FlowOS is the practitioner-first studio platform. Run bookings, payments, and community while you keep your brand, your clients, and the reputation you earn.</value>
+  </data>
+  <data name="Home.MetaTwitterDescription" xml:space="preserve">
+    <value>FlowOS is the practitioner-first studio platform. Your brand. Your clients. Your reputation.</value>
+  </data>
+  <data name="Home.SkipToContent" xml:space="preserve">
+    <value>Skip to content</value>
+  </data>
+  <data name="Home.HomeAriaLabel" xml:space="preserve">
+    <value>FlowOS home</value>
+  </data>
+  <data name="Home.NavPrimary" xml:space="preserve">
+    <value>Primary</value>
+  </data>
+  <data name="Home.SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Home.GetStarted" xml:space="preserve">
+    <value>Get started</value>
+  </data>
+  <data name="Home.HeroEyebrow" xml:space="preserve">
+    <value>Practitioner-first platform</value>
+  </data>
+  <data name="Home.HeroTitleLine1" xml:space="preserve">
+    <value>Your practice.</value>
+  </data>
+  <data name="Home.HeroTitleLine2" xml:space="preserve">
+    <value>Your people.</value>
+  </data>
+  <data name="Home.HeroTitleLine3" xml:space="preserve">
+    <value>Your name on it.</value>
+  </data>
+  <data name="Home.HeroLede" xml:space="preserve">
+    <value>FlowOS gives independent teachers and studios everything to run bookings,
+                    payments, and community — while you keep your brand, your clients, and the
+                    reputation you earn. No lock-in. No one standing between you and your students.</value>
+  </data>
+  <data name="Home.CreateYourPractice" xml:space="preserve">
+    <value>Create your practice</value>
+  </data>
+  <data name="Home.HeroNote" xml:space="preserve">
+    <value>Free to start. Your data is yours, exportable any time.</value>
+  </data>
+  <data name="Home.ValuesTitle" xml:space="preserve">
+    <value>Built so the practice stays yours</value>
+  </data>
+  <data name="Home.ValuesLede" xml:space="preserve">
+    <value>Most platforms rent you your own students. FlowOS is built the other way around —
+                the teacher owns the relationship, the brand, and the earned trust.</value>
+  </data>
+  <data name="Home.Value1Title" xml:space="preserve">
+    <value>Portable brand</value>
+  </data>
+  <data name="Home.Value1Body" xml:space="preserve">
+    <value>Your name, not ours. Clients see you, your studio, your craft. FlowOS stays in the background where it belongs.</value>
+  </data>
+  <data name="Home.Value2Title" xml:space="preserve">
+    <value>Clients are yours</value>
+  </data>
+  <data name="Home.Value2Body" xml:space="preserve">
+    <value>No lock-in. Your client relationships and history belong to you — exportable any time you choose.</value>
+  </data>
+  <data name="Home.Value3Title" xml:space="preserve">
+    <value>Reputation you earn</value>
+  </data>
+  <data name="Home.Value3Body" xml:space="preserve">
+    <value>A trust ledger that records real, earned standing — Довіра — built from how you show up, not vanity metrics.</value>
+  </data>
+  <data name="Home.Value4Title" xml:space="preserve">
+    <value>Less admin, more practice</value>
+  </data>
+  <data name="Home.Value4Body" xml:space="preserve">
+    <value>Bookings, schedules, payments, and reminders handled — so your hours go to teaching, not spreadsheets.</value>
+  </data>
+  <data name="Home.StepsTitle" xml:space="preserve">
+    <value>Start in an afternoon</value>
+  </data>
+  <data name="Home.Step1Title" xml:space="preserve">
+    <value>Create your practice</value>
+  </data>
+  <data name="Home.Step1Body" xml:space="preserve">
+    <value>Set up your studio, your services, and your schedule. It's yours from the first minute.</value>
+  </data>
+  <data name="Home.Step2Title" xml:space="preserve">
+    <value>Invite your clients</value>
+  </data>
+  <data name="Home.Step2Body" xml:space="preserve">
+    <value>Bring the students you already teach. They book, pay, and stay in touch — under your name.</value>
+  </data>
+  <data name="Home.Step3Title" xml:space="preserve">
+    <value>Teach — the rest runs itself</value>
+  </data>
+  <data name="Home.Step3Body" xml:space="preserve">
+    <value>Reminders, payments, and attendance handle themselves while your reputation compounds.</value>
+  </data>
+  <data name="Home.FinalTitle" xml:space="preserve">
+    <value>A practice that's yours to keep.</value>
+  </data>
+  <data name="Home.FinalSub" xml:space="preserve">
+    <value>Start free today. Keep your brand, your clients, and the trust you earn.</value>
+  </data>
+  <data name="Home.FooterNavLabel" xml:space="preserve">
+    <value>Footer</value>
+  </data>
+  <data name="Home.Copyright" xml:space="preserve">
+    <value>© {0} FlowOS · Practitioner-first by design</value>
+  </data>
+  <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
+    <value>Not found — FlowOS</value>
+  </data>
+  <data name="StudioClasses.ClassesSuffix" xml:space="preserve">
+    <value> — Classes</value>
+  </data>
+  <data name="StudioClasses.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — book upcoming classes, check availability, and reserve your spot.</value>
+  </data>
+  <data name="StudioClasses.BreadcrumbHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="StudioClasses.NotFound" xml:space="preserve">
+    <value>Studio not found.</value>
+  </data>
+  <data name="StudioClasses.BackToHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+  <data name="StudioClasses.Loading" xml:space="preserve">
+    <value>Loading classes…</value>
+  </data>
+  <data name="StudioClasses.Subtitle" xml:space="preserve">
+    <value>Upcoming classes</value>
+  </data>
+  <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
+    <value>View on Google Maps</value>
+  </data>
+  <data name="StudioClasses.Empty" xml:space="preserve">
+    <value>No upcoming classes scheduled.</value>
+  </data>
+  <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
+    <value>{0} spot left</value>
+  </data>
+  <data name="StudioClasses.SpotsLeftPlural" xml:space="preserve">
+    <value>{0} spots left</value>
+  </data>
+  <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
+    <value>{0} / {1} spots</value>
+  </data>
+  <data name="StudioClasses.Book" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="StudioClasses.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="StudioClasses.Tomorrow" xml:space="preserve">
+    <value>Tomorrow</value>
+  </data>
+  <data name="Booking.PageTitleDefault" xml:space="preserve">
+    <value>Book a class — FlowOS</value>
+  </data>
+  <data name="Booking.PageTitlePrefix" xml:space="preserve">
+    <value>Book — </value>
+  </data>
+  <data name="Booking.BreadcrumbHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Booking.BreadcrumbClassesSuffix" xml:space="preserve">
+    <value> — Classes</value>
+  </data>
+  <data name="Booking.BreadcrumbBookPrefix" xml:space="preserve">
+    <value>Book: </value>
+  </data>
+  <data name="Booking.NotAvailableTitle" xml:space="preserve">
+    <value>Class not available</value>
+  </data>
+  <data name="Booking.NotAvailableBody" xml:space="preserve">
+    <value>This class is no longer open for booking.</value>
+  </data>
+  <data name="Booking.BackToClasses" xml:space="preserve">
+    <value>← Back to classes</value>
+  </data>
+  <data name="Booking.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Booking.Confirmed" xml:space="preserve">
+    <value>Booking confirmed</value>
+  </data>
+  <data name="Booking.SpotLeftSingular" xml:space="preserve">
+    <value>{0} spot left</value>
+  </data>
+  <data name="Booking.SpotsLeftPlural" xml:space="preserve">
+    <value>{0} spots left</value>
+  </data>
+  <data name="Booking.SpotsAvailable" xml:space="preserve">
+    <value>{0} / {1} spots available</value>
+  </data>
+  <data name="Booking.Submitting" xml:space="preserve">
+    <value>Booking…</value>
+  </data>
+  <data name="Booking.Confirm" xml:space="preserve">
+    <value>Confirm booking</value>
+  </data>
+  <data name="Booking.Error.ClassFull" xml:space="preserve">
+    <value>This class is now full.</value>
+  </data>
+  <data name="Booking.Error.Duplicate" xml:space="preserve">
+    <value>You already have a booking for this class.</value>
+  </data>
+  <data name="Booking.Error.TenantSuspended" xml:space="preserve">
+    <value>Bookings are temporarily unavailable for this studio.</value>
+  </data>
+  <data name="Booking.Error.Generic" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
+  <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
+    <value>Not found — FlowOS</value>
+  </data>
+  <data name="PractitionerPublic.PageTitleSuffix" xml:space="preserve">
+    <value> — FlowOS</value>
+  </data>
+  <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — independent practitioner on FlowOS. Book classes and explore upcoming sessions.</value>
+  </data>
+  <data name="PractitionerPublic.BreadcrumbHome" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="PractitionerPublic.NotFound" xml:space="preserve">
+    <value>Practitioner not found.</value>
+  </data>
+  <data name="PractitionerPublic.BackToHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+  <data name="PractitionerPublic.TrustScore" xml:space="preserve">
+    <value>Trust score</value>
+  </data>
+  <data name="PractitionerPublic.Milestone" xml:space="preserve">
+    <value>Щабель {0}</value>
+  </data>
+  <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
+    <value>{0} Довіра</value>
+  </data>
+  <data name="PractitionerPublic.UpcomingClasses" xml:space="preserve">
+    <value>Upcoming classes</value>
+  </data>
+  <data name="PractitionerPublic.NoUpcomingClasses" xml:space="preserve">
+    <value>No upcoming classes scheduled.</value>
+  </data>
+  <data name="MyBookings.PageTitle" xml:space="preserve">
+    <value>My bookings — FlowOS</value>
+  </data>
+  <data name="MyBookings.Title" xml:space="preserve">
+    <value>My bookings</value>
+  </data>
+  <data name="MyBookings.TabsLabel" xml:space="preserve">
+    <value>Personal area</value>
+  </data>
+  <data name="MyBookings.TabUpcoming" xml:space="preserve">
+    <value>Upcoming</value>
+  </data>
+  <data name="MyBookings.TabHistory" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="MyBookings.TabMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="MyBookings.NoContext" xml:space="preserve">
+    <value>No studio context. Please sign in through a studio link.</value>
+  </data>
+  <data name="MyBookings.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="MyBookings.EmptyUpcoming" xml:space="preserve">
+    <value>No upcoming bookings.</value>
+  </data>
+  <data name="MyBookings.EmptyUpcomingHint" xml:space="preserve">
+    <value>Browse classes and book a session.</value>
+  </data>
+  <data name="MyBookings.StatusConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="MyHistory.PageTitle" xml:space="preserve">
+    <value>Booking history — FlowOS</value>
+  </data>
+  <data name="MyHistory.EmptyPast" xml:space="preserve">
+    <value>No past bookings.</value>
+  </data>
+  <data name="MyHistory.EmptyPastHint" xml:space="preserve">
+    <value>Completed and cancelled bookings will appear here.</value>
+  </data>
+  <data name="MyHistory.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="MyHistory.StatusAttended" xml:space="preserve">
+    <value>Attended</value>
+  </data>
+  <data name="MyMembership.PageTitle" xml:space="preserve">
+    <value>My membership — FlowOS</value>
+  </data>
+  <data name="MyMembership.Title" xml:space="preserve">
+    <value>My membership</value>
+  </data>
+  <data name="MyMembership.NoActive" xml:space="preserve">
+    <value>No active membership.</value>
+  </data>
+  <data name="MyMembership.NoActiveHint" xml:space="preserve">
+    <value>Contact your studio to purchase a membership plan.</value>
+  </data>
+  <data name="MyMembership.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="MyMembership.VisitsLeft" xml:space="preserve">
+    <value>visits left</value>
+  </data>
+  <data name="MyMembership.ValidUntil" xml:space="preserve">
+    <value>valid until</value>
+  </data>
+  <data name="NotFound.PageTitle" xml:space="preserve">
+    <value>Page not found — FlowOS</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="NotFound.Body" xml:space="preserve">
+    <value>The page you're looking for doesn't exist or has been moved.</value>
+  </data>
+  <data name="NotFound.GoToDashboard" xml:space="preserve">
+    <value>Go to dashboard</value>
+  </data>
+  <data name="Forbidden.PageTitle" xml:space="preserve">
+    <value>Access denied — FlowOS</value>
+  </data>
+  <data name="Forbidden.Title" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="Forbidden.Body" xml:space="preserve">
+    <value>You don't have permission to view this page.</value>
+  </data>
+  <data name="Forbidden.BackToWorkspace" xml:space="preserve">
+    <value>Back to workspace</value>
+  </data>
+  <data name="Forbidden.SignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="ServerError.PageTitle" xml:space="preserve">
+    <value>Something went wrong — FlowOS</value>
+  </data>
+  <data name="ServerError.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="ServerError.Body" xml:space="preserve">
+    <value>An unexpected error occurred. Try refreshing the page or come back in a moment.</value>
+  </data>
+  <data name="ServerError.GoToDashboard" xml:space="preserve">
+    <value>Go to dashboard</value>
+  </data>
 </root>
