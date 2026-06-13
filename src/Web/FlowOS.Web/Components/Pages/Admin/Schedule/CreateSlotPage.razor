@@ -177,17 +177,17 @@
 
     private sealed class CreateSlotModel
     {
-        [Required(ErrorMessage = "Title is required.")]
-        [MaxLength(200, ErrorMessage = "Title must be 200 characters or fewer.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
+        [MaxLength(200, ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleMaxLength))]
         public string? Title { get; set; }
 
-        [Required(ErrorMessage = "Start time is required.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.StartTimeRequired))]
         public string? Start { get; set; }
 
-        [Required(ErrorMessage = "End time is required.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.EndTimeRequired))]
         public string? End { get; set; }
 
-        [Required(ErrorMessage = "Capacity is required.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.CapacityRequired))]
         public string? Capacity { get; set; }
     }
 }

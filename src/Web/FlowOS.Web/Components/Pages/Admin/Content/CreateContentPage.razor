@@ -137,11 +137,11 @@
 
     private sealed class CreateContentModel
     {
-        [Required(ErrorMessage = "Title is required.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.TitleRequired))]
         [MaxLength(500)]
         public string? Title { get; set; }
 
-        [Required(ErrorMessage = "Slug is required.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.SlugRequired))]
         [MaxLength(200)]
         public string? Slug { get; set; }
 
