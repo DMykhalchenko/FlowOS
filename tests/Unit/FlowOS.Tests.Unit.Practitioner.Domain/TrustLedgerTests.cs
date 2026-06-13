@@ -148,30 +148,19 @@ public sealed class TrustLedgerTests
         Assert.Equal(5m, evt.EffectiveDelta);
     }
 
-    // Milestone threshold crossing fires MilestoneReached
+    // D1 (TRC-TRUST-LEDGER-001): the ledger raises no milestone transition. Every
+    // append emits exactly one ActRecorded and nothing else — no system-emitted
+    // mastery-ladder event (constitutional invariant 3: the system is not an actor).
     [Fact]
-    public void RecordAct_CrossesMilestoneThreshold_EmitsMilestoneReached()
+    public void RecordAct_AcrossSequence_RaisesOnlyActRecorded()
     {
         var ledger = TrustLedger.Open(Actor);
 
-        // Учень threshold = 10 in Placeholder weights
-        ledger.RecordAct(TrustActType.SessionCompleted, 10m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
+        for (var i = 0; i < 6; i++)
+            ledger.RecordAct(TrustActType.SessionCompleted, 50m, 1.0m, Actor,
+                [Actor, OtherActor], Weights);
 
-        Assert.Contains(ledger.DomainEvents.OfType<MilestoneReached>(),
-            e => e.Milestone == TrustMilestone.Учень);
-        Assert.Equal(TrustMilestone.Учень, ledger.CurrentMilestone);
-    }
-
-    [Fact]
-    public void RecordAct_BelowMilestoneThreshold_NoMilestoneEvent()
-    {
-        var ledger = TrustLedger.Open(Actor);
-
-        ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
-
-        Assert.Empty(ledger.DomainEvents.OfType<MilestoneReached>());
-        Assert.Equal(TrustMilestone.Намір, ledger.CurrentMilestone);
+        Assert.Equal(6, ledger.DomainEvents.Count);
+        Assert.All(ledger.DomainEvents, e => Assert.IsType<ActRecorded>(e));
     }
 }

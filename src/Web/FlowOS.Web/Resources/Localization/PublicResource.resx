@@ -517,9 +517,6 @@
   <data name="PractitionerPublic.TrustScore" xml:space="preserve">
     <value>Trust score</value>
   </data>
-  <data name="PractitionerPublic.Milestone" xml:space="preserve">
-    <value>Щабель {0}</value>
-  </data>
   <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
     <value>{0} Довіра</value>
   </data>

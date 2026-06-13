@@ -55,8 +55,6 @@ else
                 @if (Profile.Trust is not null)
                 {
                     <div class="pub-trust-badge" title="@Localizer["PractitionerPublic.TrustScore"]">
-                        <span>@Localizer["PractitionerPublic.Milestone", MilestoneNumber(Profile.Trust.CurrentMilestone)]</span>
-                        <span class="pub-trust-sep">·</span>
                         <span>@Localizer["PractitionerPublic.TrustBalance", Profile.Trust.Balance.ToString("0")]</span>
                     </div>
                 }
@@ -85,14 +83,4 @@ else
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2)
             .Select(w => char.ToUpperInvariant(w[0])));
-
-    private static int MilestoneNumber(string milestone) => milestone switch
-    {
-        "Намір"    => 1,
-        "Учень"    => 2,
-        "Практик"  => 3,
-        "Майстер"  => 4,
-        "Наставник"=> 5,
-        _          => 0
-    };
 }

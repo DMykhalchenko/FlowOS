@@ -113,10 +113,6 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
-                    b.Property<int>("CurrentMilestone")
-                        .HasColumnType("integer")
-                        .HasColumnName("current_milestone");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ActorId")

@@ -1816,9 +1816,6 @@
   <data name="TrustLedger.BalanceLabel" xml:space="preserve">
     <value>Довіра balance</value>
   </data>
-  <data name="TrustLedger.CurrentMilestone" xml:space="preserve">
-    <value>Current milestone</value>
-  </data>
   <data name="TrustLedger.ActsRecorded" xml:space="preserve">
     <value>Acts recorded</value>
   </data>

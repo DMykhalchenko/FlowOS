@@ -87,10 +87,6 @@
         color: var(--take, #5e7a3f);
     }
 
-    .pub-trust-sep {
-        opacity: 0.5;
-    }
-
     .pub-section {
         display: flex;
         flex-direction: column;
