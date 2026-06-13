@@ -28,6 +28,7 @@ using FlowOS.Modules.Scheduling.Infrastructure;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Web.Adapters;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Badges;
 using FlowOS.Web.Attendance;
 using FlowOS.Web.Booking;
 using FlowOS.Web.CRM;
@@ -286,6 +287,7 @@ app.MapLearningPathAdminEndpoints();
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 app.MapHealthChecks("/health/deep", new() { Predicate = check => check.Tags.Contains("deep") });
+app.MapBadgeEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
