@@ -1,0 +1,35 @@
+.pub-content {
+    max-width: 720px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+}
+
+.pub-content-header {
+    margin-bottom: 1.5rem;
+}
+
+.pub-content-title {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem;
+}
+
+.pub-content-date {
+    font-size: 0.875rem;
+    color: var(--sumi-500, #6b7280);
+}
+
+.pub-content-body {
+    line-height: 1.75;
+    white-space: pre-wrap;
+}
+
+.pub-content-not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 40vh;
+    gap: 1rem;
+    text-align: center;
+}
