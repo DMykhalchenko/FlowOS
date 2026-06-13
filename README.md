@@ -4,10 +4,7 @@
 [![C#](https://img.shields.io/badge/C%23-language-239120?logo=csharp&logoColor=white)](https://learn.microsoft.com/en-us/dotnet/csharp/)
 [![Blazor](https://img.shields.io/badge/Blazor-UI-512BD4?logo=blazor&logoColor=white)](https://blazor.net)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-DB-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![License](https://img.shields.io/github/license/DMykhalchenko/FlowOS)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/DMykhalchenko/FlowOS)](https://github.com/DMykhalchenko/FlowOS/commits/main)
-[![Open issues](https://img.shields.io/github/issues/DMykhalchenko/FlowOS)](https://github.com/DMykhalchenko/FlowOS/issues)
-[![Code size](https://img.shields.io/github/languages/code-size/DMykhalchenko/FlowOS)](https://github.com/DMykhalchenko/FlowOS)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue)](LICENSE)
 
 FlowOS is a platform for stable, sustainable human interaction — grounded in trust,
 intention, and personal responsibility. It gives practitioners, studios, and students
