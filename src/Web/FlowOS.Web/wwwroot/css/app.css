@@ -1130,6 +1130,11 @@ a {
     margin-top: var(--space-4, 16px);
 }
 
+.flow-detail-list + .flow-action-row {
+    border-top: 1px solid var(--line, rgba(42,38,32,.10));
+    padding-top: var(--space-4, 16px);
+}
+
 /* ── FlowDataGrid — washi revalue (#514, #816) ── */
 /* Radzen 10.x renders: .rz-data-grid > table.rz-grid-table > thead > tr > th.rz-datatable-th
    The legacy wrapper classes (rz-datatable-*) no longer exist in this version. */
