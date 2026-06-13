@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using Xunit;
 
@@ -9,8 +10,14 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 public sealed class TrustLedgerHandlerTests
 {
     private static readonly PlatformActorId Actor = PlatformActorId.New();
-    private static readonly PlatformActorId Signaller = PlatformActorId.New();
-    private static readonly TrustActWeights Weights = TrustActWeights.Placeholder();
+    private static readonly TrustSubjectRef Signaller = new(Guid.NewGuid());
+    private static readonly TrustSubjectRef Other = new(Guid.NewGuid());
+
+    private static readonly ITrustWeightConfig Weights = new NeutralTrustWeightConfig();
+    private static readonly WeightConfigVersion Version = new("neutral-v1");
+
+    private static AppendActEntryCommand Append(TrustActType actType) =>
+        new(Actor, actType, Signaller, [Signaller, Other], Version);
 
     [Fact]
     public async Task OpenTrustLedger_CreatesFreshLedger_WithZeroBalance()
@@ -39,38 +46,47 @@ public sealed class TrustLedgerHandlerTests
         Assert.Equal("trust.ledger_already_exists", ex.Message);
     }
 
+    // Handler resolves base_delta from config and forces neutral M = 1.0:
+    // EffectiveDelta = max(0, base_delta(SessionCompleted=+1) × 1.0) = 1.
     [Fact]
-    public async Task RecordAct_IncreasesBalance()
+    public async Task AppendActEntry_ResolvesConfigDelta_AndForcesNeutralMultiplier()
     {
         var repo = new FakeTrustLedgerRepository();
-        var openDto = await new OpenTrustLedgerHandler(repo)
+        await new OpenTrustLedgerHandler(repo)
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
-        var participants = new List<PlatformActorId> { Actor, Signaller };
-        var result = await new RecordActHandler(repo)
-            .HandleAsync(new RecordActCommand(
-                Actor, TrustActType.SessionCompleted, 10m, 1m,
-                Signaller, participants, Weights),
-                CancellationToken.None);
+        var result = await new AppendActEntryHandler(repo, Weights)
+            .HandleAsync(Append(TrustActType.SessionCompleted), CancellationToken.None);
 
-        Assert.Equal(10m, result.Balance);
+        Assert.Equal(1m, result.Balance);
         Assert.Equal(1, result.EntryCount);
     }
 
     [Fact]
-    public async Task RecordAct_WhenLedgerNotFound_Throws()
+    public async Task AppendActEntry_WhenLedgerNotFound_Throws()
     {
         var repo = new FakeTrustLedgerRepository();
-        var participants = new List<PlatformActorId> { Actor, Signaller };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RecordActHandler(repo)
-                .HandleAsync(new RecordActCommand(
-                    Actor, TrustActType.SessionCompleted, 10m, 1m,
-                    Signaller, participants, Weights),
-                    CancellationToken.None));
+            new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(Append(TrustActType.SessionCompleted), CancellationToken.None));
 
         Assert.Equal("trust.ledger_not_found", ex.Message);
+    }
+
+    // NoShow is a breach act — not priced in the neutral phase, so it has no configured base delta.
+    [Fact]
+    public async Task AppendActEntry_WhenActTypeNotConfigured_Throws()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(Append(TrustActType.NoShow), CancellationToken.None));
+
+        Assert.Equal("trust.weight_not_configured_for_act", ex.Message);
     }
 
     [Fact]
@@ -91,76 +107,48 @@ public sealed class TrustLedgerHandlerTests
         await new OpenTrustLedgerHandler(repo)
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
-        var participants = new List<PlatformActorId> { Actor, Signaller };
-        await new RecordActHandler(repo)
-            .HandleAsync(new RecordActCommand(
-                Actor, TrustActType.AttendanceConfirmed, 5m, 1m,
-                Signaller, participants, Weights),
-                CancellationToken.None);
+        await new AppendActEntryHandler(repo, Weights)
+            .HandleAsync(Append(TrustActType.AttendanceConfirmed), CancellationToken.None);
 
         var summary = await new GetTrustLedgerHandler(repo)
             .HandleAsync(new GetTrustLedgerQuery(Actor), CancellationToken.None);
 
         Assert.NotNull(summary);
-        Assert.Equal(5m, summary.Balance);
+        Assert.Equal(1m, summary.Balance);
         Assert.Equal(1, summary.EntryCount);
     }
 
     [Fact]
-    public async Task RecordAct_SignallerNotInParticipants_Throws()
+    public async Task AppendActEntry_SignallerNotInSubjects_Throws()
     {
         var repo = new FakeTrustLedgerRepository();
         await new OpenTrustLedgerHandler(repo)
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
-        var outsider = PlatformActorId.New();
-        var participants = new List<PlatformActorId> { Actor, Signaller };
+        var outsider = new TrustSubjectRef(Guid.NewGuid());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RecordActHandler(repo)
-                .HandleAsync(new RecordActCommand(
-                    Actor, TrustActType.SessionCompleted, 10m, 1m,
-                    outsider, participants, Weights),
+            new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(new AppendActEntryCommand(
+                    Actor, TrustActType.SessionCompleted, outsider, [Signaller, Other], Version),
                     CancellationToken.None));
 
         Assert.Equal("trust.signaller_must_be_participant", ex.Message);
     }
 
     [Fact]
-    public async Task RecordAct_SingleParticipant_Throws()
+    public async Task AppendActEntry_SingleSubject_Throws()
     {
         var repo = new FakeTrustLedgerRepository();
         await new OpenTrustLedgerHandler(repo)
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
-        var participants = new List<PlatformActorId> { Actor };
-
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RecordActHandler(repo)
-                .HandleAsync(new RecordActCommand(
-                    Actor, TrustActType.SessionCompleted, 10m, 1m,
-                    Actor, participants, Weights),
+            new AppendActEntryHandler(repo, Weights)
+                .HandleAsync(new AppendActEntryCommand(
+                    Actor, TrustActType.SessionCompleted, Signaller, [Signaller], Version),
                     CancellationToken.None));
 
         Assert.Equal("trust.shared_act_requires_two_participants", ex.Message);
-    }
-
-    [Fact]
-    public async Task RecordAct_ZeroMultiplier_Throws()
-    {
-        var repo = new FakeTrustLedgerRepository();
-        await new OpenTrustLedgerHandler(repo)
-            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
-
-        var participants = new List<PlatformActorId> { Actor, Signaller };
-
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RecordActHandler(repo)
-                .HandleAsync(new RecordActCommand(
-                    Actor, TrustActType.SessionCompleted, 10m, 0m,
-                    Signaller, participants, Weights),
-                    CancellationToken.None));
-
-        Assert.Equal("trust.multiplier_cannot_be_zero", ex.Message);
     }
 }
