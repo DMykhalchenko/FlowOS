@@ -499,4 +499,379 @@
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
     <value>Слот скасовано.</value>
   </data>
+  <data name="ProductList.Title" xml:space="preserve">
+    <value>Товари</value>
+  </data>
+  <data name="ProductList.NewProduct" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="ProductList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="ProductList.ListAria" xml:space="preserve">
+    <value>Список товарів</value>
+  </data>
+  <data name="ProductList.EmptyText" xml:space="preserve">
+    <value>Товарів не знайдено.</value>
+  </data>
+  <data name="ProductList.LoadProducts" xml:space="preserve">
+    <value>Завантажити товари</value>
+  </data>
+  <data name="ProductList.ColCategory" xml:space="preserve">
+    <value>Категорія</value>
+  </data>
+  <data name="ProductList.ColPrice" xml:space="preserve">
+    <value>Ціна</value>
+  </data>
+  <data name="ProductList.ColStock" xml:space="preserve">
+    <value>Залишок</value>
+  </data>
+  <data name="ProductList.ColAvailable" xml:space="preserve">
+    <value>Доступний</value>
+  </data>
+  <data name="CreateProduct.PageTitle" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="CreateProduct.Title" xml:space="preserve">
+    <value>Новий товар</value>
+  </data>
+  <data name="CreateProduct.BackToProducts" xml:space="preserve">
+    <value>До товарів</value>
+  </data>
+  <data name="CreateProduct.ForbiddenBody" xml:space="preserve">
+    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateProduct.FormAria" xml:space="preserve">
+    <value>Форма створення товару</value>
+  </data>
+  <data name="CreateProduct.Name" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="CreateProduct.NamePlaceholder" xml:space="preserve">
+    <value>Назва товару</value>
+  </data>
+  <data name="CreateProduct.Category" xml:space="preserve">
+    <value>Категорія</value>
+  </data>
+  <data name="CreateProduct.CategoryPlaceholder" xml:space="preserve">
+    <value>Одяг</value>
+  </data>
+  <data name="CreateProduct.PriceUah" xml:space="preserve">
+    <value>Ціна (грн)</value>
+  </data>
+  <data name="CreateProduct.PricePlaceholder" xml:space="preserve">
+    <value>150.00</value>
+  </data>
+  <data name="CreateProduct.Stock" xml:space="preserve">
+    <value>Залишок</value>
+  </data>
+  <data name="CreateProduct.StockPlaceholder" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="CreateProduct.CreateProduct" xml:space="preserve">
+    <value>Створити товар</value>
+  </data>
+  <data name="CreateProduct.Created" xml:space="preserve">
+    <value>Товар "{0}" створено.</value>
+  </data>
+  <data name="OrderList.Title" xml:space="preserve">
+    <value>Замовлення</value>
+  </data>
+  <data name="OrderList.PlaceOrder" xml:space="preserve">
+    <value>Створити замовлення</value>
+  </data>
+  <data name="OrderList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="OrderList.ListAria" xml:space="preserve">
+    <value>Список замовлень</value>
+  </data>
+  <data name="OrderList.EmptyText" xml:space="preserve">
+    <value>Замовлень не знайдено.</value>
+  </data>
+  <data name="OrderList.ColTotal" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="OrderList.ColPlaced" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="OrderList.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="OrderList.Cancelling" xml:space="preserve">
+    <value>Скасування...</value>
+  </data>
+  <data name="OrderList.Cancelled" xml:space="preserve">
+    <value>Замовлення скасовано.</value>
+  </data>
+  <data name="PlaceOrder.PageTitle" xml:space="preserve">
+    <value>Створення замовлення</value>
+  </data>
+  <data name="PlaceOrder.Title" xml:space="preserve">
+    <value>Створення замовлення</value>
+  </data>
+  <data name="PlaceOrder.BackToOrders" xml:space="preserve">
+    <value>До замовлень</value>
+  </data>
+  <data name="PlaceOrder.ForbiddenBody" xml:space="preserve">
+    <value>Для керування магазином потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="PlaceOrder.FormAria" xml:space="preserve">
+    <value>Форма створення замовлення</value>
+  </data>
+  <data name="PlaceOrder.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="PlaceOrder.LineItems" xml:space="preserve">
+    <value>Позиції</value>
+  </data>
+  <data name="PlaceOrder.AddProduct" xml:space="preserve">
+    <value>Додати товар</value>
+  </data>
+  <data name="PlaceOrder.Placing" xml:space="preserve">
+    <value>Створення...</value>
+  </data>
+  <data name="PlaceOrder.PlaceOrder" xml:space="preserve">
+    <value>Створити замовлення</value>
+  </data>
+  <data name="PlaceOrder.Placed" xml:space="preserve">
+    <value>Замовлення створено. Сума: {0}.</value>
+  </data>
+  <data name="PaymentList.Title" xml:space="preserve">
+    <value>Платежі</value>
+  </data>
+  <data name="PaymentList.NewCheckout" xml:space="preserve">
+    <value>Нова оплата</value>
+  </data>
+  <data name="PaymentList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування платежами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="PaymentList.FilterAria" xml:space="preserve">
+    <value>Фільтрувати платежі</value>
+  </data>
+  <data name="PaymentList.FilterByStatus" xml:space="preserve">
+    <value>Фільтр за статусом</value>
+  </data>
+  <data name="PaymentList.Status" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="PaymentList.All" xml:space="preserve">
+    <value>Усі</value>
+  </data>
+  <data name="PaymentList.ListAria" xml:space="preserve">
+    <value>Список платежів</value>
+  </data>
+  <data name="PaymentList.EmptyText" xml:space="preserve">
+    <value>Платежів не знайдено.</value>
+  </data>
+  <data name="PaymentList.ColAmount" xml:space="preserve">
+    <value>Сума</value>
+  </data>
+  <data name="PaymentList.ColDescription" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="PaymentList.ColCreated" xml:space="preserve">
+    <value>Створено</value>
+  </data>
+  <data name="PaymentList.ColCompleted" xml:space="preserve">
+    <value>Завершено</value>
+  </data>
+  <data name="Checkout.PageTitle" xml:space="preserve">
+    <value>Нова оплата</value>
+  </data>
+  <data name="Checkout.Title" xml:space="preserve">
+    <value>Нова оплата</value>
+  </data>
+  <data name="Checkout.BackToPayments" xml:space="preserve">
+    <value>До платежів</value>
+  </data>
+  <data name="Checkout.ForbiddenBody" xml:space="preserve">
+    <value>Для керування платежами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="Checkout.FormAria" xml:space="preserve">
+    <value>Форма оплати</value>
+  </data>
+  <data name="Checkout.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="Checkout.OrderId" xml:space="preserve">
+    <value>Номер замовлення</value>
+  </data>
+  <data name="Checkout.OrderIdPlaceholder" xml:space="preserve">
+    <value>Унікальний ідентифікатор замовлення</value>
+  </data>
+  <data name="Checkout.AmountKopecks" xml:space="preserve">
+    <value>Сума (копійки)</value>
+  </data>
+  <data name="Checkout.AmountHelp" xml:space="preserve">
+    <value>10000 = 100.00 грн</value>
+  </data>
+  <data name="Checkout.AmountPlaceholder" xml:space="preserve">
+    <value>10000</value>
+  </data>
+  <data name="Checkout.Description" xml:space="preserve">
+    <value>Опис</value>
+  </data>
+  <data name="Checkout.DescriptionPlaceholder" xml:space="preserve">
+    <value>Опис платежу</value>
+  </data>
+  <data name="Checkout.CallbackUrl" xml:space="preserve">
+    <value>URL зворотного виклику</value>
+  </data>
+  <data name="Checkout.ReturnUrl" xml:space="preserve">
+    <value>URL повернення</value>
+  </data>
+  <data name="Checkout.UrlPlaceholder" xml:space="preserve">
+    <value>https://...</value>
+  </data>
+  <data name="Checkout.ResultAria" xml:space="preserve">
+    <value>Результат оплати</value>
+  </data>
+  <data name="Checkout.Generated" xml:space="preserve">
+    <value>Оплату сформовано. Ідентифікатор платежу: {0}</value>
+  </data>
+  <data name="Checkout.RedirectHint" xml:space="preserve">
+    <value>Перенаправте клієнта на LiqPay, використовуючи дані та підпис нижче.</value>
+  </data>
+  <data name="Checkout.Data" xml:space="preserve">
+    <value>Дані</value>
+  </data>
+  <data name="Checkout.Signature" xml:space="preserve">
+    <value>Підпис</value>
+  </data>
+  <data name="Checkout.Generating" xml:space="preserve">
+    <value>Формування...</value>
+  </data>
+  <data name="Checkout.GenerateCheckout" xml:space="preserve">
+    <value>Сформувати оплату</value>
+  </data>
+  <data name="MembershipList.Title" xml:space="preserve">
+    <value>Абонементи</value>
+  </data>
+  <data name="MembershipList.NewMembership" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="MembershipList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування абонементами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="MembershipList.FilterAria" xml:space="preserve">
+    <value>Пошук абонементів за клієнтом</value>
+  </data>
+  <data name="MembershipList.FilterByClient" xml:space="preserve">
+    <value>Фільтр за клієнтом</value>
+  </data>
+  <data name="MembershipList.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="MembershipList.ListAria" xml:space="preserve">
+    <value>Список абонементів</value>
+  </data>
+  <data name="MembershipList.EmptyText" xml:space="preserve">
+    <value>Для цього клієнта абонементів не знайдено.</value>
+  </data>
+  <data name="MembershipList.SuspendAria" xml:space="preserve">
+    <value>Призупинити абонемент</value>
+  </data>
+  <data name="MembershipList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>напр. client.request</value>
+  </data>
+  <data name="MembershipList.Suspending" xml:space="preserve">
+    <value>Призупинення...</value>
+  </data>
+  <data name="MembershipList.ConfirmSuspend" xml:space="preserve">
+    <value>Підтвердити призупинення</value>
+  </data>
+  <data name="MembershipList.ColPlan" xml:space="preserve">
+    <value>План</value>
+  </data>
+  <data name="MembershipList.ColMembershipId" xml:space="preserve">
+    <value>Ідентифікатор абонемента</value>
+  </data>
+  <data name="MembershipList.ColVisits" xml:space="preserve">
+    <value>Відвідування</value>
+  </data>
+  <data name="MembershipList.ColValidUntil" xml:space="preserve">
+    <value>Дійсний до</value>
+  </data>
+  <data name="MembershipList.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="MembershipList.Suspended" xml:space="preserve">
+    <value>Абонемент {0} призупинено.</value>
+  </data>
+  <data name="CreateMembership.PageTitle" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="CreateMembership.Title" xml:space="preserve">
+    <value>Новий абонемент</value>
+  </data>
+  <data name="CreateMembership.BackToMemberships" xml:space="preserve">
+    <value>До абонементів</value>
+  </data>
+  <data name="CreateMembership.ForbiddenBody" xml:space="preserve">
+    <value>Для керування абонементами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateMembership.SelectClientAria" xml:space="preserve">
+    <value>Вибрати клієнта</value>
+  </data>
+  <data name="CreateMembership.SelectClient" xml:space="preserve">
+    <value>Вибрати клієнта</value>
+  </data>
+  <data name="CreateMembership.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="CreateMembership.SearchPlaceholder" xml:space="preserve">
+    <value>Ім'я або email</value>
+  </data>
+  <data name="CreateMembership.SelectedClient" xml:space="preserve">
+    <value>Вибрано {0} {1}.</value>
+  </data>
+  <data name="CreateMembership.NoClientsFound" xml:space="preserve">
+    <value>Клієнтів не знайдено.</value>
+  </data>
+  <data name="CreateMembership.CreateAria" xml:space="preserve">
+    <value>Створити абонемент</value>
+  </data>
+  <data name="CreateMembership.Details" xml:space="preserve">
+    <value>Деталі абонемента</value>
+  </data>
+  <data name="CreateMembership.PlanName" xml:space="preserve">
+    <value>Назва плану</value>
+  </data>
+  <data name="CreateMembership.PlanNamePlaceholder" xml:space="preserve">
+    <value>Абонемент на 10 занять</value>
+  </data>
+  <data name="CreateMembership.VisitCount" xml:space="preserve">
+    <value>Кількість відвідувань</value>
+  </data>
+  <data name="CreateMembership.VisitCountPlaceholder" xml:space="preserve">
+    <value>10</value>
+  </data>
+  <data name="CreateMembership.ValidFrom" xml:space="preserve">
+    <value>Дійсний з</value>
+  </data>
+  <data name="CreateMembership.ValidUntil" xml:space="preserve">
+    <value>Дійсний до</value>
+  </data>
+  <data name="CreateMembership.StudioTime" xml:space="preserve">
+    <value>Час студії (UTC)</value>
+  </data>
+  <data name="CreateMembership.ColName" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="CreateMembership.ColEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="CreateMembership.ColStatus" xml:space="preserve">
+    <value>Статус</value>
+  </data>
+  <data name="CreateMembership.SelectButton" xml:space="preserve">
+    <value>Вибрати</value>
+  </data>
+  <data name="CreateMembership.CreateMembership" xml:space="preserve">
+    <value>Створити абонемент</value>
+  </data>
+  <data name="CreateMembership.Created" xml:space="preserve">
+    <value>Абонемент створено для {0} {1}.</value>
+  </data>
 </root>

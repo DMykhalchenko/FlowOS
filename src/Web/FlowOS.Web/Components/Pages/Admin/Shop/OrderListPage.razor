@@ -6,16 +6,18 @@
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Orders - FlowOS</PageTitle>
+<PageTitle>@Localizer["OrderList.Title"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="orders-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Shop</p>
-            <h1 id="orders-title">Orders</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Shop"]</p>
+            <h1 id="orders-title">@Localizer["OrderList.Title"]</h1>
         </div>
-        <FlowButton Text="Place order"
+        <FlowButton Text="@Localizer["OrderList.PlaceOrder"]"
                     Icon="add"
                     Click="@(() => Navigation.NavigateTo("/admin/shop/orders/new"))" />
     </header>
@@ -23,8 +25,8 @@
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Shop management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["OrderList.ForbiddenBody"]</p>
         </section>
     }
     else
@@ -36,23 +38,23 @@
 
         @if (_orders.Count > 0 || _loaded)
         {
-            <section class="flow-panel" aria-label="Order list">
+            <section class="flow-panel" aria-label="@Localizer["OrderList.ListAria"]">
                 <FlowDataGrid TItem="OrderDto"
                               Items="@_orders"
                               Columns="@OrderColumns"
                               AllowPaging="false"
-                              EmptyText="No orders found." />
+                              EmptyText="@Localizer["OrderList.EmptyText"]" />
 
                 @if (_totalPages > 1)
                 {
                     <div class="flow-pagination">
-                        <FlowButton Text="Previous"
+                        <FlowButton Text="@Shared["Common.Previous"]"
                                     Icon="chevron_left"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page <= 1 || _isLoading)"
                                     Click="@PreviousPageAsync" />
-                        <span class="flow-muted">Page @_page of @_totalPages</span>
-                        <FlowButton Text="Next"
+                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                        <FlowButton Text="@Shared["Common.Next"]"
                                     Icon="chevron_right"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page >= _totalPages || _isLoading)"
@@ -117,7 +119,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -139,7 +141,7 @@
         {
             var updated = await ShopClient.CancelOrderAsync(_tenantId.Value, order.Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Order cancelled.";
+            _message = Localizer["OrderList.Cancelled"];
 
             var idx = _orders.FindIndex(o => o.Id == order.Id);
             if (idx >= 0)
@@ -153,7 +155,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -170,15 +172,15 @@
 
     private IReadOnlyList<FlowDataGridColumn<OrderDto>> BuildColumns() =>
     [
-        new() { Header = "Order ID", Value = o => o.Id },
-        new() { Header = "Client ID", Value = o => o.ClientId },
-        new() { Header = "Total", Value = o => Money.FromKopecks(o.TotalKopecks).ToDisplay() },
-        new() { Header = "Status", Value = o => o.Status, Template = o => @<span class="@BadgeClass(o.Status)">@o.Status</span> },
-        new() { Header = "Placed", Value = o => o.PlacedAt.ToString("g") },
+        new() { Header = Shared["Table.OrderId"], Value = o => o.Id },
+        new() { Header = Shared["Table.ClientId"], Value = o => o.ClientId },
+        new() { Header = Localizer["OrderList.ColTotal"], Value = o => Money.FromKopecks(o.TotalKopecks).ToDisplay() },
+        new() { Header = Shared["Table.Status"], Value = o => o.Status, Template = o => @<span class="@BadgeClass(o.Status)">@o.Status</span> },
+        new() { Header = Localizer["OrderList.ColPlaced"], Value = o => o.PlacedAt.ToString("g") },
         new()
         {
             Header = string.Empty,
-            Template = o => @<FlowButton Text="@(_cancellingId == o.Id ? "Cancelling..." : "Cancel")"
+            Template = o => @<FlowButton Text="@(_cancellingId == o.Id ? Localizer["OrderList.Cancelling"] : Localizer["OrderList.Cancel"])"
                                          Icon="cancel"
                                          Style="FlowButtonStyle.Destructive"
                                          Disabled="@(o.Status == "Cancelled" || _cancellingId == o.Id)"
