@@ -21,7 +21,7 @@
     else if (State == TrustLedgerPageState.NoLedger)
     {
         <div class="tl-card tl-card--onboard">
-            <div class="tl-onboard-icon">忍</div>
+            <div class="tl-onboard-icon" aria-hidden="true"><FlowIcon Name="trust" Size="40" /></div>
             <h2 class="tl-card-title">@Localizer["TrustLedger.OnboardTitle"]</h2>
             <p class="tl-muted">@Localizer["TrustLedger.OnboardBody"]</p>
             @if (!string.IsNullOrWhiteSpace(_message))

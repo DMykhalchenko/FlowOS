@@ -59,7 +59,7 @@
     else if (State == SchedulePageState.NoCollaborations)
     {
         <div class="sc-empty-state">
-            <div class="sc-empty-icon">忍</div>
+            <div class="sc-empty-icon" aria-hidden="true"><FlowIcon Name="schedule" Size="40" /></div>
             <p class="sc-empty-title">@Localizer["PractitionerSchedule.NoCollabsTitle"]</p>
             <p class="sc-empty-hint">@Localizer["PractitionerSchedule.NoCollabsHint"]</p>
             <a class="sc-link" href="/practitioner/collaborations">@Localizer["PractitionerSchedule.ViewCollaborations"]</a>

@@ -26,7 +26,7 @@
     else if (State == SpacesPageState.Empty)
     {
         <div class="sp-empty-state">
-            <div class="sp-empty-icon">忍</div>
+            <div class="sp-empty-icon" aria-hidden="true"><FlowIcon Name="room" Size="40" /></div>
             <p class="sp-empty-title">@Localizer["Spaces.EmptyTitle"]</p>
             <p class="sp-empty-hint">@Localizer["Spaces.EmptyHint"]</p>
             <a class="sp-link" href="/practitioner/collaborations">@Localizer["Spaces.ViewCollaborations"]</a>
@@ -39,7 +39,7 @@
             {
                 <div class="sp-tile">
                     <div class="sp-tile-header">
-                        <div class="sp-tile-mark" aria-hidden="true">忍</div>
+                        <div class="sp-tile-mark" aria-hidden="true"><FlowIcon Name="room" Size="24" /></div>
                         <div class="sp-tile-name-wrap">
                             <div class="sp-tile-name">@tile.StudioLabel</div>
                             <div class="sp-tile-meta">@Localizer["Spaces.TileMeta"]</div>
