@@ -633,7 +633,7 @@ Use this log to prevent implicit decisions and silent drift.
 
 ## DEC-029
 - Title: Opaque subject identifier scheme for the Довіра ledger (DEC-022 realisation)
-- Status: Proposed
+- Status: Decided
 - Priority: P1
 - Owner: Platform Domain Lead
 - Decision Deadline: before M6 go-live (Gate G0)
@@ -651,7 +651,7 @@ Use this log to prevent implicit decisions and silent drift.
   - B: **Derived pseudonym** — `TrustSubjectRef.Opaque = HMAC(PlatformActorId, salt)`,
     per-context. Stronger anonymisation; aligns with the deferred identity-preserving
     signature-aggregation crypto direction (K3). Adds key/salt management now.
-- Current Direction: **A — identity wrapped in `TrustSubjectRef`.** Rationale:
+- Decision (variant A — selected): **identity wrapped in `TrustSubjectRef`.** Rationale:
   `PlatformActorId` is already opaque/PII-free within the platform; the crypto/portability
   layer (K3) is explicitly deferred (gap-map), and building it now would violate the
   "no work beyond the task" rule. The typed wrapper localises the scheme to one swap
@@ -665,13 +665,13 @@ Use this log to prevent implicit decisions and silent drift.
   `docs/product/trust-mechanism-spec.md` (K3 crypto direction), DEC-022
 - Risks if Delayed: M6 implementation (entry shape, persistence) is blocked; choosing
   after entries exist is impossible without rewriting immutable history.
-- Next Action (on sign-off): implement `TrustSubjectRef` value object as the identity
+- Next Action: implement `TrustSubjectRef` value object as the identity
   wrapper; ledger entry stores `TrustSubjectRef[]`; define the anonymisation swap point
   (the erasure procedure itself is deferred — blueprint Q6).
 
 ## DEC-030
 - Title: Trust weight configuration location and governance
-- Status: Proposed
+- Status: Decided
 - Priority: P1
 - Owner: Platform Domain Lead → Community (post-MVP)
 - Decision Deadline: before M6 go-live (Gate G0)
@@ -685,7 +685,7 @@ Use this log to prevent implicit decisions and silent drift.
   - A: **Versioned data file** (JSON), e.g. `config/trust/weights.neutral-v1.json`,
     CODEOWNERS-scoped; loaded read-only at startup.
   - B: **Typed C# config** under `src/Modules/Practitioner/.../Configuration/`.
-- Current Direction: **A — versioned JSON data file under CODEOWNERS.** Rationale: DEC-027
+- Decision (variant A — selected): **versioned JSON data file under CODEOWNERS.** Rationale: DEC-027
   mandates community takeover "without a code change"; a data file is governable/editable
   without recompiling, whereas a typed `.cs` is a code change. The `weightVersion` field
   pins per-entry pricing (forward-only — each entry records the config that priced it).
@@ -697,7 +697,7 @@ Use this log to prevent implicit decisions and silent drift.
   `CODEOWNERS`, DEC-027
 - Risks if Delayed: the delta engine cannot resolve `base_delta` from governed config;
   the non-neutral `Placeholder()` could leak into a real append.
-- Next Action (on sign-off): add `config/trust/weights.neutral-v1.json`
+- Next Action: add `config/trust/weights.neutral-v1.json`
   (`{ weightVersion, baseDelta: {<TrustActType>: decimal}, multiplier: 1.0 }`); add a
   CODEOWNERS entry; the append handler resolves `base_delta(actType)` and forces
   `M = Neutral()`; delete `TrustActWeights.Placeholder()`.
