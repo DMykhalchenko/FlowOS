@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+# On Windows, delegate to the PowerShell implementation when pwsh is available.
+if command -v pwsh >/dev/null 2>&1; then
+  exec pwsh -NoProfile -NonInteractive -File "$(dirname -- "$0")/block-push-main.ps1"
+fi
+
 set -euo pipefail
 
 payload="$(cat)"
