@@ -17,6 +17,11 @@ public sealed class LearningPathRepository : ILearningPathRepository
              .Include(p => p.Steps)
              .FirstOrDefaultAsync(p => p.Id == id && p.TenantId == tenantId, cancellationToken);
 
+    public Task<LearningPath?> FindBySlugAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
+        => _db.LearningPaths
+             .Include(p => p.Steps)
+             .FirstOrDefaultAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
+
     public Task<bool> SlugExistsAsync(TenantId tenantId, string slug, CancellationToken cancellationToken)
         => _db.LearningPaths.AnyAsync(p => p.TenantId == tenantId && p.Slug == slug, cancellationToken);
 
