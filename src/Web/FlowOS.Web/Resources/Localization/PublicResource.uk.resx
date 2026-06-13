@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SignIn.PageTitle" xml:space="preserve">
+    <value>Вхід</value>
+  </data>
+  <data name="SignIn.Title" xml:space="preserve">
+    <value>Вхід</value>
+  </data>
+  <data name="SignIn.ContinueWithEmail" xml:space="preserve">
+    <value>Продовжити з email</value>
+  </data>
+  <data name="SignIn.ForgotPassword" xml:space="preserve">
+    <value>Забули пароль?</value>
+  </data>
+  <data name="SignIn.ContinueWithGoogle" xml:space="preserve">
+    <value>Продовжити з Google</value>
+  </data>
+  <data name="SignIn.ContinueWithFacebook" xml:space="preserve">
+    <value>Продовжити з Facebook</value>
+  </data>
+  <data name="SignIn.NoAccount" xml:space="preserve">
+    <value>Немає облікового запису?</value>
+  </data>
+  <data name="SignIn.Error.Invalid" xml:space="preserve">
+    <value>Невірний email або пароль.</value>
+  </data>
+  <data name="SignIn.Error.Locked" xml:space="preserve">
+    <value>Обліковий запис заблоковано. Спробуйте через 15 хвилин.</value>
+  </data>
+  <data name="SignIn.Error.Missing" xml:space="preserve">
+    <value>Будь ласка, введіть email та пароль.</value>
+  </data>
+  <data name="SignIn.Error.GoogleFailed" xml:space="preserve">
+    <value>Не вдалося увійти через Google. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.GoogleDisabled" xml:space="preserve">
+    <value>Вхід через Google вимкнено для цієї студії.</value>
+  </data>
+  <data name="SignIn.Error.GoogleNoEmail" xml:space="preserve">
+    <value>Google не надав адресу email.</value>
+  </data>
+  <data name="SignIn.Error.GoogleLinkFailed" xml:space="preserve">
+    <value>Не вдалося прив'язати ваш обліковий запис Google.</value>
+  </data>
+  <data name="SignIn.Error.GoogleCreateFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.FacebookFailed" xml:space="preserve">
+    <value>Не вдалося увійти через Facebook. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.FacebookDisabled" xml:space="preserve">
+    <value>Вхід через Facebook вимкнено для цієї студії.</value>
+  </data>
+  <data name="SignIn.Error.FacebookLinkFailed" xml:space="preserve">
+    <value>Не вдалося прив'язати ваш обліковий запис Facebook.</value>
+  </data>
+  <data name="SignIn.Error.FacebookCreateFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignIn.Error.FacebookSessionExpired" xml:space="preserve">
+    <value>Сесія входу через Facebook завершилася. Спробуйте ще раз.</value>
+  </data>
+  <data name="Register.PageTitle" xml:space="preserve">
+    <value>Створити обліковий запис</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Створити обліковий запис</value>
+  </data>
+  <data name="Register.ContinueWithEmail" xml:space="preserve">
+    <value>Продовжити з email</value>
+  </data>
+  <data name="Register.FullName" xml:space="preserve">
+    <value>Повне ім'я</value>
+  </data>
+  <data name="Register.CreateAccount" xml:space="preserve">
+    <value>Створити обліковий запис</value>
+  </data>
+  <data name="Register.ContinueWithGoogle" xml:space="preserve">
+    <value>Продовжити з Google</value>
+  </data>
+  <data name="Register.ContinueWithFacebook" xml:space="preserve">
+    <value>Продовжити з Facebook</value>
+  </data>
+  <data name="Register.HaveAccount" xml:space="preserve">
+    <value>Вже маєте обліковий запис?</value>
+  </data>
+  <data name="ForgotPassword.PageTitle" xml:space="preserve">
+    <value>Забули пароль</value>
+  </data>
+  <data name="ForgotPassword.Title" xml:space="preserve">
+    <value>Забули пароль</value>
+  </data>
+  <data name="ForgotPassword.Sent" xml:space="preserve">
+    <value>Якщо обліковий запис із таким email існує, посилання для скидання надіслано. Перевірте вхідні.</value>
+  </data>
+  <data name="ForgotPassword.Hint" xml:space="preserve">
+    <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
+  </data>
+  <data name="ForgotPassword.SendResetLink" xml:space="preserve">
+    <value>Надіслати посилання для скидання</value>
+  </data>
+  <data name="ResetPassword.PageTitle" xml:space="preserve">
+    <value>Скидання пароля</value>
+  </data>
+  <data name="ResetPassword.Title" xml:space="preserve">
+    <value>Скидання пароля</value>
+  </data>
+  <data name="ResetPassword.Done" xml:space="preserve">
+    <value>Пароль оновлено.</value>
+  </data>
+  <data name="ResetPassword.InvalidLink" xml:space="preserve">
+    <value>Недійсне або прострочене посилання для скидання.</value>
+  </data>
+  <data name="ResetPassword.NewPassword" xml:space="preserve">
+    <value>Новий пароль</value>
+  </data>
+  <data name="ResetPassword.SetNewPassword" xml:space="preserve">
+    <value>Встановити новий пароль</value>
+  </data>
+  <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
+    <value>Паролі не збігаються.</value>
+  </data>
+  <data name="ResetPassword.Error.Failed" xml:space="preserve">
+    <value>Не вдалося скинути пароль. Можливо, посилання прострочене.</value>
+  </data>
+  <data name="ResetPassword.Error.Missing" xml:space="preserve">
+    <value>Усі поля обов'язкові.</value>
+  </data>
+  <data name="VerifyEmail.PageTitle" xml:space="preserve">
+    <value>Підтвердження email</value>
+  </data>
+  <data name="VerifyEmail.Title" xml:space="preserve">
+    <value>Підтвердження email</value>
+  </data>
+  <data name="VerifyEmail.Success" xml:space="preserve">
+    <value>Email підтверджено.</value>
+  </data>
+  <data name="VerifyEmail.Failed" xml:space="preserve">
+    <value>Не вдалося підтвердити. Можливо, посилання прострочене.</value>
+  </data>
+  <data name="VerifyEmail.RequestNewLink" xml:space="preserve">
+    <value>Запросити нове посилання</value>
+  </data>
+  <data name="VerifyEmail.Hint" xml:space="preserve">
+    <value>Перевірте вхідні: знайдіть лист для підтвердження та натисніть посилання всередині.</value>
+  </data>
+  <data name="SecuritySettings.PageTitle" xml:space="preserve">
+    <value>Налаштування безпеки</value>
+  </data>
+  <data name="SecuritySettings.Eyebrow" xml:space="preserve">
+    <value>Обліковий запис · Безпека</value>
+  </data>
+  <data name="SecuritySettings.Title" xml:space="preserve">
+    <value>Способи входу</value>
+  </data>
+  <data name="SecuritySettings.LinkedAccounts" xml:space="preserve">
+    <value>Прив'язані облікові записи</value>
+  </data>
+  <data name="SecuritySettings.Linked" xml:space="preserve">
+    <value>Прив'язано</value>
+  </data>
+  <data name="SecuritySettings.NotLinked" xml:space="preserve">
+    <value>Не прив'язано</value>
+  </data>
+  <data name="SecuritySettings.Unlink" xml:space="preserve">
+    <value>Відв'язати</value>
+  </data>
+  <data name="SecuritySettings.LinkGoogle" xml:space="preserve">
+    <value>Прив'язати Google</value>
+  </data>
+  <data name="SecuritySettings.LinkFacebook" xml:space="preserve">
+    <value>Прив'язати Facebook</value>
+  </data>
+  <data name="SecuritySettings.Status.Unlinked" xml:space="preserve">
+    <value>Обліковий запис Google успішно відв'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookUnlinked" xml:space="preserve">
+    <value>Обліковий запис Facebook успішно відв'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.LastCredential" xml:space="preserve">
+    <value>Неможливо відв'язати — це ваш єдиний спосіб входу.</value>
+  </data>
+  <data name="SecuritySettings.Status.AlreadyLinked" xml:space="preserve">
+    <value>Ваш обліковий запис Google вже прив'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.NotLinked" xml:space="preserve">
+    <value>Жодного облікового запису Google не прив'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookAlreadyLinked" xml:space="preserve">
+    <value>Ваш обліковий запис Facebook вже прив'язано.</value>
+  </data>
+  <data name="SecuritySettings.Status.FacebookNotLinked" xml:space="preserve">
+    <value>Жодного облікового запису Facebook не прив'язано.</value>
+  </data>
+  <data name="CompleteFacebookSignup.PageTitle" xml:space="preserve">
+    <value>Завершення реєстрації</value>
+  </data>
+  <data name="CompleteFacebookSignup.Title" xml:space="preserve">
+    <value>Ще один крок</value>
+  </data>
+  <data name="CompleteFacebookSignup.Subtitle" xml:space="preserve">
+    <value>Facebook не надав вашу адресу email. Будь ласка, введіть її, щоб завершити реєстрацію.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Continue" xml:space="preserve">
+    <value>Продовжити</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.EmailRequired" xml:space="preserve">
+    <value>Будь ласка, введіть вашу адресу email.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.EmailTaken" xml:space="preserve">
+    <value>Цей email прив'язано до іншого облікового запису.</value>
+  </data>
+  <data name="CompleteFacebookSignup.Error.CreateFailed" xml:space="preserve">
+    <value>Не вдалося створити обліковий запис. Спробуйте ще раз.</value>
+  </data>
+  <data name="SignOut.PageTitle" xml:space="preserve">
+    <value>Вихід</value>
+  </data>
+  <data name="SignOut.Title" xml:space="preserve">
+    <value>Вихід</value>
+  </data>
+  <data name="SignOut.Message" xml:space="preserve">
+    <value>Ви впевнені, що хочете вийти з FlowOS?</value>
+  </data>
+</root>

@@ -2,16 +2,19 @@
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
+@using FlowOS.Web.Localization
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
 @inject AuthenticationStateProvider AuthState
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Security Settings — FlowOS</PageTitle>
+<PageTitle>@Localizer["SecuritySettings.PageTitle"] — FlowOS</PageTitle>
 
 <section class="security-settings flow-admin-page">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Account · Security</p>
-            <h1>Sign-in methods</h1>
+            <p class="flow-eyebrow">@Localizer["SecuritySettings.Eyebrow"]</p>
+            <h1>@Localizer["SecuritySettings.Title"]</h1>
         </div>
     </header>
 
@@ -20,12 +23,12 @@
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
     }
 
-    <section class="flow-panel" aria-label="Linked accounts">
-        <h2>Linked accounts</h2>
+    <section class="flow-panel" aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
+        <h2>@Localizer["SecuritySettings.LinkedAccounts"]</h2>
 
         @if (_logins is null)
         {
-            <p class="flow-muted">Loading…</p>
+            <p class="flow-muted">@Shared["Common.Loading"]</p>
         }
         else
         {
@@ -36,16 +39,16 @@
                 <span class="security-provider-name">Google</span>
                 @if (googleLinked)
                 {
-                    <span class="security-badge security-badge-linked">Linked</span>
+                    <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
                     <form method="post" action="/account/unlink-google" class="security-provider-action">
-                        <button type="submit" class="flow-btn-link flow-btn-danger">Unlink</button>
+                        <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
                     </form>
                 }
                 else
                 {
-                    <span class="security-badge">Not linked</span>
+                    <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
                     <form method="post" action="/account/link-google" class="security-provider-action">
-                        <button type="submit" class="flow-btn-link">Link Google</button>
+                        <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkGoogle"]</button>
                     </form>
                 }
             </div>
@@ -54,16 +57,16 @@
                 <span class="security-provider-name">Facebook</span>
                 @if (facebookLinked)
                 {
-                    <span class="security-badge security-badge-linked">Linked</span>
+                    <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
                     <form method="post" action="/account/unlink-facebook" class="security-provider-action">
-                        <button type="submit" class="flow-btn-link flow-btn-danger">Unlink</button>
+                        <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
                     </form>
                 }
                 else
                 {
-                    <span class="security-badge">Not linked</span>
+                    <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
                     <form method="post" action="/account/link-facebook" class="security-provider-action">
-                        <button type="submit" class="flow-btn-link">Link Facebook</button>
+                        <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkFacebook"]</button>
                     </form>
                 }
             </div>
@@ -86,17 +89,17 @@
 
     private string? StatusMessage => Success switch
     {
-        "unlinked"          => "Google account unlinked successfully.",
-        "facebook_unlinked" => "Facebook account unlinked successfully.",
+        "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
+        "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
         _ => ErrorCode switch
         {
-            "last_credential" => "Cannot unlink — this is your only sign-in method.",
+            "last_credential" => Localizer["SecuritySettings.Status.LastCredential"].Value,
             _ => Info switch
             {
-                "already_linked"          => "Your Google account is already linked.",
-                "not_linked"              => "No Google account is linked.",
-                "facebook_already_linked" => "Your Facebook account is already linked.",
-                "facebook_not_linked"     => "No Facebook account is linked.",
+                "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
+                "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
+                "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
+                "facebook_not_linked"     => Localizer["SecuritySettings.Status.FacebookNotLinked"],
                 _ => null
             }
         }

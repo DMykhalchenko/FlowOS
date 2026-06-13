@@ -1,16 +1,19 @@
 @page "/account/sign-out"
 @layout AccountLayout
 @attribute [Authorize]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Sign out — FlowOS</PageTitle>
+<PageTitle>@Localizer["SignOut.PageTitle"] — FlowOS</PageTitle>
 
 <div class="signout-form">
-    <h1 class="signout-title">Sign out</h1>
+    <h1 class="signout-title">@Localizer["SignOut.Title"]</h1>
 
-    <p class="signout-message">Are you sure you want to sign out of FlowOS?</p>
+    <p class="signout-message">@Localizer["SignOut.Message"]</p>
 
     <form method="post" action="/account/logout" class="signout-actions">
-        <button type="submit" class="signout-btn">Sign out</button>
-        <a href="/admin/schedule" class="signout-cancel">Cancel</a>
+        <button type="submit" class="signout-btn">@Shared["Header.SignOut"]</button>
+        <a href="/admin/schedule" class="signout-cancel">@Shared["Common.Cancel"]</a>
     </form>
 </div>
