@@ -1073,6 +1073,7 @@ a {
     color: var(--sumi-2, #574f43);
     font-size: var(--text-sm, 13px);
     font-weight: 600;
+    min-width: 0;
 }
 
 @media (max-width: 560px) {
