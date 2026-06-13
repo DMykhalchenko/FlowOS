@@ -3,34 +3,36 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Memberships
 @inject IStudentMembershipClient MembershipClient
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>My membership — FlowOS</PageTitle>
+<PageTitle>@Localizer["MyMembership.PageTitle"]</PageTitle>
 
 <div class="me-shell">
     <header class="me-header">
-        <h1 class="me-title">My membership</h1>
-        <nav class="me-tabs" aria-label="Personal area">
-            <a class="me-tab" href="/me/bookings">Upcoming</a>
-            <a class="me-tab" href="/me/history">History</a>
-            <a class="me-tab me-tab--active" href="/me/membership" aria-current="page">Membership</a>
+        <h1 class="me-title">@Localizer["MyMembership.Title"]</h1>
+        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
+            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
+            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
+            <a class="me-tab me-tab--active" href="/me/membership" aria-current="page">@Localizer["MyBookings.TabMembership"]</a>
         </nav>
     </header>
 
     @if (_state == PageState.NoContext)
     {
-        <p class="me-empty">No studio context. Please sign in through a studio link.</p>
+        <p class="me-empty">@Localizer["MyBookings.NoContext"]</p>
     }
     else if (_state == PageState.Loading)
     {
-        <p class="me-empty" aria-busy="true">Loading…</p>
+        <p class="me-empty" aria-busy="true">@Localizer["MyBookings.Loading"]</p>
     }
     else if (_membership is null)
     {
         <div class="me-empty-state">
-            <p class="me-empty">No active membership.</p>
-            <p class="me-empty-hint">Contact your studio to purchase a membership plan.</p>
+            <p class="me-empty">@Localizer["MyMembership.NoActive"]</p>
+            <p class="me-empty-hint">@Localizer["MyMembership.NoActiveHint"]</p>
         </div>
     }
     else
@@ -38,17 +40,17 @@
         <div class="me-card me-card--membership">
             <div class="me-card-plan">@_membership.PlanName</div>
             <div class="me-card-status">
-                <span class="me-status-pill me-status-pill--active">Active</span>
+                <span class="me-status-pill me-status-pill--active">@Localizer["MyMembership.StatusActive"]</span>
             </div>
             <div class="me-card-stats">
                 <div class="me-stat">
                     <span class="me-stat-value">@_membership.RemainingVisits</span>
-                    <span class="me-stat-label">visits left</span>
+                    <span class="me-stat-label">@Localizer["MyMembership.VisitsLeft"]</span>
                 </div>
                 <div class="me-stat-divider"></div>
                 <div class="me-stat">
                     <span class="me-stat-value">@_membership.ValidUntil.ToLocalTime().ToString("d MMM yyyy")</span>
-                    <span class="me-stat-label">valid until</span>
+                    <span class="me-stat-label">@Localizer["MyMembership.ValidUntil"]</span>
                 </div>
             </div>
         </div>

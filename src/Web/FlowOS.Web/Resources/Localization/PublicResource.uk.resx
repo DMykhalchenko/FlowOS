@@ -280,4 +280,361 @@
   <data name="SignOut.Message" xml:space="preserve">
     <value>Ви впевнені, що хочете вийти з FlowOS?</value>
   </data>
+  <data name="Home.PageTitle" xml:space="preserve">
+    <value>FlowOS — практика, яка залишається вашою</value>
+  </data>
+  <data name="Home.MetaDescription" xml:space="preserve">
+    <value>FlowOS — платформа для студій, створена насамперед для практиків. Керуйте записами, оплатами та спільнотою, зберігаючи свій бренд, своїх клієнтів і репутацію, яку ви заслужили.</value>
+  </data>
+  <data name="Home.MetaTwitterDescription" xml:space="preserve">
+    <value>FlowOS — платформа для студій, створена насамперед для практиків. Ваш бренд. Ваші клієнти. Ваша репутація.</value>
+  </data>
+  <data name="Home.SkipToContent" xml:space="preserve">
+    <value>Перейти до вмісту</value>
+  </data>
+  <data name="Home.HomeAriaLabel" xml:space="preserve">
+    <value>Головна FlowOS</value>
+  </data>
+  <data name="Home.NavPrimary" xml:space="preserve">
+    <value>Основна</value>
+  </data>
+  <data name="Home.SignIn" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="Home.GetStarted" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="Home.HeroEyebrow" xml:space="preserve">
+    <value>Платформа насамперед для практиків</value>
+  </data>
+  <data name="Home.HeroTitleLine1" xml:space="preserve">
+    <value>Ваша практика.</value>
+  </data>
+  <data name="Home.HeroTitleLine2" xml:space="preserve">
+    <value>Ваші люди.</value>
+  </data>
+  <data name="Home.HeroTitleLine3" xml:space="preserve">
+    <value>Ваше ім’я на ній.</value>
+  </data>
+  <data name="Home.HeroLede" xml:space="preserve">
+    <value>FlowOS дає незалежним викладачам і студіям усе для керування записами,
+                    оплатами та спільнотою — а ви зберігаєте свій бренд, своїх клієнтів і
+                    репутацію, яку заслужили. Без прив’язки. Ніхто не стоїть між вами та вашими учнями.</value>
+  </data>
+  <data name="Home.CreateYourPractice" xml:space="preserve">
+    <value>Створити свою практику</value>
+  </data>
+  <data name="Home.HeroNote" xml:space="preserve">
+    <value>Безкоштовний старт. Ваші дані належать вам і їх можна експортувати будь-коли.</value>
+  </data>
+  <data name="Home.ValuesTitle" xml:space="preserve">
+    <value>Побудовано так, щоб практика залишалася вашою</value>
+  </data>
+  <data name="Home.ValuesLede" xml:space="preserve">
+    <value>Більшість платформ ніби здають вам в оренду ваших же учнів. FlowOS влаштовано навпаки —
+                викладач володіє стосунками, брендом і заслуженою довірою.</value>
+  </data>
+  <data name="Home.Value1Title" xml:space="preserve">
+    <value>Бренд, що рухається з вами</value>
+  </data>
+  <data name="Home.Value1Body" xml:space="preserve">
+    <value>Ваше ім’я, а не наше. Клієнти бачать вас, вашу студію, вашу майстерність. FlowOS залишається на другому плані, де йому й місце.</value>
+  </data>
+  <data name="Home.Value2Title" xml:space="preserve">
+    <value>Клієнти — ваші</value>
+  </data>
+  <data name="Home.Value2Body" xml:space="preserve">
+    <value>Без прив’язки. Ваші стосунки з клієнтами та їхня історія належать вам — їх можна експортувати будь-коли.</value>
+  </data>
+  <data name="Home.Value3Title" xml:space="preserve">
+    <value>Репутація, яку ви заслужили</value>
+  </data>
+  <data name="Home.Value3Body" xml:space="preserve">
+    <value>Реєстр довіри, що фіксує справжнє, заслужене визнання — Довіра — що формується з того, як ви присутні, а не з показних метрик.</value>
+  </data>
+  <data name="Home.Value4Title" xml:space="preserve">
+    <value>Менше адміністрування, більше практики</value>
+  </data>
+  <data name="Home.Value4Body" xml:space="preserve">
+    <value>Записи, розклади, оплати та нагадування під контролем — щоб ваш час ішов на викладання, а не на таблиці.</value>
+  </data>
+  <data name="Home.StepsTitle" xml:space="preserve">
+    <value>Запустіть за один день</value>
+  </data>
+  <data name="Home.Step1Title" xml:space="preserve">
+    <value>Створіть свою практику</value>
+  </data>
+  <data name="Home.Step1Body" xml:space="preserve">
+    <value>Налаштуйте свою студію, послуги та розклад. Вони ваші з першої хвилини.</value>
+  </data>
+  <data name="Home.Step2Title" xml:space="preserve">
+    <value>Запросіть своїх клієнтів</value>
+  </data>
+  <data name="Home.Step2Body" xml:space="preserve">
+    <value>Приведіть учнів, яких ви вже навчаєте. Вони записуються, оплачують і залишаються на зв’язку — під вашим ім’ям.</value>
+  </data>
+  <data name="Home.Step3Title" xml:space="preserve">
+    <value>Викладайте — решта працює сама</value>
+  </data>
+  <data name="Home.Step3Body" xml:space="preserve">
+    <value>Нагадування, оплати та відвідуваність працюють самі, доки ваша репутація зростає.</value>
+  </data>
+  <data name="Home.FinalTitle" xml:space="preserve">
+    <value>Практика, яка залишається вашою.</value>
+  </data>
+  <data name="Home.FinalSub" xml:space="preserve">
+    <value>Почніть безкоштовно вже сьогодні. Зберігайте свій бренд, своїх клієнтів і довіру, яку ви заслужили.</value>
+  </data>
+  <data name="Home.FooterNavLabel" xml:space="preserve">
+    <value>Підвал</value>
+  </data>
+  <data name="Home.Copyright" xml:space="preserve">
+    <value>© {0} FlowOS · Створено насамперед для практиків</value>
+  </data>
+  <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
+    <value>Не знайдено — FlowOS</value>
+  </data>
+  <data name="StudioClasses.ClassesSuffix" xml:space="preserve">
+    <value> — Заняття</value>
+  </data>
+  <data name="StudioClasses.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — записуйтеся на найближчі заняття, перевіряйте наявність місць і бронюйте своє місце.</value>
+  </data>
+  <data name="StudioClasses.BreadcrumbHome" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="StudioClasses.NotFound" xml:space="preserve">
+    <value>Студію не знайдено.</value>
+  </data>
+  <data name="StudioClasses.BackToHome" xml:space="preserve">
+    <value>Назад на головну</value>
+  </data>
+  <data name="StudioClasses.Loading" xml:space="preserve">
+    <value>Завантаження занять…</value>
+  </data>
+  <data name="StudioClasses.Subtitle" xml:space="preserve">
+    <value>Найближчі заняття</value>
+  </data>
+  <data name="StudioClasses.ViewOnGoogleMaps" xml:space="preserve">
+    <value>Переглянути на Google Maps</value>
+  </data>
+  <data name="StudioClasses.Empty" xml:space="preserve">
+    <value>Найближчих занять не заплановано.</value>
+  </data>
+  <data name="StudioClasses.SpotLeftSingular" xml:space="preserve">
+    <value>залишилось {0} місце</value>
+  </data>
+  <data name="StudioClasses.SpotsLeftPlural" xml:space="preserve">
+    <value>залишилось місць: {0}</value>
+  </data>
+  <data name="StudioClasses.SpotsAvailable" xml:space="preserve">
+    <value>{0} / {1} місць</value>
+  </data>
+  <data name="StudioClasses.Book" xml:space="preserve">
+    <value>Записатися</value>
+  </data>
+  <data name="StudioClasses.Today" xml:space="preserve">
+    <value>Сьогодні</value>
+  </data>
+  <data name="StudioClasses.Tomorrow" xml:space="preserve">
+    <value>Завтра</value>
+  </data>
+  <data name="Booking.PageTitleDefault" xml:space="preserve">
+    <value>Запис на заняття — FlowOS</value>
+  </data>
+  <data name="Booking.PageTitlePrefix" xml:space="preserve">
+    <value>Запис — </value>
+  </data>
+  <data name="Booking.BreadcrumbHome" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="Booking.BreadcrumbClassesSuffix" xml:space="preserve">
+    <value> — Заняття</value>
+  </data>
+  <data name="Booking.BreadcrumbBookPrefix" xml:space="preserve">
+    <value>Запис: </value>
+  </data>
+  <data name="Booking.NotAvailableTitle" xml:space="preserve">
+    <value>Заняття недоступне</value>
+  </data>
+  <data name="Booking.NotAvailableBody" xml:space="preserve">
+    <value>Це заняття більше не відкрите для запису.</value>
+  </data>
+  <data name="Booking.BackToClasses" xml:space="preserve">
+    <value>← Назад до занять</value>
+  </data>
+  <data name="Booking.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Booking.Confirmed" xml:space="preserve">
+    <value>Запис підтверджено</value>
+  </data>
+  <data name="Booking.SpotLeftSingular" xml:space="preserve">
+    <value>залишилось {0} місце</value>
+  </data>
+  <data name="Booking.SpotsLeftPlural" xml:space="preserve">
+    <value>залишилось місць: {0}</value>
+  </data>
+  <data name="Booking.SpotsAvailable" xml:space="preserve">
+    <value>{0} / {1} місць доступно</value>
+  </data>
+  <data name="Booking.Submitting" xml:space="preserve">
+    <value>Записуємо…</value>
+  </data>
+  <data name="Booking.Confirm" xml:space="preserve">
+    <value>Підтвердити запис</value>
+  </data>
+  <data name="Booking.Error.ClassFull" xml:space="preserve">
+    <value>Це заняття вже заповнене.</value>
+  </data>
+  <data name="Booking.Error.Duplicate" xml:space="preserve">
+    <value>У вас уже є запис на це заняття.</value>
+  </data>
+  <data name="Booking.Error.TenantSuspended" xml:space="preserve">
+    <value>Запис до цієї студії тимчасово недоступний.</value>
+  </data>
+  <data name="Booking.Error.Generic" xml:space="preserve">
+    <value>Щось пішло не так. Спробуйте ще раз.</value>
+  </data>
+  <data name="PractitionerPublic.NotFoundPageTitle" xml:space="preserve">
+    <value>Не знайдено — FlowOS</value>
+  </data>
+  <data name="PractitionerPublic.PageTitleSuffix" xml:space="preserve">
+    <value> — FlowOS</value>
+  </data>
+  <data name="PractitionerPublic.MetaDescriptionSuffix" xml:space="preserve">
+    <value> — незалежний практик на FlowOS. Записуйтеся на заняття та дивіться найближчі сесії.</value>
+  </data>
+  <data name="PractitionerPublic.BreadcrumbHome" xml:space="preserve">
+    <value>Головна</value>
+  </data>
+  <data name="PractitionerPublic.NotFound" xml:space="preserve">
+    <value>Практика не знайдено.</value>
+  </data>
+  <data name="PractitionerPublic.BackToHome" xml:space="preserve">
+    <value>Назад на головну</value>
+  </data>
+  <data name="PractitionerPublic.TrustScore" xml:space="preserve">
+    <value>Рівень довіри</value>
+  </data>
+  <data name="PractitionerPublic.Milestone" xml:space="preserve">
+    <value>Щабель {0}</value>
+  </data>
+  <data name="PractitionerPublic.TrustBalance" xml:space="preserve">
+    <value>{0} Довіра</value>
+  </data>
+  <data name="PractitionerPublic.UpcomingClasses" xml:space="preserve">
+    <value>Найближчі заняття</value>
+  </data>
+  <data name="PractitionerPublic.NoUpcomingClasses" xml:space="preserve">
+    <value>Найближчих занять не заплановано.</value>
+  </data>
+  <data name="MyBookings.PageTitle" xml:space="preserve">
+    <value>Мої записи — FlowOS</value>
+  </data>
+  <data name="MyBookings.Title" xml:space="preserve">
+    <value>Мої записи</value>
+  </data>
+  <data name="MyBookings.TabsLabel" xml:space="preserve">
+    <value>Особистий кабінет</value>
+  </data>
+  <data name="MyBookings.TabUpcoming" xml:space="preserve">
+    <value>Найближчі</value>
+  </data>
+  <data name="MyBookings.TabHistory" xml:space="preserve">
+    <value>Історія</value>
+  </data>
+  <data name="MyBookings.TabMembership" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="MyBookings.NoContext" xml:space="preserve">
+    <value>Немає контексту студії. Будь ласка, увійдіть за посиланням студії.</value>
+  </data>
+  <data name="MyBookings.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="MyBookings.EmptyUpcoming" xml:space="preserve">
+    <value>Немає найближчих записів.</value>
+  </data>
+  <data name="MyBookings.EmptyUpcomingHint" xml:space="preserve">
+    <value>Перегляньте заняття та запишіться на сесію.</value>
+  </data>
+  <data name="MyBookings.StatusConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="MyHistory.PageTitle" xml:space="preserve">
+    <value>Історія записів — FlowOS</value>
+  </data>
+  <data name="MyHistory.EmptyPast" xml:space="preserve">
+    <value>Немає минулих записів.</value>
+  </data>
+  <data name="MyHistory.EmptyPastHint" xml:space="preserve">
+    <value>Завершені та скасовані записи з’являтимуться тут.</value>
+  </data>
+  <data name="MyHistory.StatusCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
+  <data name="MyHistory.StatusAttended" xml:space="preserve">
+    <value>Відвідано</value>
+  </data>
+  <data name="MyMembership.PageTitle" xml:space="preserve">
+    <value>Мій абонемент — FlowOS</value>
+  </data>
+  <data name="MyMembership.Title" xml:space="preserve">
+    <value>Мій абонемент</value>
+  </data>
+  <data name="MyMembership.NoActive" xml:space="preserve">
+    <value>Немає активного абонемента.</value>
+  </data>
+  <data name="MyMembership.NoActiveHint" xml:space="preserve">
+    <value>Зверніться до своєї студії, щоб придбати план абонемента.</value>
+  </data>
+  <data name="MyMembership.StatusActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="MyMembership.VisitsLeft" xml:space="preserve">
+    <value>відвідувань залишилось</value>
+  </data>
+  <data name="MyMembership.ValidUntil" xml:space="preserve">
+    <value>дійсний до</value>
+  </data>
+  <data name="NotFound.PageTitle" xml:space="preserve">
+    <value>Сторінку не знайдено — FlowOS</value>
+  </data>
+  <data name="NotFound.Title" xml:space="preserve">
+    <value>Сторінку не знайдено</value>
+  </data>
+  <data name="NotFound.Body" xml:space="preserve">
+    <value>Сторінка, яку ви шукаєте, не існує або була переміщена.</value>
+  </data>
+  <data name="NotFound.GoToDashboard" xml:space="preserve">
+    <value>Перейти до панелі</value>
+  </data>
+  <data name="Forbidden.PageTitle" xml:space="preserve">
+    <value>Доступ заборонено — FlowOS</value>
+  </data>
+  <data name="Forbidden.Title" xml:space="preserve">
+    <value>Доступ заборонено</value>
+  </data>
+  <data name="Forbidden.Body" xml:space="preserve">
+    <value>У вас немає дозволу на перегляд цієї сторінки.</value>
+  </data>
+  <data name="Forbidden.BackToWorkspace" xml:space="preserve">
+    <value>Назад до робочого простору</value>
+  </data>
+  <data name="Forbidden.SignIn" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="ServerError.PageTitle" xml:space="preserve">
+    <value>Щось пішло не так — FlowOS</value>
+  </data>
+  <data name="ServerError.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="ServerError.Body" xml:space="preserve">
+    <value>Сталася неочікувана помилка. Спробуйте оновити сторінку або повернутися за мить.</value>
+  </data>
+  <data name="ServerError.GoToDashboard" xml:space="preserve">
+    <value>Перейти до панелі</value>
+  </data>
 </root>

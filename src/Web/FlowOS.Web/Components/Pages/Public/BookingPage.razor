@@ -4,21 +4,23 @@
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Platform.Domain.Tenants
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Scheduling
 @using FlowOS.Web.SEO
 @inject IPublicScheduleClient Schedule
 @inject NavigationManager Nav
 @inject CreateBookingHandler BookingHandler
 @inject ITenantStatusQuery TenantStatus
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>@(Slot is not null ? "Book — " + Slot.Title : "Book a class — FlowOS")</PageTitle>
+<PageTitle>@(Slot is not null ? Localizer["Booking.PageTitlePrefix"] + Slot.Title : Localizer["Booking.PageTitleDefault"])</PageTitle>
 <HeadContent>
     @if (Slot is not null)
     {
         var studioUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/classes";
         var eventUrl = Nav.BaseUri.TrimEnd('/') + "/s/" + Slug + "/book/" + SlotId;
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Event(Slot.Title, Slot.StartUtc, Slot.EndUtc, eventUrl, Slot.StudioName, studioUrl))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (Slot.StudioName + " — Classes", studioUrl), ("Book: " + Slot.Title, eventUrl)]))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["Booking.BreadcrumbHome"].Value, Nav.BaseUri), (Slot.StudioName + Localizer["Booking.BreadcrumbClassesSuffix"], studioUrl), (Localizer["Booking.BreadcrumbBookPrefix"] + Slot.Title, eventUrl)]))</script>
     }
 </HeadContent>
 
@@ -26,16 +28,16 @@
 {
     <div class="bk-shell">
         <div class="bk-error-box">
-            <p class="bk-error-title">Class not available</p>
-            <p class="bk-error-body">This class is no longer open for booking.</p>
-            <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+            <p class="bk-error-title">@Localizer["Booking.NotAvailableTitle"]</p>
+            <p class="bk-error-body">@Localizer["Booking.NotAvailableBody"]</p>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
 }
 else if (_state == BookState.Loading || Slot is null)
 {
     <div class="bk-shell" aria-busy="true">
-        <p class="bk-loading">Loading…</p>
+        <p class="bk-loading">@Localizer["Booking.Loading"]</p>
     </div>
 }
 else if (_state == BookState.Success)
@@ -43,20 +45,20 @@ else if (_state == BookState.Success)
     <div class="bk-shell">
         <div class="bk-success-box">
             <div class="bk-success-icon" aria-hidden="true">✓</div>
-            <h1 class="bk-success-title">Booking confirmed</h1>
+            <h1 class="bk-success-title">@Localizer["Booking.Confirmed"]</h1>
             <div class="bk-slot-card bk-slot-card--confirmed">
                 <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
                 <div class="bk-slot-title">@Slot.Title</div>
                 <div class="bk-slot-studio">@Slot.StudioName</div>
             </div>
-            <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+            <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
         </div>
     </div>
 }
 else
 {
     <div class="bk-shell">
-        <a class="bk-back-link" href="/s/@Slug/classes">← Back to classes</a>
+        <a class="bk-back-link" href="/s/@Slug/classes">@Localizer["Booking.BackToClasses"]</a>
 
         <div class="bk-slot-card">
             <div class="bk-slot-time">@Slot.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @Slot.EndUtc.ToLocalTime().ToString("HH:mm")</div>
@@ -64,11 +66,11 @@ else
             <div class="bk-slot-studio">@Slot.StudioName</div>
             @if (Slot.Available <= 2)
             {
-                <span class="bk-spots-urgent">@Slot.Available spot@(Slot.Available == 1 ? "" : "s") left</span>
+                <span class="bk-spots-urgent">@(Slot.Available == 1 ? Localizer["Booking.SpotLeftSingular", Slot.Available] : Localizer["Booking.SpotsLeftPlural", Slot.Available])</span>
             }
             else
             {
-                <span class="bk-spots">@Slot.Available / @Slot.Capacity spots available</span>
+                <span class="bk-spots">@Localizer["Booking.SpotsAvailable", Slot.Available, Slot.Capacity]</span>
             }
         </div>
 
@@ -80,7 +82,7 @@ else
         }
 
         <button class="bk-confirm-btn" disabled="@(_isSubmitting)" @onclick="ConfirmAsync">
-            @(_isSubmitting ? "Booking…" : "Confirm booking")
+            @(_isSubmitting ? Localizer["Booking.Submitting"] : Localizer["Booking.Confirm"])
         </button>
     </div>
 }
@@ -99,10 +101,10 @@ else
 
     private string? ErrorMessage => _errorKey switch
     {
-        "booking.class_is_full" => "This class is now full.",
-        "booking.duplicate_active_booking" => "You already have a booking for this class.",
-        "tenant.suspended" => "Bookings are temporarily unavailable for this studio.",
-        _ => "Something went wrong. Please try again."
+        "booking.class_is_full" => Localizer["Booking.Error.ClassFull"],
+        "booking.duplicate_active_booking" => Localizer["Booking.Error.Duplicate"],
+        "tenant.suspended" => Localizer["Booking.Error.TenantSuspended"],
+        _ => Localizer["Booking.Error.Generic"]
     };
 
     protected override async Task OnParametersSetAsync()

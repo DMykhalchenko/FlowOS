@@ -1,12 +1,14 @@
 @page "/error/500"
 @layout AccountLayout
 @attribute [AllowAnonymous]
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Something went wrong — FlowOS</PageTitle>
+<PageTitle>@Localizer["ServerError.PageTitle"]</PageTitle>
 
 <div class="error-page">
     <span class="error-code" aria-hidden="true">500</span>
-    <h1 class="error-title">Something went wrong</h1>
-    <p class="error-body">An unexpected error occurred. Try refreshing the page or come back in a moment.</p>
-    <a href="/admin/schedule" class="error-btn">Go to dashboard</a>
+    <h1 class="error-title">@Localizer["ServerError.Title"]</h1>
+    <p class="error-body">@Localizer["ServerError.Body"]</p>
+    <a href="/admin/schedule" class="error-btn">@Localizer["ServerError.GoToDashboard"]</a>
 </div>

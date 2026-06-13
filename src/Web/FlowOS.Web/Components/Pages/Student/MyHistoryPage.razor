@@ -4,33 +4,35 @@
 @using FlowOS.Modules.Booking.Domain.ValueObjects
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Booking
+@using FlowOS.Web.Localization
 @inject IStudentBookingClient BookingClient
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Booking history — FlowOS</PageTitle>
+<PageTitle>@Localizer["MyHistory.PageTitle"]</PageTitle>
 
 <div class="me-shell">
     <header class="me-header">
-        <h1 class="me-title">My bookings</h1>
-        <nav class="me-tabs" aria-label="Personal area">
-            <a class="me-tab" href="/me/bookings">Upcoming</a>
-            <a class="me-tab me-tab--active" href="/me/history" aria-current="page">History</a>
-            <a class="me-tab" href="/me/membership">Membership</a>
+        <h1 class="me-title">@Localizer["MyBookings.Title"]</h1>
+        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
+            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
+            <a class="me-tab me-tab--active" href="/me/history" aria-current="page">@Localizer["MyBookings.TabHistory"]</a>
+            <a class="me-tab" href="/me/membership">@Localizer["MyBookings.TabMembership"]</a>
         </nav>
     </header>
 
     @if (_state == PageState.NoContext)
     {
-        <p class="me-empty">No studio context. Please sign in through a studio link.</p>
+        <p class="me-empty">@Localizer["MyBookings.NoContext"]</p>
     }
     else if (_state == PageState.Loading)
     {
-        <p class="me-empty" aria-busy="true">Loading…</p>
+        <p class="me-empty" aria-busy="true">@Localizer["MyBookings.Loading"]</p>
     }
     else if (_bookings.Count == 0)
     {
         <div class="me-empty-state">
-            <p class="me-empty">No past bookings.</p>
-            <p class="me-empty-hint">Completed and cancelled bookings will appear here.</p>
+            <p class="me-empty">@Localizer["MyHistory.EmptyPast"]</p>
+            <p class="me-empty-hint">@Localizer["MyHistory.EmptyPastHint"]</p>
         </div>
     }
     else
@@ -44,11 +46,11 @@
                     <div class="me-card-status">
                         @if (b.Status == "Cancelled")
                         {
-                            <span class="me-status-pill me-status-pill--cancelled">Cancelled</span>
+                            <span class="me-status-pill me-status-pill--cancelled">@Localizer["MyHistory.StatusCancelled"]</span>
                         }
                         else
                         {
-                            <span class="me-status-pill me-status-pill--past">Attended</span>
+                            <span class="me-status-pill me-status-pill--past">@Localizer["MyHistory.StatusAttended"]</span>
                         }
                     </div>
                 </div>

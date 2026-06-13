@@ -1,36 +1,39 @@
 @page "/p/{Slug}"
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
 @inject IPractitionerClient Practitioner
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>@(Profile is not null ? Profile.DisplayName + " — FlowOS" : "Not found — FlowOS")</PageTitle>
+<PageTitle>@(Profile is not null ? Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"] : Localizer["PractitionerPublic.NotFoundPageTitle"])</PageTitle>
 <HeadContent>
     @if (Profile is not null)
     {
-        var description = Profile.DisplayName + " — independent practitioner on FlowOS. Book classes and explore upcoming sessions.";
+        var description = Profile.DisplayName + Localizer["PractitionerPublic.MetaDescriptionSuffix"];
+        var profileTitle = Profile.DisplayName + Localizer["PractitionerPublic.PageTitleSuffix"];
         var url = Nav.BaseUri.TrimEnd('/') + "/p/" + Slug;
         <meta name="description" content="@description" />
-        <meta property="og:title" content="@(Profile.DisplayName + " — FlowOS")" />
+        <meta property="og:title" content="@profileTitle" />
         <meta property="og:description" content="@description" />
         <meta property="og:url" content="@url" />
         <meta property="og:type" content="profile" />
         <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" content="@(Profile.DisplayName + " — FlowOS")" />
+        <meta name="twitter:title" content="@profileTitle" />
         <meta name="twitter:description" content="@description" />
         <link rel="canonical" href="@url" />
         <script type="application/ld+json">@((MarkupString)JsonLdSchemas.Person(Profile.DisplayName, url, Profile.Disciplines.Select(d => d.Name).ToList()))</script>
-        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([("Home", Nav.BaseUri), (Profile.DisplayName, url)]))</script>
+        <script type="application/ld+json">@((MarkupString)JsonLdSchemas.BreadcrumbList([(Localizer["PractitionerPublic.BreadcrumbHome"].Value, Nav.BaseUri), (Profile.DisplayName, url)]))</script>
     }
 </HeadContent>
 
 @if (Profile is null)
 {
     <div class="pub-not-found">
-        <p>Practitioner not found.</p>
-        <a href="/">Back to home</a>
+        <p>@Localizer["PractitionerPublic.NotFound"]</p>
+        <a href="/">@Localizer["PractitionerPublic.BackToHome"]</a>
     </div>
 }
 else
@@ -51,18 +54,18 @@ else
                 }
                 @if (Profile.Trust is not null)
                 {
-                    <div class="pub-trust-badge" title="Trust score">
-                        <span>Щабель @MilestoneNumber(Profile.Trust.CurrentMilestone)</span>
+                    <div class="pub-trust-badge" title="@Localizer["PractitionerPublic.TrustScore"]">
+                        <span>@Localizer["PractitionerPublic.Milestone", MilestoneNumber(Profile.Trust.CurrentMilestone)]</span>
                         <span class="pub-trust-sep">·</span>
-                        <span>@Profile.Trust.Balance.ToString("0") Довіра</span>
+                        <span>@Localizer["PractitionerPublic.TrustBalance", Profile.Trust.Balance.ToString("0")]</span>
                     </div>
                 }
             </div>
         </header>
 
         <section class="pub-section">
-            <h2 class="pub-section-title">Upcoming classes</h2>
-            <p class="pub-empty">No upcoming classes scheduled.</p>
+            <h2 class="pub-section-title">@Localizer["PractitionerPublic.UpcomingClasses"]</h2>
+            <p class="pub-empty">@Localizer["PractitionerPublic.NoUpcomingClasses"]</p>
         </section>
     </div>
 }
