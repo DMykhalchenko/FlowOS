@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using TrustLedgerAggregate = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedger;
 using TrustLedgerEntryEntity = FlowOS.Modules.Practitioner.Domain.TrustLedger.TrustLedgerEntry;
@@ -46,7 +47,7 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
             e.Property(x => x.OccurredAt).HasColumnName("occurred_at");
 
             // Participants stored as comma-separated GUIDs.
-            e.Property(x => x.Participants)
+            var participantsProp = e.Property(x => x.Participants)
              .HasConversion(
                  list => string.Join(',', list.Select(p => p.Value)),
                  raw => (IReadOnlyList<PlatformActorId>)raw
@@ -55,6 +56,10 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
                      .ToList())
              .HasColumnName("participant_actor_ids")
              .HasMaxLength(2000);
+            participantsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlatformActorId>>(
+                (a, b) => a != null && b != null && a.SequenceEqual(b),
+                v => v.Aggregate(0, (h, p) => HashCode.Combine(h, p.Value.GetHashCode())),
+                v => (IReadOnlyList<PlatformActorId>)v.ToList()));
 
             e.Ignore(x => x.EffectiveDelta);
         });
