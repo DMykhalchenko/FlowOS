@@ -6,23 +6,24 @@
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Studio collaborations — FlowOS</PageTitle>
+<PageTitle>@Localizer["Collaborations.PageTitle"] — FlowOS</PageTitle>
 
 <div class="cl-shell">
     <header class="cl-header">
-        <h1 class="cl-title">Studio collaborations</h1>
+        <h1 class="cl-title">@Localizer["Collaborations.Title"]</h1>
     </header>
 
     @if (State == CollaborationsPageState.Loading)
     {
-        <p class="cl-empty" aria-busy="true">Loading…</p>
+        <p class="cl-empty" aria-busy="true">@Localizer["Collaborations.Loading"]</p>
     }
     else if (State == CollaborationsPageState.Empty)
     {
         <div class="cl-empty-state">
-            <p class="cl-empty">No collaborations yet.</p>
-            <p class="cl-empty-hint">Studios can invite you to collaborate once your profile is active.</p>
+            <p class="cl-empty">@Localizer["Collaborations.EmptyTitle"]</p>
+            <p class="cl-empty-hint">@Localizer["Collaborations.EmptyHint"]</p>
         </div>
     }
     else if (State == CollaborationsPageState.Loaded)
@@ -37,13 +38,13 @@
             {
                 <div class="cl-card">
                     <div class="cl-card-header">
-                        <div class="cl-studio-name">Studio @c.TenantId.ToString()[..8]…</div>
+                        <div class="cl-studio-name">@Localizer["Collaborations.StudioLabel", c.TenantId.ToString()[..8]]</div>
                         <div class="cl-badges">
                             @if (c.PorukaGranted)
                             {
-                                <span class="cl-poruka-badge" title="Poruka granted">⭐</span>
+                                <span class="cl-poruka-badge" title="@Localizer["Collaborations.PorukaGranted"]">⭐</span>
                             }
-                            <span class="cl-status-pill cl-status-pill--@c.Status.ToLowerInvariant()">@c.Status</span>
+                            <span class="cl-status-pill cl-status-pill--@c.Status.ToLowerInvariant()">@StatusLabel(c.Status)</span>
                         </div>
                     </div>
 
@@ -52,15 +53,15 @@
                         <div class="cl-actions">
                             <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => AcceptAsync(c.Id))">
-                                @ActionText("Accept", c.Id)
+                                @ActionText(Localizer["Collaborations.Accept"], c.Id)
                             </button>
                             <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => DeclineAsync(c.Id))">
-                                @ActionText("Decline", c.Id)
+                                @ActionText(Localizer["Collaborations.Decline"], c.Id)
                             </button>
                             <button class="cl-btn cl-btn--ghost" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => WithdrawAsync(c.Id))">
-                                @ActionText("Withdraw", c.Id)
+                                @ActionText(Localizer["Collaborations.Withdraw"], c.Id)
                             </button>
                         </div>
                     }
@@ -69,18 +70,18 @@
                         <div class="cl-actions">
                             <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PauseAsync(c.Id))">
-                                @ActionText("Pause", c.Id)
+                                @ActionText(Localizer["Collaborations.Pause"], c.Id)
                             </button>
                             @if (!c.PorukaGranted)
                             {
                                 <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
                                         @onclick="@(() => GrantPorukaAsync(c.Id))">
-                                    @ActionText("Grant Poruka", c.Id)
+                                    @ActionText(Localizer["Collaborations.GrantPoruka"], c.Id)
                                 </button>
                             }
                             <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
-                                End
+                                @Localizer["Collaborations.End"]
                             </button>
                         </div>
                     }
@@ -89,11 +90,11 @@
                         <div class="cl-actions">
                             <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => ResumeAsync(c.Id))">
-                                @ActionText("Resume", c.Id)
+                                @ActionText(Localizer["Collaborations.Resume"], c.Id)
                             </button>
                             <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
-                                End
+                                @Localizer["Collaborations.End"]
                             </button>
                         </div>
                     }
@@ -102,9 +103,9 @@
                     {
                         <div class="cl-end-form">
                             <div class="cl-field">
-                                <label class="cl-label" for="@($"end-reason-{c.Id}")">Reason code</label>
+                                <label class="cl-label" for="@($"end-reason-{c.Id}")">@Localizer["Collaborations.ReasonCode"]</label>
                                 <input id="@($"end-reason-{c.Id}")" class="cl-input" type="text"
-                                       placeholder="e.g. studio.closed"
+                                       placeholder="@Localizer["Collaborations.ReasonCodePlaceholder"]"
                                        value="@_endReason"
                                        @oninput="@(e => _endReason = e.Value?.ToString())" />
                             </div>
@@ -112,9 +113,9 @@
                                 <button class="cl-btn cl-btn--danger-fill"
                                         disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
                                         @onclick="@(() => EndAsync(c.Id))">
-                                    Confirm end
+                                    @Localizer["Collaborations.ConfirmEnd"]
                                 </button>
-                                <button class="cl-btn cl-btn--ghost" @onclick="CancelEnd">Cancel</button>
+                                <button class="cl-btn cl-btn--ghost" @onclick="CancelEnd">@Localizer["Collaborations.Cancel"]</button>
                             </div>
                         </div>
                     }
@@ -137,7 +138,16 @@
     private CollaborationsPageState State { get; set; } = CollaborationsPageState.Loading;
 
     private bool IsBusy(Guid id) => _busyId == id;
-    private string ActionText(string label, Guid id) => _busyId == id ? "Saving…" : label;
+    private string ActionText(string label, Guid id) => _busyId == id ? Localizer["Collaborations.Saving"] : label;
+
+    private string StatusLabel(string status) => status switch
+    {
+        "Invited" => Localizer["Collaborations.StatusInvited"].Value,
+        "Active" => Localizer["Collaborations.StatusActive"].Value,
+        "Paused" => Localizer["Collaborations.StatusPaused"].Value,
+        "Ended" => Localizer["Collaborations.StatusEnded"].Value,
+        _ => status
+    };
 
     protected override async Task OnParametersSetAsync()
     {
@@ -160,35 +170,35 @@
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.AcceptAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = "Collaboration accepted.";
+        _message = Localizer["Collaborations.Accepted"];
     }
 
     private async Task DeclineAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.DeclineAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = "Collaboration declined.";
+        _message = Localizer["Collaborations.Declined"];
     }
 
     private async Task WithdrawAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.WithdrawAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = "Collaboration withdrawn.";
+        _message = Localizer["Collaborations.Withdrawn"];
     }
 
     private async Task PauseAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.PauseAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = "Collaboration paused.";
+        _message = Localizer["Collaborations.Paused"];
     }
 
     private async Task ResumeAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.ResumeAsync(CollaborationId.From(id), CancellationToken.None));
-        _message = "Collaboration resumed.";
+        _message = Localizer["Collaborations.Resumed"];
     }
 
     private void PromptEndAsync(Guid id)
@@ -210,14 +220,14 @@
             await CollaborationClient.EndAsync(CollaborationId.From(id), _endReason!, CancellationToken.None));
         _endingId = null;
         _endReason = null;
-        _message = "Collaboration ended.";
+        _message = Localizer["Collaborations.Ended"];
     }
 
     private async Task GrantPorukaAsync(Guid id)
     {
         await RunTransitionAsync(id, async () =>
             await CollaborationClient.GrantPorukaAsync(CollaborationId.From(id), false, CancellationToken.None));
-        _message = "Poruka granted.";
+        _message = Localizer["Collaborations.PorukaGrantedMsg"];
     }
 
     private async Task RunTransitionAsync(Guid id, Func<Task<CollaborationDto>> transition)

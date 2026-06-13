@@ -1504,4 +1504,304 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Не вдалося підключитися. Перевірте токен і спробуйте ще раз.</value>
   </data>
+  <data name="Profile.PageTitle" xml:space="preserve">
+    <value>Мій профіль</value>
+  </data>
+  <data name="Profile.Title" xml:space="preserve">
+    <value>Мій профіль</value>
+  </data>
+  <data name="Profile.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Profile.CreateTitle" xml:space="preserve">
+    <value>Створіть профіль практика</value>
+  </data>
+  <data name="Profile.CreateIntro" xml:space="preserve">
+    <value>Налаштуйте свій профіль, щоб почати проводити заняття у FlowOS.</value>
+  </data>
+  <data name="Profile.DisplayName" xml:space="preserve">
+    <value>Відображуване ім’я</value>
+  </data>
+  <data name="Profile.DisplayNamePlaceholder" xml:space="preserve">
+    <value>Ваше публічне ім’я</value>
+  </data>
+  <data name="Profile.Creating" xml:space="preserve">
+    <value>Створення…</value>
+  </data>
+  <data name="Profile.CreateProfile" xml:space="preserve">
+    <value>Створити профіль</value>
+  </data>
+  <data name="Profile.ActivateHint" xml:space="preserve">
+    <value>Додайте принаймні одну дисципліну, потім активуйте профіль.</value>
+  </data>
+  <data name="Profile.Disciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Profile.NoDisciplines" xml:space="preserve">
+    <value>Дисциплін ще не додано.</value>
+  </data>
+  <data name="Profile.RemoveDiscipline" xml:space="preserve">
+    <value>Видалити {0}</value>
+  </data>
+  <data name="Profile.DisciplineName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Profile.DisciplineNamePlaceholderDraft" xml:space="preserve">
+    <value>напр. Він’яса-йога</value>
+  </data>
+  <data name="Profile.DisciplineNamePlaceholderActive" xml:space="preserve">
+    <value>напр. Інь-йога</value>
+  </data>
+  <data name="Profile.DisciplineCategory" xml:space="preserve">
+    <value>Категорія</value>
+  </data>
+  <data name="Profile.DisciplineCategoryPlaceholder" xml:space="preserve">
+    <value>напр. Йога</value>
+  </data>
+  <data name="Profile.AddDiscipline" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Profile.Activating" xml:space="preserve">
+    <value>Активація…</value>
+  </data>
+  <data name="Profile.ActivateProfile" xml:space="preserve">
+    <value>Активувати профіль</value>
+  </data>
+  <data name="Profile.SuspendedTitle" xml:space="preserve">
+    <value>Профіль призупинено</value>
+  </data>
+  <data name="Profile.SuspendedBody" xml:space="preserve">
+    <value>Ваш профіль було призупинено. Зверніться до служби підтримки по допомогу.</value>
+  </data>
+  <data name="Profile.StatusDraft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="Profile.StatusActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
+  <data name="Profile.StatusSuspended" xml:space="preserve">
+    <value>Призупинено</value>
+  </data>
+  <data name="Profile.Activated" xml:space="preserve">
+    <value>Профіль активовано.</value>
+  </data>
+  <data name="Collaborations.PageTitle" xml:space="preserve">
+    <value>Співпраця зі студіями</value>
+  </data>
+  <data name="Collaborations.Title" xml:space="preserve">
+    <value>Співпраця зі студіями</value>
+  </data>
+  <data name="Collaborations.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Collaborations.EmptyTitle" xml:space="preserve">
+    <value>Поки немає співпраць.</value>
+  </data>
+  <data name="Collaborations.EmptyHint" xml:space="preserve">
+    <value>Студії зможуть запросити вас до співпраці, щойно ваш профіль стане активним.</value>
+  </data>
+  <data name="Collaborations.StudioLabel" xml:space="preserve">
+    <value>Студія {0}…</value>
+  </data>
+  <data name="Collaborations.PorukaGranted" xml:space="preserve">
+    <value>Поруку надано</value>
+  </data>
+  <data name="Collaborations.StatusInvited" xml:space="preserve">
+    <value>Запрошено</value>
+  </data>
+  <data name="Collaborations.StatusActive" xml:space="preserve">
+    <value>Активна</value>
+  </data>
+  <data name="Collaborations.StatusPaused" xml:space="preserve">
+    <value>Призупинена</value>
+  </data>
+  <data name="Collaborations.StatusEnded" xml:space="preserve">
+    <value>Завершена</value>
+  </data>
+  <data name="Collaborations.Accept" xml:space="preserve">
+    <value>Прийняти</value>
+  </data>
+  <data name="Collaborations.Decline" xml:space="preserve">
+    <value>Відхилити</value>
+  </data>
+  <data name="Collaborations.Withdraw" xml:space="preserve">
+    <value>Відкликати</value>
+  </data>
+  <data name="Collaborations.Pause" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="Collaborations.GrantPoruka" xml:space="preserve">
+    <value>Надати Поруку</value>
+  </data>
+  <data name="Collaborations.End" xml:space="preserve">
+    <value>Завершити</value>
+  </data>
+  <data name="Collaborations.Resume" xml:space="preserve">
+    <value>Відновити</value>
+  </data>
+  <data name="Collaborations.Saving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="Collaborations.ReasonCode" xml:space="preserve">
+    <value>Код причини</value>
+  </data>
+  <data name="Collaborations.ReasonCodePlaceholder" xml:space="preserve">
+    <value>напр. studio.closed</value>
+  </data>
+  <data name="Collaborations.ConfirmEnd" xml:space="preserve">
+    <value>Підтвердити завершення</value>
+  </data>
+  <data name="Collaborations.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Collaborations.Accepted" xml:space="preserve">
+    <value>Співпрацю прийнято.</value>
+  </data>
+  <data name="Collaborations.Declined" xml:space="preserve">
+    <value>Співпрацю відхилено.</value>
+  </data>
+  <data name="Collaborations.Withdrawn" xml:space="preserve">
+    <value>Співпрацю відкликано.</value>
+  </data>
+  <data name="Collaborations.Paused" xml:space="preserve">
+    <value>Співпрацю призупинено.</value>
+  </data>
+  <data name="Collaborations.Resumed" xml:space="preserve">
+    <value>Співпрацю відновлено.</value>
+  </data>
+  <data name="Collaborations.Ended" xml:space="preserve">
+    <value>Співпрацю завершено.</value>
+  </data>
+  <data name="Collaborations.PorukaGrantedMsg" xml:space="preserve">
+    <value>Поруку надано.</value>
+  </data>
+  <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
+    <value>Мій розклад</value>
+  </data>
+  <data name="PractitionerSchedule.Title" xml:space="preserve">
+    <value>Мій розклад</value>
+  </data>
+  <data name="PractitionerSchedule.CalendarViewAria" xml:space="preserve">
+    <value>Вигляд календаря</value>
+  </data>
+  <data name="PractitionerSchedule.ViewDay" xml:space="preserve">
+    <value>День</value>
+  </data>
+  <data name="PractitionerSchedule.ViewWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="PractitionerSchedule.ViewMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="PractitionerSchedule.NoCollabsTitle" xml:space="preserve">
+    <value>Поки немає співпраць зі студіями</value>
+  </data>
+  <data name="PractitionerSchedule.NoCollabsHint" xml:space="preserve">
+    <value>Прийміть запрошення студії, щоб побачити тут свій розклад.</value>
+  </data>
+  <data name="PractitionerSchedule.ViewCollaborations" xml:space="preserve">
+    <value>Переглянути співпраці</value>
+  </data>
+  <data name="PractitionerSchedule.DayViewAria" xml:space="preserve">
+    <value>Вигляд дня</value>
+  </data>
+  <data name="PractitionerSchedule.NoSessionsDay" xml:space="preserve">
+    <value>Цього дня занять немає.</value>
+  </data>
+  <data name="PractitionerSchedule.Seats" xml:space="preserve">
+    <value>місць: {0}</value>
+  </data>
+  <data name="PractitionerSchedule.WeekViewAria" xml:space="preserve">
+    <value>Вигляд тижня</value>
+  </data>
+  <data name="PractitionerSchedule.MonthViewAria" xml:space="preserve">
+    <value>Вигляд місяця</value>
+  </data>
+  <data name="PractitionerSchedule.NoSessionsAria" xml:space="preserve">
+    <value>немає занять</value>
+  </data>
+  <data name="PractitionerSchedule.OneSessionAria" xml:space="preserve">
+    <value>1 заняття</value>
+  </data>
+  <data name="PractitionerSchedule.ManySessionsAria" xml:space="preserve">
+    <value>занять: {0}</value>
+  </data>
+  <data name="PractitionerSchedule.StudioLabel" xml:space="preserve">
+    <value>Студія {0}</value>
+  </data>
+  <data name="Spaces.PageTitle" xml:space="preserve">
+    <value>Мої простори</value>
+  </data>
+  <data name="Spaces.Title" xml:space="preserve">
+    <value>Мої простори</value>
+  </data>
+  <data name="Spaces.EmptyTitle" xml:space="preserve">
+    <value>Немає активних співпраць зі студіями</value>
+  </data>
+  <data name="Spaces.EmptyHint" xml:space="preserve">
+    <value>Студії, де у вас є активна співпраця, з’являться тут як простори, з яких можна планувати заняття.</value>
+  </data>
+  <data name="Spaces.ViewCollaborations" xml:space="preserve">
+    <value>Переглянути співпраці</value>
+  </data>
+  <data name="Spaces.TileMeta" xml:space="preserve">
+    <value>Студія платформи · Активна</value>
+  </data>
+  <data name="Spaces.CollaborationActive" xml:space="preserve">
+    <value>Співпраця активна</value>
+  </data>
+  <data name="Spaces.PorukaGranted" xml:space="preserve">
+    <value>Поруку надано</value>
+  </data>
+  <data name="Spaces.ViewScheduleAria" xml:space="preserve">
+    <value>Переглянути мій розклад у {0}</value>
+  </data>
+  <data name="Spaces.ViewSchedule" xml:space="preserve">
+    <value>Переглянути мій розклад</value>
+  </data>
+  <data name="Spaces.TakeSlotTitle" xml:space="preserve">
+    <value>Вибір слотів незабаром</value>
+  </data>
+  <data name="Spaces.TakeSlot" xml:space="preserve">
+    <value>Взяти слот</value>
+  </data>
+  <data name="Spaces.StudioLabel" xml:space="preserve">
+    <value>Студія {0}</value>
+  </data>
+  <data name="TrustLedger.PageTitle" xml:space="preserve">
+    <value>Реєстр довіри</value>
+  </data>
+  <data name="TrustLedger.Title" xml:space="preserve">
+    <value>Реєстр довіри</value>
+  </data>
+  <data name="TrustLedger.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="TrustLedger.OnboardTitle" xml:space="preserve">
+    <value>Відкрийте свій реєстр довіри</value>
+  </data>
+  <data name="TrustLedger.OnboardBody" xml:space="preserve">
+    <value>Реєстр довіри фіксує акти практики та спільну відповідальність. Відкрийте його, щоб почати будувати довіру у FlowOS.</value>
+  </data>
+  <data name="TrustLedger.Opening" xml:space="preserve">
+    <value>Відкриття…</value>
+  </data>
+  <data name="TrustLedger.OpenLedger" xml:space="preserve">
+    <value>Відкрити реєстр</value>
+  </data>
+  <data name="TrustLedger.BalanceLabel" xml:space="preserve">
+    <value>Баланс довіри</value>
+  </data>
+  <data name="TrustLedger.CurrentMilestone" xml:space="preserve">
+    <value>Поточна віха</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded" xml:space="preserve">
+    <value>Актів записано</value>
+  </data>
+  <data name="TrustLedger.ActHistory" xml:space="preserve">
+    <value>Історія актів</value>
+  </data>
+  <data name="TrustLedger.EarnedHint" xml:space="preserve">
+    <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та студіями.</value>
+  </data>
 </root>

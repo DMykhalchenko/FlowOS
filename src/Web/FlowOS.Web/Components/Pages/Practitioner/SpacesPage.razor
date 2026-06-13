@@ -5,12 +5,13 @@
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>My spaces — FlowOS</PageTitle>
+<PageTitle>@Localizer["Spaces.PageTitle"] — FlowOS</PageTitle>
 
 <div class="sp-shell">
     <header class="sp-header">
-        <h1 class="sp-title">My spaces</h1>
+        <h1 class="sp-title">@Localizer["Spaces.Title"]</h1>
     </header>
 
     @if (State == SpacesPageState.Loading)
@@ -26,9 +27,9 @@
     {
         <div class="sp-empty-state">
             <div class="sp-empty-icon">忍</div>
-            <p class="sp-empty-title">No active studio collaborations</p>
-            <p class="sp-empty-hint">Studios where you have an active collaboration will appear here as spaces you can schedule from.</p>
-            <a class="sp-link" href="/practitioner/collaborations">View collaborations</a>
+            <p class="sp-empty-title">@Localizer["Spaces.EmptyTitle"]</p>
+            <p class="sp-empty-hint">@Localizer["Spaces.EmptyHint"]</p>
+            <a class="sp-link" href="/practitioner/collaborations">@Localizer["Spaces.ViewCollaborations"]</a>
         </div>
     }
     else if (State == SpacesPageState.Loaded)
@@ -41,20 +42,20 @@
                         <div class="sp-tile-mark" aria-hidden="true">忍</div>
                         <div class="sp-tile-name-wrap">
                             <div class="sp-tile-name">@tile.StudioLabel</div>
-                            <div class="sp-tile-meta">Platform studio · Active</div>
+                            <div class="sp-tile-meta">@Localizer["Spaces.TileMeta"]</div>
                         </div>
                     </div>
 
                     <div class="sp-tile-indicators">
                         <div class="sp-tile-indicator">
                             <span class="sp-indicator-dot sp-indicator-dot--take" aria-hidden="true"></span>
-                            <span class="sp-indicator-text">Collaboration active</span>
+                            <span class="sp-indicator-text">@Localizer["Spaces.CollaborationActive"]</span>
                         </div>
                         @if (tile.PorukaGranted)
                         {
                             <div class="sp-tile-indicator">
                                 <span class="sp-indicator-dot sp-indicator-dot--ouchre" aria-hidden="true"></span>
-                                <span class="sp-indicator-text">Poruka granted</span>
+                                <span class="sp-indicator-text">@Localizer["Spaces.PorukaGranted"]</span>
                             </div>
                         }
                     </div>
@@ -62,12 +63,12 @@
                     <div class="sp-tile-actions">
                         <a class="sp-action-btn sp-action-btn--primary"
                            href="/practitioner/schedule"
-                           aria-label="View my schedule at @tile.StudioLabel">
-                            View my schedule
+                           aria-label="@Localizer["Spaces.ViewScheduleAria", tile.StudioLabel]">
+                            @Localizer["Spaces.ViewSchedule"]
                         </a>
                         <button class="sp-action-btn sp-action-btn--secondary" disabled
-                                title="Slot selection coming soon">
-                            Take a slot
+                                title="@Localizer["Spaces.TakeSlotTitle"]">
+                            @Localizer["Spaces.TakeSlot"]
                         </button>
                     </div>
                 </div>
@@ -101,7 +102,7 @@
             .Select((c, i) => new SpaceTileVm(
                 c.Id,
                 c.TenantId,
-                $"Studio {(char)('A' + i)}",
+                Localizer["Spaces.StudioLabel", ((char)('A' + i)).ToString()],
                 c.PorukaGranted))
             .ToList();
 

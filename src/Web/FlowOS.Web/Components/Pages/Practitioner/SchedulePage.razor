@@ -9,12 +9,13 @@
 @inject ICollaborationClient CollaborationClient
 @inject IPractitionerScheduleClient ScheduleClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>My schedule — FlowOS</PageTitle>
+<PageTitle>@Localizer["PractitionerSchedule.PageTitle"] — FlowOS</PageTitle>
 
 <div class="sc-shell">
     <header class="sc-header">
-        <h1 class="sc-title">My schedule</h1>
+        <h1 class="sc-title">@Localizer["PractitionerSchedule.Title"]</h1>
         @if (State == SchedulePageState.Loaded)
         {
             <div class="sc-nav">
@@ -28,21 +29,21 @@
     @if (State != SchedulePageState.Loaded)
     {
         <div class="sc-view-switcher sc-view-switcher--skeleton">
-            <span class="sc-view-btn sc-view-btn--active">Week</span>
+            <span class="sc-view-btn sc-view-btn--active">@Localizer["PractitionerSchedule.ViewWeek"]</span>
         </div>
     }
     else
     {
-        <div class="sc-view-switcher" role="tablist" aria-label="Calendar view">
+        <div class="sc-view-switcher" role="tablist" aria-label="@Localizer["PractitionerSchedule.CalendarViewAria"]">
             <button class="sc-view-btn @(View == CalendarView.Day ? "sc-view-btn--active" : "")"
                     role="tab" aria-selected="@(View == CalendarView.Day)"
-                    @onclick="@(() => SetView(CalendarView.Day))">Day</button>
+                    @onclick="@(() => SetView(CalendarView.Day))">@Localizer["PractitionerSchedule.ViewDay"]</button>
             <button class="sc-view-btn @(View == CalendarView.Week ? "sc-view-btn--active" : "")"
                     role="tab" aria-selected="@(View == CalendarView.Week)"
-                    @onclick="@(() => SetView(CalendarView.Week))">Week</button>
+                    @onclick="@(() => SetView(CalendarView.Week))">@Localizer["PractitionerSchedule.ViewWeek"]</button>
             <button class="sc-view-btn @(View == CalendarView.Month ? "sc-view-btn--active" : "")"
                     role="tab" aria-selected="@(View == CalendarView.Month)"
-                    @onclick="@(() => SetView(CalendarView.Month))">Month</button>
+                    @onclick="@(() => SetView(CalendarView.Month))">@Localizer["PractitionerSchedule.ViewMonth"]</button>
         </div>
     }
 
@@ -59,16 +60,16 @@
     {
         <div class="sc-empty-state">
             <div class="sc-empty-icon">忍</div>
-            <p class="sc-empty-title">No studio collaborations yet</p>
-            <p class="sc-empty-hint">Accept a studio invitation to see your schedule here.</p>
-            <a class="sc-link" href="/practitioner/collaborations">View collaborations</a>
+            <p class="sc-empty-title">@Localizer["PractitionerSchedule.NoCollabsTitle"]</p>
+            <p class="sc-empty-hint">@Localizer["PractitionerSchedule.NoCollabsHint"]</p>
+            <a class="sc-link" href="/practitioner/collaborations">@Localizer["PractitionerSchedule.ViewCollaborations"]</a>
         </div>
     }
     else if (State == SchedulePageState.Loaded)
     {
         @if (View == CalendarView.Day)
         {
-            <div class="sc-day-view" role="region" aria-label="Day view">
+            <div class="sc-day-view" role="region" aria-label="@Localizer["PractitionerSchedule.DayViewAria"]">
                 @{ var daySlots = GetSlotsForDay(_selectedDay); }
                 <div class="sc-day-heading">
                     <button class="sc-day-nav" @onclick="PrevDay">&#8249;</button>
@@ -77,7 +78,7 @@
                 </div>
                 @if (daySlots.Count == 0)
                 {
-                    <p class="sc-empty">No sessions on this day.</p>
+                    <p class="sc-empty">@Localizer["PractitionerSchedule.NoSessionsDay"]</p>
                 }
                 else
                 {
@@ -89,7 +90,7 @@
                                 <div class="sc-slot-title">@slot.Title</div>
                                 <div class="sc-slot-meta">
                                     <span class="sc-slot-studio">@StudioLabel(slot.StudioTenantId)</span>
-                                    <span class="sc-slot-cap">@slot.Capacity seats</span>
+                                    <span class="sc-slot-cap">@Localizer["PractitionerSchedule.Seats", slot.Capacity]</span>
                                 </div>
                             </div>
                         }
@@ -99,7 +100,7 @@
         }
         else if (View == CalendarView.Week)
         {
-            <div class="sc-week-view" role="region" aria-label="Week view">
+            <div class="sc-week-view" role="region" aria-label="@Localizer["PractitionerSchedule.WeekViewAria"]">
                 @foreach (var day in WeekDays)
                 {
                     var slots = GetSlotsForDay(day);
@@ -132,9 +133,9 @@
         }
         else
         {
-            <div class="sc-month-view" role="region" aria-label="Month view">
+            <div class="sc-month-view" role="region" aria-label="@Localizer["PractitionerSchedule.MonthViewAria"]">
                 <div class="sc-month-dow-row">
-                    @foreach (var dow in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                    @foreach (var dow in MonthDowLabels)
                     {
                         <div class="sc-month-dow">@dow</div>
                     }
@@ -152,7 +153,7 @@
                             var count = GetSlotsForDay(cellDate).Count;
                             <button class="sc-month-cell @(cellDate == DateOnly.FromDateTime(DateTime.Today) ? "sc-month-cell--today" : "") @(count > 0 ? "sc-month-cell--has-sessions" : "")"
                                     @onclick="@(() => DrillToDay(cellDate))"
-                                    aria-label="@cellDate.ToString("MMMM d"), @(count == 0 ? "no sessions" : count + " session" + (count == 1 ? "" : "s"))">
+                                    aria-label="@cellDate.ToString("MMMM d"), @SessionCountAria(count)">
                                 <span class="sc-month-day">@cellDate.Day</span>
                                 @if (count > 0)
                                 {
@@ -272,10 +273,23 @@
         View = CalendarView.Day;
     }
 
+    // Anchored on a known Monday (2024-01-01) so the row is always Mon..Sun in the active culture.
+    private IEnumerable<string> MonthDowLabels =>
+        Enumerable.Range(0, 7).Select(i => new DateOnly(2024, 1, 1).AddDays(i).ToString("ddd"));
+
+    private string SessionCountAria(int count) => count switch
+    {
+        0 => Localizer["PractitionerSchedule.NoSessionsAria"].Value,
+        1 => Localizer["PractitionerSchedule.OneSessionAria"].Value,
+        _ => Localizer["PractitionerSchedule.ManySessionsAria", count].Value
+    };
+
     private string StudioLabel(Guid tenantId)
     {
         var idx = _studioTenantIds.IndexOf(tenantId);
-        return idx >= 0 ? $"Studio {(char)('A' + idx)}" : $"Studio {tenantId.ToString()[..6]}";
+        return idx >= 0
+            ? Localizer["PractitionerSchedule.StudioLabel", ((char)('A' + idx)).ToString()]
+            : Localizer["PractitionerSchedule.StudioLabel", tenantId.ToString()[..6]];
     }
 
     private string StudioColorIndex(Guid tenantId)

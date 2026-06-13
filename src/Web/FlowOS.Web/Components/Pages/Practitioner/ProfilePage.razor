@@ -6,12 +6,13 @@
 @using FlowOS.Web.Practitioner
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>My profile — FlowOS</PageTitle>
+<PageTitle>@Localizer["Profile.PageTitle"] — FlowOS</PageTitle>
 
 <div class="pp-shell">
     <header class="pp-header">
-        <h1 class="pp-title">My profile</h1>
+        <h1 class="pp-title">@Localizer["Profile.Title"]</h1>
         @if (State is ProfilePageState.Draft or ProfilePageState.Active or ProfilePageState.Suspended)
         {
             <span class="pp-status-pill pp-status-pill--@StatusKey">@StatusLabel</span>
@@ -20,17 +21,17 @@
 
     @if (State == ProfilePageState.Loading)
     {
-        <p class="pp-empty" aria-busy="true">Loading…</p>
+        <p class="pp-empty" aria-busy="true">@Localizer["Profile.Loading"]</p>
     }
     else if (State == ProfilePageState.NoProfile)
     {
         <div class="pp-card">
-            <h2 class="pp-card-title">Create your practitioner profile</h2>
-            <p class="pp-muted">Set up your profile to start offering sessions on FlowOS.</p>
+            <h2 class="pp-card-title">@Localizer["Profile.CreateTitle"]</h2>
+            <p class="pp-muted">@Localizer["Profile.CreateIntro"]</p>
             <div class="pp-field">
-                <label class="pp-label" for="display-name">Display name</label>
+                <label class="pp-label" for="display-name">@Localizer["Profile.DisplayName"]</label>
                 <input id="display-name" class="pp-input" type="text"
-                       placeholder="Your public name"
+                       placeholder="@Localizer["Profile.DisplayNamePlaceholder"]"
                        value="@_displayName"
                        @oninput="@(e => _displayName = e.Value?.ToString())" />
             </div>
@@ -39,7 +40,7 @@
                 <p class="pp-message pp-message--error" role="alert">@_message</p>
             }
             <button class="pp-btn pp-btn--primary" disabled="@(!CanCreate)" @onclick="CreateProfileAsync">
-                @(_saving ? "Creating…" : "Create profile")
+                @(_saving ? Localizer["Profile.Creating"] : Localizer["Profile.CreateProfile"])
             </button>
         </div>
     }
@@ -53,14 +54,14 @@
                     <div class="pp-slug">flowos.app/p/@_profile.Slug</div>
                 </div>
             </div>
-            <p class="pp-muted pp-hint">Add at least one discipline, then activate your profile.</p>
+            <p class="pp-muted pp-hint">@Localizer["Profile.ActivateHint"]</p>
         </div>
 
         <div class="pp-card">
-            <h2 class="pp-card-title">Disciplines</h2>
+            <h2 class="pp-card-title">@Localizer["Profile.Disciplines"]</h2>
             @if (_profile!.Disciplines.Count == 0)
             {
-                <p class="pp-muted">No disciplines added yet.</p>
+                <p class="pp-muted">@Localizer["Profile.NoDisciplines"]</p>
             }
             else
             {
@@ -72,7 +73,7 @@
                                 <span class="pp-discipline-name">@d.Name</span>
                                 <span class="pp-discipline-cat">@d.Category</span>
                             </div>
-                            <button class="pp-btn-icon" title="Remove @d.Name"
+                            <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
                                     @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
                         </div>
                     }
@@ -80,21 +81,21 @@
             }
             <div class="pp-add-discipline">
                 <div class="pp-field">
-                    <label class="pp-label" for="disc-name">Name</label>
+                    <label class="pp-label" for="disc-name">@Localizer["Profile.DisciplineName"]</label>
                     <input id="disc-name" class="pp-input" type="text"
-                           placeholder="e.g. Vinyasa Yoga"
+                           placeholder="@Localizer["Profile.DisciplineNamePlaceholderDraft"]"
                            value="@_disciplineName"
                            @oninput="@(e => _disciplineName = e.Value?.ToString())" />
                 </div>
                 <div class="pp-field">
-                    <label class="pp-label" for="disc-cat">Category</label>
+                    <label class="pp-label" for="disc-cat">@Localizer["Profile.DisciplineCategory"]</label>
                     <input id="disc-cat" class="pp-input" type="text"
-                           placeholder="e.g. Yoga"
+                           placeholder="@Localizer["Profile.DisciplineCategoryPlaceholder"]"
                            value="@_disciplineCategory"
                            @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
                 </div>
                 <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
-                        @onclick="AddDisciplineAsync">Add</button>
+                        @onclick="AddDisciplineAsync">@Localizer["Profile.AddDiscipline"]</button>
             </div>
         </div>
 
@@ -106,7 +107,7 @@
         <button class="pp-btn pp-btn--primary pp-btn--full"
                 disabled="@(_saving || _profile!.Disciplines.Count == 0)"
                 @onclick="ActivateAsync">
-            @(_saving ? "Activating…" : "Activate profile")
+            @(_saving ? Localizer["Profile.Activating"] : Localizer["Profile.ActivateProfile"])
         </button>
     }
     else if (State == ProfilePageState.Active)
@@ -122,7 +123,7 @@
         </div>
 
         <div class="pp-card">
-            <h2 class="pp-card-title">Disciplines</h2>
+            <h2 class="pp-card-title">@Localizer["Profile.Disciplines"]</h2>
             <div class="pp-disciplines">
                 @foreach (var d in _profile!.Disciplines)
                 {
@@ -131,28 +132,28 @@
                             <span class="pp-discipline-name">@d.Name</span>
                             <span class="pp-discipline-cat">@d.Category</span>
                         </div>
-                        <button class="pp-btn-icon" title="Remove @d.Name"
+                        <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
                                 @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
                     </div>
                 }
             </div>
             <div class="pp-add-discipline">
                 <div class="pp-field">
-                    <label class="pp-label" for="disc-name-a">Name</label>
+                    <label class="pp-label" for="disc-name-a">@Localizer["Profile.DisciplineName"]</label>
                     <input id="disc-name-a" class="pp-input" type="text"
-                           placeholder="e.g. Yin Yoga"
+                           placeholder="@Localizer["Profile.DisciplineNamePlaceholderActive"]"
                            value="@_disciplineName"
                            @oninput="@(e => _disciplineName = e.Value?.ToString())" />
                 </div>
                 <div class="pp-field">
-                    <label class="pp-label" for="disc-cat-a">Category</label>
+                    <label class="pp-label" for="disc-cat-a">@Localizer["Profile.DisciplineCategory"]</label>
                     <input id="disc-cat-a" class="pp-input" type="text"
-                           placeholder="e.g. Yoga"
+                           placeholder="@Localizer["Profile.DisciplineCategoryPlaceholder"]"
                            value="@_disciplineCategory"
                            @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
                 </div>
                 <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
-                        @onclick="AddDisciplineAsync">Add</button>
+                        @onclick="AddDisciplineAsync">@Localizer["Profile.AddDiscipline"]</button>
             </div>
         </div>
 
@@ -164,8 +165,8 @@
     else if (State == ProfilePageState.Suspended)
     {
         <div class="pp-card pp-card--alert">
-            <h2 class="pp-card-title">Profile suspended</h2>
-            <p class="pp-muted">Your profile has been suspended. Contact support for assistance.</p>
+            <h2 class="pp-card-title">@Localizer["Profile.SuspendedTitle"]</h2>
+            <p class="pp-muted">@Localizer["Profile.SuspendedBody"]</p>
         </div>
     }
 </div>
@@ -185,13 +186,19 @@
 
     private string StatusLabel => State switch
     {
-        ProfilePageState.Draft => "Draft",
-        ProfilePageState.Active => "Active",
-        ProfilePageState.Suspended => "Suspended",
+        ProfilePageState.Draft => Localizer["Profile.StatusDraft"].Value,
+        ProfilePageState.Active => Localizer["Profile.StatusActive"].Value,
+        ProfilePageState.Suspended => Localizer["Profile.StatusSuspended"].Value,
         _ => string.Empty
     };
 
-    private string StatusKey => StatusLabel.ToLowerInvariant();
+    private string StatusKey => State switch
+    {
+        ProfilePageState.Draft => "draft",
+        ProfilePageState.Active => "active",
+        ProfilePageState.Suspended => "suspended",
+        _ => string.Empty
+    };
 
     private string Initials => _profile is null ? "?" :
         string.Concat(_profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -255,7 +262,7 @@
             var profile = await PractitionerClient.ActivateProfileAsync(
                 PractitionerProfileId.From(_profile.Id), CancellationToken.None);
             ApplyProfile(profile);
-            _message = "Profile activated.";
+            _message = Localizer["Profile.Activated"];
         }
         catch (InvalidOperationException ex)
         {
