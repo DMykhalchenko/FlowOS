@@ -40,6 +40,11 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
             e.Property(x => x.ActType).HasColumnName("act_type");
             e.Property(x => x.BaseDelta).HasColumnName("base_delta").HasPrecision(18, 4);
             e.Property(x => x.Multiplier).HasColumnName("multiplier").HasPrecision(18, 4);
+            // DEC-027 — frozen per-entry pricing version; never re-priced (no update path).
+            e.Property(x => x.WeightVersion)
+             .HasConversion(v => v.Value, raw => new WeightConfigVersion(raw))
+             .HasColumnName("weight_version")
+             .HasMaxLength(100);
             // DEC-029 A — opaque subject refs persist as their wrapped UUID and rehydrate through the
             // unguarded persistence boundary (FromStored), which round-trips any stored token,
             // including a future erasure sentinel that the live From() boundary would reject.

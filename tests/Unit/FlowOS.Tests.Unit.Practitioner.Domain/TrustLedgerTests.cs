@@ -139,6 +139,20 @@ public sealed class TrustLedgerTests
         Assert.Equal(7m, ledger.Balance);
     }
 
+    // DEC-027 forward-only — every entry freezes a non-empty WeightVersion; entries priced under
+    // the same version share it (no re-price path exists; entries are immutable records).
+    [Fact]
+    public void AppendActEntry_PinsNonEmptyWeightVersionOnEveryEntry()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        Append(ledger, 5m);
+        Append(ledger, 2m);
+
+        Assert.All(ledger.Entries, e => Assert.Equal(Version, e.WeightVersion));
+        Assert.All(ledger.Entries, e => Assert.False(string.IsNullOrEmpty(e.WeightVersion.Value)));
+    }
+
     // Raised once; carries only the owner's TrustDelta + WeightConfigVersion — no foreign subject ref
     // (the event type has no TrustSubjectRef field, so privacy is compile-enforced).
     [Fact]

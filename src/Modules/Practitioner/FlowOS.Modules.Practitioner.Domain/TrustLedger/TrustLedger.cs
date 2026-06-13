@@ -79,13 +79,14 @@ public sealed class TrustLedger : IPlatformOwned
             multiplier.Value,
             [.. subjects],
             signaller,
-            DateTimeOffset.UtcNow);
+            DateTimeOffset.UtcNow,
+            weightVersion);
 
         // §6 — append only; no entry is ever removed from _entries.
         _entries.Add(entry);
 
         _domainEvents.Add(new ActEntryAppended(
-            Id, entry.Id, ActorId, new TrustDelta(entry.EffectiveDelta), weightVersion, entry.OccurredAt));
+            Id, entry.Id, ActorId, new TrustDelta(entry.EffectiveDelta), entry.WeightVersion, entry.OccurredAt));
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();

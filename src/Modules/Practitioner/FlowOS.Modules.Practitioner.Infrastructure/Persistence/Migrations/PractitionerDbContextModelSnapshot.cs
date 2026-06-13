@@ -158,6 +158,12 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(2000)")
                                 .HasColumnName("subject_refs");
 
+                            b1.Property<string>("WeightVersion")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("weight_version");
+
                             b1.Property<Guid>("trust_ledger_id")
                                 .HasColumnType("uuid");
 

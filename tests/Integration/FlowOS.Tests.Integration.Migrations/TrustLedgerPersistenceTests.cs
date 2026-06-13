@@ -61,6 +61,7 @@ public sealed class TrustLedgerPersistenceTests : IAsyncLifetime
             var entry = Assert.Single(reloaded.Entries);
             Assert.Equal(signaller, entry.Signaller);
             Assert.True(entry.Subjects.SequenceEqual([signaller, other]));
+            Assert.Equal(new WeightConfigVersion("neutral-v1"), entry.WeightVersion);
         }
     }
 }
