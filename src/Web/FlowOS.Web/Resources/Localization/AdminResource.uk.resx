@@ -82,6 +82,9 @@
   <data name="Dashboard.Shortcut.AttendanceDesc" xml:space="preserve">
     <value>Реєстрація та присутність</value>
   </data>
+  <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
+    <value>Сторінки та публікації</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>
   </data>
@@ -450,6 +453,15 @@
   </data>
   <data name="CreateSlot.Created" xml:space="preserve">
     <value>Слот "{0}" створено ({1}).</value>
+  </data>
+  <data name="CreateSlot.InvalidStartDate" xml:space="preserve">
+    <value>Дата початку некоректна.</value>
+  </data>
+  <data name="CreateSlot.InvalidEndDate" xml:space="preserve">
+    <value>Дата закінчення некоректна або має бути після дати початку.</value>
+  </data>
+  <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
+    <value>Місткість повинна бути позитивним цілим числом.</value>
   </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Розклад</value>
@@ -873,6 +885,15 @@
   </data>
   <data name="CreateMembership.Created" xml:space="preserve">
     <value>Абонемент створено для {0} {1}.</value>
+  </data>
+  <data name="CreateMembership.NoClientSelected" xml:space="preserve">
+    <value>Будь ласка, спочатку оберіть клієнта.</value>
+  </data>
+  <data name="CreateMembership.InvalidVisitCount" xml:space="preserve">
+    <value>Кількість відвідувань має бути позитивним числом.</value>
+  </data>
+  <data name="CreateMembership.InvalidDates" xml:space="preserve">
+    <value>Введіть коректні дати: дата закінчення має бути після дати початку.</value>
   </data>
   <data name="ContentHub.Title" xml:space="preserve">
     <value>Контент</value>

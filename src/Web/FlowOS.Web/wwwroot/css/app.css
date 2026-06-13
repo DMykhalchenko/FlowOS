@@ -247,9 +247,18 @@ a {
 .flow-header-title {
     flex: 1;
     min-width: 0;
+    overflow: hidden;
+}
+
+.flow-header-title strong {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .flow-header-actions {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: var(--space-2, 8px);
@@ -852,6 +861,12 @@ a {
     box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
 }
 
+/* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor). */
+.flow-input[type="datetime-local"] {
+    cursor: pointer;
+    padding-right: 10px;
+}
+
 /* iOS Safari auto-zooms when a focused form control's font-size is < 16px. Desktop keeps the denser
    13px; on touch devices (coarse pointer — phones/tablets) bump controls to 16px so tapping a field
    never zooms the viewport. */
@@ -1073,6 +1088,7 @@ a {
     color: var(--sumi-2, #574f43);
     font-size: var(--text-sm, 13px);
     font-weight: 600;
+    min-width: 0;
 }
 
 @media (max-width: 560px) {
@@ -1119,6 +1135,11 @@ a {
     flex-wrap: wrap;
     gap: var(--space-3, 12px);
     margin-top: var(--space-4, 16px);
+}
+
+.flow-detail-list + .flow-action-row {
+    border-top: 1px solid var(--line, rgba(42,38,32,.10));
+    padding-top: var(--space-4, 16px);
 }
 
 /* ── FlowDataGrid — washi revalue (#514, #816) ── */
@@ -1335,6 +1356,13 @@ a {
 .flow-table-wrapper {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+}
+
+/* Full-bleed: table extends to panel edges so column headers align with panel border,
+   eliminating the horizontal offset from the panel's own padding. */
+.flow-panel .flow-table-wrapper {
+    margin-left: calc(-1 * var(--space-4));
+    margin-right: calc(-1 * var(--space-4));
 }
 
 /* Pagination — Previous / page indicator / Next. */
