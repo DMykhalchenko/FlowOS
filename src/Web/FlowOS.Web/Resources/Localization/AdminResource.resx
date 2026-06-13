@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Dashboard.Eyebrow" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
+  <data name="Dashboard.Welcome" xml:space="preserve">
+    <value>Welcome back. Choose an area to manage your studio.</value>
+  </data>
+  <data name="Dashboard.WelcomeNoStudio" xml:space="preserve">
+    <value>Welcome back. Your account isn't linked to a studio workspace yet.</value>
+  </data>
+  <data name="Dashboard.CreateStudio" xml:space="preserve">
+    <value>Create your studio</value>
+  </data>
+  <data name="Dashboard.Shortcut.CrmDesc" xml:space="preserve">
+    <value>Clients and relationships</value>
+  </data>
+  <data name="Dashboard.Shortcut.ScheduleDesc" xml:space="preserve">
+    <value>Classes and sessions</value>
+  </data>
+  <data name="Dashboard.Shortcut.BookingsDesc" xml:space="preserve">
+    <value>Reservations and waitlists</value>
+  </data>
+  <data name="Dashboard.Shortcut.AttendanceDesc" xml:space="preserve">
+    <value>Check-ins and presence</value>
+  </data>
+  <data name="ClientList.Title" xml:space="preserve">
+    <value>Clients</value>
+  </data>
+  <data name="ClientList.NewClient" xml:space="preserve">
+    <value>New client</value>
+  </data>
+  <data name="ClientList.ForbiddenBody" xml:space="preserve">
+    <value>Client management requires a selected studio context.</value>
+  </data>
+  <data name="ClientList.SearchAria" xml:space="preserve">
+    <value>Search clients</value>
+  </data>
+  <data name="ClientList.SearchPlaceholder" xml:space="preserve">
+    <value>Name or email</value>
+  </data>
+  <data name="ClientList.Loading" xml:space="preserve">
+    <value>Loading clients...</value>
+  </data>
+  <data name="ClientList.LoadErrorTitle" xml:space="preserve">
+    <value>Clients could not load</value>
+  </data>
+  <data name="ClientList.LoadErrorBody" xml:space="preserve">
+    <value>Retry the search or contact the studio support team.</value>
+  </data>
+  <data name="ClientList.EmptyTitle" xml:space="preserve">
+    <value>No clients found</value>
+  </data>
+  <data name="ClientList.EmptyBody" xml:space="preserve">
+    <value>Adjust the search or create a new client for this studio.</value>
+  </data>
+  <data name="ClientList.ListAria" xml:space="preserve">
+    <value>Client list</value>
+  </data>
+</root>

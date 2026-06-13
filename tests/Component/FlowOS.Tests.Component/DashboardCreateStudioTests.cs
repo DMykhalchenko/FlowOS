@@ -16,6 +16,10 @@ public sealed class DashboardCreateStudioTests : BunitContext
         Services.AddStudioStaffPolicy();
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, DenyAuthorizationService>();
+
+        // DashboardPage now resolves IStringLocalizer (localized chrome, #1016).
+        Services.AddLogging();
+        Services.AddLocalization(options => options.ResourcesPath = "Resources");
     }
 
     [Fact]

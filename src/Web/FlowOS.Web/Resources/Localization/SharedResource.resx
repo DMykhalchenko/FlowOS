@@ -67,4 +67,112 @@
   <data name="Common.Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="Common.New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Common.View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Common.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Common.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Common.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Common.Searching" xml:space="preserve">
+    <value>Searching...</value>
+  </data>
+  <data name="Common.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Common.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Common.Loading" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="Common.AccessUnavailable" xml:space="preserve">
+    <value>Access unavailable</value>
+  </data>
+  <data name="Common.UnexpectedError" xml:space="preserve">
+    <value>An unexpected error occurred. Please try again.</value>
+  </data>
+  <data name="Common.PageOf" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Nav.Dashboard" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Nav.Crm" xml:space="preserve">
+    <value>CRM</value>
+  </data>
+  <data name="Nav.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Nav.Bookings" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="Nav.Attendance" xml:space="preserve">
+    <value>Attendance</value>
+  </data>
+  <data name="Nav.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Nav.Memberships" xml:space="preserve">
+    <value>Memberships</value>
+  </data>
+  <data name="Nav.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Nav.Shop" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Nav.ContentHub" xml:space="preserve">
+    <value>Content Hub</value>
+  </data>
+  <data name="Nav.Gamification" xml:space="preserve">
+    <value>Gamification</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Header.Studio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Header.SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Header.OpenNav" xml:space="preserve">
+    <value>Open navigation menu</value>
+  </data>
+  <data name="Header.CloseNav" xml:space="preserve">
+    <value>Close navigation menu</value>
+  </data>
+  <data name="Header.NoStudio" xml:space="preserve">
+    <value>No studio selected</value>
+  </data>
+  <data name="Header.StudioClaimMissing" xml:space="preserve">
+    <value>Studio claim missing</value>
+  </data>
+  <data name="Header.SignedOut" xml:space="preserve">
+    <value>Signed out</value>
+  </data>
+  <data name="Error.BoundaryTitle" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Error.BoundaryBody" xml:space="preserve">
+    <value>Refresh the page or return to the workspace.</value>
+  </data>
+  <data name="Table.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Table.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Table.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
 </root>

@@ -1,19 +1,21 @@
 @page "/dashboard"
 @using FlowOS.Web.Security
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Dashboard - FlowOS</PageTitle>
+<PageTitle>@Shared["Nav.Dashboard"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="dashboard-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Workspace</p>
-            <h1 id="dashboard-title">Dashboard</h1>
+            <p class="flow-eyebrow">@Localizer["Dashboard.Eyebrow"]</p>
+            <h1 id="dashboard-title">@Shared["Nav.Dashboard"]</h1>
         </div>
     </header>
 
     <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
         <Authorized>
-            <p class="flow-muted">Welcome back. Choose an area to manage your studio.</p>
+            <p class="flow-muted">@Localizer["Dashboard.Welcome"]</p>
 
             <ul class="flow-dashboard-grid" role="list">
                 @foreach (var shortcut in Shortcuts)
@@ -21,8 +23,8 @@
                     <li>
                         <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
                             <FlowIcon Name="@shortcut.Icon" Size="20" />
-                            <span class="flow-dashboard-card-title">@shortcut.Label</span>
-                            <span class="flow-dashboard-card-desc">@shortcut.Description</span>
+                            <span class="flow-dashboard-card-title">@Shared[shortcut.LabelKey]</span>
+                            <span class="flow-dashboard-card-desc">@Localizer[shortcut.DescriptionKey]</span>
                         </a>
                     </li>
                 }
@@ -30,9 +32,9 @@
         </Authorized>
         <NotAuthorized>
             <div class="flow-state-panel">
-                <p class="flow-muted">Welcome back. Your account isn't linked to a studio workspace yet.</p>
+                <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
                 <form method="post" action="/account/create-studio" class="flow-create-studio">
-                    <button type="submit">Create your studio</button>
+                    <button type="submit">@Localizer["Dashboard.CreateStudio"]</button>
                 </form>
             </div>
         </NotAuthorized>
@@ -42,11 +44,11 @@
 @code {
     private static readonly IReadOnlyList<Shortcut> Shortcuts =
     [
-        new("CRM", "/admin/crm", "clients", "Clients and relationships"),
-        new("Schedule", "/admin/schedule", "schedule", "Classes and sessions"),
-        new("Bookings", "/admin/bookings", "bookings", "Reservations and waitlists"),
-        new("Attendance", "/admin/attendance", "attendance", "Check-ins and presence")
+        new("Nav.Crm", "/admin/crm", "clients", "Dashboard.Shortcut.CrmDesc"),
+        new("Nav.Schedule", "/admin/schedule", "schedule", "Dashboard.Shortcut.ScheduleDesc"),
+        new("Nav.Bookings", "/admin/bookings", "bookings", "Dashboard.Shortcut.BookingsDesc"),
+        new("Nav.Attendance", "/admin/attendance", "attendance", "Dashboard.Shortcut.AttendanceDesc")
     ];
 
-    private sealed record Shortcut(string Label, string Href, string Icon, string Description);
+    private sealed record Shortcut(string LabelKey, string Href, string Icon, string DescriptionKey);
 }

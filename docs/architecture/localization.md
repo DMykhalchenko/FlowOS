@@ -20,8 +20,14 @@ epic #942 decision above: `en` default, EN/UK only.)
 
 - Domain returns error **codes** only — no localized text in the domain layer.
 - Localization is applied in the UI / API / notification layers, keyed by stable identifiers.
-- UI strings resolve through `IStringLocalizer`; shared chrome uses `IStringLocalizer<SharedResource>`
-  backed by `Resources/Localization/SharedResource.{culture}.resx`, page strings use per-page resources.
+- UI strings resolve through `IStringLocalizer`. Two resource tiers:
+  - **`SharedResource`** — cross-cutting vocabulary reused across areas (common buttons, table
+    headers, pagination, generic states/errors) and the app shell chrome (nav, header, error
+    boundary). Keys are namespaced (`Common.*`, `Nav.*`, `Header.*`, `Table.*`, `Error.*`).
+  - **Per-area resources** (e.g. `AdminResource`) — strings specific to one area, keyed by page
+    (`Dashboard.*`, `ClientList.*`). Preferred over per-page `.resx` files to avoid resource sprawl
+    across the area's many pages; reuse `SharedResource` for anything cross-cutting.
+  Both resolve at `Resources/Localization/<Resource>.{culture}.resx`.
 
 ## UI mechanism (epic #942 / TRC-I18N-001)
 
