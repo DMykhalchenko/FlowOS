@@ -94,7 +94,7 @@ design-method guard names: rigour as an escape from the vulnerability of real co
 **Maps:** GAP-1 (act→ledger→balance) + GAP-2 (weights + DEC-027). **Load-bearing: CRITICAL.
 Irreversible: HIGH.** Go-live gated by G0.
 
-**Blueprint to author:** `docs/architecture/domain/trust-ledger-blueprint.md`
+**Blueprint:** `docs/architecture/domain/trust-ledger-blueprint.md` (TRC-TRUST-LEDGER-001) — **authored** (#1084). Key finding: the existing `TrustLedger` code has drifted from current-truth (embedded Щаблі, caller-supplied deltas, non-opaque IDs, placeholder weights), so M6 is *hardening before go-live*, not greenfield.
 - TrustLedger aggregate; append-only `LedgerEntry`; balance **derived** from the ledger, never stored
   as a mutable field (DEC-017, invariant 6).
 - Opaque-ID constraint (DEC-022) and no-stored-balance constraint (DEC-017) encoded as aggregate
