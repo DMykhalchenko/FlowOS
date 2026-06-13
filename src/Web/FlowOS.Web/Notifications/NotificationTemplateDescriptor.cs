@@ -2,22 +2,24 @@ namespace FlowOS.Web.Notifications;
 
 // Curated UI descriptor for a manually-triggerable notification template.
 // Defined here as a Web-layer concern; keys match what the Telegram module dispatches.
+// Label, CorrelationKeyLabelKey, and CorrelationKeyPlaceholderKey are AdminResource keys —
+// pass them through IStringLocalizer<AdminResource> at the call site.
 public sealed record NotificationTemplateDescriptor(
     string Key,
-    string Label,
+    string LabelKey,
     bool RequiresCorrelationKey,
-    string CorrelationKeyLabel = "Correlation key",
-    string CorrelationKeyPlaceholder = "");
+    string CorrelationKeyLabelKey = "Notifications.CorrelationKey.Default",
+    string? CorrelationKeyPlaceholderKey = null);
 
 public static class NotificationTemplates
 {
     public static readonly IReadOnlyList<NotificationTemplateDescriptor> All =
     [
-        new("telegram.booking.confirmed",     "Booking — Confirmed",     RequiresCorrelationKey: true,  "Booking reference", "booking:…"),
-        new("telegram.booking.cancelled",     "Booking — Cancelled",     RequiresCorrelationKey: true,  "Booking reference", "booking:…"),
-        new("telegram.booking.upcoming_list", "Booking — Upcoming list", RequiresCorrelationKey: false),
-        new("telegram.booking.no_upcoming",   "Booking — No upcoming",   RequiresCorrelationKey: false),
-        new("telegram.schedule.upcoming_slots", "Schedule — Upcoming slots", RequiresCorrelationKey: false),
-        new("telegram.schedule.no_slots",     "Schedule — No slots",     RequiresCorrelationKey: false),
+        new("telegram.booking.confirmed",       "Notifications.Template.BookingConfirmed",     RequiresCorrelationKey: true,  "Notifications.CorrelationKey.BookingRef", "Notifications.CorrelationKey.BookingRefPlaceholder"),
+        new("telegram.booking.cancelled",       "Notifications.Template.BookingCancelled",     RequiresCorrelationKey: true,  "Notifications.CorrelationKey.BookingRef", "Notifications.CorrelationKey.BookingRefPlaceholder"),
+        new("telegram.booking.upcoming_list",   "Notifications.Template.BookingUpcomingList",  RequiresCorrelationKey: false),
+        new("telegram.booking.no_upcoming",     "Notifications.Template.BookingNoUpcoming",    RequiresCorrelationKey: false),
+        new("telegram.schedule.upcoming_slots", "Notifications.Template.ScheduleUpcomingSlots", RequiresCorrelationKey: false),
+        new("telegram.schedule.no_slots",       "Notifications.Template.ScheduleNoSlots",      RequiresCorrelationKey: false),
     ];
 }
