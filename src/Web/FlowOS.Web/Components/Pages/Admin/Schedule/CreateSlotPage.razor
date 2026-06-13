@@ -132,9 +132,24 @@
 
     private async Task CreateAsync()
     {
-        if (!TryParseUtc(_model.Start, out var start)) return;
-        if (!TryParseUtc(_model.End, out var end) || end <= start) return;
-        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0) return;
+        if (!TryParseUtc(_model.Start, out var start))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidStartDate"];
+            return;
+        }
+        if (!TryParseUtc(_model.End, out var end) || end <= start)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidEndDate"];
+            return;
+        }
+        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidCapacity"];
+            return;
+        }
         if (_tenantId is null) return;
 
         _isLoading = true;
