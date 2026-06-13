@@ -9,6 +9,7 @@ using FlowOS.Modules.Integrations.Infrastructure.OAuth;
 using FlowOS.Modules.Integrations.Infrastructure.Persistence;
 using FlowOS.Modules.Integrations.Infrastructure.Registry;
 using FlowOS.Modules.Integrations.Infrastructure.Security;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +36,12 @@ public static class IntegrationsInfrastructureExtensions
         services.AddSingleton<IIntegrationFeatureFlags, StaticIntegrationFeatureFlags>();
         services.AddSingleton<IProviderCapabilityRegistry, ProviderCapabilityRegistry>();
         services.AddSingleton<ITenantContextAccessor, ScopedTenantContextAccessor>();
-        services.AddDataProtection();
+        var dpKeyPath = configuration["DataProtection:KeyPath"]
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "flowos", "dp-keys");
+
+        services.AddDataProtection()
+            .PersistKeysToFileSystem(new DirectoryInfo(dpKeyPath))
+            .SetApplicationName("FlowOS");
         services.AddScoped<ICredentialEncryptionService, DataProtectionCredentialEncryptionService>();
         services.AddScoped<TenantIntegrationAdminStatusQueryHandler>();
         services.AddScoped<DisableTenantIntegrationHandler>();
