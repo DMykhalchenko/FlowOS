@@ -115,7 +115,8 @@ public static class DomainErrorCodes
         public const string LedgerNotFound = "trust.ledger_not_found";
         public const string SignallerMustBeParticipant = "trust.signaller_must_be_participant";
         public const string SharedActRequiresTwoParticipants = "trust.shared_act_requires_two_participants";
-        public const string MultiplierCannotBeZero = "trust.multiplier_cannot_be_zero";
+        public const string MultiplierNotNeutral = "trust.multiplier_not_neutral";
+        public const string WeightNotConfiguredForAct = "trust.weight_not_configured_for_act";
     }
 
     public static class StudioCollaboration

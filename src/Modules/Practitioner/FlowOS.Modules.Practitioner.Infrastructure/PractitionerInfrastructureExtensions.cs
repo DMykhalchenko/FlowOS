@@ -1,5 +1,6 @@
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,8 +35,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
 
+        services.AddSingleton<ITrustWeightConfig, NeutralTrustWeightConfig>();
         services.AddScoped<OpenTrustLedgerHandler>();
-        services.AddScoped<RecordActHandler>();
+        services.AddScoped<AppendActEntryHandler>();
         services.AddScoped<GetTrustLedgerHandler>();
         services.AddScoped<GetTrustLedgerEntriesHandler>();
 
