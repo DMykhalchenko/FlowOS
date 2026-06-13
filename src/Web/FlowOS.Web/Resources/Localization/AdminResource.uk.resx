@@ -1066,6 +1066,9 @@
   <data name="Attendance.ForbiddenBody" xml:space="preserve">
     <value>Відвідуваністю можуть керувати інструктори, адміністратори стійки та адміністратори студії з вибраною студією.</value>
   </data>
+  <data name="Attendance.ForbiddenCta" xml:space="preserve">
+    <value>Перейти до налаштувань</value>
+  </data>
   <data name="Attendance.ErrorTitle" xml:space="preserve">
     <value>Щось пішло не так</value>
   </data>

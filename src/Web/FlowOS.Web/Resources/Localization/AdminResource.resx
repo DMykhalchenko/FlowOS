@@ -1066,6 +1066,9 @@
   <data name="Attendance.ForbiddenBody" xml:space="preserve">
     <value>Attendance can be managed by instructors, receptionists, and studio admins with a selected studio.</value>
   </data>
+  <data name="Attendance.ForbiddenCta" xml:space="preserve">
+    <value>Go to Settings</value>
+  </data>
   <data name="Attendance.ErrorTitle" xml:space="preserve">
     <value>Something went wrong</value>
   </data>
