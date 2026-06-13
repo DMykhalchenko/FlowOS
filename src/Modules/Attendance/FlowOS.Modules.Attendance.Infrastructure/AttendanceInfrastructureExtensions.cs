@@ -18,7 +18,9 @@ public static class AttendanceInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Attendance' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<AttendanceDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<AttendanceDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance")));
 
         services.AddScoped<IAttendanceRepository, AttendanceRecordRepository>();
         services.AddScoped<MarkAttendanceHandler>();

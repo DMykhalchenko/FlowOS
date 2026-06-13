@@ -38,6 +38,14 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         return new DbContextOptionsBuilder<T>().UseNpgsql(cs).Options;
     }
 
+    private DbContextOptions<T> OptionsWithHistory<T>(string dbName, string historySchema) where T : DbContext
+    {
+        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", dbName);
+        return new DbContextOptionsBuilder<T>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", historySchema))
+            .Options;
+    }
+
     [Fact]
     public async Task Platform_MigratesCleanly()
     {
@@ -69,22 +77,57 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
     [Fact]
     public async Task CRM_MigratesCleanly()
     {
-        await using var ctx = new CrmDbContext(Options<CrmDbContext>("crm"));
+        await using var ctx = new CrmDbContext(OptionsWithHistory<CrmDbContext>("crm", "crm"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Attendance_MigratesCleanly()
     {
-        await using var ctx = new AttendanceDbContext(Options<AttendanceDbContext>("attendance"));
+        await using var ctx = new AttendanceDbContext(OptionsWithHistory<AttendanceDbContext>("attendance", "attendance"));
         await ctx.Database.MigrateAsync();
     }
 
     [Fact]
     public async Task Notifications_MigratesCleanly()
     {
-        await using var ctx = new NotificationsDbContext(Options<NotificationsDbContext>("notifications"));
+        await using var ctx = new NotificationsDbContext(OptionsWithHistory<NotificationsDbContext>("notifications", "notifications"));
         await ctx.Database.MigrateAsync();
+    }
+
+    [Fact]
+    public async Task SharedDatabase_CrmAttendanceNotifications_AllTablesMigrated()
+    {
+        // Regression for #1052: CRM, Attendance, and Notifications all share migration ID
+        // "20260602192611_InitialSchema". Without schema-scoped history tables, CRM writes
+        // the ID to public.__EFMigrationsHistory first; Attendance and Notifications then
+        // skip their InitialSchema, leaving attendance.attendance_records and
+        // notifications.notification_requests uncreated (Npgsql 42P01 at runtime).
+        var cs = _postgres.GetConnectionString();
+
+        var crmOptions = new DbContextOptionsBuilder<CrmDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))
+            .Options;
+        var attendanceOptions = new DbContextOptionsBuilder<AttendanceDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
+            .Options;
+        var notificationsOptions = new DbContextOptionsBuilder<NotificationsDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications"))
+            .Options;
+
+        await using var crmCtx = new CrmDbContext(crmOptions);
+        await using var attendanceCtx = new AttendanceDbContext(attendanceOptions);
+        await using var notificationsCtx = new NotificationsDbContext(notificationsOptions);
+
+        // Migrate in the same order as Program.cs
+        await crmCtx.Database.MigrateAsync();
+        await attendanceCtx.Database.MigrateAsync();
+        await notificationsCtx.Database.MigrateAsync();
+
+        // Verify tables exist by querying them — throws 42P01 if migration was skipped
+        _ = await crmCtx.Clients.CountAsync();
+        _ = await attendanceCtx.AttendanceRecords.CountAsync();
+        _ = await notificationsCtx.Notifications.CountAsync();
     }
 
     [Fact]
