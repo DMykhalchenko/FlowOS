@@ -14,7 +14,7 @@ Related and composed-with (does not replace these — sits above them as the met
 - design-system.md — Radzen-is-baseline-for-admin decision, token names
 - frontend-testing-spec.md (TRC-FE-TESTING-001) — how the tests below run
 - frontend-ux skill (.claude/skills/frontend-ux) — per-task discipline
-- flow-line-system-spec.md (TRC-FLOWLINE-001) + addendum-001 — the connective layer
+
 - mobile-ios.md — ergonomics reference, already in the skill
 
 ---
@@ -106,22 +106,6 @@ Each component, at each atomic level, declares:
 - **States** — the State Contract from component-catalog (loading, empty, disabled,
   readonly, validation error, permission denied, destructive confirm, success/fail)
   — only those it can naturally show.
-- **Anchors** — *publish-only* points where a flow line MAY enter/exit, tucked under
-  an edge (see 3.2). Declaring anchors never makes the component depend on a line.
-
-### 3.2 Connection contract (flow-line — how components RELATE)
-The flow line is a **second layer above the component layer** — the formalised
-"interaction between components" the project asked to test before full assembly.
-It is governed by flow-line-system-spec.md + addendum-001, whose hard invariant is:
-
-> **The flow line is never load-bearing.** Layout is independent of it; anchors are
-> publish-only; the line is a consumer never a director; it silently doesn't draw
-> where it can't lay; removing the whole overlay leaves composition identical.
-
-So flow-line is the connection contract, but a **non-structural** one. Components
-relate *visually* through it without *depending* on it. This is the World-of-Goo
-guard: connections that decorate, never connections that hold.
-
 ---
 
 ## 4. Atomic build order (bottom-up, with approval gates)
