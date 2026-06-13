@@ -82,6 +82,9 @@
   <data name="Dashboard.Shortcut.AttendanceDesc" xml:space="preserve">
     <value>Реєстрація та присутність</value>
   </data>
+  <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
+    <value>Сторінки та публікації</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>
   </data>

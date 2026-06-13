@@ -61,6 +61,9 @@ docs/reports/release-readiness.md
 # Local tooling environment isolation cache
 .flowos-tooling/
 
+# Local Data Protection key storage (dev only; production uses a mounted volume)
+.flowos/
+
 # Claude Code: track shared team settings, subagents, project commands, and skill references; ignore personal/local files
 .claude/*
 !.claude/settings.json

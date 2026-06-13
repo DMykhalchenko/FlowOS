@@ -47,7 +47,8 @@
         new("Nav.Crm", "/admin/crm", "clients", "Dashboard.Shortcut.CrmDesc"),
         new("Nav.Schedule", "/admin/schedule", "schedule", "Dashboard.Shortcut.ScheduleDesc"),
         new("Nav.Bookings", "/admin/bookings", "bookings", "Dashboard.Shortcut.BookingsDesc"),
-        new("Nav.Attendance", "/admin/attendance", "attendance", "Dashboard.Shortcut.AttendanceDesc")
+        new("Nav.Attendance", "/admin/attendance", "attendance", "Dashboard.Shortcut.AttendanceDesc"),
+        new("Nav.ContentHub", "/admin/content", "article", "Dashboard.Shortcut.ContentHubDesc")
     ];
 
     private sealed record Shortcut(string LabelKey, string Href, string Icon, string DescriptionKey);
