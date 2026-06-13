@@ -7,27 +7,29 @@
 @inject IStudioSettingsClient SettingsClient
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Studio Settings - FlowOS</PageTitle>
+<PageTitle>@Localizer["StudioSettings.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="studio-settings-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Settings · Studio</p>
-            <h1 id="studio-settings-title">Studio Settings</h1>
+            <p class="flow-eyebrow">@Localizer["StudioSettings.Eyebrow"]</p>
+            <h1 id="studio-settings-title">@Localizer["StudioSettings.Title"]</h1>
         </div>
     </header>
 
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Studio settings require a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["StudioSettings.ForbiddenBody"]</p>
         </section>
     }
     else if (_settings is null)
     {
-        <p class="flow-muted">Loading…</p>
+        <p class="flow-muted">@Localizer["StudioSettings.Loading"]</p>
     }
     else
     {
@@ -36,75 +38,75 @@
             <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="NAP completeness">
-            <h2>Listing completeness</h2>
+        <section class="flow-panel" aria-label="@Localizer["StudioSettings.CompletenessAria"]">
+            <h2>@Localizer["StudioSettings.CompletenessHeading"]</h2>
             @{
                 var missing = NapMissingFields(_settings);
             }
             @if (missing.Count == 0)
             {
-                <p class="flow-inline-message flow-inline-message-success" role="status">All required fields are complete.</p>
+                <p class="flow-inline-message flow-inline-message-success" role="status">@Localizer["StudioSettings.AllComplete"]</p>
             }
             else
             {
-                <p class="flow-muted">Complete the following fields to improve local search visibility:</p>
+                <p class="flow-muted">@Localizer["StudioSettings.CompleteFollowing"]</p>
                 <ul class="flow-warning-list">
                     @foreach (var field in missing)
                     {
-                        <li>@field is missing</li>
+                        <li>@Localizer["StudioSettings.FieldMissing", field]</li>
                     }
                 </ul>
             }
         </section>
 
-        <section class="flow-panel" aria-label="NAP details">
-            <h2>Business information</h2>
+        <section class="flow-panel" aria-label="@Localizer["StudioSettings.DetailsAria"]">
+            <h2>@Localizer["StudioSettings.BusinessInfo"]</h2>
             <FlowForm>
                 <div class="flow-field-row">
-                    <FlowField Label="Street address">
+                    <FlowField Label="@Localizer["StudioSettings.StreetAddress"]">
                         <FlowInput Name="street-address"
                                    @bind-Value="_streetAddress"
-                                   Placeholder="123 Main St" />
+                                   Placeholder="@Localizer["StudioSettings.StreetAddressPlaceholder"]" />
                     </FlowField>
-                    <FlowField Label="City / locality">
+                    <FlowField Label="@Localizer["StudioSettings.City"]">
                         <FlowInput Name="address-locality"
                                    @bind-Value="_addressLocality"
-                                   Placeholder="New York" />
+                                   Placeholder="@Localizer["StudioSettings.CityPlaceholder"]" />
                     </FlowField>
                 </div>
-                <FlowField Label="Phone">
+                <FlowField Label="@Localizer["StudioSettings.Phone"]">
                     <FlowInput Name="telephone"
                                Type="tel"
                                @bind-Value="_telephone"
-                               Placeholder="+1 555 000 0000" />
+                               Placeholder="@Localizer["StudioSettings.PhonePlaceholder"]" />
                 </FlowField>
-                <FlowField Label="Timezone">
+                <FlowField Label="@Localizer["StudioSettings.Timezone"]">
                     <FlowSelect Name="time-zone" @bind-Value="_timeZone">
                         @foreach (var tz in TimeZones)
                         {
                             <option value="@tz.Id">@tz.Id</option>
                         }
                     </FlowSelect>
-                    <p class="flow-muted flow-field-help">Class times are displayed in this timezone.</p>
+                    <p class="flow-muted flow-field-help">@Localizer["StudioSettings.TimezoneHelp"]</p>
                 </FlowField>
             </FlowForm>
         </section>
 
-        <section class="flow-panel" aria-label="Google Business Profile">
-            <h2>Google Business Profile</h2>
-            <p class="flow-muted">Link your Google Business Profile so visitors can navigate directly to your listing. Must be a <code>maps.google.com</code> or <code>maps.app.goo.gl</code> URL.</p>
+        <section class="flow-panel" aria-label="@Localizer["StudioSettings.GbpAria"]">
+            <h2>@Localizer["StudioSettings.GbpHeading"]</h2>
+            <p class="flow-muted">@Localizer["StudioSettings.GbpIntro"]</p>
             <FlowForm>
-                <FlowField Label="Google Business Profile URL">
+                <FlowField Label="@Localizer["StudioSettings.GbpLabel"]">
                     <FlowInput Name="gbp-url"
                                Type="url"
                                @bind-Value="_gbpUrl"
-                               Placeholder="https://maps.google.com/?cid=..." />
+                               Placeholder="@Localizer["StudioSettings.GbpPlaceholder"]" />
                 </FlowField>
             </FlowForm>
         </section>
 
         <div class="flow-form-actions">
-            <FlowButton Text="@(_isLoading ? "Saving…" : "Save settings")"
+            <FlowButton Text="@(_isLoading ? Localizer["StudioSettings.Saving"] : Localizer["StudioSettings.SaveSettings"])"
                         Icon="save"
                         Disabled="@_isLoading"
                         Click="@SaveAsync" />
@@ -112,17 +114,17 @@
 
         @if (_googleConfigured || _facebookConfigured)
         {
-            <section class="flow-panel" aria-label="Social sign-in providers">
-                <h2>Social sign-in</h2>
-                <p class="flow-muted">Enable or disable social sign-in for each configured provider. Disabling a provider blocks new sign-ins via that provider but does not remove existing linked accounts.</p>
+            <section class="flow-panel" aria-label="@Localizer["StudioSettings.SocialAria"]">
+                <h2>@Localizer["StudioSettings.SocialHeading"]</h2>
+                <p class="flow-muted">@Localizer["StudioSettings.SocialIntro"]</p>
 
                 <div class="flow-provider-list">
                     @foreach (var provider in ConfiguredProviders)
                     {
                         <div class="flow-provider-row">
                             <span class="flow-provider-name">@provider.Name</span>
-                            <span class="flow-badge @(provider.Enabled ? "flow-badge-success" : null)">@(provider.Enabled ? "Enabled" : "Disabled")</span>
-                            <FlowButton Text="@(provider.Enabled ? "Disable" : "Enable")"
+                            <span class="flow-badge @(provider.Enabled ? "flow-badge-success" : null)">@(provider.Enabled ? Localizer["StudioSettings.Enabled"] : Localizer["StudioSettings.Disabled"])</span>
+                            <FlowButton Text="@(provider.Enabled ? Localizer["StudioSettings.Disable"] : Localizer["StudioSettings.Enable"])"
                                         Style="@(provider.Enabled ? FlowButtonStyle.Destructive : FlowButtonStyle.Secondary)"
                                         Disabled="@_isProviderSaving"
                                         Click="@(_ => provider.ToggleAsync())" />
@@ -217,23 +219,23 @@
                 _timeZone,
                 CancellationToken.None);
 
-            _message = "Settings saved.";
+            _message = Localizer["StudioSettings.Saved"];
             _isError = false;
             await LoadAsync();
         }
         catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_gbp_url")
         {
-            _message = "Invalid Google Business Profile URL. Use a maps.google.com or maps.app.goo.gl link.";
+            _message = Localizer["StudioSettings.InvalidGbpUrl"];
             _isError = true;
         }
         catch (InvalidOperationException ex) when (ex.Message == "tenant.invalid_timezone")
         {
-            _message = "Invalid timezone. Choose a timezone from the list.";
+            _message = Localizer["StudioSettings.InvalidTimezone"];
             _isError = true;
         }
         catch
         {
-            _message = "An unexpected error occurred.";
+            _message = Localizer["StudioSettings.SaveError"];
             _isError = true;
         }
         finally
@@ -242,13 +244,13 @@
         }
     }
 
-    private static List<string> NapMissingFields(StudioSettingsDto settings)
+    private List<string> NapMissingFields(StudioSettingsDto settings)
     {
         var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(settings.Name)) missing.Add("Studio name");
-        if (string.IsNullOrWhiteSpace(settings.StreetAddress)) missing.Add("Street address");
-        if (string.IsNullOrWhiteSpace(settings.AddressLocality)) missing.Add("City / locality");
-        if (string.IsNullOrWhiteSpace(settings.Telephone)) missing.Add("Phone");
+        if (string.IsNullOrWhiteSpace(settings.Name)) missing.Add(Localizer["StudioSettings.MissingStudioName"]);
+        if (string.IsNullOrWhiteSpace(settings.StreetAddress)) missing.Add(Localizer["StudioSettings.MissingStreetAddress"]);
+        if (string.IsNullOrWhiteSpace(settings.AddressLocality)) missing.Add(Localizer["StudioSettings.MissingCity"]);
+        if (string.IsNullOrWhiteSpace(settings.Telephone)) missing.Add(Localizer["StudioSettings.MissingPhone"]);
         return missing;
     }
 
@@ -288,12 +290,12 @@
             var actor = await ResolveActorAsync();
             await apply(actor, enabled);
             await LoadAsync();
-            _message = "Social sign-in updated.";
+            _message = Localizer["StudioSettings.SocialUpdated"];
             _isError = false;
         }
         catch
         {
-            _message = "An unexpected error occurred.";
+            _message = Localizer["StudioSettings.SaveError"];
             _isError = true;
         }
         finally

@@ -6,16 +6,18 @@
 @using FlowOS.Web.ContentHub
 @inject IContentAdminClient ContentClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Edit Page - FlowOS</PageTitle>
+<PageTitle>@Localizer["EditContent.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="edit-content-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Content Hub</p>
-            <h1 id="edit-content-title">@(_page?.Title ?? "Edit Page")</h1>
+            <p class="flow-eyebrow">@Shared["Nav.ContentHub"]</p>
+            <h1 id="edit-content-title">@(_page?.Title ?? Localizer["EditContent.FallbackTitle"])</h1>
         </div>
-        <FlowButton Text="Back to content"
+        <FlowButton Text="@Localizer["EditContent.BackToContent"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/content"))" />
@@ -24,70 +26,70 @@
     @if (_forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Content management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["EditContent.ForbiddenBody"]</p>
         </section>
     }
     else if (_loading)
     {
         <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading page...</p>
+            <p class="flow-muted">@Localizer["EditContent.Loading"]</p>
         </section>
     }
     else if (_page is null)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Page not found</h2>
-            <p>This content page does not exist or has been removed.</p>
+            <h2>@Localizer["EditContent.NotFoundTitle"]</h2>
+            <p>@Localizer["EditContent.NotFoundBody"]</p>
         </section>
     }
     else
     {
-        <section class="flow-panel" aria-label="Edit content page">
+        <section class="flow-panel" aria-label="@Localizer["EditContent.EditAria"]">
             <div class="flow-field-row flow-field-row-meta">
                 <span class="@BadgeClass(_page.Status)">@_page.Status</span>
-                <span class="flow-muted">Updated @_page.UpdatedAt.ToString("d MMM yyyy")</span>
+                <span class="flow-muted">@Localizer["EditContent.UpdatedAt", _page.UpdatedAt.ToString("d MMM yyyy")]</span>
             </div>
 
             <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    <FlowField Label="Title">
+                    <FlowField Label="@Localizer["EditContent.FieldTitle"]">
                         <FlowInput Name="content-title"
                                    @bind-Value="@_model.Title"
-                                   Placeholder="Page title" />
+                                   Placeholder="@Localizer["EditContent.TitlePlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Title)" />
                     </FlowField>
-                    <FlowField Label="Slug">
+                    <FlowField Label="@Localizer["EditContent.Slug"]">
                         <FlowInput Name="content-slug"
                                    @bind-Value="@_model.Slug"
-                                   Placeholder="about-us" />
+                                   Placeholder="@Localizer["EditContent.SlugPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Slug)" />
                     </FlowField>
-                    <FlowField Label="Body (Markdown)">
+                    <FlowField Label="@Localizer["EditContent.Body"]">
                         <FlowInput Name="content-body"
                                    @bind-Value="@_model.Body"
-                                   Placeholder="Write your content here..." />
+                                   Placeholder="@Localizer["EditContent.BodyPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Body)" />
                     </FlowField>
 
                     <details class="flow-details">
-                        <summary class="flow-muted">SEO metadata (optional)</summary>
+                        <summary class="flow-muted">@Localizer["EditContent.SeoSummary"]</summary>
                         <div class="flow-details-content">
-                            <FlowField Label="Meta title">
+                            <FlowField Label="@Localizer["EditContent.MetaTitle"]">
                                 <FlowInput Name="content-meta-title"
                                            @bind-Value="@_model.MetaTitle"
-                                           Placeholder="Override page title for search engines" />
+                                           Placeholder="@Localizer["EditContent.MetaTitlePlaceholder"]" />
                             </FlowField>
-                            <FlowField Label="Meta description">
+                            <FlowField Label="@Localizer["EditContent.MetaDescription"]">
                                 <FlowInput Name="content-meta-description"
                                            @bind-Value="@_model.MetaDescription"
-                                           Placeholder="Brief page description for search results" />
+                                           Placeholder="@Localizer["EditContent.MetaDescriptionPlaceholder"]" />
                             </FlowField>
-                            <FlowField Label="OG image URL">
+                            <FlowField Label="@Localizer["EditContent.OgImageUrl"]">
                                 <FlowInput Name="content-og-image"
                                            @bind-Value="@_model.OgImageUrl"
-                                           Placeholder="https://..." />
+                                           Placeholder="@Localizer["EditContent.OgImagePlaceholder"]" />
                             </FlowField>
                         </div>
                     </details>
@@ -98,7 +100,7 @@
                     }
 
                     <div class="flow-form-actions">
-                        <FlowButton Text="@(_isMutating ? "Saving..." : "Save")"
+                        <FlowButton Text="@(_isMutating ? Localizer["EditContent.Saving"] : Localizer["EditContent.Save"])"
                                     Icon="save"
                                     ButtonType="ButtonType.Submit"
                                     Disabled="@_isMutating" />
@@ -107,19 +109,19 @@
             </EditForm>
         </section>
 
-        <section class="flow-panel" aria-label="Page lifecycle">
-            <h2>Lifecycle</h2>
+        <section class="flow-panel" aria-label="@Localizer["EditContent.LifecycleAria"]">
+            <h2>@Localizer["EditContent.Lifecycle"]</h2>
             <div class="flow-action-row">
                 @if (_page.Status == "Draft")
                 {
-                    <FlowButton Text="Publish"
+                    <FlowButton Text="@Shared["Common.Publish"]"
                                 Icon="publish"
                                 Disabled="@_isMutating"
                                 Click="@PublishAsync" />
                 }
                 @if (_page.Status == "Published")
                 {
-                    <FlowButton Text="Unpublish"
+                    <FlowButton Text="@Shared["Common.Unpublish"]"
                                 Icon="unpublished"
                                 Style="FlowButtonStyle.Secondary"
                                 Disabled="@_isMutating"
@@ -127,7 +129,7 @@
                 }
                 @if (_page.Status != "Archived")
                 {
-                    <FlowButton Text="Archive"
+                    <FlowButton Text="@Shared["Common.Archive"]"
                                 Icon="archive"
                                 Style="FlowButtonStyle.Destructive"
                                 Disabled="@_isMutating"
@@ -221,7 +223,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Page saved.";
+            _message = Localizer["EditContent.Saved"];
             PopulateModel(_page);
         }
         catch (InvalidOperationException ex)
@@ -232,7 +234,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -250,7 +252,7 @@
         {
             _page = await ContentClient.PublishAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Page published.";
+            _message = Localizer["EditContent.PublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -260,7 +262,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -278,7 +280,7 @@
         {
             _page = await ContentClient.UnpublishAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Page moved back to draft.";
+            _message = Localizer["EditContent.UnpublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -288,7 +290,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -306,7 +308,7 @@
         {
             _page = await ContentClient.ArchiveAsync(_tenantId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Page archived.";
+            _message = Localizer["EditContent.ArchivedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -316,7 +318,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

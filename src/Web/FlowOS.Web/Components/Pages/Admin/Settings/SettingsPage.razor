@@ -1,18 +1,20 @@
 @page "/admin/settings"
 @attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
 @using Microsoft.AspNetCore.Authorization
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Settings - FlowOS</PageTitle>
+<PageTitle>@Localizer["Settings.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="settings-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Workspace</p>
-            <h1 id="settings-title">Settings</h1>
+            <p class="flow-eyebrow">@Localizer["Dashboard.Eyebrow"]</p>
+            <h1 id="settings-title">@Localizer["Settings.Title"]</h1>
         </div>
     </header>
 
-    <p class="flow-muted">Manage your studio configuration and integrations.</p>
+    <p class="flow-muted">@Localizer["Settings.Intro"]</p>
 
     <ul class="settings-grid" role="list">
         @foreach (var section in Sections)
@@ -29,10 +31,10 @@
 </section>
 
 @code {
-    private static readonly IReadOnlyList<Section> Sections =
+    private IReadOnlyList<Section> Sections =>
     [
-        new("Studio", "/admin/settings/studio", "settings", "Studio profile, contact details, and public presence"),
-        new("Telegram Bot", "/admin/settings/telegram", "share", "Connect and configure the Telegram integration")
+        new(Localizer["Settings.StudioLabel"], "/admin/settings/studio", "settings", Localizer["Settings.StudioDesc"]),
+        new(Localizer["Settings.TelegramLabel"], "/admin/settings/telegram", "share", Localizer["Settings.TelegramDesc"])
     ];
 
     private sealed record Section(string Label, string Href, string Icon, string Description);
