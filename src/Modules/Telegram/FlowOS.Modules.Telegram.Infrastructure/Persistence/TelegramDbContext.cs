@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Telegram.Domain.Entities;
 using FlowOS.Modules.Telegram.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FlowOS.Modules.Telegram.Infrastructure.Persistence;
 
@@ -61,12 +62,16 @@ public sealed class TelegramDbContext : DbContext
             b.Property(x => x.WebhookSecret).HasColumnName("webhook_secret").HasMaxLength(256);
             b.Property(x => x.BotToken).HasColumnName("bot_token").HasMaxLength(256);
             b.Property(x => x.DefaultLocale).HasColumnName("default_locale").HasMaxLength(10);
-            b.Property(x => x.EnabledCommands)
+            var enabledCommandsProp = b.Property(x => x.EnabledCommands)
              .HasColumnName("enabled_commands")
              .HasColumnType("text[]")
              .HasConversion(
                  v => v.ToArray(),
                  v => (IReadOnlyList<string>)v.ToList());
+            enabledCommandsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, b) => a != null && b != null && a.SequenceEqual(b),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
             b.Property(x => x.IsEnabled).HasColumnName("is_enabled");
             b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
             b.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
