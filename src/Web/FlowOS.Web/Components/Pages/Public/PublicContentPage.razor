@@ -1,0 +1,71 @@
+@page "/pages/{TenantSlug}/{Slug}"
+@attribute [AllowAnonymous]
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.ContentHub
+@inject IPublicContentClient ContentClient
+@inject NavigationManager Nav
+
+<PageTitle>@(Page?.MetaTitle ?? Page?.Title ?? "Page Not Found")</PageTitle>
+<HeadContent>
+    @if (Page is not null)
+    {
+        var description = Page.MetaDescription ?? Page.Title;
+        var canonical = Nav.BaseUri.TrimEnd('/') + "/pages/" + TenantSlug + "/" + Slug;
+        <meta name="description" content="@description" />
+        <meta property="og:title" content="@(Page.MetaTitle ?? Page.Title)" />
+        <meta property="og:description" content="@description" />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="@canonical" />
+        @if (Page.OgImageUrl is not null)
+        {
+            <meta property="og:image" content="@Page.OgImageUrl" />
+        }
+        <link rel="canonical" href="@canonical" />
+    }
+</HeadContent>
+
+@if (_notFound)
+{
+    <div class="pub-content-not-found">
+        <p>Page not found.</p>
+        <a href="/">Back to home</a>
+    </div>
+}
+else if (Page is not null)
+{
+    <article class="pub-content">
+        <header class="pub-content-header">
+            <h1 class="pub-content-title">@Page.Title</h1>
+            @if (Page.PublishedAt is not null)
+            {
+                <time class="pub-content-date" datetime="@Page.PublishedAt.Value.ToString("O")">
+                    @Page.PublishedAt.Value.ToString("MMMM d, yyyy")
+                </time>
+            }
+        </header>
+        <div class="pub-content-body">@Page.Body</div>
+    </article>
+}
+
+@code {
+    [Parameter] public string TenantSlug { get; set; } = "";
+    [Parameter] public string Slug { get; set; } = "";
+
+    private PublicContentPageDto? Page { get; set; }
+    private bool _notFound;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var page = await ContentClient.GetPublishedPageBySlugAsync(TenantSlug, Slug, CancellationToken.None);
+        if (page is null)
+        {
+            _notFound = true;
+            Page = null;
+        }
+        else
+        {
+            Page = page;
+            _notFound = false;
+        }
+    }
+}
