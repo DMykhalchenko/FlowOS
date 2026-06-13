@@ -186,6 +186,11 @@ Long-term recommendation:
 
 ## 3. Product Editions
 
+> **Note (superseded):** §3–5 describe a studio-centric edition model written before
+> the practitioner-first pivot. §16 is the canonical tier model; §3–5 are retained for
+> historical context and will be realigned with §16 in a future update. The free
+> practitioner kernel (§16) is the primary entry point, not the Community studio edition.
+
 ## Community
 - Target audience: single studios, technical self-hosters, early adopters
 - Deployment model: self-hosted
@@ -376,6 +381,9 @@ Examples:
 
 Rule:
 - flags support rollout and packaging, but do not replace authorization and contract governance.
+- **Feature flags are NOT the license boundary.** The directory-scoped Pro license
+  (see §17 — Open Core Architecture) is the legal/code boundary; flags are runtime
+  packaging and rollout toggles only. A flag does not protect code; the directory license does.
 
 ---
 
@@ -444,7 +452,12 @@ Practical model for small team:
 - contribution guidelines and review standards documented
 - lightweight code ownership by domain/module
 - issue triage cadence (weekly)
-- CLA optional initially; re-evaluate before large-scale external contribution intake
+
+**CLA (updated — see §17):** a constitutional CLA is adopted in principle (variant В),
+not the "optional initially" approach. Rights must be collected from the first external
+contribution to preserve the right to transfer the project to a community civic
+organisation. The CLA must be lawyer-drafted before any external contributions are
+accepted.
 
 Governance principles:
 - transparent roadmap themes
@@ -529,7 +542,7 @@ The free tier is not a trial. It is the foundation of the Довіра flywheel:
 | PractitionerProfile | Portable professional identity, platform-scoped |
 | PublicPage | Bookable public page under the practitioner's brand |
 | ClientBase | Full client list, owned by the practitioner |
-| Довіра ledger | Acts recorded, reputation built, Щаблі earned |
+| Довіра ledger | Acts recorded, reputation built (constancy measured — no tier ladder) |
 | Basic scheduling | Session publication, availability windows |
 | Basic notifications | Booking confirmations, reminders |
 
@@ -578,3 +591,80 @@ of practitioner revenue. It never sells trust signals. It never charges for
 
 See `product/product-constitution.md` for the full set of unconditional constraints
 that govern all future monetisation decisions.
+
+---
+
+## 17. Open Core Architecture (TRC-OPEN-CORE-RES-001/002 — Decided in principle)
+
+### Kernel/Pro boundary — GitLab-style mono-repo
+
+The kernel/Pro boundary is drawn GitLab-style:
+
+- **One repository.**
+- **Kernel = Apache 2.0**, open forever (constitution II.5 — irreversible).
+- **Pro/commercial code isolated in a dedicated directory** (e.g. `pro/`) under a
+  **separate commercial license**. The license boundary runs by directory, not by
+  repository. Each file/area knows its license; the boundary is explicit and visible.
+
+Rejected alternatives:
+- All Apache, monetise only by hosting/service: rejected — owner wants part of the code
+  protected.
+- Open kernel + Pro as separate codebases/repos: **deferred, not rejected** — the clean
+  end-state, but engineering cost (stable kernel↔module API, separate builds) is
+  premature before release / before a real fork threat. Migration path preserved because
+  the modular monolith already has strict module boundaries.
+- Source-available Pro (BSL) in one tree: rejected — "visible but forbidden" signal is
+  corrosive for a trust product; mixed licenses in one tree legally murky; §1 already
+  rejects BSL complexity.
+
+**Engineering requirements:**
+- Pro directory with its own LICENSE; build/packaging must keep the Apache kernel
+  installable and runnable WITHOUT the Pro directory (kernel is independently complete
+  — free tier is permanent and whole per constitution).
+- The kernel must be genuinely usable standalone (practitioner free tier, §16) — the
+  Pro directory is additive, never required for the kernel to function.
+- **Feature flags (§9) are packaging/rollout controls, NOT the license boundary.**
+  The directory + license is the legal boundary; flags are runtime toggles. A flag does
+  not protect code; the directory license does.
+
+Guard against scope-creep: the more is hidden in the Pro directory, the less power is
+returned (market-thesis). The "what is in the kernel" line does not move.
+
+### Constitutional CLA — variant В (rights collected, bound by the constitution)
+
+A Contributor License Agreement is adopted, in the **constitutional variant (В)**:
+contributors grant rights, BUT the agreement binds those rights to the constitution.
+
+The CLA must guarantee:
+- A contribution to the kernel stays open forever (Apache 2.0, constitution II.5) —
+  the contributor's open code can never be closed or made proprietary.
+- Collected rights may be used only within the constitution, and **transferred only to
+  the community civic organisation** (the deferred governance transfer) — never sold to
+  a corporation, never used to betray Article II.
+- Contributor retains attribution; the grant is to "the project that is bound to pass
+  to the community," not to an owner who may capture it.
+
+Rejected alternatives:
+- Classic corporate CLA (broad grant incl. right to relicense proprietary): rejected —
+  toxic for a trust/return-power project.
+- DCO (Developer Certificate of Origin): rejected as sufficient — respectful and light,
+  but does NOT collect rights, so the governance transfer remains impossible.
+
+**Why the CLA must be adopted before the first external contribution:** rights must be
+collected from the start. With hundreds of contributors under no CLA, relicensing or
+transfer later becomes physically impossible (some unreachable, some refuse). "CLA later"
+(§13 original text) conflicts with the intent to transfer power. Even though the
+governance transfer is deferred, the right to make it must be secured from day one.
+
+**Open sub-question (lawyer required before first external contribution):**
+The civic-organisation recipient of the rights transfer is deferred (post-MVP). Two options:
+- (a) Constitutional CLA now, naming "a civic organisation to be established" —
+  safer if a future-entity clause is enforceable under Ukrainian law.
+- (b) DCO bridge now → constitutional CLA when the entity is registered — reopens the
+  irreversibility risk for contributions made during the bridge period.
+This is a lawyer call (open-source + Ukrainian civic-organisation law — не стандартний
+шаблон, потрібен юрист).
+
+### Status
+Both decisions are **Decided in principle**. CLA instrument requires lawyer drafting
+before being put into effect. Open sub-question above deferred to lawyer.
