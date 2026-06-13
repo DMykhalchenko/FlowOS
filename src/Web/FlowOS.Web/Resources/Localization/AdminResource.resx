@@ -115,4 +115,388 @@
   <data name="ClientList.ListAria" xml:space="preserve">
     <value>Client list</value>
   </data>
+  <data name="ClientDetail.PageTitle" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="ClientDetail.Title" xml:space="preserve">
+    <value>Client detail</value>
+  </data>
+  <data name="ClientDetail.BackToClients" xml:space="preserve">
+    <value>Back to clients</value>
+  </data>
+  <data name="ClientDetail.ForbiddenBody" xml:space="preserve">
+    <value>Client management requires a selected studio context.</value>
+  </data>
+  <data name="ClientDetail.Loading" xml:space="preserve">
+    <value>Loading client...</value>
+  </data>
+  <data name="ClientDetail.NotFoundTitle" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="ClientDetail.NotFoundBody" xml:space="preserve">
+    <value>Client not found or does not belong to this studio.</value>
+  </data>
+  <data name="ClientDetail.LoadErrorTitle" xml:space="preserve">
+    <value>Client could not load</value>
+  </data>
+  <data name="ClientDetail.LoadErrorBody" xml:space="preserve">
+    <value>Retry the page or contact the studio support team.</value>
+  </data>
+  <data name="ClientDetail.InfoAria" xml:space="preserve">
+    <value>Client info</value>
+  </data>
+  <data name="ClientDetail.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="ClientDetail.GdprConsent" xml:space="preserve">
+    <value>GDPR consent</value>
+  </data>
+  <data name="ClientDetail.Erased" xml:space="preserve">
+    <value>Erased</value>
+  </data>
+  <data name="ClientDetail.Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="ClientDetail.No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="ClientDetail.CancelEdit" xml:space="preserve">
+    <value>Cancel edit</value>
+  </data>
+  <data name="ClientDetail.EditProfile" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="ClientDetail.Inactivating" xml:space="preserve">
+    <value>Inactivating...</value>
+  </data>
+  <data name="ClientDetail.Inactivate" xml:space="preserve">
+    <value>Inactivate</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationAria" xml:space="preserve">
+    <value>Confirm client inactivation</value>
+  </data>
+  <data name="ClientDetail.InactivateConfirmTitle" xml:space="preserve">
+    <value>Inactivate {0} {1}?</value>
+  </data>
+  <data name="ClientDetail.InactivateConfirmBody" xml:space="preserve">
+    <value>This keeps the client profile available for history but removes the client from active CRM workflows.</value>
+  </data>
+  <data name="ClientDetail.InactivateClient" xml:space="preserve">
+    <value>Inactivate client</value>
+  </data>
+  <data name="ClientDetail.KeepActive" xml:space="preserve">
+    <value>Keep active</value>
+  </data>
+  <data name="ClientDetail.EditAria" xml:space="preserve">
+    <value>Edit client profile</value>
+  </data>
+  <data name="ClientDetail.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="ClientDetail.LastName" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="ClientDetail.PhoneOptionalPlaceholder" xml:space="preserve">
+    <value>Phone (optional)</value>
+  </data>
+  <data name="ClientDetail.SaveChanges" xml:space="preserve">
+    <value>Save changes</value>
+  </data>
+  <data name="ClientDetail.ProfileUpdated" xml:space="preserve">
+    <value>Profile updated.</value>
+  </data>
+  <data name="ClientDetail.ClientInactivated" xml:space="preserve">
+    <value>Client inactivated.</value>
+  </data>
+  <data name="CreateClient.PageTitle" xml:space="preserve">
+    <value>New Client</value>
+  </data>
+  <data name="CreateClient.Title" xml:space="preserve">
+    <value>New client</value>
+  </data>
+  <data name="CreateClient.BackToClients" xml:space="preserve">
+    <value>Back to clients</value>
+  </data>
+  <data name="CreateClient.ForbiddenBody" xml:space="preserve">
+    <value>Client management requires a selected studio context.</value>
+  </data>
+  <data name="CreateClient.FormAria" xml:space="preserve">
+    <value>Create client</value>
+  </data>
+  <data name="CreateClient.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="CreateClient.LastName" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="CreateClient.PhoneOptional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="CreateClient.GdprNote" xml:space="preserve">
+    <value>GDPR consent is recorded on behalf of the client at creation.</value>
+  </data>
+  <data name="CreateClient.CreateClient" xml:space="preserve">
+    <value>Create client</value>
+  </data>
+  <data name="CreateClient.Created" xml:space="preserve">
+    <value>Client {0} {1} created.</value>
+  </data>
+  <data name="BookingList.PageTitle" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="BookingList.Title" xml:space="preserve">
+    <value>Bookings</value>
+  </data>
+  <data name="BookingList.NewBooking" xml:space="preserve">
+    <value>New booking</value>
+  </data>
+  <data name="BookingList.ForbiddenBody" xml:space="preserve">
+    <value>Booking management requires a selected studio context.</value>
+  </data>
+  <data name="BookingList.FilterAria" xml:space="preserve">
+    <value>Look up bookings by client</value>
+  </data>
+  <data name="BookingList.FilterByClient" xml:space="preserve">
+    <value>Filter by client</value>
+  </data>
+  <data name="BookingList.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="BookingList.EmptyBody" xml:space="preserve">
+    <value>No bookings found for this client.</value>
+  </data>
+  <data name="BookingList.ListAria" xml:space="preserve">
+    <value>Booking list</value>
+  </data>
+  <data name="BookingList.BookingId" xml:space="preserve">
+    <value>Booking ID</value>
+  </data>
+  <data name="BookingList.SlotId" xml:space="preserve">
+    <value>Slot ID</value>
+  </data>
+  <data name="BookingList.Requested" xml:space="preserve">
+    <value>Requested</value>
+  </data>
+  <data name="BookingList.ClassStart" xml:space="preserve">
+    <value>Class start (UTC)</value>
+  </data>
+  <data name="BookingList.ClassStartPlaceholder" xml:space="preserve">
+    <value>e.g. 2025-06-10T09:00:00Z</value>
+  </data>
+  <data name="BookingList.CancellationWindow" xml:space="preserve">
+    <value>Cancellation window (hours)</value>
+  </data>
+  <data name="BookingList.CancellationWindowPlaceholder" xml:space="preserve">
+    <value>e.g. 24</value>
+  </data>
+  <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>e.g. client.request</value>
+  </data>
+  <data name="BookingList.Cancelled" xml:space="preserve">
+    <value>Booking cancelled.</value>
+  </data>
+  <data name="CreateBooking.PageTitle" xml:space="preserve">
+    <value>New Booking</value>
+  </data>
+  <data name="CreateBooking.Title" xml:space="preserve">
+    <value>New booking</value>
+  </data>
+  <data name="CreateBooking.BackToBookings" xml:space="preserve">
+    <value>Back to bookings</value>
+  </data>
+  <data name="CreateBooking.ForbiddenBody" xml:space="preserve">
+    <value>Booking management requires a selected studio context.</value>
+  </data>
+  <data name="CreateBooking.FormAria" xml:space="preserve">
+    <value>Create booking</value>
+  </data>
+  <data name="CreateBooking.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="CreateBooking.Slot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="CreateBooking.Availability" xml:space="preserve">
+    <value>Availability</value>
+  </data>
+  <data name="CreateBooking.CheckingAvailability" xml:space="preserve">
+    <value>Checking availability…</value>
+  </data>
+  <data name="CreateBooking.Booked" xml:space="preserve">
+    <value>{0} / {1} booked</value>
+  </data>
+  <data name="CreateBooking.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="CreateBooking.Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="CreateBooking.AtCapacity" xml:space="preserve">
+    <value>This slot is at capacity. The client can be added to the waitlist instead.</value>
+  </data>
+  <data name="CreateBooking.CreateBooking" xml:space="preserve">
+    <value>Create booking</value>
+  </data>
+  <data name="CreateBooking.Created" xml:space="preserve">
+    <value>{0} booking created for {1} — {2}.</value>
+  </data>
+  <data name="Waitlist.PageTitle" xml:space="preserve">
+    <value>Waitlist</value>
+  </data>
+  <data name="Waitlist.Title" xml:space="preserve">
+    <value>Waitlist</value>
+  </data>
+  <data name="Waitlist.ForbiddenBody" xml:space="preserve">
+    <value>Waitlist management requires a selected studio context.</value>
+  </data>
+  <data name="Waitlist.LookupAria" xml:space="preserve">
+    <value>Look up waitlist entry</value>
+  </data>
+  <data name="Waitlist.LookupTitle" xml:space="preserve">
+    <value>Look up entry</value>
+  </data>
+  <data name="Waitlist.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Waitlist.Slot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="Waitlist.LookingUp" xml:space="preserve">
+    <value>Looking up...</value>
+  </data>
+  <data name="Waitlist.LookUp" xml:space="preserve">
+    <value>Look up</value>
+  </data>
+  <data name="Waitlist.EntryAria" xml:space="preserve">
+    <value>Waitlist entry</value>
+  </data>
+  <data name="Waitlist.EntryTitle" xml:space="preserve">
+    <value>Waitlist entry</value>
+  </data>
+  <data name="Waitlist.Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Waitlist.PositionInQueue" xml:space="preserve">
+    <value>#{0} in queue</value>
+  </data>
+  <data name="Waitlist.Joined" xml:space="preserve">
+    <value>Joined</value>
+  </data>
+  <data name="Waitlist.Promoted" xml:space="preserve">
+    <value>Promoted</value>
+  </data>
+  <data name="Waitlist.Removed" xml:space="preserve">
+    <value>Removed</value>
+  </data>
+  <data name="Waitlist.LeaveWaitlist" xml:space="preserve">
+    <value>Leave waitlist</value>
+  </data>
+  <data name="Waitlist.JoinAria" xml:space="preserve">
+    <value>Join waitlist for a slot</value>
+  </data>
+  <data name="Waitlist.AddToWaitlist" xml:space="preserve">
+    <value>Add to waitlist</value>
+  </data>
+  <data name="Waitlist.JoinWaitlist" xml:space="preserve">
+    <value>Join waitlist</value>
+  </data>
+  <data name="Waitlist.NoEntryFound" xml:space="preserve">
+    <value>No queued waitlist entry found for this client and slot.</value>
+  </data>
+  <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
+    <value>Joined waitlist at position #{0}.</value>
+  </data>
+  <data name="Waitlist.RemovedFromWaitlist" xml:space="preserve">
+    <value>Removed from waitlist.</value>
+  </data>
+  <data name="CreateSlot.PageTitle" xml:space="preserve">
+    <value>New Slot</value>
+  </data>
+  <data name="CreateSlot.Title" xml:space="preserve">
+    <value>New slot</value>
+  </data>
+  <data name="CreateSlot.BackToSchedule" xml:space="preserve">
+    <value>Back to schedule</value>
+  </data>
+  <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
+    <value>Schedule management requires a selected studio context.</value>
+  </data>
+  <data name="CreateSlot.FormAria" xml:space="preserve">
+    <value>Create schedule slot</value>
+  </data>
+  <data name="CreateSlot.SlotTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
+    <value>Morning Vinyasa</value>
+  </data>
+  <data name="CreateSlot.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="CreateSlot.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="CreateSlot.StudioTime" xml:space="preserve">
+    <value>Studio time (UTC)</value>
+  </data>
+  <data name="CreateSlot.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
+    <value>12</value>
+  </data>
+  <data name="CreateSlot.CreateSlot" xml:space="preserve">
+    <value>Create slot</value>
+  </data>
+  <data name="CreateSlot.Created" xml:space="preserve">
+    <value>Slot "{0}" created ({1}).</value>
+  </data>
+  <data name="ScheduleList.PageTitle" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="ScheduleList.Title" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="ScheduleList.NewSlot" xml:space="preserve">
+    <value>New slot</value>
+  </data>
+  <data name="ScheduleList.ForbiddenBody" xml:space="preserve">
+    <value>Schedule management requires a selected studio context.</value>
+  </data>
+  <data name="ScheduleList.Loading" xml:space="preserve">
+    <value>Loading slots...</value>
+  </data>
+  <data name="ScheduleList.EmptyBody" xml:space="preserve">
+    <value>No schedule slots yet. Create one to get started.</value>
+  </data>
+  <data name="ScheduleList.ListAria" xml:space="preserve">
+    <value>Schedule slot list</value>
+  </data>
+  <data name="ScheduleList.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="ScheduleList.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="ScheduleList.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="ScheduleList.Availability" xml:space="preserve">
+    <value>Availability</value>
+  </data>
+  <data name="ScheduleList.Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="ScheduleList.OpenForBooking" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>e.g. studio.closure</value>
+  </data>
+  <data name="ScheduleList.SlotOpened" xml:space="preserve">
+    <value>Slot opened for booking.</value>
+  </data>
+  <data name="ScheduleList.SlotCancelled" xml:space="preserve">
+    <value>Slot cancelled.</value>
+  </data>
 </root>

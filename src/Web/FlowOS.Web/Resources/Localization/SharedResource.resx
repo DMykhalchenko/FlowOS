@@ -175,4 +175,22 @@
   <data name="Table.Status" xml:space="preserve">
     <value>Status</value>
   </data>
+  <data name="Table.Slot" xml:space="preserve">
+    <value>Slot</value>
+  </data>
+  <data name="Common.Creating" xml:space="preserve">
+    <value>Creating...</value>
+  </data>
+  <data name="Common.Cancelling" xml:space="preserve">
+    <value>Cancelling...</value>
+  </data>
+  <data name="Common.Saving" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
+  <data name="Common.ReasonCode" xml:space="preserve">
+    <value>Reason code</value>
+  </data>
+  <data name="Common.ConfirmCancel" xml:space="preserve">
+    <value>Confirm cancel</value>
+  </data>
 </root>

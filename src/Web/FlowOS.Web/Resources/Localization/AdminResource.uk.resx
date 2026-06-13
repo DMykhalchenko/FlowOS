@@ -115,4 +115,388 @@
   <data name="ClientList.ListAria" xml:space="preserve">
     <value>Список клієнтів</value>
   </data>
+  <data name="ClientDetail.PageTitle" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="ClientDetail.Title" xml:space="preserve">
+    <value>Картка клієнта</value>
+  </data>
+  <data name="ClientDetail.BackToClients" xml:space="preserve">
+    <value>До списку клієнтів</value>
+  </data>
+  <data name="ClientDetail.ForbiddenBody" xml:space="preserve">
+    <value>Для керування клієнтами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="ClientDetail.Loading" xml:space="preserve">
+    <value>Завантаження клієнта...</value>
+  </data>
+  <data name="ClientDetail.NotFoundTitle" xml:space="preserve">
+    <value>Не знайдено</value>
+  </data>
+  <data name="ClientDetail.NotFoundBody" xml:space="preserve">
+    <value>Клієнта не знайдено або він не належить цій студії.</value>
+  </data>
+  <data name="ClientDetail.LoadErrorTitle" xml:space="preserve">
+    <value>Не вдалося завантажити клієнта</value>
+  </data>
+  <data name="ClientDetail.LoadErrorBody" xml:space="preserve">
+    <value>Повторіть спробу або зверніться до служби підтримки студії.</value>
+  </data>
+  <data name="ClientDetail.InfoAria" xml:space="preserve">
+    <value>Інформація про клієнта</value>
+  </data>
+  <data name="ClientDetail.Phone" xml:space="preserve">
+    <value>Телефон</value>
+  </data>
+  <data name="ClientDetail.GdprConsent" xml:space="preserve">
+    <value>Згода на обробку даних (GDPR)</value>
+  </data>
+  <data name="ClientDetail.Erased" xml:space="preserve">
+    <value>Видалено</value>
+  </data>
+  <data name="ClientDetail.Yes" xml:space="preserve">
+    <value>Так</value>
+  </data>
+  <data name="ClientDetail.No" xml:space="preserve">
+    <value>Ні</value>
+  </data>
+  <data name="ClientDetail.CancelEdit" xml:space="preserve">
+    <value>Скасувати редагування</value>
+  </data>
+  <data name="ClientDetail.EditProfile" xml:space="preserve">
+    <value>Редагувати профіль</value>
+  </data>
+  <data name="ClientDetail.Inactivating" xml:space="preserve">
+    <value>Деактивація...</value>
+  </data>
+  <data name="ClientDetail.Inactivate" xml:space="preserve">
+    <value>Деактивувати</value>
+  </data>
+  <data name="ClientDetail.ConfirmInactivationAria" xml:space="preserve">
+    <value>Підтвердження деактивації клієнта</value>
+  </data>
+  <data name="ClientDetail.InactivateConfirmTitle" xml:space="preserve">
+    <value>Деактивувати {0} {1}?</value>
+  </data>
+  <data name="ClientDetail.InactivateConfirmBody" xml:space="preserve">
+    <value>Профіль клієнта залишиться доступним для історії, але клієнта буде вилучено з активних процесів CRM.</value>
+  </data>
+  <data name="ClientDetail.InactivateClient" xml:space="preserve">
+    <value>Деактивувати клієнта</value>
+  </data>
+  <data name="ClientDetail.KeepActive" xml:space="preserve">
+    <value>Залишити активним</value>
+  </data>
+  <data name="ClientDetail.EditAria" xml:space="preserve">
+    <value>Редагування профілю клієнта</value>
+  </data>
+  <data name="ClientDetail.FirstName" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="ClientDetail.LastName" xml:space="preserve">
+    <value>Прізвище</value>
+  </data>
+  <data name="ClientDetail.PhoneOptionalPlaceholder" xml:space="preserve">
+    <value>Телефон (необов'язково)</value>
+  </data>
+  <data name="ClientDetail.SaveChanges" xml:space="preserve">
+    <value>Зберегти зміни</value>
+  </data>
+  <data name="ClientDetail.ProfileUpdated" xml:space="preserve">
+    <value>Профіль оновлено.</value>
+  </data>
+  <data name="ClientDetail.ClientInactivated" xml:space="preserve">
+    <value>Клієнта деактивовано.</value>
+  </data>
+  <data name="CreateClient.PageTitle" xml:space="preserve">
+    <value>Новий клієнт</value>
+  </data>
+  <data name="CreateClient.Title" xml:space="preserve">
+    <value>Новий клієнт</value>
+  </data>
+  <data name="CreateClient.BackToClients" xml:space="preserve">
+    <value>До списку клієнтів</value>
+  </data>
+  <data name="CreateClient.ForbiddenBody" xml:space="preserve">
+    <value>Для керування клієнтами потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateClient.FormAria" xml:space="preserve">
+    <value>Створення клієнта</value>
+  </data>
+  <data name="CreateClient.FirstName" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="CreateClient.LastName" xml:space="preserve">
+    <value>Прізвище</value>
+  </data>
+  <data name="CreateClient.PhoneOptional" xml:space="preserve">
+    <value>Необов'язково</value>
+  </data>
+  <data name="CreateClient.GdprNote" xml:space="preserve">
+    <value>Згода на обробку даних (GDPR) реєструється від імені клієнта під час створення.</value>
+  </data>
+  <data name="CreateClient.CreateClient" xml:space="preserve">
+    <value>Створити клієнта</value>
+  </data>
+  <data name="CreateClient.Created" xml:space="preserve">
+    <value>Клієнта {0} {1} створено.</value>
+  </data>
+  <data name="BookingList.PageTitle" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="BookingList.Title" xml:space="preserve">
+    <value>Бронювання</value>
+  </data>
+  <data name="BookingList.NewBooking" xml:space="preserve">
+    <value>Нове бронювання</value>
+  </data>
+  <data name="BookingList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування бронюваннями потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="BookingList.FilterAria" xml:space="preserve">
+    <value>Пошук бронювань за клієнтом</value>
+  </data>
+  <data name="BookingList.FilterByClient" xml:space="preserve">
+    <value>Фільтр за клієнтом</value>
+  </data>
+  <data name="BookingList.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="BookingList.EmptyBody" xml:space="preserve">
+    <value>Бронювань для цього клієнта не знайдено.</value>
+  </data>
+  <data name="BookingList.ListAria" xml:space="preserve">
+    <value>Список бронювань</value>
+  </data>
+  <data name="BookingList.BookingId" xml:space="preserve">
+    <value>ID бронювання</value>
+  </data>
+  <data name="BookingList.SlotId" xml:space="preserve">
+    <value>ID слота</value>
+  </data>
+  <data name="BookingList.Requested" xml:space="preserve">
+    <value>Запит</value>
+  </data>
+  <data name="BookingList.ClassStart" xml:space="preserve">
+    <value>Початок заняття (UTC)</value>
+  </data>
+  <data name="BookingList.ClassStartPlaceholder" xml:space="preserve">
+    <value>напр. 2025-06-10T09:00:00Z</value>
+  </data>
+  <data name="BookingList.CancellationWindow" xml:space="preserve">
+    <value>Вікно скасування (години)</value>
+  </data>
+  <data name="BookingList.CancellationWindowPlaceholder" xml:space="preserve">
+    <value>напр. 24</value>
+  </data>
+  <data name="BookingList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>напр. client.request</value>
+  </data>
+  <data name="BookingList.Cancelled" xml:space="preserve">
+    <value>Бронювання скасовано.</value>
+  </data>
+  <data name="CreateBooking.PageTitle" xml:space="preserve">
+    <value>Нове бронювання</value>
+  </data>
+  <data name="CreateBooking.Title" xml:space="preserve">
+    <value>Нове бронювання</value>
+  </data>
+  <data name="CreateBooking.BackToBookings" xml:space="preserve">
+    <value>До бронювань</value>
+  </data>
+  <data name="CreateBooking.ForbiddenBody" xml:space="preserve">
+    <value>Для керування бронюваннями потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateBooking.FormAria" xml:space="preserve">
+    <value>Створення бронювання</value>
+  </data>
+  <data name="CreateBooking.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="CreateBooking.Slot" xml:space="preserve">
+    <value>Слот</value>
+  </data>
+  <data name="CreateBooking.Availability" xml:space="preserve">
+    <value>Доступність</value>
+  </data>
+  <data name="CreateBooking.CheckingAvailability" xml:space="preserve">
+    <value>Перевірка доступності…</value>
+  </data>
+  <data name="CreateBooking.Booked" xml:space="preserve">
+    <value>{0} / {1} заброньовано</value>
+  </data>
+  <data name="CreateBooking.Open" xml:space="preserve">
+    <value>Відкрито</value>
+  </data>
+  <data name="CreateBooking.Full" xml:space="preserve">
+    <value>Заповнено</value>
+  </data>
+  <data name="CreateBooking.AtCapacity" xml:space="preserve">
+    <value>Цей слот заповнено. Клієнта можна додати до списку очікування.</value>
+  </data>
+  <data name="CreateBooking.CreateBooking" xml:space="preserve">
+    <value>Створити бронювання</value>
+  </data>
+  <data name="CreateBooking.Created" xml:space="preserve">
+    <value>Бронювання {0} створено для {1} — {2}.</value>
+  </data>
+  <data name="Waitlist.PageTitle" xml:space="preserve">
+    <value>Список очікування</value>
+  </data>
+  <data name="Waitlist.Title" xml:space="preserve">
+    <value>Список очікування</value>
+  </data>
+  <data name="Waitlist.ForbiddenBody" xml:space="preserve">
+    <value>Для керування списком очікування потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="Waitlist.LookupAria" xml:space="preserve">
+    <value>Пошук запису у списку очікування</value>
+  </data>
+  <data name="Waitlist.LookupTitle" xml:space="preserve">
+    <value>Знайти запис</value>
+  </data>
+  <data name="Waitlist.Client" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="Waitlist.Slot" xml:space="preserve">
+    <value>Слот</value>
+  </data>
+  <data name="Waitlist.LookingUp" xml:space="preserve">
+    <value>Пошук...</value>
+  </data>
+  <data name="Waitlist.LookUp" xml:space="preserve">
+    <value>Знайти</value>
+  </data>
+  <data name="Waitlist.EntryAria" xml:space="preserve">
+    <value>Запис у списку очікування</value>
+  </data>
+  <data name="Waitlist.EntryTitle" xml:space="preserve">
+    <value>Запис у списку очікування</value>
+  </data>
+  <data name="Waitlist.Position" xml:space="preserve">
+    <value>Позиція</value>
+  </data>
+  <data name="Waitlist.PositionInQueue" xml:space="preserve">
+    <value>#{0} у черзі</value>
+  </data>
+  <data name="Waitlist.Joined" xml:space="preserve">
+    <value>Приєднано</value>
+  </data>
+  <data name="Waitlist.Promoted" xml:space="preserve">
+    <value>Підвищено</value>
+  </data>
+  <data name="Waitlist.Removed" xml:space="preserve">
+    <value>Вилучено</value>
+  </data>
+  <data name="Waitlist.LeaveWaitlist" xml:space="preserve">
+    <value>Покинути список очікування</value>
+  </data>
+  <data name="Waitlist.JoinAria" xml:space="preserve">
+    <value>Приєднання до списку очікування для слота</value>
+  </data>
+  <data name="Waitlist.AddToWaitlist" xml:space="preserve">
+    <value>Додати до списку очікування</value>
+  </data>
+  <data name="Waitlist.JoinWaitlist" xml:space="preserve">
+    <value>Приєднатися до списку очікування</value>
+  </data>
+  <data name="Waitlist.NoEntryFound" xml:space="preserve">
+    <value>Активного запису у списку очікування для цього клієнта та слота не знайдено.</value>
+  </data>
+  <data name="Waitlist.JoinedAtPosition" xml:space="preserve">
+    <value>Приєднано до списку очікування на позицію #{0}.</value>
+  </data>
+  <data name="Waitlist.RemovedFromWaitlist" xml:space="preserve">
+    <value>Вилучено зі списку очікування.</value>
+  </data>
+  <data name="CreateSlot.PageTitle" xml:space="preserve">
+    <value>Новий слот</value>
+  </data>
+  <data name="CreateSlot.Title" xml:space="preserve">
+    <value>Новий слот</value>
+  </data>
+  <data name="CreateSlot.BackToSchedule" xml:space="preserve">
+    <value>До розкладу</value>
+  </data>
+  <data name="CreateSlot.ForbiddenBody" xml:space="preserve">
+    <value>Для керування розкладом потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="CreateSlot.FormAria" xml:space="preserve">
+    <value>Створення слота розкладу</value>
+  </data>
+  <data name="CreateSlot.SlotTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
+    <value>Ранкова Віньяса</value>
+  </data>
+  <data name="CreateSlot.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="CreateSlot.End" xml:space="preserve">
+    <value>Кінець</value>
+  </data>
+  <data name="CreateSlot.StudioTime" xml:space="preserve">
+    <value>Час студії (UTC)</value>
+  </data>
+  <data name="CreateSlot.Capacity" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="CreateSlot.CapacityPlaceholder" xml:space="preserve">
+    <value>12</value>
+  </data>
+  <data name="CreateSlot.CreateSlot" xml:space="preserve">
+    <value>Створити слот</value>
+  </data>
+  <data name="CreateSlot.Created" xml:space="preserve">
+    <value>Слот "{0}" створено ({1}).</value>
+  </data>
+  <data name="ScheduleList.PageTitle" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="ScheduleList.Title" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="ScheduleList.NewSlot" xml:space="preserve">
+    <value>Новий слот</value>
+  </data>
+  <data name="ScheduleList.ForbiddenBody" xml:space="preserve">
+    <value>Для керування розкладом потрібен вибраний контекст студії.</value>
+  </data>
+  <data name="ScheduleList.Loading" xml:space="preserve">
+    <value>Завантаження слотів...</value>
+  </data>
+  <data name="ScheduleList.EmptyBody" xml:space="preserve">
+    <value>Слотів розкладу ще немає. Створіть перший, щоб почати.</value>
+  </data>
+  <data name="ScheduleList.ListAria" xml:space="preserve">
+    <value>Список слотів розкладу</value>
+  </data>
+  <data name="ScheduleList.Start" xml:space="preserve">
+    <value>Початок</value>
+  </data>
+  <data name="ScheduleList.End" xml:space="preserve">
+    <value>Кінець</value>
+  </data>
+  <data name="ScheduleList.Capacity" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="ScheduleList.Availability" xml:space="preserve">
+    <value>Доступність</value>
+  </data>
+  <data name="ScheduleList.Check" xml:space="preserve">
+    <value>Перевірити</value>
+  </data>
+  <data name="ScheduleList.OpenForBooking" xml:space="preserve">
+    <value>Відкрити для бронювання</value>
+  </data>
+  <data name="ScheduleList.ReasonCodePlaceholder" xml:space="preserve">
+    <value>напр. studio.closure</value>
+  </data>
+  <data name="ScheduleList.SlotOpened" xml:space="preserve">
+    <value>Слот відкрито для бронювання.</value>
+  </data>
+  <data name="ScheduleList.SlotCancelled" xml:space="preserve">
+    <value>Слот скасовано.</value>
+  </data>
 </root>

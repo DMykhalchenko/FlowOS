@@ -7,16 +7,18 @@
 @using FlowOS.Web.Booking
 @inject IBookingAdminClient BookingClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New Booking - FlowOS</PageTitle>
+<PageTitle>@Localizer["CreateBooking.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="create-booking-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Bookings</p>
-            <h1 id="create-booking-title">New booking</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Bookings"]</p>
+            <h1 id="create-booking-title">@Localizer["CreateBooking.Title"]</h1>
         </div>
-        <FlowButton Text="Back to bookings"
+        <FlowButton Text="@Localizer["CreateBooking.BackToBookings"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/bookings"))" />
@@ -25,42 +27,42 @@
     @if (State == CreateBookingState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Booking management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateBooking.ForbiddenBody"]</p>
         </section>
     }
     else
     {
-        <section class="flow-panel" aria-label="Create booking">
+        <section class="flow-panel" aria-label="@Localizer["CreateBooking.FormAria"]">
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
                                   SelectedChanged="@(c => _selectedClient = c)"
-                                  Label="Client" />
+                                  Label="@Localizer["CreateBooking.Client"]" />
 
                 <FlowSlotPicker TenantId="@_tenantId.Value"
                                 Selected="@_selectedSlot"
                                 SelectedChanged="@OnSlotSelectedAsync"
-                                Label="Slot" />
+                                Label="@Localizer["CreateBooking.Slot"]" />
 
                 @if (_selectedSlot is not null)
                 {
-                    <FlowField Label="Availability">
+                    <FlowField Label="@Localizer["CreateBooking.Availability"]">
                         @if (_slotAvailability is null)
                         {
-                            <p class="flow-muted">Checking availability…</p>
+                            <p class="flow-muted">@Localizer["CreateBooking.CheckingAvailability"]</p>
                         }
                         else
                         {
                             <div class="flow-picker-selected">
-                                <span>@_slotAvailability.BookedCount / @_slotAvailability.Capacity booked</span>
+                                <span>@Localizer["CreateBooking.Booked", _slotAvailability.BookedCount, _slotAvailability.Capacity]</span>
                                 @if (_slotAvailability.IsOpen)
                                 {
-                                    <span class="flow-status-badge flow-status-badge-confirmed">Open</span>
+                                    <span class="flow-status-badge flow-status-badge-confirmed">@Localizer["CreateBooking.Open"]</span>
                                 }
                                 else
                                 {
-                                    <span class="flow-status-badge flow-status-badge-cancelled">Full</span>
+                                    <span class="flow-status-badge flow-status-badge-cancelled">@Localizer["CreateBooking.Full"]</span>
                                 }
                             </div>
                         }
@@ -69,7 +71,7 @@
                     @if (_slotAvailability is { IsOpen: false })
                     {
                         <p class="flow-inline-message flow-inline-message-warning" role="alert">
-                            This slot is at capacity. The client can be added to the waitlist instead.
+                            @Localizer["CreateBooking.AtCapacity"]
                         </p>
                     }
                 }
@@ -80,7 +82,7 @@
                 }
 
                 <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Creating..." : "Create booking")"
+                    <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateBooking.CreateBooking"])"
                                 Icon="add"
                                 Disabled="@(!CanCreate || _isLoading)"
                                 Click="@CreateAsync" />
@@ -143,7 +145,7 @@
                 _tenantId.Value, _selectedClient.Id, _selectedSlot.Id, _selectedSlot.Capacity, CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"{booking.Status} booking created for {clientName} — {slotTitle}.";
+            _message = Localizer["CreateBooking.Created", booking.Status, clientName, slotTitle];
             _selectedClient = null;
             _selectedSlot = null;
             _slotAvailability = null;
@@ -156,7 +158,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
