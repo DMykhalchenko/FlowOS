@@ -39,6 +39,10 @@
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["Attendance.ForbiddenBody"]</p>
+            <FlowButton Text="@Localizer["Attendance.ForbiddenCta"]"
+                        Icon="settings"
+                        Style="FlowButtonStyle.Secondary"
+                        Click="@(() => Navigation.NavigateTo("/admin/settings"))" />
         </section>
     }
     else if (State == AttendancePageState.Error)
@@ -67,6 +71,7 @@
                     }
                     else
                     {
+                        <div class="flow-table-wrapper">
                         <table class="flow-table">
                             <thead>
                                 <tr>
@@ -91,6 +96,7 @@
                                 }
                             </tbody>
                         </table>
+                        </div>
                     }
                 }
             </section>

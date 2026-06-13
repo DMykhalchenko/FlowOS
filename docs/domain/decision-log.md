@@ -631,6 +631,85 @@ Use this log to prevent implicit decisions and silent drift.
 - Next Action: remove `status:blocked` + `needs-decision` from #703; implement Website render
   integration for `/pages/{slug}` per `GetPublishedPageBySlugQuery`.
 
+## DEC-029
+- Title: Opaque subject identifier scheme for the Довіра ledger (DEC-022 realisation)
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M6 go-live (Gate G0)
+- Context: DEC-022 requires Довіра ledger entries to carry **opaque** subject/actor
+  identifiers, not person-joinable keys. The existing `TrustLedgerEntry` (Practitioner
+  module) stores raw `PlatformActorId` GUIDs as comma-joined participants. The M6
+  trust-ledger blueprint (TRC-TRUST-LEDGER-001, Open Q1) introduces a first-class typed
+  `TrustSubjectRef`. The chosen scheme is **irreversible once real entries exist** — the
+  ledger is immutable (invariant 6), so historical entries can never be re-derived to a
+  different scheme. The decision must be fixed before any real append; G0 gates go-live.
+- Options:
+  - A: **Identity** — `TrustSubjectRef.Opaque = PlatformActorId.Value`, wrapped in a
+    first-class type. `PlatformActorId` is already a PII-free UUID; anonymisation becomes
+    a single typed sentinel swap at the type boundary. Simplest; no key/salt management.
+  - B: **Derived pseudonym** — `TrustSubjectRef.Opaque = HMAC(PlatformActorId, salt)`,
+    per-context. Stronger anonymisation; aligns with the deferred identity-preserving
+    signature-aggregation crypto direction (K3). Adds key/salt management now.
+- Decision (variant A — selected): **identity wrapped in `TrustSubjectRef`.** Rationale:
+  `PlatformActorId` is already opaque/PII-free within the platform; the crypto/portability
+  layer (K3) is explicitly deferred (gap-map), and building it now would violate the
+  "no work beyond the task" rule. The typed wrapper localises the scheme to one swap
+  point, so a **forward-only** move to derived ids for *future* entries stays open if a
+  portability need ever materialises (consistent with DEC-027 forward-only philosophy).
+  Historical entries are never re-derived (immutable).
+- Constitutional alignment: DEC-022 (opaque IDs); Article II (no data-as-asset) — typed
+  opacity prevents ledger entries from becoming a person-joinable dataset, for studio or
+  platform alike.
+- Impacted Docs: `docs/architecture/domain/trust-ledger-blueprint.md` (§3, Open Q1),
+  `docs/product/trust-mechanism-spec.md` (K3 crypto direction), DEC-022
+- Risks if Delayed: M6 implementation (entry shape, persistence) is blocked; choosing
+  after entries exist is impossible without rewriting immutable history.
+- Next Action: implement `TrustSubjectRef` value object as the identity
+  wrapper; ledger entry stores `TrustSubjectRef[]`; define the anonymisation swap point
+  (the erasure procedure itself is deferred — blueprint Q6).
+
+## DEC-030
+- Title: Trust weight configuration location and governance
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead → Community (post-MVP)
+- Decision Deadline: before M6 go-live (Gate G0)
+- Context: DEC-027 requires the trust weight configuration (base deltas, multiplier M) to
+  be **externally versioned and CODEOWNERS-governed so the community can take it over
+  without a code change**. The existing code bakes weights into a domain-layer
+  `TrustActWeights.Placeholder()` static — non-neutral (10/50/200/500) and keyed by the
+  removed Щаблі milestones (RES-007). M6 must externalise the config and retire the
+  domain-layer static. Blueprint Open Q2.
+- Options:
+  - A: **Versioned data file** (JSON), e.g. `config/trust/weights.neutral-v1.json`,
+    CODEOWNERS-scoped; loaded read-only at startup.
+  - B: **Typed C# config** under `src/Modules/Practitioner/.../Configuration/`.
+- Decision (variant A — selected): **versioned JSON data file under CODEOWNERS.** Rationale: DEC-027
+  mandates community takeover "without a code change"; a data file is governable/editable
+  without recompiling, whereas a typed `.cs` is a code change. The `weightVersion` field
+  pins per-entry pricing (forward-only — each entry records the config that priced it).
+  The domain-layer `Placeholder()` is removed: weight configuration is not domain logic.
+- Constitutional alignment: DEC-027 (community decides weights, platform implements);
+  invariants 2/3 (weights are platform-level and not tenant-overridable — a tenant cannot
+  set its own trust weights without breaking cross-studio comparability and no-hearsay).
+- Impacted Docs: `docs/architecture/domain/trust-ledger-blueprint.md` (§8, Open Q2),
+  `CODEOWNERS`, DEC-027
+- Risks if Delayed: the delta engine cannot resolve `base_delta` from governed config;
+  the non-neutral `Placeholder()` could leak into a real append.
+- Next Action: add `config/trust/weights.neutral-v1.json`
+  (`{ weightVersion, baseDelta: {<TrustActType>: decimal}, multiplier: 1.0 }`); add a
+  CODEOWNERS entry; the append handler resolves `base_delta(actType)` and forces
+  `M = Neutral()`; delete `TrustActWeights.Placeholder()`.
+
+> **Pre-go-live gate (blueprint Q4 — not a DEC):** the drifted `TrustLedger` code is wired
+> into the app (`TrustLedgerPage`, `TrustLedgerEndpoints`, `TrustLedgerClient`) and its
+> schema is live (migration `AddPractitionerPlatformSchema`). The M6 rewrite (remove Щаблі,
+> change entry shape) is a **breaking migration** — before applying it, verify the
+> `trust_ledger`/`trust_ledger_entries` tables hold **no real entries** in any live
+> environment (staging/prod). If entries exist, the rewrite must be treated as a data
+> migration, not a clean replace. G0 gates go-live regardless.
+
 ---
 
 ## Operating Rules

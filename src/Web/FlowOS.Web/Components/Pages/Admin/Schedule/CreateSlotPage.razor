@@ -51,6 +51,7 @@
                             <FlowField Label="@Localizer["CreateSlot.Start"]">
                                 <FlowInput Name="slot-start"
                                            Type="datetime-local"
+                                           Min="@_minDateTime"
                                            @bind-Value="@_model.Start" />
                                 <ValidationMessage For="@(() => _model.Start)" />
                             </FlowField>
@@ -97,6 +98,8 @@
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
+    private static readonly string _minDateTime =
+        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", System.Globalization.CultureInfo.InvariantCulture);
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -129,9 +132,24 @@
 
     private async Task CreateAsync()
     {
-        if (!TryParseUtc(_model.Start, out var start)) return;
-        if (!TryParseUtc(_model.End, out var end) || end <= start) return;
-        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0) return;
+        if (!TryParseUtc(_model.Start, out var start))
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidStartDate"];
+            return;
+        }
+        if (!TryParseUtc(_model.End, out var end) || end <= start)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidEndDate"];
+            return;
+        }
+        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.InvalidCapacity"];
+            return;
+        }
         if (_tenantId is null) return;
 
         _isLoading = true;
