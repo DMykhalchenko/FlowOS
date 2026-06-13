@@ -27,7 +27,8 @@ if (FlowOSGitHubProgram.IsHelpRequest(normalizedArgs))
 if (normalizedArgs.Length > 0
     && (normalizedArgs[0].Equals("deploy", StringComparison.OrdinalIgnoreCase)
         || normalizedArgs[0].Equals("tools", StringComparison.OrdinalIgnoreCase)
-        || normalizedArgs[0].Equals("menu", StringComparison.OrdinalIgnoreCase)))
+        || normalizedArgs[0].Equals("menu", StringComparison.OrdinalIgnoreCase)
+        || normalizedArgs[0].Equals("badge", StringComparison.OrdinalIgnoreCase)))
 {
     return OfflineCommandDispatcher.Execute(normalizedArgs);
 }
@@ -119,13 +120,15 @@ static class OfflineCommandDispatcher
         var command = string.Join(' ', args.Take(2)).ToLowerInvariant();
         return command switch
         {
-            "deploy version" => DeployVersionCommand.Execute(args),
-            "deploy build"   => DeployBuildCommand.Execute(args),
-            "deploy run"     => DeployRunCommand.Execute(args),
-            "deploy down"    => DeployDownCommand.Execute(args),
-            "deploy reset"   => DeployResetCommand.Execute(args),
-            "deploy backup"  => DeployBackupCommand.Execute(args),
-            "tools image"    => ToolsImageCommand.Execute(args),
+            "deploy version"   => DeployVersionCommand.Execute(args),
+            "deploy build"     => DeployBuildCommand.Execute(args),
+            "deploy run"       => DeployRunCommand.Execute(args),
+            "deploy down"      => DeployDownCommand.Execute(args),
+            "deploy reset"     => DeployResetCommand.Execute(args),
+            "deploy backup"    => DeployBackupCommand.Execute(args),
+            "tools image"      => ToolsImageCommand.Execute(args),
+            "badge coverage"   => BadgeCoverageCommand.Execute(args),
+            "badge milestone"  => BadgeMilestoneCommand.Execute(args),
             _ => Unknown(),
         };
 
@@ -309,6 +312,8 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github deploy down --env <local|demo|staging|production> [--dry-run]   (local; podman compose down)");
         Console.WriteLine("  flowos-github deploy reset --env <local|demo> [--dry-run]   (local; down -v + rebuild + reseed)");
         Console.WriteLine("  flowos-github deploy backup --env <staging|production> [--keep <N>] [--dry-run]   (local; pg_dump -> R2)");
+        Console.WriteLine("  flowos-github badge coverage --xml-path <path>   (local; Coverlet cobertura XML → Shields.io endpoint badge JSON)");
+        Console.WriteLine("  flowos-github badge milestone [--state-path <path>]   (local; reads github-state.json → Shields.io milestone progress badge JSON)");
         Console.WriteLine("  flowos-github menu   (interactive; guided front-end over the commands)");
         Console.WriteLine("  flowos-github daemon [--poll-interval <seconds>] [--check-prs]   (--check-prs: auto-run ci test on PR open/push)");
     }
