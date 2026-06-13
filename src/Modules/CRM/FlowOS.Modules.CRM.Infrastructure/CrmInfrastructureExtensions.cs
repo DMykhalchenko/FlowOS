@@ -18,7 +18,9 @@ public static class CrmInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'CRM' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<CrmDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<CrmDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm")));
 
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<CreateClientHandler>();

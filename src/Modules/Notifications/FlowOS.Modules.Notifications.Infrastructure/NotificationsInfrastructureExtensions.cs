@@ -18,7 +18,9 @@ public static class NotificationsInfrastructureExtensions
             ?? throw new InvalidOperationException(
                 "Connection string 'Notifications' or fallback 'Platform' is required but not configured.");
 
-        services.AddDbContext<NotificationsDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<NotificationsDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications")));
 
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
