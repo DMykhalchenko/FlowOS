@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 
@@ -37,7 +38,7 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasDatabaseName("ix_practitioner_profiles_slug");
 
         // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
-        b.Property(x => x.Disciplines)
+        var disciplinesProp = b.Property(x => x.Disciplines)
          .HasConversion(
              disciplines => JsonSerializer.Serialize(
                  disciplines.Select(d => new { d.Name, d.Category }).ToArray(),
@@ -48,6 +49,10 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
                  .ToList())
          .HasColumnName("disciplines")
          .HasColumnType("jsonb");
+        disciplinesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<PractitionerDiscipline>>(
+            (a, b) => a != null && b != null && a.SequenceEqual(b),
+            v => v.Aggregate(0, (h, d) => HashCode.Combine(h, d.GetHashCode())),
+            v => (IReadOnlyCollection<PractitionerDiscipline>)v.ToList()));
 
         b.Ignore(x => x.DomainEvents);
 
