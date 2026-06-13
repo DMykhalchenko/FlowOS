@@ -25,10 +25,18 @@ public sealed class AuthMethodChooserGuardTests
     [Fact]
     public void BothScreens_UseContinueWithProviders()
     {
-        Assert.Contains("Continue with Google", SignIn);
-        Assert.Contains("Continue with Facebook", SignIn);
-        Assert.Contains("Continue with Google", Register);
-        Assert.Contains("Continue with Facebook", Register);
+        // Post-i18n (#1017): the labels moved into PublicResource. The screens reference the provider
+        // keys (so both still offer Google + Facebook) and the EN resource keeps the "Continue with …"
+        // wording — preserving the #862 intent (no "Sign in with X" action-verb repetition).
+        Assert.Contains("ContinueWithGoogle", SignIn);
+        Assert.Contains("ContinueWithFacebook", SignIn);
+        Assert.Contains("ContinueWithGoogle", Register);
+        Assert.Contains("ContinueWithFacebook", Register);
+
+        var publicResx = File.ReadAllText(Path.Combine(
+            RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.resx"));
+        Assert.Contains("Continue with Google", publicResx);
+        Assert.Contains("Continue with Facebook", publicResx);
     }
 
     [Fact]
