@@ -175,4 +175,22 @@
   <data name="Table.Status" xml:space="preserve">
     <value>Статус</value>
   </data>
+  <data name="Table.Slot" xml:space="preserve">
+    <value>Слот</value>
+  </data>
+  <data name="Common.Creating" xml:space="preserve">
+    <value>Створення...</value>
+  </data>
+  <data name="Common.Cancelling" xml:space="preserve">
+    <value>Скасування...</value>
+  </data>
+  <data name="Common.Saving" xml:space="preserve">
+    <value>Збереження...</value>
+  </data>
+  <data name="Common.ReasonCode" xml:space="preserve">
+    <value>Код причини</value>
+  </data>
+  <data name="Common.ConfirmCancel" xml:space="preserve">
+    <value>Підтвердити скасування</value>
+  </data>
 </root>

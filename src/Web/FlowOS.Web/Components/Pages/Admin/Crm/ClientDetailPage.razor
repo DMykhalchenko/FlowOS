@@ -5,16 +5,18 @@
 @using FlowOS.Web.CRM
 @inject ICrmAdminClient CrmClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Client - FlowOS</PageTitle>
+<PageTitle>@Localizer["ClientDetail.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="client-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">CRM</p>
-            <h1 id="client-title">Client detail</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Crm"]</p>
+            <h1 id="client-title">@Localizer["ClientDetail.Title"]</h1>
         </div>
-        <FlowButton Text="Back to clients"
+        <FlowButton Text="@Localizer["ClientDetail.BackToClients"]"
                     Icon="arrow_back"
                     Style="FlowButtonStyle.Secondary"
                     Click="@(() => Navigation.NavigateTo("/admin/crm"))" />
@@ -23,29 +25,29 @@
     @if (State == ClientDetailState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Client management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ClientDetail.ForbiddenBody"]</p>
         </section>
     }
     else if (State == ClientDetailState.Loading)
     {
         <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading client...</p>
+            <p class="flow-muted">@Localizer["ClientDetail.Loading"]</p>
         </section>
     }
     else if (State == ClientDetailState.NotFound)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Not found</h2>
-            <p>Client not found or does not belong to this studio.</p>
+            <h2>@Localizer["ClientDetail.NotFoundTitle"]</h2>
+            <p>@Localizer["ClientDetail.NotFoundBody"]</p>
         </section>
     }
     else if (State == ClientDetailState.Error)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Client could not load</h2>
-            <p>@(_message ?? "Retry the page or contact the studio support team.")</p>
-            <FlowButton Text="Retry"
+            <h2>@Localizer["ClientDetail.LoadErrorTitle"]</h2>
+            <p>@(_message ?? Localizer["ClientDetail.LoadErrorBody"])</p>
+            <FlowButton Text="@Shared["Common.Retry"]"
                         Icon="refresh"
                         Style="FlowButtonStyle.Secondary"
                         Disabled="@_isLoading"
@@ -59,24 +61,24 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="Client info">
+        <section class="flow-panel" aria-label="@Localizer["ClientDetail.InfoAria"]">
             <dl class="flow-detail-list">
-                <div><dt>Name</dt><dd>@_client.FirstName @_client.LastName</dd></div>
-                <div><dt>Email</dt><dd>@_client.Email</dd></div>
-                <div><dt>Phone</dt><dd>@(_client.Phone ?? "—")</dd></div>
-                <div><dt>Status</dt><dd><span class="@BadgeClass(_client.Status)">@_client.Status</span></dd></div>
-                <div><dt>GDPR consent</dt><dd>@(_client.GdprConsentGiven ? "Yes" : "No")</dd></div>
-                <div><dt>Erased</dt><dd>@(_client.IsErased ? "Yes" : "No")</dd></div>
+                <div><dt>@Shared["Table.Name"]</dt><dd>@_client.FirstName @_client.LastName</dd></div>
+                <div><dt>@Shared["Table.Email"]</dt><dd>@_client.Email</dd></div>
+                <div><dt>@Localizer["ClientDetail.Phone"]</dt><dd>@(_client.Phone ?? "—")</dd></div>
+                <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_client.Status)">@_client.Status</span></dd></div>
+                <div><dt>@Localizer["ClientDetail.GdprConsent"]</dt><dd>@(_client.GdprConsentGiven ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
+                <div><dt>@Localizer["ClientDetail.Erased"]</dt><dd>@(_client.IsErased ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
             </dl>
 
             @if (!_client.IsErased && _client.Status == "Active")
             {
                 <div class="flow-action-row">
-                    <FlowButton Text="@(_showEditForm ? "Cancel edit" : "Edit profile")"
+                    <FlowButton Text="@(_showEditForm ? Localizer["ClientDetail.CancelEdit"] : Localizer["ClientDetail.EditProfile"])"
                                 Icon="@(_showEditForm ? "close" : "edit")"
                                 Style="FlowButtonStyle.Secondary"
                                 Click="@ToggleEditForm" />
-                    <FlowButton Text="@(_isLoading ? "Inactivating..." : "Inactivate")"
+                    <FlowButton Text="@(_isLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.Inactivate"])"
                                 Icon="person_off"
                                 Style="FlowButtonStyle.Destructive"
                                 Disabled="@_isLoading"
@@ -87,16 +89,16 @@
 
         @if (_showInactivateConfirmation && _client.Status == "Active")
         {
-            <section class="flow-panel flow-state-panel" role="alert" aria-label="Confirm client inactivation">
-                <h2>Inactivate @_client.FirstName @_client.LastName?</h2>
-                <p>This keeps the client profile available for history but removes the client from active CRM workflows.</p>
+            <section class="flow-panel flow-state-panel" role="alert" aria-label="@Localizer["ClientDetail.ConfirmInactivationAria"]">
+                <h2>@Localizer["ClientDetail.InactivateConfirmTitle", _client.FirstName, _client.LastName]</h2>
+                <p>@Localizer["ClientDetail.InactivateConfirmBody"]</p>
                 <div class="flow-action-row">
-                    <FlowButton Text="@(_isLoading ? "Inactivating..." : "Inactivate client")"
+                    <FlowButton Text="@(_isLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.InactivateClient"])"
                                 Icon="person_off"
                                 Style="FlowButtonStyle.Destructive"
                                 Disabled="@_isLoading"
                                 Click="@InactivateAsync" />
-                    <FlowButton Text="Keep active"
+                    <FlowButton Text="@Localizer["ClientDetail.KeepActive"]"
                                 Icon="close"
                                 Style="FlowButtonStyle.Secondary"
                                 Disabled="@_isLoading"
@@ -107,34 +109,34 @@
 
         @if (_showEditForm)
         {
-            <section class="flow-panel" aria-label="Edit client profile">
-                <h2>Edit profile</h2>
+            <section class="flow-panel" aria-label="@Localizer["ClientDetail.EditAria"]">
+                <h2>@Localizer["ClientDetail.EditProfile"]</h2>
                 <div class="flow-form-col">
                     <label>
-                        First name
+                        @Localizer["ClientDetail.FirstName"]
                         <FlowInput Name="edit-first-name"
                                    @bind-Value="_editFirstName"
-                                   Placeholder="First name" />
+                                   Placeholder="@Localizer["ClientDetail.FirstName"]" />
                     </label>
                     <label>
-                        Last name
+                        @Localizer["ClientDetail.LastName"]
                         <FlowInput Name="edit-last-name"
                                    @bind-Value="_editLastName"
-                                   Placeholder="Last name" />
+                                   Placeholder="@Localizer["ClientDetail.LastName"]" />
                     </label>
                     <label>
-                        Email
+                        @Shared["Table.Email"]
                         <FlowInput Name="edit-email"
                                    @bind-Value="_editEmail"
-                                   Placeholder="Email" />
+                                   Placeholder="@Shared["Table.Email"]" />
                     </label>
                     <label>
-                        Phone
+                        @Localizer["ClientDetail.Phone"]
                         <FlowInput Name="edit-phone"
                                    @bind-Value="_editPhone"
-                                   Placeholder="Phone (optional)" />
+                                   Placeholder="@Localizer["ClientDetail.PhoneOptionalPlaceholder"]" />
                     </label>
-                    <FlowButton Text="@(_isLoading ? "Saving..." : "Save changes")"
+                    <FlowButton Text="@(_isLoading ? Shared["Common.Saving"] : Localizer["ClientDetail.SaveChanges"])"
                                 Icon="save"
                                 Disabled="@(!CanSaveEdit || _isLoading)"
                                 Click="@SaveEditAsync" />
@@ -227,7 +229,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
             State = ClientDetailState.Error;
         }
         finally
@@ -268,7 +270,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Profile updated.";
+            _message = Localizer["ClientDetail.ProfileUpdated"];
             _showEditForm = false;
         }
         catch (InvalidOperationException ex)
@@ -279,7 +281,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -298,7 +300,7 @@
         {
             _client = await CrmClient.InactivateClientAsync(_tenantId.Value, ClientId, CancellationToken.None);
             _isSuccess = true;
-            _message = "Client inactivated.";
+            _message = Localizer["ClientDetail.ClientInactivated"];
             _showInactivateConfirmation = false;
         }
         catch (InvalidOperationException ex)
@@ -309,7 +311,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

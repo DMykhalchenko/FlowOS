@@ -6,16 +6,18 @@
 @inject IScheduleAdminClient ScheduleClient
 @inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Schedule - FlowOS</PageTitle>
+<PageTitle>@Localizer["ScheduleList.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="schedule-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Scheduling</p>
-            <h1 id="schedule-title">Schedule</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Schedule"]</p>
+            <h1 id="schedule-title">@Localizer["ScheduleList.Title"]</h1>
         </div>
-        <FlowButton Text="New slot"
+        <FlowButton Text="@Localizer["ScheduleList.NewSlot"]"
                     Icon="add"
                     Click="@(() => Navigation.NavigateTo("/admin/schedule/new"))" />
     </header>
@@ -23,14 +25,14 @@
     @if (State == ScheduleListState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Schedule management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ScheduleList.ForbiddenBody"]</p>
         </section>
     }
     else if (State == ScheduleListState.Loading)
     {
         <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading slots...</p>
+            <p class="flow-muted">@Localizer["ScheduleList.Loading"]</p>
         </section>
     }
     else
@@ -43,20 +45,20 @@
         @if (_slots.Count == 0)
         {
             <section class="flow-panel flow-state-panel">
-                <p class="flow-muted">No schedule slots yet. Create one to get started.</p>
+                <p class="flow-muted">@Localizer["ScheduleList.EmptyBody"]</p>
             </section>
         }
         else
         {
-            <section class="flow-panel" aria-label="Schedule slot list">
+            <section class="flow-panel" aria-label="@Localizer["ScheduleList.ListAria"]">
                 <table class="flow-table">
                     <thead>
                         <tr>
-                            <th>Start</th>
-                            <th>End</th>
-                            <th>Capacity</th>
-                            <th>Status</th>
-                            <th>Availability</th>
+                            <th>@Localizer["ScheduleList.Start"]</th>
+                            <th>@Localizer["ScheduleList.End"]</th>
+                            <th>@Localizer["ScheduleList.Capacity"]</th>
+                            <th>@Shared["Table.Status"]</th>
+                            <th>@Localizer["ScheduleList.Availability"]</th>
                             <th></th>
                         </tr>
                     </thead>
@@ -75,7 +77,7 @@
                                     }
                                     else
                                     {
-                                        <FlowButton Text="Check"
+                                        <FlowButton Text="@Localizer["ScheduleList.Check"]"
                                                     Icon="event_available"
                                                     Style="FlowButtonStyle.Secondary"
                                                     Disabled="@_isMutating"
@@ -85,14 +87,14 @@
                                 <td class="flow-action-cell">
                                     @if (slot.Status == "Draft")
                                     {
-                                        <FlowButton Text="Open for booking"
+                                        <FlowButton Text="@Localizer["ScheduleList.OpenForBooking"]"
                                                     Icon="lock_open"
                                                     Disabled="@_isMutating"
                                                     Click="@(() => OpenSlotAsync(slot.Id))" />
                                     }
                                     @if (slot.Status != "Cancelled")
                                     {
-                                        <FlowButton Text="Cancel"
+                                        <FlowButton Text="@Shared["Common.Cancel"]"
                                                     Icon="cancel"
                                                     Style="FlowButtonStyle.Destructive"
                                                     Disabled="@_isMutating"
@@ -106,18 +108,18 @@
                                     <td colspan="6">
                                         <div class="flow-inline-form">
                                             <label>
-                                                Reason code
+                                                @Shared["Common.ReasonCode"]
                                                 <FlowInput Name="cancel-reason"
                                                            @bind-Value="_cancelReasonCode"
-                                                           Placeholder="e.g. studio.closure" />
+                                                           Placeholder="@Localizer["ScheduleList.ReasonCodePlaceholder"]" />
                                             </label>
                                             <div class="flow-action-row">
-                                                <FlowButton Text="@(_isMutating ? "Cancelling..." : "Confirm cancel")"
+                                                <FlowButton Text="@(_isMutating ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
                                                             Icon="check"
                                                             Style="FlowButtonStyle.Destructive"
                                                             Disabled="@(!CanConfirmCancel || _isMutating)"
                                                             Click="@(() => ConfirmCancelAsync(slot.Id))" />
-                                                <FlowButton Text="Back"
+                                                <FlowButton Text="@Shared["Common.Back"]"
                                                             Icon="arrow_back"
                                                             Style="FlowButtonStyle.Secondary"
                                                             Click="@DismissCancel" />
@@ -133,13 +135,13 @@
                 @if (_totalPages > 1)
                 {
                     <div class="flow-pagination">
-                        <FlowButton Text="Previous"
+                        <FlowButton Text="@Shared["Common.Previous"]"
                                     Icon="chevron_left"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page <= 1 || _isMutating)"
                                     Click="@PreviousPageAsync" />
-                        <span class="flow-muted">Page @_page of @_totalPages</span>
-                        <FlowButton Text="Next"
+                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                        <FlowButton Text="@Shared["Common.Next"]"
                                     Icon="chevron_right"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@(_page >= _totalPages || _isMutating)"
@@ -219,7 +221,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
             State = ScheduleListState.Ready;
         }
         finally
@@ -259,7 +261,7 @@
                 _tenantId.Value, slotId, CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Slot opened for booking.";
+            _message = Localizer["ScheduleList.SlotOpened"];
             var idx = _slots.FindIndex(s => s.Id == slotId);
             if (idx >= 0)
                 _slots[idx] = updated;
@@ -272,7 +274,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -306,7 +308,7 @@
                 _tenantId.Value, slotId, _cancelReasonCode, CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Slot cancelled.";
+            _message = Localizer["ScheduleList.SlotCancelled"];
             _cancelTarget = null;
             var idx = _slots.FindIndex(s => s.Id == slotId);
             if (idx >= 0)
@@ -320,7 +322,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {

@@ -5,16 +5,18 @@
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New Slot - FlowOS</PageTitle>
+<PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="create-slot-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Scheduling</p>
-            <h1 id="create-slot-title">New slot</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Schedule"]</p>
+            <h1 id="create-slot-title">@Localizer["CreateSlot.Title"]</h1>
         </div>
-        <FlowButton Text="Back to schedule"
+        <FlowButton Text="@Localizer["CreateSlot.BackToSchedule"]"
                     Icon="chevron-left"
                     Style="FlowButtonStyle.Ghost"
                     Click="@(() => Navigation.NavigateTo("/admin/schedule"))" />
@@ -23,8 +25,8 @@
     @if (State == CreateSlotState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Schedule management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateSlot.ForbiddenBody"]</p>
         </section>
     }
     else
@@ -34,19 +36,19 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="Create schedule slot">
+        <section class="flow-panel" aria-label="@Localizer["CreateSlot.FormAria"]">
             <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    <FlowField Label="Title">
+                    <FlowField Label="@Localizer["CreateSlot.SlotTitle"]">
                         <FlowInput Name="slot-title"
                                    @bind-Value="@_model.Title"
-                                   Placeholder="Morning Vinyasa" />
+                                   Placeholder="@Localizer["CreateSlot.TitlePlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Title)" />
                     </FlowField>
                     <div class="flow-field-range-group">
                         <div class="flow-field-range">
-                            <FlowField Label="Start">
+                            <FlowField Label="@Localizer["CreateSlot.Start"]">
                                 <FlowInput Name="slot-start"
                                            Type="datetime-local"
                                            @bind-Value="@_model.Start" />
@@ -55,24 +57,24 @@
                             <span class="flow-field-range-arrow" aria-hidden="true">
                                 <FlowIcon Name="chevron-right" Size="18" />
                             </span>
-                            <FlowField Label="End">
+                            <FlowField Label="@Localizer["CreateSlot.End"]">
                                 <FlowInput Name="slot-end"
                                            Type="datetime-local"
                                            @bind-Value="@_model.End" />
                                 <ValidationMessage For="@(() => _model.End)" />
                             </FlowField>
                         </div>
-                        <p class="flow-field-help">Studio time (UTC)</p>
+                        <p class="flow-field-help">@Localizer["CreateSlot.StudioTime"]</p>
                     </div>
-                    <FlowField Label="Capacity">
+                    <FlowField Label="@Localizer["CreateSlot.Capacity"]">
                         <FlowInput Name="slot-capacity"
                                    Type="number"
                                    @bind-Value="@_model.Capacity"
-                                   Placeholder="12" />
+                                   Placeholder="@Localizer["CreateSlot.CapacityPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Capacity)" />
                     </FlowField>
                     <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? "Creating..." : "Create slot")"
+                        <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateSlot.CreateSlot"])"
                                     Icon="add"
                                     ButtonType="ButtonType.Submit"
                                     Disabled="@_isLoading" />
@@ -141,7 +143,7 @@
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Slot \"{slot.Title}\" created ({slot.Status}).";
+            _message = Localizer["CreateSlot.Created", slot.Title, slot.Status];
             _model.Title = string.Empty;
             _model.Capacity = string.Empty;
             SetDefaultTimes();
@@ -154,7 +156,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
