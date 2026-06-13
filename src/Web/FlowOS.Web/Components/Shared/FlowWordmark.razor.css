@@ -1,0 +1,21 @@
+/* Wordmark colour = washi ink (--sumi), which flips light↔dark with the app's [data-theme] toggle —
+   so the logo follows the in-app theme switch, not only the OS prefers-color-scheme. Overridable via
+   --logo-color. Height drives size; width follows the wordmark's ~2.26:1 aspect ratio. */
+.flow-wordmark {
+    display: inline-block;
+    width: auto;
+    color: var(--logo-color, var(--sumi, #2a2620));
+    flex-shrink: 0;
+}
+
+.flow-wordmark-nav {
+    height: 22px;
+}
+
+.flow-wordmark-header {
+    height: 30px;
+}
+
+.flow-wordmark-splash {
+    height: 52px;
+}
