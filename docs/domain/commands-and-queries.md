@@ -504,7 +504,7 @@ the `TrustLedger` aggregate is **platform-scoped** (`IPlatformOwned`, no `Tenant
 - **Idempotency Rule:** none — append-only; each act is a distinct entry.
 - **State Transition:** the handler resolves `base_delta` from governed config and forces neutral `M = 1.0`; the aggregate appends a `TrustLedgerEntry` and re-derives balance (floor 0).
 - **Events Produced:** `ActEntryAppended`.
-- **Error Codes:** `trust.ledger_not_found`, `trust.weight_not_configured_for_act`, `trust.signaller_must_be_participant`, `trust.shared_act_requires_two_participants`, `trust.multiplier_not_neutral`.
+- **Error Codes:** `trust.ledger_not_found`, `trust.weight_not_configured_for_act`, `trust.signaller_must_be_participant`, `trust.shared_act_requires_two_participants`, `trust.multiplier_not_neutral`, `trust.subject_must_be_opaque`.
 - **Side Effects / Integrations:** none. **No production endpoint maps this command in M6** — the ledger only *receives* acts; M7 emits them (blueprint §1). The handler is reachable from tests until that wiring lands.
 - **Observability:** `ActEntryAppended` carries `WeightConfigVersion` for audit/forward-only pricing; no PII (opaque subject refs).
 

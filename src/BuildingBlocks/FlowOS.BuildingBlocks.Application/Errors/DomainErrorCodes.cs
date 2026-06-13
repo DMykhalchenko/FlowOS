@@ -117,6 +117,7 @@ public static class DomainErrorCodes
         public const string SharedActRequiresTwoParticipants = "trust.shared_act_requires_two_participants";
         public const string MultiplierNotNeutral = "trust.multiplier_not_neutral";
         public const string WeightNotConfiguredForAct = "trust.weight_not_configured_for_act";
+        public const string SubjectMustBeOpaque = "trust.subject_must_be_opaque";
     }
 
     public static class StudioCollaboration

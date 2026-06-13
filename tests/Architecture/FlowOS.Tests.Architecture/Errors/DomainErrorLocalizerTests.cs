@@ -78,6 +78,7 @@ public sealed class DomainErrorLocalizerTests
     [InlineData(DomainErrorCodes.Practitioner.AtLeastOneDisciplineRequired, 422)]
     [InlineData(DomainErrorCodes.Trust.MultiplierNotNeutral, 422)]
     [InlineData(DomainErrorCodes.Trust.WeightNotConfiguredForAct, 422)]
+    [InlineData(DomainErrorCodes.Trust.SubjectMustBeOpaque, 422)]
     [InlineData(DomainErrorCodes.StudioCollaboration.NotInvited, 422)]
     [InlineData(DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted, 422)]
     public void HttpStatusFor_KnownCode_ReturnsExpectedStatus(string code, int expectedStatus)
@@ -111,6 +112,7 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Trust.LedgerAlreadyExists, DomainErrorCodes.Trust.LedgerNotFound,
             DomainErrorCodes.Trust.SignallerMustBeParticipant, DomainErrorCodes.Trust.SharedActRequiresTwoParticipants,
             DomainErrorCodes.Trust.MultiplierNotNeutral, DomainErrorCodes.Trust.WeightNotConfiguredForAct,
+            DomainErrorCodes.Trust.SubjectMustBeOpaque,
             DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
             DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
             DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,
@@ -149,6 +151,7 @@ public sealed class DomainErrorLocalizerTests
             DomainErrorCodes.Trust.LedgerAlreadyExists, DomainErrorCodes.Trust.LedgerNotFound,
             DomainErrorCodes.Trust.SignallerMustBeParticipant, DomainErrorCodes.Trust.SharedActRequiresTwoParticipants,
             DomainErrorCodes.Trust.MultiplierNotNeutral, DomainErrorCodes.Trust.WeightNotConfiguredForAct,
+            DomainErrorCodes.Trust.SubjectMustBeOpaque,
             DomainErrorCodes.StudioCollaboration.NotInvited, DomainErrorCodes.StudioCollaboration.NotActive,
             DomainErrorCodes.StudioCollaboration.NotPaused, DomainErrorCodes.StudioCollaboration.AlreadyTerminal,
             DomainErrorCodes.StudioCollaboration.ReasonCodeRequired, DomainErrorCodes.StudioCollaboration.PorukaAlreadyGranted,

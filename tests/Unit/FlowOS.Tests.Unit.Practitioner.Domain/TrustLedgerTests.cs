@@ -8,8 +8,8 @@ namespace FlowOS.Tests.Unit.Practitioner.Domain;
 public sealed class TrustLedgerTests
 {
     private static readonly PlatformActorId Owner = PlatformActorId.New();
-    private static readonly TrustSubjectRef Signaller = new(Guid.NewGuid());
-    private static readonly TrustSubjectRef Other = new(Guid.NewGuid());
+    private static readonly TrustSubjectRef Signaller = TrustSubjectRef.From(PlatformActorId.New());
+    private static readonly TrustSubjectRef Other = TrustSubjectRef.From(PlatformActorId.New());
     private static readonly WeightConfigVersion Version = new("neutral-v1");
 
     private static void Append(TrustLedger ledger, decimal baseDelta) =>
@@ -44,7 +44,7 @@ public sealed class TrustLedgerTests
     public void AppendActEntry_SignallerNotInSubjects_Throws()
     {
         var ledger = TrustLedger.Open(Owner);
-        var stranger = new TrustSubjectRef(Guid.NewGuid());
+        var stranger = TrustSubjectRef.From(PlatformActorId.New());
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
             ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
@@ -89,6 +89,20 @@ public sealed class TrustLedgerTests
                 default, Signaller, [Signaller, Other], Version));
 
         Assert.Equal("trust.multiplier_not_neutral", ex.Message);
+    }
+
+    // DEC-022 — a default/empty ref (the reserved erasure sentinel) can never be appended as a
+    // live subject, even though it bypasses the From() factory.
+    [Fact]
+    public void AppendActEntry_EmptySubject_Throws()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+                TrustMultiplier.Neutral(), Signaller, [Signaller, default(TrustSubjectRef)], Version));
+
+        Assert.Equal("trust.subject_must_be_opaque", ex.Message);
     }
 
     // §5 — negative delta is absorbed to a zero floor
