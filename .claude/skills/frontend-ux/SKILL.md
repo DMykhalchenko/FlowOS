@@ -18,7 +18,7 @@ Placement and interaction are design decisions, not side effects of writing HTML
 - Components + Radzen mapping + State Contract: `.claude/skills/frontend-ux/references/components.md`
 - Layout ergonomics + device matrix + touch targets: `.claude/skills/frontend-ux/references/layout-ergonomics.md`
 - Page archetypes + canonical element sets + defect index: `.claude/skills/frontend-ux/references/archetypes.md`
-- Flow-line system + non-load-bearing invariant: `.claude/skills/frontend-ux/references/flow-line.md`
+
 - Testing tiers + device matrix + assertion families: `.claude/skills/frontend-ux/references/testing.md`
 
 ---

@@ -247,7 +247,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
 | `ui/design-system.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
 | `ui/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
-| `ui/flow-line-system-spec.md` | TRC-FLOWLINE-001 | Flow line visual system |
+
 | `ui/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
 | `ui/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
@@ -291,7 +291,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `brand-mark-addendum-002-flow-wordmark.md` | Merged into `ui/brand-mark-wordmark-and-spinner.md` |
 | `claude-code-handoff.md` | Superseded; references voided 忍 logo and old personas |
 | `claude-code-handoff-addendum.md` | Same |
-| `flow-line-addendum-001-non-load-bearing.md` | Merged into `ui/flow-line-system-spec.md` §INVARIANT |
+| `flow-line-addendum-001-non-load-bearing.md` | Declined — flow-line system not implemented; spec archived as `ui/_archive/flow-line-system-spec_declined.md` |
 | `logo-gyosho-brief.md` | 忍 logo concept — voided |
 | `logo-gyosho-final-treatment.md` | 忍 engraved logo — voided |
 | `m0-refinement.md` | M0 sprint report — milestone closed |

@@ -11,7 +11,7 @@ Files here are read-only historical records — do not edit.
 | `brand-mark-addendum-002-flow-wordmark.md` | Archived — merged | Content merged into `docs/ui/brand-mark-wordmark-and-spinner.md` (TRC-BRAND-WORDMARK-001) |
 | `claude-code-handoff.md` | Archived — superseded | Historical orientation doc; references old 忍 logo (voided) and old studio-centric personas |
 | `claude-code-handoff-addendum.md` | Archived — superseded | Addendum to above; same stale references |
-| `flow-line-addendum-001-non-load-bearing.md` | Archived — merged | Non-load-bearing invariant merged into `docs/ui/flow-line-system-spec.md` (TRC-FLOWLINE-001) §INVARIANT |
+| `flow-line-addendum-001-non-load-bearing.md` | Archived — declined | Flow-line system will not be implemented; spec moved to `docs/ui/_archive/flow-line-system-spec_declined.md` |
 | `logo-gyosho-brief.md` | Archived — voided | 忍 logo concept; voided — logo is now the word "flow" (TRC-BRAND-WORDMARK-001) |
 | `logo-gyosho-final-treatment.md` | Archived — voided | 忍 engraved/gyōsho logo; voided — same reason |
 | `m0-refinement.md` | Archived — historical | M0 sprint refinement report; milestone closed |

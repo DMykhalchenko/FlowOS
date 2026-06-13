@@ -11,7 +11,6 @@ Bound standards:
   - `docs/product/trust-economy.md` (TRC-TRUST-ECONOMY-001)
   - `docs/product/human-first-model-spec.md` (TRC-HUMAN-FIRST-SPEC-001)
   - `docs/ui/ux-foundation.md` (TRC-UX-FOUNDATION-001)
-  - `docs/ui/flow-line-system-spec.md` (TRC-FLOWLINE-001)
 Related: TRC-CONSTITUTION-GOV-001 (`docs/process/constitution-governance.md`)
 
 A standard-bound review tool, NOT roleplay personas. Each lens checks a decision
@@ -59,7 +58,7 @@ fault invents faults.
 | **Trust** | trust-economy.md (7 invariants + weight model) | Does it let the system judge/emit trust (inv. 3)? allow hearsay (inv. 2)? make Довіра convertible (inv. 4)? non-negative (inv. 5)? mutable ledger (inv. 6)? break privacy (inv. 7)? |
 | **Human-first** | human-first specification (facets, person-not-org) | Does it treat Practitioner/Studio/Student as account types instead of facets of one person? introduce an organisation-as-actor? lock identity/brand to a tenant? |
 | **UX/ergonomics** | ux-foundation.md + frontend-ux skill | Does it violate the component/test contract? tap-target/thumb-zone/legibility? placement logic? introduce drift from the atomic system? |
-| **Flow-line** | flow-line-system-spec + addendum-001 | Does it make the line load-bearing? lines from air? motion beyond transient? (only when the decision touches the line system) |
+
 
 Add a lens only when there is a **written standard** to bind it to. No standard →
 no lens (otherwise it's just opinion).
