@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Application.Errors;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc;
 using System.Text.Json;
 
@@ -6,7 +7,9 @@ namespace FlowOS.Web.Middleware;
 
 /// <summary>
 /// Translates domain InvalidOperationException with a dot-namespaced error code into
-/// a RFC 7807 Problem Details JSON response. Culture is resolved from the Accept-Language header.
+/// a RFC 7807 Problem Details JSON response. Culture follows the request's resolved culture (the
+/// RequestLocalization provider chain: user setting → cookie → Accept-Language → default), falling
+/// back to the Accept-Language header if the culture feature is absent (#1018).
 /// </summary>
 internal sealed class DomainProblemDetailsMiddleware
 {
@@ -52,6 +55,12 @@ internal sealed class DomainProblemDetailsMiddleware
 
     private static string? ResolveCulture(HttpContext context)
     {
+        // RequestLocalization (runs before the exception reaches this outer middleware) sets the
+        // resolved culture on the context as a feature — prefer it so the message honours the user's
+        // selected language, not just the browser's Accept-Language.
+        var resolved = context.Features.Get<IRequestCultureFeature>()?.RequestCulture.UICulture.Name;
+        if (!string.IsNullOrWhiteSpace(resolved)) return resolved;
+
         var header = context.Request.Headers.AcceptLanguage.FirstOrDefault();
         if (string.IsNullOrWhiteSpace(header)) return null;
         return header.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();

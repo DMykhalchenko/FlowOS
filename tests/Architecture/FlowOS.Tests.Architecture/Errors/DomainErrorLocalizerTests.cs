@@ -1,3 +1,4 @@
+using System.Globalization;
 using FlowOS.BuildingBlocks.Application.Errors;
 
 namespace FlowOS.Tests.Architecture.Errors;
@@ -31,6 +32,29 @@ public sealed class DomainErrorLocalizerTests
         var uk = DomainErrorLocalizer.Localize(DomainErrorCodes.Booking.ClassIsFull, "uk-UA");
         var en = DomainErrorLocalizer.Localize(DomainErrorCodes.Booking.ClassIsFull, "en");
         Assert.NotEqual(uk, en);
+    }
+
+    // #1018: the no-culture overload (used by Blazor pages as Localize(ex.Message)) must follow the
+    // request's resolved culture (CurrentUICulture set by RequestLocalization), not always English.
+    [Theory]
+    [InlineData("uk")]
+    [InlineData("en")]
+    public void Localize_NoCulture_FollowsCurrentUiCulture(string culture)
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+
+            var implicitMsg = DomainErrorLocalizer.Localize(DomainErrorCodes.Booking.ClassIsFull);
+            var explicitMsg = DomainErrorLocalizer.Localize(DomainErrorCodes.Booking.ClassIsFull, culture);
+
+            Assert.Equal(explicitMsg, implicitMsg);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
     }
 
     [Theory]

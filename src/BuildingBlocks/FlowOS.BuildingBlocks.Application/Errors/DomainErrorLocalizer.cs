@@ -1,8 +1,12 @@
+using System.Globalization;
+
 namespace FlowOS.BuildingBlocks.Application.Errors;
 
 /// <summary>
 /// Maps dot-namespaced domain error codes to localised user-facing messages.
-/// Supported cultures: uk-UA (primary), en (fallback).
+/// Supported cultures: uk (Ukrainian), en (fallback). When no culture is passed, the message follows
+/// the request's resolved culture (<see cref="CultureInfo.CurrentUICulture"/>, set by RequestLocalization),
+/// so domain errors shown in the Blazor UI honour the user's selected language (#1018).
 /// </summary>
 public static class DomainErrorLocalizer
 {
@@ -181,7 +185,7 @@ public static class DomainErrorLocalizer
 
     public static string Localize(string errorCode, string? culture = null)
     {
-        var dict = ResolveDict(culture);
+        var dict = ResolveDict(culture ?? CultureInfo.CurrentUICulture.Name);
         if (dict.TryGetValue(errorCode, out var msg)) return msg;
         if (En.TryGetValue(errorCode, out var fallback)) return fallback;
         return $"Error: {errorCode}";
