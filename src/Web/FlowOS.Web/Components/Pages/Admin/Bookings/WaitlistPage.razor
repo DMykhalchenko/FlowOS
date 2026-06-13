@@ -8,22 +8,24 @@
 @using FlowOS.Web.Admin
 @inject IWaitlistClient WaitlistClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Waitlist - FlowOS</PageTitle>
+<PageTitle>@Localizer["Waitlist.PageTitle"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="waitlist-title">
     <header class="flow-admin-page-header">
         <div>
-            <p class="flow-eyebrow">Bookings</p>
-            <h1 id="waitlist-title">Waitlist</h1>
+            <p class="flow-eyebrow">@Shared["Nav.Bookings"]</p>
+            <h1 id="waitlist-title">@Localizer["Waitlist.Title"]</h1>
         </div>
     </header>
 
     @if (State == WaitlistPageState.Forbidden)
     {
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Waitlist management requires a selected studio context.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["Waitlist.ForbiddenBody"]</p>
         </section>
     }
     else
@@ -33,19 +35,19 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="Look up waitlist entry">
-            <h2>Look up entry</h2>
+        <section class="flow-panel" aria-label="@Localizer["Waitlist.LookupAria"]">
+            <h2>@Localizer["Waitlist.LookupTitle"]</h2>
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_lookupClient"
                                   SelectedChanged="@(c => { _lookupClient = c; _entry = null; _message = null; })"
-                                  Label="Client" />
+                                  Label="@Localizer["Waitlist.Client"]" />
                 <FlowSlotPicker TenantId="@_tenantId.Value"
                                 Selected="@_lookupSlot"
                                 SelectedChanged="@(s => { _lookupSlot = s; _entry = null; _message = null; })"
-                                Label="Slot" />
+                                Label="@Localizer["Waitlist.Slot"]" />
                 <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Looking up..." : "Look up")"
+                    <FlowButton Text="@(_isLoading ? Localizer["Waitlist.LookingUp"] : Localizer["Waitlist.LookUp"])"
                                 Icon="search"
                                 Disabled="@(!CanLookup || _isLoading)"
                                 Click="@LookupAsync" />
@@ -55,32 +57,32 @@
 
         @if (_entry is not null)
         {
-            <section class="flow-panel" aria-label="Waitlist entry">
-                <h2>Waitlist entry</h2>
+            <section class="flow-panel" aria-label="@Localizer["Waitlist.EntryAria"]">
+                <h2>@Localizer["Waitlist.EntryTitle"]</h2>
                 <dl class="flow-detail-list">
                     <div>
-                        <dt>Status</dt>
+                        <dt>@Shared["Table.Status"]</dt>
                         <dd><span class="@BadgeClass(_entry.Status)">@_entry.Status</span></dd>
                     </div>
                     <div>
-                        <dt>Position</dt>
-                        <dd>#@_entry.Position in queue</dd>
+                        <dt>@Localizer["Waitlist.Position"]</dt>
+                        <dd>@Localizer["Waitlist.PositionInQueue", _entry.Position]</dd>
                     </div>
                     <div>
-                        <dt>Joined</dt>
+                        <dt>@Localizer["Waitlist.Joined"]</dt>
                         <dd>@_entry.JoinedAtUtc.ToString("g")</dd>
                     </div>
                     @if (_entry.PromotedAtUtc.HasValue)
                     {
                         <div>
-                            <dt>Promoted</dt>
+                            <dt>@Localizer["Waitlist.Promoted"]</dt>
                             <dd>@_entry.PromotedAtUtc.Value.ToString("g")</dd>
                         </div>
                     }
                     @if (_entry.RemovedAtUtc.HasValue)
                     {
                         <div>
-                            <dt>Removed</dt>
+                            <dt>@Localizer["Waitlist.Removed"]</dt>
                             <dd>@_entry.RemovedAtUtc.Value.ToString("g") (@_entry.RemovalReasonCode)</dd>
                         </div>
                     }
@@ -89,7 +91,7 @@
                 @if (_entry.Status == "Queued")
                 {
                     <div class="flow-action-row">
-                        <FlowButton Text="@(_isLoading ? "Saving..." : "Leave waitlist")"
+                        <FlowButton Text="@(_isLoading ? Shared["Common.Saving"] : Localizer["Waitlist.LeaveWaitlist"])"
                                     Icon="exit_to_app"
                                     Style="FlowButtonStyle.Secondary"
                                     Disabled="@_isLoading"
@@ -99,19 +101,19 @@
             </section>
         }
 
-        <section class="flow-panel" aria-label="Join waitlist for a slot">
-            <h2>Add to waitlist</h2>
+        <section class="flow-panel" aria-label="@Localizer["Waitlist.JoinAria"]">
+            <h2>@Localizer["Waitlist.AddToWaitlist"]</h2>
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_joinClient"
                                   SelectedChanged="@(c => _joinClient = c)"
-                                  Label="Client" />
+                                  Label="@Localizer["Waitlist.Client"]" />
                 <FlowSlotPicker TenantId="@_tenantId!.Value"
                                 Selected="@_joinSlot"
                                 SelectedChanged="@(s => _joinSlot = s)"
-                                Label="Slot" />
+                                Label="@Localizer["Waitlist.Slot"]" />
                 <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? "Saving..." : "Join waitlist")"
+                    <FlowButton Text="@(_isLoading ? Shared["Common.Saving"] : Localizer["Waitlist.JoinWaitlist"])"
                                 Icon="playlist_add"
                                 Disabled="@(!CanJoin || _isLoading)"
                                 Click="@JoinAsync" />
@@ -175,7 +177,7 @@
             if (_entry is null)
             {
                 _isSuccess = false;
-                _message = "No queued waitlist entry found for this client and slot.";
+                _message = Localizer["Waitlist.NoEntryFound"];
             }
         }
         catch (InvalidOperationException ex)
@@ -186,7 +188,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -212,7 +214,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = $"Joined waitlist at position #{entry.Position}.";
+            _message = Localizer["Waitlist.JoinedAtPosition", entry.Position];
             _joinClient = null;
             _joinSlot = null;
         }
@@ -224,7 +226,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -248,7 +250,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Removed from waitlist.";
+            _message = Localizer["Waitlist.RemovedFromWaitlist"];
             _entry = null;
         }
         catch (InvalidOperationException ex)
@@ -259,7 +261,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred. Please try again.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
