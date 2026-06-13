@@ -14,6 +14,12 @@
         gap: 28px;
     }
 
+    .account-card-utils {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: -16px;
+    }
+
     .account-brand {
         display: flex;
         align-items: center;

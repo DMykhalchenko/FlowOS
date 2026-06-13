@@ -1,0 +1,51 @@
+/* Segmented EN|UK toggle. Height matches FlowThemeSwitch (32px) so the header utility cluster keeps a
+   single rhythm; each option is padded out for a comfortable tap target. */
+.flow-lang-switch {
+    display: inline-flex;
+    border: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.flow-lang-option {
+    min-width: 40px;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: var(--sumi-2, #574f43);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    cursor: pointer;
+    transition: background .1s ease, color .1s ease;
+}
+
+.flow-lang-option + .flow-lang-option {
+    border-left: 1px solid var(--line-1, rgba(42, 38, 32, .18));
+}
+
+.flow-lang-option:hover {
+    background: var(--take-lo, rgba(94, 122, 63, .13));
+    color: var(--take, #5e7a3f);
+}
+
+.flow-lang-option:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: -2px;
+}
+
+/* Active = the current language. Filled with the ink/paper pair (not --take green) because the
+   midtone green can't clear AA 4.5:1 against readable text in the light theme; ink↔paper inverts with
+   the theme and stays high-contrast in both. The button is `disabled` (it's state, not an action), so
+   keep it fully opaque. */
+.flow-lang-option.is-active {
+    background: var(--sumi, #2a2620);
+    color: var(--paper, #e8ddc8);
+    cursor: default;
+}
+
+.flow-lang-option:disabled {
+    opacity: 1;
+}
