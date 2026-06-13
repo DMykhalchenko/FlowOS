@@ -29,11 +29,14 @@ public sealed class LandingPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Renders_Seal_And_Mincho_Wordmark()
+    public void Renders_FlowWordmark_Logo_NotKanjiSeal()
     {
         var cut = Render<Home>();
 
-        Assert.Contains("忍", cut.Markup);
+        Assert.DoesNotContain("忍", cut.Markup);                 // #1042: kanji seal removed
+        var marks = cut.FindAll("svg.flow-wordmark");
+        Assert.NotEmpty(marks);
+        Assert.All(marks, m => Assert.Equal("FlowOS", m.GetAttribute("aria-label")));
         Assert.Contains("FlowOS", cut.Find(".lp-wordmark").TextContent);
     }
 }
