@@ -211,4 +211,19 @@
   <data name="Table.ClientId" xml:space="preserve">
     <value>Client ID</value>
   </data>
+  <data name="Common.Publish" xml:space="preserve">
+    <value>Publish</value>
+  </data>
+  <data name="Common.Unpublish" xml:space="preserve">
+    <value>Unpublish</value>
+  </data>
+  <data name="Common.Archive" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="Common.Client" xml:space="preserve">
+    <value>Client</value>
+  </data>
+  <data name="Table.Updated" xml:space="preserve">
+    <value>Updated</value>
+  </data>
 </root>
