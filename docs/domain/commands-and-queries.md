@@ -477,6 +477,43 @@ Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003, TRC-INT-004
 
 ---
 
+## Practitioner / Trust Ledger
+
+Trace: `TRC-TRUST-LEDGER-001` · `TRC-TRUST-MECH-SPEC-001`. Bounded context: Practitioner;
+the `TrustLedger` aggregate is **platform-scoped** (`IPlatformOwned`, no `TenantId`).
+
+### Commands
+- OpenTrustLedgerCommand — idempotent ledger creation per platform actor.
+- AppendActEntryCommand — **replaces RecordAct** (D3). Caller supplies no delta/multiplier.
+
+### Queries
+- GetTrustLedgerQuery — derived balance + entry count (self-only, invariant 7).
+- GetTrustLedgerEntriesQuery — owner-only raw entry list (self-only, invariant 7).
+
+### Events
+- ActEntryAppended — **replaces ActRecorded**. Carries the owner's `TrustDelta` + `WeightConfigVersion`; no other party's `TrustSubjectRef` (privacy).
+- ~~MilestoneReached~~ — removed (D1, RES-007/GAP-5): Щаблі gone, and a system-emitted transition violates invariant 3.
+
+### AppendActEntryCommand
+
+- **Owning Bounded Context:** Practitioner (platform-scoped `TrustLedger`).
+- **Aggregate Root:** `TrustLedger` (method `AppendActEntry`).
+- **Purpose:** append one immutable entry for a participant-recorded act.
+- **Input Contract:** `actor: PlatformActorId`, `actType: TrustActType`, `signaller: TrustSubjectRef`, `subjects: IReadOnlyList<TrustSubjectRef>` (≥2 distinct, signaller ∈ subjects), `weightVersion: WeightConfigVersion`. The caller supplies **no** `baseDelta`/`multiplier`.
+- **Preconditions:** ledger exists for `actor`; `base_delta(actType)` configured under `weightVersion`; signaller ∈ subjects; ≥2 distinct subjects.
+- **Idempotency Rule:** none — append-only; each act is a distinct entry.
+- **State Transition:** the handler resolves `base_delta` from governed config and forces neutral `M = 1.0`; the aggregate appends a `TrustLedgerEntry` and re-derives balance (floor 0).
+- **Events Produced:** `ActEntryAppended`.
+- **Error Codes:** `trust.ledger_not_found`, `trust.weight_not_configured_for_act`, `trust.signaller_must_be_participant`, `trust.shared_act_requires_two_participants`, `trust.multiplier_not_neutral`.
+- **Side Effects / Integrations:** none. **No production endpoint maps this command in M6** — the ledger only *receives* acts; M7 emits them (blueprint §1). The handler is reachable from tests until that wiring lands.
+- **Observability:** `ActEntryAppended` carries `WeightConfigVersion` for audit/forward-only pricing; no PII (opaque subject refs).
+
+### Retired
+- `RecordActCommand` / `TrustLedger.RecordAct(...)` — caller-supplied `baseDelta`/`multiplier` (D3); replaced by `AppendActEntryCommand`.
+- `ActRecorded` event → `ActEntryAppended`.
+
+---
+
 ## First Vertical Slice Command/Query Set
 
 For `Tenant -> Client -> Class/Schedule -> Booking -> Attendance -> Notification` prioritize:

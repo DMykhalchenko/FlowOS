@@ -7,160 +7,150 @@ namespace FlowOS.Tests.Unit.Practitioner.Domain;
 
 public sealed class TrustLedgerTests
 {
-    private static readonly PlatformActorId Actor = PlatformActorId.New();
-    private static readonly PlatformActorId OtherActor = PlatformActorId.New();
-    private static readonly TrustActWeights Weights = TrustActWeights.Placeholder();
+    private static readonly PlatformActorId Owner = PlatformActorId.New();
+    private static readonly TrustSubjectRef Signaller = new(Guid.NewGuid());
+    private static readonly TrustSubjectRef Other = new(Guid.NewGuid());
+    private static readonly WeightConfigVersion Version = new("neutral-v1");
 
-    // §1 — balance changes only through RecordAct
+    private static void Append(TrustLedger ledger, decimal baseDelta) =>
+        ledger.AppendActEntry(
+            TrustActType.SessionCompleted,
+            new TrustDelta(baseDelta),
+            TrustMultiplier.Neutral(),
+            Signaller,
+            [Signaller, Other],
+            Version);
+
     [Fact]
     public void Balance_StartsAtZero()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
         Assert.Equal(0m, ledger.Balance);
     }
 
     [Fact]
-    public void RecordAct_IncreasesBalance()
+    public void AppendActEntry_IncreasesBalance()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
-        ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
+        Append(ledger, 5m);
 
         Assert.Equal(5m, ledger.Balance);
     }
 
-    // §2 — signaller must be participant
+    // §2 — signaller must be one of the subjects
     [Fact]
-    public void RecordAct_SignallerNotInParticipants_Throws()
+    public void AppendActEntry_SignallerNotInSubjects_Throws()
     {
-        var ledger = TrustLedger.Open(Actor);
-        var stranger = PlatformActorId.New();
+        var ledger = TrustLedger.Open(Owner);
+        var stranger = new TrustSubjectRef(Guid.NewGuid());
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, stranger,
-                [Actor, OtherActor], Weights));
+            ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+                TrustMultiplier.Neutral(), stranger, [Signaller, Other], Version));
 
         Assert.Equal("trust.signaller_must_be_participant", ex.Message);
     }
 
-    // §2 — shared act requires at least two participants
+    // §2 — a shared act needs at least two distinct subjects
     [Fact]
-    public void RecordAct_SingleParticipant_Throws()
+    public void AppendActEntry_SingleSubject_Throws()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, Actor,
-                [Actor], Weights));
+            ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+                TrustMultiplier.Neutral(), Signaller, [Signaller], Version));
 
         Assert.Equal("trust.shared_act_requires_two_participants", ex.Message);
     }
 
-    // §5 — non-negative floor: negative delta absorbed to zero
     [Fact]
-    public void RecordAct_NegativeDelta_BalanceFloorIsZero()
+    public void AppendActEntry_DuplicateSubjectsCountAsOne_Throws()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
-        ledger.RecordAct(TrustActType.NoShow, -10m, 1.0m, OtherActor,
-            [Actor, OtherActor], Weights);
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+                TrustMultiplier.Neutral(), Signaller, [Signaller, Signaller], Version));
+
+        Assert.Equal("trust.shared_act_requires_two_participants", ex.Message);
+    }
+
+    // DEC-027 — only a neutral multiplier is accepted in M6
+    [Fact]
+    public void AppendActEntry_NonNeutralMultiplier_Throws()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+                default, Signaller, [Signaller, Other], Version));
+
+        Assert.Equal("trust.multiplier_not_neutral", ex.Message);
+    }
+
+    // §5 — negative delta is absorbed to a zero floor
+    [Fact]
+    public void AppendActEntry_NegativeDelta_BalanceFloorIsZero()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        Append(ledger, -10m);
 
         Assert.Equal(0m, ledger.Balance);
     }
 
     [Fact]
-    public void RecordAct_NegativeDeltaAfterPositive_BalanceNotGoesNegative()
+    public void AppendActEntry_NegativeDeltaAfterPositive_BalanceNeverGoesNegative()
     {
-        var ledger = TrustLedger.Open(Actor);
-        ledger.RecordAct(TrustActType.SessionCompleted, 3m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
+        var ledger = TrustLedger.Open(Owner);
+        Append(ledger, 3m);
 
-        ledger.RecordAct(TrustActType.LateCancellation, -10m, 1.0m, OtherActor,
-            [Actor, OtherActor], Weights);
+        Append(ledger, -10m);
 
         Assert.True(ledger.Balance >= 0m, "Balance must never go negative (§5).");
     }
 
-    // §6 — immutable ledger: acts accumulate, nothing is removed
+    // §6 — acts accumulate; nothing is removed
     [Fact]
-    public void RecordAct_MultipleActs_BalanceAccumulates()
+    public void AppendActEntry_MultipleActs_BalanceAccumulates()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
-        ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
-        ledger.RecordAct(TrustActType.ReviewLeftForSession, 2m, 1.0m, OtherActor,
-            [Actor, OtherActor], Weights);
+        Append(ledger, 5m);
+        Append(ledger, 2m);
 
         Assert.Equal(7m, ledger.Balance);
     }
 
-    // §1 — multiplier cannot be zero
+    // Raised once; carries only the owner's TrustDelta + WeightConfigVersion — no foreign subject ref
+    // (the event type has no TrustSubjectRef field, so privacy is compile-enforced).
     [Fact]
-    public void RecordAct_ZeroMultiplier_Throws()
+    public void AppendActEntry_EmitsActEntryAppended_WithOwnerDeltaAndWeightVersion()
     {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            ledger.RecordAct(TrustActType.SessionCompleted, 5m, 0m, Actor,
-                [Actor, OtherActor], Weights));
+        Append(ledger, 5m);
 
-        Assert.Equal("trust.multiplier_cannot_be_zero", ex.Message);
+        var evt = Assert.Single(ledger.DomainEvents.OfType<ActEntryAppended>());
+        Assert.Equal(Owner, evt.Actor);
+        Assert.Equal(5m, evt.EffectiveDelta.Value);
+        Assert.Equal(Version, evt.WeightVersion);
     }
 
-    // Altruism multiplier applies correctly
+    // D1 carried forward: every append emits exactly one ActEntryAppended and nothing else —
+    // no system-emitted milestone transition (invariant 3).
     [Fact]
-    public void RecordAct_AltruismMultiplier_IncreasesBalanceProperly()
+    public void AppendActEntry_AcrossSequence_RaisesOnlyActEntryAppended()
     {
-        var ledger = TrustLedger.Open(Actor);
-
-        ledger.RecordAct(TrustActType.PorukaGranted, 5m, 2.5m, Actor,
-            [Actor, OtherActor], Weights);
-
-        Assert.Equal(12.5m, ledger.Balance);
-    }
-
-    // Deception multiplier (negative delta + multiplier > 1) still floors at zero
-    [Fact]
-    public void RecordAct_DeceptionMultiplier_BalanceFloorIsZero()
-    {
-        var ledger = TrustLedger.Open(Actor);
-
-        ledger.RecordAct(TrustActType.LateCancellation, -5m, 2.0m, OtherActor,
-            [Actor, OtherActor], Weights);
-
-        Assert.Equal(0m, ledger.Balance);
-    }
-
-    // ActRecorded event emitted
-    [Fact]
-    public void RecordAct_EmitsActRecordedEvent()
-    {
-        var ledger = TrustLedger.Open(Actor);
-
-        ledger.RecordAct(TrustActType.SessionCompleted, 5m, 1.0m, Actor,
-            [Actor, OtherActor], Weights);
-
-        var evt = Assert.Single(ledger.DomainEvents.OfType<ActRecorded>());
-        Assert.Equal(TrustActType.SessionCompleted, evt.ActType);
-        Assert.Equal(5m, evt.EffectiveDelta);
-    }
-
-    // D1 (TRC-TRUST-LEDGER-001): the ledger raises no milestone transition. Every
-    // append emits exactly one ActRecorded and nothing else — no system-emitted
-    // mastery-ladder event (constitutional invariant 3: the system is not an actor).
-    [Fact]
-    public void RecordAct_AcrossSequence_RaisesOnlyActRecorded()
-    {
-        var ledger = TrustLedger.Open(Actor);
+        var ledger = TrustLedger.Open(Owner);
 
         for (var i = 0; i < 6; i++)
-            ledger.RecordAct(TrustActType.SessionCompleted, 50m, 1.0m, Actor,
-                [Actor, OtherActor], Weights);
+            Append(ledger, 50m);
 
         Assert.Equal(6, ledger.DomainEvents.Count);
-        Assert.All(ledger.DomainEvents, e => Assert.IsType<ActRecorded>(e));
+        Assert.All(ledger.DomainEvents, e => Assert.IsType<ActEntryAppended>(e));
     }
 }
