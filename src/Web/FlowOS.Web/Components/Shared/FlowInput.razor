@@ -16,6 +16,7 @@
        placeholder="@Placeholder"
        disabled="@Disabled"
        readonly="@ReadOnly"
+       min="@Min"
        @bind="CurrentValue" />
 
 @code {
@@ -26,6 +27,7 @@
     [Parameter] public bool Password { get; set; }
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Min { get; set; }
 
     private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
 

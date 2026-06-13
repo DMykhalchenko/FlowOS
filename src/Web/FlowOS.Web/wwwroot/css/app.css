@@ -861,6 +861,12 @@ a {
     box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
 }
 
+/* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor). */
+.flow-input[type="datetime-local"] {
+    cursor: pointer;
+    padding-right: 10px;
+}
+
 /* iOS Safari auto-zooms when a focused form control's font-size is < 16px. Desktop keeps the denser
    13px; on touch devices (coarse pointer — phones/tablets) bump controls to 16px so tapping a field
    never zooms the viewport. */

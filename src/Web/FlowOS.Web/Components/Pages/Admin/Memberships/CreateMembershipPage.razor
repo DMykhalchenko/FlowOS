@@ -97,6 +97,7 @@
                         <FlowField Label="@Localizer["CreateMembership.ValidFrom"]">
                             <FlowInput Name="membership-valid-from"
                                        Type="datetime-local"
+                                       Min="@_minDateTime"
                                        Value="@_validFromText"
                                        ValueChanged="@(v => _validFromText = v ?? string.Empty)"
                                        ValueExpression="@(() => _validFromText)" />
@@ -142,6 +143,8 @@
     private bool _isCreating;
     private TenantId? _tenantId;
     private const int ClientSearchPageSize = 10;
+    private static readonly string _minDateTime =
+        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", System.Globalization.CultureInfo.InvariantCulture);
 
     private CreateMembershipState State { get; set; } = CreateMembershipState.Ready;
 
