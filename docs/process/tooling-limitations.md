@@ -99,6 +99,14 @@ If recurring tooling limitations materially affect flow, update this file in the
 2. Docker may be used only as a compatibility path when Podman is unavailable in a specific environment.
 3. New automation/workflows must not require Docker-only behavior or Docker-specific assumptions.
 4. When container tooling is unavailable locally, document the limitation and rely on CI/manual verification steps.
+5. The `flowos-github ci test` gate mounts the host Podman socket (`-v <socket>:/run/podman/podman.sock`)
+   into the SDK container and sets `DOCKER_HOST=unix:///run/podman/podman.sock` and `RYUK_DISABLED=true`
+   so Testcontainers can start a nested Postgres container (#954). When the socket is not found the
+   `RequiresContainer` suite is excluded with a warning (graceful fallback) — run it manually via
+   `./dev.ps1 integration`. The `RequiresE2E` suite (Playwright) always stays excluded from this gate.
+6. `./dev.ps1 ci` applies the same logic: if `podman info` succeeds, `RequiresContainer` is included;
+   otherwise it is excluded with a warning so the pre-push hook does not hard-fail on machines
+   without Podman running.
 
 ## Session Notes
 
