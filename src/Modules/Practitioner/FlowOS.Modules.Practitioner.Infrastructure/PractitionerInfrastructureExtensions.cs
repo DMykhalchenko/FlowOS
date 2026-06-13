@@ -35,7 +35,17 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
 
-        services.AddSingleton<ITrustWeightConfig, NeutralTrustWeightConfig>();
+        // DEC-030 A — load governed weights from versioned JSON under CODEOWNERS (config/trust/),
+        // read-only at startup. Resolved lazily; nothing appends in M6 (handler is test-only until M7).
+        services.AddSingleton<ITrustWeightConfig>(_ =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "config", "trust", "weights.neutral-v1.json");
+            if (!File.Exists(path))
+                throw new InvalidOperationException(
+                    $"Governed trust weights config not found at '{path}'. Ensure config/trust/ ships to the app output directory.");
+
+            return JsonTrustWeightConfig.FromJson(File.ReadAllText(path));
+        });
         services.AddScoped<OpenTrustLedgerHandler>();
         services.AddScoped<AppendActEntryHandler>();
         services.AddScoped<GetTrustLedgerHandler>();

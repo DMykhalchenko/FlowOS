@@ -30,6 +30,8 @@ src/BuildingBlocks/                   @DMykhalchenko
 # ── Trust economy mechanics ──────────────────────────────────────────────────
 docs/product/trust-economy.md         @DMykhalchenko
 docs/domain/decision-log.md           @DMykhalchenko
+# Governed trust weight config (DEC-030 A) — base_delta / weight versions route through governance.
+config/trust/                         @DMykhalchenko
 
 # ── Default: all other files ─────────────────────────────────────────────────
 *                                     @DMykhalchenko
