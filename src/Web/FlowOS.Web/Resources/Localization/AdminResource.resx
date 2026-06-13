@@ -1504,4 +1504,304 @@
   <data name="TelegramSettings.ErrGeneric" xml:space="preserve">
     <value>Connection failed. Please check the token and try again.</value>
   </data>
+  <data name="Profile.PageTitle" xml:space="preserve">
+    <value>My profile</value>
+  </data>
+  <data name="Profile.Title" xml:space="preserve">
+    <value>My profile</value>
+  </data>
+  <data name="Profile.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Profile.CreateTitle" xml:space="preserve">
+    <value>Create your practitioner profile</value>
+  </data>
+  <data name="Profile.CreateIntro" xml:space="preserve">
+    <value>Set up your profile to start offering sessions on FlowOS.</value>
+  </data>
+  <data name="Profile.DisplayName" xml:space="preserve">
+    <value>Display name</value>
+  </data>
+  <data name="Profile.DisplayNamePlaceholder" xml:space="preserve">
+    <value>Your public name</value>
+  </data>
+  <data name="Profile.Creating" xml:space="preserve">
+    <value>Creating…</value>
+  </data>
+  <data name="Profile.CreateProfile" xml:space="preserve">
+    <value>Create profile</value>
+  </data>
+  <data name="Profile.ActivateHint" xml:space="preserve">
+    <value>Add at least one discipline, then activate your profile.</value>
+  </data>
+  <data name="Profile.Disciplines" xml:space="preserve">
+    <value>Disciplines</value>
+  </data>
+  <data name="Profile.NoDisciplines" xml:space="preserve">
+    <value>No disciplines added yet.</value>
+  </data>
+  <data name="Profile.RemoveDiscipline" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Profile.DisciplineName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Profile.DisciplineNamePlaceholderDraft" xml:space="preserve">
+    <value>e.g. Vinyasa Yoga</value>
+  </data>
+  <data name="Profile.DisciplineNamePlaceholderActive" xml:space="preserve">
+    <value>e.g. Yin Yoga</value>
+  </data>
+  <data name="Profile.DisciplineCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Profile.DisciplineCategoryPlaceholder" xml:space="preserve">
+    <value>e.g. Yoga</value>
+  </data>
+  <data name="Profile.AddDiscipline" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Profile.Activating" xml:space="preserve">
+    <value>Activating…</value>
+  </data>
+  <data name="Profile.ActivateProfile" xml:space="preserve">
+    <value>Activate profile</value>
+  </data>
+  <data name="Profile.SuspendedTitle" xml:space="preserve">
+    <value>Profile suspended</value>
+  </data>
+  <data name="Profile.SuspendedBody" xml:space="preserve">
+    <value>Your profile has been suspended. Contact support for assistance.</value>
+  </data>
+  <data name="Profile.StatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Profile.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Profile.StatusSuspended" xml:space="preserve">
+    <value>Suspended</value>
+  </data>
+  <data name="Profile.Activated" xml:space="preserve">
+    <value>Profile activated.</value>
+  </data>
+  <data name="Collaborations.PageTitle" xml:space="preserve">
+    <value>Studio collaborations</value>
+  </data>
+  <data name="Collaborations.Title" xml:space="preserve">
+    <value>Studio collaborations</value>
+  </data>
+  <data name="Collaborations.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Collaborations.EmptyTitle" xml:space="preserve">
+    <value>No collaborations yet.</value>
+  </data>
+  <data name="Collaborations.EmptyHint" xml:space="preserve">
+    <value>Studios can invite you to collaborate once your profile is active.</value>
+  </data>
+  <data name="Collaborations.StudioLabel" xml:space="preserve">
+    <value>Studio {0}…</value>
+  </data>
+  <data name="Collaborations.PorukaGranted" xml:space="preserve">
+    <value>Poruka granted</value>
+  </data>
+  <data name="Collaborations.StatusInvited" xml:space="preserve">
+    <value>Invited</value>
+  </data>
+  <data name="Collaborations.StatusActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Collaborations.StatusPaused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Collaborations.StatusEnded" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="Collaborations.Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Collaborations.Decline" xml:space="preserve">
+    <value>Decline</value>
+  </data>
+  <data name="Collaborations.Withdraw" xml:space="preserve">
+    <value>Withdraw</value>
+  </data>
+  <data name="Collaborations.Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Collaborations.GrantPoruka" xml:space="preserve">
+    <value>Grant Poruka</value>
+  </data>
+  <data name="Collaborations.End" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="Collaborations.Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Collaborations.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Collaborations.ReasonCode" xml:space="preserve">
+    <value>Reason code</value>
+  </data>
+  <data name="Collaborations.ReasonCodePlaceholder" xml:space="preserve">
+    <value>e.g. studio.closed</value>
+  </data>
+  <data name="Collaborations.ConfirmEnd" xml:space="preserve">
+    <value>Confirm end</value>
+  </data>
+  <data name="Collaborations.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Collaborations.Accepted" xml:space="preserve">
+    <value>Collaboration accepted.</value>
+  </data>
+  <data name="Collaborations.Declined" xml:space="preserve">
+    <value>Collaboration declined.</value>
+  </data>
+  <data name="Collaborations.Withdrawn" xml:space="preserve">
+    <value>Collaboration withdrawn.</value>
+  </data>
+  <data name="Collaborations.Paused" xml:space="preserve">
+    <value>Collaboration paused.</value>
+  </data>
+  <data name="Collaborations.Resumed" xml:space="preserve">
+    <value>Collaboration resumed.</value>
+  </data>
+  <data name="Collaborations.Ended" xml:space="preserve">
+    <value>Collaboration ended.</value>
+  </data>
+  <data name="Collaborations.PorukaGrantedMsg" xml:space="preserve">
+    <value>Poruka granted.</value>
+  </data>
+  <data name="PractitionerSchedule.PageTitle" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
+  <data name="PractitionerSchedule.Title" xml:space="preserve">
+    <value>My schedule</value>
+  </data>
+  <data name="PractitionerSchedule.CalendarViewAria" xml:space="preserve">
+    <value>Calendar view</value>
+  </data>
+  <data name="PractitionerSchedule.ViewDay" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="PractitionerSchedule.ViewWeek" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="PractitionerSchedule.ViewMonth" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="PractitionerSchedule.NoCollabsTitle" xml:space="preserve">
+    <value>No studio collaborations yet</value>
+  </data>
+  <data name="PractitionerSchedule.NoCollabsHint" xml:space="preserve">
+    <value>Accept a studio invitation to see your schedule here.</value>
+  </data>
+  <data name="PractitionerSchedule.ViewCollaborations" xml:space="preserve">
+    <value>View collaborations</value>
+  </data>
+  <data name="PractitionerSchedule.DayViewAria" xml:space="preserve">
+    <value>Day view</value>
+  </data>
+  <data name="PractitionerSchedule.NoSessionsDay" xml:space="preserve">
+    <value>No sessions on this day.</value>
+  </data>
+  <data name="PractitionerSchedule.Seats" xml:space="preserve">
+    <value>{0} seats</value>
+  </data>
+  <data name="PractitionerSchedule.WeekViewAria" xml:space="preserve">
+    <value>Week view</value>
+  </data>
+  <data name="PractitionerSchedule.MonthViewAria" xml:space="preserve">
+    <value>Month view</value>
+  </data>
+  <data name="PractitionerSchedule.NoSessionsAria" xml:space="preserve">
+    <value>no sessions</value>
+  </data>
+  <data name="PractitionerSchedule.OneSessionAria" xml:space="preserve">
+    <value>1 session</value>
+  </data>
+  <data name="PractitionerSchedule.ManySessionsAria" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="PractitionerSchedule.StudioLabel" xml:space="preserve">
+    <value>Studio {0}</value>
+  </data>
+  <data name="Spaces.PageTitle" xml:space="preserve">
+    <value>My spaces</value>
+  </data>
+  <data name="Spaces.Title" xml:space="preserve">
+    <value>My spaces</value>
+  </data>
+  <data name="Spaces.EmptyTitle" xml:space="preserve">
+    <value>No active studio collaborations</value>
+  </data>
+  <data name="Spaces.EmptyHint" xml:space="preserve">
+    <value>Studios where you have an active collaboration will appear here as spaces you can schedule from.</value>
+  </data>
+  <data name="Spaces.ViewCollaborations" xml:space="preserve">
+    <value>View collaborations</value>
+  </data>
+  <data name="Spaces.TileMeta" xml:space="preserve">
+    <value>Platform studio · Active</value>
+  </data>
+  <data name="Spaces.CollaborationActive" xml:space="preserve">
+    <value>Collaboration active</value>
+  </data>
+  <data name="Spaces.PorukaGranted" xml:space="preserve">
+    <value>Poruka granted</value>
+  </data>
+  <data name="Spaces.ViewScheduleAria" xml:space="preserve">
+    <value>View my schedule at {0}</value>
+  </data>
+  <data name="Spaces.ViewSchedule" xml:space="preserve">
+    <value>View my schedule</value>
+  </data>
+  <data name="Spaces.TakeSlotTitle" xml:space="preserve">
+    <value>Slot selection coming soon</value>
+  </data>
+  <data name="Spaces.TakeSlot" xml:space="preserve">
+    <value>Take a slot</value>
+  </data>
+  <data name="Spaces.StudioLabel" xml:space="preserve">
+    <value>Studio {0}</value>
+  </data>
+  <data name="TrustLedger.PageTitle" xml:space="preserve">
+    <value>Trust ledger</value>
+  </data>
+  <data name="TrustLedger.Title" xml:space="preserve">
+    <value>Trust ledger</value>
+  </data>
+  <data name="TrustLedger.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="TrustLedger.OnboardTitle" xml:space="preserve">
+    <value>Open your trust ledger</value>
+  </data>
+  <data name="TrustLedger.OnboardBody" xml:space="preserve">
+    <value>The trust ledger records acts of practice and shared accountability. Open it to start building trust on FlowOS.</value>
+  </data>
+  <data name="TrustLedger.Opening" xml:space="preserve">
+    <value>Opening…</value>
+  </data>
+  <data name="TrustLedger.OpenLedger" xml:space="preserve">
+    <value>Open ledger</value>
+  </data>
+  <data name="TrustLedger.BalanceLabel" xml:space="preserve">
+    <value>Довіра balance</value>
+  </data>
+  <data name="TrustLedger.CurrentMilestone" xml:space="preserve">
+    <value>Current milestone</value>
+  </data>
+  <data name="TrustLedger.ActsRecorded" xml:space="preserve">
+    <value>Acts recorded</value>
+  </data>
+  <data name="TrustLedger.ActHistory" xml:space="preserve">
+    <value>Act history</value>
+  </data>
+  <data name="TrustLedger.EarnedHint" xml:space="preserve">
+    <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
+  </data>
 </root>
