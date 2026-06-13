@@ -21,7 +21,6 @@ public sealed class TrustLedgerHandlerTests
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
         Assert.Equal(0m, dto.Balance);
-        Assert.Equal("Намір", dto.CurrentMilestone);
         Assert.Equal(0, dto.EntryCount);
         Assert.True(repo.SaveChangesCalled);
     }
@@ -72,25 +71,6 @@ public sealed class TrustLedgerHandlerTests
                     CancellationToken.None));
 
         Assert.Equal("trust.ledger_not_found", ex.Message);
-    }
-
-    [Fact]
-    public async Task RecordAct_MilestoneReached_ReturnsUpdatedMilestone()
-    {
-        var repo = new FakeTrustLedgerRepository();
-        await new OpenTrustLedgerHandler(repo)
-            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
-
-        var participants = new List<PlatformActorId> { Actor, Signaller };
-
-        // Учень threshold = 10 in Placeholder weights
-        var result = await new RecordActHandler(repo)
-            .HandleAsync(new RecordActCommand(
-                Actor, TrustActType.SessionCompleted, 10m, 1m,
-                Signaller, participants, Weights),
-                CancellationToken.None);
-
-        Assert.Equal("Учень", result.CurrentMilestone);
     }
 
     [Fact]

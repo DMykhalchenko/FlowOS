@@ -24,8 +24,6 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
          .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
          .HasColumnName("actor_id");
 
-        b.Property(x => x.CurrentMilestone).HasColumnName("current_milestone");
-
         // §6 — append-only entries via private backing field.
         b.OwnsMany<TrustLedgerEntryEntity>("_entries", e =>
         {

@@ -15,7 +15,6 @@ public sealed class TrustLedger : IPlatformOwned
 {
     private readonly List<TrustLedgerEntry> _entries = [];
     private readonly List<object> _domainEvents = [];
-    private TrustMilestone _currentMilestone = TrustMilestone.Намір;
 
     public TrustLedgerId Id { get; private set; }
 
@@ -30,8 +29,6 @@ public sealed class TrustLedger : IPlatformOwned
 
     // §7 — raw entries visible to the owner only; never exposed on public surfaces.
     public IReadOnlyList<TrustLedgerEntry> Entries => _entries.AsReadOnly();
-
-    public TrustMilestone CurrentMilestone => _currentMilestone;
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -48,6 +45,9 @@ public sealed class TrustLedger : IPlatformOwned
         new(TrustLedgerId.New(), actorId);
 
     // §1 §2 §3 — the only path to changing balance; enforces shared-act invariant.
+    // `weights` no longer drives any ledger transition after the D1 milestone removal;
+    // it is retained on the signature until #1095 replaces RecordAct with AppendActEntry
+    // (D3, config-resolved delta — no caller-supplied weight).
     public void RecordAct(
         TrustActType actType,
         decimal baseDelta,
@@ -82,35 +82,7 @@ public sealed class TrustLedger : IPlatformOwned
 
         _domainEvents.Add(new ActRecorded(
             Id, entry.Id, ActorId, actType, entry.EffectiveDelta, entry.OccurredAt));
-
-        CheckMilestoneThreshold(weights);
     }
 
     public void ClearDomainEvents() => _domainEvents.Clear();
-
-    private void CheckMilestoneThreshold(TrustActWeights weights)
-    {
-        var balance = Balance;
-        var next = NextMilestone(_currentMilestone);
-
-        if (next is null)
-            return;
-
-        if (balance >= weights.ThresholdFor(next.Value) && next.Value > _currentMilestone)
-        {
-            _currentMilestone = next.Value;
-            _domainEvents.Add(new MilestoneReached(Id, ActorId, _currentMilestone, DateTimeOffset.UtcNow));
-        }
-    }
-
-    private static TrustMilestone? NextMilestone(TrustMilestone current) =>
-        current switch
-        {
-            TrustMilestone.Намір => TrustMilestone.Учень,
-            TrustMilestone.Учень => TrustMilestone.Практик,
-            TrustMilestone.Практик => TrustMilestone.Майстер,
-            TrustMilestone.Майстер => TrustMilestone.Наставник,
-            TrustMilestone.Наставник => null,
-            _ => null,
-        };
 }

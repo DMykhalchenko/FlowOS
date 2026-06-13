@@ -7,13 +7,11 @@ public sealed record TrustLedgerSummaryDto(
     Guid Id,
     Guid ActorId,
     decimal Balance,
-    string CurrentMilestone,
     int EntryCount)
 {
     public static TrustLedgerSummaryDto From(TrustLedger ledger, int entryCount) =>
         new(ledger.Id.Value,
             ledger.ActorId.Value,
             ledger.Balance,
-            ledger.CurrentMilestone.ToString(),
             entryCount);
 }
