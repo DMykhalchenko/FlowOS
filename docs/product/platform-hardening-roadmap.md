@@ -6,6 +6,8 @@ sessions. NOT a task list (issues go in GitHub Projects) — a map of what is se
 what is deliberately deferred, and what is empirically unverified. Read after cleanup.
 Related: constitutional-mechanism-gap-map.md, trust-mechanism-spec.md, open-core
 resolutions, design-method-bias-and-counterweights.md.
+Sequenced into milestones: trust-hardening-milestones.md (TRC-TRUST-HARDENING-MILESTONES-001)
+— turns this map's SETTLED/DEFERRED/UNVERIFIED items into the proposed M6–M9 phase.
 
 ---
 
