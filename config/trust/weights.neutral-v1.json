@@ -1,0 +1,16 @@
+{
+  "weightVersion": "neutral-v1",
+  "multiplier": 1.0,
+  "baseDelta": {
+    "BookingMadeOnTime": 1,
+    "SessionCompleted": 1,
+    "AttendanceConfirmed": 1,
+    "ReviewLeftForSession": 1,
+    "CancellationWithSufficientNotice": 1,
+    "PorukaGranted": 1,
+    "SubstitutionHandledWithNotice": 1,
+    "ModulePublished": 1,
+    "ModuleInstalled": 1,
+    "ModuleDeprecatedWithNotice": 1
+  }
+}

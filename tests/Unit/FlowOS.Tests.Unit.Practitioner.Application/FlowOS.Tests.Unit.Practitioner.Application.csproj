@@ -19,6 +19,10 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <!-- Verify the shipped governed weights file parses (DEC-030 A). -->
+    <Content Include="..\..\..\config\trust\weights.neutral-v1.json" Link="config\trust\weights.neutral-v1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Domain\FlowOS.Modules.Practitioner.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />

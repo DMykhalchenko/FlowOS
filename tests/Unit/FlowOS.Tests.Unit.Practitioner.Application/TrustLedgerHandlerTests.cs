@@ -13,7 +13,8 @@ public sealed class TrustLedgerHandlerTests
     private static readonly TrustSubjectRef Signaller = TrustSubjectRef.From(PlatformActorId.New());
     private static readonly TrustSubjectRef Other = TrustSubjectRef.From(PlatformActorId.New());
 
-    private static readonly ITrustWeightConfig Weights = new NeutralTrustWeightConfig();
+    private static readonly ITrustWeightConfig Weights = JsonTrustWeightConfig.FromJson(
+        """{ "weightVersion": "neutral-v1", "multiplier": 1.0, "baseDelta": { "SessionCompleted": 1, "AttendanceConfirmed": 1 } }""");
     private static readonly WeightConfigVersion Version = new("neutral-v1");
 
     private static AppendActEntryCommand Append(TrustActType actType) =>
@@ -60,6 +61,23 @@ public sealed class TrustLedgerHandlerTests
 
         Assert.Equal(1m, result.Balance);
         Assert.Equal(1, result.EntryCount);
+    }
+
+    // M6 — Neutral() is the source of truth; the config's multiplier is ignored even if non-neutral.
+    [Fact]
+    public async Task AppendActEntry_ForcesNeutralMultiplier_EvenIfConfigAssertsOtherwise()
+    {
+        var repo = new FakeTrustLedgerRepository();
+        await new OpenTrustLedgerHandler(repo)
+            .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
+
+        var nonNeutralConfig = JsonTrustWeightConfig.FromJson(
+            """{ "weightVersion": "neutral-v1", "multiplier": 5.0, "baseDelta": { "SessionCompleted": 1 } }""");
+
+        var result = await new AppendActEntryHandler(repo, nonNeutralConfig)
+            .HandleAsync(Append(TrustActType.SessionCompleted), CancellationToken.None);
+
+        Assert.Equal(1m, result.Balance);
     }
 
     [Fact]

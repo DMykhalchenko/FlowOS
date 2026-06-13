@@ -199,15 +199,17 @@ Tenant/security DoD: a tenant admin cannot read another actor's ledger (invarian
 DEC-027 + GAP-2: `base_delta` and `M` are **community-governed configuration**, not aggregate
 state and not code constants.
 
-- **Location (proposed):** a versioned config file (e.g. `config/trust/weights.neutral-v1.json`
-  or typed config under `src/Modules/Practitioner/.../Configuration/`), covered by a
-  **CODEOWNERS** entry so changes route through governance. The current domain-layer
-  `TrustActWeights.Placeholder()` must be **removed** — config does not belong in the domain,
-  and it currently encodes non-neutral milestone thresholds (doubly wrong post-RES-007).
+- **Location (DEC-030 A — implemented):** the versioned config file `config/trust/weights.neutral-v1.json`,
+  covered by a **CODEOWNERS** entry (`config/trust/`) so changes route through governance.
+  `JsonTrustWeightConfig` (Application/Trust) parses it; `PractitionerInfrastructureExtensions`
+  loads it read-only at startup from `AppContext.BaseDirectory/config/trust/`. The drifted
+  domain-layer `TrustActWeights.Placeholder()` was **removed** (#1095) — config does not belong in
+  the domain, and it encoded non-neutral milestone thresholds (doubly wrong post-RES-007).
 - **Shape:** `{ weightVersion: "neutral-v1", baseDelta: { <TrustActType>: decimal }, multiplier: 1.0 }`.
-  Every entry pins the `weightVersion` it was priced under (§3).
-- **Neutral now:** all M = 1.0; loaded read-only at startup; the handler resolves
-  `base_delta(actType)` and forces `M = Neutral()`.
+  Every entry pins the `weightVersion` it was priced under (§3). Platform-level only — **not**
+  tenant-overridable (§7): `ITrustWeightConfig` is a platform singleton with no tenant parameter.
+- **Neutral now:** loaded read-only at startup; the handler resolves `base_delta(actType)` and forces
+  `M = Neutral()` — the config's `multiplier` is ignored in M6, so 1.0 is the source of truth.
 - **Activation protocol (documented, deferred):** when a community exists, a new `weightVersion`
   is published under governance, multipliers become constructible, and pricing applies
   **forward only** — historical entries keep their frozen `weightVersion`; no code path re-prices.
