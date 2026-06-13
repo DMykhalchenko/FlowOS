@@ -18,28 +18,13 @@
         animation: flow-seal-enter 400ms ease-out both;
     }
 
-    .flow-loading-wordmark {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--sumi-2, #574f43);
-        letter-spacing: 0.05em;
-        animation: flow-wordmark-enter 350ms ease-out 200ms both;
-    }
-
     @keyframes flow-seal-enter {
         from { opacity: 0; transform: scale(0.92); }
         to   { opacity: 1; transform: scale(1); }
     }
 
-    @keyframes flow-wordmark-enter {
-        from { opacity: 0; transform: translateY(6px); }
-        to   { opacity: 1; transform: translateY(0); }
-    }
-
     @media (prefers-reduced-motion: reduce) {
-        .flow-loading-seal,
-        .flow-loading-wordmark {
+        .flow-loading-seal {
             animation: none;
         }
     }
