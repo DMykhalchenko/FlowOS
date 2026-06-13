@@ -4,7 +4,7 @@
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Web
 
-<div class="flow-shell @(_isDrawerOpen ? "drawer-open" : "")">
+<div class="flow-shell @(_isDrawerOpen ? "drawer-open" : "") @(_isNavExpanded ? "nav-expanded" : "")">
     <aside class="flow-sidebar" aria-label="Main navigation" @onkeydown="OnSidebarKeyDown">
         <div class="flow-rail-head">
             <button type="button"
@@ -31,7 +31,7 @@
         </nav>
     </aside>
 
-    <div class="flow-scrim" @onclick="CloseDrawer" aria-hidden="true"></div>
+    <div class="flow-scrim" @onclick="CloseAll" aria-hidden="true"></div>
 
     <div class="flow-main">
         <header class="flow-header">
@@ -43,6 +43,7 @@
                     aria-label="@Localizer["Header.OpenNav"]">
                 <FlowIcon Name="menu" Size="20" />
             </button>
+
             <div class="flow-header-title">
                 <span class="flow-header-label">@Localizer["Header.Studio"]</span>
                 <strong>@TenantLabel</strong>
@@ -84,6 +85,46 @@
             </ErrorBoundary>
         </main>
     </div>
+
+    @* Mobile bottom navigation — hidden on ≥760px via CSS; replaces the off-canvas drawer *@
+    <nav class="flow-bottom-nav @(_isNavExpanded ? "is-expanded" : "")"
+         aria-label="@Localizer["Header.OpenNav"]"
+         @onkeydown="OnNavKeyDown">
+
+        @* Expandable panel: slides up from below the bar when opened *@
+        <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
+            <Authorized>
+                <div class="flow-bottom-nav-panel" id="flow-bottom-nav-panel" role="menu">
+                    <div class="flow-bottom-nav-grid">
+                        @RenderBottomPanelItem(DashboardNavItem)
+                        @foreach (var item in StaffNavItems)
+                        {
+                            @RenderBottomPanelItem(item)
+                        }
+                    </div>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+
+        @* Primary bar: always visible, anchored at screen bottom *@
+        <div class="flow-bottom-nav-bar">
+            @RenderBottomBarItem(DashboardNavItem)
+            <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
+                @RenderBottomBarItem(StaffNavItems[0])
+                @RenderBottomBarItem(StaffNavItems[1])
+                @RenderBottomBarItem(StaffNavItems[2])
+                <button type="button"
+                        class="flow-bottom-nav-item @(_isNavExpanded ? "active" : "")"
+                        @onclick="ToggleNav"
+                        aria-expanded="@(_isNavExpanded ? "true" : "false")"
+                        aria-controls="flow-bottom-nav-panel"
+                        aria-label="@Localizer[_isNavExpanded ? "Header.CloseNav" : "Header.OpenNav"]">
+                    <FlowIcon Name="@(_isNavExpanded ? "close" : "more_horiz")" Size="20" />
+                    <span>@Localizer["Nav.More"]</span>
+                </button>
+            </AuthorizeView>
+        </div>
+    </nav>
 </div>
 
 @code {
@@ -92,9 +133,10 @@
 
     private string TenantLabel { get; set; } = string.Empty;
 
-    // Mobile drawer state. On desktop the sidebar is always the full labelled nav and
-    // this flag has no visual effect (the toggle and scrim are hidden by CSS).
+    // Mobile nav state. _isDrawerOpen drives the desktop off-canvas sidebar (≥760px).
+    // _isNavExpanded drives the mobile bottom nav panel (<760px).
     private bool _isDrawerOpen;
+    private bool _isNavExpanded;
 
     private static readonly NavItem DashboardNavItem = new("Nav.Dashboard", "/dashboard", "dashboard");
 
@@ -125,6 +167,25 @@
             <span class="flow-nav-label">@Localizer[item.LabelKey]</span>
         </a>;
 
+    private RenderFragment RenderBottomBarItem(NavItem item) =>
+        @<a class="flow-bottom-nav-item @(IsActive(item.Href) ? "active" : "")"
+            href="@item.Href"
+            aria-current="@(IsActive(item.Href) ? "page" : null)"
+            @onclick="CloseNav">
+            <FlowIcon Name="@item.Icon" Size="20" />
+            <span>@Localizer[item.LabelKey]</span>
+        </a>;
+
+    private RenderFragment RenderBottomPanelItem(NavItem item) =>
+        @<a class="flow-bottom-nav-panel-item @(IsActive(item.Href) ? "active" : "")"
+            href="@item.Href"
+            aria-current="@(IsActive(item.Href) ? "page" : null)"
+            role="menuitem"
+            @onclick="CloseNav">
+            <FlowIcon Name="@item.Icon" Size="22" />
+            <span>@Localizer[item.LabelKey]</span>
+        </a>;
+
     protected override async Task OnParametersSetAsync()
     {
         if (AuthenticationStateTask is null)
@@ -138,13 +199,21 @@
     }
 
     private void ToggleDrawer() => _isDrawerOpen = !_isDrawerOpen;
-
     private void CloseDrawer() => _isDrawerOpen = false;
+    private void ToggleNav() => _isNavExpanded = !_isNavExpanded;
+    private void CloseNav() => _isNavExpanded = false;
+    private void CloseAll() { _isDrawerOpen = false; _isNavExpanded = false; }
 
     private void OnSidebarKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape")
             _isDrawerOpen = false;
+    }
+
+    private void OnNavKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _isNavExpanded = false;
     }
 
     private bool IsActive(string href)

@@ -212,7 +212,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .flow-sidebar {
+    .flow-bottom-nav-panel {
         transition: none;
     }
 }
@@ -650,42 +650,24 @@ a {
 
 /* ── Responsive ── */
 @media (max-width: 760px) {
-    /* Mobile: content is full-width; the sidebar is an off-canvas drawer opened by the header
-       hamburger and closed by the scrim / in-drawer toggle (see docs/ui/mobile-navigation.md). */
+    /* Mobile: content fills the full width; the left sidebar is replaced by the fixed bottom nav bar. */
     .flow-shell {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Sidebar unused on mobile — bottom nav replaces the off-canvas drawer. */
     .flow-sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        width: 264px;
-        max-width: 82vw;
-        z-index: 30;
-        transform: translateX(-100%);
-        transition: transform 0.2s ease;
-        box-shadow: 8px 0 24px rgba(20, 18, 14, 0.22);
+        display: none;
     }
 
-    .flow-shell.drawer-open .flow-sidebar {
-        transform: none;
-    }
-
-    .flow-shell.drawer-open .flow-scrim {
-        display: block;
-    }
-
-    /* The in-drawer toggle closes the drawer; the header hamburger opens it. */
-    .flow-nav-toggle {
-        display: inline-grid;
-    }
-
+    /* Header hamburger is desktop-only; hide it on mobile. */
     .flow-header-toggle {
-        display: inline-flex;
-        width: 44px;
-        height: 44px;
+        display: none;
+    }
+
+    /* Scrim: shown when the bottom nav panel is expanded. */
+    .flow-shell.nav-expanded .flow-scrim {
+        display: block;
     }
 
     .flow-user-pill {
@@ -707,8 +689,10 @@ a {
         padding: var(--space-4);
     }
 
+    /* Reserve space at the bottom so content is never hidden behind the fixed bottom nav bar. */
     .flow-content {
         padding: var(--space-4);
+        padding-bottom: calc(var(--space-4) + 56px + env(safe-area-inset-bottom));
     }
 
     .flow-admin-page-header {
@@ -718,6 +702,129 @@ a {
 
     .flow-attendance-summary dl {
         grid-template-columns: 1fr;
+    }
+}
+
+/* ── Mobile bottom navigation ── */
+/* Hidden on desktop; shown only at ≤760px. Position fixed so it floats above content. */
+.flow-bottom-nav {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .flow-bottom-nav {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 30;
+        background: var(--paper-deep);
+        border-top: 1px solid var(--line-1);
+        box-shadow: 0 -2px 12px rgba(20, 18, 14, 0.10);
+    }
+
+    /* Expandable panel: above the bar, starts hidden (max-height:0), grows upward on expand.
+       Items slide up from below the visible bar into view. */
+    .flow-bottom-nav-panel {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.25s ease;
+        border-bottom: 1px solid var(--line-1);
+    }
+
+    .flow-bottom-nav.is-expanded .flow-bottom-nav-panel {
+        max-height: 400px;
+    }
+
+    .flow-bottom-nav-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-1);
+        padding: var(--space-3) var(--space-2);
+    }
+
+    .flow-bottom-nav-panel-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 4px;
+        padding: var(--space-2) var(--space-1);
+        min-height: 56px;
+        border-radius: 8px;
+        text-decoration: none;
+        color: var(--sumi-2);
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-align: center;
+        overflow-wrap: anywhere;
+        transition: background 0.1s ease, color 0.1s ease;
+    }
+
+    .flow-bottom-nav-panel-item:hover,
+    .flow-bottom-nav-panel-item:focus-visible {
+        background: var(--take-lo);
+        color: var(--take);
+        outline: none;
+    }
+
+    .flow-bottom-nav-panel-item.active,
+    .flow-bottom-nav-panel-item[aria-current="page"] {
+        color: var(--take);
+        background: var(--take-lo);
+    }
+
+    .flow-bottom-nav-panel-item:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--take);
+    }
+
+    /* Primary bar: always visible, anchored at the screen bottom. */
+    .flow-bottom-nav-bar {
+        display: flex;
+        align-items: stretch;
+        min-height: 56px;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Shared style for bar nav links and the More toggle button. */
+    .flow-bottom-nav-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 44px;
+        padding: var(--space-2) var(--space-1);
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        text-decoration: none;
+        color: var(--sumi-2);
+        font-family: var(--sans);
+        font-size: 10px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.1s ease, color 0.1s ease;
+    }
+
+    .flow-bottom-nav-item:hover,
+    .flow-bottom-nav-item:focus-visible {
+        background: var(--take-lo);
+        color: var(--take);
+        outline: none;
+    }
+
+    .flow-bottom-nav-item.active,
+    .flow-bottom-nav-item[aria-current="page"] {
+        color: var(--take);
+    }
+
+    .flow-bottom-nav-item:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--take);
     }
 }
 
