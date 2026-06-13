@@ -148,15 +148,15 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("occurred_at");
 
-                            b1.Property<string>("Participants")
+                            b1.Property<Guid>("Signaller")
+                                .HasColumnType("uuid")
+                                .HasColumnName("signaller_subject_ref");
+
+                            b1.Property<string>("Subjects")
                                 .IsRequired()
                                 .HasMaxLength(2000)
                                 .HasColumnType("character varying(2000)")
-                                .HasColumnName("participant_actor_ids");
-
-                            b1.Property<Guid>("Signaller")
-                                .HasColumnType("uuid")
-                                .HasColumnName("signaller_actor_id");
+                                .HasColumnName("subject_refs");
 
                             b1.Property<Guid>("trust_ledger_id")
                                 .HasColumnType("uuid");

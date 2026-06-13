@@ -67,14 +67,18 @@ public sealed class TrustLedger : IPlatformOwned
         if (multiplier.Value != 1.0m)
             throw new InvalidOperationException("trust.multiplier_not_neutral");
 
+        // DEC-022 — never persist the reserved erasure sentinel (Guid.Empty / a default ref) as a
+        // live subject. From() guards live construction; this also closes the default-struct bypass.
+        if (signaller.Opaque == Guid.Empty || subjects.Any(s => s.Opaque == Guid.Empty))
+            throw new InvalidOperationException("trust.subject_must_be_opaque");
+
         var entry = new TrustLedgerEntry(
             TrustLedgerEntryId.New(),
             actType,
             baseDelta.Value,
             multiplier.Value,
-            // D2/#1096 swaps entry storage to TrustSubjectRef; the refs are PII-free UUIDs today.
-            subjects.Select(s => new PlatformActorId(s.Value)).ToList(),
-            new PlatformActorId(signaller.Value),
+            [.. subjects],
+            signaller,
             DateTimeOffset.UtcNow);
 
         // §6 — append only; no entry is ever removed from _entries.

@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -39,25 +40,30 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
             e.Property(x => x.ActType).HasColumnName("act_type");
             e.Property(x => x.BaseDelta).HasColumnName("base_delta").HasPrecision(18, 4);
             e.Property(x => x.Multiplier).HasColumnName("multiplier").HasPrecision(18, 4);
+            // DEC-029 A — opaque subject refs persist as their wrapped UUID and rehydrate through the
+            // unguarded persistence boundary (FromStored), which round-trips any stored token,
+            // including a future erasure sentinel that the live From() boundary would reject.
             e.Property(x => x.Signaller)
-             .HasConversion(id => id.Value, raw => new PlatformActorId(raw))
-             .HasColumnName("signaller_actor_id");
+             .HasConversion(
+                 subject => subject.Opaque,
+                 raw => TrustSubjectRef.FromStored(raw))
+             .HasColumnName("signaller_subject_ref");
             e.Property(x => x.OccurredAt).HasColumnName("occurred_at");
 
-            // Participants stored as comma-separated GUIDs.
-            var participantsProp = e.Property(x => x.Participants)
+            // Subjects stored as comma-separated opaque UUIDs.
+            var subjectsProp = e.Property(x => x.Subjects)
              .HasConversion(
-                 list => string.Join(',', list.Select(p => p.Value)),
-                 raw => (IReadOnlyList<PlatformActorId>)raw
+                 list => string.Join(',', list.Select(s => s.Opaque)),
+                 raw => (IReadOnlyList<TrustSubjectRef>)raw
                      .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                     .Select(s => new PlatformActorId(Guid.Parse(s)))
+                     .Select(s => TrustSubjectRef.FromStored(Guid.Parse(s)))
                      .ToList())
-             .HasColumnName("participant_actor_ids")
+             .HasColumnName("subject_refs")
              .HasMaxLength(2000);
-            participantsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<PlatformActorId>>(
+            subjectsProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<TrustSubjectRef>>(
                 (a, b) => a != null && b != null && a.SequenceEqual(b),
-                v => v.Aggregate(0, (h, p) => HashCode.Combine(h, p.Value.GetHashCode())),
-                v => (IReadOnlyList<PlatformActorId>)v.ToList()));
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.Opaque.GetHashCode())),
+                v => (IReadOnlyList<TrustSubjectRef>)v.ToList()));
 
             e.Ignore(x => x.EffectiveDelta);
         });

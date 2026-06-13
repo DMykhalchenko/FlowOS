@@ -2,6 +2,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\FlowOS.BuildingBlocks.Domain\FlowOS.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Persistence rehydrates opaque refs from stored tokens (TrustSubjectRef.FromStored). -->
+    <InternalsVisibleTo Include="FlowOS.Modules.Practitioner.Infrastructure" />
+  </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

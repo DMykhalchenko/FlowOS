@@ -10,8 +10,8 @@ namespace FlowOS.Tests.Unit.Practitioner.Application;
 public sealed class TrustLedgerHandlerTests
 {
     private static readonly PlatformActorId Actor = PlatformActorId.New();
-    private static readonly TrustSubjectRef Signaller = new(Guid.NewGuid());
-    private static readonly TrustSubjectRef Other = new(Guid.NewGuid());
+    private static readonly TrustSubjectRef Signaller = TrustSubjectRef.From(PlatformActorId.New());
+    private static readonly TrustSubjectRef Other = TrustSubjectRef.From(PlatformActorId.New());
 
     private static readonly ITrustWeightConfig Weights = new NeutralTrustWeightConfig();
     private static readonly WeightConfigVersion Version = new("neutral-v1");
@@ -125,7 +125,7 @@ public sealed class TrustLedgerHandlerTests
         await new OpenTrustLedgerHandler(repo)
             .HandleAsync(new OpenTrustLedgerCommand(Actor), CancellationToken.None);
 
-        var outsider = new TrustSubjectRef(Guid.NewGuid());
+        var outsider = TrustSubjectRef.From(PlatformActorId.New());
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new AppendActEntryHandler(repo, Weights)
