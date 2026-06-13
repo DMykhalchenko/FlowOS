@@ -153,6 +153,7 @@ builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClie
 builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
+builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
