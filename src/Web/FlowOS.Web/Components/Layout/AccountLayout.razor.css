@@ -28,14 +28,6 @@
         justify-content: center;
     }
 
-    .account-wordmark {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 22px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-        letter-spacing: 0.02em;
-    }
-
     .account-card-body {
         background: var(--paper-1, #eee5d3);
         border: 1px solid var(--line-1, rgba(42,38,32,.18));

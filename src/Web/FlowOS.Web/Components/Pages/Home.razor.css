@@ -43,14 +43,6 @@ p { margin: 0; }
     z-index: 1;
 }
 .lp-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
-.lp-wordmark {
-    font-family: var(--serif);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--sumi);
-    letter-spacing: 0.02em;
-}
-.lp-wordmark-sm { font-size: 18px; }
 .lp-nav-actions { display: flex; align-items: center; gap: 14px; }
 
 /* ── Links & buttons ── */
