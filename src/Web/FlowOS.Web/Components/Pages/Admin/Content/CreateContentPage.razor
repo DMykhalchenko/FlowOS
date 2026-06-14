@@ -106,11 +106,7 @@
                 _tenantId.Value, _model.Slug!, _model.Title!, _model.Body ?? string.Empty,
                 CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateContent.Created", page.Title];
-            _model.Title = string.Empty;
-            _model.Slug = string.Empty;
-            _model.Body = string.Empty;
+            Navigation.NavigateTo("/admin/content");
         }
         catch (InvalidOperationException ex)
         {

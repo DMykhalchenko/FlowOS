@@ -279,11 +279,7 @@
                 validUntil,
                 CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateMembership.Created", _selectedClient.FirstName, _selectedClient.LastName];
-            _planName = string.Empty;
-            _visitsText = string.Empty;
-            SetDefaultDates();
+            Navigation.NavigateTo("/admin/memberships");
         }
         catch (InvalidOperationException ex)
         {
