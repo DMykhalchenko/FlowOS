@@ -375,6 +375,120 @@ This is a source of truth for:
 
 ---
 
+## Trust (Довіра)
+
+Trace: `TRC-TRUST-LEDGER-001` · `TRC-TRUST-MECH-SPEC-001`. The `TrustLedger` aggregate is
+**platform-scoped** (`IPlatformOwned`, no `TenantId`). These map the blueprint §6 invariant table to
+executable tests; the **§6 row → test** column is the M6 evidence layer (#1099).
+
+### INV-TRUST-001
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: Entries are append-only and immutable — no update/delete/decay path (inv 6 / RES-007).
+- Severity: Critical
+- Error Code: n/a (structural)
+- Tests: `TrustLedgerInvariantTests.TrustLedgerEntry_IsImmutableSealedRecord`, `TrustLedgerGuardTests.TrustLedger_AppendActEntry_IsTheOnlyStateMutator`
+
+### INV-TRUST-002
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: Balance is derived (`max(0, Σ EffectiveDelta)`), never stored (inv 6 / DEC-017).
+- Severity: Critical
+- Error Code: n/a (structural)
+- Tests: `TrustLedgerInvariantTests.TrustLedger_Balance_MustNotBePublicMutableField`, `TrustLedgerTenantIsolationTests.TrustLedger_HasNoStoredBalanceColumn`
+
+### INV-TRUST-003
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: The signaller must be one of the act's subjects (inv 2 / DEC-023).
+- Severity: Critical
+- Error Code: `trust.signaller_must_be_participant`
+- Tests: `TrustLedgerTests.AppendActEntry_SignallerNotInSubjects_Throws`
+
+### INV-TRUST-004
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: A shared act requires ≥ 2 distinct subjects (inv 2 / DEC-023).
+- Severity: Critical
+- Error Code: `trust.shared_act_requires_two_participants`
+- Tests: `TrustLedgerTests.AppendActEntry_SingleSubject_Throws`, `…_DuplicateSubjectsCountAsOne_Throws`
+
+### INV-TRUST-005
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: The system is not an actor — no automated/background append (inv 3). M6 has no production
+  caller (M7 emits); the literal `trust.system_actor_prohibited` thrown-guard lands at the M7
+  application boundary, where a request principal exists to reject.
+- Severity: Critical
+- Error Code: `trust.system_actor_prohibited` (M7 runtime guard)
+- Tests: `TrustLedgerGuardTests.AppendActEntry_HasNoProductionCaller`
+
+### INV-TRUST-006
+- Context: Trust / Довіра
+- Aggregate: TrustLedgerEntry
+- Rule: `EffectiveDelta` is floored at 0 — balance is non-negative (inv 5).
+- Severity: Critical
+- Error Code: n/a (structural)
+- Tests: `TrustLedgerTests.AppendActEntry_NegativeDelta_BalanceFloorIsZero`, `…_NegativeDeltaAfterPositive_BalanceNeverGoesNegative`
+
+### INV-TRUST-007
+- Context: Trust / Довіра
+- Aggregate: TrustSubjectRef
+- Rule: Subjects are opaque, PII-free refs — never a person-joinable key; the erasure sentinel is rejected for live subjects (DEC-022 / DEC-029).
+- Severity: Critical
+- Error Code: `trust.subject_must_be_opaque`
+- Tests: `TrustSubjectRefTests.From_EmptyActor_Throws`, `TrustLedgerTests.AppendActEntry_EmptySubject_Throws`
+
+### INV-TRUST-008
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: The multiplier is neutral (1.0) until community governance (DEC-027).
+- Severity: Critical
+- Error Code: `trust.multiplier_not_neutral`
+- Tests: `TrustLedgerTests.AppendActEntry_NonNeutralMultiplier_Throws`, `TrustLedgerHandlerTests.AppendActEntry_ForcesNeutralMultiplier_EvenIfConfigAssertsOtherwise`
+
+### INV-TRUST-009
+- Context: Trust / Довіра
+- Aggregate: TrustLedgerEntry
+- Rule: Weighting is forward-only — each entry freezes the `WeightConfigVersion` that priced it; no re-price path (DEC-027 / inv 6).
+- Severity: High
+- Error Code: n/a (structural)
+- Tests: `TrustLedgerTests.AppendActEntry_PinsNonEmptyWeightVersionOnEveryEntry`, `TrustLedgerPersistenceTests.TrustLedgerEntry_RoundTripsOpaqueSubjects`
+
+### INV-TRUST-010
+- Context: Trust / Довіра
+- Aggregate: TrustLedger (application)
+- Rule: `base_delta` is resolved from governed config by act type, never caller-supplied (DEC-024 / DEC-027 / DEC-030).
+- Severity: Critical
+- Error Code: `trust.weight_not_configured_for_act`
+- Tests: `TrustLedgerHandlerTests.AppendActEntry_WhenActTypeNotConfigured_Throws`, `JsonTrustWeightConfigTests.*`
+
+### INV-TRUST-011
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: Non-convertibility — no method turns balance into money or services (inv 4 / DEC-019).
+- Severity: Critical
+- Error Code: n/a (structural)
+- Tests: `TrustLedgerGuardTests.TrustLedger_HasNoBalanceToMoneyConversion`
+
+### INV-TRUST-012
+- Context: Trust / Довіра
+- Aggregate: TrustLedger
+- Rule: One ledger per platform actor; open rejects duplicates, append requires an existing ledger.
+- Severity: High
+- Error Code: `trust.ledger_already_exists` / `trust.ledger_not_found`
+- Tests: `TrustLedgerHandlerTests.OpenTrustLedger_WhenAlreadyExists_Throws`, `…AppendActEntry_WhenLedgerNotFound_Throws`
+
+### INV-TRUST-013
+- Context: Trust / Довіра
+- Aggregate: TrustLedger / TrustLedgerEntry
+- Rule: Tenant isolation — no `TenantId` on ledger or entry; one actor's entries are never read through another's ledger (inv 7 / §7).
+- Severity: Critical
+- Error Code: n/a (structural / read-self-only)
+- Tests: `PlatformScopeInvariantTests.*`, `TrustLedgerGuardTests.TrustLedgerEntry_HasNoTenantId`, `TrustLedgerTenantIsolationTests.Entries_AreIsolatedPerActor`
+
+---
+
 ## Automation
 
 ### INV-AUTO-001
