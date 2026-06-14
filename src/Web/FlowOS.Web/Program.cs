@@ -1,3 +1,4 @@
+using FlowOS.Web;
 using FlowOS.Web.Observability;
 using FlowOS.Web.GDPR;
 using FlowOS.Web.Security;
@@ -215,6 +216,14 @@ if (applyMigrations)
     await sp.GetRequiredService<IntegrationsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<BookingDbContext>().Database.MigrateAsync();
+
+    // Workaround: #1104 — backfill per-schema history tables from public.__EFMigrationsHistory
+    // for databases created before #1101 moved these three modules off the shared history table.
+    await MigrationHistoryBackfill.RunAsync(
+        sp.GetRequiredService<CrmDbContext>(),
+        sp.GetRequiredService<AttendanceDbContext>(),
+        sp.GetRequiredService<NotificationsDbContext>());
+
     await sp.GetRequiredService<CrmDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<AttendanceDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<NotificationsDbContext>().Database.MigrateAsync();

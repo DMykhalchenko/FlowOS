@@ -15,6 +15,7 @@ using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Testcontainers.PostgreSql;
 
 namespace FlowOS.Tests.Integration.Migrations;
@@ -128,6 +129,131 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         _ = await crmCtx.Clients.CountAsync();
         _ = await attendanceCtx.AttendanceRecords.CountAsync();
         _ = await notificationsCtx.Notifications.CountAsync();
+    }
+
+    [Fact]
+    public async Task PreV1101_UpgradeFromSharedPublicHistory_MigratesWithoutCollision()
+    {
+        // Regression for #1104: #1101 moved CRM/Attendance/Notifications history from
+        // public.__EFMigrationsHistory into per-schema tables. On a pre-#1101 database the
+        // per-schema tables are empty, so EF re-runs InitialSchema and collides with
+        // existing tables (42P07 on startup). MigrationHistoryBackfill.RunAsync (called from
+        // Program.cs before MigrateAsync) fixes this by copying each module's rows from
+        // public into its per-schema table before MigrateAsync runs.
+        var cs = _postgres.GetConnectionString().Replace("flowos_migrations_test", "upgrade1101");
+
+        var crmOpts = new DbContextOptionsBuilder<CrmDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "crm"))
+            .Options;
+        var attOpts = new DbContextOptionsBuilder<AttendanceDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance"))
+            .Options;
+        var notifOpts = new DbContextOptionsBuilder<NotificationsDbContext>()
+            .UseNpgsql(cs, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "notifications"))
+            .Options;
+
+        // Collect each module's migration IDs (used to filter the shared public history).
+        string[] crmIds;
+        string[] attIds;
+        string[] notifIds;
+        await using (var crmCtx = new CrmDbContext(crmOpts))
+        await using (var attCtx = new AttendanceDbContext(attOpts))
+        await using (var notifCtx = new NotificationsDbContext(notifOpts))
+        {
+            crmIds   = crmCtx.Database.GetMigrations().ToArray();
+            attIds   = attCtx.Database.GetMigrations().ToArray();
+            notifIds = notifCtx.Database.GetMigrations().ToArray();
+
+            // Step 1: Migrate with per-schema history to create all tables without the
+            // #1052 collision. This gives us a correctly-migrated pre-#1101-equivalent DB.
+            await crmCtx.Database.MigrateAsync();
+            await attCtx.Database.MigrateAsync();
+            await notifCtx.Database.MigrateAsync();
+        }
+
+        // Step 2: Move history from per-schema tables into public.__EFMigrationsHistory,
+        // then clear per-schema tables — this is the pre-#1101 state we are simulating.
+        await using (var conn = new NpgsqlConnection(cs))
+        {
+            await conn.OpenAsync();
+
+            await using var moveCmd = conn.CreateCommand();
+            moveCmd.CommandText = """
+                CREATE TABLE IF NOT EXISTS public."__EFMigrationsHistory" (
+                    "MigrationId" character varying(150) NOT NULL,
+                    "ProductVersion" character varying(32) NOT NULL,
+                    PRIMARY KEY ("MigrationId")
+                );
+                INSERT INTO public."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+                    SELECT "MigrationId", "ProductVersion" FROM crm."__EFMigrationsHistory"
+                    UNION
+                    SELECT "MigrationId", "ProductVersion" FROM attendance."__EFMigrationsHistory"
+                    UNION
+                    SELECT "MigrationId", "ProductVersion" FROM notifications."__EFMigrationsHistory"
+                ON CONFLICT DO NOTHING;
+                DELETE FROM crm."__EFMigrationsHistory";
+                DELETE FROM attendance."__EFMigrationsHistory";
+                DELETE FROM notifications."__EFMigrationsHistory";
+                """;
+            await moveCmd.ExecuteNonQueryAsync();
+        }
+
+        // Step 3: Apply the backfill — mirrors MigrationHistoryBackfill.RunAsync logic.
+        // Per-schema tables are empty; public has all rows; guard tables exist → backfill fires.
+        await using (var conn = new NpgsqlConnection(cs))
+        {
+            await conn.OpenAsync();
+            await BackfillFromPublicAsync(conn, "crm",           crmIds,   "clients");
+            await BackfillFromPublicAsync(conn, "attendance",    attIds,   "attendance_records");
+            await BackfillFromPublicAsync(conn, "notifications", notifIds, "notification_requests");
+        }
+
+        // Step 4: MigrateAsync must be a no-op — no 42P07 collision with existing tables.
+        await using var crmCtx2   = new CrmDbContext(crmOpts);
+        await using var attCtx2   = new AttendanceDbContext(attOpts);
+        await using var notifCtx2 = new NotificationsDbContext(notifOpts);
+
+        await crmCtx2.Database.MigrateAsync();
+        await attCtx2.Database.MigrateAsync();
+        await notifCtx2.Database.MigrateAsync();
+
+        // Step 5: Tables must be accessible (no 42P01 from missing objects).
+        _ = await crmCtx2.Clients.CountAsync();
+        _ = await attCtx2.AttendanceRecords.CountAsync();
+        _ = await notifCtx2.Notifications.CountAsync();
+    }
+
+    // Mirrors MigrationHistoryBackfill.BackfillAsync in FlowOS.Web — keep in sync.
+    private static async Task BackfillFromPublicAsync(
+        NpgsqlConnection conn, string schema, string[] migrationIds, string guardTable)
+    {
+        await using var checkRows = conn.CreateCommand();
+        checkRows.CommandText = $"SELECT EXISTS (SELECT 1 FROM {schema}.\"__EFMigrationsHistory\" LIMIT 1)";
+        if ((bool)(await checkRows.ExecuteScalarAsync())!)
+            return;
+
+        await using var checkGuard = conn.CreateCommand();
+        checkGuard.CommandText = """
+            SELECT EXISTS (
+                SELECT 1 FROM information_schema.tables
+                WHERE table_schema = $1 AND table_name = $2
+            )
+            """;
+        checkGuard.Parameters.AddWithValue(schema);
+        checkGuard.Parameters.AddWithValue(guardTable);
+        if (!(bool)(await checkGuard.ExecuteScalarAsync())!)
+            return;
+
+        await using var copy = conn.CreateCommand();
+        copy.CommandText = $"""
+            INSERT INTO {schema}."__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+            SELECT "MigrationId", "ProductVersion"
+            FROM public."__EFMigrationsHistory"
+            WHERE "MigrationId" = ANY($1)
+            ON CONFLICT DO NOTHING
+            """;
+        copy.Parameters.AddWithValue(migrationIds);
+        await copy.ExecuteNonQueryAsync();
     }
 
     [Fact]
