@@ -29,6 +29,16 @@ public sealed class LandingPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Exposes_Language_Switcher_On_Public_Landing()
+    {
+        var cut = Render<Home>();
+
+        Assert.Single(cut.FindAll("form.flow-lang-switch"));
+        // Both supported languages are selectable from the landing (#1143).
+        Assert.Equal(2, cut.FindAll(".flow-lang-option").Count);
+    }
+
+    [Fact]
     public void Renders_FlowWordmark_Logo_NotKanjiSeal()
     {
         var cut = Render<Home>();
