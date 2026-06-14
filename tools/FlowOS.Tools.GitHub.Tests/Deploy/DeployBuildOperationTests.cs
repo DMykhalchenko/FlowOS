@@ -48,6 +48,43 @@ public class DeployBuildOperationTests
     }
 
     [Fact]
+    public void ProbeGit_PrefersCleanSemverTag_WhenSlugTagSharesCommit()
+    {
+        // git's -v:refname sort lists the descriptive slug ahead of the clean tag; the resolver must
+        // still recognise the release (#1148).
+        var op = WithGit(new()
+        {
+            ["rev-parse --short HEAD"] = "20d13a0",
+            ["tag --points-at HEAD --sort=-v:refname"] = "v0.5.0-practitioner-platform\nv0.5.0\n",
+            ["describe --tags --abbrev=0"] = "v0.5.0",
+            ["rev-list --count v0.5.0..HEAD"] = "0",
+            ["status --porcelain"] = "",
+        });
+
+        Assert.Equal("v0.5.0", op.ProbeGit().ExactTag);
+
+        var v = op.ResolveVersion();
+        Assert.True(v.IsRelease);
+        Assert.Equal("0.5.0", v.SemVer);
+    }
+
+    [Fact]
+    public void ProbeGit_FallsBackToFirstTag_WhenNoCleanSemverAtHead()
+    {
+        var op = WithGit(new()
+        {
+            ["rev-parse --short HEAD"] = "abc123",
+            ["tag --points-at HEAD --sort=-v:refname"] = "nightly-2026-06-14\nrc-2\n",
+            ["describe --tags --abbrev=0"] = "v0.5.0",
+            ["rev-list --count v0.5.0..HEAD"] = "4",
+            ["status --porcelain"] = "",
+        });
+
+        Assert.Equal("nightly-2026-06-14", op.ProbeGit().ExactTag);
+        Assert.False(op.ResolveVersion().IsRelease);
+    }
+
+    [Fact]
     public void Build_DryRun_ReturnsPlanWithoutRunningPodman()
     {
         var op = WithGit(new()

@@ -32,6 +32,13 @@ public static partial class GitVersionResolver
         return new ImageVersion(semver, sha, IsRelease: false, [shaTag, "dev"]);
     }
 
+    /// <summary>
+    /// True when <paramref name="tag"/> is a clean release tag (<c>vX.Y.Z</c>, no pre-release suffix) —
+    /// the same test that promotes a tag to a release. Lets callers pick the clean tag when several tags
+    /// (e.g. a clean <c>v0.5.0</c> and a descriptive <c>v0.5.0-practitioner-platform</c>) share a commit.
+    /// </summary>
+    public static bool IsReleaseTag(string? tag) => NormalizeSemver(tag) is not null;
+
     /// <summary>Returns the bare <c>X.Y.Z</c> form of a tag (stripping a leading v), or null if not semver.</summary>
     private static string? NormalizeSemver(string? tag)
     {
