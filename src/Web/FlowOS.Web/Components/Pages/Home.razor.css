@@ -244,6 +244,14 @@ p { margin: 0; }
     .lp-wave-bg { display: none; }
 }
 
+/* On phones the top-nav "Sign in" link is redundant (the hero and footer both carry it) and the
+   three-item actions cluster + brand overflows below ~440px once the language switcher is added.
+   Drop the link so the switcher and primary CTA always fit. */
+@media (max-width: 480px) {
+    .lp-nav-signin { display: none; }
+    .lp-nav-actions { gap: 10px; }
+}
+
 /* ── Responsive ── */
 @media (min-width: 880px) {
     .lp-hero { padding: 80px 0 44px; }

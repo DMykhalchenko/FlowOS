@@ -28,7 +28,8 @@
             <FlowWordmark Size="FlowWordmarkSize.Header" />
         </a>
         <nav class="lp-nav-actions" aria-label="@Localizer["Home.NavPrimary"]">
-            <a class="lp-link" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+            <FlowLanguageSwitcher />
+            <a class="lp-link lp-nav-signin" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
             <a class="lp-btn lp-btn-primary" href="/account/register">@Localizer["Home.GetStarted"]</a>
         </nav>
     </div>
