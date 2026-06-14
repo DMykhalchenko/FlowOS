@@ -402,6 +402,34 @@ a {
     color: var(--sumi-3);
 }
 
+/* ── UI shell chrome: no I-beam, no accidental text selection ──
+   Applies to display-only labels: eyebrows, badges, column headers, panel
+   headings, filter chips, and nav labels. Interactive elements (links, buttons)
+   keep cursor:pointer but also get user-select:none so their label text cannot
+   be accidentally drag-selected. Excluded: flow-content body copy and table
+   data cells — users must still be able to select prose and cell values. */
+.flow-eyebrow,
+[class*="flow-status-badge"],
+[class*="flow-badge-"],
+.flow-admin-page-header h1,
+.flow-admin-page-header p,
+.flow-panel > h2,
+.flow-state-panel h2,
+.flow-table thead th,
+.flow-data-grid thead th,
+.flow-data-grid thead th.rz-sortable-column,
+.flow-filter-row {
+    cursor: default;
+    user-select: none;
+}
+
+.flow-nav-link,
+.flow-nav-toggle,
+.flow-bottom-nav-bar,
+.flow-bottom-nav-panel-item {
+    user-select: none;
+}
+
 /* ── Cards / panels ── */
 .flow-panel {
     position: relative;
@@ -1311,6 +1339,7 @@ a {
 /* Picker grids are non-sortable pick-lists: suppress Radzen's sort cursor/affordance on the header. */
 .flow-data-grid thead th.rz-sortable-column {
     cursor: default;
+    user-select: none;
 }
 
 .flow-data-grid tbody tr {
