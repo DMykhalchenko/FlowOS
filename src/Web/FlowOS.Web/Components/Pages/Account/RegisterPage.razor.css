@@ -111,10 +111,15 @@
         position: relative;
         display: flex;
         align-items: center;
+        margin-bottom: 22px;
     }
 
+    /* Zero the field's own rhythm margin so the toggle button (top:0/bottom:0) centers on the
+       input box, not 22px below it; the wrapper owns the rhythm instead (mirrors the inline-search
+       rule in app.css). */
     .field-password-wrapper .flow-field {
         padding-right: 44px;
+        margin-bottom: 0;
     }
 
     .field-toggle-btn {
@@ -143,6 +148,7 @@
         outline-offset: -2px;
     }
 
-    .field-toggle-btn .pwd-icon-hide { display: none; }
+    .field-toggle-btn .pwd-icon-show,
+    .field-toggle-btn.pwd-revealed .pwd-icon-hide { display: flex; align-items: center; justify-content: center; }
+    .field-toggle-btn .pwd-icon-hide,
     .field-toggle-btn.pwd-revealed .pwd-icon-show { display: none; }
-    .field-toggle-btn.pwd-revealed .pwd-icon-hide { display: flex; }

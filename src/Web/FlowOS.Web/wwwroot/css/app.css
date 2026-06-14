@@ -740,6 +740,9 @@ a {
 }
 
 @media (max-width: 760px) {
+    /* Transparent shell: the surface (background/border/shadow) lives on the bar and panel, not here,
+       so there is no full-width band above the bar — only the bar and the bump are painted. The shell
+       passes clicks through its empty area beside the bump; its painted children re-enable them. */
     .flow-bottom-nav {
         display: flex;
         flex-direction: column;
@@ -748,22 +751,58 @@ a {
         left: 0;
         right: 0;
         z-index: 30;
-        background: var(--paper-deep);
-        border-top: 1px solid var(--line-1);
-        box-shadow: 0 -2px 12px rgba(20, 18, 14, 0.10);
+        background: transparent;
+        pointer-events: none;
     }
 
     /* Expandable panel: above the bar, starts hidden (max-height:0), grows upward on expand.
-       Items slide up from below the visible bar into view. */
+       Shares the bar's surface so the bump and bar stay visually continuous when open. */
     .flow-bottom-nav-panel {
         max-height: 0;
         overflow: hidden;
         transition: max-height 0.25s ease;
-        border-bottom: 1px solid var(--line-1);
+        background: var(--paper-deep);
+        pointer-events: auto;
     }
 
     .flow-bottom-nav.is-expanded .flow-bottom-nav-panel {
         max-height: 400px;
+    }
+
+    /* Pull-tab handle: a smooth bump rising out of the bar surface. Same fill as the bar, rounded top
+       only, no bottom border, pulled down 1px to overlap the bar's top edge so the two merge into one
+       continuous surface (no floating pill, no full-width backing). */
+    .flow-bottom-nav-handle {
+        position: relative;
+        z-index: 1;
+        align-self: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        min-height: 24px;
+        margin: 0 0 -1px;
+        padding: 4px 0 2px;
+        border: 1px solid var(--line-1);
+        border-bottom: none;
+        border-radius: 14px 14px 0 0;
+        background: var(--paper-deep);
+        color: var(--sumi-2);
+        box-shadow: 0 -2px 8px rgba(20, 18, 14, 0.06);
+        pointer-events: auto;
+        cursor: pointer;
+        transition: color 0.1s ease, background 0.1s ease;
+    }
+
+    .flow-bottom-nav-handle:hover,
+    .flow-bottom-nav-handle:focus-visible {
+        color: var(--take);
+        background: var(--take-lo);
+        outline: none;
+    }
+
+    .flow-bottom-nav-handle:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--take);
     }
 
     .flow-bottom-nav-grid {
@@ -809,17 +848,22 @@ a {
         box-shadow: inset 0 0 0 2px var(--take);
     }
 
-    /* Primary bar: always visible, anchored at the screen bottom. */
+    /* Primary bar: always visible, anchored at the screen bottom. Gridded (not flex) so its cells
+       line up column-for-column with the overflow panel grid above it. */
     .flow-bottom-nav-bar {
-        display: flex;
-        align-items: stretch;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--space-1);
+        padding: 0 var(--space-2) env(safe-area-inset-bottom);
         min-height: 56px;
-        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--paper-deep);
+        border-top: 1px solid var(--line-1);
+        box-shadow: 0 -2px 12px rgba(20, 18, 14, 0.10);
+        pointer-events: auto;
     }
 
-    /* Shared style for bar nav links and the More toggle button. */
+    /* Shared style for bar nav links (grid cells; the panel uses its own item style). */
     .flow-bottom-nav-item {
-        flex: 1;
         display: flex;
         flex-direction: column;
         align-items: center;
