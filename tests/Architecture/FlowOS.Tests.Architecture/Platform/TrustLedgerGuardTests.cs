@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using FlowOS.BuildingBlocks.Domain.Monetary;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Application.Commands;
@@ -85,6 +86,9 @@ public sealed class TrustLedgerGuardTests
         var callers = assemblies
             .SelectMany(SafeGetTypes)
             .Where(t => !appendTypes.Contains(t))
+            // Skip compiler-generated types (async state machines / closures): the HandleAsync state
+            // machine captures the command as a field — that is the handler itself, not a caller.
+            .Where(t => !t.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
             .Where(t => appendTypes.Any(dep => DependsOn(t, dep)))
             .Select(t => t.FullName)
             .ToList();
