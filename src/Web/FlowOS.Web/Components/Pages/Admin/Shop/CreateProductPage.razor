@@ -120,12 +120,7 @@
             var product = await ShopClient.CreateProductAsync(
                 _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateProduct.Created", product.Name];
-            _model.Name = string.Empty;
-            _model.Category = string.Empty;
-            _model.PriceText = string.Empty;
-            _model.StockText = string.Empty;
+            Navigation.NavigateTo("/admin/shop/products");
         }
         catch (InvalidOperationException ex)
         {

@@ -117,12 +117,7 @@
                 string.IsNullOrWhiteSpace(_model.Phone) ? null : _model.Phone,
                 CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateClient.Created", client.FirstName, client.LastName];
-            _model.FirstName = string.Empty;
-            _model.LastName = string.Empty;
-            _model.Email = string.Empty;
-            _model.Phone = null;
+            Navigation.NavigateTo("/admin/crm");
         }
         catch (InvalidOperationException ex)
         {

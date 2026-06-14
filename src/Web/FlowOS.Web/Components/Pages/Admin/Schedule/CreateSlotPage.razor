@@ -160,11 +160,7 @@
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateSlot.Created", slot.Title, slot.Status];
-            _model.Title = string.Empty;
-            _model.Capacity = string.Empty;
-            SetDefaultTimes();
+            Navigation.NavigateTo("/admin/schedule");
         }
         catch (InvalidOperationException ex)
         {

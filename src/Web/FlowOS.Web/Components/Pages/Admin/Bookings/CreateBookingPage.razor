@@ -144,11 +144,7 @@
             var booking = await BookingClient.CreateBookingAsync(
                 _tenantId.Value, _selectedClient.Id, _selectedSlot.Id, _selectedSlot.Capacity, CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["CreateBooking.Created", booking.Status, clientName, slotTitle];
-            _selectedClient = null;
-            _selectedSlot = null;
-            _slotAvailability = null;
+            Navigation.NavigateTo("/admin/bookings");
         }
         catch (InvalidOperationException ex)
         {

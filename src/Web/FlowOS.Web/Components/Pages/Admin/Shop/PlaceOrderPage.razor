@@ -148,10 +148,7 @@
         try
         {
             var order = await ShopClient.PlaceOrderAsync(_tenantId.Value, _selectedClient.Id, items, CancellationToken.None);
-            _isSuccess = true;
-            _message = Localizer["PlaceOrder.Placed", Money.FromKopecks(order.TotalKopecks).ToDisplay()];
-            _selectedClient = null;
-            _lineItems = [];
+            Navigation.NavigateTo("/admin/shop/orders");
         }
         catch (InvalidOperationException ex)
         {
