@@ -2,9 +2,11 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Modules.ContentHub.Domain.Aggregates
+@using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Web.Admin
 @using FlowOS.Web.ContentHub
 @inject IContentAdminClient ContentClient
+@inject ITenantRepository TenantRepository
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -79,7 +81,7 @@
                                 <td>
                                     <a class="flow-link" href="/admin/content/@item.Id">@item.Title</a>
                                 </td>
-                                <td><a class="flow-link flow-muted" href="/@item.Slug" target="_blank" rel="noopener noreferrer">/@item.Slug</a></td>
+                                <td><a class="flow-link flow-muted" href="/pages/@_tenantSlug/@item.Slug" target="_blank" rel="noopener noreferrer">/pages/@_tenantSlug/@item.Slug</a></td>
                                 <td><span class="@BadgeClass(item.Status)">@item.Status</span></td>
                                 <td class="flow-muted">@item.UpdatedAt.ToString("d MMM yyyy")</td>
                                 <td class="flow-action-cell">
@@ -147,6 +149,7 @@
     private const int PageSize = 20;
     private ContentPageStatus? _statusFilter;
     private TenantId? _tenantId;
+    private string? _tenantSlug;
     private ContentListState _state = ContentListState.Loading;
 
     private static readonly string[] StatusFilters = ["All", "Draft", "Published", "Archived"];
@@ -182,6 +185,9 @@
             _state = ContentListState.Forbidden;
             return;
         }
+
+        var tenant = await TenantRepository.FindAsync(_tenantId.Value, CancellationToken.None);
+        _tenantSlug = tenant?.Slug;
 
         await LoadPageAsync();
     }
