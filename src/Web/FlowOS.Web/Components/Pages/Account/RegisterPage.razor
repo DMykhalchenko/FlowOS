@@ -51,22 +51,44 @@
 
                 <label class="field-label">
                     @Shared["Common.Password"]
-                    <input type="password"
-                           name="Password"
-                           class="flow-field"
-                           placeholder="••••••••••"
-                           autocomplete="new-password"
-                           required />
+                    <div class="field-password-wrapper">
+                        <input type="password"
+                               id="register-pwd"
+                               name="Password"
+                               class="flow-field"
+                               placeholder="••••••••••"
+                               autocomplete="new-password"
+                               required />
+                        <button type="button"
+                                class="field-toggle-btn"
+                                aria-label="Show password"
+                                aria-controls="register-pwd"
+                                onclick="flowTogglePwd(this)">
+                            <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
+                            <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
+                        </button>
+                    </div>
                 </label>
 
                 <label class="field-label">
                     @Shared["Common.ConfirmPassword"]
-                    <input type="password"
-                           name="ConfirmPassword"
-                           class="flow-field"
-                           placeholder="••••••••••"
-                           autocomplete="new-password"
-                           required />
+                    <div class="field-password-wrapper">
+                        <input type="password"
+                               id="register-cpwd"
+                               name="ConfirmPassword"
+                               class="flow-field"
+                               placeholder="••••••••••"
+                               autocomplete="new-password"
+                               required />
+                        <button type="button"
+                                class="field-toggle-btn"
+                                aria-label="Show password"
+                                aria-controls="register-cpwd"
+                                onclick="flowTogglePwd(this)">
+                            <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
+                            <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
+                        </button>
+                    </div>
                 </label>
 
                 <button type="submit" class="register-btn">@Localizer["Register.CreateAccount"]</button>

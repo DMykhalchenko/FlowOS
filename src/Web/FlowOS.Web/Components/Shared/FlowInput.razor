@@ -17,6 +17,7 @@
        disabled="@Disabled"
        readonly="@ReadOnly"
        min="@Min"
+       autocomplete="@Autocomplete"
        @bind="CurrentValue" />
 
 @code {
@@ -28,6 +29,7 @@
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Min { get; set; }
+    [Parameter] public string Autocomplete { get; set; } = "off";
 
     private bool IsPassword => Password || string.Equals(Type, "password", StringComparison.OrdinalIgnoreCase);
 
