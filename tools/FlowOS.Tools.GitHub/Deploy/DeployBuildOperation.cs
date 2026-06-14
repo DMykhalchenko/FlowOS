@@ -40,7 +40,7 @@ public sealed class DeployBuildOperation
         if (string.IsNullOrWhiteSpace(sha))
             throw new InvalidOperationException("deploy.git_unavailable");
 
-        var exactTag = FirstLine(_runGit("tag --points-at HEAD --sort=-v:refname"));
+        var exactTag = PickExactTag(_runGit("tag --points-at HEAD --sort=-v:refname"));
         var latestTag = _runGit("describe --tags --abbrev=0")?.Trim();
         latestTag = string.IsNullOrWhiteSpace(latestTag) ? null : latestTag;
 
@@ -95,13 +95,19 @@ public sealed class DeployBuildOperation
         return Result<DeployBuildOutcome>.Success(new DeployBuildOutcome(version, plan, pushPlan, exit, DryRun: false, Pushed: true));
     }
 
-    private static string? FirstLine(string? value)
+    /// <summary>
+    /// Chooses the tag at HEAD that names the release. A release commit carries both a clean
+    /// <c>vX.Y.Z</c> tag and a descriptive <c>vX.Y.Z-slug</c> tag, and git's version sort puts the
+    /// slug first — so prefer the first clean-semver tag and only fall back to the first tag overall
+    /// when none is a clean release (#1148).
+    /// </summary>
+    private static string? PickExactTag(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
             return null;
-        var line = value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .FirstOrDefault();
-        return string.IsNullOrWhiteSpace(line) ? null : line;
+        var lines = value.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var release = Array.Find(lines, GitVersionResolver.IsReleaseTag);
+        return release ?? (lines.Length > 0 ? lines[0] : null);
     }
 
     private static string? RunCapture(string file, string args)
