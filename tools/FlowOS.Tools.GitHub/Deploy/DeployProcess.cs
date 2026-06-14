@@ -35,4 +35,31 @@ internal static class DeployProcess
             return 1;
         }
     }
+
+    /// <summary>
+    /// Runs <paramref name="file"/> and captures its stdout (stderr still streams to the console).
+    /// Returns the exit code and captured stdout (empty if the process cannot start). For short,
+    /// scriptable queries such as <c>podman image inspect --format</c> — not for long streaming output.
+    /// </summary>
+    public static (int ExitCode, string StdOut) RunCapture(string file, IReadOnlyList<string> args)
+    {
+        var psi = new ProcessStartInfo(file) { UseShellExecute = false, RedirectStandardOutput = true };
+        foreach (var a in args)
+            psi.ArgumentList.Add(a);
+
+        try
+        {
+            using var proc = SysProcess.Start(psi);
+            if (proc is null)
+                return (1, string.Empty);
+            var stdout = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit();
+            return (proc.ExitCode, stdout);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"command failed to start: {ex.Message}");
+            return (1, string.Empty);
+        }
+    }
 }

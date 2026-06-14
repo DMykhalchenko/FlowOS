@@ -199,6 +199,34 @@ public class DeployRunTests
     }
 
     [Fact]
+    public void BuildUpArgs_RegistryEnv_DigestPinned_PlainUp_NoForceRecreate()
+    {
+        var args = DeployRunOperation.BuildUpArgs(DeployTarget.Resolve("staging")!, pinnedToDigest: true);
+
+        Assert.Equal(new[] { "compose", "-f", "compose.staging.yaml", "up", "-d" }, args);
+        Assert.DoesNotContain("--force-recreate", args);
+    }
+
+    [Fact]
+    public void BuildUpArgs_RegistryEnv_NotPinned_ForceRecreates_SoMovingTagApplies()
+    {
+        // #1145: an unpinned moving tag keeps the same image-ref string, so Compose would skip the
+        // recreate — force it so the freshly pulled image is actually deployed.
+        var args = DeployRunOperation.BuildUpArgs(DeployTarget.Resolve("staging")!, pinnedToDigest: false);
+
+        Assert.Equal(new[] { "compose", "-f", "compose.staging.yaml", "up", "-d", "--force-recreate" }, args);
+    }
+
+    [Fact]
+    public void BuildUpArgs_BuildFromSourceEnv_RebuildsAndNeverForceRecreates()
+    {
+        var args = DeployRunOperation.BuildUpArgs(DeployTarget.Resolve("local")!, pinnedToDigest: false);
+
+        Assert.Contains("--build", args);
+        Assert.DoesNotContain("--force-recreate", args);
+    }
+
+    [Fact]
     public void ReleaseRecord_FileNameIsSortableAndSerializes()
     {
         var target = DeployTarget.Resolve("production")!;

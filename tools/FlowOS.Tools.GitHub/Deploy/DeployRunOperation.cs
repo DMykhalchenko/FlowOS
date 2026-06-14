@@ -76,11 +76,28 @@ public sealed class DeployRunOperation
 
         // 1. Pull the image from GHCR — registry-backed envs only (local builds via compose.yaml's
         //    build: directive on compose up). The host never builds for staging/production.
+        bool pinnedToDigest = imageDigest is not null;
         if (target.PullsFromRegistry)
         {
             var pullExit = DeployProcess.RunForward("podman", ["pull", imageRef]);
             if (pullExit != 0)
                 return Result<DeployRunOutcome>.Failure($"deploy.pull_failed (podman pull {imageRef} exit {pullExit})");
+
+            // Pin the bring-up to the pulled image's immutable digest. Compose only recreates a
+            // container when its image *reference* changes; a moving tag like ':dev' keeps the same
+            // string across pushes, so `up` would keep the stale container even though the pull
+            // fetched a new digest (#1145). Pinning to the digest changes the reference — Compose
+            // recreates the app container, and the release record captures the digest deployed.
+            if (imageDigest is null)
+            {
+                var pulledDigest = ResolvePulledDigest(imageRef);
+                if (pulledDigest is not null)
+                {
+                    imageRef = GhcrImage.WithDigest(pulledDigest);
+                    record = ReleaseRecord.From(target, version, imageRef, backupPath, now, pulledDigest);
+                    pinnedToDigest = true;
+                }
+            }
         }
 
         // 2. Pre-migration backup (uploads to R2 + prunes when configured; local dump otherwise).
@@ -93,9 +110,7 @@ public sealed class DeployRunOperation
 
         // 3. Bring the stack up — migrations are applied by the web container on start. Build-from-source
         //    envs (local/demo) add --build so `up` rebuilds the image from the current checkout.
-        string[] upArgs = target.BuildsFromSource
-            ? ["compose", "-f", target.ComposeFile, "up", "-d", "--build"]
-            : ["compose", "-f", target.ComposeFile, "up", "-d"];
+        var upArgs = BuildUpArgs(target, pinnedToDigest);
         var upExit = DeployProcess.RunForward("podman", upArgs, new Dictionary<string, string>
         {
             ["FLOWOS_IMAGE_TAG"] = imageRef,
@@ -115,8 +130,38 @@ public sealed class DeployRunOperation
         return Result<DeployRunOutcome>.Success(new DeployRunOutcome(target, version, imageRef, plan, record, Executed: true, ExitCode: 0));
     }
 
+    /// <summary>
+    /// The <c>podman compose up</c> arguments. Build-from-source envs (local/demo) rebuild the image
+    /// on up. Registry envs run the pulled image: when the ref is digest-pinned, Compose recreates the
+    /// app container on its own (changed reference); otherwise we force-recreate so a moving tag still
+    /// applies — at the cost of also recreating db/cloudflared, which is why the digest pin is preferred.
+    /// See #1145.
+    /// </summary>
+    internal static string[] BuildUpArgs(DeployTarget target, bool pinnedToDigest)
+        => target.BuildsFromSource
+            ? ["compose", "-f", target.ComposeFile, "up", "-d", "--build"]
+            : pinnedToDigest
+                ? ["compose", "-f", target.ComposeFile, "up", "-d"]
+                : ["compose", "-f", target.ComposeFile, "up", "-d", "--force-recreate"];
+
     private static bool IsValidDigest(string digest)
         => System.Text.RegularExpressions.Regex.IsMatch(digest, "^sha256:[0-9a-fA-F]{64}$");
+
+    /// <summary>
+    /// Reads the manifest digest of the just-pulled local image (<c>podman image inspect --format
+    /// {{.Digest}}</c>). Returns the validated <c>sha256:…</c> digest, or null if podman is
+    /// unavailable or the output is not a digest — in which case the caller force-recreates instead.
+    /// </summary>
+    private static string? ResolvePulledDigest(string imageRef)
+    {
+        var (exit, output) = DeployProcess.RunCapture(
+            "podman", ["image", "inspect", imageRef, "--format", "{{.Digest}}"]);
+        if (exit != 0)
+            return null;
+
+        var digest = output.Trim();
+        return IsValidDigest(digest) ? digest.ToLowerInvariant() : null;
+    }
 
     private static bool WaitForHealthy(string url, TimeSpan timeout)
     {
