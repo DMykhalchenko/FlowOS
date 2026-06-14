@@ -52,15 +52,6 @@
                 <AuthorizeView>
                     <Authorized>
                         <span class="flow-user-pill">@UserLabel(context.User)</span>
-                        @* Full-page POST to the sign-out endpoint (HandleLogout → SignOutAsync).
-                           A plain form (no form-bound fields) is not antiforgery-gated, mirroring
-                           the other account forms. Restores the missing logout affordance (#791). *@
-                        <form method="post" action="/account/logout" class="flow-logout-form">
-                            <button type="submit" class="flow-logout-btn">
-                                <FlowIcon Name="exit_to_app" Size="18" />
-                                <span>@Localizer["Header.SignOut"]</span>
-                            </button>
-                        </form>
                     </Authorized>
                     <NotAuthorized>
                         <span class="flow-user-pill">@Localizer["Header.SignedOut"]</span>
@@ -68,6 +59,20 @@
                 </AuthorizeView>
                 <FlowLanguageSwitcher />
                 <FlowThemeSwitch />
+                <AuthorizeView>
+                    <Authorized>
+                        @* Full-page POST to the sign-out endpoint (HandleLogout → SignOutAsync).
+                           A plain form (no form-bound fields) is not antiforgery-gated, mirroring
+                           the other account forms. Restores the missing logout affordance (#791).
+                           Sits last so it anchors the right edge of the header. *@
+                        <form method="post" action="/account/logout" class="flow-logout-form">
+                            <button type="submit" class="flow-logout-btn">
+                                <FlowIcon Name="exit_to_app" Size="24" />
+                                <span>@Localizer["Header.SignOut"]</span>
+                            </button>
+                        </form>
+                    </Authorized>
+                </AuthorizeView>
             </div>
         </header>
 
@@ -91,13 +96,23 @@
          aria-label="@Localizer["Header.OpenNav"]"
          @onkeydown="OnNavKeyDown">
 
-        @* Expandable panel: slides up from below the bar when opened *@
+        @* Pull-tab handle + overflow panel (staff only). The handle replaces a bar "More" cell so the
+           bar's items stay evenly aligned with the panel grid; tap it to slide the overflow up. *@
         <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
             <Authorized>
+                <button type="button"
+                        class="flow-bottom-nav-handle"
+                        @onclick="ToggleNav"
+                        aria-expanded="@(_isNavExpanded ? "true" : "false")"
+                        aria-controls="flow-bottom-nav-panel"
+                        aria-label="@Localizer[_isNavExpanded ? "Header.CloseNav" : "Header.OpenNav"]">
+                    <FlowIcon Name="@(_isNavExpanded ? "chevron-down" : "chevron-up")" Size="18" />
+                </button>
+
                 <div class="flow-bottom-nav-panel" id="flow-bottom-nav-panel" role="menu">
                     <div class="flow-bottom-nav-grid">
-                        @RenderBottomPanelItem(DashboardNavItem)
-                        @foreach (var item in StaffNavItems)
+                        @* Overflow only — the bar already holds Dashboard + the first staff items. *@
+                        @foreach (var item in StaffNavItems.Skip(PrimaryBarStaffItems))
                         {
                             @RenderBottomPanelItem(item)
                         }
@@ -106,22 +121,14 @@
             </Authorized>
         </AuthorizeView>
 
-        @* Primary bar: always visible, anchored at screen bottom *@
+        @* Primary bar: Dashboard + the first staff destinations, gridded to align with the panel. *@
         <div class="flow-bottom-nav-bar">
             @RenderBottomBarItem(DashboardNavItem)
             <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
-                @RenderBottomBarItem(StaffNavItems[0])
-                @RenderBottomBarItem(StaffNavItems[1])
-                @RenderBottomBarItem(StaffNavItems[2])
-                <button type="button"
-                        class="flow-bottom-nav-item @(_isNavExpanded ? "active" : "")"
-                        @onclick="ToggleNav"
-                        aria-expanded="@(_isNavExpanded ? "true" : "false")"
-                        aria-controls="flow-bottom-nav-panel"
-                        aria-label="@Localizer[_isNavExpanded ? "Header.CloseNav" : "Header.OpenNav"]">
-                    <FlowIcon Name="@(_isNavExpanded ? "close" : "more_horiz")" Size="20" />
-                    <span>@Localizer["Nav.More"]</span>
-                </button>
+                @foreach (var item in StaffNavItems.Take(PrimaryBarStaffItems))
+                {
+                    @RenderBottomBarItem(item)
+                }
             </AuthorizeView>
         </div>
     </nav>
@@ -137,6 +144,10 @@
     // _isNavExpanded drives the mobile bottom nav panel (<760px).
     private bool _isDrawerOpen;
     private bool _isNavExpanded;
+
+    // The bottom bar shows Dashboard + the first N staff destinations (+ More); the More panel reveals
+    // the rest. Single source of the split so the bar and panel never overlap (no duplicate entries).
+    private const int PrimaryBarStaffItems = 3;
 
     private static readonly NavItem DashboardNavItem = new("Nav.Dashboard", "/dashboard", "dashboard");
 
