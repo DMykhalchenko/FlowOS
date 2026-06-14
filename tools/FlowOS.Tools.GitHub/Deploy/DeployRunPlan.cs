@@ -33,7 +33,9 @@ public sealed record DeployRunPlan(DeployTarget Target, string ImageTag, string 
             : ["podman", "compose", "-f", target.ComposeFile, "up", "-d"];
         steps.Add(new DeployRunStep(
             "deploy",
-            $"bring up the stack on {ImageTagDisplay(imageTag)}; migrations are applied on web start (FLOWOS_APPLY_MIGRATIONS=true)",
+            $"bring up the stack on {ImageTagDisplay(imageTag)} (registry envs pin the up to the pulled "
+                + "image's digest so the app container actually recreates — #1145); migrations are "
+                + "applied on web start (FLOWOS_APPLY_MIGRATIONS=true)",
             upCommand));
 
         steps.Add(new DeployRunStep(
