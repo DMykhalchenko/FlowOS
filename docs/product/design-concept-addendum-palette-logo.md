@@ -18,7 +18,7 @@ change the core washi tokens.
 ## 1. Discipline (element) palette — SETTLED values
 
 Muted, washi-harmonised element colours for the competence map (see
-`mastery-map.md`). Element names are INTERNAL — never shown in UI; only discipline
+`discipline-taxonomy.md`). Element names are INTERNAL — never shown in UI; only discipline
 names and these colours surface.
 
 ### Light
@@ -47,13 +47,13 @@ names and these colours surface.
 - `--fire` is a clay/terracotta red, intentionally distinct from any destructive
   red, and destructive UI states do not use `--fire`.
 - Saturation channel = Довіра (recognition); glow channel = repetitions
-  (practice). See mastery-map.md.
+  (practice). See discipline-taxonomy.md.
 - Aura behind avatar = blend of the practitioner's elements, bleeding into the
   page background. Static.
 
 ### OPEN
 - The discipline → element mapping table (which discipline belongs to which
-  cluster) is not finalised — see mastery-map.md OPEN #1.
+  cluster) is not finalised — see discipline-taxonomy.md OPEN #1.
 
 ---
 
@@ -108,7 +108,7 @@ keep only if useful as a record of what was rejected and why.)
 ---
 
 ## OPEN — to discuss
-1. Discipline → element mapping table (also in mastery-map.md).
-2. Saturation/glow exact formulas (also in mastery-map.md).
+1. Discipline → element mapping table (also in discipline-taxonomy.md).
+2. Saturation/glow exact formulas (also in discipline-taxonomy.md).
 3. Whether the aura uses all five element slots or only the practitioner's active
    disciplines (leaning: only active, to avoid muddiness).

@@ -1,0 +1,142 @@
+# Discipline Taxonomy and Practice Qualities Map
+
+Trace ID: TRC-MASTERY-MAP-001
+Status: Renamed from mastery-map.md (T6-2, 2026-06-15). Щаблі ("mastery" ladder) removed
+per RES-007 (trust ≠ mastery) and DEC-026 annotation. The у-сін discipline taxonomy and
+qualities-colour-view are retained and remain the live practice-domain source.
+Related: TRC-TRUST-ECONOMY-001, TRC-PRACTITIONER-FIRST-001, TRC-DESIGN-PHILOSOPHY-001
+Does not override any trust-economy.md invariant.
+
+---
+
+## Why this document
+
+This document describes the **discipline taxonomy** and the **graphical representation of a
+person's practice qualities** — a colour/aura view derived from the act ledger. It does not
+define trust milestones or mastery stages; those concepts have been removed from the trust
+mechanism (RES-007). Where this document touches the Довіра model, it does so as a pure
+read/view layer, consistent with the 7 constitutional invariants.
+
+If anything here appears to conflict with a trust-economy invariant, the invariant wins and
+this document is wrong.
+
+---
+
+## Settled concept
+
+### Practice qualities are a map, not a ladder
+
+A person's practice qualities are not a single linear score. They are a distribution of
+depth and recognition across the disciplines they practise. One practitioner is deep in
+restorative/still work, another in dynamic/strong work; the qualities map shows this
+distribution rather than collapsing it to one rank.
+
+### Disciplines carry an element (internal clustering)
+
+Each `PractitionerDiscipline` is associated with one of five element clusters (an internal
+five-element logic used for grouping). The clustering assigns a colour family to related
+disciplines. **The element system is internal**: element names and glyphs are never
+surfaced in the UI. Users see discipline names and colours only.
+
+Cluster → colour family (muted, washi-harmonised — see design-concept.md):
+- Wood family — dynamic/flowing disciplines (e.g. Vinyasa, Flow, Mobility)
+- Fire family — strong/expressive (e.g. Power, Dance, Hot)
+- Earth family — grounding/aligning (e.g. Hatha, Alignment)
+- Metal family — precise/structural (e.g. Pilates, Barre)
+- Water family — still/restorative (e.g. Yin, Restore, Meditation)
+
+Exact discipline→cluster mapping is a data table (see OPEN items).
+
+### Two sources, two visual channels
+
+Practice quality in a discipline is fed by two distinct things, shown as two channels:
+- **Recognition** — Довіра earned through shared acts in that discipline →
+  expressed as colour **saturation** (deeper colour = more recognised).
+- **Practice** — repetitions (acts performed) in that discipline →
+  expressed as **glow / aura intensity** (stronger glow = more practiced).
+
+This keeps both honest and distinguishable: a person recognised early reads differently
+from one who has practiced long but is newly trusted. Both derive from the act ledger —
+consistent with invariant #1 (acts only) and #6 (derived, never stored).
+
+### The aura
+
+Behind the avatar, the practitioner's elements blend into a soft aura that bleeds into
+the page background — the profile is coloured by the character of their practice. Static
+(no animation), per design-philosophy principle 4.
+
+### Довіра remains the base unit
+
+Довіра is unchanged and irreducible. Saturation is a function of Довіра within a
+discipline. The qualities map is a *view* over Довіра + repetitions, not a new currency.
+
+---
+
+## Invariant check
+
+| Invariant | Status under discipline taxonomy / qualities map |
+|---|---|
+| 1 Acts only | ✅ colour & glow derive from act-fed Довіра + repetitions |
+| 2 Shared act required | ✅ unchanged; map consumes existing act data |
+| 3 Actors only, no system subjectivity | ✅ map renders facts; assigns no trust itself |
+| 4 Non-convertibility | ✅ map is a view, grants nothing purchasable |
+| 5 Non-negative | ✅ saturation floors at the discipline's zero |
+| 6 Immutable ledger / derived balance | ✅ per-discipline values derived, not stored mutable |
+| 7 Privacy by default | ✅ map shows aggregated colour/saturation, never raw acts of others |
+
+No invariant is altered. If implementation finds a conflict, stop and raise it.
+
+---
+
+## Visual canon (see design-concept.md / ui-system-spec.md)
+
+- Element colours muted, washi-harmonised; isolated from functional colours
+  (bamboo-green action, ochre warning) by context and reduced saturation.
+- Qualities map lives in its own block / aura, not mixed with action controls.
+- Static. No animation on this persistent element.
+- Brand seal does NOT use element colours — brand and qualities map are distinct
+  visual roles.
+
+---
+
+## OPEN — to discuss before implementation
+
+1. **Discipline → element cluster mapping table.** Who owns it, is it fixed or
+   extensible, how are new disciplines assigned a cluster.
+2. **Saturation & glow formulas.** How Довіра maps to saturation steps; how
+   repetition count maps to glow intensity; per-discipline normalisation.
+3. **Repetition counting.** Does `TrustLedgerEntry` need a discipline tag to
+   attribute repetitions per discipline (see practitioner-infrastructure-spec
+   OPEN note). Likely yes — flagged there too.
+
+---
+
+## View filtering (settled — from human-first model)
+
+The у-сін element taxonomy defined here drives view and feed filtering across all facets:
+
+- A user selects one or more elements in the onboarding wizard and can change them later.
+- These selections filter the Student discovery feed, the Practitioner (Teacher-facet)
+  studio-browsing feed, and the Studio (Host-facet) practitioner-browsing feed.
+- Within a selected element, the user can further filter by specific discipline.
+- This applies uniformly across all three facets (Student / Teacher / Host).
+
+Implementation note: the element/discipline taxonomy defined in this document (discipline →
+element cluster mapping) is the data source for the element picker in the onboarding wizard
+and the shell-level filter. The discipline mapping (OPEN item 1 above) must be authored
+before the wizard and filter can be implemented.
+
+See human-first-model-spec.md §HF-7 and onboarding-spec.md §Step 1.
+
+---
+
+## Required synchronised edits (so docs don't drift)
+
+When the OPEN items close, these must update together:
+- `place-characteristics-schema.md` — discipline taxonomy reference (already updated to this file).
+- `onboarding-spec.md` §Step 1 — element picker source.
+- `human-first-model-spec.md` §HF-7 — qualities map reference.
+- `docs/domain/decision-log.md` — DEC-026 annotation.
+
+Until then, these docs remain as-is and this document is the single place the
+taxonomy and qualities-map concept is described.

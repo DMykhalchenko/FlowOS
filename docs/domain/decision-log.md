@@ -556,6 +556,14 @@ Use this log to prevent implicit decisions and silent drift.
   change to the credential model.
 - Next Action: resolve threshold values and credential format in practitioner-first
   blueprint session (#452); defer VC implementation to post-MVP ADR
+- **Annotation (T6-2, 2026-06-15):** RES-007 (trust-mechanism-spec.md) removed
+  Щаблі as a trust-ladder concept (trust ≠ mastery). The named stages
+  (Намір→Учень→Практик→Майстер→Наставник) are removed from the trust mechanism.
+  The discipline taxonomy and qualities-colour-view (formerly part of mastery-map.md)
+  are retained in `docs/product/discipline-taxonomy.md` (TRC-MASTERY-MAP-001) as a
+  separate practice-domain concern (allowed by spec). The GDPR portability concern
+  in this DEC remains open and needs a new portable-credential mechanism not tied
+  to Щаблі stages; tracking via trust-mechanism-spec.md OPEN items.
 
 ---
 

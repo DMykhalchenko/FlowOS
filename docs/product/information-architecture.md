@@ -14,7 +14,7 @@ This document is the IA input for page structure, navigation components, role-sp
 - Organize around user workflows and role intent, not module names alone.
 - Keep public website, client area, tenant admin, and platform admin as separate workspaces.
 - Make tenant context visible wherever tenant-owned data appears.
-- Default to tenant-scoped navigation for studio roles.
+- Default to tenant-scoped navigation for Host-facet and Teacher-facet users.
 - Keep cross-tenant platform operations separate, explicit, and auditable.
 - Put high-frequency operational work one level above configuration.
 - Use role/permission visibility to reduce noise without hiding deep links from authorized users.
@@ -24,10 +24,10 @@ This document is the IA input for page structure, navigation components, role-sp
 
 | Surface | Route group | Tenant context | Primary users | Notes |
 |---|---|---|---|---|
-| Public website | `/` and tenant public host/path | Required for tenant public pages | Prospect, Client | Custom branded public experience; no Radzen dependency. |
-| Booking flow | `/book/*` or tenant public booking path | Required | Client, Receptionist-assisted Client | Public-to-client bridge; preserves booking intent through auth/payment steps. |
-| Client area | `/app/*` | Required | Client | Own bookings, memberships, payments, rewards, orders, notifications. |
-| Tenant admin | `/admin/*` | Required | StudioOwner, StudioAdmin, Receptionist, Instructor | Studio operations and configuration. |
+| Public website | `/` and tenant public host/path | Required for tenant public pages | Prospect, Student facet | Custom branded public experience; no Radzen dependency. |
+| Booking flow | `/book/*` or tenant public booking path | Required | Student facet, host-staff-assisted Student | Public-to-client bridge; preserves booking intent through auth/payment steps. |
+| Client area | `/app/*` | Required | Student facet | Own bookings, memberships, payments, rewards, orders, notifications. |
+| Tenant admin | `/admin/*` | Required | Host facet, Teacher facet, host staff | Studio operations and configuration. Host facet has full access; Teacher facet sees own sessions/attendance; host staff see operational subset. |
 | Platform admin | `/platform/*` | Global scope | PlatformOwner, PlatformAdmin, SupportAdmin, BillingAdmin | Cross-tenant SaaS operations only. |
 | Account/auth | `/account/*` | Mixed: none, tenant, or global depending on flow | All authenticated users | Identity, profile, session, tenant selection, invitation acceptance. |
 | Support/error states | `/support/*`, `/error/*` | Explicit per case | All users | Must avoid leaking tenant data across scopes. |
@@ -116,9 +116,9 @@ Recommended route group:
 Rules:
 - Tenant admin routes require tenant scope.
 - Operational routes appear before configuration routes.
-- Instructor navigation should deep-link directly to schedule/session/attendance views instead of exposing full admin structure.
-- Receptionist navigation should emphasize CRM, schedule, bookings, attendance, memberships, and payments.
-- StudioOwner and StudioAdmin can access settings according to permissions.
+- Teacher-facet navigation should deep-link directly to schedule/session/attendance views instead of exposing full admin structure.
+- Host-staff navigation should emphasize CRM, schedule, bookings, attendance, memberships, and payments.
+- Host facet can access all settings; host staff have no configuration access by default.
 
 ### Platform Admin
 
@@ -164,13 +164,14 @@ Rules:
 
 ## Workspace Entry Points
 
-| Persona | Default entry point | Secondary entry points |
+Facets drive which workspace an actor enters. A single person may hold multiple facets; the workspace shown reflects the primary active facet for that context.
+
+| Facet / Role | Default entry point | Secondary entry points |
 |---|---|---|
-| StudioOwner | `/admin/dashboard` | Analytics, payments, settings, public website preview, platform billing account. |
-| StudioAdmin | `/admin/dashboard` | Schedule, CRM, memberships, payments, settings, integrations. |
-| Receptionist | `/admin/bookings` or `/admin/crm` | Schedule, attendance, memberships, payments, notifications. |
-| Instructor | `/admin/schedule` scoped to own sessions | Class session detail, attendance list. |
-| Client | `/app` | Upcoming booking, memberships, payments, rewards, notifications. |
+| Host facet (studio operator) | `/admin/dashboard` | Analytics, payments, settings, public website preview, platform billing account. |
+| Teacher facet (Practitioner) | `/admin/schedule` scoped to own sessions | Class session detail, attendance list, own profile. |
+| Host staff (host representative) | `/admin/bookings` or `/admin/crm` | Schedule, attendance, memberships, payments, notifications. |
+| Student facet | `/app` | Upcoming booking, memberships, payments, rewards, notifications. |
 | PlatformAdmin | `/platform` | Tenants, onboarding, support, audit, health. |
 
 Dashboard content must be role-specific. A single dashboard route may render different panels by role, but authorization must be enforced by policy, not by UI hiding alone.
@@ -192,15 +193,15 @@ Tenant switch behavior:
 
 ### Primary Tenant Admin Navigation
 
-| Group | Items | Primary roles |
+| Group | Items | Accessible by |
 |---|---|---|
-| Overview | Dashboard, analytics | StudioOwner, StudioAdmin |
-| Operations | Schedule, bookings, attendance | StudioAdmin, Receptionist, Instructor |
-| People | CRM, leads, clients, instructors | StudioOwner, StudioAdmin, Receptionist |
-| Commerce | Memberships, payments, products, orders | StudioOwner, StudioAdmin, Receptionist |
-| Engagement | Notifications, rewards, achievements | StudioOwner, StudioAdmin |
-| Content | Public website preview, media gallery | StudioOwner, StudioAdmin |
-| Administration | Settings, branding, localization, integrations, team, audit | StudioOwner, StudioAdmin |
+| Overview | Dashboard, analytics | Host facet |
+| Operations | Schedule, bookings, attendance | Host facet, Teacher facet (own sessions), host staff |
+| People | CRM, leads, clients, instructors | Host facet, host staff |
+| Commerce | Memberships, payments, products, orders | Host facet, host staff |
+| Engagement | Notifications, rewards, achievements | Host facet |
+| Content | Public website preview, media gallery | Host facet |
+| Administration | Settings, branding, localization, integrations, team, audit | Host facet only |
 
 Navigation ordering:
 1. Role dashboard or start page
@@ -242,23 +243,23 @@ Rules:
 - GitHub/project metadata remains operational projection as defined in process docs.
 - Tenant business data visible in support/governance views requires global scope, platform permission, and audit trail.
 
-## Role and Permission Visibility
+## Facet and Permission Visibility
 
-Navigation visibility combines role, permission, tenant state, feature flags, and ownership scope.
+Navigation visibility combines active facet, platform authorization role, tenant state, feature flags, and ownership scope. The legacy Studio role model (StudioOwner/StudioAdmin/Instructor/Receptionist/Client) is dissolved — see `docs/architecture/authorization-model.md`.
 
-| Area | StudioOwner | StudioAdmin | Receptionist | Instructor | Client | Platform roles |
-|---|---|---|---|---|---|---|
-| Public website | View/manage preview | View/manage content where allowed | View public pages | View public pages | View public pages | Support view only |
-| Client area | Own client account only if also Client | Own client account only if also Client | Own client account only if also Client | Own client account only if also Client | Own resources | Not applicable |
-| Dashboard | Full tenant business dashboard | Operations dashboard | Front-desk dashboard | Session dashboard | Client overview | Platform dashboard |
-| CRM | Full | Full or configured | Lead/client operations | No default | No | Support read only where audited |
-| Schedule/bookings | Full | Full | Manage | Own sessions / attendance-linked | Own bookings | Support read only where audited |
-| Attendance | Full | Full | Manage/check-in | Own sessions | Own history if exposed | Support read only where audited |
-| Memberships/payments | Full | Full | Operational manage | No default | Own memberships/payments | Platform billing only; no studio payment mutation by default |
-| Products/orders | Full | Full | Operational manage | No default | Own orders | Support read only where audited |
-| Notifications | Full | Manage templates/campaigns where allowed | Send operational messages | Own session reminders | Own notifications | Support diagnostics |
-| Settings/team/integrations | Full | Configured admin permissions | No default | No | Profile only | Tenant support/config only where policy allows |
-| Platform admin | No | No | No | No | No | Yes by platform role |
+| Area | Host facet | Teacher facet | Host staff | Student facet | Platform roles |
+|---|---|---|---|---|---|
+| Public website | View/manage preview | View public pages | View public pages | View public pages | Support view only |
+| Client area | Own student account if Student facet also active | Own student account if Student facet also active | Own student account if Student facet also active | Own resources | Not applicable |
+| Dashboard | Full tenant business dashboard | Session dashboard (own sessions) | Front-desk dashboard | Student overview | Platform dashboard |
+| CRM | Full | No default | Lead/student operations | No | Support read only where audited |
+| Schedule/bookings | Full | Own sessions / attendance-linked | Manage | Own bookings | Support read only where audited |
+| Attendance | Full | Own sessions | Manage/check-in | Own history if exposed | Support read only where audited |
+| Memberships/payments | Full | No default | Operational manage | Own memberships/payments | Platform billing only; no studio payment mutation by default |
+| Products/orders | Full | No default | Operational manage | Own orders | Support read only where audited |
+| Notifications | Full | Own session reminders | Send operational messages | Own notifications | Support diagnostics |
+| Settings/team/integrations | Full | No | None by default | Profile only | Tenant support/config only where policy allows |
+| Platform admin | No | No | No | No | Yes by platform role |
 
 Rules:
 - Hidden navigation is not authorization.
@@ -331,10 +332,10 @@ Examples:
 
 | Telegram interaction | Web handoff target |
 |---|---|
-| Client receives class reminder | `/app/bookings/{bookingId}` |
-| Client taps renew membership | `/app/memberships` or checkout flow |
-| Client receives payment link | backend-generated checkout/payment route |
-| Instructor opens class reminder | `/admin/schedule/{sessionId}` or attendance route |
+| Student receives class reminder | `/app/bookings/{bookingId}` |
+| Student taps renew membership | `/app/memberships` or checkout flow |
+| Student receives payment link | backend-generated checkout/payment route |
+| Teacher (Practitioner) opens class reminder | `/admin/schedule/{sessionId}` or attendance route |
 | User starts account linking | `/account/telegram-link` |
 
 ## Follow-Up Implementation Tasks

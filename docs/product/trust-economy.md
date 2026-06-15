@@ -149,7 +149,10 @@ a declared context that participants consistently experience as misrepresented.
 The deception multiplier is the system's only mechanism for distinguishing
 low-quality actors from genuinely malicious ones. It is correspondingly weighted.
 
-### Порука — endorsement with the same multiplier logic
+### Порука — endorsement with the same multiplier logic (deferred post-MVP)
+
+> **Деferred.** Порука is co-signed risk, not balance transfer. See gap-map GAP-4.
+> The mechanics below describe the designed model; implementation is post-MVP.
 
 Порука (studio endorsement of a practitioner) is subject to the same multiplicative
 model. A studio that endorses an emerging practitioner — someone with low Довіра,
@@ -194,6 +197,22 @@ Costly altruism         → Довіра grows fastest       (×M >> 1.0)
 Порука of emerging talent → Studio Довіра multiplied  (×M > 1.0)
 Declared deception      → Довіра penalised           (×negative)
 ```
+
+### Pre-community phase — multipliers forced neutral (DEC-027 / INV-TRUST-008)
+
+**The multiplier model is defined but forced neutral (M = 1.0) until community governance.**
+In the pre-community phase, all M values are neutral: every act of kept constancy weighs
+equally. Multipliers (altruistic ×M>1.0, costly altruism ×M≫1.0, deception ×negative)
+are **switched off** — they wait for a community to govern them.
+
+Neutral weight is not a founder decision on contested values; it is the absence of judgment,
+leaving amplification to the body constitutionally entitled to decide it. The invariant
+`INV-TRUST-008` enforces this: any non-neutral multiplier throws until community governance
+activates. Activation is **forward-only** — acts recorded in the neutral phase keep their
+neutral weighting permanently; no retroactive re-pricing.
+
+Ontology (multiplier exists) and phase (=1.0 now) coexist. The table above describes the
+structural model; it does not imply these values are currently active.
 
 ### Weight governance — a community prerogative
 
@@ -280,6 +299,10 @@ There is no administrative reset or shortcut. Recovery is earned.
 ---
 
 ## Tenant-Level Порука (Endorsement)
+
+> **Designed; deferred post-MVP.** Порука is a designed mechanism, not a currently active
+> feature. It is co-signed risk (the endorser binds their own standing to the outcome), NOT
+> a transfer of Довіра balance. See gap-map GAP-4 for scope status.
 
 **Порука** is a trust delegation mechanism that operates at the **tenant level**,
 not the platform level.

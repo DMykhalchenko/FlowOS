@@ -20,7 +20,7 @@ FlowOS settings split into two clearly separated areas so a user never confuses 
 | Area | Owns | Default audience |
 |---|---|---|
 | **Account settings** (per user) | Profile, credentials/security, connected accounts, personal notification preferences, privacy/data requests | Every authenticated user |
-| **Studio settings** (per tenant) | Organization profile, branding, integrations, notification defaults, billing/subscription, gamification, tenant privacy | StudioOwner / StudioAdmin |
+| **Studio settings** (per tenant) | Organization profile, branding, integrations, notification defaults, billing/subscription, gamification, tenant privacy | Host facet (studio operator) |
 
 ## Account Settings (per user)
 
@@ -42,23 +42,23 @@ FlowOS settings split into two clearly separated areas so a user never confuses 
 
 ## Permission & Visibility Rules
 
-Settings sections are gated by role; the server enforces the same boundary (`docs/architecture/authorization-model.md`).
+Settings sections are gated by identity facet and platform authorization role; the server enforces the same boundary (`docs/architecture/authorization-model.md`). See `authorization-model.md` for the two-dimension model (facets vs platform roles).
 
-| Role | Account settings | Studio settings | Billing | Notes |
+| Identity | Account settings | Studio settings | Billing | Notes |
 |---|---|---|---|---|
-| StudioOwner | own | full | full | Sole role for platform billing/subscription |
-| StudioAdmin | own | full except billing | view only | Operational studio configuration |
-| Receptionist | own | none | none | Operational app only; no configuration |
-| Instructor | own | none | none | Own profile/classes only |
-| Client | own | none | none | Own account only |
+| Host facet (studio operator) | own | full | full | The Host facet is the sole operator of platform billing/subscription for the tenant |
+| Teacher facet (Practitioner) | own | none (unless Host facet also active) | none | Sees own profile/sessions only |
+| Student facet | own | none | none | Sees own account only |
+| Host staff (host representative) | own | host-delegated (operational subset) | none | Represents the Host for operational tasks; no configuration rights |
+| Platform authz roles (PlatformAdmin etc.) | per platform role | none | platform billing only | Cross-tenant platform operations; never studio settings |
 
-- A user only ever sees the settings sections their role can act on; absent sections are not rendered.
+- A user only ever sees the settings sections their active facets and platform roles can act on; absent sections are not rendered.
 - Destructive settings actions (delete studio, revoke integration, change billing) use the confirmation pattern in `docs/ui/component-catalog.md`.
 
 ## Navigation & Discoverability
 
 - **Account settings** are reached from the user menu (header), available to every authenticated user regardless of studio role.
-- **Studio settings** live under the workspace `Settings` destination (the nav `settings` item), visible only to StudioOwner/StudioAdmin (StudioStaff-gated like the rest of `/admin/*`).
+- **Studio settings** live under the workspace `Settings` destination (the nav `settings` item), visible only to users with the Host facet active (Host-facet-gated like the rest of `/admin/*`).
 - Settings use a sectioned layout (left index / tabs) with a single area visible at a time; deep links address a specific section.
 - Search/quick-jump within settings is a follow-up enhancement, not required for the first build.
 

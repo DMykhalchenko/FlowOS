@@ -10,7 +10,7 @@ Related:
 - personas-human-first.md (TRC-PERSONAS-HF-001) — facet-based persona definitions
 - intent-commitment-event-spec.md (TRC-INTENT-EVENT-001) — domain spec for new act-types (Epic #452)
 - place-characteristics-schema.md (TRC-PLACE-SCHEMA-001) — shared place vocabulary
-- mastery-map.md (TRC-MASTERY-MAP-001) — discipline/element taxonomy driving view filtering
+- discipline-taxonomy.md (TRC-MASTERY-MAP-001) — discipline/element taxonomy driving view filtering (renamed from mastery-map.md, T6-2)
 
 ---
 
@@ -187,7 +187,7 @@ No second blog system is built.
 - The у-сін element(s) and disciplines a user selects filter their feed and views.
 - Applies across all facets (Student discovery feed, Practitioner studio feed, etc.).
 - Within an element, can filter to a specific discipline.
-- Drives off the mastery-map.md element/discipline taxonomy (TRC-MASTERY-MAP-001).
+- Drives off the discipline-taxonomy.md element/discipline taxonomy (TRC-MASTERY-MAP-001).
 
 ---
 

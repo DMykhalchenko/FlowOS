@@ -2,6 +2,14 @@
 CONSOLIDATED — this file has been processed into docs/product/trust-mechanism-spec.md
 (TRC-TRUST-MECH-SPEC-001). It is retained here as a historical record of how decisions
 were reached. Do not edit.
+
+ANNOTATION (DISC-010, T6-4, 2026-06-15): The provisional sorting in this file is a
+FRAMING LENS, not final verdicts. The later spec decisions supersede several provisional
+calls. Specifically: TrustRank was listed under "Survives — KEEP (strong)" with "TrustRank
+vs invariant 2" as the sharpest open question. The verdict in trust-mechanism-spec.md
+§TrustRank: REMOVED — it violates invariant 2 (no hearsay). The provisional KEEP
+was reversed. All other provisional sortings should be read as the framing agenda, not
+the outcome; the outcome is in trust-mechanism-spec.md.
 -->
 
 # Trust Model Drafts — Framing for Working Through Them
