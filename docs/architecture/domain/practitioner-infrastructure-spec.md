@@ -171,7 +171,7 @@ Restating only the persistence-relevant rules from
 
 | Question | When to resolve |
 |----------|-----------------|
-| **Discipline tag on `TrustLedgerEntry`** — mastery is per-discipline (`mastery-map.md` OPEN #5–6); `TrustLedgerEntry` likely gains a `PractitionerDiscipline` reference and `TrustMilestone` scope becomes per-discipline. Confirm before the ledger schema is frozen — a later add is an additive migration, but per-discipline `Balance`/milestone derivation changes the read model. | Before TrustLedger implementation |
+| **Discipline tag on `TrustLedgerEntry`** — practice qualities are per-discipline (`discipline-taxonomy.md` OPEN #3); `TrustLedgerEntry` likely gains a `PractitionerDiscipline` reference. Confirm before the ledger schema is frozen — a later add is an additive migration, but per-discipline `Balance` derivation changes the read model. | Before TrustLedger implementation |
 | Multi-discipline practitioner — one `TrustLedger` with discipline-tagged entries, or one ledger per discipline? (`practitioner-first-blueprint.md` §13) | Before Practitioner context final review |
 | Schema strategy for `TenantDbContext` — shared schema + `TenantId` (current default) vs per-tenant schema; affects collaboration/assignment migrations | Before SaaS multi-tenant hardening (M4) |
 | Append-only enforcement mechanism — DB trigger vs revoked `UPDATE`/`DELETE` grants on `TrustLedgerEntries` | Before TrustLedger implementation |
@@ -184,6 +184,6 @@ Restating only the persistence-relevant rules from
 - `docs/architecture/domain/practitioner-first-blueprint.md` — Practitioner domain (aggregates, events, §11 tenant rules, §12 persistence impact)
 - `docs/product/trust-economy.md` — Довіра invariants (immutable ledger, derived balance, privacy)
 - `docs/architecture/cd-spec.md` — migration step, backup gating, two-DbContext migration scope
-- `docs/product/mastery-map.md` — per-discipline mastery; `TrustLedgerEntry` discipline-tag OPEN note
+- `docs/product/discipline-taxonomy.md` (TRC-MASTERY-MAP-001) — discipline/element taxonomy; `TrustLedgerEntry` discipline-tag OPEN note (renamed from mastery-map.md, T6-2)
 - `docs/ui/practitioner-public-page-spec.md` — `/p/{slug}` consumer of the `PractitionerPublicPage` projection
 - `docs/ui/calendar-hoteling-spec.md` — `StudioCollaboration` as basis for hoteling tiles

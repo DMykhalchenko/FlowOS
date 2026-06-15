@@ -1,0 +1,255 @@
+# Documentation Review & Normalization Plan (Per-Session)
+
+Trace ID: TRC-DOCS-NORM-001
+Status: S1–S5 complete (2026-06-14). T6 executed (2026-06-15) — see
+docs/process/_normalization/claude-code-cleanup-prompt.md and the T6 epic #1150
+(tasks #1151–#1156). Normalization artifacts committed into repo via PR. Continues the existing
+`docs-cleanup` effort (трейс-карта сгенерирована "docs-cleanup T3", skill-кандидаты —
+"T4"). Этот план — **T5+**: повторяемый посессийный цикл, не разовая уборка.
+Related (canon this plan normalizes TO — not invented here):
+- `docs/process/context-routing.md` (TRC-KNOWLEDGE-ROUTING) — один источник истины на категорию
+- `docs/architecture/documentation-governance.md` (TRC-GOV-003) — append-only, docs as DoD, drift
+- `docs/process/ai-assisted-engineering/documentation-freshness.md` — freshness, context-index
+- `docs/process/ai-assisted-engineering/context-index-schema.md` — схема индекса (sourceOfTruthRank)
+- `docs/adr/0006-...` (TRC-ADR-0006) — диаграммы (Mermaid/Structurizr); durable artefact
+- `docs/architecture/domain-design-process.md` — порядок доменного дизайна, ubiquitous language
+- `docs/trace-map.md` — authoritative path→TraceID→topic (выход docs-cleanup T3)
+
+---
+
+## Зачем этот план (наблюдаемая проблема)
+
+Симптом: в рабочих сессиях мы **повторно упираемся в уже решённое** (payment↔присутствие
+двоилось в spec; DEC-027/029/030 покрывали то, что собирались «решать»; «природа слота
+сразу» уже реализована как `weightVersion` per-entry в DEC-030). Это создаёт когнитивную
+нагрузку и риск зафиксировать как новое то, что уже Decided — а на необратимом
+trust-этапе это опасно.
+
+Корневая причина (диагноз, не догадка): `documentation-governance.md` принцип 3 предписывает
+агенту **начинать каждую сессию с context-index** (`.tmp/flowos/context-index/flowos-context-guide.md`),
+а не блуждать по папкам. Этого не делалось — отсюда реактивное чтение и натыкания.
+
+Цель плана: **(1)** сделать «сначала индекс» железным первым шагом каждой сессии;
+**(2)** привести документацию к правилу «один источник истины на категорию»
+(`context-routing.md`: *"No knowledge category has multiple authoritative locations…
+duplicated definitions are not [allowed]"*); **(3)** довести начатый docs-cleanup до
+согласованного состояния, дописывая находки append-only.
+
+---
+
+## Принципы нормализации (извлечены из канона, НЕ изобретены)
+
+1. **Один источник истины на категорию.** Дубли определений запрещены; кросс-ссылки — да.
+   (`context-routing.md`.) Любой второй «канонический» носитель одной категории — дефект.
+2. **Append-only история.** ADR/решения не правятся на месте — только superseding-запись.
+   (`documentation-governance.md`: *"ADRs are immutable once accepted… superseded by a new
+   entry, never edited in place"*.) Резолюции → логи → консолидация в чистовик.
+3. **Docs — проекция реальности; при расхождении docs устарели, не код.** Обновлять doc к
+   реальности, не откладывать. (`documentation-governance.md`, принцип 2.)
+4. **Durable artefact отделён от рабочего входа.** `.md` с диаграммами — истина; FigJam,
+   черновики, RES-логи — вход. (ADR-0006.)
+5. **Конституционные доки не править молча.** `product-constitution.md`, `vision.md`,
+   `trust-economy.md`, `constitution-governance.md` — изменения только как governance-задача
+   с тем же кворумом, что конституционная поправка. Расхождение — флаг, не правка.
+6. **Минимум абстракций / не плодить файлы.** (Hard-rule №6.) Нормализация чаще *сливает и
+   архивирует*, чем создаёт.
+7. **Терминологическая дисциплина.** Код-термины `Practitioner/Studio/Student`. Новые
+   объясняющие слова — не модельные термины без явного принятия. (`domain-design-process.md`
+   §1 ubiquitous language; `ubiquitous-language.md` — носитель.)
+
+---
+
+## Разделение ответственности (что где исполняется)
+
+Этот план — диагностика и маршрутизация. **Исполнение правок документации идёт по процессу:**
+
+| Действие | Где исполняется | Почему |
+|---|---|---|
+| Чтение, сверка, поиск расхождений, ведение реестра, ведение этого плана | **Эта сессия (Filesystem read/append)** | read-only + append; безопасно; local≠remote до PR |
+| Консолидация RES-логов в чистовики, удаление/архивация файлов, слияние дублей, правка spec/блюпринтов | **Claude Code** | по процессу docs-cleanup; CLI-операции; нужен build/test |
+| Правка конституционных доков | **Governance-задача** (кворум) | принцип 5 |
+| Создание/изменение задач | **`flowos-github` CLI**, не сырой `gh` | процессное правило |
+| Объявление решения Decided (DEC-NNN) | **Owner** явно | агент не объявляет Decided за owner |
+| Rebuild context-index | **Claude Code** (`flowos-context index build`) | `.tmp/` артефакт, CLI |
+
+Запись в Filesystem из сессии = local-черновик на машине Danylo (Drive — его зеркало).
+В remote попадает **только через PR** — сессия PR не открывает.
+
+---
+
+## Артефакты плана
+
+1. **Этот план** (`documentation-review-normalization-plan.md`, TRC-DOCS-NORM-001) — очередь
+   сессий, статусы, правила. Обновляется по завершении каждой сессии.
+2. **Реестр расхождений** (создать в S1): `docs/process/_normalization/discrepancy-register.md`
+   — единый append-only список находок (дубли, drift, висячие ссылки, устаревшее). Каждая
+   находка: ID, файл(ы), тип, правило-нарушено, предлагаемое действие, исполнитель
+   (Claude Code / governance / owner), статус.
+3. **Обновляемый cleanup-промпт для Claude Code** (создать в фазе исполнения): извлекается
+   из реестра — конкретные слияния/архивации/консолидации, которые Claude Code выполнит.
+4. **Перенесённые сюда из рабочих сессий открытые флаги** (см. ниже) — встают в реестр.
+
+---
+
+## Процедура ОДНОЙ сессии (повторяемая)
+
+Каждая нормализационная сессия проходит ровно эти шаги, со стоп-точкой в конце:
+
+```
+0. INDEX FIRST  — прочитать context-guide; проверить freshness (>7 дней = [STALE] →
+                  перечитать источник). Никакого блуждания по папкам.
+1. SCOPE        — взять ОДИН срез из очереди (ниже). Не «весь corpus».
+2. READ         — прочитать rank-1 источники среза + подозреваемые дубли.
+3. DIFF         — сверить против правил нормализации; записать находки в реестр (append).
+4. ROUTE        — каждой находке назначить исполнителя (Claude Code / governance / owner).
+5. STOP         — резюме среза + обновить статус в этом плане. Ждать решения Danylo
+                  перед правками-исполнением.
+```
+
+Никакая сессия не правит чистовики напрямую — она *диагностирует и маршрутизирует*.
+Исполнение — отдельным проходом Claude Code по обновлённому cleanup-промпту.
+
+---
+
+## Очередь сессий (от несущего к периферии)
+
+Порядок — по нагруженности и необратимости: сначала конституция и trust (где ошибка
+дороже всего), потом живая тема, потом подозреваемые дубли, потом периферия.
+
+### S1 — Конституционный слой + bootstrap реестра  [ВЫПОЛНЕНО 2026-06-14]
+- **Scope:** `product-constitution.md` (TRC-CONSTITUTION-001), `trust-economy.md`
+  (7 инвариантов), `process/constitution-governance.md`, `domain/invariants.md`.
+- **Цель:** зафиксировать букву, к которой сверяется всё остальное; создать реестр
+  расхождений; перенести в него висячий Щаблі-триггер в constitution-governance
+  (governance-флаг из gap-map).
+- **Особое:** конституционные — read-only; любое расхождение → governance-флаг.
+- **Результат:** реестр создан, DISC-001..007 зафиксированы. См. discrepancy-register.md.
+
+### S2 — Trust-корпус (консолидация проверки)
+- **Scope:** `trust-mechanism-spec.md`, `_archive/trust-mechanism-resolution-*`,
+  `constitutional-mechanism-gap-map.md`, `platform-hardening-roadmap.md`,
+  `trust-hardening-milestones.md`, `architecture/domain/trust-ledger-blueprint.md`,
+  `decision-log.md` (DEC-017,022,023,024,025,027,029,030).
+- **Цель:** убедиться, что RES-логи **полностью** консолидированы в spec и согласованы с
+  DEC-записями; зафиксировать §Act терминологическую двусмысленность (см. перенос ниже).
+- **Известное:** §Act таблица («Payment/resource») расходится с sequence-диаграммой
+  («client presence») — внести в реестр как термин-правку (GOV-FLAG-A ниже).
+
+### S3 — Human-first / facet / spaces / authorization (живая тема)
+- **Scope:** `human-first-model-spec.md`, `personas-human-first.md`,
+  `narrative-foundation-the-why.md`, `role-as-activated-facet-ux-entry.md`,
+  `role-spaces-ux.md`, `ui/settings-ux.md`, `architecture/authorization-model.md`,
+  `market-thesis.md`.
+- **Цель:** согласовать устаревшую роле-иерархию settings-ux с facet-моделью; разрешить
+  4 открытых вопроса role-spaces (активация пространства, охват ленты, роле-таблица,
+  authorization-model — самоактивируемые пространства vs тенант-роли).
+- **Известное:** settings-ux роле-таблица (Instructor/Client под StudioOwner) помечена
+  устаревшей в facet-entry — это доменное решение об идентичности до UX. INV-AUTH-001
+  (Critical) — ограничение для этого узла (см. DISC-007).
+
+### S4 — Payment / place / onboarding (сегодняшний рабочий узел)
+- **Scope:** `patterns/payment-patterns.md` (TRC-PATTERN-PAYMENT-001),
+  `domain/place-characteristics-schema.md` (TRC-PLACE-SCHEMA-001),
+  `product/onboarding-spec.md` (TRC-ONBOARDING-001),
+  `ui/onboarding-first-run-blueprint.md` (TRC-ONBOARDING-STUDIO-001 — возможный дубль
+  с product/onboarding-spec), `domain/intent-commitment-event-spec.md`.
+- **Цель:** зафиксировать расчётный контур (деньги) как **отдельный** от trust; проверить
+  гео-носитель (place-schema); разрешить, дублируются ли два onboarding-дока.
+- **Известное:** деньги⊥доверие (GOV-FLAG-B ниже); вклад ученика = присутствие, не платёж.
+
+### S5 — Подозреваемые дубли / устаревшее (нарушения «один источник»)
+- **Scope и гипотезы:**
+  - `mastery-map.md` (TRC-MASTERY-MAP-001) — **проверить:** труп удалённых Щаблі
+    (trust≠mastery, RES-007) ИЛИ легитимный practice/discipline-домен (spec допускает
+    mastery вне trust-леджера). Если труп → archive; если жив → явно отграничить от trust.
+  - `information-architecture.md` ×2 + `ux-ia.md`: trace-map показывает **коллизию
+    Trace ID** — `product/information-architecture.md`=TRC-UX-IA-001,
+    `ui/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
+    `product/ux-ia.md`=TRC-PRODUCT-UX-IA-001. Один TRC-UX-IA-001 на два файла = нарушение.
+    Определить единственный носитель IA-категории, остальные → кросс-ссылка/archive.
+  - `domain/` vs `domains/`: вероятно **легитимно** (DDD-ядро vs отдельные доменные модели
+    gamification/shop) — понизить, подтвердить соглашение, не трогать если намеренно.
+  - discovery ×3 (`product/search-discovery.md`, `ui/public-storefront-discovery-ux.md`,
+    `architecture/seo-geo-local-discovery-guide.md` + `operations/seo-geo-discovery-guide.md`)
+    — проверить на дублирование содержимого vs легитимное разделение (product/UI/arch/ops).
+  - `quality-evaluation-model.md` (TRC-GOV-004) — **проверить:** это quality-GATES/governance
+    (чисто), НЕ «система оценивает участников» (что нарушило бы инвариант 3). Вероятно ложная
+    тревога; подтвердить.
+  - seo: `architecture/seo-geo-local-discovery-guide.md` и `operations/seo-geo-discovery-guide.md`
+    — оба TRC-SEO-001/TRC-DISCOVERY-SEO-001; почти одноимённые в разных папках — проверить дубль.
+
+### S6 — Периферия по индексу (точечно)
+- **Scope:** всё остальное — **не** читать валом. Открывать конкретный файл только когда
+  реестр требует разрешить ссылку/дубль. context-index — карта; источник — по требованию.
+- **Цель:** закрыть остаточные находки реестра; пометить skill-кандидатов (T4 уже наметил
+  `trust-economy-interpreter`, `context-index-builder`).
+
+---
+
+## Перенесённые открытые флаги (из рабочих сессий → в реестр S1/S2/S4)
+
+Зафиксированы в обсуждении; вносятся в реестр расхождений при S1, разрешаются в указанной сессии.
+
+**GOV-FLAG-A (термин §Act) → S2.**
+Таблица вкладов §Act в `trust-mechanism-spec.md` называет вклад ученика «Payment / resource
+(nature: resource)»; sequence-диаграмма того же файла называет его «client presence».
+Расходятся внутри одного файла → денежная интерпретация. Разрешение (по воле owner): вклад
+ученика = **присутствие**; «payment» = очный расчёт как форма присутствия, не «деньги
+конституируют акт». Действие: привести таблицу §Act к языку присутствия при консолидации
+(Claude Code). Не править молча — терминологическая правка spec. Проверить против инв. 2/3.
+Подтверждено конституцией (trust-economy §"Public Act" — акт через присутствие). См. DISC-004.
+
+**GOV-FLAG-B (платёж ⊥ доверие, уточнён) → S2/S4.**
+Доверие движется не за факт и не за платёж, а за **соответствие слова и дела**, оба поступки:
+слово = намерение (Намір — поступок-обещание природы акта); дело = реализация намерения.
+Говоришь и делаешь → доверие может расти; говоришь, но не делаешь → риск потери доверия —
+но это **решение участников**, не системы. Система записывает намерение и сигналы участников
+(факты); ценность движут участники (инвариант 3). Платёж вне этой картины: fee — лишь один
+из объективных атрибутов, который участники могут учесть, оценивая подлинность объявленного
+намерения. Расчётный контур (оплата занятий, аренда учитель↔хост) — отдельный, вне trust.
+«Неоплата» = факт расчётного контура, не trust-факт, не суждение. Это переформулировка
+инварианта 3 в денежном контексте, НЕ новый DEC. См. DISC-003, DISC-005.
+
+**GOV-FLAG-C (висячий Щаблі-триггер, расширен) → S1/governance.**
+Щаблі удалены (RES-007), но конституционный слой строит на них governance в ТРЁХ местах:
+trust-economy §Щаблі (живой раздел); product-constitution Article III-B.2 (кворум «Майстер»
+для весов); constitution-governance Expansion («100 практиков с Майстер»). Следствие: механизм
+community-governance весов лишился триггера. **Разрешение (по воле owner, для кворума):** веса
+формируются **опросом участников** — актёров, что зарабатывают/тратят доверие; принцип
+неизменен (участники, не платформа); механика опроса (канал, форма, порог) адаптивна; опрос
+формирует ТОЛЬКО веса-параметры, не доверие конкретных актёров (граница инв. 2); порог участия —
+часть механики (позиция отложена), с требованием анти-накрутки. Governance-задача (кворум,
+Article V) — не править молча. См. DISC-001.
+
+---
+
+## Известное состояние docs-cleanup (чтобы не начинать заново)
+
+- **T3** (2026-06-11): сгенерирована `trace-map.md` — authoritative path→TraceID→topic;
+  выполнена архивация (`_archive/` непустые, с причинами); выставлены governance-флаги.
+- **T4**: помечены skill-кандидаты (не созданы) — вкл. `trust-economy-interpreter`.
+- **RES-логи trust** уже в `product/_archive/trust-mechanism-resolution-*` —
+  консолидированы в spec (проверить полноту в S2).
+- **Дубли spec на Google Drive** (папка вне репо-зеркала) — артефакт Drive-контура, НЕ
+  репозитория; в репозитории `trust-mechanism-spec.md` единственный. Игнорировать Drive-дубли.
+- **context-index свежий** (на git-хуке, валиден: 388 записей, 0 stale) — стартовый слой сессий.
+
+---
+
+## Definition of Done плана
+
+План считается отработавшим, когда:
+1. Каждый срез S1–S6 пройден; реестр расхождений полон.
+2. Все находки маршрутизированы (Claude Code / governance / owner) и исполнены по своим каналам.
+3. Нет двух «канонических» носителей одной категории (`context-routing.md` соблюдён).
+4. Все переносные флаги (A/B/C) разрешены или явно отложены с причиной.
+5. `trace-map.md` и context-index перегенерированы после исполнения (Claude Code).
+6. `documentation-review-normalization-plan.md` помечен Status: Completed с датой,
+   либо переведён в режим «периодический» (повторять S0-процедуру каждую рабочую сессию).
+
+---
+
+## Следующий шаг
+
+S1 выполнен. Дальше — S2 (Trust-корпус), либо пауза/возврат к продуктовому узлу.
+Стоп-точка перед каждым следующим срезом.

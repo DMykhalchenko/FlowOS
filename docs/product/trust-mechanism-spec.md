@@ -144,7 +144,7 @@ there is no act:
 |---|---|---|
 | Access to physical space | **Host** | place |
 | Knowledge / practice | **Teacher (Practitioner)** | skill |
-| Payment / resource | **Student(s) (Client)** | resource |
+| Presence | **Student(s)** | attendance — physical participation in the act |
 
 The physical gathering IS the act. The presence-key does not create proof of a meeting
 that might not happen — it records the fact of a gathering that physically occurs.

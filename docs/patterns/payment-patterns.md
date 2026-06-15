@@ -1,21 +1,44 @@
 # Payment Patterns
 
 Trace ID: TRC-PATTERN-PAYMENT-001
+Related: TRC-DOCS-NORM-S4-001 (settlement contour resolutions S4, 2026-06-14)
 
 ## Purpose
 
 Define payment workflow boundaries for FlowOS with LiqPay as primary provider.
+The settlement contour (money) is entirely separate from the trust contour (Довіра) —
+payment presence/absence is never a source of a trust delta (DISC-003 / invariant 3).
+
+## Settlement Contour Overview (RES-S4-1)
+
+FlowOS models three payment flows, each supporting online and offline settlement:
+
+| Flow | Direction | Mode |
+|---|---|---|
+| Session fee | Student → Host (studio) | Online (LiqPay) or offline (recorded fact) |
+| Space rent | Teacher → Host | Online (LiqPay) or offline (recorded fact); option C: recorded fact on teacher↔host edge |
+| Teacher payout | Host → Teacher | Online or offline |
+
+**Offline / recorded-fact mode:** the system records that settlement occurred (or did not)
+as a FACT; no funds are moved or held by the platform. Settlement status is state on the
+relevant domain edge or entity. The system never acts as a custodian or money transmitter
+(PRINCIPLE-001: the system surfaces ordinary settlement, does not execute or hold it).
 
 ## Domain Separation Rules
 
-- separate client-to-studio payments from studio-to-platform billing
-- do not share state models between these two payment domains
-- keep payment orchestration in Payments module, not in UI components
-- keep internal credits/wallet accounting separate from external money/payment provider states
+- Separate student-to-host (session fees) from host-to-platform (platform billing subscription).
+- Do not share state models between these two payment domains.
+- Keep payment orchestration in the Payments module, not in UI components.
+- Keep internal credits separate from external money/payment provider states.
+- **Internal credits = state/rights (entitlements), NOT money balances.** Credits represent
+  a right to a specific future service (e.g. "owed one session"). They are non-transferable,
+  non-tradeable, and hold no monetary value in the system (see §Entitlement Mapping).
 
-## Workflow Pattern
+## Workflow Patterns
 
-Standard payment flow:
+### Online payment flow (LiqPay)
+
+Standard online flow:
 
 1. create checkout request
 2. store pending payment intent/state
@@ -24,20 +47,80 @@ Standard payment flow:
 5. reconcile final status asynchronously
 6. publish payment status events for downstream modules
 
+### Offline / recorded-fact flow
+
+Offline settlement (cash, bank transfer, agreed outside the system):
+
+1. Host (or host staff) records that settlement occurred / did not occur
+2. System stores the settlement fact (status + recorded-by + timestamp) on the relevant entity
+3. No funds are moved or held; no provider interaction
+4. Publish settlement-status-recorded event for downstream modules
+5. State transitions are auditable and idempotent (same status recorded twice = idempotent)
+
+Offline mode is a first-class settlement mode, not a fallback. Both online and offline
+statuses flow through the same status model below.
+
+### Prepayment as commitment (RES-S4-2)
+
+Prepayment at registration is part of the commitment (Намір / "word"), not the act's
+constitution. **Presence (the "deed") still constitutes the act** — paying ≠ attending.
+In the trust contour, a paid and an unpaid commitment are indistinguishable: money confers
+no trust priority (invariant 4 — Довіра is non-convertible). The distinction between paid
+and unpaid commitment exists only in the settlement contour.
+
+No-show after prepayment: the act did not occur (no presence → no act). Refund policy and
+resolution are participant decisions, not system judgments.
+
+### Teacher→Host rent (RES-S4-1, option C — owner-confirmed)
+
+Rent paid by a Teacher to a Host for space use is a **recorded fact on the teacher↔host
+edge**, not a separate INV-PAY platform payment lane. The system records the fact (terms,
+amount if declared, settlement mode) without moving or holding funds. This is consistent
+with PRINCIPLE-001: the system surfaces ordinary settlement, does not execute it.
+
+### Automated split distribution (RES-S4-4 — POST-MVP)
+
+Automatic distribution of session revenue by pre-agreed terms (teacher share, host rent
+share) is deferred post-MVP. When built:
+- System = recorder of terms + calculator of the split; execution goes through the payment
+  provider, not the platform (avoids money-transmitter classification).
+- Split applies to online payments only; offline (cash) stays manual/recorded-fact.
+- Pre-agreed terms are an attribute of the teacher↔host relationship (rent lives on that edge).
+
 ## State Pattern
 
 Recommended status states:
 
 - Pending
-- Authorized (optional)
+- Authorized (optional — online only)
 - Succeeded
 - Failed
 - Canceled
-- Refunded (when applicable)
+- Refunded (when applicable — online only)
+- RecordedFact (offline settlement recorded; no provider state)
 
 State transitions must be auditable and idempotent.
 
 Internal credit transactions must also be auditable and idempotent.
+
+## Entitlement Mapping (RES-S4-3)
+
+"Entitlement" is an umbrella concept over existing constructs; it is NOT a new aggregate:
+
+| Scenario | Maps to | Module |
+|---|---|---|
+| "Student is owed one session" (reschedule after cancellation) | **internal credit** | Payments |
+| "Student has right to N or unlimited sessions" (pass/membership) | **membership** | Memberships |
+
+Both represent **state / a right to a specific future service** — they are non-transferable,
+non-tradeable, and cannot be accumulated as money. The moment a credit or membership could be
+transferred or exchanged, it becomes quasi-currency, exposing the platform to Article II risk
+(Довіра non-convertibility) and money-transmitter classification.
+
+Verify: Memberships and Payments-internal-credit modules must hold state/right, not a money
+balance. The term "wallet" in this codebase refers to internal credit accounting, not a
+monetary balance — confirm the implementation does not store a Decimal money amount as the
+primary wallet balance.
 
 ## Security Pattern
 

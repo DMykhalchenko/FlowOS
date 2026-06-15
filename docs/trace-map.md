@@ -165,6 +165,11 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `process/constitution-governance.md` | TRC-CONSTITUTION-GOV-001 | Constitution governance |
 | `process/context-routing.md` | TRC-KNOWLEDGE-ROUTING | Context routing and knowledge ownership |
 | `process/definition-of-done.md` | TRC-PROC-DOD-001 | Definition of Done |
+| `process/documentation-review-normalization-plan.md` | TRC-DOCS-NORM-001 | Documentation normalization plan (S1–S5 complete; T6 executed) |
+| `process/_normalization/discrepancy-register.md` | TRC-DOCS-NORM-REGISTER-001 | Documentation discrepancy register (DISC-001..019) |
+| `process/_normalization/settlement-and-entitlement-resolutions.md` | TRC-DOCS-NORM-S4-001 | Settlement contour and entitlement resolutions (S4) |
+| `process/_normalization/claude-code-cleanup-prompt.md` | TRC-DOCS-NORM-CLEANUP-001 | Claude Code cleanup prompt for T6 normalization execution |
+| `process/governance-proposal-щаблі-removal.md` | TRC-DOCS-NORM-CLEANUP-001 | Governance draft — Щаблі removal from constitutional layer (T6-5) |
 | `process/local-tooling-environment.md` | TRC-PROC-LOCAL-ENV-001 | Local tooling and environment setup |
 | `process/project-management/delivery-lifecycle.md` | TRC-PROC-DELIVERY-001 | Delivery lifecycle |
 | `process/project-management/github-management-automation.md` | TRC-PROC-GITHUB-AUTOMATION-001 | GitHub management automation |
@@ -195,7 +200,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `product/human-first-model-spec.md` | TRC-HUMAN-FIRST-SPEC-001 | Human-first model spec (canonical) |
 | `product/information-architecture.md` | TRC-UX-IA-001 | Information architecture |
 | `product/licensing-and-monetization.md` | TRC-PRODUCT-LICENSING-001 | Licensing and monetization |
-| `product/mastery-map.md` | TRC-MASTERY-MAP-001 | Mastery map |
+| `product/discipline-taxonomy.md` | TRC-MASTERY-MAP-001 | Discipline taxonomy and practice qualities map (renamed from mastery-map.md, T6-2) |
+| `product/mastery-map.md` | TRC-MASTERY-MAP-001 | Mastery map — SUPERSEDED by discipline-taxonomy.md |
 | `product/mission.md` | TRC-MISSION-001 | Mission statement |
 | `product/mvp-scope.md` | TRC-PRODUCT-MVP-001 | MVP scope |
 | `product/onboarding-spec.md` | TRC-ONBOARDING-001 | User onboarding/registration wizard |
@@ -252,7 +258,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
 | `ui/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
-| `ui/information-architecture.md` | TRC-UI-BLUEPRINT-001, TRC-UX-IA-001 | Information architecture (UI) |
+| `ui/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
 | `ui/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
 | `ui/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
 | `ui/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |

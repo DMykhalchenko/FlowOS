@@ -4,32 +4,45 @@ Trace ID: TRC-PLACE-SCHEMA-001
 Status: Schema structure settled. Full field list = authoring work (Epic #452 or M5 task).
 Related:
 - human-first-model-spec.md (TRC-HUMAN-FIRST-SPEC-001) — §HF-5 (source)
-- personas-human-first.md (TRC-PERSONAS-HF-001) — Studio and Practitioner facets
+- personas-human-first.md (TRC-PERSONAS-HF-001) — Host and Teacher facets
 - bounded-contexts.md — place/venue will live in Studio or a dedicated Place context
+- authorization-model.md (TRC-AUTHZ-001) — facet identity model (DISC-011)
 
 ---
 
 ## Purpose
 
 One shared vocabulary of place properties drives two surfaces:
-1. **Studio declares** — the Studio human describes their space when setting up/editing it.
-2. **Practitioner expects** — the Practitioner specifies what they need from a space.
+1. **Host-facet declares** — the Host describes their space when setting up/editing it.
+2. **Teacher-facet expects** — the Teacher (Practitioner) specifies what they need from a space.
 
-The system matches Practitioner expectations against Studio declarations to surface suitable
-Studios in a Practitioner's feed and to guide Intent (Намір) matching.
+The system surfaces suitable places by matching Teacher-facet expectations against Host-facet
+declarations to guide Intent (Намір) matching.
+
+**host==teacher collapse:** when a Teacher operates their own space, both facets are active
+on one person. In this case there is no system match to perform — the place is simply the
+Teacher's own. The schema still applies for profile completeness and discovery.
+
+**Address and NAP home:** geographic address (Location field) belongs to the Host-facet
+(the entity responsible for the place). For org-studios, the Tenant aggregate carries
+org-level NAP (Name/Address/Phone) for SEO/local-business schema — this is authoritative
+for the `LocalBusiness` JSON-LD schema emitted by `JsonLdSchemas.cs`. For a solo host-person
+(teacher in own space with no org-Tenant), address lives on the Host-facet/place value object.
+Do not break the existing SEO `LocalBusiness` path — it remains sourced from the Tenant NAP
+for org contexts.
 
 ---
 
 ## Design principles
 
-- **Symmetric schema.** Every property has both a declaration form (Studio fills in)
-  and an expectation form (Practitioner filters on). The field set is shared.
-- **Practitioner declares expectations, not requirements.** "Expectations" is the correct
+- **Symmetric schema.** Every property has both a declaration form (Host-facet fills in)
+  and an expectation form (Teacher-facet filters on). The field set is shared.
+- **Teacher-facet declares expectations, not requirements.** "Expectations" is the correct
   framing — they express what would work for the practice, not hard requirements that
-  block the system. Practitioners and Studios negotiate; the system surfaces matches and
+  block the system. Teachers and Hosts negotiate; the system surfaces matches and
   mismatches; humans decide.
-- **Studio declares facts about the space.** Accuracy is the Studio's responsibility and
-  is a trust-bearing act: a Studio that misrepresents its space is subject to participant
+- **Host-facet declares facts about the space.** Accuracy is the Host's responsibility and
+  is a trust-bearing act: a Host that misrepresents their space is subject to participant
   trust signals.
 
 ---
@@ -46,7 +59,7 @@ Studios in a Practitioner's feed and to guide Intent (Намір) matching.
 | **Changing / facilities** | `changing_room: bool`, `showers: bool`, `lockers: bool` | `requires_changing: bool` | |
 | **Climate** | `heated: bool`, `air_conditioned: bool` | — | Context for hot/heated practices. |
 | **Location** | Address / coordinates | City / area / radius | Drives geographic filtering. |
-| **Disciplines welcomed** | Multi-select from the discipline taxonomy | The Practitioner's own disciplines (already on their profile) | System matches Practitioner's disciplines against Studio's welcomed disciplines. |
+| **Disciplines welcomed** | Multi-select from the discipline taxonomy | The Teacher's own disciplines (already on their profile) | System matches Teacher-facet disciplines against Host-facet welcomed disciplines. |
 
 ---
 
@@ -54,12 +67,15 @@ Studios in a Practitioner's feed and to guide Intent (Намір) matching.
 
 The core properties above are settled. The following require authoring before implementation:
 
-- Full discipline taxonomy (already needed for mastery-map.md; this schema references it).
+- Full discipline taxonomy (already needed for the discipline-taxonomy doc — T6-2; this schema references it).
 - Equipment fields: mats available, props, sound system, projector/screen, etc.
 - Outdoor / public space variant: how the schema applies when there is no fixed venue.
 - Time-based properties: days/hours the space is available, minimum booking duration.
-- Pricing / cost fields: whether the Studio charges for space use and on what basis.
-  (Relates to trust-economy multiplier: free space = altruistic act × M > 1.0.)
+- Pricing / cost fields: whether the Host charges for space use and on what basis.
+  (Relates to trust-economy multiplier: free space = altruistic act × M > 1.0.
+  **DEC-027 note:** the multiplier (M) is defined but forced neutral (M = 1.0) until
+  community governance activates it. Forward-only; no retroactive re-pricing. See
+  trust-mechanism-spec.md §Weights and invariants.md INV-TRUST-008.)
 - Privacy / recording: whether the session may be recorded.
 
 ---
@@ -68,7 +84,7 @@ The core properties above are settled. The following require authoring before im
 
 - The schema is shared data — likely lives in a `Place` value object or a dedicated `Place`
   context if the Studio bounded context grows large enough.
-- The Practitioner's expectations (the "expects" side) are likely stored on the Practitioner
+- The Teacher-facet expectations (the "expects" side) are likely stored on the Practitioner
   facet / `PractitionerProfile` as preferences, not as a separate aggregate.
 - Matching is a read-model concern (query/feed filtering), not a hard constraint that blocks
   intent matching — it surfaces suitable spaces, not the only permitted spaces.

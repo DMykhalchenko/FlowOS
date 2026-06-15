@@ -1,6 +1,7 @@
 # UI Information Architecture
 
-Trace IDs: TRC-UI-BLUEPRINT-001, TRC-UX-IA-001
+Trace ID: TRC-UI-BLUEPRINT-001
+References (does not own): TRC-UX-IA-001 — see `docs/product/information-architecture.md`
 Related: #320, #325
 
 ## Purpose
