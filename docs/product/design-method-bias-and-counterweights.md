@@ -36,6 +36,37 @@ distortion:
 | **Nash equilibrium / mechanism design** | personal vision; naive trust; collusion | describes payoff-maximising agents — NOT why people come (altruism, поручительство, trust-as-conscience). Use as a **fragility test** ("where does a selfish actor break this?"), never as the model of motive. |
 | **Theory of Constraints** | unfocused effort; optimising everything | optimises *throughput through the system* — but the goal is **quality of meeting, not throughput** ("встреча важнее тренировки"). Use ToC to remove what *obstructs* (bottlenecks of pain), NOT to accelerate flow/volume. |
 | **New Harmony (Owen), "without illusions"** | utopian hope; assuming good will suffices | Owen failed partly by imposing a rational utopia **top-down** on a community. Here the author's trauma + conflict of interest make this the sharpest risk: designing "correct" trust *for* people because one distrusts one's own experience of trust. |
+| **Occam's razor — do not multiply entities without necessity** | sprawl; over-abstraction; defensive duplication; building structure the problem did not ask for | parsimony is about *necessity*, not *minimality for its own sake* — cutting a distinction that carries real meaning is over-application. The razor removes the unnecessary, not the load-bearing. A genuinely irreducible distinction (e.g. two trust contours, word vs deed) must survive it. |
+
+## Occam's razor as a working guard (made explicit)
+
+This principle operated implicitly throughout the design and is now named, because an
+unnamed guard cannot be invoked deliberately. The rule: **before adding a document, a
+file, an abstraction, an entity, a layer, or a mechanism, require a reason it cannot be
+absorbed by something that already exists.** Absence of a reason to add is itself a
+reason not to.
+
+Concrete forms this took (precedents):
+- **Documentation compression comes from a clean index and one-source-per-category, not
+  from more files** — and equally, not from splitting a coherent file in two. A
+  suspected "duplicate" is often a legitimate source→translation or layer split; a
+  coherent mechanism (e.g. discipline-taxonomy + its qualities-view) is *one* category,
+  not two, and must not be split for tidiness.
+- **No new role type where a facet + an authorization role already address the need.**
+- **No new aggregate where an existing concept (Memberships, internal credit) holds the
+  state.** Entitlement is state, not a new entity.
+- **No new payment lane where a recorded fact on an edge suffices** (rent as fact, not a
+  platform money rail).
+
+The discipline cuts **both** ways: do not add without necessity, and do not remove what
+is necessary. The razor is not "make it smaller"; it is "carry exactly what is needed,
+no more and no less." When in doubt whether something is load-bearing, the test is
+whether removing it loses a real distinction — if yes, it stays; if it only adds
+structure, it goes.
+
+Relationship to the other guards: ToC removes what *obstructs* (bottlenecks); Occam
+removes what is *unnecessary* (surplus). They are different cuts — one for flow, one for
+parsimony — and a decision can need both.
 
 ## The meta-guard (the most important line)
 
@@ -64,6 +95,8 @@ meaning. We test the construction, never the human.
 - Before finalising any load-bearing/irreversible mechanism, check: is this decision
   driven by the model's rigour *or* by the acknowledged bias seeking the safety of
   rigour? Name which.
+- Before adding any entity/file/abstraction/layer, apply Occam: name the necessity, or
+  do not add it. Before removing, confirm it is surplus, not load-bearing.
 - Pair every model-derived decision with an empirical question to ask real people.
 - This sits beside critic-lenses (standard-bound review) and the constitution
   (codified conscience) as the third guard: **declared-bias awareness.**

@@ -2,7 +2,7 @@
 
 Trace ID: TRC-DOCS-NORM-CLEANUP-001 (T6-5)
 Status: DRAFT — requires quorum per Article V before any constitutional file is edited.
-Source: DISC-001 (discrepancy-register.md), owner resolution 2026-06-14.
+Source: DISC-001 (discrepancy-register.md), owner resolution 2026-06-14 (refined 2026-06-15).
 Related: product-constitution.md (TRC-CONSTITUTION-001), constitution-governance.md
 (TRC-CONSTITUTION-GOV-001), trust-economy.md (TRC-TRUST-ECONOMY-001), trust-mechanism-spec.md
 §"Trust ≠ Mastery" (RES-007).
@@ -35,7 +35,7 @@ governance of weights in a constitutionally valid way.
 
 ---
 
-## Owner resolution (2026-06-14, for governance quorum)
+## Owner resolution (2026-06-14, refined 2026-06-15, for governance quorum)
 
 The following resolution was confirmed by the owner. It is the basis for the replacement
 language in this proposal. All three items require constitutional quorum (Article V) before
@@ -62,6 +62,15 @@ It never forms the trust of specific actors (boundary: invariant 2 / no-hearsay)
 Whether votes are equal or weighted by proven participation is a matter of poll mechanics.
 The owner has no position yet. Requirement: the poll must resist **vote-stuffing** (the same
 anti-gaming concern that removed TrustRank / forbade student↔student edges).
+
+**Mastery disposition (fixed — owner decided 2026-06-15):**
+**"Mastery" is removed entirely, not relocated.** The concept of mastery/Щаблі (named stages,
+ladder, Учень/Наставник mechanics) leaves the product. It does NOT move into the
+discipline-taxonomy as "practice stages" — that would risk reintroducing Щаблі through a side
+door. What remains (already executed in T6-2) is the у-син **discipline taxonomy** (grouping +
+common vector) and the **qualities view** (colour/aura: saturation from Довіра, glow from
+repetitions) — a derived view, WITHOUT named stages. Therefore §3 below takes **Option A
+(archive)**; Option B (relocation as practice-stages) is withdrawn.
 
 ---
 
@@ -94,22 +103,21 @@ anti-gaming concern that removed TrustRank / forbade student↔student edges).
 > threshold for community ownership transfer is to be determined in the governance session
 > as a new clause without reference to Щаблі.
 
-### 3. `trust-economy.md` §"Trust Milestones — Щаблі"
+### 3. `trust-economy.md` §"Trust Milestones — Щаблі" — OPTION A (archive), owner-decided
 
-**Option A (archive as trust mechanism):**
-> Move §Щаблі to the `_archive/` folder with a SUPERSEDED marker. Add a cross-reference
-> noting the GDPR portability concern from DEC-026 remains open and requires a new
-> portable-credential mechanism not tied to Щаблі stages.
+**Option A (archive as trust mechanism) — SELECTED by owner 2026-06-15:**
+> Move §Щаблі to the `_archive/` folder with a SUPERSEDED marker (mastery ≠ trust, RES-007).
+> "Mastery" is removed from the product entirely; it does NOT relocate to the discipline domain
+> as practice-stages. The discipline taxonomy + qualities view (T6-2, already executed) carry
+> no named stages. The GDPR portability concern from DEC-026 (W3C VC tied to Щаблі stages) is
+> now **orphaned** — see open question 4; it requires a deliberate decision (replace with a
+> different portable artefact, or defer), NOT an automatic carry into practice-stages.
 
-**Option B (relocate "mastery" to practice/discipline domain):**
-> Relocate §Щаблі (framed as "practice stages", not "trust stages") to
-> `discipline-taxonomy.md` as a future discipline-domain concept, explicitly decoupled from
-> the Довіра ledger. The GDPR portability concern moves with it: portable credentials for
-> practice stages are separate from trust.
-
-The choice between A and B is the governance session's to make. The owner's stated leaning
-(2026-06-14) is that mastery belongs in the practice/discipline domain (Option B), but
-the constitutional session must confirm this.
+**Option B (relocate "mastery" to practice/discipline domain) — WITHDRAWN.**
+> Withdrawn per owner decision 2026-06-15. Relocating Щаблі as "practice stages" risks
+> reintroducing the removed ladder under a new name. If practice-stages are ever wanted, they
+> must be designed afresh as a deliberate, invariant-checked practice-domain concept — not as a
+> relocation of Щаблі. Not in scope.
 
 ---
 
@@ -121,9 +129,12 @@ the constitutional session must confirm this.
    community forum?) This affects auditability of results.
 3. **Quorum definition:** what is a sufficient quorum for weight-parameter changes? (Number
    of participants? Percentage of active actors? Time-boxed response window?)
-4. **GDPR portability:** the portable-credential design in DEC-026 was tied to Щаблі stages.
-   What replaces it? (Practice-stage credentials from the discipline domain? General
-   activity-summary export?)
+4. **GDPR portability (ORPHANED — load-bearing, not procedural):** the portable-credential
+   design in DEC-026 was tied to Щаблі stages. With mastery removed (Option A), this capability
+   has no carrier. Decide deliberately: (a) replace with a non-stage portable artefact (e.g. a
+   derived activity-summary / Довіра-history export the actor can take with them — relevant to
+   the future trust-portability vision), or (b) defer portability as a separate post-MVP
+   capability. Do NOT leave it silently dropped.
 5. **Expansion trigger:** what replaces "100 practitioners with Майстер щабель" as the
    community-ownership threshold?
 
@@ -134,7 +145,7 @@ the constitutional session must confirm this.
 - This document does NOT edit any constitutional file.
 - No changes to `product-constitution.md`, `trust-economy.md`, or `constitution-governance.md`
   are made without a quorum session per Article V.
-- The non-constitutional Щаблі removal (mastery-map.md / discipline-taxonomy.md, T6-2) is
+- The non-constitutional Щаблі removal (mastery-map.md → discipline-taxonomy split, T6-2) is
   already executed and does not require this proposal.
 
 ---
@@ -142,6 +153,7 @@ the constitutional session must confirm this.
 ## Next steps
 
 1. Convene a governance session per Article V to review this proposal.
-2. If approved, apply replacement language to the three constitutional files.
-3. Record the governance session outcome in `decision-log.md` as a DEC entry.
-4. Close DISC-001 in `discrepancy-register.md`.
+2. If approved, apply replacement language to the three constitutional files (§3 = Option A archive).
+3. Resolve open question 4 (GDPR portability) deliberately — it is load-bearing, not procedural.
+4. Record the governance session outcome in `decision-log.md` as a DEC entry.
+5. Close DISC-001 in `discrepancy-register.md`.
