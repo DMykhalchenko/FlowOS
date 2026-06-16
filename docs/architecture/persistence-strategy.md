@@ -252,15 +252,25 @@ Modules/
 
 ## Media Storage
 
-Relational database stores metadata only.
+Governed by ADR-0011 (port + adapters, through-app, private R2) and DEC-038.
 
-Binary media is stored via `IMediaStorage` abstraction.
+Binary media is stored via the **`IMediaStore`** port (in the `FlowOS.Media` infra
+capability). Adapters:
 
-Implementations:
+- `FilesystemMediaStore` — dev/interim only (not the durable production path).
+- `R2MediaStore` — target: **private** Cloudflare R2 bucket (free-tier), served
+  through-app.
 
-- `LocalStorage` (initial)
-- future S3-compatible storage
-- future Cloudflare R2
+Metadata: there is **no `MediaAsset` table for MVP**. The asset reference
+(`MediaRef` = opaque key + variants) is stored **inline on the owning aggregate**
+(platform-scoped for avatars; tenant-scoped for product images), so scope is
+inherited from the owner and the store stays scope-agnostic. A tracked `MediaAsset`
+record + lifecycle (orphan GC, dedup) is deferred — promote to a `Media` module only
+if asset lifecycle demands it (the `IMediaStore` port makes that non-disruptive).
+
+Isolation: media keys are non-enumerable; `GET /media/{ref}` resolves the owning
+aggregate and applies the tenant/platform scope guard before streaming. Cross-tenant
+and tenant↔platform media-isolation tests are required (see ADR-0011 follow-ups).
 
 ## Security Considerations
 

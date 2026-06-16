@@ -959,6 +959,11 @@ Use this log to prevent implicit decisions and silent drift.
   `GET /media/{ref}`** with owner/tenant scope enforced; **CSP stays `img-src 'self'`**
   (no public bucket, Article II). Variants generated **on upload** (small fixed set).
   Scope mirrors owner (DEC-032).
+- Placement: Media is a **cross-cutting capability, not a bounded-context module** —
+  `MediaRef` VO in BuildingBlocks.Domain; `IMediaStore` + adapters + upload/variant
+  service in a `FlowOS.Media` infra library; owning aggregates hold `MediaRef` inline
+  so scope is inherited from the owner (dissolves dual-scope). No `MediaAsset`
+  record/lifecycle for MVP. (ADR-0011 §6.)
 - Constitutional alignment: Article II (no data-as-asset — private, scope-enforced);
   Forbidden list (no heavy infra / separate media service); free-tier (OSS-cost pref).
 - Impacted Docs: `docs/adr/0011-media-storage-and-serving.md`; epic #1166.
