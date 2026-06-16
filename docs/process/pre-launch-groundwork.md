@@ -29,10 +29,10 @@ legal setup is not "just open a ФОП" — it must serve both contours:
 - **Income contour** — a **commercial form** (ФОП or company) that earns from amplification
   tools and can legally accept payments.
 
-> **Open question (terminology):** the request mentioned "НОК" — unclear which form this
-> refers to. Possibly ГО (громадське об'єднання, the civic org for the rights contour) or
-> РРО (касовий апарат). Clarify with the owner / lawyer before acting. This checklist covers
-> ФОП (commercial), ГО (rights contour), and the supporting items.
+> **Terminology note:** "НКО" (некоммерческая организация / некомерційна організація) =
+> the non-commercial entity that holds the bound rights to the core. In Ukrainian legal form
+> this is a **ГО (громадське об'єднання)** — civic organisation. This checklist covers
+> ФОП (commercial / income contour), ГО/НКО (rights contour), and the supporting items.
 
 ---
 
@@ -172,7 +172,7 @@ existing decisions — but listed here so it is not forgotten.
 - ToS/Privacy/GDPR — **lawyer**.
 
 ## Open questions for the owner
-1. "НОК" — what form was meant? (ГО? РРО? something else?) Clarify.
+1. "НКО" = ГО (громадське об'єднання) as rights-holding non-commercial entity — confirmed by owner.
 2. ФОП vs company for the income contour, given steward capital may later need a company.
 3. Pre- or post-G0 timing for the legal-structure spend.
 4. Which bank / payment provider (LiqPay already in stack).
