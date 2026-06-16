@@ -19,6 +19,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `adr/0007-test-data-and-environment-strategy.md` | TRC-ADR-0007 | Architecture decision: test data strategy |
 | `adr/0008-cloud-hosting-and-cloudflare-edge.md` | TRC-ADR-0008 | Architecture decision: cloud hosting + Cloudflare |
 | `adr/0009-hosting-region-and-ua-bank-integration.md` | TRC-ADR-0009 | Architecture decision: region + UA bank integration |
+| `adr/0010-relationships-platform-context.md` | TRC-ADR-0010 | Architecture decision: teacher↔student relationship & student feed |
+| `adr/0011-media-storage-and-serving.md` | TRC-ADR-0011 | Architecture decision: media storage & serving (port + adapters, R2) |
 
 ## Architecture
 
@@ -33,6 +35,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `architecture/cd-spec.md` | TRC-CD-001 | Continuous delivery pipeline spec |
 | `architecture/coding-standards.md` | TRC-CODING-STANDARDS-001 | C# coding conventions |
 | `architecture/data-access.md` | TRC-DATA-ACCESS-001 | EF Core data access patterns |
+| `architecture/media-capability.md` | TRC-MEDIA-001 | Media capability (store/serve, MediaRef, FlowOS.Media) |
 | `architecture/data-model.md` | TRC-DATA-MODEL-001 | Concrete persisted data shape per module |
 | `architecture/data-retention.md` | TRC-DATA-RETENTION-001 | Data retention policy |
 | `architecture/deployment.md` | TRC-DEPLOY-001 | Deployment runbook (Podman, VPS, Cloudflare Tunnel) |
