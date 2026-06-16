@@ -1,0 +1,90 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Domain.Events;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Relationships.Domain;
+
+public sealed class StudentProfileTests
+{
+    [Fact]
+    public void Provision_CreatesActiveProfile_AndRaisesEvent()
+    {
+        var actorId = PlatformActorId.New();
+
+        var profile = StudentProfile.Provision(actorId, "Alice");
+
+        Assert.Equal(actorId, profile.ActorId);
+        Assert.Equal("Alice", profile.DisplayName);
+        Assert.Equal(StudentStatus.Active, profile.Status);
+        var evt = Assert.Single(profile.DomainEvents);
+        var provisioned = Assert.IsType<StudentProfileProvisioned>(evt);
+        Assert.Equal(actorId, provisioned.ActorId);
+        Assert.Equal(profile.Id, provisioned.ProfileId);
+        Assert.Equal("Alice", provisioned.DisplayName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Provision_EmptyDisplayName_Throws(string displayName)
+    {
+        Assert.Throws<InvalidOperationException>(
+            () => StudentProfile.Provision(PlatformActorId.New(), displayName));
+    }
+
+    [Fact]
+    public void Provision_IsIPlatformOwned_NoTenantId()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Bob");
+
+        Assert.IsAssignableFrom<FlowOS.BuildingBlocks.Domain.Platform.IPlatformOwned>(profile);
+        Assert.Equal(typeof(PlatformActorId), profile.ActorId.GetType());
+    }
+
+    [Fact]
+    public void Suspend_ActiveProfile_SetsSuspended()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Charlie");
+
+        profile.Suspend("platform.violation");
+
+        Assert.Equal(StudentStatus.Suspended, profile.Status);
+    }
+
+    [Fact]
+    public void Suspend_AlreadySuspended_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Dave");
+        profile.Suspend("platform.violation");
+
+        Assert.Throws<InvalidOperationException>(() => profile.Suspend("platform.violation"));
+    }
+
+    [Fact]
+    public void Reinstate_SuspendedProfile_SetsActive()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Eve");
+        profile.Suspend("platform.violation");
+
+        profile.Reinstate();
+
+        Assert.Equal(StudentStatus.Active, profile.Status);
+    }
+
+    [Fact]
+    public void Reinstate_ActiveProfile_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Frank");
+
+        Assert.Throws<InvalidOperationException>(() => profile.Reinstate());
+    }
+
+    [Fact]
+    public void Provision_DoesNotExposeDeletedStatus()
+    {
+        // HF-1 irreversibility: StudentProfile has no Deleted status.
+        var statusValues = Enum.GetNames<StudentStatus>();
+        Assert.DoesNotContain("Deleted", statusValues);
+    }
+}

@@ -56,6 +56,7 @@
     <ProjectReference Include="..\..\Modules\Telegram\FlowOS.Modules.Telegram.Application\FlowOS.Modules.Telegram.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Media\FlowOS.Media\FlowOS.Media.csproj" />
+    <ProjectReference Include="..\..\Modules\Relationships\FlowOS.Modules.Relationships.Infrastructure\FlowOS.Modules.Relationships.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

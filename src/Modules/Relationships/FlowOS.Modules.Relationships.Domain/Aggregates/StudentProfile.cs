@@ -1,0 +1,58 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Events;
+using FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Relationships.Domain.Aggregates;
+
+public sealed class StudentProfile : IPlatformOwned
+{
+    private readonly List<object> _domainEvents = [];
+
+    public StudentProfileId Id { get; private set; }
+    public PlatformActorId ActorId { get; private set; }
+    public string DisplayName { get; private set; } = null!;
+    public StudentStatus Status { get; private set; }
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    // Required by EF Core for materialization.
+    private StudentProfile() { }
+
+    private StudentProfile(StudentProfileId id, PlatformActorId actorId, string displayName)
+    {
+        Id = id;
+        ActorId = actorId;
+        DisplayName = displayName;
+        Status = StudentStatus.Active;
+    }
+
+    public static StudentProfile Provision(PlatformActorId actorId, string displayName)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+            throw new InvalidOperationException("student.display_name_required");
+
+        var profile = new StudentProfile(StudentProfileId.New(), actorId, displayName);
+        profile.AddDomainEvent(new StudentProfileProvisioned(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
+        return profile;
+    }
+
+    public void Suspend(string reasonCode)
+    {
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new InvalidOperationException("student.reason_code_required");
+
+        if (Status != StudentStatus.Active)
+            throw new InvalidOperationException("student.profile_not_active");
+
+        Status = StudentStatus.Suspended;
+    }
+
+    public void Reinstate()
+    {
+        if (Status != StudentStatus.Suspended)
+            throw new InvalidOperationException("student.profile_not_suspended");
+
+        Status = StudentStatus.Active;
+    }
+
+    private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
+}
