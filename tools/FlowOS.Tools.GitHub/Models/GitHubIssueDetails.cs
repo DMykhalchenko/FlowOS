@@ -13,7 +13,8 @@ public sealed record GitHubIssueDetails(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     string? Author,
-    IReadOnlyList<GitHubProjectItemInfo> ProjectItems)
+    IReadOnlyList<GitHubProjectItemInfo> ProjectItems,
+    int? NativeParentNumber = null)
 {
     public IEnumerable<string> LabelNames => Labels.Select(l => l.Name);
 }

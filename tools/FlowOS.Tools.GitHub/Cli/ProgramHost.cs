@@ -95,7 +95,7 @@ internal static class FlowOSGitHubProgram
         Console.WriteLine("  issue export --owner <owner> --repo <repo> --issue <number> --out <path>");
         Console.WriteLine("  issue audit --owner <owner> --repo <repo> --issue <number>");
         Console.WriteLine("  issue normalize --owner <owner> --repo <repo> --issue <number> [--dry-run]");
-        Console.WriteLine("  relation ensure --owner <owner> --repo <repo> --parent <number> --child <number> [--relation-mode BodyMirrorOnly] [--dry-run]");
+        Console.WriteLine("  relation ensure --owner <owner> --repo <repo> --parent <number> --child <number> [--relation-mode NativePreferred|NativeOnly|BodyMirrorOnly] [--dry-run]");
         Console.WriteLine("  relation audit --owner <owner> --repo <repo> --map <path> --out <path>");
         Console.WriteLine("  label sync --owner <owner> --repo <repo> --taxonomy <path> [--dry-run]");
         Console.WriteLine("  project sync --owner <owner> --repo <repo> --project <title> [--dry-run]");

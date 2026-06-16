@@ -14,6 +14,7 @@ public static class GraphQlQueries
       state
       createdAt
       updatedAt
+      parent { number }
       author { login }
       milestone { title state description dueOn id }
       labels(first: 50) { nodes { name color description } }

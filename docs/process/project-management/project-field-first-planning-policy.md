@@ -35,7 +35,7 @@ Phase 2A (PR #192) populated Work Type, Priority, Domain, and Size Project field
 | `### Project` section in body | Confirm Project assignment | **Yes** — duplicates Project field membership; the `project` template field renders this section | **Move to report-only → remove after field adoption** | Phase 2A applied Project field assignments. The body `### Project` section was a pre-field-era workaround. The guard checking for this heading confirms template compliance, not actual Project assignment. A real check would query the Project API. Reduce to report-only now; remove when Project field membership is verifiable in guard. |
 | Epic: `Trace Scope:` in body | Traceability — epic scope | No — Trace IDs field covers individual IDs, not scope narrative | **Keep blocking** | Scope narrative is human-authored context; no Project field equivalent exists. |
 | Epic: `Coverage Goal:` in body | Business coverage context | No — no Project field for this | **Keep blocking** | Human context required; not a planning metadata field. |
-| Feature: `Parent relation` in body | Hierarchy fallback | No — Project field does not carry parent hierarchy | **Keep blocking** (as long as native sub-issues are deferred) | Body mirror is the accepted fallback while native GitHub sub-issue links are not applied. Revisit after native relation apply pass. |
+| Feature: `Parent relation` in body | Hierarchy fallback | No — Project field does not carry parent hierarchy | **Report-only** | Native GitHub sub-issue links are now the canonical hierarchy and are created by `relation ensure`/`repair` (NativePreferred, #1199). The body mirror is a human-readable convenience only. |
 | Feature: `Trace IDs:` in body | Domain traceability | Partial — Trace IDs Project field exists but has TRC-TBD placeholders | **Keep blocking** (body check); review after TRC-TBD resolution | Body Trace IDs are currently the only non-placeholder source. Once Project field Trace IDs are populated and validated, body check can move to report-only. |
 | Feature: `Invariants Covered:` in body | Domain invariant link | No — no Project field equivalent | **Keep blocking** | Domain traceability; human-authored; no field substitute. |
 | Feature: `Events Affected:` in body | Domain event link | No — no Project field equivalent | **Keep blocking** | Domain traceability; human-authored; no field substitute. |
@@ -312,7 +312,7 @@ For the manual GitHub Project option configuration steps, see [`project-field-ta
 - Issue body mutation. No body rewriting in this pass.
 - Label taxonomy or label application.
 - Trace ID replacement. Placeholder semantics are defined in `issue-traceability-rules.md`, but replacing existing `TRC-TBD-*` values remains a separate planning/apply pass.
-- Native sub-issue hierarchy (body mirrors remain the fallback).
+- Native sub-issue hierarchy. Native links are the canonical hierarchy and are created by `flowos-github relation ensure`/`repair` (NativePreferred, #1199); this field-first planning policy does not itself apply them.
 - Scheduled workflow behavior.
 
 ---

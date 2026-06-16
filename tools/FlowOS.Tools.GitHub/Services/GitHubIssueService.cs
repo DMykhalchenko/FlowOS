@@ -131,6 +131,27 @@ internal sealed class GitHubIssueService : IGitHubIssueService
         return Result.Success();
     }
 
+    public async Task<Result> AddSubIssueAsync(GitHubNodeId parentIssueId, GitHubNodeId childIssueId, bool dryRun, CancellationToken cancellationToken)
+    {
+        if (dryRun)
+        {
+            return Result.Success();
+        }
+
+        var mutation = await _graphQlClient.MutateAsync("AddSubIssue", GraphQlMutations.AddSubIssue, new { issueId = parentIssueId.Value, subIssueId = childIssueId.Value }, cancellationToken).ConfigureAwait(false);
+        if (mutation.IsFailure)
+        {
+            return mutation;
+        }
+
+        if (mutation.Value!.HasErrors)
+        {
+            return Result.Failure(mutation.Value.Errors.Select(e => e.Message));
+        }
+
+        return Result.Success();
+    }
+
     public async Task<Result> AddLabelsAsync(GitHubRepositoryRef repository, GitHubNodeId issueId, IEnumerable<string> labelNames, CancellationToken cancellationToken)
     {
         var labelNameList = labelNames.Select(name => name.Trim()).Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
@@ -269,6 +290,9 @@ internal sealed class GitHubIssueService : IGitHubIssueService
         var author = issueElement.TryGetProperty("author", out var authorElement) && authorElement.ValueKind == JsonValueKind.Object
             ? authorElement.GetProperty("login").GetString()
             : null;
+        var nativeParentNumber = issueElement.TryGetProperty("parent", out var parentElement) && parentElement.ValueKind == JsonValueKind.Object
+            ? parentElement.GetProperty("number").GetInt32()
+            : (int?)null;
 
         var labels = issueElement.GetProperty("labels").GetProperty("nodes").EnumerateArray()
             .Select(node => new GitHubLabelInfo(node.GetProperty("name").GetString() ?? string.Empty, node.GetProperty("color").GetString() ?? string.Empty, node.TryGetProperty("description", out var desc) ? desc.GetString() : null))
@@ -332,6 +356,7 @@ internal sealed class GitHubIssueService : IGitHubIssueService
             createdAt,
             updatedAt,
             author,
-            projectItems));
+            projectItems,
+            nativeParentNumber));
     }
 }

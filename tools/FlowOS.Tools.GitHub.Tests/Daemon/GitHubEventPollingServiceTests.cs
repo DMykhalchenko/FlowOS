@@ -283,6 +283,7 @@ public sealed class GitHubEventPollingServiceTests : IDisposable
         public Task<Result<long>> PostCommentAsync(GitHubRepositoryRef r, int n, string b, CancellationToken c)
             => Task.FromResult(Result<long>.Success(1L));
         public Task<Result<GitHubIssueDetails>> CreateIssueAsync(GitHubRepositoryRef r, string t, string b, IEnumerable<string>? l, string? m, CancellationToken c) => throw new NotSupportedException();
+        public Task<Result> AddSubIssueAsync(GitHubNodeId parentId, GitHubNodeId childId, bool dryRun, CancellationToken ct) => Task.FromResult(Result.Success());
         public Task<Result> UpdateIssueBodyAsync(GitHubNodeId id, string b, bool dry, CancellationToken c) => Task.FromResult(Result.Success());
         public Task<Result> SetMilestoneAsync(GitHubNodeId id, GitHubRepositoryRef r, string m, CancellationToken c) => Task.FromResult(Result.Success());
         public Task<Result<IReadOnlyList<GitHubIssueDetails>>> ListOpenIssuesByLabelAsync(GitHubRepositoryRef r, string l, CancellationToken c)

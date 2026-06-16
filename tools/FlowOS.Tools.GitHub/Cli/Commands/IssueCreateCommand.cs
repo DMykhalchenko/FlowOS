@@ -105,7 +105,7 @@ internal static class IssueCreateCommand
                 new GitHubRepositoryRef(owner, repo),
                 parentIssue,
                 report.IssueNumber,
-                GitHubRelationMode.BodyMirrorOnly,
+                GitHubRelationMode.NativePreferred,
                 DryRun: false);
             var relResult = await relOp.ExecuteAsync(relCmd, CancellationToken.None).ConfigureAwait(false);
             if (relResult.IsFailure)
