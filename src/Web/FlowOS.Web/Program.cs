@@ -47,7 +47,9 @@ using FlowOS.Web.Scheduling;
 using FlowOS.Web.Components;
 using FlowOS.Web.Localization;
 using FlowOS.Modules.Practitioner.Infrastructure;
+using FlowOS.Modules.Relationships.Infrastructure;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.ContentHub.Infrastructure;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using FlowOS.Modules.LearningPaths.Infrastructure;
@@ -99,6 +101,7 @@ builder.Services.AddPaymentsInfrastructure(builder.Configuration);
 builder.Services.AddShopInfrastructure(builder.Configuration);
 builder.Services.AddGamificationInfrastructure(builder.Configuration);
 builder.Services.AddPractitionerInfrastructure(builder.Configuration);
+builder.Services.AddRelationshipsInfrastructure(builder.Configuration);
 builder.Services.AddTelegramModule(builder.Configuration);
 builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
@@ -195,6 +198,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"])
     .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
     .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
     .AddCheck<FlowOS.Modules.Telegram.Infrastructure.TelegramWebhookHealthCheck>("telegram-webhook", tags: ["deep"]);
 
 var app = builder.Build();
@@ -234,6 +238,7 @@ if (applyMigrations)
     await sp.GetRequiredService<ContentHubDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<LearningPathsDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<RelationshipsDbContext>().Database.MigrateAsync();
 
     // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)

@@ -1,0 +1,28 @@
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Modules.Relationships.Infrastructure;
+
+public static class RelationshipsInfrastructureExtensions
+{
+    public static IServiceCollection AddRelationshipsInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Platform")
+            ?? throw new InvalidOperationException(
+                "Connection string 'Platform' is required but not configured.");
+
+        services.AddDbContext<RelationshipsDbContext>(options => options.UseNpgsql(connectionString));
+
+        services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
+        services.AddScoped<ProvisionStudentProfileHandler>();
+        services.AddScoped<GetStudentProfileHandler>();
+
+        return services;
+    }
+}

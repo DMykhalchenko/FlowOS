@@ -34,6 +34,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Domain\FlowOS.Modules.Practitioner.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Application\FlowOS.Modules.Practitioner.Application.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Relationships\FlowOS.Modules.Relationships.Domain\FlowOS.Modules.Relationships.Domain.csproj" />
   </ItemGroup>
 
 </Project>
