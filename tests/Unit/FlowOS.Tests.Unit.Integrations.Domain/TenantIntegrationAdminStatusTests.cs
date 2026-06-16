@@ -79,11 +79,11 @@ public sealed class TenantIntegrationAdminStatusTests
     }
 
     [Fact]
-    public void CanManageTenantIntegrations_AllowsOnlyTenantAdminRoles()
+    public void CanManageTenantIntegrations_AllowsOnlyHostFacet()
     {
-        Assert.True(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.StudioOwner)));
-        Assert.True(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.StudioAdmin)));
-        Assert.False(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.Instructor)));
+        Assert.True(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.Host)));
+        Assert.False(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.Teacher)));
+        Assert.False(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(BuildPrincipal(FlowOSRoles.Student)));
         Assert.False(TenantIntegrationAdminEndpoints.CanManageTenantIntegrations(new ClaimsPrincipal()));
     }
 
@@ -91,13 +91,13 @@ public sealed class TenantIntegrationAdminStatusTests
     public void TryGetTenantId_RequiresTenantClaim()
     {
         var tenantId = TenantId.New();
-        var principal = BuildPrincipal(FlowOSRoles.StudioAdmin, tenantId);
+        var principal = BuildPrincipal(FlowOSRoles.Host, tenantId);
 
         var parsed = TenantIntegrationAdminEndpoints.TryGetTenantId(principal, out var result);
 
         Assert.True(parsed);
         Assert.Equal(tenantId, result);
-        Assert.False(TenantIntegrationAdminEndpoints.TryGetTenantId(BuildPrincipal(FlowOSRoles.StudioAdmin), out _));
+        Assert.False(TenantIntegrationAdminEndpoints.TryGetTenantId(BuildPrincipal(FlowOSRoles.Host), out _));
     }
 
     [Fact]

@@ -83,7 +83,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, "Admin"),
-            new(ClaimTypes.Role, FlowOSRoles.Instructor)
+            new(ClaimTypes.Role, FlowOSRoles.Host)
         };
         if (includeTenant)
             claims.Add(new Claim("tenant_id", Guid.NewGuid().ToString()));

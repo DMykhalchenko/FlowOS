@@ -85,7 +85,7 @@ public sealed class AttendancePageTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Instructor"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Instructor),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

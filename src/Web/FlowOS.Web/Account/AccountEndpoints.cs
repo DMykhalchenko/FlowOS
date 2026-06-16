@@ -141,7 +141,7 @@ public static class AccountEndpoints
         }
 
         // Self-registration provisions a new studio: the registrant owns a tenant and
-        // holds the StudioOwner role, so the workspace they land on is fully accessible.
+        // holds the Host facet role, so the workspace they land on is fully accessible.
         await ProvisionStudioForUserAsync(
             user, request.FullName!, request.Email!, userManager, roleManager, tenantRepository, cancellationToken);
 
@@ -177,7 +177,7 @@ public static class AccountEndpoints
     }
 
     // Single provisioning path shared by registration and create-studio: assigns a new
-    // tenant to the user, creates the tenant, grants the StudioOwner role, and records the
+    // tenant to the user, creates the tenant, grants the Host facet role, and records the
     // studio_name claim surfaced in the workspace header.
     private static async Task ProvisionStudioForUserAsync(
         FlowOSUser user,
@@ -197,10 +197,10 @@ public static class AccountEndpoints
         await tenantRepository.AddAsync(Tenant.Create(tenantId, studioName, slug), cancellationToken);
         await tenantRepository.SaveChangesAsync(cancellationToken);
 
-        if (!await roleManager.RoleExistsAsync(FlowOSRoles.StudioOwner))
-            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.StudioOwner));
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
 
-        await userManager.AddToRoleAsync(user, FlowOSRoles.StudioOwner);
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
         await userManager.AddClaimAsync(user, new Claim(StudioNameClaimType, studioName));
     }
 
