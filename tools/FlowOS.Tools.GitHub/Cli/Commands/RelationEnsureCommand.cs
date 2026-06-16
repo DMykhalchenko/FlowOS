@@ -31,7 +31,7 @@ internal static class RelationEnsureCommand
             return 1;
         }
 
-        var modeText = CommandHelper.GetOption(args, "--relation-mode") ?? "BodyMirrorOnly";
+        var modeText = CommandHelper.GetOption(args, "--relation-mode") ?? "NativePreferred";
         var dryRun = CommandHelper.HasFlag(args, "--dry-run");
         if (!Enum.TryParse<GitHubRelationMode>(modeText, ignoreCase: true, out var mode))
         {

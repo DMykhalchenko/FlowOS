@@ -12,9 +12,10 @@ public sealed class RepairRelationPlanOperationTests
 {
     private static readonly GitHubRepositoryRef DefaultRepo = new("org", "repo");
 
-    private static string IssueJson(int number, string body)
+    private static string IssueJson(int number, string body, int? nativeParent = null)
     {
         var escaped = body.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n");
+        var parentJson = nativeParent is int p ? $$"""{"number": {{p}}}""" : "null";
         return $$"""
             {
               "repository": {
@@ -26,6 +27,7 @@ public sealed class RepairRelationPlanOperationTests
                   "state": "OPEN",
                   "createdAt": "2024-01-01T00:00:00Z",
                   "updatedAt": "2024-01-01T00:00:00Z",
+                  "parent": {{parentJson}},
                   "author": {"login": "user"},
                   "milestone": null,
                   "labels": {"nodes": []},
@@ -76,7 +78,7 @@ public sealed class RepairRelationPlanOperationTests
             Assert.True(result.IsSuccess);
             var action = result.Value!.Actions.Single(a => a.ChildIssueNumber == 42);
             Assert.Equal(RelationRepairClassification.SafeToApply, action.Classification);
-            Assert.Equal("Parent relation: #10", action.ProposedAddition);
+            Assert.Equal("Native sub-issue: #42 -> parent #10", action.ProposedAddition);
         }
         finally { File.Delete(mapFile); }
     }
@@ -85,7 +87,8 @@ public sealed class RepairRelationPlanOperationTests
     public async Task Execute_ClassifiesPresentRelation_AsAlreadyPresent()
     {
         var graphQl = new FakeGraphQlClient();
-        graphQl.SetupQuery("IssueByNumber", IssueJson(42, "Parent relation: #10"));
+        // Native sub-issue relation present (parent #10) — body mirror alone no longer counts as present.
+        graphQl.SetupQuery("IssueByNumber", IssueJson(42, "", nativeParent: 10));
 
         var mapFile = WriteTempMap(MinimalBacklogMap(10, 42));
         try

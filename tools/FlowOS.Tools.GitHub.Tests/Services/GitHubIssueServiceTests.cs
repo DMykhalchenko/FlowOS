@@ -157,6 +157,46 @@ public sealed class GitHubIssueServiceTests
     }
 
     [Fact]
+    public async Task AddSubIssueAsync_SendsMutation_WithParentAndChildNodeIds()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupMutation("AddSubIssue", @"{""addSubIssue"":{""issue"":{""number"":10},""subIssue"":{""number"":42}}}");
+        var service = BuildService(graphQl);
+
+        var result = await service.AddSubIssueAsync(new("parent-node"), new("child-node"), dryRun: false, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var call = Assert.Single(graphQl.MutationCalls, c => c.OperationName == "AddSubIssue");
+        Assert.Equal("parent-node", call.Variables!.GetType().GetProperty("issueId")!.GetValue(call.Variables));
+        Assert.Equal("child-node", call.Variables!.GetType().GetProperty("subIssueId")!.GetValue(call.Variables));
+    }
+
+    [Fact]
+    public async Task AddSubIssueAsync_SkipsMutation_WhenDryRun()
+    {
+        var graphQl = new FakeGraphQlClient();
+        var service = BuildService(graphQl);
+
+        var result = await service.AddSubIssueAsync(new("parent-node"), new("child-node"), dryRun: true, CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Empty(graphQl.MutationCalls);
+    }
+
+    [Fact]
+    public async Task AddSubIssueAsync_ReturnsFailure_WhenGraphQlErrors()
+    {
+        var graphQl = new FakeGraphQlClient();
+        graphQl.SetupMutation("AddSubIssue", _ => FakeGraphQlClient.ErrorResponse("forbidden"));
+        var service = BuildService(graphQl);
+
+        var result = await service.AddSubIssueAsync(new("parent-node"), new("child-node"), dryRun: false, CancellationToken.None);
+
+        Assert.False(result.IsSuccess);
+        Assert.Contains("forbidden", result.Errors);
+    }
+
+    [Fact]
     public async Task GetIssueAsync_ParsesMilestoneState_Correctly()
     {
         var graphQl = new FakeGraphQlClient();

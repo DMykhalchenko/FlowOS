@@ -136,6 +136,7 @@ public sealed class IssueCreateCommandTests
         }
 
         public Task<Result<GitHubIssueDetails>> GetIssueAsync(GitHubRepositoryRef r, int n, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Result> AddSubIssueAsync(GitHubNodeId parentId, GitHubNodeId childId, bool dryRun, CancellationToken ct) => Task.FromResult(Result.Success());
         public Task<Result> UpdateIssueBodyAsync(GitHubNodeId id, string body, bool dryRun, CancellationToken ct) => throw new NotSupportedException();
         public Task<Result> AddLabelsAsync(GitHubRepositoryRef r, GitHubNodeId id, IEnumerable<string> labels, CancellationToken ct) => throw new NotSupportedException();
         public Task<Result> SetMilestoneAsync(GitHubNodeId id, GitHubRepositoryRef r, string m, CancellationToken ct) => throw new NotSupportedException();

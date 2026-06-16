@@ -269,7 +269,7 @@ static class CommandDispatcher
         Console.WriteLine("  flowos-github issue export --owner <owner> --repo <repo> --issue <number> --out <path>");
         Console.WriteLine("  flowos-github issue audit --owner <owner> --repo <repo> --issue <number>");
         Console.WriteLine("  flowos-github issue normalize --owner <owner> --repo <repo> --issue <number> [--dry-run]");
-        Console.WriteLine("  flowos-github relation ensure --owner <owner> --repo <repo> --parent <number> --child <number> [--relation-mode BodyMirrorOnly] [--dry-run]");
+        Console.WriteLine("  flowos-github relation ensure --owner <owner> --repo <repo> --parent <number> --child <number> [--relation-mode NativePreferred|NativeOnly|BodyMirrorOnly] [--dry-run]");
         Console.WriteLine("  flowos-github relation audit --owner <owner> --repo <repo> --map <path> --out <path>");
         Console.WriteLine("  flowos-github label sync --owner <owner> --repo <repo> --taxonomy <path> [--dry-run]");
         Console.WriteLine("  flowos-github project sync --owner <owner> --repo <repo> --project <title> [--dry-run]");

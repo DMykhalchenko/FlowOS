@@ -49,7 +49,7 @@ public sealed class ApplyRelationRepairOperation
                 command.Repository,
                 action.ParentIssueNumber,
                 action.ChildIssueNumber,
-                GitHubRelationMode.BodyMirrorOnly,
+                GitHubRelationMode.NativePreferred,
                 command.DryRun,
                 cancellationToken).ConfigureAwait(false);
 

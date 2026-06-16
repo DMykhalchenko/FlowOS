@@ -69,7 +69,7 @@ public sealed class RepairRelationPlanOperation
                 ParentIssueNumber = relation.ParentIssueNumber,
                 ChildIssueNumber = relation.ChildIssueNumber,
                 Classification = RelationRepairClassification.AlreadyPresent,
-                Reason = "Body mirror relation already present.",
+                Reason = "Native sub-issue relation already present.",
                 EvidenceSource = relation.EvidenceSource,
             },
 
@@ -78,9 +78,11 @@ public sealed class RepairRelationPlanOperation
                 ParentIssueNumber = relation.ParentIssueNumber,
                 ChildIssueNumber = relation.ChildIssueNumber,
                 Classification = RelationRepairClassification.SafeToApply,
-                Reason = "Parent relation is defined in backlog-map but absent from issue body.",
-                EvidenceSource = RelationEvidenceSource.Missing,
-                ProposedAddition = $"Parent relation: #{relation.ParentIssueNumber}",
+                Reason = relation.EvidenceSource == RelationEvidenceSource.BodyMirror
+                    ? "Parent relation mirrored in issue body but the native GitHub sub-issue relation is absent."
+                    : "Parent relation is defined in backlog-map but the native GitHub sub-issue relation is absent.",
+                EvidenceSource = relation.EvidenceSource,
+                ProposedAddition = $"Native sub-issue: #{relation.ChildIssueNumber} -> parent #{relation.ParentIssueNumber}",
             },
 
             RelationStatus.Conflicting => new RelationRepairAction
@@ -88,7 +90,7 @@ public sealed class RepairRelationPlanOperation
                 ParentIssueNumber = relation.ParentIssueNumber,
                 ChildIssueNumber = relation.ChildIssueNumber,
                 Classification = RelationRepairClassification.ManualOnly,
-                Reason = "Issue body contains a conflicting parent relation. Manual resolution required.",
+                Reason = "Issue has a conflicting parent relation. Manual resolution required.",
                 EvidenceSource = relation.EvidenceSource,
             },
 
