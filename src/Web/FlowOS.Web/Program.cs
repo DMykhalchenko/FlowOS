@@ -1,4 +1,5 @@
 using FlowOS.Web;
+using FlowOS.Media;
 using FlowOS.Web.Observability;
 using FlowOS.Web.GDPR;
 using FlowOS.Web.Security;
@@ -105,6 +106,7 @@ builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
+builder.Services.AddMediaCapability(builder.Configuration);
 builder.Services.AddScoped<FlowOS.Web.Seeding.ISeedScenario, FlowOS.Web.Seeding.ContentHubShowcaseScenario>();
 builder.Services.AddScoped<FlowOS.Web.Seeding.SeedRunner>();
 builder.Services.AddScoped<IAchievementUnlockPort, AchievementUnlockAdapter>();
