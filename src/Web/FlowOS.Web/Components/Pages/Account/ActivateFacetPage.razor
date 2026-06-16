@@ -1,0 +1,37 @@
+@page "/activate"
+@layout AccountLayout
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+
+<PageTitle>Choose Your Facet — FlowOS</PageTitle>
+
+<div class="activate-facet-page">
+    <h1 class="activate-title">How would you like to use FlowOS?</h1>
+    <p class="activate-subtitle">Choose a role to activate. You can add more roles later from your profile.</p>
+
+    <div class="facet-cards">
+        <div class="facet-card">
+            <h2>Student</h2>
+            <p>Discover practices, teachers, and studios.</p>
+            <form method="post" action="/account/activate-student">
+                <button type="submit" class="facet-btn">Activate as Student</button>
+            </form>
+        </div>
+
+        <div class="facet-card">
+            <h2>Teacher / Practitioner</h2>
+            <p>Lead or teach practices and build your reputation.</p>
+            <form method="post" action="/account/activate-teacher">
+                <button type="submit" class="facet-btn">Activate as Teacher</button>
+            </form>
+        </div>
+
+        <div class="facet-card">
+            <h2>Studio / Host</h2>
+            <p>Provide a space for practices and welcome practitioners.</p>
+            <form method="post" action="/account/create-studio">
+                <button type="submit" class="facet-btn">Set Up Studio</button>
+            </form>
+        </div>
+    </div>
+</div>
