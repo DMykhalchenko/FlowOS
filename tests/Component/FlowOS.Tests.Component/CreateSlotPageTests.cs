@@ -46,7 +46,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Should_Clear_Form_After_Successful_Create()
+    public void Should_Navigate_To_List_After_Successful_Create()
     {
         var cut = RenderPage();
 
@@ -54,8 +54,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         cut.Find("input[name=slot-capacity]").Change("10");
         cut.Find("button[type=submit]").Click();
 
-        Assert.Contains("created", cut.Markup, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(string.Empty, cut.Find("input[name=slot-title]").GetAttribute("value") ?? string.Empty);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.Contains("/admin/schedule", nav.Uri);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()

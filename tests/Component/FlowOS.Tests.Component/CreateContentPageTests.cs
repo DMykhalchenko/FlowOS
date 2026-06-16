@@ -9,6 +9,7 @@ using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Components.Routing;
 
 namespace FlowOS.Tests.Component;
 
@@ -43,7 +44,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Should_Clear_Form_After_Successful_Create()
+    public void Should_Navigate_To_List_After_Successful_Create()
     {
         var cut = RenderPage();
 
@@ -51,9 +52,8 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         cut.Find("input[name=content-slug]").Change("about-us");
         cut.Find("button[type=submit]").Click();
 
-        Assert.Contains("created", cut.Markup, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(string.Empty, cut.Find("input[name=content-title]").GetAttribute("value") ?? string.Empty);
-        Assert.Equal(string.Empty, cut.Find("input[name=content-slug]").GetAttribute("value") ?? string.Empty);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.Contains("/admin/content", nav.Uri);
     }
 
     [Fact]

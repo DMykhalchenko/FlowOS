@@ -126,3 +126,85 @@ flowchart TD
     MF --> CO
     CO --> MO
 ```
+
+---
+
+# Gate G0 — Empirical validation record
+
+Status: TEMPLATE — to be filled by the owner from real conversations.
+Purpose: G0 is the barrier before the irreversible trust layer (M6+) is built with
+real data. It records whether the market thesis above survived contact with real
+people — honestly, against criteria named in advance, not rationalised after.
+
+> **How to use this record.** Fill the sections in order. The discipline that makes
+> G0 worth anything is section 1: name what would have COUNTED AS REFUTATION *before*
+> reporting what happened. If every outcome is read as confirmation, the gate proved
+> nothing. "Реальность важнее модели" — where a real person diverged from the thesis,
+> record the divergence, do not smooth it.
+
+## 1. Falsification criteria (name these as if BEFORE the conversations)
+
+What, specifically, would have shown the thesis WRONG? Write the criteria first, then
+judge the evidence against them. Each claim from the thesis becomes a falsifiable test.
+
+| Thesis claim | What would REFUTE it (named in advance) | Observed? |
+|---|---|---|
+| Teachers feel trapped by venue dependence | Teachers report feeling free / indifferent to venue; no felt constraint | ___ |
+| Students are attached to venue, not teacher | Students follow the room, not the person; wouldn't follow a teacher who moved | ___ |
+| Teachers fear losing students if they leave a venue | No such fear; leaving is low-stakes to them | ___ |
+| There is appetite to operate independently | Teachers prefer the venue umbrella; no wish for independence | ___ |
+| Incumbent software is venue-centric and underserves teachers/students | Teachers/students feel well-served by existing tools | ___ |
+| The "freed practitioner" would pay for amplification tools | No willingness to pay for independence tools | ___ |
+
+(Add rows for any other testable claim. A thesis with no possible refutation is not a
+thesis — if a claim cannot be refuted, mark it and treat it as belief, not finding.)
+
+## 2. Who was talked to (the sample, honestly)
+
+- Number of people: ___ (teachers: ___, students: ___, hosts/venue owners: ___)
+- How found / selected: ___ (note any selection bias — e.g. all already dissatisfied)
+- Market / locale: ___
+- Conversation form: ___ (interview / informal / structured)
+- Known limits of this sample: ___ (small N, friendly sources, single city, etc.)
+
+## 3. What was confirmed
+
+For each thesis claim that held: state it, and the EVIDENCE (what a real person said or
+did), not just "confirmed". Quote the substance, not your conclusion.
+
+- ___
+- ___
+
+## 4. What diverged (do not smooth this)
+
+Where a real person contradicted, complicated, or didn't fit the thesis — record it
+verbatim in substance. This section is the most valuable; an empty section 4 is a
+warning sign (it usually means the sample only confirmed what it was selected to
+confirm).
+
+- ___
+- ___
+
+## 5. Outcome
+
+- **Verdict:** ☐ GO ☐ NO-GO ☐ ADJUST
+- **Against which falsification criteria** (ref section 1): ___
+- **If ADJUST — what in the thesis/product changes** as a result: ___
+- **Date:** ___
+- **Decided by:** ___
+
+## 6. Product consequence
+
+What this verdict authorises or blocks, concretely:
+
+- Does the irreversible trust layer (M6 ledger / M7 acts) proceed to **real-data**
+  go-live, or only continue as design/implementation behind a still-closed gate? ___
+- Any thesis revision that must propagate to the constitution or monetisation model
+  (these derive from the thesis — a changed thesis may require a governance review): ___
+- Re-validation trigger: under what new evidence would G0 be re-opened? ___
+
+---
+
+*Note: the trust layer's design and implementation may proceed before G0 is recorded;
+what G0 gates is go-live with REAL participant data (irreversible ledger writes). This
+record is the documented outcome the gate requires.*
