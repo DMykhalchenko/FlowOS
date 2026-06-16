@@ -10,6 +10,10 @@ public static class GraphQlMutations
   updateIssue(input: {id: $issueId, body: $body}) { issue { id body } }
 }";
 
+    public static string AddSubIssue => @"mutation AddSubIssue($issueId: ID!, $subIssueId: ID!) {
+  addSubIssue(input: {issueId: $issueId, subIssueId: $subIssueId}) { issue { number } subIssue { number } }
+}";
+
     public static string AddLabelsToIssue => @"mutation AddLabelsToIssue($issueId: ID!, $labelIds: [ID!]!) {
   addLabelsToLabelable(input: {labelableId: $issueId, labelIds: $labelIds}) { clientMutationId }
 }";

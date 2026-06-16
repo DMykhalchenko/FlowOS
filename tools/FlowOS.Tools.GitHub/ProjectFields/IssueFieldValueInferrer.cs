@@ -138,7 +138,9 @@ public static class IssueFieldValueInferrer
             "project-management"                => "Delivery Owner",
             "scheduling" or "booking" or "attendance" or "memberships" or "crm"
                 or "payments" or "notifications" or "gamification" or "shop"
-                or "analytics" or "ui" or "integrations"             => "Domain Engineer",
+                or "analytics" or "ui" or "integrations"
+                or "trust" or "practitioner" or "relationships"
+                or "telegram" or "telegram-bot" or "telegram-miniapp"  => "Domain Engineer",
             _ => null,
         };
     }
@@ -158,7 +160,9 @@ public static class IssueFieldValueInferrer
             "project-management"                                  => "Governance",
             "scheduling" or "booking" or "attendance" or "memberships" or "crm"
                 or "payments" or "notifications" or "gamification" or "shop"
-                or "analytics" or "ui" or "integrations"           => "Product",
+                or "analytics" or "ui" or "integrations"
+                or "trust" or "practitioner" or "relationships"
+                or "telegram" or "telegram-bot" or "telegram-miniapp" => "Product",
             _ => null,
         };
     }

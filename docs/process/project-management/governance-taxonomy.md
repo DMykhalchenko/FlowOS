@@ -149,14 +149,14 @@ The following legacy labels are present in the repository for historical reasons
 
 | Tier | Mechanism | Status |
 |------|-----------|--------|
-| Primary | GitHub native sub-issue links (first-class `Sub-issues` relation) | Absent for most pairs — requires manual UI or future `flowos-github relation apply --native` |
-| Fallback | Body mirror: `Parent relation: #N` line in issue body | Present for all 58 canonical pairs (confirmed) |
+| Primary | GitHub native sub-issue links (first-class `Sub-issues` relation) | Created by `flowos-github relation ensure` / `relation repair` (default `--relation-mode NativePreferred`) and treated as the source of truth by `relation audit` (#1199) |
+| Fallback | Body mirror: `Parent relation: #N` line in issue body | Human-readable mirror only; never satisfies the relation on its own |
 
 ### Policy
 
 1. `backlog-map.flowos.json` is the local source of truth for all parent/child hierarchy.
-2. Body mirror is the accepted fallback. The 50 `ParentRelationCoveredByBodyMirror` info findings in drift reports are expected and non-blocking.
-3. Native sub-issue links are deferred; body mirrors are sufficient for planning purposes.
+2. Native sub-issue links are the canonical relation. `relation audit` reports a pair as `Missing` (repairable) when only a body mirror exists — a body mirror alone no longer counts as present (#1199).
+3. Body mirror is a human-readable fallback only. `relation ensure` / `repair` default to `NativePreferred`: they create the native sub-issue link and fall back to a body mirror only when the native call cannot be made (`NativeOnly` fails hard instead; `BodyMirrorOnly` keeps the legacy text-only behaviour).
 4. New parent/child relations must be added to `backlog-map.flowos.json` first, then applied via `flowos-github relation repair --apply --confirm`.
 5. Never mutate body mirrors or sub-issue links without first consulting the backlog-map config.
 

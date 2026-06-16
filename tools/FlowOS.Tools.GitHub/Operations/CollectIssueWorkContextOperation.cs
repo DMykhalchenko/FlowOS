@@ -54,10 +54,15 @@ public sealed class CollectIssueWorkContextOperation
         if (!issue.ProjectItems.Any())
             manualVerification.Add("Project v2 fields not available — verify project membership and field values manually.");
 
-        var relations = RelationBodyMirrorParser.Parse(issue.Body, command.Repository.Owner, command.Repository.Name)
-            .Where(r => r.ParentNumber > 0)
-            .Select(r => new IssueWorkContextRelation(r.ParentNumber, "BodyMirror"))
-            .ToList();
+        // Native GitHub sub-issue relations are canonical (AGENTS.md); body mirrors are a fallback. Prefer the
+        // native parent, then add any body-mirror parents not already covered natively.
+        var relations = new List<IssueWorkContextRelation>();
+        if (issue.NativeParentNumber is int nativeParent && nativeParent > 0)
+            relations.Add(new IssueWorkContextRelation(nativeParent, "Native"));
+
+        relations.AddRange(RelationBodyMirrorParser.Parse(issue.Body, command.Repository.Owner, command.Repository.Name)
+            .Where(r => r.ParentNumber > 0 && r.ParentNumber != issue.NativeParentNumber)
+            .Select(r => new IssueWorkContextRelation(r.ParentNumber, "BodyMirror")));
 
         var commentsResult = await _issueService.ListCommentsAsync(command.Repository, command.IssueNumber, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<IssueWorkContextComment> comments;

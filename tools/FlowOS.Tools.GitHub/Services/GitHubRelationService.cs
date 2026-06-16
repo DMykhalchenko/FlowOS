@@ -23,33 +23,15 @@ internal sealed class GitHubRelationService : IGitHubRelationService
         }
 
         var childIssue = childIssueResult.Value!;
-        var existingParents = ParseParentRelations(childIssue.Body, repository);
-        var existingNumbers = existingParents.Select(r => r.ParentIssueNumber).ToArray();
 
-        if (existingNumbers.Contains(parentIssueNumber))
+        return mode switch
         {
-            return Result<RelationPatchResult>.Success(RelationPatchResult.NoChange());
-        }
-
-        if (existingNumbers.Any() && existingNumbers.Any(p => p != parentIssueNumber))
-        {
-            return Result<RelationPatchResult>.Failure($"Conflicting parent relation already exists for issue {childIssueNumber}.");
-        }
-
-        var patchText = BuildParentRelationLine(parentIssueNumber);
-        var updatedBody = AppendRelationLine(childIssue.Body, patchText);
-        if (dryRun)
-        {
-            return Result<RelationPatchResult>.Success(new RelationPatchResult(true, updatedBody, $"Would append relation line: {patchText}", Array.Empty<string>(), false));
-        }
-
-        var updateResult = await _issueService.UpdateIssueBodyAsync(childIssue.NodeId, updatedBody, dryRun, cancellationToken).ConfigureAwait(false);
-        if (updateResult.IsFailure)
-        {
-            return Result<RelationPatchResult>.Failure(updateResult.Errors);
-        }
-
-        return Result<RelationPatchResult>.Success(new RelationPatchResult(true, updatedBody, $"Appended relation line: {patchText}", Array.Empty<string>(), false));
+            GitHubRelationMode.NativePreferred or GitHubRelationMode.NativeOnly =>
+                await EnsureNativeRelationAsync(repository, childIssue, parentIssueNumber, childIssueNumber, mode, dryRun, cancellationToken).ConfigureAwait(false),
+            GitHubRelationMode.BodyMirrorOnly =>
+                await EnsureBodyMirrorAsync(repository, childIssue, parentIssueNumber, childIssueNumber, dryRun, cancellationToken).ConfigureAwait(false),
+            _ => Result<RelationPatchResult>.Failure($"Relation mode {mode} does not support mutation."),
+        };
     }
 
     public async Task<Result<FlowOSRelationAuditReport>> AuditRelationsAsync(IReadOnlyDictionary<int, int> backlogMap, GitHubRepositoryRef defaultRepository, GitHubRelationMode mode, CancellationToken cancellationToken)
@@ -74,8 +56,25 @@ internal sealed class GitHubRelationService : IGitHubRelationService
                 continue;
             }
 
-            var body = childIssueResult.Value!.Body;
-            var parsedRelations = ParseParentRelations(body, defaultRepository);
+            var childIssue = childIssueResult.Value!;
+
+            // Native GitHub sub-issue relations are the canonical hierarchy (AGENTS.md). A body-mirror line is
+            // only a human-readable fallback and never satisfies the relation on its own — so the native parent
+            // is the source of truth here, and a body mirror without a native link reports as Missing (repairable).
+            if (childIssue.NativeParentNumber == parent)
+            {
+                relations.Add(new GitHubIssueRelationInfo(parent, child, $"native sub-issue of #{parent}", defaultRepository, defaultRepository, RelationStatus.Present, RelationEvidenceSource.Native));
+                continue;
+            }
+
+            if (childIssue.NativeParentNumber is int nativeParent && nativeParent != parent)
+            {
+                warnings.Add($"Issue {defaultRepository.FullName}#{child} has native parent #{nativeParent} but expected #{parent}.");
+                relations.Add(new GitHubIssueRelationInfo(parent, child, $"native sub-issue of #{nativeParent}", defaultRepository, defaultRepository, RelationStatus.Conflicting, RelationEvidenceSource.Native));
+                continue;
+            }
+
+            var parsedRelations = ParseParentRelations(childIssue.Body, defaultRepository);
 
             if (parsedRelations.Count == 0)
             {
@@ -83,18 +82,19 @@ internal sealed class GitHubRelationService : IGitHubRelationService
                 continue;
             }
 
-            var matchingRelation = parsedRelations.FirstOrDefault(r =>
+            var matchingMirror = parsedRelations.FirstOrDefault(r =>
                 r.ParentIssueNumber == parent &&
                 string.Equals(r.ParentRepository?.Owner, defaultRepository.Owner, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(r.ParentRepository?.Name, defaultRepository.Name, StringComparison.OrdinalIgnoreCase));
 
-            if (matchingRelation is not null)
+            if (matchingMirror is not null)
             {
-                relations.Add(matchingRelation with { ChildIssueNumber = child, ChildRepository = defaultRepository, Status = RelationStatus.Present });
+                // Body mirror points at the expected parent but the native relation is absent — repairable.
+                relations.Add(matchingMirror with { ChildIssueNumber = child, ChildRepository = defaultRepository, Status = RelationStatus.Missing, EvidenceSource = RelationEvidenceSource.BodyMirror });
                 continue;
             }
 
-            // Check if a different parent exists in a different repo - requires manual verification.
+            // A body mirror points at the expected parent number but in a different repository — manual check.
             var crossRepoRelation = parsedRelations.FirstOrDefault(r =>
                 r.ParentIssueNumber == parent &&
                 (!string.Equals(r.ParentRepository?.Owner, defaultRepository.Owner, StringComparison.OrdinalIgnoreCase) ||
@@ -108,13 +108,82 @@ internal sealed class GitHubRelationService : IGitHubRelationService
                 continue;
             }
 
-            // A different parent number is present.
+            // A different parent number is mirrored in the body.
             var conflictingParents = parsedRelations.Select(r => $"{r.ParentRepository?.FullName ?? defaultRepository.FullName}#{r.ParentIssueNumber}").ToArray();
             warnings.Add($"Issue {defaultRepository.FullName}#{child} has parent(s) [{string.Join(", ", conflictingParents)}] but expected {defaultRepository.FullName}#{parent}.");
             relations.Add(new GitHubIssueRelationInfo(parent, child, string.Empty, defaultRepository, defaultRepository, RelationStatus.Conflicting, RelationEvidenceSource.BodyMirror));
         }
 
         return Result<FlowOSRelationAuditReport>.Success(new FlowOSRelationAuditReport(defaultRepository, relations, warnings, manualReview));
+    }
+
+    private async Task<Result<RelationPatchResult>> EnsureNativeRelationAsync(GitHubRepositoryRef repository, GitHubIssueDetails childIssue, int parentIssueNumber, int childIssueNumber, GitHubRelationMode mode, bool dryRun, CancellationToken cancellationToken)
+    {
+        if (childIssue.NativeParentNumber == parentIssueNumber)
+        {
+            return Result<RelationPatchResult>.Success(RelationPatchResult.NoChange());
+        }
+
+        if (childIssue.NativeParentNumber is int existingParent && existingParent != parentIssueNumber)
+        {
+            return Result<RelationPatchResult>.Failure($"Conflicting native parent relation (#{existingParent}) already exists for issue {childIssueNumber}.");
+        }
+
+        var parentIssueResult = await _issueService.GetIssueAsync(repository, parentIssueNumber, cancellationToken).ConfigureAwait(false);
+        if (parentIssueResult.IsFailure)
+        {
+            // NativePreferred degrades to a body mirror so the relation is at least recorded; NativeOnly fails hard.
+            return mode == GitHubRelationMode.NativePreferred
+                ? await EnsureBodyMirrorAsync(repository, childIssue, parentIssueNumber, childIssueNumber, dryRun, cancellationToken).ConfigureAwait(false)
+                : Result<RelationPatchResult>.Failure(parentIssueResult.Errors);
+        }
+
+        var description = $"native sub-issue relation: #{childIssueNumber} -> parent #{parentIssueNumber}";
+        if (dryRun)
+        {
+            return Result<RelationPatchResult>.Success(new RelationPatchResult(true, childIssue.Body, $"Would add {description}", Array.Empty<string>(), false));
+        }
+
+        var addResult = await _issueService.AddSubIssueAsync(parentIssueResult.Value!.NodeId, childIssue.NodeId, dryRun, cancellationToken).ConfigureAwait(false);
+        if (addResult.IsFailure)
+        {
+            return mode == GitHubRelationMode.NativePreferred
+                ? await EnsureBodyMirrorAsync(repository, childIssue, parentIssueNumber, childIssueNumber, dryRun, cancellationToken).ConfigureAwait(false)
+                : Result<RelationPatchResult>.Failure(addResult.Errors);
+        }
+
+        return Result<RelationPatchResult>.Success(new RelationPatchResult(true, childIssue.Body, $"Added {description}", Array.Empty<string>(), false));
+    }
+
+    private async Task<Result<RelationPatchResult>> EnsureBodyMirrorAsync(GitHubRepositoryRef repository, GitHubIssueDetails childIssue, int parentIssueNumber, int childIssueNumber, bool dryRun, CancellationToken cancellationToken)
+    {
+        var existingParents = ParseParentRelations(childIssue.Body, repository);
+        var existingNumbers = existingParents.Select(r => r.ParentIssueNumber).ToArray();
+
+        if (existingNumbers.Contains(parentIssueNumber))
+        {
+            return Result<RelationPatchResult>.Success(RelationPatchResult.NoChange());
+        }
+
+        if (existingNumbers.Any(p => p != parentIssueNumber))
+        {
+            return Result<RelationPatchResult>.Failure($"Conflicting parent relation already exists for issue {childIssueNumber}.");
+        }
+
+        var patchText = BuildParentRelationLine(parentIssueNumber);
+        var updatedBody = AppendRelationLine(childIssue.Body, patchText);
+        if (dryRun)
+        {
+            return Result<RelationPatchResult>.Success(new RelationPatchResult(true, updatedBody, $"Would append relation line: {patchText}", Array.Empty<string>(), false));
+        }
+
+        var updateResult = await _issueService.UpdateIssueBodyAsync(childIssue.NodeId, updatedBody, dryRun, cancellationToken).ConfigureAwait(false);
+        if (updateResult.IsFailure)
+        {
+            return Result<RelationPatchResult>.Failure(updateResult.Errors);
+        }
+
+        return Result<RelationPatchResult>.Success(new RelationPatchResult(true, updatedBody, $"Appended relation line: {patchText}", Array.Empty<string>(), false));
     }
 
     private static IReadOnlyList<GitHubIssueRelationInfo> ParseParentRelations(string body, GitHubRepositoryRef childRepository)
