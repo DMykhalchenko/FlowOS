@@ -356,9 +356,48 @@ Projection rules:
 
 ---
 
+## M7 Refinement — Instructor Roster & Recurrence (2026-06-16)
+
+Pins the aggregate decisions behind the `InstructorId` / `RecurrenceGroupId`
+columns above, for the M7 student feed. Source of truth for the relationship side:
+`practitioner-client-relationship-blueprint.md` (TRC-TEACHER-STUDENT-REL-001).
+Decisions: DEC-031 (slot↔teacher), DEC-034 (recurrence).
+
+### Instructor attribution (DEC-031)
+
+- New tenant aggregate **`StudioInstructor`** (the studio roster): `Id`,
+  `TenantId`, `DisplayName`, `LinkedActorId : PlatformActorId?`. An unregistered
+  teacher is a roster entry with `LinkedActorId = null` — fully operational.
+- **`ScheduleSlot.InstructorId : StudioInstructorId?`** — a tenant-local FK to the
+  roster. The slot stays a Host space-contract; the platform actor (if any) is one
+  hop away on `StudioInstructor.LinkedActorId`. No `PlatformActorId` on the slot.
+- No separate `InstructorAssignment` aggregate: substitution = change
+  `slot.InstructorId` + `SlotInstructorChanged`; "right to teach here" =
+  authorization (Active `StudioCollaboration` + scheduling grant).
+- `LinkedActorId` is set only with the practitioner's consent (accepting a
+  `StudioCollaboration`) — the consent principle, DEC-032.
+
+### Who authors the schedule
+
+Studio and teacher unify as **Host-of-tenant** (human-first HF-1). A solo teacher
+owns their studio-tenant (`StudioOwner`, rosters self); a collaborating teacher
+authors slots within a tenant via Active collaboration + scheduling grant. No
+platform-scoped slots; slot creation stays a tenant operation.
+
+### Recurrence (DEC-034) — materialised, not virtual
+
+- Thin **`RecurringSchedule`** template: `Title`, `Capacity`, `InstructorId`,
+  `DayOfWeek + Time + Duration`, `DateRange | Count`.
+- It **materialises concrete `ScheduleSlot` instances** linked by
+  `RecurrenceGroupId` (matches "each occurrence is an individual slot" above).
+- Each occurrence is an ordinary slot: individually bookable, cancellable,
+  attributable. Edit one = edit that slot; cancel series = cancel future slots in
+  the group. **No RRULE exception engine, no per-occurrence timezone machinery.**
+
 ## References
 
 - [Domain Design Process](../domain-design-process.md)
 - [Bounded Contexts](../../domain/bounded-contexts.md)
 - [First Vertical Slice Blueprint](first-vertical-slice-blueprint.md)
 - [Notification Pipeline Blueprint](notification-pipeline-blueprint.md)
+- [Teacher↔Student Relationship & Student Feed Blueprint](practitioner-client-relationship-blueprint.md)

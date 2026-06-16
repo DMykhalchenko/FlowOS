@@ -720,6 +720,162 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-031
+- Title: Slot↔teacher attribution — roster FK on the slot, not a separate assignment aggregate
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 student-feed implementation
+- Context: `ScheduleSlot` carries only `TenantId` — no teacher attribution. The
+  M7 feed needs "which teacher runs this slot," and a studio may use teachers not
+  registered on the platform. `scheduling-booking-blueprint.md` already names an
+  `InstructorId` + `RecurrenceGroupId?` column on the slot.
+- Options:
+  - A: `ScheduleSlot.PractitionerActorId` (platform identity on the tenant slot).
+  - B: Separate `InstructorAssignment` aggregate (TenantId + PlatformActorId).
+  - C: `ScheduleSlot.InstructorId → StudioInstructor` roster (tenant-local FK);
+    `StudioInstructor.LinkedActorId : PlatformActorId?` holds the platform link.
+- Decision (variant C — selected): roster FK on the slot. A places platform
+  identity inside a tenant aggregate and conflates the Host space-contract with the
+  Teacher contribution; B adds an aggregate the simplicity constraint does not
+  justify. C keeps the slot a pure Host contract, supports unregistered teachers
+  (roster entry with `LinkedActorId = null`), and reaches the platform actor one
+  hop away. Substitution = change `slot.InstructorId` + `SlotInstructorChanged`;
+  "right to teach here" = authorization, not an aggregate.
+- Supersession: retires the `InstructorAssignment` **aggregate** from DEC-011
+  option C / `practitioner-first-blueprint.md`. Its collaboration-level
+  "scheduling rights" role → authorization (Active `StudioCollaboration` +
+  scheduling grant); its slot-level attribution role → `StudioInstructor` roster +
+  `slot.InstructorId` (also covers unregistered teachers, which
+  `InstructorAssignment` could not). DEC-011 is Open and `PractitionerProfile` is
+  already `IPlatformOwned`; this direction resolves, not reverses, it.
+- Constitutional alignment: trust-mechanism-spec (Host vs Teacher contributions
+  kept distinct); single-studio-first (studio operates without the platform).
+- Impacted Docs: `scheduling-booking-blueprint.md` (M7 Refinement),
+  `practitioner-client-relationship-blueprint.md` §3/§13.6,
+  `practitioner-first-blueprint.md` (InstructorAssignment deprecation pointer).
+- Risks if Delayed: feed cannot attribute slots to teachers; external-teacher case
+  unmodelled.
+- Next Action: add `StudioInstructor` aggregate + `ScheduleSlot.InstructorId?`.
+
+## DEC-032
+- Title: Dual identity (teacher & student) and the consent principle
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 student-feed implementation
+- Context: A studio must operate without the platform (incl. unregistered teachers
+  and walk-in students). Teacher and student each need a tenant-local record and an
+  optional platform facet. Binding the two is privacy-sensitive (Article II,
+  RES-009 anti-capture).
+- Decision: teacher = {`StudioInstructor` (tenant), `PractitionerProfile`
+  (platform)}; student = {`CRM.Client` (tenant), `StudentProfile` (platform)};
+  linked by a nullable `LinkedActorId : PlatformActorId?`. **Consent principle:** a
+  studio freely creates tenant-local records; binding one to a platform identity
+  requires the **person's own consent** — teacher via accepting a
+  `StudioCollaboration`, student via their own authenticated action (self-booking /
+  claim). Never a unilateral studio action. Cardinality: one facet ↔ many
+  tenant-local records (one per studio).
+- Constitutional alignment: Article II.1/II.4 (no data-as-asset; person not a
+  harvestable asset); RES-009 (anti studio-capture, privacy-symmetric).
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §2;
+  `scheduling-booking-blueprint.md` (M7 Refinement).
+- Risks if Delayed: asymmetric wiring (teacher resolves to platform identity,
+  student does not) leaves the trust loop half-built and accumulates unlinked
+  records requiring backfill.
+- Next Action: add `LinkedActorId` to `StudioInstructor` and `CRM.Client`; resolve
+  the consent trigger on authenticated booking (see DEC also in blueprint §8).
+
+## DEC-033
+- Title: Student facet + teacher↔student relationship graph live in a new platform context
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 student-feed implementation
+- Context: RES-009 specifies a platform-scoped (`IPlatformOwned`, no `TenantId`)
+  directed teacher↔student graph with two independent edges. The student has no
+  platform identity today (only `CRM.Client`). The edge is symmetric between two
+  facets and belongs to neither the Practitioner context nor any tenant.
+- Options:
+  - A: extend the Practitioner module with the graph + student facet.
+  - B: new platform-scoped `Relationships` context owning both.
+- Decision (variant B — selected): a new `Relationships` context owns
+  `TeacherStudentRelationship` (two independent edges; channel-right; edge ≠
+  ledger) and the thin `StudentProfile` facet. A would import student concerns into
+  the practitioner-only context; B keeps both ends as `PlatformActorId` references
+  and avoids a near-empty second module. `GetTeachersForStudent` /
+  `GetStudentsForTeacher` are two projections of the one aggregate (role-spaces-ux:
+  spaces are lenses, not separate stores). Edge targets are always registered
+  actors.
+- Constitutional alignment: RES-009 (stored not derived, platform-scoped,
+  per-side severable); human-first HF-1 (facets of one person); Article II
+  (channel-right, not contact data).
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §4;
+  `docs/domain/bounded-contexts.md` (add `Relationships`).
+- Risks if Delayed: no source vertex for the feed; relationship logic leaks into
+  ad-hoc surfaces.
+- Next Action: scaffold `Relationships` module + `Relationships` DbContext.
+
+## DEC-034
+- Title: Recurrence = materialised slots linked by a recurrence group
+- Status: Decided
+- Priority: P2
+- Owner: Platform Domain Lead
+- Decision Deadline: before recurring-schedule implementation
+- Context: Studios and teachers must create recurring class schedules without
+  added complexity. Slots are single `ScheduleSlot` today; the blueprint already
+  notes `RecurrenceGroupId?` and "each occurrence is an individual slot."
+- Options:
+  - A: thin `RecurringSchedule` template that **materialises** concrete slots.
+  - B: virtual recurrence (store rule, expand on read).
+- Decision (variant A — selected): a thin `RecurringSchedule`
+  (Title/Capacity/InstructorId/DayOfWeek+Time+Duration/DateRange|Count)
+  materialises concrete `ScheduleSlot` instances linked by `RecurrenceGroupId`.
+  Each occurrence is an ordinary slot (bookable/cancellable/attributable); edit one
+  = edit that slot; cancel series = cancel future group slots. B complicates
+  booking, capacity, and single-occurrence cancellation. No RRULE exception engine.
+- Constitutional alignment: n/a (operational scheduling).
+- Impacted Docs: `scheduling-booking-blueprint.md` (M7 Refinement).
+- Risks if Delayed: no recurring schedules; teachers/studios hand-create each slot.
+- Next Action: add `RecurringSchedule` aggregate + materialisation command.
+
+## DEC-035
+- Title: Role of trust in the feed/relationship layer; "students a teacher trusts" is relationship metadata
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 student-feed implementation
+- Context: Should the feed show teacher trust, and can a teacher retrieve a list of
+  students they trust? Reviewed via `critic-lenses` (2026-06-16) against the
+  constitution and trust-economy.
+- Decision:
+  - **Trust is non-operational by design** (telos: conscience, not efficiency;
+    TrustRank removed). It is formative (mirror of constancy) and structural
+    (portability = anti-lock-in), never a gating/ranking lever.
+  - The **feed is relationship-driven, never trust-ranked**; no teacher trust score
+    appears in discovery (would re-functionalise trust as a shopping signal).
+  - Trust visible in M7 is **self-only** (`GetPractitionerTrustSummary`) and
+    **tier-free** (Щаблі removed — RES-007).
+  - **"Students the teacher trusts"** cannot derive from the opaque ledger
+    (DEC-022/029) and cannot be shown to others (trust-economy invariants 7 and 2;
+    Article II.1/II.4). The only constitutional form is a **private, teacher-space
+    marking on the teacher→student edge — relationship metadata, not a Довіра
+    signal, no public showcase, no trust weight.** A weighted teacher→student
+    endorsement is a teacher→student Порука — out of M7, needs its own DEC +
+    Article III-B governance.
+  - **Doc fix:** `practitioner-first-blueprint.md §8` "`SearchPractitioners` —
+    Довіра-based ranking" contradicts the telos; discovery ranks by relevance, not
+    Довіра.
+- Constitutional alignment: trust-economy invariants 2, 3, 7 + Privacy Model;
+  constitution Article II.1/II.4; telos (trust-mechanism-spec); trust ≠ mastery.
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §5–§7;
+  `practitioner-first-blueprint.md §8` (ranking correction).
+- Risks if Delayed: trust silently re-enters as a ranking/asset signal, violating
+  the constitution.
+- Next Action: implement self-only tier-free trust summary; correct §8 ranking line.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

@@ -29,7 +29,7 @@ that block all downstream implementation:
 | **Намір (Intention)** | The first public act. Completing a PractitionerProfile with at least one discipline and an availability window makes the practitioner discoverable. |
 | **Studio** | A tenant-scoped venue that provides physical space, scheduling infrastructure, and community. |
 | **StudioCollaboration** | The tenant-scoped linking aggregate between a Practitioner and a Studio. Governs the collaboration lifecycle. |
-| **InstructorAssignment** | A tenant-scoped operational link that activates when StudioCollaboration is Active — grants the practitioner scheduling rights within a studio's context. |
+| **InstructorAssignment** | _Deprecated (DEC-031, 2026-06-16)._ Retired as an aggregate in favour of `StudioInstructor` roster + `ScheduleSlot.InstructorId`, with collaboration-gated "scheduling rights" handled as authorization. See `practitioner-client-relationship-blueprint.md` §3/§13.6. Originally: a tenant-scoped operational link activating when StudioCollaboration is Active. |
 | **TrustLedger** | Append-only platform-scoped ledger of trust acts for a practitioner. Balance is derived, never stored. |
 | **TrustLedgerEntry** | An immutable record of a single trust act: type, delta, timestamp, correlation ID, participant actor IDs. |
 | **Щабель (Milestone)** | A portable, actor-owned trust waypoint issued when a Довіра threshold is crossed. |
@@ -373,7 +373,7 @@ All cross-context reads go through published read models or query contracts.
 |---|---|---|
 | `GetPractitionerPublicProfile` | Public / Student | Returns discoverable profile data |
 | `GetPractitionerTrustSummary` | Practitioner (self only) | Full ledger summary, balance, milestones |
-| `SearchPractitioners` | Public / Student | Discovery query with Довіра-based ranking |
+| `SearchPractitioners` | Public / Student | Discovery query ranked by **relevance** (discipline / place / time / relationship), **not** by Довіра — trust is not a ranking signal (DEC-035; trust-mechanism-spec telos). |
 
 ### Studio Context (StudioCollaboration)
 
