@@ -25,6 +25,18 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Must not own: class scheduling, bookings, payments, or client CRM records.
 - Architectural note: TeacherProfile does not implement ITenantOwned. See DEC-003 for the platform-scoped aggregate decision.
 
+## Relationships
+- Purpose: platform-scoped teacher↔student directed graph + thin Student facet (M7).
+- Core responsibilities: relationship edge lifecycle (establish/sever per side), channel-right grant/revocation, StudentProfile facet.
+- Main concepts: TeacherStudentRelationship (two independent directed edges), StudentProfile, channel-right.
+- Owned entities: TeacherStudentRelationship (or two single-edge aggregates — see blueprint §13.3), StudentProfile.
+- Scope: platform-scoped — IPlatformOwned, no TenantId. Edge endpoints are registered PlatformActorIds only.
+- External dependencies: Identity & Access (User → PlatformActorId), Notifications (delivery via INotificationChannel).
+- Events published: StudentProfileProvisioned, StudentEdgeEstablished/Severed, TeacherEdgeEstablished/Severed, RelationshipChannelRevoked.
+- Events consumed: none mandatory (M7).
+- Must not own: trust ledger (Practitioner/platform), slots/bookings (tenant), contact data (channel-right only — Article II).
+- Architectural note: RES-009 (stored not derived); edge ≠ ledger (severing never rewrites trust history). See TRC-TEACHER-STUDENT-REL-001, DEC-033.
+
 ## Identity & Access
 - Purpose: authentication, authorization, role/claim boundaries.
 - Core responsibilities: local/social auth, role policies, token flows.
@@ -47,13 +59,14 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 
 ## Scheduling
 - Purpose: class planning and schedule publication.
-- Core responsibilities: class types, schedules, slot capacity setup.
-- Main concepts: Class Type, Class, Schedule, Schedule Slot.
-- Owned entities: ClassType, Schedule, ScheduleSlot.
+- Core responsibilities: class types, schedules, slot capacity setup, instructor roster, recurrence.
+- Main concepts: Class Type, Class, Schedule, Schedule Slot, StudioInstructor (roster), RecurringSchedule.
+- Owned entities: ClassType, Schedule, ScheduleSlot, StudioInstructor (DEC-031), RecurringSchedule (DEC-034).
+- Scope: tenant-scoped. StudioInstructor carries LinkedActorId : PlatformActorId? (nullable scalar join key, not an FK — set on practitioner consent, DEC-032).
 - External dependencies: none mandatory.
-- Events published: ClassScheduled, ScheduleSlotUpdated, SlotCapacityChanged.
+- Events published: ClassScheduled, ScheduleSlotUpdated, SlotCapacityChanged, StudioInstructorAdded/Linked, SlotInstructorChanged, RecurringScheduleMaterialised.
 - Events consumed: InstructorAvailabilityUpdated (if introduced).
-- Must not own: booking reservations or attendance states.
+- Must not own: booking reservations, attendance states, or platform identity (PractitionerProfile).
 
 ## Booking
 - Purpose: reservation lifecycle for schedule slots.

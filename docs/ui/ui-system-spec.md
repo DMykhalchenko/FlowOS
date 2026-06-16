@@ -168,9 +168,11 @@ is full-width but height-bounded with glow.
 | streak | transparent | `--ouchre` | — | flame glyph |
 | delta (+240) | `--take-lo` | `--take` | — | num font |
 
-Tier-trust badge is special: it is the earned trust signal. Shows aggregated
-Щабель + total Довіра only — never raw ledger entries (trust-economy §7).
-11px/500, radius `--r-pill`, quiet and clean.
+tier-trust badge — **deprecated** (RES-007: Щаблі removed; DEC-035: trust is
+self-only and never a public/discovery signal). There is **no public trust badge**:
+Довіра balance is visible to the owner only (`/practitioner/trust`, tier-free
+summary — trust-economy §7 Privacy Model, "numeric balance: visible to others = No").
+The row is retained only until call sites are removed; do not use for new surfaces.
 
 ### 3.3 Cards
 

@@ -16,6 +16,7 @@ FlowOS delivery is organized by vertical slices and business capabilities, not t
 - M2 Payments & Memberships
 - M3 Engagement, Shop, Analytics
 - M4 SaaS Hardening
+- M5 Practitioner Platform — practitioner-first brand/identity surfaces (Media, ContentHub v2, public page); separate track from the trust-hardening milestones M6–M9 (see `docs/product/trust-hardening-milestones.md`).
 
 ---
 
