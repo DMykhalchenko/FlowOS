@@ -30,12 +30,20 @@ decision must be **cheap and safe** and must not lock the domain to a storage ch
 
 **3. Serving — through-app, `GET /media/{ref}` (cheap + safe).**
 - The app streams from the store and **enforces owner/tenant scope** on every read.
-  **Isolation contract (load-bearing):** `GET /media/{ref}` resolves the **owning
-  aggregate** for the key, derives its scope (`TenantId` for tenant-owned, `ActorId`
-  for platform-owned), and runs it through the existing `TenantScopeGuard` before
-  streaming — a cross-tenant or tenant↔platform mismatch returns 404/403, never bytes
-  just because the object exists. **Media keys are non-enumerable** (unguessable);
-  opacity here is a security property, not only an abstraction.
+  **Isolation contract (load-bearing):** `GET /media/{ref}` derives the asset's owner
+  scope (`TenantId` for tenant-owned, `ActorId` for platform-owned) and enforces it
+  before streaming — a cross-tenant request, or a non-tenant request reaching
+  tenant-owned media, returns 404, never bytes just because the object exists.
+  Platform-owned media (avatars/profiles) is platform-global and readable by any
+  authenticated caller. **Media keys are non-enumerable** (unguessable); opacity here
+  is a security property, not only an abstraction.
+- **Scope source (#1181 reconciliation):** because there is **no `MediaAsset` index**
+  for MVP (§6), there is no key→owner table to resolve the owning aggregate from the
+  ref. Scope is instead **tagged into the opaque key at upload** —
+  `{t|p}.{ownerId:N}.{random:N}` — and recovered by the serving endpoint
+  (`MediaScope` + `MediaAccessPolicy`); the random component keeps the full key
+  non-enumerable. The store stays scope-agnostic. When a tracked `Media` module is
+  later promoted, scope can move to the index without changing the port or callers.
 - **CSP stays `img-src 'self'`** — no public bucket, no signed-URL/CDN origin to
   allow. This keeps media non-extractable (Article II — no data-as-asset).
 - A future move to direct-CDN/signed-URL serving (for performance) is a localized
