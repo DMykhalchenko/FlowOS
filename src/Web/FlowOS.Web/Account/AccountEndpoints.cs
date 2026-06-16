@@ -129,9 +129,7 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        ITenantRepository tenantRepository,
-        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
-        CancellationToken cancellationToken)
+        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request)
     {
         var errors = new List<string>();
 
@@ -159,13 +157,15 @@ public static class AccountEndpoints
             return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
         }
 
-        // Self-registration provisions a new studio: the registrant owns a tenant and
-        // holds the Host facet role, so the workspace they land on is fully accessible.
-        await ProvisionStudioForUserAsync(
-            user, request.FullName!, request.Email!, userManager, roleManager, tenantRepository, cancellationToken);
+        // Every account starts as a Student; Host/Teacher facets are deliberate later
+        // activations on /activate, never a registration default (facet identity model,
+        // TRC-HUMAN-FIRST-SPEC-001). Registration provisions no Studio tenant.
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
         await signInManager.SignInAsync(user, isPersistent: false);
-        return Results.Redirect(AuthenticatedHome);
+        return Results.Redirect("/activate");
     }
 
     private static async Task<IResult> HandleCreateStudio(
