@@ -125,10 +125,7 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(AuthorizationPolicies.StudioStaff, policy =>
     {
         policy.RequireAuthenticatedUser();
-        policy.RequireRole(
-            FlowOSRoles.StudioOwner,
-            FlowOSRoles.StudioAdmin,
-            FlowOSRoles.Receptionist);
+        policy.RequireRole(FlowOSRoles.Host);
     });
 });
 builder.Services.ConfigureApplicationCookie(options =>
@@ -236,9 +233,9 @@ if (applyMigrations)
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<LearningPathsDbContext>().Database.MigrateAsync();
 
-    // Dev convenience only — never seed a StudioOwner in staging/production.
+    // Dev convenience only — never seed a Host in staging/production.
     if (isLocalEnvironment)
-        await DevAdminSeeder.SeedStudioOwnerAsync(sp, builder.Configuration);
+        await DevAdminSeeder.SeedHostAsync(sp, builder.Configuration);
 
     // Scenario seeding (FLOWOS_SEED_PROFILE). No-op when unset; hard-guards Production.
     await sp.GetRequiredService<FlowOS.Web.Seeding.SeedRunner>().RunAsync(

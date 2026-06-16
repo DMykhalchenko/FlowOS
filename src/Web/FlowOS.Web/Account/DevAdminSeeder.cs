@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Identity;
 
 namespace FlowOS.Web.Account;
 
-// Development-only convenience: guarantees a StudioOwner account exists so the
+// Development-only convenience: guarantees a Host account exists so the
 // role-gated /admin/* area is reachable before real role assignment is built.
 // Never invoked outside Development/Container — see Program.cs.
 public static class DevAdminSeeder
 {
-    public static async Task SeedStudioOwnerAsync(IServiceProvider services, IConfiguration configuration)
+    public static async Task SeedHostAsync(IServiceProvider services, IConfiguration configuration)
     {
         var email = configuration["DevSeed:StudioOwner:Email"] ?? "dev-owner@flowos.local";
         var password = configuration["DevSeed:StudioOwner:Password"] ?? "DevOwner!2026";
@@ -16,8 +16,8 @@ public static class DevAdminSeeder
         var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
         var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
 
-        if (!await roleManager.RoleExistsAsync(FlowOSRoles.StudioOwner))
-            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.StudioOwner));
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host));
 
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
@@ -27,10 +27,10 @@ public static class DevAdminSeeder
             var created = await userManager.CreateAsync(user, password);
             if (!created.Succeeded)
                 throw new InvalidOperationException(
-                    $"Dev StudioOwner seed failed: {string.Join("; ", created.Errors.Select(e => e.Description))}");
+                    $"Dev Host seed failed: {string.Join("; ", created.Errors.Select(e => e.Description))}");
         }
 
-        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.StudioOwner))
-            await userManager.AddToRoleAsync(user, FlowOSRoles.StudioOwner);
+        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Host))
+            await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
     }
 }

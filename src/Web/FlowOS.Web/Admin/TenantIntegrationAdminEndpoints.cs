@@ -23,7 +23,7 @@ public static class TenantIntegrationAdminEndpoints
             options.AddPolicy(PolicyName, policy =>
             {
                 policy.RequireAuthenticatedUser();
-                policy.RequireRole(FlowOSRoles.StudioOwner, FlowOSRoles.StudioAdmin);
+                policy.RequireRole(FlowOSRoles.Host);
             });
         });
 
@@ -44,8 +44,7 @@ public static class TenantIntegrationAdminEndpoints
     }
 
     public static bool CanManageTenantIntegrations(ClaimsPrincipal user)
-        => user.Identity?.IsAuthenticated == true
-           && (user.IsInRole(FlowOSRoles.StudioOwner) || user.IsInRole(FlowOSRoles.StudioAdmin));
+        => user.Identity?.IsAuthenticated == true && user.IsInRole(FlowOSRoles.Host);
 
     public static bool TryGetTenantId(ClaimsPrincipal user, out TenantId tenantId)
     {

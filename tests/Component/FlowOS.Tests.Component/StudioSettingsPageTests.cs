@@ -66,7 +66,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Owner"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.StudioOwner),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

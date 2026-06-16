@@ -116,7 +116,7 @@ public sealed class ContentHubPageTests : FlowOSTestContext
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, "Admin"),
-            new(ClaimTypes.Role, FlowOSRoles.Instructor)
+            new(ClaimTypes.Role, FlowOSRoles.Host)
         };
         if (tenantId is { } id)
             claims.Add(new Claim("tenant_id", id.ToString()));

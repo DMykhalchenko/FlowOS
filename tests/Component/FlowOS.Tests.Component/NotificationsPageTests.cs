@@ -91,8 +91,8 @@ public sealed class NotificationsPageTests : FlowOSTestContext
         // which renders the flow-state-panel with heading + body copy.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.Name, "Owner"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.StudioOwner)
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host)
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -112,8 +112,8 @@ public sealed class NotificationsPageTests : FlowOSTestContext
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
-            new Claim(ClaimTypes.Name, "Receptionist"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Receptionist),
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));

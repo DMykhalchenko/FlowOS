@@ -178,7 +178,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         new(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Receptionist"),
-            new Claim(ClaimTypes.Role, FlowOSRoles.Receptionist),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
             new Claim("tenant_id", tenantId.ToString())
         ], "test"));
 
