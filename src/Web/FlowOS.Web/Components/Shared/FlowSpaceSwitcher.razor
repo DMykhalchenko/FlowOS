@@ -15,25 +15,19 @@
                 {
                     <a href="/dashboard"
                        class="flow-space-tab @(IsStudentActive ? "is-active" : "")"
-                       aria-current="@(IsStudentActive ? "page" : null)">
-                        Student
-                    </a>
+                       aria-current="@(IsStudentActive ? "page" : null)">Student</a>
                 }
                 @if (hasTeacher)
                 {
                     <a href="/practitioner/profile"
                        class="flow-space-tab @(IsTeacherActive ? "is-active" : "")"
-                       aria-current="@(IsTeacherActive ? "page" : null)">
-                        Teacher
-                    </a>
+                       aria-current="@(IsTeacherActive ? "page" : null)">Teacher</a>
                 }
                 @if (hasHost)
                 {
                     <a href="/admin/crm"
                        class="flow-space-tab @(IsHostActive ? "is-active" : "")"
-                       aria-current="@(IsHostActive ? "page" : null)">
-                        Studio
-                    </a>
+                       aria-current="@(IsHostActive ? "page" : null)">Studio</a>
                 }
             </nav>
         }

@@ -1,0 +1,32 @@
+.flow-space-switcher {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}
+
+.flow-space-tab {
+    padding: 4px 0;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--sumi-2, #574f43);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color .1s ease, border-color .1s ease;
+    white-space: nowrap;
+}
+
+.flow-space-tab:hover {
+    color: var(--take, #5e7a3f);
+}
+
+.flow-space-tab:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.flow-space-tab.is-active {
+    font-weight: 700;
+    color: var(--sumi, #2a2620);
+    border-bottom: 2px solid currentColor;
+}
