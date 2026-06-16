@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Events;
@@ -122,6 +123,49 @@ public sealed class PractitionerProfileTests
         var ex = Assert.Throws<InvalidOperationException>(profile.Delete);
 
         Assert.Equal("practitioner.profile_already_deleted", ex.Message);
+    }
+
+    [Fact]
+    public void SetAvatar_SetsReference()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var avatar = MediaRef.From("p.actor.image");
+
+        profile.SetAvatar(avatar);
+
+        Assert.Equal(avatar, profile.Avatar);
+    }
+
+    [Fact]
+    public void SetAvatar_EmptyRef_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetAvatar(default));
+
+        Assert.Equal("practitioner.avatar_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void SetAvatar_DeletedProfile_Throws()
+    {
+        var profile = CreateActiveProfile();
+        profile.Delete();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.SetAvatar(MediaRef.From("p.actor.image")));
+
+        Assert.Equal("practitioner.profile_deleted", ex.Message);
+    }
+
+    [Fact]
+    public void ClearAvatar_RemovesReference()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        profile.SetAvatar(MediaRef.From("p.actor.image"));
+
+        profile.ClearAvatar();
+
+        Assert.Null(profile.Avatar);
     }
 
     [Fact]

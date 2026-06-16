@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Media;
+using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using Microsoft.AspNetCore.Mvc;
@@ -65,6 +67,42 @@ internal static class PractitionerEndpoints
         {
             var profile = await client.RemoveDisciplineAsync(
                 PractitionerProfileId.From(request.ProfileId), request.Name, request.Category, ct);
+            return Results.Ok(profile);
+        });
+
+        // Upload an avatar: store the bytes under a platform-scoped key (DEC-032 — ownership
+        // mirrors the owner) with on-upload variants, then set the MediaRef on the profile. The
+        // avatar is served via GET /media/{ref} (ADR-0011 through-app; CSP img-src 'self' unchanged).
+        group.MapPost("/profile/avatar", async (
+            IFormFile? file,
+            ClaimsPrincipal user,
+            MediaUploadService uploads,
+            SetPractitionerAvatarHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+            if (file is null)
+                return Results.BadRequest(new { error = "media.upload_file_required" });
+
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, ct);
+
+            var avatar = await uploads.UploadAsync(
+                new MediaContent(buffer.ToArray(), file.ContentType), MediaScope.ForPlatform(actorId), ct);
+            var profile = await handler.HandleAsync(new SetPractitionerAvatarCommand(actorId, avatar), ct);
+            return Results.Ok(profile);
+        }).DisableAntiforgery();
+
+        group.MapDelete("/profile/avatar", async (
+            ClaimsPrincipal user,
+            ClearPractitionerAvatarHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var profile = await handler.HandleAsync(new ClearPractitionerAvatarCommand(actorId), ct);
             return Results.Ok(profile);
         });
 

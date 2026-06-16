@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Domain.Events;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -14,6 +15,11 @@ public sealed class PractitionerProfile : IPlatformOwned
     public string DisplayName { get; private set; } = null!;
     public PractitionerSlug Slug { get; private set; }
     public PractitionerStatus Status { get; private set; }
+
+    // Optional avatar, held inline as an opaque MediaRef (ADR-0011) keyed under the platform
+    // actor's scope (DEC-032 — ownership mirrors the owner). Never a URL.
+    public MediaRef? Avatar { get; private set; }
+
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -80,6 +86,22 @@ public sealed class PractitionerProfile : IPlatformOwned
 
         Status = PractitionerStatus.Deleted;
         AddDomainEvent(new PractitionerProfileDeleted(ActorId, Id, DateTimeOffset.UtcNow));
+    }
+
+    public void SetAvatar(MediaRef avatar)
+    {
+        EnsureNotDeleted();
+
+        if (avatar.IsEmpty)
+            throw new InvalidOperationException("practitioner.avatar_invalid");
+
+        Avatar = avatar;
+    }
+
+    public void ClearAvatar()
+    {
+        EnsureNotDeleted();
+        Avatar = null;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)
