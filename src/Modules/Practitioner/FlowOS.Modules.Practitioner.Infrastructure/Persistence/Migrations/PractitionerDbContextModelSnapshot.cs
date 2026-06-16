@@ -32,6 +32,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
+                    b.Property<string>("Avatar")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("avatar_ref");
+
                     b.Property<string>("Disciplines")
                         .IsRequired()
                         .HasColumnType("jsonb")

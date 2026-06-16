@@ -34,6 +34,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
+        services.AddScoped<SetPractitionerAvatarHandler>();
+        services.AddScoped<ClearPractitionerAvatarHandler>();
 
         // DEC-030 A — load governed weights from versioned JSON under CODEOWNERS (config/trust/),
         // read-only at startup. Resolved lazily; nothing appends in M6 (handler is test-only until M7).
