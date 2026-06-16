@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Domain.Aggregates;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -27,6 +28,12 @@ public sealed class ShopDbContext : DbContext
             b.Property(p => p.PriceKopecks).HasColumnName("price_kopecks");
             b.Property(p => p.StockCount).HasColumnName("stock_count");
             b.Property(p => p.IsAvailable).HasColumnName("is_available");
+            b.Property(p => p.Image)
+                .HasConversion(
+                    image => image.HasValue ? image.Value.Key : null,
+                    raw => string.IsNullOrEmpty(raw) ? null : MediaRef.From(raw))
+                .HasColumnName("image_ref")
+                .HasMaxLength(128);
             b.Ignore(p => p.DomainEvents);
             b.HasIndex(nameof(Product.TenantId)).HasDatabaseName("ix_products_tenant_id");
         });

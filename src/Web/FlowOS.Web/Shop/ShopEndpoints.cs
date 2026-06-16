@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.Media;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -27,6 +28,31 @@ internal static class ShopEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
             var dto = await handler.HandleAsync(new CreateProductCommand(tenantId, req.Name, req.Category, req.PriceKopecks, req.Stock), ct);
             return Results.Created($"/products/{dto.Id}", dto);
+        });
+
+        // Upload a product image: store the bytes (tenant-scoped key, on-upload variants) and set
+        // the resulting MediaRef on the product. The image is then served via GET /media/{ref}.
+        products.MapPost("/{id:guid}/image", async (Guid id, IFormFile? file, ClaimsPrincipal user, MediaUploadService uploads, SetProductImageHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            if (file is null)
+                return Results.BadRequest(new { error = "media.upload_file_required" });
+
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, ct);
+
+            var image = await uploads.UploadAsync(new MediaContent(buffer.ToArray(), file.ContentType), MediaScope.ForTenant(tenantId), ct);
+            var dto = await handler.HandleAsync(new SetProductImageCommand(tenantId, new ProductId(id), image), ct);
+            return Results.Ok(dto);
+        }).DisableAntiforgery();
+
+        products.MapDelete("/{id:guid}/image", async (Guid id, ClaimsPrincipal user, ClearProductImageHandler handler, CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+            var dto = await handler.HandleAsync(new ClearProductImageCommand(tenantId, new ProductId(id)), ct);
+            return Results.Ok(dto);
         });
 
         var orders = app.MapGroup("/orders").RequireAuthorization();

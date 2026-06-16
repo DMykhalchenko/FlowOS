@@ -251,6 +251,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Relationship
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Relationships.Domain", "tests\Unit\FlowOS.Tests.Unit.Relationships.Domain\FlowOS.Tests.Unit.Relationships.Domain.csproj", "{70BD13A6-991C-49FE-9437-B6E607A93B20}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Shop.Domain", "tests\Integration\FlowOS.Tests.Integration.Shop.Domain\FlowOS.Tests.Integration.Shop.Domain.csproj", "{147ACADC-C8F0-49C8-A134-D2A7C47D7088}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1413,6 +1415,18 @@ Global
 		{70BD13A6-991C-49FE-9437-B6E607A93B20}.Release|x64.Build.0 = Release|Any CPU
 		{70BD13A6-991C-49FE-9437-B6E607A93B20}.Release|x86.ActiveCfg = Release|Any CPU
 		{70BD13A6-991C-49FE-9437-B6E607A93B20}.Release|x86.Build.0 = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|x64.Build.0 = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Debug|x86.Build.0 = Debug|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|Any CPU.Build.0 = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|x64.ActiveCfg = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|x64.Build.0 = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|x86.ActiveCfg = Release|Any CPU
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1539,5 +1553,6 @@ Global
 		{EE2BB4AB-754E-48AF-8B7A-BD6CB90A49AF} = {7CF4F71D-0E95-D2BA-94FE-FC6E03BD92A9}
 		{E3B7F515-EC5B-4D3A-8D51-B20CD7E5487E} = {7CF4F71D-0E95-D2BA-94FE-FC6E03BD92A9}
 		{70BD13A6-991C-49FE-9437-B6E607A93B20} = {0EEED3BB-EE22-1D81-F679-B68F8161BB9F}
+		{147ACADC-C8F0-49C8-A134-D2A7C47D7088} = {7FE459BC-C936-DDF7-F97E-DEA2697C6998}
 	EndGlobalSection
 EndGlobal
