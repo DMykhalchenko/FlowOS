@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Shop.Domain.Events;
 using FlowOS.Modules.Shop.Domain.ValueObjects;
@@ -15,6 +16,13 @@ public sealed class Product : ITenantOwned
     public long PriceKopecks { get; private set; }
     public int StockCount { get; private set; }
     public bool IsAvailable { get; private set; }
+
+    /// <summary>
+    /// Optional product image, held inline as an opaque <see cref="MediaRef"/> (ADR-0011). The
+    /// asset's scope is inherited from this tenant-owned aggregate — the upload tags the owning
+    /// tenant into the key, so serving enforces tenant isolation without a cross-context FK.
+    /// </summary>
+    public MediaRef? Image { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -56,5 +64,16 @@ public sealed class Product : ITenantOwned
     public void Discontinue()
     {
         IsAvailable = false;
+    }
+
+    public void SetImage(MediaRef image)
+    {
+        if (image.IsEmpty) throw new InvalidOperationException("shop.product_image_invalid");
+        Image = image;
+    }
+
+    public void ClearImage()
+    {
+        Image = null;
     }
 }

@@ -23,6 +23,8 @@ public static class ShopInfrastructureExtensions
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<CreateProductHandler>();
+        services.AddScoped<SetProductImageHandler>();
+        services.AddScoped<ClearProductImageHandler>();
         services.AddScoped<PlaceOrderHandler>();
         services.AddScoped<CancelOrderHandler>();
         services.AddScoped<GetTenantProductsQueryHandler>();

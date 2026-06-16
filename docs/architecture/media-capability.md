@@ -38,6 +38,14 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
   HTML error-page redirect — so an `<img>` fails cleanly. **CSP stays `img-src 'self'`**
   (guarded by `MediaCspImgSrcGuardTests`); serving is through-app, no public origin.
 
+## Consumers
+
+- **Shop `Product` image** (tenant-scoped, #1183) — the first real consumer. `Product` holds a
+  nullable `MediaRef` inline (EF value-converted to an `image_ref` string column; no nav/FK).
+  `POST /products/{id}/image` uploads via `MediaUploadService` (tenant-scoped key) and sets the
+  ref; `GET /media/{ref}` serves it; a foreign tenant gets 404. Platform avatars/profiles are
+  deferred to the Facet Identity track (#1175) to avoid overlap.
+
 ## MVP limitations (recorded)
 
 - **No real thumbnail resizing yet.** `PassthroughMediaVariantGenerator` produces the
