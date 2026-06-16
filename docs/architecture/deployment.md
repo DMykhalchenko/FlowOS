@@ -250,7 +250,22 @@ host is the tunnel token (`CLOUDFLARE_TUNNEL_TOKEN` in `.env`).
 ### DNS / TLS
 
 - The tunnel route creates a proxied (orange-cloud) CNAME automatically; **Universal SSL** gives
-  edge TLS. Set SSL/TLS mode to **Full**.
+  edge TLS. Set SSL/TLS mode to **Full (strict)** (origin cert is Cloudflare-issued, so strict is safe).
+
+### HTTPS enforcement and HSTS (TRC-SEC-HTTPS-001)
+
+Configure these once in the Cloudflare dashboard — zone `mykhalchenko.org` — under
+**SSL/TLS → Edge Certificates**:
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| **Always Use HTTPS** | On | HTTP requests at the edge are 301-redirected to HTTPS before reaching the tunnel. |
+| **HTTP Strict Transport Security (HSTS)** | `max-age=31536000; includeSubDomains` | Instructs browsers never to use plain HTTP for this zone. Enable `preload` only after observing the header in production (preload list removal takes months). |
+| **Minimum TLS Version** | TLS 1.2 | Drops TLS 1.0/1.1; compatible with all modern clients. |
+
+> **Defence-in-depth:** `SecurityHeadersMiddleware` also sets `Strict-Transport-Security` on every
+> non-Development response (see `src/Web/FlowOS.Web/Middleware/SecurityHeadersMiddleware.cs`), so
+> HSTS is sent even if origin is reached without the Cloudflare proxy.
 
 ### WAF / rate-limiting
 
