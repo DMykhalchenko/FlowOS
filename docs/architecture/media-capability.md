@@ -26,6 +26,17 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
   - `MediaUploadPolicy` — upload validation (max size + allowed content types).
   - `IMediaVariantGenerator` — the on-upload variant-generation port.
   - `MediaUploadService` — validate → generate variants → store, returning a `MediaRef`.
+  - `MediaScope` — the owner scope (tenant/platform) tagged into the opaque key
+    (`{t|p}.{ownerId:N}.{random:N}`), so serving can derive scope without a
+    `MediaAsset` index. The random component keeps the key non-enumerable.
+  - `MediaAccessPolicy` — the serving isolation contract: tenant media is readable only
+    within its tenant; platform media (avatars) is platform-global and readable by any
+    authenticated caller. A mismatch denies; the endpoint maps a denial to 404.
+- **Serving** (`src/Web/FlowOS.Web/Media`): `GET /media/{ref}` (auth-required) parses the
+  scope from the key, enforces `MediaAccessPolicy`, then streams the rendition from
+  `IMediaStore`. It returns **raw** status codes (404/403/401) — excluded from the app's
+  HTML error-page redirect — so an `<img>` fails cleanly. **CSP stays `img-src 'self'`**
+  (guarded by `MediaCspImgSrcGuardTests`); serving is through-app, no public origin.
 
 ## MVP limitations (recorded)
 

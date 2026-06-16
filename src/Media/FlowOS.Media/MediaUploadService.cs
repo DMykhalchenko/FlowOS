@@ -21,13 +21,14 @@ public sealed class MediaUploadService
         _policy = policy;
     }
 
-    public async Task<MediaRef> UploadAsync(MediaContent content, CancellationToken cancellationToken = default)
+    public async Task<MediaRef> UploadAsync(MediaContent content, MediaScope scope, CancellationToken cancellationToken = default)
     {
         _policy.Validate(content.ContentType, content.Length);
 
-        // Keys are non-enumerable (unguessable) — opacity is a security property here, not only
-        // an abstraction (ADR-0011 §3). A fresh GUID per upload is unique and unordered.
-        var reference = MediaRef.From(Guid.NewGuid().ToString("N"));
+        // The key tags the owner scope (so serving can enforce isolation without a MediaAsset
+        // index) and carries a fresh random component, keeping the full key non-enumerable —
+        // opacity is a security property here, not only an abstraction (ADR-0011 §3).
+        var reference = MediaRef.From(scope.ToKey(Guid.NewGuid()));
 
         var variants = _variantGenerator.Generate(content);
         foreach (var (variant, renditionContent) in variants)
