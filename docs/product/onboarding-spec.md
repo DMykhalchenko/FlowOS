@@ -86,13 +86,23 @@ Until verified, the user may NOT:
 
 ## Facet activation after onboarding
 
-A user may activate additional facets at any time from their profile settings:
-- "Activate Practitioner facet" — prompts for discipline declaration and profile setup.
-- "Activate Studio facet" — prompts for space description.
+Implemented in #1189 (M5). The `/activate` page lets any authenticated actor choose and
+activate one or more facets:
 
-Each facet activation is recorded as a fact (immutable record). Starting a facet cannot
-be undone — only paused (the record that this person started acting as a Practitioner or
-Studio remains).
+- **Student** → provisions a `StudentProfile` via `ActivateStudentFacetCommand` (idempotent).
+  Redirects to the student dashboard on success.
+- **Teacher / Practitioner** → provisions a `PractitionerProfile` via
+  `CreatePractitionerProfileCommand` (idempotent at the endpoint level). Redirects to
+  `/practitioner/profile` on success.
+- **Studio / Host** → triggers the existing studio-setup flow (`/account/create-studio`).
+
+Invariants enforced at the activation layer (DEC-033, RES-007):
+- Activation does not gate on mastery level or tier (RES-007 — Щаблі removed).
+- Host Staff is not a selectable facet (anti-gaming invariant).
+- Facet records are immutable once started — they can be suspended but not deleted (HF-1).
+
+A user may return to `/activate` at any time to add additional facets without affecting
+existing facet profiles.
 
 ---
 

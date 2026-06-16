@@ -1,9 +1,13 @@
 using System.Security.Claims;
 using System.Text;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Relationships.Application.Commands;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 
@@ -78,6 +82,14 @@ public static class AccountEndpoints
 
         app.MapPost("/account/unlink-facebook", HandleUnlinkFacebook)
            .RequireAuthorization();
+
+        app.MapPost("/account/activate-student", HandleActivateStudent)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/activate-teacher", HandleActivateTeacher)
+           .RequireAuthorization()
+           .DisableAntiforgery();
 
         return app;
     }
@@ -614,6 +626,46 @@ public static class AccountEndpoints
         return Results.Redirect("/account/settings/security?success=facebook_unlinked");
     }
 
+
+    private static async Task<IResult> HandleActivateStudent(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        ActivateStudentFacetHandler activateStudent,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var actorId = PlatformActorId.From(user.Id);
+        var email = user.Email ?? user.UserName ?? string.Empty;
+        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+
+        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
+        return Results.Redirect(AuthenticatedHome);
+    }
+
+    private static async Task<IResult> HandleActivateTeacher(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        IPractitionerProfileRepository practitionerRepo,
+        CreatePractitionerProfileHandler createPractitioner,
+        CancellationToken ct)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        var actorId = PlatformActorId.From(user.Id);
+        var email = user.Email ?? user.UserName ?? string.Empty;
+        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+
+        var existing = await practitionerRepo.FindByActorAsync(actorId, ct);
+        if (existing is null)
+            await createPractitioner.HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), ct);
+
+        return Results.Redirect("/practitioner/profile");
+    }
 
     private static async Task<IResult> HandleLogout(
         SignInManager<FlowOSUser> signInManager)
