@@ -914,6 +914,36 @@ Use this log to prevent implicit decisions and silent drift.
   on public surfaces (§14.6) is in tension with this decision (trust not public).
   Resolve before any aura work — separate epic (Media + discipline-tagged ledger).
 
+## DEC-037
+- Title: No public visualisation of the trust system (aura saturation resolution)
+- Status: Decided
+- Priority: P1
+- Owner: Product + Platform Domain Lead
+- Decision Deadline: before any aura / trust-visual implementation
+- Context: The element "aura" (`discipline-taxonomy.md` §The aura) renders behind the
+  avatar with saturation = f(Довіра). Rendered publicly, that is a public,
+  trust-derived signal — in tension with DEC-035 (trust not a discovery signal) and
+  the public-profile trust removal (DEC-036). Needed a firm rule.
+- Decision: **No surface renders a public visualisation of the Довіра/trust system** —
+  not as a number, badge, colour intensity, ranking, or any derived visual. Applied
+  to the aura:
+  - **Element** channel (discipline colour family) — pure taxonomy → may be public.
+  - **Saturation = Довіра** — visible **self-only or to relationship participants**
+    (explicit teacher↔student edge counterpart); never public; aggregated colour, not
+    a number, never raw entries.
+  - **Glow = repetitions** — defaults to the same self/participants treatment; any
+    public "activity" use is a separate explicit decision, not assumed.
+- Constitutional alignment: trust-economy §7 Privacy Model (numeric balance not
+  visible to others; individual acts not exposed); telos (trust not an efficiency/
+  shopping signal); DEC-035; DEC-036.
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §14.6;
+  `discipline-taxonomy.md` (aura visibility); `ui-system-spec.md` (no public trust visual).
+- Risks if Delayed: the aura ships a public trust gradient — a constitutional breach
+  re-introducing the public trust signal we removed in DEC-036.
+- Next Action: when the aura epic starts (depends on Media + discipline-tagged
+  ledger), gate the saturation/glow channels to self/relationship-participants;
+  annotate `discipline-taxonomy.md §The aura` with this visibility rule.
+
 ---
 
 ## Operating Rules

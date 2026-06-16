@@ -310,7 +310,7 @@ and is **not a blocker** for M7.
 | Per-role ledger projection (trust-as-teacher ≠ trust-as-student over one ledger) | Epic #452 |
 | `SearchPractitioners` ranking correction (relevance, not Довіра) | **Done** — applied to practitioner-first-blueprint §8 |
 | `TeacherStudentRelationship`: one root holding both edges vs two source-owned single-edge aggregates | Before Relationships scaffold (see §13) — **decided: two single-edge aggregates** |
-| **Aura saturation = Довіра on public surfaces** vs DEC-035 (trust not public) — §14.6 options A/B/C | Before any aura implementation (separate epic) |
+| ~~Aura saturation = Довіра on public surfaces~~ — **resolved DEC-037**: element public; saturation/glow self or relationship-participants only; no public trust visualisation | Resolved 2026-06-16 |
 | Student "Path" page (`StudentJourneyQuery`) — completed (cross-studio) × next (feed) | M7 impl task (§14.5) |
 
 ---
@@ -497,17 +497,17 @@ Dependencies: the Media capability (avatar) and a **discipline tag on
 `TrustLedgerEntry`** for per-discipline Довіра/repetition attribution
 (discipline-taxonomy OPEN #3). This is a **separate epic**, noted here for coherence.
 
-**🔴 OPEN CONFLICT (do not implement until resolved):** aura **saturation = Довіра**
-rendered on a **public** surface is a public, trust-derived signal — in tension with
-DEC-035 (trust is not a discovery/ranking signal) and with the public-profile trust
-removal (§14.3). `discipline-taxonomy.md` argues it is privacy-safe (aggregated,
-indirect, invariant 7), but "deeper colour = more recognised" still functions as a
-comparative trust impression in discovery. Options:
-- **A (recommended):** public aura uses **element (+ practice/glow) only**, never the
-  Довіра-saturation channel; saturation is self-only (own space). Removes public
-  trust leakage, keeps the element character.
-- **B:** keep saturation public as the permitted "aggregated indirect signal" — but
-  this re-opens DEC-035 and needs a `critic-lenses` pass + explicit amendment.
-- **C:** aura is self-only entirely; public profile shows no aura.
+**✅ RESOLVED (DEC-037, 2026-06-16) — no public visualisation of the trust system.**
+- **Element** channel (discipline colour family) — pure taxonomy, not trust → **may
+  be public** (this is the only public aura channel).
+- **Saturation = Довіра (recognition)** — the trust channel → visible **self-only or
+  to relationship participants** (the explicit teacher↔student edge counterpart);
+  **never public.** When shown to a participant it stays aggregated (colour, not a
+  number) and never exposes raw entries (invariant 7).
+- **Glow = repetitions (practice)** — also ledger-derived intensity → defaults to the
+  same self/participants treatment as saturation. (May be relaxed to a public
+  *activity* signal only by a separate explicit decision — not assumed.)
 
-Resolution owner: product + trust. Tracked as an open question (§12).
+Firm principle (general, beyond the aura): **no surface renders a public visualisation
+of the Довіра/trust system** — not as a number, badge, colour intensity, ranking, or
+any derived visual. Trust is self-only or relationship-gated; discovery is by relevance.

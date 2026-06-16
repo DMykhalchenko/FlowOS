@@ -65,6 +65,12 @@ Behind the avatar, the practitioner's elements blend into a soft aura that bleed
 the page background — the profile is coloured by the character of their practice. Static
 (no animation), per design-philosophy principle 4.
 
+**Visibility (DEC-037 — no public visualisation of the trust system):** only the
+**element** channel (discipline colour family) may be public. The **saturation**
+(= Довіра) and **glow** (= repetitions) channels are ledger-derived and are shown
+**self-only or to relationship participants** (the explicit edge counterpart), never
+publicly — aggregated colour only, never a number or raw entries.
+
 ### Довіра remains the base unit
 
 Довіра is unchanged and irreducible. Saturation is a function of Довіра within a
