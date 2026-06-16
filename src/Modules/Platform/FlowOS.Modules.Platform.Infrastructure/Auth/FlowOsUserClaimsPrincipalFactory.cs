@@ -25,6 +25,10 @@ internal sealed class FlowOsUserClaimsPrincipalFactory
     {
         var identity = await base.GenerateClaimsAsync(user);
 
+        // PlatformActorId = the user's Identity GUID; read by practitioner pages and the space switcher
+        // without requiring a DB round-trip on every request.
+        identity.AddClaim(new Claim("platform_actor_id", user.Id.ToString()));
+
         if (user.TenantId is { } tenantId)
             identity.AddClaim(new Claim(TenantIdClaimType, tenantId.ToString()));
 

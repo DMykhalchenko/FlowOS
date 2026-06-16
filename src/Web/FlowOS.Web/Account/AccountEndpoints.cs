@@ -630,6 +630,8 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleActivateStudent(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
         ActivateStudentFacetHandler activateStudent,
         CancellationToken ct)
     {
@@ -642,12 +644,21 @@ public static class AccountEndpoints
         var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
 
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
+
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
+        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Student))
+            await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
+
+        await signInManager.RefreshSignInAsync(user);
         return Results.Redirect(AuthenticatedHome);
     }
 
     private static async Task<IResult> HandleActivateTeacher(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
         IPractitionerProfileRepository practitionerRepo,
         CreatePractitionerProfileHandler createPractitioner,
         CancellationToken ct)
@@ -664,6 +675,12 @@ public static class AccountEndpoints
         if (existing is null)
             await createPractitioner.HandleAsync(new CreatePractitionerProfileCommand(actorId, displayName), ct);
 
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher));
+        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Teacher))
+            await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
+
+        await signInManager.RefreshSignInAsync(user);
         return Results.Redirect("/practitioner/profile");
     }
 

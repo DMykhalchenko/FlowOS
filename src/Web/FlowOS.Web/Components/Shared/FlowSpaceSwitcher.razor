@@ -1,0 +1,59 @@
+@using FlowOS.Modules.Platform.Domain.Identity
+@inject NavigationManager Nav
+
+<AuthorizeView>
+    <Authorized>
+        @{
+            var hasStudent = context.User.IsInRole(FlowOSRoles.Student);
+            var hasTeacher = context.User.IsInRole(FlowOSRoles.Teacher);
+            var hasHost    = context.User.IsInRole(FlowOSRoles.Host);
+        }
+        @if (hasStudent || hasTeacher || hasHost)
+        {
+            <nav class="flow-space-switcher" aria-label="Spaces">
+                @if (hasStudent)
+                {
+                    <a href="/dashboard"
+                       class="flow-space-tab @(IsStudentActive ? "is-active" : "")"
+                       aria-current="@(IsStudentActive ? "page" : null)">
+                        Student
+                    </a>
+                }
+                @if (hasTeacher)
+                {
+                    <a href="/practitioner/profile"
+                       class="flow-space-tab @(IsTeacherActive ? "is-active" : "")"
+                       aria-current="@(IsTeacherActive ? "page" : null)">
+                        Teacher
+                    </a>
+                }
+                @if (hasHost)
+                {
+                    <a href="/admin/crm"
+                       class="flow-space-tab @(IsHostActive ? "is-active" : "")"
+                       aria-current="@(IsHostActive ? "page" : null)">
+                        Studio
+                    </a>
+                }
+            </nav>
+        }
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private string _path = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        _path = Nav.ToBaseRelativePath(Nav.Uri);
+    }
+
+    private bool IsStudentActive =>
+        _path is "" or "dashboard" || _path.StartsWith("student", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsTeacherActive =>
+        _path.StartsWith("practitioner", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsHostActive =>
+        _path.StartsWith("admin", StringComparison.OrdinalIgnoreCase);
+}
