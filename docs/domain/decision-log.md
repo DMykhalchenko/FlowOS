@@ -944,6 +944,28 @@ Use this log to prevent implicit decisions and silent drift.
   ledger), gate the saturation/glow channels to self/relationship-participants;
   annotate `discipline-taxonomy.md §The aura` with this visibility rule.
 
+## DEC-038
+- Title: Media storage & serving — port + adapters, through-app, private R2 (cheap + safe)
+- Status: Decided (see ADR-0011)
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before Media implementation (epic #1166)
+- Context: Media capability needs storage for avatars/products/content/aura; R2 is the
+  ADR-0008 target but unprovisioned (CF token scope pending). Criterion: cheap + safe,
+  without locking the domain to a storage choice.
+- Decision (full rationale in ADR-0011): `IMediaStore` port; aggregates hold
+  `MediaRef` (key+scope+variant, never a URL). Target = **private R2 (free-tier)**;
+  `FilesystemMediaStore` is dev/interim only. Serving = **through-app
+  `GET /media/{ref}`** with owner/tenant scope enforced; **CSP stays `img-src 'self'`**
+  (no public bucket, Article II). Variants generated **on upload** (small fixed set).
+  Scope mirrors owner (DEC-032).
+- Constitutional alignment: Article II (no data-as-asset — private, scope-enforced);
+  Forbidden list (no heavy infra / separate media service); free-tier (OSS-cost pref).
+- Impacted Docs: `docs/adr/0011-media-storage-and-serving.md`; epic #1166.
+- Risks if Delayed: epic #1166 storage child stays blocked; ad-hoc storage risks lock-in.
+- Next Action: gating task — resolve CF token scope + provision private R2 bucket;
+  implement port + FS(dev)/R2 adapters + through-app serving + on-upload variants.
+
 ---
 
 ## Operating Rules
