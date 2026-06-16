@@ -15,23 +15,35 @@ else
   cmd="$(printf '%s' "$payload" | grep -oP '"command"\s*:\s*"\K[^"]*' || true)"
 fi
 
-if ! printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_])git[[:space:]]+push'; then
-  exit 0
-fi
-
 protected_regex='^(main|master)$'
 
-if printf '%s' "$cmd" | grep -Eq '(^|[[:space:]])\+?([^[:space:]]+:)?(main|master)([[:space:]]|$)'; then
-  echo "BLOCKED: push to protected 'main' is forbidden by FlowOS." >&2
-  exit 2
-fi
+# Inspect each shell segment separately so that `git push` and branch names that appear
+# only as DATA — e.g. inside a commit message: git commit -m "...git push...main..." — are
+# not mistaken for a real push. Split on shell command separators; a segment counts as a
+# push only when it STARTS with `git push`, and the refspec/branch checks then look at that
+# segment alone, never the whole command line.
+# Limitation: a separator inside a quoted string is still split; acceptable for a guard.
+segments="$(printf '%s' "$cmd" | sed -E 's/&&|\|\|/\n/g; s/[;|&]/\n/g')"
 
-if printf '%s' "$cmd" | grep -Eq '(^|[^[:alnum:]_])git[[:space:]]+push([[:space:]]*$|[[:space:]]+(origin|--[a-z-]+)[[:space:]]*$)'; then
-  current_branch="$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
-  if printf '%s' "$current_branch" | grep -Eq "$protected_regex"; then
-    echo "BLOCKED: current branch '$current_branch' is protected. Make a PR instead of a direct push." >&2
+while IFS= read -r segment; do
+  segment="${segment#"${segment%%[![:space:]]*}"}"  # trim leading whitespace
+
+  printf '%s' "$segment" | grep -Eq '^git[[:space:]]+push([[:space:]]|$)' || continue
+
+  # Explicit refspec targeting main/master (e.g. "git push origin main", "... +HEAD:main").
+  if printf '%s' "$segment" | grep -Eq '(^|[[:space:]])\+?([^[:space:]]+:)?(main|master)([[:space:]]|$)'; then
+    echo "BLOCKED: push to protected 'main' is forbidden by FlowOS." >&2
     exit 2
   fi
-fi
+
+  # Bare "git push" / "git push origin" while the current branch is main/master.
+  if printf '%s' "$segment" | grep -Eq '^git[[:space:]]+push([[:space:]]*$|[[:space:]]+(origin|--[a-z-]+)[[:space:]]*$)'; then
+    current_branch="$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '')"
+    if printf '%s' "$current_branch" | grep -Eq "$protected_regex"; then
+      echo "BLOCKED: current branch '$current_branch' is protected. Make a PR instead of a direct push." >&2
+      exit 2
+    fi
+  fi
+done <<< "$segments"
 
 exit 0
