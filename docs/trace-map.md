@@ -21,6 +21,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `adr/0009-hosting-region-and-ua-bank-integration.md` | TRC-ADR-0009 | Architecture decision: region + UA bank integration |
 | `adr/0010-relationships-platform-context.md` | TRC-ADR-0010 | Architecture decision: teacher↔student relationship & student feed |
 | `adr/0011-media-storage-and-serving.md` | TRC-ADR-0011 | Architecture decision: media storage & serving (port + adapters, R2) |
+| `adr/0012-act-and-presence-proof.md` | TRC-ADR-0012 | Architecture decision: act/occurrence proof + nature-matched edges (M7) |
 
 ## Architecture
 
@@ -90,6 +91,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `architecture/domain/content-hub-blueprint.md` | TRC-CONTENT-HUB-001 | Content hub blueprint |
 | `architecture/domain/domain-scenarios-blueprint.md` | TRC-SCENARIOS-001 | Domain scenarios |
 | `architecture/domain/integration-ownership-blueprint.md` | TRC-INTEGRATIONS-OWNERSHIP-001 | Integration ownership |
+| `architecture/domain/trust-ledger-blueprint.md` | TRC-TRUST-LEDGER-001 | M6 Довіра trust ledger foundation |
+| `architecture/domain/practitioner-client-relationship-blueprint.md` | TRC-TEACHER-STUDENT-REL-001 | M7 teacher↔student relationship & student feed |
+| `architecture/domain/act-and-presence-blueprint.md` | TRC-ACT-PRESENCE-001 | M7 act/occurrence proof-of-participation + nature-matched edges |
 
 ## Domain
 

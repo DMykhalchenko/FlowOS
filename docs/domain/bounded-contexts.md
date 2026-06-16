@@ -79,14 +79,16 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Must not own: attendance marking.
 
 ## Attendance
-- Purpose: actual participation tracking.
-- Core responsibilities: mark/check attendance, attendance status corrections.
-- Main concepts: Attendance, AttendanceStatus.
-- Owned entities: AttendanceRecord.
-- External dependencies: Booking, Scheduling.
-- Events published: AttendanceMarked, AttendanceCorrected.
-- Events consumed: BookingCreated, BookingCancelled.
-- Must not own: booking reservation rules.
+- Purpose: actual participation tracking + act/occurrence proof-of-participation (M7).
+- Core responsibilities: mark/check attendance, attendance status corrections; open/seal an ActOccurrence over a slot's pre-signed contract; run IPresenceProof; record per-role presence and non-fulfilment; raise nature-matched trust-edge eligibility on seal (DEC-039).
+- Main concepts: Attendance, AttendanceStatus, ActOccurrence, ParticipantPart, ActRole (Host/Teacher/Student), PresenceKey, IPresenceProof.
+- Owned entities: AttendanceRecord (legacy semantics superseded by ActOccurrence — DEC-040), ActOccurrence (root) + ParticipantPart.
+- Scope: tenant-scoped — ITenantOwned. ParticipantPart.Subject is an opaque TrustSubjectRef (DEC-029), never a tenant-linked or person-joinable key.
+- External dependencies: Booking, Scheduling; Relationships (read-only edge-eligibility lookup); Practitioner/M6 ledger (via TrustSignalIssued only).
+- Events published: AttendanceMarked, AttendanceCorrected; ActOccurrenceOpened, ParticipantMarkedPresent, PartNotFulfilled, OccurrenceSealed, TrustEdgeEligibilityRaised, TrustSignalIssued.
+- Events consumed: BookingCreated, BookingCancelled, ClassScheduled.
+- Must not own: booking reservation rules; the trust ledger (Practitioner/platform); relationship edges (Relationships); slot lifecycle (Scheduling).
+- Architectural note: occurrence ≠ trust-movement (presence-key is not a quality verdict — DEC-044); no student↔student edge (anti-gaming, DEC-042); edge ≠ occurrence ≠ ledger. The occurrence (tenant) reaches the M6 ledger (platform) only via TrustSignalIssued carrying opaque IDs, no TenantId. See TRC-ACT-PRESENCE-001, ADR-0012, DEC-039..044.
 
 ## Memberships
 - Purpose: entitlement and usage rules.

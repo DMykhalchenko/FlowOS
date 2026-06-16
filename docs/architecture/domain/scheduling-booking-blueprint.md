@@ -394,6 +394,17 @@ platform-scoped slots; slot creation stays a tenant operation.
   attributable. Edit one = edit that slot; cancel series = cancel future slots in
   the group. **No RRULE exception engine, no per-occurrence timezone machinery.**
 
+### Slot as pre-signed contract (DEC-040) — extends, does not supersede
+
+The M7 act model (`act-and-presence-blueprint.md`, TRC-ACT-PRESENCE-001) *reads* the
+existing slot as a Host-authored pre-signed contract — the Host part (space +
+capacity), the named teacher part (`InstructorId`), and the student parts (confirmed
+bookings + walk-ins). It adds **no field and no aggregate here**: the slot lifecycle,
+capacity, booking, and waitlist above are untouched. A missing participant becomes a
+recorded `PartNotFulfilled` on the `Attendance.ActOccurrence` (a fact, never an
+auto-penalty), and the legacy `AttendanceMarked` event is preserved via republish on
+occurrence seal. See ADR-0012, DEC-039/DEC-040.
+
 ## References
 
 - [Domain Design Process](../domain-design-process.md)

@@ -33,9 +33,11 @@ Define the M7 backbone for the student feed and the teacher↔student relationsh
 4. The student feed as a read contract — not an ad-hoc HTTP composition.
 5. The (non-operational) role of trust in all of the above.
 
-Out of scope (deferred to Epic #452): the act/occurrence/trust-signal taxonomy
-itself (`CommitmentMade`, `OccurrenceConfirmed`, `TrustSignal_*`), per-role ledger
-projection, weighted teacher→student endorsement (Порука).
+Out of scope here — designed in the sibling blueprint
+`act-and-presence-blueprint.md` (TRC-ACT-PRESENCE-001, ADR-0012, DEC-039..044): the
+act/occurrence/trust-signal taxonomy itself, the `IPresenceProof` port, nature-matched
+edges, and the per-role ledger projection (#452). Weighted teacher→student endorsement
+(Порука) remains deferred.
 
 ---
 
