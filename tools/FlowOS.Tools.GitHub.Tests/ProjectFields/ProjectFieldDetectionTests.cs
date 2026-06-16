@@ -123,6 +123,12 @@ public sealed class ProjectFieldDetectionTests
     [InlineData("domain:scheduling",        "Domain Engineer",   "Product")]
     [InlineData("domain:ui",                "Domain Engineer",   "Product")]
     [InlineData("domain:crm",               "Domain Engineer",   "Product")]
+    [InlineData("domain:trust",             "Domain Engineer",   "Product")]
+    [InlineData("domain:practitioner",      "Domain Engineer",   "Product")]
+    [InlineData("domain:relationships",     "Domain Engineer",   "Product")]
+    [InlineData("domain:telegram",          "Domain Engineer",   "Product")]
+    [InlineData("domain:telegram-bot",      "Domain Engineer",   "Product")]
+    [InlineData("domain:telegram-miniapp",  "Domain Engineer",   "Product")]
     public void Infer_MapsOwnerRoleAndTeam_FromDomainLabel(string label, string expectedRole, string expectedTeam)
     {
         var result = IssueFieldValueInferrer.Infer([label], null, null);
