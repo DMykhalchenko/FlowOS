@@ -397,3 +397,59 @@ deprecation pointer to this blueprint.
 - `platform_actor_id` claim: materialised into the auth cookie at sign-in — verify
   on a fresh login; add a claims regression test (existing sessions won't carry it
   until re-issue).
+
+---
+
+## 14. Presentation model — spaces & view-models (DEC-036)
+
+Tying the domain to the interface. Per `role-spaces-ux.md`, a **space is a lens
+over one identity + trust + relationships**, not a separate account or store. Each
+surface is a **projection** of the same substrate; the anti-conflict guarantee is
+the **negative contract** — what a surface must never expose.
+
+### 14.1 Space → view-model → contract → negative contract
+
+| Space (facet) | Persona / device | Primary action | Source query contract | View-model exposes | **Must NOT expose** |
+|---|---|---|---|---|---|
+| **Student** (`/app`, new) | student / iPhone-first | find a slot of my teacher | `StudentFeedQuery` ← `GetTeachersForStudent` × slots × roster | slot, teacher displayName, host studio, time | teacher's trust score (DEC-035 — discovery is not trust-ranked); contact data |
+| **Teacher** (`/practitioner/*`) | practitioner / tablet-laptop | run students & schedule | `GetStudentsForTeacher`; self trust summary | "my students" (displayName), private "trusted" marking, **own** trust (balance/count, **tier-free**) | the **student's** trust/balance; any public "trusted" showcase; tier/Щабель |
+| **Host/Studio** (`/admin/*`) | host / tablet-laptop | roster + schedule | roster CRUD, `RecurringSchedule`, slots | `StudioInstructor` (incl. unregistered), slots, recurrence | the private "trusted" marking (platform-edge only — never projected to tenant) |
+| **Public** (`/p/{slug}`) | guest / mobile | view practitioner & book | public profile + slots | name, disciplines, bio, upcoming slots | **numeric Довіра balance / "TrustScore" / tier** (removed — §14.3) |
+
+One `PlatformActorId`, one ledger, one graph. `GetStudentsForTeacher` and
+`GetTeachersForStudent` are two projections of the same edge — no "two truths".
+
+### 14.2 Rationale (frontend-ux Step 1, per space)
+
+- **Student `/app`** — iPhone-first; primary = browse my teachers' upcoming slots;
+  feed is single-column, slot card → book. Relationship-driven, never a trust
+  leaderboard.
+- **Teacher `/practitioner/*`** — tablet/laptop, must not break mobile; primary =
+  manage students/schedule; "my students" list with an optional private trusted
+  marking; own trust is a self-reflection summary (mirror of constancy), not a score
+  shown to anyone.
+- **Host `/admin/*`** — existing admin shell; roster (incl. unregistered
+  instructors) + recurrence authoring.
+- **Public `/p/{slug}`** — mobile guest; primary = book; no trust number.
+
+### 14.3 Trust display rule (UI) — aligned to model
+
+- **Self-only, tier-free.** Trust (balance, entry count) is shown to the owner only
+  on `/practitioner/trust`; no tier label (Щаблі removed, RES-007).
+- **Removed from the public profile:** the numeric `Trust.Balance` / "TrustScore"
+  badge on `/p/{slug}` is removed (Privacy Model: numeric balance not visible to
+  others; DEC-035: trust not a discovery signal). `PublicPractitionerProfileDto`
+  drops the trust field.
+- **Never in discovery / feed.** No teacher trust appears in the student feed or
+  search ranking.
+- Updated specs: `ui-system-spec.md §3.2` (tier-trust badge deprecated),
+  `practitioner-public-page-spec.md` (trust-signal boundary).
+
+### 14.4 Deferred to follow-up tasks (not this design)
+
+- Top-level **space switcher** (Student/Teacher/Host) in `MainLayout` — canon-open
+  in `role-spaces-ux.md`; separate task. This blueprint fixes the view-models; the
+  switcher is its own UI task.
+- Code fixes: remove the public trust badge + DTO field; build the Student feed
+  page (`/app`); "my students" + private trusted-marking surface. Each carries its
+  own frontend-ux rationale + screenshots + checklist per the skill.

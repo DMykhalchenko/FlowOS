@@ -50,13 +50,17 @@ projections.
 `trust-economy.md` §7 (Privacy by default) is a constitutional invariant and the
 hard rule for this page:
 
-- The page shows the **aggregated, indirect** trust signal only: the tier badge
-  (`TrustTierLabel`: Намір / Учень / Практик / Майстер / Наставник) plus total
-  Довіра. This is the `tier-trust` badge from `ui-system-spec.md` §3.2.
+- The page shows **no trust signal at all** (updated 2026-06-16 — RES-007 removed
+  Щаблі; DEC-035: trust is self-only and never a discovery/ranking signal; Privacy
+  Model: numeric Довіра balance is "visible to others = No"). The previously
+  specified tier badge / numeric balance is **removed** from the public page.
+  Discovery ranks by relevance, not Довіра.
 - The page **never** shows raw `TrustLedgerEntry` rows, deltas, multipliers,
-  participants, or per-act history. That detail is visible only to the
-  practitioner themselves, on `/practitioner/trust` (a distinct component — see
-  `ui-page-map-and-plan.md`).
+  participants, per-act history, **or the Довіра balance/tier**. Trust detail is
+  visible only to the practitioner themselves, on `/practitioner/trust` (tier-free
+  summary — a distinct component, see `ui-page-map-and-plan.md`).
+- Any future opt-in, identity-detached aggregated reliability signal (e.g. a
+  completion-rate band) is a **separate decision**, not part of M7.
 - No private practitioner metrics (earnings, occupancy) ever appear on the public
   page.
 
@@ -140,8 +144,8 @@ discoverable, and the page must not confirm it exists.
   `padding-bottom: max(16px, env(safe-area-inset-bottom))`.
 - Avatar lazy-loads with explicit dimensions (no layout shift); meaningful `alt`
   (practitioner name), decorative sun-disc `alt=""`.
-- Tier badge and availability convey state by **text + colour**, never colour
-  alone; screen reader reads the tier label and Довіра as a value.
+- Availability conveys state by **text + colour**, never colour alone. (No trust
+  tier/balance is rendered on this page — see the trust-signal boundary above.)
 - One `<h1>` (practitioner name); section headings nest logically.
 - `prefers-reduced-motion`: no hero/card entrance animation; grain is static.
 - Public page is indexable — set page title and Open Graph tags

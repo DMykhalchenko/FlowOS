@@ -874,6 +874,41 @@ Use this log to prevent implicit decisions and silent drift.
   the constitution.
 - Next Action: implement self-only tier-free trust summary; correct §8 ranking line.
 
+## DEC-036
+- Title: M7 presentation model — spaces as view lenses; trust display self-only; public trust badge removed
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + UX
+- Decision Deadline: before M7 UI implementation
+- Context: The M7 domain model (DEC-031..035) must tie to the interface without
+  conflict and with clear view-models. The current public profile shows a numeric
+  `Trust.Balance` ("TrustScore"); UI specs still reference removed Щаблі tiers.
+- Decision:
+  - **Spaces are lenses over one identity + trust + relationships** (role-spaces-ux),
+    not separate stores. Each surface is a projection of the same substrate;
+    `GetStudentsForTeacher` / `GetTeachersForStudent` are two projections of one edge.
+  - **View-model negative contracts** (per blueprint §14.1): student feed must not
+    expose teacher trust; teacher space must not expose the student's trust nor a
+    public "trusted" showcase; host space must not read the platform-edge "trusted"
+    marking; public profile must not show numeric balance/tier.
+  - **Trust display is self-only and tier-free** (`/practitioner/trust`); the numeric
+    Довіра balance / "TrustScore" badge is **removed from the public profile**
+    (`/p/{slug}`) and dropped from `PublicPractitionerProfileDto`. Rationale: Privacy
+    Model ("numeric balance: visible to others = No"), DEC-035 (trust not a discovery
+    signal), RES-007 (Щаблі removed). Any future opt-in identity-detached reliability
+    signal is a separate decision.
+  - **Space switcher** (top-level Student/Teacher/Host) is deferred to a separate UI
+    task; this decision fixes the view-models only.
+- Constitutional alignment: trust-economy §7 Privacy Model; constitution Article II;
+  RES-007; DEC-035.
+- Impacted Docs: `practitioner-client-relationship-blueprint.md` §14;
+  `ui-system-spec.md` §3.2; `practitioner-public-page-spec.md` (trust-signal boundary).
+- Risks if Delayed: UI ships a trust score in discovery (constitutional breach) and
+  the model↔interface mapping drifts.
+- Next Action (follow-up impl tasks under #1079): remove public trust badge + DTO
+  field; build Student feed `/app`; "my students" + private trusted-marking surface;
+  space switcher. Each per the frontend-ux skill.
+
 ---
 
 ## Operating Rules
