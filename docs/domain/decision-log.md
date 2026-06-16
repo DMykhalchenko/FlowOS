@@ -971,6 +971,144 @@ Use this log to prevent implicit decisions and silent drift.
 - Next Action: gating task — resolve CF token scope + provision private R2 bucket;
   implement port + FS(dev)/R2 adapters + through-app serving + on-upload variants.
 
+## DEC-039
+- Title: Act/occurrence ownership — extend tenant-scoped `Attendance`, no new module
+- Status: Decided (see ADR-0012)
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 act/presence implementation
+- Context: M7 (GAP-3/RES-005, #452) needs an act/occurrence aggregate and an
+  `IPresenceProof` port. The act is a tenant-scoped physical event on a tenant
+  `ScheduleSlot`, recorded by the Host whose income accounting it is.
+- Options:
+  - A: dedicated `Acts` (platform) context.
+  - B: extend the existing tenant-scoped `Attendance` context.
+- Decision (variant B — selected): `ActOccurrence` (`ITenantOwned`) + `IPresenceProof`
+  live in `Attendance` as the constitutional successor of `AttendanceRecord`. A splits
+  one physical fact across two stores and imports trust concerns into a platform
+  context; B co-locates the act with the attendance fact it hardens and avoids a
+  near-empty module (same reasoning as DEC-033). `ScheduleSlot` stays in `Scheduling`
+  (DEC-031) — "slot = pre-signed contract" is a reading, not a new aggregate.
+- Constitutional alignment: trust-mechanism-spec (act = tenant-scoped gathering);
+  Forbidden list (no module proliferation).
+- Impacted Docs: `act-and-presence-blueprint.md` §1; `bounded-contexts.md` (Attendance);
+  ADR-0012.
+- Risks if Delayed: act taxonomy unanchored; M7 vertical slice cannot start.
+- Next Action: extend `Attendance` with `ActOccurrence` + `ParticipantPart` + `IPresenceProof`.
+
+## DEC-040
+- Title: `ActOccurrence` supersedes binary `AttendanceRecord` semantics; slot/booking model untouched
+- Status: Decided (see ADR-0012)
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 act/presence implementation
+- Context: A multi-role occurrence proof replaces the single-row Present/NoShow per
+  booking, but the slot lifecycle, capacity, booking, waitlist, and Memberships
+  visit-consumption (`AttendanceMarked`) must remain intact (TRC-BOOKING-BACKEND-001).
+- Decision: the act model **extends, does not supersede** `scheduling-booking-blueprint`.
+  It adds a projection layer over the same slot + bookings and supersedes only the
+  *constitutional reading* of `AttendanceRecord` (binary → multi-role presence-key).
+  `AttendanceMarked` is preserved by republishing it on occurrence seal, so
+  Memberships/Gamification consumers are unaffected. A missing contracted part =
+  recorded `PartNotFulfilled` (a fact, never an auto-penalty — DEC-023).
+- Constitutional alignment: invariant 3 (no system-as-judge — non-fulfilment is a
+  fact); single-studio-first (booking flow untouched).
+- Impacted Docs: `act-and-presence-blueprint.md` §2; `scheduling-booking-blueprint.md`
+  (M7 act refinement); ADR-0012.
+- Risks if Delayed: duplicated/contradictory attendance semantics; Memberships regressions.
+- Next Action: open occurrence from slot + bookings; republish `AttendanceMarked` on seal;
+  resolve `AttendanceRecord` disposition (blueprint Open question §12.2).
+
+## DEC-041
+- Title: Per-role/edge-kind attribute on the M6 `TrustLedgerEntry` (#452) — projection, not a second ledger
+- Status: Decided (see ADR-0012)
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M6 ledger go-live (neutral phase — before any real entry)
+- Context: #452 requires trust-as-teacher ≠ trust-as-student. The M6 `TrustLedger` is
+  one immutable append-only store per `PlatformActorId` (TRC-TRUST-LEDGER-001 §2);
+  splitting it would violate one-person-one-ledger.
+- Options:
+  - A: a second per-role ledger.
+  - B: a forward-only additive role/edge-kind attribute on the existing entry + a
+    read-side projection.
+- Decision (variant B — selected): each `TrustLedgerEntry` carries the originating
+  `ActRole` + nature-matched edge-kind as non-PII attributes; `GetTrustByRoleQuery`
+  groups the one ledger by role (self-only, invariant 7 / DEC-035). The single ledger
+  is not split; balance derivation unchanged. Additive field decided in the neutral
+  phase per the DEC-029 irreversibility discipline. Must be coordinated with the aura
+  discipline-tag (DEC-037) as one entry-schema decision (blueprint Open question §12.4).
+- Constitutional alignment: one person/one identity/one ledger; role is a lens
+  (DEC-036 principle); self-only trust (DEC-035).
+- Impacted Docs: `act-and-presence-blueprint.md` §7; `trust-ledger-blueprint.md`
+  (entry attribute); ADR-0012.
+- Risks if Delayed: a post-go-live attribute = a breaking immutable-entry migration.
+- Next Action: add the role/edge-kind attribute to the M6 append command + entry
+  before the first real entry; implement `GetTrustByRoleQuery`.
+
+## DEC-042
+- Title: No student↔student trust edge — hard, structurally-enforced anti-gaming invariant
+- Status: Decided (see ADR-0012)
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 edge-eligibility implementation
+- Context: Co-present students were in an act with the Host and Teacher, not with each
+  other. A student↔student edge would recreate the transitive N×N trust inflation the
+  TrustRank removal exists to kill (EDGE-001 / K5).
+- Decision: the student↔student edge is forbidden and enforced at **two** points
+  (defense in depth): (1) the edge-eligibility computation at `Seal()` structurally
+  cannot pair two `Role=Student` subjects; (2) the M6 append contract rejects any
+  `TrustSignalIssued` whose signaller and subject are both students of the same
+  occurrence (`act.student_student_edge_forbidden`). The Host also never moves the
+  teacher↔student knowledge edge.
+- Constitutional alignment: anti-gaming market thesis; invariant 2 (no hearsay) /
+  invariant 3 (no system subjectivity).
+- Impacted Docs: `act-and-presence-blueprint.md` §6/§10; ADR-0012.
+- Risks if Delayed: trust inflation is irreversible once minted; this is load-bearing.
+- Next Action: implement the two-point guard with anti-gaming edge tests.
+
+## DEC-043
+- Title: `IPresenceProof` first impl = mutual confirmation + Host-anchor; crypto deferred (never Shamir)
+- Status: Decided (see ADR-0012)
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 presence-proof implementation
+- Context: Occurrence must be provable without a device dependency or the system
+  judging quality (K3). Proof must survive a dead phone and combined roles.
+- Decision: `IPresenceProof` is a domain port answering only "did distinct-subject
+  required parts assemble." First impl = mutual human confirmation with the Host as
+  independent witness anchor (Host.Subject ∉ other roles); survives dead-phone
+  (Host-anchor part) and combined-roles (single subject cannot occupy two roles).
+  Crypto is a deferred optional impl of the **same** port: identity-preserving
+  signature aggregation, **never Shamir** (proof-of-participation is not
+  secret-sharing; threshold shares are anonymous/forwardable — opposite requirement).
+- Constitutional alignment: invariant 2 (no hearsay — real witness); OPEN-K1 (proof ≠
+  verdict); K3 swappability.
+- Impacted Docs: `act-and-presence-blueprint.md` §4; ADR-0012.
+- Risks if Delayed: presence marking conflated with a device or with quality.
+- Next Action: implement the port + `MutualConfirmationPresenceProof` with dead-phone
+  and combined-roles tests.
+
+## DEC-044
+- Title: Occurrence ≠ trust-movement — presence-key is not a quality verdict
+- Status: Decided (see ADR-0012)
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 act/presence implementation
+- Context: Conflating occurrence with trust-movement would make the system a judge
+  (trust-economy invariant 3 / DEC-023), and would auto-mint trust on attendance.
+- Decision: sealing records a binary occurrence fact (`OccurrenceSealed`); a trust
+  signal (`TrustSignalIssued`) is a separate, sequential, **optional, per-participant,
+  per-edge** act. Presence in the assembled key grants eligibility only; withholding
+  the signal leaves the ledger unaffected. A no-show is a recorded fact
+  (`PartNotFulfilled`), never an evaluation.
+- Constitutional alignment: invariant 3 (no system subjectivity); DEC-023 (no
+  automated trust-act).
+- Impacted Docs: `act-and-presence-blueprint.md` §6; ADR-0012.
+- Risks if Delayed: attendance silently mints trust — an irreversible constitutional breach.
+- Next Action: keep `SealActOccurrenceCommand` and `IssueTrustSignalCommand` distinct;
+  signal is opt-in per edge.
+
 ---
 
 ## Operating Rules
