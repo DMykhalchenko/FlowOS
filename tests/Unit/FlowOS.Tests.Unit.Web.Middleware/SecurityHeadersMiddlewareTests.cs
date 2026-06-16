@@ -1,5 +1,7 @@
 using FlowOS.Web.Middleware;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.FileProviders;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Middleware;
@@ -10,7 +12,7 @@ public sealed class SecurityHeadersMiddlewareTests
     public async Task InvokeAsync_SetsAllRequiredSecurityHeaders()
     {
         var context = new DefaultHttpContext();
-        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask);
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv("Production"));
 
         await middleware.InvokeAsync(context);
 
@@ -32,10 +34,43 @@ public sealed class SecurityHeadersMiddlewareTests
         {
             nextCalled = true;
             return Task.CompletedTask;
-        });
+        }, MakeEnv("Production"));
 
         await middleware.InvokeAsync(context);
 
         Assert.True(nextCalled);
+    }
+
+    [Theory]
+    [InlineData("Production", true)]
+    [InlineData("Staging", true)]
+    [InlineData("Development", false)]
+    public async Task InvokeAsync_HstsHeader_OnlyForNonDevelopment(string environmentName, bool expectHsts)
+    {
+        var context = new DefaultHttpContext();
+        var middleware = new SecurityHeadersMiddleware(_ => Task.CompletedTask, MakeEnv(environmentName));
+
+        await middleware.InvokeAsync(context);
+
+        var hsts = context.Response.Headers["Strict-Transport-Security"].ToString();
+        if (expectHsts)
+            Assert.Equal("max-age=31536000; includeSubDomains", hsts);
+        else
+            Assert.Empty(hsts);
+    }
+
+    private static IWebHostEnvironment MakeEnv(string environmentName)
+    {
+        return new FakeWebHostEnvironment { EnvironmentName = environmentName };
+    }
+
+    private sealed class FakeWebHostEnvironment : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Production";
+        public string ApplicationName { get; set; } = "FlowOS.Web";
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = "";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
     }
 }
