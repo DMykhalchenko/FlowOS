@@ -1109,6 +1109,106 @@ Use this log to prevent implicit decisions and silent drift.
 - Next Action: keep `SealActOccurrenceCommand` and `IssueTrustSignalCommand` distinct;
   signal is opt-in per edge.
 
+## DEC-045
+- Title: ContentHub v2 — module placement for platform-scoped content
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before Epic #1167 implementation begins
+- Context: ContentHub v2 (Epic #1167) introduces platform-scoped teacher content pages
+  (`PlatformContentPage : IPlatformOwned`). The question is whether this belongs in the
+  existing ContentHub module or a new module.
+- Options:
+  - A: Extend ContentHub module with a second aggregate `PlatformContentPage` (selected).
+  - B: New `PlatformContentHub` module.
+  - C: Add platform content to the Practitioner module.
+- Decision (A): The ContentHub bounded context owns "authored content pages with a publish
+  lifecycle." Both tenant and platform scopes are the same concept with different tenancy.
+  A new module would duplicate the entire domain model for no boundary gain. Option C
+  violates ADR-0004 (Practitioner context must not own ContentHub aggregates). Contrast with
+  DEC-033/ADR-0010 (new Relationships module) — that case introduced genuinely new aggregates;
+  this is a scope variant of an existing one.
+- Impacted Docs: `docs/adr/0013-contenthub-v2-platform-scope.md`, `docs/architecture/domain/content-hub-blueprint.md`
+- Risks if Delayed: Feature children of Epic #1167 cannot begin without knowing module structure.
+- Next Action: ContentHub module gains `ContentHubPlatformDbContext` (see DEC-047).
+
+## DEC-046
+- Title: ContentHub v2 — author/owner model for tenant-scoped vs platform-scoped content
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before Epic #1167 implementation begins
+- Context: Platform-scoped pages are owned by a `PlatformActorId`; tenant-scoped pages
+  are authored by studio staff within a `TenantId`. Who is the author record and what is
+  the authorization boundary?
+- Decision: Platform-scoped: owner = `PlatformActorId`; `AuthorActorId` field (same value,
+  named explicitly for audit); authorization = authenticated actor's `PlatformActorId` must
+  match the page's `PlatformActorId`. Tenant-scoped: owner = `TenantId`; any host-role studio
+  staff; authorization = existing `ResolveTenantAsync()` + host role. Slug uniqueness: per
+  `PlatformActorId` for platform scope; per `TenantId` for tenant scope (unchanged).
+- Impacted Docs: `docs/adr/0013-contenthub-v2-platform-scope.md`, `docs/architecture/domain/content-hub-blueprint.md`
+- Risks if Delayed: authorization boundary undefined; command handlers would be ambiguous.
+- Next Action: encode in `PlatformContentPage` aggregate and application command handlers.
+
+## DEC-047
+- Title: ContentHub v2 — DbContext ownership for platform-scoped content
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before Epic #1167 implementation begins
+- Context: Platform-scoped aggregates must use a `DbContext` with no `TenantId` global
+  query filter (per `practitioner-infrastructure-spec.md` §1). Options: extend existing
+  `PlatformDbContext` (Practitioner module), create a new shared platform context, or add
+  a module-owned `ContentHubPlatformDbContext`.
+- Decision: ContentHub module owns `ContentHubPlatformDbContext` (no `TenantId`, independent
+  migration history). Not the Practitioner module's `PlatformDbContext` — content pages are
+  not practitioner infrastructure; cross-module context sharing violates ADR-0004. Not a
+  shared platform DbContext — independent migrations is the established pattern (ADR-0001,
+  practitioner-infrastructure-spec.md §1). CD migration order: after `PlatformDbContext`
+  (Practitioner), before `TenantDbContext`.
+- Impacted Docs: `docs/adr/0013-contenthub-v2-platform-scope.md`, `docs/architecture/cd-spec.md` (migration order)
+- Risks if Delayed: EF migration topology ambiguous; `PlatformScopeInvariantTests` cannot pass.
+- Next Action: scaffold `ContentHubPlatformDbContext`; register in `MigrationSmokeTests` and `PlatformScopeInvariantTests`.
+
+## DEC-048
+- Title: ContentHub v2 — block model shared across tenant and platform scopes
+- Status: Decided
+- Priority: P2
+- Owner: Platform Domain Lead
+- Decision Deadline: before Feature #1214 implementation
+- Context: Both `ContentPage` (tenant) and `PlatformContentPage` (platform) need a
+  block/section content model. Should block types be duplicated per scope or shared?
+- Decision: Shared domain types within the ContentHub bounded context.
+  `ContentBlock` entity, `BlockType` enum, and all payload VOs (`HeadingPayload`,
+  `RichTextPayload`, `CtaPayload`, `EmbedPayload`, `ImagePayload`, `GalleryItem`)
+  live in ContentHub's Domain layer and are used by both aggregate roots.
+  Persistence maps the shared entity to per-aggregate tables via EF owned-entity
+  or separate table configuration.
+- Impacted Docs: `docs/adr/0013-contenthub-v2-platform-scope.md`, `docs/architecture/domain/content-hub-blueprint.md`
+- Risks if Delayed: Feature #1214 (block model) cannot be scoped without knowing whether
+  it ships once or twice.
+- Next Action: define shared `ContentBlock` entity in Feature #1214; both aggregates reference it.
+
+## DEC-049
+- Title: ContentHub v2 — public routing conventions for tenant-scoped and platform-scoped content
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead + Website Lead
+- Decision Deadline: before public query implementation
+- Context: TRC-CONTENT-HUB-001 had an open question (#4) on tenant-scoped public routing.
+  ContentHub v2 adds platform-scoped routing under `/p/{slug}`.
+- Decision:
+  - Platform-scoped: `/p/{actor-slug}/pages/{content-slug}` — under the practitioner public
+    page namespace; `pages/` sub-path avoids slug collision with the actor profile root.
+  - Tenant-scoped: `/pages/{content-slug}` — tenant resolved from request host upstream.
+    Settles TRC-CONTENT-HUB-001 open question #4.
+  - Reserved slug collision list enforced by `Slug` VO: for tenant-scoped — must not equal
+    `admin`, `me`, `p`, `book`, `classes`, `api`, `health`, `pages`. For platform-scoped
+    within `/p/{actor-slug}/pages/` — must not equal `admin`, `api`.
+- Impacted Docs: `docs/adr/0013-contenthub-v2-platform-scope.md`, `docs/architecture/domain/content-hub-blueprint.md`, `docs/domain/bounded-contexts.md` (Website routing note)
+- Risks if Delayed: Website cannot wire public render paths; cross-scope slug collision possible.
+- Next Action: update `Slug` VO reserved-word validation; add reserved slug list to `content-hub-blueprint.md`.
+
 ---
 
 ## Operating Rules

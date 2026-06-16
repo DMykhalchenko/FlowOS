@@ -157,6 +157,8 @@ environment. Minimal external cost.
 4. **Backup DB** (PostgreSQL dump) before any migration — non-negotiable, per
    deployment.md. Store locally with timestamp + the SHA being deployed.
 5. **Run migrations** as an explicit step (EF Core migrations). Capture output.
+   Apply contexts in order: `PlatformDbContext` → `ContentHubPlatformDbContext` → `TenantDbContext`
+   (canonical order per `practitioner-infrastructure-spec.md §6`; add new platform-scoped contexts between the first two).
    On failure: stop, do not start new app containers, keep old running.
 6. **Deploy**: `podman compose up -d` with the new images and env-specific config
    + local secrets (never committed).

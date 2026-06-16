@@ -2,8 +2,9 @@
 
 Trace ID: TRC-CONTENT-HUB-001
 Parent epic: #370 (Backend Capability Architecture)
-Related: TRC-BACKEND-CAPABILITY-001
+Related: TRC-BACKEND-CAPABILITY-001, TRC-ARCH-CONTENTHUB-V2-001
 Issue: #589
+v2 ADR: `docs/adr/0013-contenthub-v2-platform-scope.md` (Epic #1167)
 
 ---
 
@@ -37,7 +38,7 @@ module, even though this single blueprint defines both:
 
 | Context | Module | Owns | Tenancy |
 |---|---|---|---|
-| **Content Hub** | `src/Modules/ContentHub/` | Authored content pages + publish lifecycle | `ITenantOwned` |
+| **Content Hub** | `src/Modules/ContentHub/` | Authored content pages + publish lifecycle — **both tenant-scoped (`ContentPage`) and platform-scoped (`PlatformContentPage`) variants** (see Part C, ADR-0013) | `ITenantOwned` / `IPlatformOwned` |
 | **Learning Paths** | `src/Modules/LearningPaths/` | Curricula, enrolment, student progress | `ITenantOwned` |
 
 Neither is folded into **Website / Public Experience** (`bounded-contexts.md`):
@@ -91,7 +92,7 @@ directly):
   raises `ContentPageContentUpdated`.
 - `ChangeSlug(Slug)` → handler re-checks per-tenant uniqueness; raises `ContentPageSlugChanged`.
 - `Publish()` → `Draft|Archived → Published`, sets `PublishedAt`; throws
-  `content.title_required` / `content.body_required` if empty; raises `ContentPagePublished`.
+  `content.title_required` if title empty; throws `content.blocks_required` (v2: replaces `content.body_required` once Feature #1214 ships) if no blocks; raises `ContentPagePublished`.
 - `Unpublish()` → `Published → Draft`; raises `ContentPageUnpublished`.
 - `Archive()` → any → `Archived`; raises `ContentPageArchived`.
 
@@ -100,7 +101,7 @@ directly):
 ```mermaid
 stateDiagram-v2
     [*] --> Draft : Create
-    Draft --> Published : Publish (title + body required)
+    Draft --> Published : Publish (title + blocks required)
     Published --> Draft : Unpublish
     Draft --> Archived : Archive
     Published --> Archived : Archive
@@ -112,12 +113,11 @@ Any transition not shown throws `content.invalid_status_transition`.
 
 ## A3. Value objects
 
-- `ContentPageId(Guid Value)` — `New()` factory (mirrors `ProductId`).
-- `Slug(string Value)` — normalized lowercase `[a-z0-9-]`; invalid → `content.slug_invalid`.
-- `ContentBody(string Value, ContentFormat Format)` — `ContentFormat` enum
-  (`Markdown` MVP; `Html` reserved); length-bounded.
+- `ContentPageId(Guid Value)` — `New()` factory (mirrors `ProductId`). Shared with `PlatformContentPage`.
+- `Slug(string Value)` — normalized lowercase `[a-z0-9-]`; invalid → `content.slug_invalid`. Reserved word validation per DEC-049 / Part C §C10.
+- `ContentBody(string Value, ContentFormat Format)` — **superseded by `ContentBlock` entity in v2 (Feature #1214).** Removed once the block model ships; existing rows migrated per Part C §C9.
 - `SeoMetadata(string? MetaTitle, string? MetaDescription, string? OgImageUrl)` —
-  all optional; present only what the author sets.
+  all optional; present only what the author sets. Shared with `PlatformContentPage`.
 
 ## A4. Commands and queries
 
@@ -156,7 +156,8 @@ SEO, and cache-invalidation may consume.
 | `content.slug_invalid` | Slug fails the URL-safe rule |
 | `content.slug_taken` | Slug already used within the tenant |
 | `content.title_required` | Cannot publish without a title |
-| `content.body_required` | Cannot publish without a body |
+| `content.body_required` | Cannot publish without a body — **superseded by `content.blocks_required` once Feature #1214 ships** |
+| `content.blocks_required` | Cannot publish without at least one block (v2 publish guard; replaces `content.body_required`) |
 | `content.invalid_status_transition` | Transition not allowed by the state machine |
 
 ## A7. Read models
@@ -335,10 +336,10 @@ tests must pass when the new module references are added.
 
 | # | Question | Decision | Rationale |
 |---|---|---|---|
-| 1 | Body model — Markdown vs blocks | **Markdown blob (MVP)**; blocks deferred | Simplest; avoids overlap with Website `LandingSection` |
+| 1 | Body model — Markdown vs blocks | **v2: block/section model** (Feature #1214 replaces Markdown blob; see Part C §C3) | Block model enables rich composition; MVP blob migrated per §C9 |
 | 2 | SEO fields | **Minimal optional `SeoMetadata` VO now** (MetaTitle/MetaDescription/OgImageUrl); full SEO/GEO later | Public pages need basic SEO; cheap to add, optional |
 | 3 | Versioning / draft-of-published | **Edit the live aggregate (no draft-of-published) for MVP** | Lower complexity; recorded as a known limitation, revisit if editing-while-published bites |
-| 4 | Public routing / slug scope | **Decision needed — Website-owned.** Proposal: render content pages under a reserved namespace (e.g. `/pages/{slug}`), tenant resolved by host upstream, to avoid collision with `/admin`, `/me`, `/p/{slug}`, `/book`, `/classes` | Routing is a Website/Public Experience concern; confirm before wiring the public query |
+| 4 | Public routing / slug scope | **Decided (DEC-049, ADR-0013 §Q5):** tenant-scoped pages at `/pages/{slug}` (tenant resolved from host upstream); platform-scoped pages at `/p/{actor-slug}/pages/{slug}`. Reserved slug list enforced by `Slug` VO (Part C §C10). | Routing is Website-owned render concern; slug-to-actor resolution via `PractitionerPublicPage` query contract |
 | 5 | Relationship to landing-page-blueprint | **Content Hub owns secondary pages (about/policies/info); Website keeps its own `LandingSection` model for the marketing landing** | Landing is a structured section/CTA composition, not a generic authored page |
 | 6 | Learning-paths placement | **Separate `LearningPaths` bounded context/module** (Part B) | Distinct aggregates, lifecycles, and authenticated progress read models from Content Hub |
 
@@ -349,12 +350,11 @@ blueprint is accepted.
 
 ## Out of scope / deferred
 
-- Block-based content model; rich-text WYSIWYG specifics (editor UI is a UI task).
-- Media/file storage and CDN — Content Hub references media by URL/key only.
+- Rich-text WYSIWYG specifics (editor UI is a UI task — Feature #1218).
+- Media/file storage and CDN — ContentHub references media via `MediaRef` from the Media capability (epic #1166).
 - Draft-of-published versioning; content scheduling (publish-at).
 - Recommendations engine for learning paths.
-- The public routing decision (#4) — must be settled with Website before the public
-  read query is implemented (does not block the admin slice).
+- ~~The public routing decision (#4) — must be settled with Website before the public read query is implemented (does not block the admin slice).~~ **Settled: DEC-049 / ADR-0013 §Q5.**
 
 ---
 
@@ -362,9 +362,177 @@ blueprint is accepted.
 
 1. **Content Hub module skeleton + `GetTenantContentPagesQuery` + `IContentAdminClient`** — wires real drafts/published into `/admin/content` (the first, highest-value slice).
 2. Content Hub command side (Create/Update/Publish/…) + editor UI.
-3. `GetPublishedPageBySlugQuery` + Website render integration (after routing decision #4).
+3. `GetPublishedPageBySlugQuery` + Website render integration at `/pages/{slug}` (routing settled — DEC-049).
 4. Learning Paths module: `LearningPath` authoring + admin list.
 5. Learning Paths: `Enrollment` + progress + Gamification event wiring.
+
+---
+
+---
+
+# Part C — ContentHub v2: Dual-Scope Model
+
+> Governed by ADR-0013. Decisions DEC-045..049. Epic #1167, issues #1213–#1219.
+> Read Part A first — Part C extends it; it does not replace Part A's invariants or state machine.
+
+## C1. Scope overview
+
+ContentHub v2 extends the module with a second aggregate, `PlatformContentPage`, enabling
+**portable teacher content** — authored pages that travel with the practitioner's platform
+identity, not a studio's tenant.
+
+| Scope | Aggregate | Tenancy | DbContext | Public route |
+|-------|-----------|---------|-----------|-------------|
+| Tenant | `ContentPage` (Part A) | `ITenantOwned` (`TenantId`) | `ContentHubDbContext` | `/pages/{slug}` (DEC-049) |
+| Platform | `PlatformContentPage` (Part C) | `IPlatformOwned` (no `TenantId`) | `ContentHubPlatformDbContext` | `/p/{actor-slug}/pages/{slug}` |
+
+## C2. Ubiquitous language additions
+
+| Term | Definition |
+|---|---|
+| **PlatformContentPage** | Platform-owned authored page (aggregate root), keyed by `PlatformActorId + ContentPageId`. Portable: not scoped to any studio. |
+| **PlatformActorId** | The practitioner's platform identity (value, not an EF FK). The owner and sole author of a `PlatformContentPage`. |
+| **ContentBlock** | An ordered typed block within any content page (shared domain type, Part C §C3). Replaces the single `ContentBody` blob in both scopes. |
+| **BlockType** | Enum: `Heading \| RichText \| Cta \| Embed \| Image \| Gallery`. `Image`/`Gallery` depend on Media epic #1166. |
+| **ContentHubPlatformDbContext** | Module-owned EF Core context for `PlatformContentPage`; no `TenantId` global filter; independent migration history. |
+
+## C3. Block/section content model (shared across both scopes)
+
+Replaces `ContentBody` (single blob) in both `ContentPage` and `PlatformContentPage` (Feature #1214).
+
+Shared domain types within the ContentHub Domain layer:
+
+| Type | Kind | Fields |
+|------|------|--------|
+| `ContentBlock` | Entity | `BlockId (Guid)`, `Order (int)`, `BlockType`, typed payload |
+| `HeadingPayload` | VO | `Level (int 1–6)`, `Text` |
+| `RichTextPayload` | VO | `Html (string)` |
+| `CtaPayload` | VO | `Label`, `Url` |
+| `EmbedPayload` | VO | `EmbedUrl` |
+| `ImagePayload` | VO | `MediaId (Guid)`, `AltText`, `Caption?` — requires Media epic #1166 |
+| `GalleryItem` | VO | `MediaId (Guid)`, `AltText`, `Caption?` — requires Media epic #1166 |
+
+Invariants (identical in both aggregates):
+- `content.blocks_required` — at least one block required to publish (replaces `content.body_required`).
+- Block `Order` values must be unique and non-negative within a page.
+- `Image`/`Gallery` blocks require a non-empty `MediaId` (`content.media_ref_required`).
+
+## C4. Aggregate: PlatformContentPage (IPlatformOwned)
+
+| Member | Type | Notes |
+|---|---|---|
+| `Id` | `ContentPageId` (VO) | Shared VO with tenant scope |
+| `PlatformActorId` | `PlatformActorId` | Owner — no FK to any tenant table |
+| `AuthorActorId` | `PlatformActorId` | Named for audit; equals `PlatformActorId` at creation |
+| `Slug` | `Slug` (VO) | Unique **per `PlatformActorId`**; not globally unique |
+| `Title` | `string` | Non-empty to publish |
+| `Blocks` | `IReadOnlyList<ContentBlock>` | Ordered block model |
+| `Seo` | `SeoMetadata?` (VO) | Same VO as Part A |
+| `Status` | `ContentPageStatus` | Draft / Published / Archived |
+| `PublishedAt` | `DateTimeOffset?` | Set on publish |
+| `CreatedAt` / `UpdatedAt` | `DateTimeOffset` | Audit |
+
+Behaviours mirror Part A §A2 exactly, with these differences:
+- `Create(PlatformActorId, Slug, title)` → `Draft` with an empty `Blocks` collection; raises `PlatformContentPageCreated`. Blocks are added via `UpdateContent` before `Publish` can succeed.
+- `UpdateContent(title, IReadOnlyList<ContentBlock>, SeoMetadata?)` → raises `PlatformContentPageContentUpdated`. Must be called at least once with a non-empty block list before `Publish`.
+- `Publish()` → throws `content.blocks_required` if `Blocks` is empty; raises `PlatformContentPagePublished`.
+- `Unpublish()` → raises `PlatformContentPageUnpublished`.
+- `Archive()` → raises `PlatformContentPageArchived`.
+
+No `TenantId` field anywhere. `PlatformScopeInvariantTests` must assert this.
+
+## C5. Commands and queries (platform scope)
+
+| Command | Actor | Description |
+|---|---|---|
+| `CreatePlatformContentPage` | Authenticated platform actor | New page in Draft under actor's hub |
+| `UpdatePlatformContentPage` | Authenticated platform actor (owner only) | Edit title/blocks/SEO |
+| `ChangePlatformContentPageSlug` | Authenticated platform actor (owner only) | Re-slug (per-actor uniqueness re-checked) |
+| `PublishPlatformContentPage` | Authenticated platform actor (owner only) | Draft/Archived → Published |
+| `UnpublishPlatformContentPage` | Authenticated platform actor (owner only) | Published → Draft |
+| `ArchivePlatformContentPage` | Authenticated platform actor (owner only) | → Archived |
+
+| Query | Consumer | Description |
+|---|---|---|
+| `GetPlatformContentPagesQuery(PlatformActorId)` | Admin (practitioner's own hub) | All statuses for the owner; returns `PagedResult<ContentPageListItemDto>` |
+| `GetPlatformContentPageQuery(PlatformActorId, ContentPageId)` | Admin editor | Load one page for editing |
+| `GetPublishedPlatformPageBySlugQuery(PlatformActorId, Slug)` | Website (public render at `/p/{slug}/pages/{slug}`) | Published only; returns `PublicContentPageDto?` (null → 404) |
+
+Authorization: all write commands and the owner list query check that the authenticated actor's
+`PlatformActorId` matches the `PlatformActorId` on the page. Public read is unauthenticated.
+
+## C6. Domain events (platform scope)
+
+`PlatformContentPageCreated`, `PlatformContentPageContentUpdated`, `PlatformContentPageSlugChanged`,
+`PlatformContentPagePublished`, `PlatformContentPageUnpublished`, `PlatformContentPageArchived`.
+
+`PlatformContentPagePublished` / `PlatformContentPageUnpublished` are the integration facts
+that Website (public render) and the practitioner public page projection consume.
+
+**No Довіра/trust signal is ever raised by any content event.** DEC-035/036/037 negative contract.
+
+## C7. Error codes (platform scope additions)
+
+| Code | Meaning |
+|---|---|
+| `content.platform_page_not_found` | No page for `(PlatformActorId, Id)` / slug |
+| `content.platform_actor_mismatch` | Authenticated actor is not the page owner |
+| `content.media_ref_required` | Image/Gallery block has an empty `MediaId` |
+| `content.slug_invalid` | (shared with Part A) |
+| `content.blocks_required` | (replaces `content.body_required` in both scopes) |
+| `content.invalid_status_transition` | (shared with Part A) |
+
+## C8. Read models (platform scope)
+
+- `PlatformContentPageListItemDto` (owner admin list): `ContentPageId, PlatformActorId, Slug, Title, Status, PublishedAt, UpdatedAt`. Note: a separate DTO from the tenant `ContentPageListItemDto` — it carries `PlatformActorId` as the owner key.
+- `PublicPlatformContentPageDto` (public render): `Slug, PlatformActorId, Title, IReadOnlyList<ContentBlockDto>, Seo, PublishedAt`. Mirrors `PublicContentPageDto` from §A7 with blocks instead of body.
+
+Both read through from the `PlatformContentPage` aggregate table (repository pattern, same as §A7 MVP approach). No separate projection store.
+
+## C9. Persistence and migration scope
+
+
+`ContentHubPlatformDbContext` (module-owned, no `TenantId` filter):
+
+| Table | Notes |
+|-------|-------|
+| `PlatformContentPages` | PK: `Id` (Guid, globally unique via `New()`); plain index on `PlatformActorId`; unique index on `(PlatformActorId, Slug)` |
+| `PlatformContentBlocks` | Owned by `PlatformContentPage` (FK to `PlatformContentPages.Id`); `BlockType` discriminator column |
+
+CD migration order (cd-spec.md §3.2):
+1. `PlatformDbContext` (Practitioner)
+2. `ContentHubPlatformDbContext` ← new, after Practitioner platform context
+3. `TenantDbContext` (all tenant modules, including `ContentHubDbContext`)
+
+`__ContentHubPlatformMigrationsHistory` is the EF history table (independent from all others).
+
+Architecture boundary tests required before any PR from Epic #1167 merges:
+- `PlatformScopeInvariantTests`: assert `PlatformContentPage` carries no `TenantId`.
+- Cross-context boundary test: no EF navigation from `ContentHubPlatformDbContext` to `ContentHubDbContext` or `PlatformDbContext`.
+- `MigrationSmokeTests`: `ContentHubPlatformDbContext` registered and fresh-migrate verified.
+
+## C10. v2 Migration path for existing single-blob ContentPage records
+
+**Stance:** existing `ContentPage` rows with a `ContentBody` blob are auto-converted
+on migration to a single `RichText` block preserving the full blob as `Html`. No silent
+data loss. The EF schema migration runs once (tracked in `__MigrationsHistory`). The
+embedded data migration script must be written with an explicit idempotency guard
+(`INSERT ... WHERE NOT EXISTS (SELECT 1 FROM ContentBlocks WHERE ContentPageId = ...)`)
+so that re-seeded test environments or interrupted migrations cannot produce duplicate blocks.
+
+Rollback plan: the `ContentBody` columns are removed in the same migration that adds
+`ContentBlocks`. A pre-migration backup (CD backup step, `cd-spec.md` §3.2 step 4)
+covers rollback. No down-migration is provided beyond the backup restore path.
+
+The migration stance must be tested before Feature #1217 PR merges:
+- Seed a `ContentPage` with a legacy `ContentBody` → run migration → assert `GetContentPageQuery`
+  returns `Blocks` with the converted `RichText` block and no `ContentBody` column.
+
+## C11. Routing reservation
+
+`Slug` VO must reject reserved words:
+- Tenant-scoped: `admin`, `me`, `p`, `book`, `classes`, `api`, `health`, `pages`.
+- Platform-scoped (within `/p/{actor-slug}/pages/`): `admin`, `api`.
 
 ---
 
@@ -375,5 +543,7 @@ blueprint is accepted.
 - `docs/domain/read-models.md` — admin/public read models
 - `docs/architecture/tenant-strategy.md` — tenant isolation model
 - `docs/architecture/domain/practitioner-first-blueprint.md` — blueprint structure reference (platform-scoped contrast)
+- `docs/architecture/domain/practitioner-infrastructure-spec.md` — two-DbContext pattern (`PlatformDbContext` reference)
+- `docs/adr/0013-contenthub-v2-platform-scope.md` — governing ADR for Part C (DEC-045..049)
 - `src/Modules/Shop/` — module + persistence template
 - `src/Web/FlowOS.Web/Components/Pages/Admin/Content/ContentHubPage.razor` — the shell this unblocks (#580)

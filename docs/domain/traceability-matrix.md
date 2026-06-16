@@ -284,6 +284,30 @@ Platform-level governance, architecture compliance, and delivery automation rows
 
 ---
 
+## ContentHub v2 Trace Set
+
+ContentHub v2 (Epic #1167): dual-scope authored content pages (tenant-scoped studio + platform-scoped teacher), block/section content model, and portable brand surface.
+
+### TRC-CONTENT-HUB-001
+- Workflow: Studio (tenant-scoped) ContentPage lifecycle — create, update, publish, unpublish, archive
+- Invariants: INV-TEN-001, content.blocks_required, content.title_required, content.slug_invalid, content.slug_taken, content.invalid_status_transition
+- Commands / Queries: CreateContentPage, UpdateContentPage, ChangeContentPageSlug, PublishContentPage, UnpublishContentPage, ArchiveContentPage, GetTenantContentPagesQuery, GetContentPageQuery, GetPublishedPageBySlugQuery
+- Events: ContentPageCreated, ContentPageContentUpdated, ContentPageSlugChanged, ContentPagePublished, ContentPageUnpublished, ContentPageArchived
+- Test Focus: tenant isolation, block-required guard on publish, status machine transitions, slug uniqueness per tenant
+- Milestone: M5 Practitioner Platform
+- Notes: `ContentPage` is `ITenantOwned`; block model (Feature #1214) replaces single `ContentBody` blob; public route `/pages/{slug}` (DEC-049); ADR-0013 §Q1
+
+### TRC-ARCH-CONTENTHUB-V2-001
+- Workflow: ContentHub v2 — dual-scope architecture: platform-scoped teacher content hub + block/section model
+- Invariants: INV-TEN-001 (tenant scope: TenantId on ContentPage), PlatformScopeInvariantTests (platform scope: no TenantId on PlatformContentPage), content.blocks_required, content.invalid_status_transition, content.platform_actor_mismatch (authenticated actor must own the page — enforced by application auth check, not cross-module domain query)
+- Commands / Queries: CreatePlatformContentPage, UpdatePlatformContentPage, PublishPlatformContentPage, UnpublishPlatformContentPage, ArchivePlatformContentPage, GetPublishedPlatformPageBySlugQuery, GetPlatformContentPagesQuery
+- Events: PlatformContentPageCreated, PlatformContentPageContentUpdated, PlatformContentPagePublished, PlatformContentPageUnpublished, PlatformContentPageArchived
+- Test Focus: platform scope — no TenantId column (PlatformScopeInvariantTests), cross-context boundary (no EF navigation between ContentHubPlatformDbContext and ContentHubDbContext), public route under /p/{actor-slug}/pages/{slug}, no Довіра/trust signal on any content surface (DEC-035/036/037 negative contract)
+- Milestone: M5 Practitioner Platform
+- Notes: `PlatformContentPage` is `IPlatformOwned` in `ContentHubPlatformDbContext`; ADR-0013 governs all five design decisions; DEC-045..049; depends on TRC-MEDIA-001 for image/gallery blocks (Feature #1219)
+
+---
+
 ## Governance
 
 - Update this matrix when workflows/invariants/events/commands change.

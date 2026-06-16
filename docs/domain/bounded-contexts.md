@@ -181,15 +181,18 @@ Trace ID: TRC-BOUNDED-CONTEXTS-001
 - Must not own: booking/membership/commerce business logic; content authoring lifecycle (Content Hub).
 
 ## Content Hub
-- Purpose: studio-authored content pages with a publish lifecycle.
+- Purpose: authored content pages with a publish lifecycle — both studio (tenant-scoped) and practitioner portable brand (platform-scoped).
 - Core responsibilities: authoring, draft→published lifecycle, public read for rendering.
-- Main concepts: ContentPage, Slug, Body, Status (Draft/Published/Archived).
-- Owned entities: ContentPage (aggregate root). Tenant-scoped (`ITenantOwned`).
-- External dependencies: none mandatory; consumed by Website for rendering.
-- Events published: ContentPagePublished, ContentPageUnpublished, ContentPageArchived (+ created/updated/slug-changed).
+- Main concepts: ContentPage (tenant), PlatformContentPage (platform), ContentBlock (shared block model), Slug, Status (Draft/Published/Archived).
+- Owned entities:
+  - `ContentPage` (aggregate root) — `ITenantOwned`, `ContentHubDbContext`. Public route: `/pages/{slug}` (DEC-049).
+  - `PlatformContentPage` (aggregate root) — `IPlatformOwned`, `ContentHubPlatformDbContext`, keyed by `PlatformActorId`. Public route: `/p/{actor-slug}/pages/{slug}` (DEC-049, ADR-0013).
+- Scope: `ContentPage` is tenant-scoped (`TenantId`); `PlatformContentPage` is platform-scoped (no `TenantId`).
+- External dependencies: Media capability (image/gallery blocks via `MediaRef`); consumed by Website for rendering (both scopes).
+- Events published: ContentPagePublished/Unpublished/Archived (tenant); PlatformContentPagePublished/Unpublished/Archived (platform).
 - Events consumed: none mandatory.
-- Must not own: public routing/host resolution and HTML rendering (Website); landing-section composition (Website).
-- Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001).
+- Must not own: public routing/host resolution and HTML rendering (Website); landing-section composition (Website); practitioner infrastructure or trust ledger (Practitioner module).
+- Blueprint: `architecture/domain/content-hub-blueprint.md` (TRC-CONTENT-HUB-001, TRC-ARCH-CONTENTHUB-V2-001). ADR: `docs/adr/0013-contenthub-v2-platform-scope.md`.
 
 ## Learning Paths
 - Purpose: studio-published curricula that students enrol in and progress through.

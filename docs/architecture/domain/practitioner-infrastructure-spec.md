@@ -140,7 +140,8 @@ contexts there are **two migration histories**, applied in a defined order:
 | Order | Context | Notes |
 |-------|---------|-------|
 | 1 | `PlatformDbContext` | Profiles, ledger, milestones, public-page read model. Append-only constraint on `TrustLedgerEntries`. |
-| 2 | `TenantDbContext` | Collaborations, assignments, and all tenant modules; `PlatformActorId` value columns (no FK to platform). |
+| 2 | `ContentHubPlatformDbContext` | Platform-scoped `PlatformContentPage` (ContentHub v2 — ADR-0013, DEC-047). No `TenantId`. Added after `PlatformDbContext`, before `TenantDbContext`. |
+| 3 | `TenantDbContext` | Collaborations, assignments, and all tenant modules; `PlatformActorId` value columns (no FK to platform). |
 
 - Each context has its own EF migrations assembly/history table; a migration in
   one never references tables in the other.
