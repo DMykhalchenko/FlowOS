@@ -906,8 +906,13 @@ Use this log to prevent implicit decisions and silent drift.
 - Risks if Delayed: UI ships a trust score in discovery (constitutional breach) and
   the model↔interface mapping drifts.
 - Next Action (follow-up impl tasks under #1079): remove public trust badge + DTO
-  field; build Student feed `/app`; "my students" + private trusted-marking surface;
-  space switcher. Each per the frontend-ux skill.
+  field; build Student feed `/app` as the **"Path"** page (`StudentJourneyQuery` —
+  completed cross-studio × next-step feed, §14.5, with the no-mastery-ladder /
+  no-streak guardrails); "my students" + private trusted-marking surface; space
+  switcher. Each per the frontend-ux skill.
+- Open conflict carried (not resolved here): the element **aura** saturation = Довіра
+  on public surfaces (§14.6) is in tension with this decision (trust not public).
+  Resolve before any aura work — separate epic (Media + discipline-tagged ledger).
 
 ---
 

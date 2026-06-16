@@ -309,7 +309,9 @@ and is **not a blocker** for M7.
 | Weighted teacher→student Порука — magnitude, governance | Post-M7, separate DEC + Article III-B |
 | Per-role ledger projection (trust-as-teacher ≠ trust-as-student over one ledger) | Epic #452 |
 | `SearchPractitioners` ranking correction (relevance, not Довіра) | **Done** — applied to practitioner-first-blueprint §8 |
-| `TeacherStudentRelationship`: one root holding both edges vs two source-owned single-edge aggregates | Before Relationships scaffold (see §13) |
+| `TeacherStudentRelationship`: one root holding both edges vs two source-owned single-edge aggregates | Before Relationships scaffold (see §13) — **decided: two single-edge aggregates** |
+| **Aura saturation = Довіра on public surfaces** vs DEC-035 (trust not public) — §14.6 options A/B/C | Before any aura implementation (separate epic) |
+| Student "Path" page (`StudentJourneyQuery`) — completed (cross-studio) × next (feed) | M7 impl task (§14.5) |
 
 ---
 
@@ -453,3 +455,59 @@ One `PlatformActorId`, one ledger, one graph. `GetStudentsForTeacher` and
 - Code fixes: remove the public trust badge + DTO field; build the Student feed
   page (`/app`); "my students" + private trusted-marking surface. Each carries its
   own frontend-ux rationale + screenshots + checklist per the skill.
+
+### 14.5 Student main page — "Шлях" (the Path)
+
+The student-space main surface (`/app`) is framed as a **path**, not a flat list:
+the traversed trail behind, the next step ahead. On-brand — the product is about
+practice and **constancy over time**, and a trail of kept sessions visualises exactly
+that.
+
+- **Behind — the traversed path:** completed sessions as a trail (history). Source:
+  Booking/Attendance, **cross-studio**, resolved via `CRM.Client.LinkedActorId == my
+  PlatformActorId` (DEC-032). This is *why* the student link matters — the path is
+  stitched from many studios into one line.
+- **Ahead — the next step:** upcoming slots of my teachers. Source: `StudentFeedQuery`
+  (relationship-driven). Primary action = book the next session (thumb zone, mobile).
+- **View-model:** `StudentJourneyQuery → { completed: [...], next: [...] }` — two
+  projections, both **self-only**.
+
+**Negative contract / constitutional guardrails (hard):**
+- **Not a mastery ladder / levels / XP.** Щаблі removed (RES-007); trust ≠ mastery.
+  A "stage" is a *descriptive count* of kept sessions (constancy), never a rank or
+  ascending tier.
+- **No streak-pressure / engagement mechanics** (Article II.6 — no dark patterns).
+  A calm reflective record, not a "don't break your streak" loop.
+- **No trust score; no comparison to other students.** Self-only.
+- **Cold-start:** a new student with no edges/history → "next step" falls back to
+  relevance discovery + an invitation to connect with a teacher; the empty state is
+  an invitation, not a void.
+
+### 14.6 Aura / background gradient (element-driven) — separate epic + open conflict
+
+The page background behind the avatar is the **"aura"** from
+`discipline-taxonomy.md` §The aura: the person's elements blend into a soft aura that
+bleeds into the page background. It is **not** derived from the avatar image. Drivers:
+- **Element** (у-сін cluster → muted colour family, from the person's disciplines —
+  element names/glyphs never shown, colours only);
+- **Saturation = f(Довіра within discipline)** (recognition);
+- **Glow / aura intensity = f(repetitions)** (practice). Static, derived (invariants 1/6).
+
+Dependencies: the Media capability (avatar) and a **discipline tag on
+`TrustLedgerEntry`** for per-discipline Довіра/repetition attribution
+(discipline-taxonomy OPEN #3). This is a **separate epic**, noted here for coherence.
+
+**🔴 OPEN CONFLICT (do not implement until resolved):** aura **saturation = Довіра**
+rendered on a **public** surface is a public, trust-derived signal — in tension with
+DEC-035 (trust is not a discovery/ranking signal) and with the public-profile trust
+removal (§14.3). `discipline-taxonomy.md` argues it is privacy-safe (aggregated,
+indirect, invariant 7), but "deeper colour = more recognised" still functions as a
+comparative trust impression in discovery. Options:
+- **A (recommended):** public aura uses **element (+ practice/glow) only**, never the
+  Довіра-saturation channel; saturation is self-only (own space). Removes public
+  trust leakage, keeps the element character.
+- **B:** keep saturation public as the permitted "aggregated indirect signal" — but
+  this re-opens DEC-035 and needs a `critic-lenses` pass + explicit amendment.
+- **C:** aura is self-only entirely; public profile shows no aura.
+
+Resolution owner: product + trust. Tracked as an open question (§12).
