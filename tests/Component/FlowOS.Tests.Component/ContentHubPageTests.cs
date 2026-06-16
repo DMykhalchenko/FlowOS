@@ -3,7 +3,9 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Web.Components.Pages.Admin.Content;
 using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
@@ -21,6 +23,7 @@ public sealed class ContentHubPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<IContentAdminClient>(_contentClient);
+        Services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
     }
 
     [Fact]
@@ -181,5 +184,20 @@ public sealed class ContentHubPageTests : FlowOSTestContext
 
         private static ContentPageDto MakeDto(Guid id, string slug, string title, string status)
             => new(id, slug, title, string.Empty, "Markdown", null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+    }
+
+    private sealed class FakeTenantRepository : ITenantRepository
+    {
+        public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken)
+            => Task.FromResult<Tenant?>(null);
+
+        public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken)
+            => Task.FromResult<Tenant?>(null);
+
+        public Task AddAsync(Tenant tenant, CancellationToken cancellationToken)
+            => Task.CompletedTask;
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 }
