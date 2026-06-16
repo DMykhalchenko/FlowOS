@@ -22,7 +22,9 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
   module):
   - `IMediaStore` — the port: put/get a rendition, delete an asset, by opaque key.
   - `FilesystemMediaStore` — dev/interim adapter (not the durable production path).
-    `R2MediaStore` (private R2) is the durable target, added behind the same port later.
+  - `R2MediaStore` — durable target: a **private** Cloudflare R2 bucket (S3-compatible,
+    AWSSDK.S3), served through-app (no public/CDN origin, CSP unchanged). Behind the same
+    `IMediaStore` port — selecting it is a one-line config change.
   - `MediaUploadPolicy` — upload validation (max size + allowed content types).
   - `IMediaVariantGenerator` — the on-upload variant-generation port.
   - `MediaUploadService` — validate → generate variants → store, returning a `MediaRef`.
@@ -45,6 +47,21 @@ Avatars, product images, content images, and (downstream) the aura all reuse it.
   `POST /products/{id}/image` uploads via `MediaUploadService` (tenant-scoped key) and sets the
   ref; `GET /media/{ref}` serves it; a foreign tenant gets 404. Platform avatars/profiles are
   deferred to the Facet Identity track (#1175) to avoid overlap.
+
+## Storage configuration
+
+The adapter is chosen by `Media:Store` (`AddMediaCapability`):
+
+- `filesystem` (default) — `Media:Filesystem:RootPath`. Dev/interim only.
+- `r2` — durable. Requires `Media:R2:ServiceUrl`, `Media:R2:BucketName`,
+  `Media:R2:AccessKeyId`, `Media:R2:SecretAccessKey`. **Credentials come from the
+  environment / secret store, never the repo.** The bucket must be **private**.
+
+**Gated follow-up (#1182):** the `R2MediaStore` adapter and wiring exist, but the private
+R2 bucket is **not yet provisioned** (Cloudflare token scope pending — see deploy-infra
+state). Until then `Media:Store` stays `filesystem`; flipping to `r2` and a deployed
+put/get/delete smoke test are the remaining steps once the bucket exists. The adapter is
+unit-tested (request/response mapping) but has no end-to-end test until provisioning.
 
 ## MVP limitations (recorded)
 
