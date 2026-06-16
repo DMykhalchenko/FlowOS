@@ -1,5 +1,6 @@
 using FlowOS.Web;
 using FlowOS.Media;
+using FlowOS.Web.Media;
 using FlowOS.Web.Observability;
 using FlowOS.Web.GDPR;
 using FlowOS.Web.Security;
@@ -252,7 +253,11 @@ if (applyMigrations)
         CancellationToken.None);
 }
 
-app.UseStatusCodePagesWithRedirects("/error/{0}");
+// HTML error-page redirects are for page navigation; /media serves assets and must return raw
+// status codes (404/403/401) so an <img> fails cleanly rather than following a redirect.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/media"),
+    branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseStaticFiles();
 app.UseMiddleware<TenantSuspensionMiddleware>();
@@ -297,6 +302,7 @@ app.MapTelegramAdminEndpoints();
 app.MapContentAdminEndpoints();
 app.MapPublicContentEndpoints();
 app.MapLearningPathAdminEndpoints();
+app.MapMediaEndpoints();
 
 app.MapHealthChecks("/health/live");
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using FlowOS.BuildingBlocks.Domain.Media;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
 using Xunit;
 
@@ -33,16 +34,27 @@ public sealed class MediaUploadServiceTests
 
     private static MediaContent Png() => new([1, 2, 3, 4], "image/png");
 
+    private static readonly MediaScope Scope = MediaScope.ForTenant(TenantId.New());
+
     [Fact]
     public async Task UploadAsync_StoresEveryGeneratedVariant()
     {
         var store = new InMemoryMediaStore();
 
-        var reference = await Service(store).UploadAsync(Png());
+        var reference = await Service(store).UploadAsync(Png(), Scope);
 
         Assert.False(reference.IsEmpty);
         Assert.True(store.Items.ContainsKey((reference.Key, MediaVariant.Original)));
         Assert.True(store.Items.ContainsKey((reference.Key, MediaVariant.Thumbnail)));
+    }
+
+    [Fact]
+    public async Task UploadAsync_TagsTheOwnerScopeIntoTheKey()
+    {
+        var reference = await Service(new InMemoryMediaStore()).UploadAsync(Png(), Scope);
+
+        Assert.True(MediaScope.TryFromKey(reference.Key, out var parsed));
+        Assert.Equal(Scope, parsed);
     }
 
     [Fact]
@@ -51,8 +63,8 @@ public sealed class MediaUploadServiceTests
         var store = new InMemoryMediaStore();
         var service = Service(store);
 
-        var first = await service.UploadAsync(Png());
-        var second = await service.UploadAsync(Png());
+        var first = await service.UploadAsync(Png(), Scope);
+        var second = await service.UploadAsync(Png(), Scope);
 
         Assert.NotEqual(first.Key, second.Key);
     }
@@ -63,7 +75,7 @@ public sealed class MediaUploadServiceTests
         var store = new InMemoryMediaStore();
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Service(store).UploadAsync(new MediaContent([1, 2], "application/pdf")));
+            () => Service(store).UploadAsync(new MediaContent([1, 2], "application/pdf"), Scope));
 
         Assert.Empty(store.Items);
     }
