@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "route", "local-up", "local-down", "demo-up", "demo-down", "demo-reset")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "route", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -406,7 +406,18 @@ function Invoke-Deploy {
     }
 }
 
+# The compose stack (Postgres + app) needs a running container runtime. Without this preflight,
+# `deploy run` fails deep inside compose with an opaque error when Podman/Docker is not up (#1200).
+function Assert-ContainerRuntimeReady {
+    param([string]$Stage)
+    if (Test-PodmanAvailable) { return }
+
+    $start = if ($IsWindows) { "podman machine start" } else { "systemctl --user start podman.socket  (or: podman machine start)" }
+    throw "Container runtime is not running, so './dev.ps1 $Stage' cannot start the database container. Start Podman first: $start"
+}
+
 function Invoke-LocalUp {
+    Assert-ContainerRuntimeReady -Stage "local-up"
     Invoke-Step -Name "Start local stack (flowos-github deploy run --env local)" -Action {
         Invoke-Deploy @("deploy", "run", "--env", "local")
     }
@@ -419,6 +430,7 @@ function Invoke-LocalDown {
 }
 
 function Invoke-DemoUp {
+    Assert-ContainerRuntimeReady -Stage "demo-up"
     Invoke-Step -Name "Start demo stack (flowos-github deploy run --env demo)" -Action {
         Invoke-Deploy @("deploy", "run", "--env", "demo")
     }
@@ -431,6 +443,7 @@ function Invoke-DemoDown {
 }
 
 function Invoke-DemoReset {
+    Assert-ContainerRuntimeReady -Stage "demo-reset"
     Invoke-Step -Name "Reset & reseed demo stack (flowos-github deploy reset --env demo)" -Action {
         Invoke-Deploy @("deploy", "reset", "--env", "demo")
     }
@@ -681,11 +694,17 @@ switch ($Stage) {
     "tools" {
         Invoke-Tools
     }
+    "local" {
+        Invoke-LocalUp
+    }
     "local-up" {
         Invoke-LocalUp
     }
     "local-down" {
         Invoke-LocalDown
+    }
+    "demo" {
+        Invoke-DemoUp
     }
     "demo-up" {
         Invoke-DemoUp

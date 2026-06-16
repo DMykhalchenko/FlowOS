@@ -59,8 +59,11 @@ flowos-github deploy reset --env <local|demo>  # down -v (drop DB volume) + rebu
   for `staging`/`production` (a typed `deploy.reset_refused_for_registry_env` error).
 - Each command accepts `--dry-run` to print the ordered plan without executing.
 - `dev.ps1` keeps `local-up` / `local-down` / `demo-up` / `demo-down` / `demo-reset` as **thin wrappers**
-  over these commands (muscle memory preserved; logic lives in the tool). The build/test/hook stages
-  (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`, `setup`, `tools`) stay in `dev.ps1`.
+  over these commands (muscle memory preserved; logic lives in the tool); `local` and `demo` are accepted
+  as aliases for `local-up` / `demo-up`. The compose-up wrappers preflight the container runtime and fail
+  with an actionable message when Podman/Docker is not running, rather than failing deep inside compose.
+  The build/test/hook stages (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`, `setup`,
+  `tools`) stay in `dev.ps1`.
 
 ### Observability dashboard (local / demo only)
 
