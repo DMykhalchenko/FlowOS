@@ -17,6 +17,9 @@ public static class AccountEndpoints
 {
     private const string AuthenticatedHome = "/dashboard";
 
+    // Host activation lands on the studio admin workspace, not the generic dashboard.
+    private const string StudioWorkspaceHome = "/admin/crm";
+
     // Mirrors FlowOS.Web.Components.FlowClaimTypes; surfaced in the workspace header.
     internal const string StudioNameClaimType = "studio_name";
 
@@ -88,6 +91,10 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         app.MapPost("/account/activate-teacher", HandleActivateTeacher)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/activate-host", HandleActivateHost)
            .RequireAuthorization()
            .DisableAntiforgery();
 
@@ -682,6 +689,33 @@ public static class AccountEndpoints
 
         await signInManager.RefreshSignInAsync(user);
         return Results.Redirect("/practitioner/profile");
+    }
+
+    private static async Task<IResult> HandleActivateHost(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        // Already owns a studio — Host facet provisioned; idempotent no-op.
+        if (user.TenantId is not null)
+            return Results.Redirect(StudioWorkspaceHome);
+
+        var email = user.Email ?? user.UserName ?? string.Empty;
+        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+
+        await ProvisionStudioForUserAsync(
+            user, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
+
+        // Reissue the auth cookie so the new tenant and Host role claims take effect immediately.
+        await signInManager.RefreshSignInAsync(user);
+        return Results.Redirect(StudioWorkspaceHome);
     }
 
     private static async Task<IResult> HandleLogout(
