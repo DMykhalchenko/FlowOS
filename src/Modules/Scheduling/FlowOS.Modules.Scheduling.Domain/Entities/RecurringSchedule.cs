@@ -1,0 +1,101 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Events;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Domain.Entities;
+
+// DEC-034: a template that materialises discrete ScheduleSlot instances linked by RecurrenceGroupId.
+// No RRULE exception engine; each occurrence is an ordinary slot — individually bookable and cancellable.
+public sealed class RecurringSchedule : ITenantOwned
+{
+    private readonly List<object> _domainEvents = [];
+
+    public RecurringScheduleId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public string Title { get; private set; } = string.Empty;
+    public int Capacity { get; private set; }
+    public StudioInstructorId? InstructorId { get; private set; }
+    public DayOfWeek DayOfWeek { get; private set; }
+    // UTC time-of-day for each occurrence — no per-occurrence timezone machinery (DEC-034).
+    public TimeSpan StartTime { get; private set; }
+    public TimeSpan Duration { get; private set; }
+
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    private RecurringSchedule() { }
+
+    private RecurringSchedule(
+        RecurringScheduleId id,
+        TenantId tenantId,
+        string title,
+        int capacity,
+        StudioInstructorId? instructorId,
+        DayOfWeek dayOfWeek,
+        TimeSpan startTime,
+        TimeSpan duration)
+    {
+        Id = id;
+        TenantId = tenantId;
+        Title = title;
+        Capacity = capacity;
+        InstructorId = instructorId;
+        DayOfWeek = dayOfWeek;
+        StartTime = startTime;
+        Duration = duration;
+    }
+
+    public static RecurringSchedule Create(
+        TenantId tenantId,
+        string title,
+        int capacity,
+        StudioInstructorId? instructorId,
+        DayOfWeek dayOfWeek,
+        TimeSpan startTime,
+        TimeSpan duration)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("scheduling.recurring_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("scheduling.recurring_title_too_long");
+
+        if (capacity <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        if (duration <= TimeSpan.Zero)
+            throw new InvalidOperationException("scheduling.recurring_duration_invalid");
+
+        return new RecurringSchedule(RecurringScheduleId.New(), tenantId, title.Trim(), capacity, instructorId, dayOfWeek, startTime, duration);
+    }
+
+    // Materialises concrete ScheduleSlot instances for each DayOfWeek occurrence in [from, to].
+    // All slots carry RecurrenceGroupId = Id.Value, linking them back to this template (DEC-034).
+    public IReadOnlyList<ScheduleSlot> MaterialiseSlots(DateTimeOffset from, DateTimeOffset to)
+    {
+        if (to <= from)
+            throw new InvalidOperationException("scheduling.recurring_materialise_invalid_range");
+
+        var slots = new List<ScheduleSlot>();
+        var current = from.UtcDateTime.Date;
+        var end = to.UtcDateTime.Date;
+
+        while (current <= end)
+        {
+            if (current.DayOfWeek == DayOfWeek)
+            {
+                var startUtc = new DateTimeOffset(current + StartTime, TimeSpan.Zero);
+                var endUtc = startUtc + Duration;
+                slots.Add(ScheduleSlot.Create(TenantId, Title, new TimeRange(startUtc, endUtc), Capacity, InstructorId, Id.Value));
+            }
+
+            current = current.AddDays(1);
+        }
+
+        if (slots.Count > 0)
+            AddDomainEvent(new RecurringSlotsMaterialised(TenantId, Id, slots.Count, DateTimeOffset.UtcNow));
+
+        return slots.AsReadOnly();
+    }
+
+    private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);
+}

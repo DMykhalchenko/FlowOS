@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -10,6 +11,8 @@ public sealed class SchedulingDbContext : DbContext
     public SchedulingDbContext(DbContextOptions<SchedulingDbContext> options) : base(options) { }
 
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
+    public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
+    public DbSet<RecurringSchedule> RecurringSchedules => Set<RecurringSchedule>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -28,6 +31,12 @@ public sealed class SchedulingDbContext : DbContext
             b.Property(s => s.Title).HasColumnName("title").HasMaxLength(120);
             b.Property(s => s.Status).HasColumnName("status");
             b.Property(s => s.Capacity).HasColumnName("capacity");
+            b.Property(s => s.InstructorId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
+             .HasColumnName("instructor_id");
+            b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {
@@ -38,6 +47,54 @@ public sealed class SchedulingDbContext : DbContext
             b.Ignore(s => s.DomainEvents);
 
             b.HasIndex(nameof(ScheduleSlot.TenantId)).HasDatabaseName("ix_schedule_slots_tenant_id");
+        });
+
+        builder.Entity<StudioInstructor>(b =>
+        {
+            b.ToTable("studio_instructors", "scheduling");
+            b.HasKey(i => i.Id);
+            b.Property(i => i.Id)
+             .HasConversion(id => id.Value, raw => new StudioInstructorId(raw))
+             .HasColumnName("id");
+            b.Property(i => i.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(i => i.DisplayName).HasColumnName("display_name").HasMaxLength(120);
+            b.Property(i => i.LinkedActorId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new PlatformActorId(raw.Value) : (PlatformActorId?)null)
+             .HasColumnName("linked_actor_id");
+
+            b.Ignore(i => i.DomainEvents);
+
+            b.HasIndex(nameof(StudioInstructor.TenantId)).HasDatabaseName("ix_studio_instructors_tenant_id");
+        });
+
+        builder.Entity<RecurringSchedule>(b =>
+        {
+            b.ToTable("recurring_schedules", "scheduling");
+            b.HasKey(r => r.Id);
+            b.Property(r => r.Id)
+             .HasConversion(id => id.Value, raw => new RecurringScheduleId(raw))
+             .HasColumnName("id");
+            b.Property(r => r.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(r => r.Title).HasColumnName("title").HasMaxLength(120);
+            b.Property(r => r.Capacity).HasColumnName("capacity");
+            b.Property(r => r.InstructorId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
+             .HasColumnName("instructor_id");
+            b.Property(r => r.DayOfWeek).HasColumnName("day_of_week");
+            b.Property(r => r.StartTime).HasColumnName("start_time");
+            b.Property(r => r.Duration).HasColumnName("duration");
+
+            b.Ignore(r => r.DomainEvents);
+
+            b.HasIndex(nameof(RecurringSchedule.TenantId)).HasDatabaseName("ix_recurring_schedules_tenant_id");
         });
     }
 }

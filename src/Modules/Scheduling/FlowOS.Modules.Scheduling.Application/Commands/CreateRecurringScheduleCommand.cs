@@ -1,0 +1,44 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Commands;
+
+public sealed record CreateRecurringScheduleCommand(
+    TenantId TenantId,
+    string Title,
+    int Capacity,
+    StudioInstructorId? InstructorId,
+    DayOfWeek DayOfWeek,
+    TimeSpan StartTime,
+    TimeSpan Duration);
+
+public sealed record CreateRecurringScheduleResult(Guid ScheduleId);
+
+public sealed class CreateRecurringScheduleHandler
+{
+    private readonly IRecurringScheduleRepository _repository;
+
+    public CreateRecurringScheduleHandler(IRecurringScheduleRepository repository)
+        => _repository = repository;
+
+    public async Task<CreateRecurringScheduleResult> HandleAsync(
+        CreateRecurringScheduleCommand command,
+        CancellationToken cancellationToken)
+    {
+        var schedule = RecurringSchedule.Create(
+            command.TenantId,
+            command.Title,
+            command.Capacity,
+            command.InstructorId,
+            command.DayOfWeek,
+            command.StartTime,
+            command.Duration);
+
+        await _repository.AddAsync(schedule, cancellationToken).ConfigureAwait(false);
+        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new CreateRecurringScheduleResult(schedule.Id.Value);
+    }
+}
