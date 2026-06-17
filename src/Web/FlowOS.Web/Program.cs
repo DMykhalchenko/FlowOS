@@ -294,6 +294,7 @@ app.MapGamificationPointsEndpoints();
 app.MapShopEndpoints();
 app.MapGdprEndpoints();
 app.MapPractitionerEndpoints();
+app.MapPractitionerDiscoveryEndpoints();
 app.MapTrustLedgerEndpoints();
 app.MapCollaborationEndpoints();
 app.MapPractitionerScheduleEndpoints();

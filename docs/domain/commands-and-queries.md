@@ -477,6 +477,22 @@ Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003, TRC-INT-004
 
 ---
 
+## Practitioner / Discovery
+
+Trace: `TRC-PRACTITIONER-FIRST-001` · `TRC-DISC-DISCOVERY-001`. Bounded context: Practitioner; platform-scoped read.
+
+### SearchPractitionersQuery
+
+- **Purpose:** full-text practitioner discovery for students and the public; returns only `Active` profiles.
+- **Input Contract:** `DisciplineNames: IReadOnlyList<string>?` (comma-separated via HTTP), `ElementCluster: string?` (one of `Wood|Fire|Earth|Metal|Water`), `PageSize: int` (default 20), `PageOffset: int` (default 0).
+- **Output:** `IReadOnlyList<PractitionerSearchResultReadModel>` — each item: `ProfileId`, `DisplayName`, `ProfileSlug`, `Disciplines` (`[{Name, Element}]`). No trust/balance fields.
+- **Ranking:** discipline name match first; remaining criteria per DEC-035.
+- **HTTP:** `GET /practitioners/search?disciplines=Yoga,Pilates&element=Earth&pageSize=20&pageOffset=0` — `404` when no results.
+- **HTTP:** `GET /practitioners/by-discipline/{disciplineName}` — delegates to `GetPractitionersByDisciplineQuery`; `404` when no results.
+- **Error Codes:** `practitioner.no_results`.
+
+---
+
 ## Practitioner / Trust Ledger
 
 Trace: `TRC-TRUST-LEDGER-001` · `TRC-TRUST-MECH-SPEC-001`. Bounded context: Practitioner;
