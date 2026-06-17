@@ -509,6 +509,31 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 
 ## Cross-Cutting Invariants
 
+## Practitioner
+
+### INV-PRAC-001
+- Context: Practitioner
+- Aggregate: PractitionerProfile
+- Rule: A PractitionerProfile cannot transition from Draft to Active without at least one discipline declared.
+- Severity: High
+- Error Code: `practitioner.at_least_one_discipline_required`
+
+### INV-PRAC-002
+- Context: Practitioner
+- Aggregate: PractitionerProfile
+- Rule: The last discipline cannot be removed from an Active profile.
+- Severity: High
+- Error Code: `practitioner.cannot_remove_last_discipline_while_active`
+
+### INV-PRAC-003
+- Context: Practitioner
+- Aggregate: PractitionerProfile
+- Rule: A discipline with the same name cannot be added to a profile more than once.
+- Severity: Medium
+- Error Code: `practitioner.discipline_already_added`
+
+---
+
 ### INV-X-001 (Tenant Isolation)
 - Context: Cross-cutting
 - Aggregate: All tenant-owned aggregates

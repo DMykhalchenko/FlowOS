@@ -202,6 +202,40 @@ monobank invoice creation unconfigured — the endpoint returns a domain error o
 > gitignored host `.env`. See [ADR-0009](../adr/0009-hosting-region-and-ua-bank-integration.md)
 > for the decision rationale on hosting region and UA bank integration.
 
+### Tool-managed secrets (SOPS + age) — optional, recommended over plaintext `.env`
+
+Instead of (or alongside) the plaintext host `.env`, secrets can be **versioned encrypted-in-repo**
+with [SOPS](https://github.com/getsops/sops) + age. `flowos-github deploy run` decrypts them on the
+host at deploy time and injects the values into the `podman compose up` environment, so the compose
+`${VAR}` substitutions resolve. The age **private** key lives only on the host
+(`SOPS_AGE_KEY_FILE`), never in the repo. Decryption is **graceful**: if `secrets/<env>.sops.env`
+is absent, the host `.env` remains the fallback (no behaviour change). GitHub Actions secrets
+(Actions-only) and Cloudflare Workers secrets (Workers-only) do **not** fit this VPS + Podman-pull
+model — SOPS is the in-repo, tool-decrypted alternative.
+
+**One-time per deploy host:**
+1. Install `sops` + `age`; generate a key: `age-keygen -o ~/.config/sops/age/keys.txt` and
+   `export SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt`.
+2. Create `.sops.yaml` at the repo root (committed — selects encryption recipients; not needed to
+   decrypt):
+   ```yaml
+   creation_rules:
+     - path_regex: secrets/.*\.sops\.env$
+       age: age1your_public_key
+   ```
+
+**Author / validate (values are never printed):**
+```sh
+flowos-github deploy secrets edit     --env <env>   # opens secrets/<env>.sops.env in $EDITOR via sops
+flowos-github deploy secrets validate --env <env>   # decrypts + lists key NAMES only
+```
+
+The dotenv file uses `Key__Sub` = .NET config `Key:Sub`. Put the same keys you'd otherwise place in
+`.env` (e.g. `POSTGRES_PASSWORD`, `Auth__*`, `CLOUDFLARE_TUNNEL_TOKEN`, the `Media__R2__*` media
+keys, and the `R2_*` backup keys). Do **not** set `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` —
+`deploy run` computes those and they win. **Only the SOPS-encrypted `secrets/<env>.sops.env` is
+committed; never a plaintext secrets file.**
+
 ### Deploy (build off-prod → GHCR → VPS pull)
 
 **Step 1 — build and push (run on developer machine, not on the VPS):**

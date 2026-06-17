@@ -40,6 +40,13 @@ services:
       Auth__Social__Google__ClientSecret: ${Auth__Social__Google__ClientSecret:-}
       Auth__Social__Facebook__AppId: ${Auth__Social__Facebook__AppId:-}
       Auth__Social__Facebook__AppSecret: ${Auth__Social__Facebook__AppSecret:-}
+      # Media store — filesystem by default; set Media__Store=r2 + the Media__R2__* secrets (host
+      # .env or the SOPS-decrypted secrets/<env>.sops.env injected by `deploy run`) to go live on R2.
+      Media__Store: ${Media__Store:-filesystem}
+      Media__R2__ServiceUrl: ${Media__R2__ServiceUrl:-}
+      Media__R2__BucketName: ${Media__R2__BucketName:-}
+      Media__R2__AccessKeyId: ${Media__R2__AccessKeyId:-}
+      Media__R2__SecretAccessKey: ${Media__R2__SecretAccessKey:-}
     restart: unless-stopped
     depends_on:
       db:

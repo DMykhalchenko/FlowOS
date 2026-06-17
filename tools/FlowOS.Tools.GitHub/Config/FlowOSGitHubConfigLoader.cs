@@ -13,6 +13,15 @@ public static class FlowOSGitHubConfigLoader
     };
 
     public static FlowOSGitHubConfig Load(string[] args)
+        => Load(args, Directory.GetCurrentDirectory(), Environment.GetEnvironmentVariable);
+
+    /// <summary>
+    /// Testable seam: the two ambient inputs — the base directory for default-config discovery and
+    /// the environment-variable reader for <c>FLOWOS_*</c> overrides — are injected so tests are
+    /// hermetic (a temp dir + a no-op env reader) without mutating process CWD/env. The public
+    /// <see cref="Load(string[])"/> binds these to the real process ambient.
+    /// </summary>
+    internal static FlowOSGitHubConfig Load(string[] args, string baseDirectory, Func<string, string?> getEnv)
     {
         FlowOSGitHubConfig base_ = new();
 
@@ -25,7 +34,7 @@ public static class FlowOSGitHubConfigLoader
         {
             foreach (var candidate in DefaultSearchPaths)
             {
-                var loaded = LoadFromPath(candidate);
+                var loaded = LoadFromPath(Path.Combine(baseDirectory, candidate));
                 if (loaded is not null)
                 {
                     base_ = loaded;
@@ -34,15 +43,15 @@ public static class FlowOSGitHubConfigLoader
             }
         }
 
-        return ApplyEnvOverrides(base_);
+        return ApplyEnvOverrides(base_, getEnv);
     }
 
-    private static FlowOSGitHubConfig ApplyEnvOverrides(FlowOSGitHubConfig config)
+    private static FlowOSGitHubConfig ApplyEnvOverrides(FlowOSGitHubConfig config, Func<string, string?> getEnv)
     {
-        var owner        = Environment.GetEnvironmentVariable("FLOWOS_REPO_OWNER");
-        var name         = Environment.GetEnvironmentVariable("FLOWOS_REPO_NAME");
-        var nodeId       = Environment.GetEnvironmentVariable("FLOWOS_PROJECT_NODE_ID");
-        var projectTitle = Environment.GetEnvironmentVariable("FLOWOS_PROJECT_TITLE");
+        var owner        = getEnv("FLOWOS_REPO_OWNER");
+        var name         = getEnv("FLOWOS_REPO_NAME");
+        var nodeId       = getEnv("FLOWOS_PROJECT_NODE_ID");
+        var projectTitle = getEnv("FLOWOS_PROJECT_TITLE");
 
         if (string.IsNullOrWhiteSpace(owner) && string.IsNullOrWhiteSpace(name)
             && string.IsNullOrWhiteSpace(nodeId) && string.IsNullOrWhiteSpace(projectTitle))
