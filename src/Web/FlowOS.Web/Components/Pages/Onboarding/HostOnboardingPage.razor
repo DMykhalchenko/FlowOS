@@ -1,0 +1,192 @@
+@page "/onboarding/host"
+@layout AccountLayout
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components
+@using Microsoft.AspNetCore.Authorization
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject NavigationManager Navigation
+
+<PageTitle>Set up your studio — FlowOS</PageTitle>
+
+@if (_step == 1)
+{
+    <div class="ob-shell">
+        <h1 class="ob-title">What's your studio called?</h1>
+        <p class="ob-subtitle">This is how students and practitioners will find your space.</p>
+
+        <div class="ob-group">
+            <input class="ob-text-input"
+                   type="text"
+                   placeholder="e.g. Serene Flow Studio"
+                   maxlength="120"
+                   @bind="_placeName"
+                   @bind:event="oninput" />
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <p class="ob-error" role="alert">@_error</p>
+        }
+
+        <button class="ob-btn ob-btn--primary"
+                disabled="@string.IsNullOrWhiteSpace(_placeName)"
+                @onclick="@(() => { _error = null; _step = 2; })">
+            Next
+        </button>
+
+        <button type="button" class="ob-btn ob-btn--ghost" @onclick="UseEmailNameAsync">
+            Use my name instead →
+        </button>
+    </div>
+}
+else if (_step == 2)
+{
+    <div class="ob-shell">
+        <h1 class="ob-title">Where is your studio?</h1>
+        <p class="ob-subtitle">Help students find you. Location is optional — you can add it later.</p>
+
+        <div class="ob-group">
+            <label class="ob-group-label">Street address</label>
+            <input class="ob-text-input"
+                   type="text"
+                   placeholder="e.g. 12 Oak Lane"
+                   maxlength="200"
+                   @bind="_streetAddress"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="ob-group">
+            <label class="ob-group-label">City</label>
+            <input class="ob-text-input"
+                   type="text"
+                   placeholder="e.g. Portland"
+                   maxlength="100"
+                   @bind="_addressLocality"
+                   @bind:event="oninput" />
+        </div>
+
+        <button class="ob-btn ob-btn--primary" @onclick="@(() => _step = 3)">
+            Next
+        </button>
+
+        <button type="button" class="ob-btn ob-btn--ghost" @onclick="@(() => _step = 1)">
+            ← Back
+        </button>
+    </div>
+}
+else
+{
+    <div class="ob-shell">
+        <h1 class="ob-title">What disciplines does your space welcome?</h1>
+        <p class="ob-subtitle">You can update this at any time from studio settings.</p>
+
+        @foreach (var group in _groups)
+        {
+            <div class="ob-group">
+                <div class="ob-group-label">@group.Key</div>
+                <div class="ob-options">
+                    @foreach (var entry in group)
+                    {
+                        var name = entry.Name;
+                        var isChecked = _selectedDisciplines.Contains(name);
+                        <label class="ob-option @(isChecked ? "ob-option--checked" : "")">
+                            <input type="checkbox" class="ob-checkbox-input"
+                                   checked="@isChecked"
+                                   @onchange="@(() => ToggleDiscipline(name))" />
+                            <span class="ob-option-text">@name</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <p class="ob-error" role="alert">@_error</p>
+        }
+
+        <form action="/account/complete-host-onboarding" method="post">
+            <input type="hidden" name="PlaceName" value="@_placeName" />
+            <input type="hidden" name="StreetAddress" value="@_streetAddress" />
+            <input type="hidden" name="AddressLocality" value="@_addressLocality" />
+            @foreach (var d in _selectedDisciplines)
+            {
+                <input type="hidden" name="Disciplines" value="@d" />
+            }
+            <button type="submit" class="ob-btn ob-btn--primary">
+                Open my studio
+            </button>
+        </form>
+
+        <button type="button" class="ob-btn ob-btn--ghost" @onclick="@(() => _step = 2)">
+            ← Back
+        </button>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private int _step = 1;
+    private string? _placeName;
+    private string? _streetAddress;
+    private string? _addressLocality;
+    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
+    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            Navigation.NavigateTo("/account/sign-in");
+            return;
+        }
+
+        var state = await AuthenticationStateTask;
+        var user = state.User;
+
+        if (!user.Identity?.IsAuthenticated ?? true)
+        {
+            Navigation.NavigateTo("/account/sign-in");
+            return;
+        }
+
+        // Already provisioned — wizard complete.
+        var tenantIdClaim = user.FindFirst("tenant_id")?.Value;
+        if (!string.IsNullOrWhiteSpace(tenantIdClaim))
+        {
+            Navigation.NavigateTo("/admin/crm");
+            return;
+        }
+
+        // Only Teachers can activate the Host facet.
+        if (!user.IsInRole(FlowOSRoles.Teacher))
+        {
+            Navigation.NavigateTo("/settings");
+            return;
+        }
+
+        _groups = TaxonomyReader.GetAll()
+            .GroupBy(e => e.Element)
+            .OrderBy(g => g.Key);
+    }
+
+    private async Task UseEmailNameAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        var email = state.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value ?? string.Empty;
+        _placeName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        _step = 2;
+    }
+
+    private void ToggleDiscipline(string name)
+    {
+        if (!_selectedDisciplines.Add(name))
+            _selectedDisciplines.Remove(name);
+    }
+}
