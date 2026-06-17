@@ -102,7 +102,9 @@ TrustLedgerEntry  (entity within aggregate; sealed record — immutability at ty
  ├─ Signaller          : TrustSubjectRef (opaque)                         [change]
  ├─ OccurredAt         : DateTimeOffset                                   [exists]
  ├─ WeightVersion      : WeightConfigVersion  (NEW — pins pricing config) [add before go-live]
- └─ DisciplineName     : string? — optional per-discipline tag, name only [NEW — DEC-050; cluster at read time]
+ ├─ DisciplineName     : string? — optional per-discipline tag, name only [NEW — DEC-050; cluster at read time]
+ ├─ Role               : ActRole? (Host|Teacher|Student)                  [NEW — DEC-041; per-role projection §7]
+ └─ EdgeKind           : TrustEdgeKind? (Knowledge|Space)                 [NEW — DEC-041; nature-matched edge]
 
 Value objects (readonly record struct):
  • TrustDelta          (decimal Value)   — signed additive base
