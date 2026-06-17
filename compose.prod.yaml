@@ -47,6 +47,14 @@ services:
       Media__R2__BucketName: ${Media__R2__BucketName:-}
       Media__R2__AccessKeyId: ${Media__R2__AccessKeyId:-}
       Media__R2__SecretAccessKey: ${Media__R2__SecretAccessKey:-}
+      # Payment providers (TRC-MONO-001 / ADR-0009) — secrets from host .env / SOPS; empty = unconfigured.
+      LiqPay__PrivateKey: ${LiqPay__PrivateKey:-}
+      Monobank__Token: ${Monobank__Token:-}
+      # Telegram webhook base URL + public SEO base URL (settings; Telegram bot tokens are per-studio in the DB).
+      Telegram__WebhookBaseUrl: ${Telegram__WebhookBaseUrl:-}
+      Seo__BaseUrl: ${Seo__BaseUrl:-}
+      # Observability — optional OTLP exporter endpoint.
+      Observability__OtlpEndpoint: ${Observability__OtlpEndpoint:-}
     volumes:
       # Persist the DataProtection key ring across container recreation — otherwise every redeploy
       # regenerates it and antiforgery tokens + auth cookies can no longer be decrypted (#1228).

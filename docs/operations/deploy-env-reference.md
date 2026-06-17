@@ -1,0 +1,92 @@
+# Deploy Environment Reference — every variable, explicit
+
+Trace ID: TRC-DEPLOY-001 (operations companion)
+Status: Canonical inventory of the environment variables the deployed stack consumes, as of June 2026.
+**Source of truth = the code** (what the web app actually reads) and the compose files (what is
+forwarded into the container). The per-integration setup guides below describe how to obtain each
+value; where their suggested key names differ from what the code reads, **this table wins** (drift
+noted). **Secrets never go in the repo** — set them in the host `.env` or the SOPS-encrypted
+`secrets/<env>.sops.env` (#1229), injected by `flowos-github deploy run`. GitHub/Cloudflare secret
+managers do **not** fit (Actions-only / Workers-only).
+
+Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt__SigningKey` ⇄ `Auth:Jwt:SigningKey`).
+
+---
+
+## Consumed by the web container (forwarded by compose.staging/prod)
+
+| Env var | Kind | Read by | Notes |
+|---|---|---|---|
+| `POSTGRES_PASSWORD` | secret | db + connection strings | required; `POSTGRES_USER`/`POSTGRES_DB` default to `flowos` |
+| `ConnectionStrings__Platform` / `__Integrations` | derived | EF DbContexts | built from `POSTGRES_*` in compose — do not set by hand |
+| `Auth__Jwt__SigningKey` | secret | `Auth:Jwt` | empty ⇒ JWT scheme off |
+| `Auth__Jwt__Issuer` / `Auth__Jwt__Audience` | setting | `Auth:Jwt` | |
+| `Auth__Social__Google__ClientId` / `__ClientSecret` | secret | `Auth:Social` | Google sign-in (see google-integrations-setup.md) |
+| `Auth__Social__Facebook__AppId` / `__AppSecret` | secret | `Auth:Social` | Facebook sign-in (see meta-integrations-setup.md) |
+| `Media__Store` | setting | `Media:Store` | `filesystem` (default) or `r2` |
+| `Media__R2__ServiceUrl` / `__BucketName` / `__AccessKeyId` / `__SecretAccessKey` | secret | `Media:R2` | R2 media store (#1197); ServiceUrl = account endpoint, no bucket suffix |
+| `LiqPay__PrivateKey` | secret | `PaymentsInfrastructureExtensions` | LiqPay signing; empty ⇒ LiqPay unconfigured (liqpay-setup.md) |
+| `Monobank__Token` | secret | `PaymentsInfrastructureExtensions` | Monobank invoices; empty ⇒ unconfigured |
+| `Telegram__WebhookBaseUrl` | setting | `TelegramAdminEndpoints` | public base URL for webhook registration |
+| `Seo__BaseUrl` | setting | SEO/canonical URLs | public site base URL |
+| `Observability__OtlpEndpoint` | setting | OTel exporter | optional; unset ⇒ no OTLP export |
+| `CLOUDFLARE_TUNNEL_TOKEN` | secret | cloudflared service | the tunnel connector token |
+
+`DataProtection:KeyPath`, `Media:Filesystem:RootPath`, `Media:Upload`, `Security:AllowedOrigins`
+have working defaults in `appsettings.json` and need no env override (the key/media paths are
+**persisted via named volumes** — #1228).
+
+## Consumed by the tool on the host (NOT the container)
+
+| Env var | Kind | Used by |
+|---|---|---|
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BACKUP_BUCKET` | secret | `flowos-github deploy backup` (Postgres → R2). Separate from `Media__R2__*`. |
+| `SOPS_AGE_KEY_FILE` | secret path | `deploy run` decrypt + `sops` edit. Points at the age private key; host-only. |
+| `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` | runtime | set by `deploy run` itself — do not set by hand |
+| `DevSeed__StudioOwner__Email` / `__Password` | dev secret | local/demo seed only — never staging/production |
+
+## Ready-to-use dotenv (for `secrets/<env>.sops.env` or host `.env`)
+
+```dotenv
+POSTGRES_PASSWORD=
+Auth__Jwt__Issuer=
+Auth__Jwt__Audience=
+Auth__Jwt__SigningKey=
+Auth__Social__Google__ClientId=
+Auth__Social__Google__ClientSecret=
+Auth__Social__Facebook__AppId=
+Auth__Social__Facebook__AppSecret=
+Media__Store=r2
+Media__R2__ServiceUrl=https://<account-id>.r2.cloudflarestorage.com
+Media__R2__BucketName=flowos-media
+Media__R2__AccessKeyId=
+Media__R2__SecretAccessKey=
+LiqPay__PrivateKey=
+Monobank__Token=
+Telegram__WebhookBaseUrl=
+Seo__BaseUrl=
+Observability__OtlpEndpoint=
+CLOUDFLARE_TUNNEL_TOKEN=
+# Postgres backup → R2 (host tool, not the container):
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BACKUP_BUCKET=
+```
+
+## Setup guides (how to obtain each value)
+
+- Payments: [`liqpay-setup.md`](liqpay-setup.md) · LiqPay keys per stage.
+- Payments: Monobank token — from the merchant cabinet.
+- Telegram: [`telegram-setup.md`](telegram-setup.md) · bot tokens are **per-studio in the DB**, not a deploy var; only `Telegram__WebhookBaseUrl` is deploy config.
+- Google sign-in: [`google-integrations-setup.md`](google-integrations-setup.md).
+- Meta (Facebook) sign-in: [`meta-integrations-setup.md`](meta-integrations-setup.md).
+
+## Known drift to reconcile (docs vs code)
+
+The setup guides predate the current wiring and suggest some key names the code does **not** read.
+Use the names in the table above; treat the guides' names as aspirational until reconciled:
+- LiqPay guide lists `LiqPay__PublicKey/Sandbox/CallbackUrl/ResultUrl/ApiVersion` — code reads only `LiqPay__PrivateKey` today (the checkout `public_key` is still a template placeholder).
+- Telegram guide lists `Telegram__BotToken/Mode/WebhookUrl/WebhookSecret/BotUsername` — code reads `Telegram__WebhookBaseUrl`; bot tokens are per-studio (DB).
+- Google/Meta guides use `Google__*` / `Meta__*` — code reads `Auth__Social__Google__*` / `Auth__Social__Facebook__*`.
+- The guides' "GitHub Environments secrets" note is superseded by host `.env` / SOPS (#1229).
