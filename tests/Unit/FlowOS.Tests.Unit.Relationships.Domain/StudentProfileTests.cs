@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.Events;
 using Xunit;
+using System.Linq;
 
 namespace FlowOS.Tests.Unit.Relationships.Domain;
 
@@ -86,5 +87,65 @@ public sealed class StudentProfileTests
         // HF-1 irreversibility: StudentProfile has no Deleted status.
         var statusValues = Enum.GetNames<StudentStatus>();
         Assert.DoesNotContain("Deleted", statusValues);
+    }
+
+    [Fact]
+    public void SetDisciplinePreferences_ValidDisciplines_Persisted()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Grace");
+        var disciplines = new[] { "Hatha Yoga", "Vinyasa" };
+
+        profile.SetDisciplinePreferences(disciplines);
+
+        Assert.Equal(2, profile.DisciplinePreferences.Count);
+        Assert.Contains("Hatha Yoga", profile.DisciplinePreferences);
+        Assert.Contains("Vinyasa", profile.DisciplinePreferences);
+        Assert.False(profile.OnboardingSkipped);
+        Assert.True(profile.IsOnboardingComplete);
+        var evt = profile.DomainEvents.OfType<StudentDisciplinePreferencesSet>().Single();
+        Assert.Equal(profile.Id, evt.ProfileId);
+        Assert.Equal(2, evt.Disciplines.Count);
+    }
+
+    [Fact]
+    public void SetDisciplinePreferences_EmptyList_Throws()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Henry");
+
+        Assert.Throws<InvalidOperationException>(() => profile.SetDisciplinePreferences([]));
+    }
+
+    [Fact]
+    public void SkipDisciplineOnboarding_SetsSkippedFlag_AndEmptyPreferences()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Iris");
+
+        profile.SkipDisciplineOnboarding();
+
+        Assert.Empty(profile.DisciplinePreferences);
+        Assert.True(profile.OnboardingSkipped);
+        Assert.True(profile.IsOnboardingComplete);
+    }
+
+    [Fact]
+    public void SetDisciplinePreferences_AfterSkip_ResetsSkippedFlag()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Jack");
+        profile.SkipDisciplineOnboarding();
+
+        profile.SetDisciplinePreferences(["Pilates"]);
+
+        Assert.False(profile.OnboardingSkipped);
+        Assert.Single(profile.DisciplinePreferences);
+    }
+
+    [Fact]
+    public void Provision_DisciplinePreferencesIsEmpty_OnboardingNotComplete()
+    {
+        var profile = StudentProfile.Provision(PlatformActorId.New(), "Karen");
+
+        Assert.Empty(profile.DisciplinePreferences);
+        Assert.False(profile.OnboardingSkipped);
+        Assert.False(profile.IsOnboardingComplete);
     }
 }
