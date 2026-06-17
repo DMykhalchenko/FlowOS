@@ -20,6 +20,10 @@ public static class ContentHubInfrastructureExtensions
 
         services.AddDbContext<ContentHubDbContext>(options => options.UseNpgsql(connectionString));
 
+        services.AddDbContext<ContentHubPlatformDbContext>(options =>
+            options.UseNpgsql(connectionString, npgsql =>
+                npgsql.MigrationsHistoryTable("__ef_migrations_history_platform", "content_hub")));
+
         services.AddScoped<IContentPageRepository, ContentPageRepository>();
         services.AddScoped<CreateContentPageHandler>();
         services.AddScoped<UpdateContentPageHandler>();
@@ -30,6 +34,17 @@ public static class ContentHubInfrastructureExtensions
         services.AddScoped<GetTenantContentPagesQueryHandler>();
         services.AddScoped<GetContentPageQueryHandler>();
         services.AddScoped<GetPublishedPageBySlugQueryHandler>();
+
+        services.AddScoped<IPlatformContentPageRepository, PlatformContentPageRepository>();
+        services.AddScoped<CreatePlatformContentPageHandler>();
+        services.AddScoped<UpdatePlatformContentPageHandler>();
+        services.AddScoped<ChangePlatformContentPageSlugHandler>();
+        services.AddScoped<PublishPlatformContentPageHandler>();
+        services.AddScoped<UnpublishPlatformContentPageHandler>();
+        services.AddScoped<ArchivePlatformContentPageHandler>();
+        services.AddScoped<GetPlatformContentPagesQueryHandler>();
+        services.AddScoped<GetPlatformContentPageQueryHandler>();
+        services.AddScoped<GetPublishedPlatformPageBySlugQueryHandler>();
 
         return services;
     }

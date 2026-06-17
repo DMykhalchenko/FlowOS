@@ -1,0 +1,112 @@
+@page "/practitioner/content"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.ContentHub
+@using Microsoft.AspNetCore.Authorization
+@inject IPlatformContentAdminClient ContentClient
+@inject NavigationManager Navigation
+
+<PageTitle>My content — FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="pch-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Content hub</p>
+            <h1 id="pch-title">My content</h1>
+        </div>
+        <FlowButton Text="New page"
+                    Icon="add"
+                    Click="@(() => Navigation.NavigateTo("/practitioner/content/new"))"
+                    Disabled="@(_actorId is null)" />
+    </header>
+
+    @if (_loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading…</p>
+        </section>
+    }
+    else if (_actorId is null)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Your practitioner account could not be resolved. Complete your profile first.</p>
+        </section>
+    }
+    else if (_pages.Count == 0)
+    {
+        <section class="flow-panel flow-state-panel">
+            <p class="flow-muted">No content yet. Create your first page.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Content pages">
+            <div class="flow-table-wrapper">
+                <table class="flow-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Slug</th>
+                            <th>Status</th>
+                            <th>Updated</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _pages)
+                        {
+                            <tr>
+                                <td>@item.Title</td>
+                                <td><code>@item.Slug</code></td>
+                                <td><span class="@BadgeClass(item.Status)">@item.Status</span></td>
+                                <td>@item.UpdatedAt.ToString("d MMM yyyy")</td>
+                                <td>
+                                    <FlowButton Text="Edit"
+                                                Icon="edit"
+                                                Style="FlowButtonStyle.Ghost"
+                                                Click="@(() => Navigation.NavigateTo($"/practitioner/content/{item.Id}"))" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<ContentPageListItemDto> _pages = [];
+    private PlatformActorId? _actorId;
+    private bool _loading = true;
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _actorId = await ResolveActorIdAsync();
+        if (_actorId is null)
+        {
+            _loading = false;
+            return;
+        }
+
+        var result = await ContentClient.GetPagesAsync(_actorId.Value, null, 1, 50, CancellationToken.None);
+        _pages = result.Items;
+        _loading = false;
+    }
+
+    private async Task<PlatformActorId?> ResolveActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

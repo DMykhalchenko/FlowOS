@@ -161,6 +161,8 @@ builder.Services.AddScoped<IAttendanceAdminClient, AttendanceAdminClient>();
 builder.Services.AddScoped<INotificationsAdminClient, NotificationsAdminClient>();
 builder.Services.AddScoped<IContentAdminClient, ContentAdminClient>();
 builder.Services.AddScoped<IPublicContentClient, PublicContentClient>();
+builder.Services.AddScoped<IPlatformContentAdminClient, PlatformContentAdminClient>();
+builder.Services.AddScoped<IPublicPlatformContentClient, PublicPlatformContentClient>();
 builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
@@ -201,6 +203,7 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<ShopDbContext>("shop-db", tags: ["ready", "deep"])
     .AddDbContextCheck<PractitionerDbContext>("practitioner-db", tags: ["ready", "deep"])
     .AddDbContextCheck<ContentHubDbContext>("content-hub-db", tags: ["ready", "deep"])
+    .AddDbContextCheck<ContentHubPlatformDbContext>("content-hub-platform-db", tags: ["ready", "deep"])
     .AddDbContextCheck<TelegramDbContext>("telegram-db", tags: ["ready", "deep"])
     .AddDbContextCheck<LearningPathsDbContext>("learning-paths-db", tags: ["ready", "deep"])
     .AddDbContextCheck<RelationshipsDbContext>("relationships-db", tags: ["ready", "deep"])
@@ -241,6 +244,7 @@ if (applyMigrations)
     await sp.GetRequiredService<ShopDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<PractitionerDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<ContentHubDbContext>().Database.MigrateAsync();
+    await sp.GetRequiredService<ContentHubPlatformDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<TelegramDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<LearningPathsDbContext>().Database.MigrateAsync();
     await sp.GetRequiredService<RelationshipsDbContext>().Database.MigrateAsync();

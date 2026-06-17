@@ -1,0 +1,106 @@
+@page "/p/{ActorSlug}/pages/{PageSlug}"
+@attribute [AllowAnonymous]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.ContentHub
+@using FlowOS.Web.Practitioner
+@inject IPractitionerClient PractitionerClient
+@inject IPublicPlatformContentClient ContentClient
+@inject NavigationManager Nav
+
+@if (_loading)
+{
+    <div class="pub-shell" aria-busy="true">
+        <p class="flow-muted">Loading…</p>
+    </div>
+}
+else if (_page is null)
+{
+    <div class="pub-not-found">
+        <p>This page could not be found.</p>
+        <a href="/">Back to home</a>
+    </div>
+}
+else
+{
+    <PageTitle>@_page.Title — FlowOS</PageTitle>
+    <HeadContent>
+        @if (_page.MetaTitle is not null || _page.MetaDescription is not null)
+        {
+            <meta name="description" content="@(_page.MetaDescription ?? _page.Title)" />
+            <meta property="og:title" content="@(_page.MetaTitle ?? _page.Title)" />
+            <meta property="og:type" content="article" />
+        }
+    </HeadContent>
+
+    <article class="pub-content-page">
+        <header class="pub-content-header">
+            @if (_authorSlug is not null)
+            {
+                <a class="pub-content-back" href="/p/@ActorSlug">← @ActorSlug</a>
+            }
+            <h1 class="pub-content-title">@_page.Title</h1>
+        </header>
+
+        <div class="pub-content-body">
+            @foreach (var block in _page.Blocks.OrderBy(b => b.Order))
+            {
+                @if (block.BlockType == "Heading" && block.HeadingText is not null)
+                {
+                    @((MarkupString)$"<h{block.HeadingLevel ?? 2} class=\"pub-content-heading\">{System.Net.WebUtility.HtmlEncode(block.HeadingText)}</h{block.HeadingLevel ?? 2}>")
+                }
+                else if (block.BlockType == "RichText" && block.Markdown is not null)
+                {
+                    <p class="pub-content-richtext">@block.Markdown</p>
+                }
+                else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null)
+                {
+                    <div class="pub-content-cta-wrap">
+                        <a href="@block.CtaUrl" class="pub-cta" rel="noopener noreferrer">@block.CtaLabel</a>
+                    </div>
+                }
+                else if (block.BlockType == "Embed" && block.EmbedUrl is not null)
+                {
+                    <div class="pub-content-embed-wrap">
+                        <iframe src="@block.EmbedUrl"
+                                class="pub-embed"
+                                title="@(block.EmbedCaption ?? "Embedded content")"
+                                loading="lazy"
+                                allowfullscreen></iframe>
+                        @if (block.EmbedCaption is not null)
+                        {
+                            <p class="pub-embed-caption">@block.EmbedCaption</p>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </article>
+}
+
+@code {
+    [Parameter] public string ActorSlug { get; set; } = "";
+    [Parameter] public string PageSlug { get; set; } = "";
+
+    private PublicContentPageDto? _page;
+    private string? _authorSlug;
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _page = null;
+
+        var profile = await PractitionerClient.GetPublicProfileBySlugAsync(ActorSlug, CancellationToken.None);
+        if (profile is null)
+        {
+            _loading = false;
+            return;
+        }
+
+        var actorId = new PlatformActorId(profile.ActorId);
+        _authorSlug = ActorSlug;
+        _page = await ContentClient.GetPublishedPageAsync(actorId, PageSlug, CancellationToken.None);
+        _loading = false;
+    }
+}
