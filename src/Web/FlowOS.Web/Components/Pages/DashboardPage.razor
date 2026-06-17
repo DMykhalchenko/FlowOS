@@ -13,42 +13,42 @@
         </div>
     </header>
 
+    <p class="flow-muted">@Localizer["Dashboard.StudentWelcome"]</p>
+
+    <ul class="flow-dashboard-grid" role="list">
+        @foreach (var shortcut in StudentShortcuts)
+        {
+            <li>
+                <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
+                    <FlowIcon Name="@shortcut.Icon" Size="20" />
+                    <span class="flow-dashboard-card-title">@Localizer[shortcut.LabelKey]</span>
+                    <span class="flow-dashboard-card-desc">@Localizer[shortcut.DescriptionKey]</span>
+                </a>
+            </li>
+        }
+    </ul>
+
     <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
         <Authorized>
-            <p class="flow-muted">@Localizer["Dashboard.Welcome"]</p>
-
-            <ul class="flow-dashboard-grid" role="list">
-                @foreach (var shortcut in Shortcuts)
-                {
-                    <li>
-                        <a class="flow-panel flow-dashboard-card" href="@shortcut.Href">
-                            <FlowIcon Name="@shortcut.Icon" Size="20" />
-                            <span class="flow-dashboard-card-title">@Shared[shortcut.LabelKey]</span>
-                            <span class="flow-dashboard-card-desc">@Localizer[shortcut.DescriptionKey]</span>
-                        </a>
-                    </li>
-                }
-            </ul>
+            <div class="flow-state-panel flow-state-panel--hint">
+                <p class="flow-muted">@Localizer["Dashboard.StudioHint"]</p>
+                <a href="/admin/crm" class="flow-action-link">@Localizer["Dashboard.GoToStudio"]</a>
+            </div>
         </Authorized>
         <NotAuthorized>
             <div class="flow-state-panel">
                 <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
-                <form method="post" action="/account/create-studio" class="flow-create-studio">
-                    <button type="submit">@Localizer["Dashboard.CreateStudio"]</button>
-                </form>
+                <a href="/activate" class="flow-action-link">@Localizer["Dashboard.AddRole"]</a>
             </div>
         </NotAuthorized>
     </AuthorizeView>
 </section>
 
 @code {
-    private static readonly IReadOnlyList<Shortcut> Shortcuts =
+    private static readonly IReadOnlyList<Shortcut> StudentShortcuts =
     [
-        new("Nav.Crm", "/admin/crm", "clients", "Dashboard.Shortcut.CrmDesc"),
-        new("Nav.Schedule", "/admin/schedule", "schedule", "Dashboard.Shortcut.ScheduleDesc"),
-        new("Nav.Bookings", "/admin/bookings", "bookings", "Dashboard.Shortcut.BookingsDesc"),
-        new("Nav.Attendance", "/admin/attendance", "attendance", "Dashboard.Shortcut.AttendanceDesc"),
-        new("Nav.ContentHub", "/admin/content", "article", "Dashboard.Shortcut.ContentHubDesc")
+        new("Dashboard.Student.Discover", "/discover", "explore", "Dashboard.Student.DiscoverDesc"),
+        new("Dashboard.Student.Bookings", "/me/bookings", "bookings", "Dashboard.Student.BookingsDesc"),
     ];
 
     private sealed record Shortcut(string LabelKey, string Href, string Icon, string DescriptionKey);
