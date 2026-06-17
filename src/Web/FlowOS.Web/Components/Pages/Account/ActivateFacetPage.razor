@@ -2,12 +2,18 @@
 @layout AccountLayout
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.Modules.Platform.Domain.Identity
+@inject IStringLocalizer<SharedResource> Localizer
 
-<PageTitle>Choose Your Facet — FlowOS</PageTitle>
+<PageTitle>@Localizer["Activate.PageTitle"] — FlowOS</PageTitle>
 
 <div class="activate-facet-page">
-    <h1 class="activate-title">How would you like to use FlowOS?</h1>
-    <p class="activate-subtitle">Choose a role to activate. You can add more roles later from your profile.</p>
+    @if (!_hasTeacher || !_hasHost)
+    {
+        <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
+        <p class="activate-subtitle">@Localizer["Activate.Subtitle"]</p>
+    }
 
     <div class="facet-cards">
         <div class="facet-card">
@@ -31,5 +37,65 @@
             <p>Provide a space for practices and welcome practitioners.</p>
             <a href="/onboarding/host" class="facet-btn">Set Up Studio</a>
         </div>
+        @if (!_hasTeacher)
+        {
+            <div class="facet-card">
+                <h2>@Localizer["Activate.Teacher.Title"]</h2>
+                <p>@Localizer["Activate.Teacher.Desc"]</p>
+                <form method="post" action="/account/activate-teacher">
+                    <button type="submit" class="facet-btn">@Localizer["Activate.Teacher.Action"]</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="facet-card facet-card--active">
+                <h2>@Localizer["Activate.Teacher.Title"]</h2>
+                <p>@Localizer["Activate.Teacher.AlreadyActiveDesc"]</p>
+                <a href="/practitioner/profile" class="facet-btn facet-btn--link">@Localizer["Activate.Teacher.AlreadyActive"]</a>
+            </div>
+        }
+
+        @if (!_hasHost)
+        {
+            <div class="facet-card">
+                <h2>@Localizer["Activate.Studio.Title"]</h2>
+                <p>@Localizer["Activate.Studio.Desc"]</p>
+                <form method="post" action="/account/activate-host">
+                    <button type="submit" class="facet-btn">@Localizer["Activate.Studio.Action"]</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="facet-card facet-card--active">
+                <h2>@Localizer["Activate.Studio.Title"]</h2>
+                <p>@Localizer["Activate.Studio.AlreadyActiveDesc"]</p>
+                <a href="/admin/crm" class="facet-btn facet-btn--link">@Localizer["Activate.Studio.AlreadyActive"]</a>
+            </div>
+        }
     </div>
+
+    @if (_hasTeacher && _hasHost)
+    {
+        <p class="activate-allset">@Localizer["Activate.AllSet"]</p>
+    }
 </div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _hasTeacher;
+    private bool _hasHost;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
+            _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+        }
+    }
+}

@@ -247,4 +247,57 @@
   <data name="Common.BackToSignIn" xml:space="preserve">
     <value>Back to sign in</value>
   </data>
+  <data name="Activate.PageTitle" xml:space="preserve">
+    <value>Expand Your Role</value>
+  </data>
+  <data name="Activate.Title" xml:space="preserve">
+    <value>Expand your presence on FlowOS</value>
+  </data>
+  <data name="Activate.Subtitle" xml:space="preserve">
+    <value>Add a new role to unlock more features.</value>
+  </data>
+  <data name="Activate.Teacher.Title" xml:space="preserve">
+    <value>Teacher / Practitioner</value>
+  </data>
+  <data name="Activate.Teacher.Desc" xml:space="preserve">
+    <value>Lead or teach practices and build your reputation.</value>
+  </data>
+  <data name="Activate.Teacher.Action" xml:space="preserve">
+    <value>Activate as Teacher</value>
+  </data>
+  <data name="Activate.Teacher.AlreadyActiveDesc" xml:space="preserve">
+    <value>You are already an active teacher.</value>
+  </data>
+  <data name="Activate.Teacher.AlreadyActive" xml:space="preserve">
+    <value>Go to your practitioner profile</value>
+  </data>
+  <data name="Activate.Studio.Title" xml:space="preserve">
+    <value>Studio / Host</value>
+  </data>
+  <data name="Activate.Studio.Desc" xml:space="preserve">
+    <value>Provide a space for practices and welcome practitioners.</value>
+  </data>
+  <data name="Activate.Studio.Action" xml:space="preserve">
+    <value>Set Up Studio</value>
+  </data>
+  <data name="Activate.Studio.AlreadyActiveDesc" xml:space="preserve">
+    <value>You already have an active studio.</value>
+  </data>
+  <data name="Activate.Studio.AlreadyActive" xml:space="preserve">
+    <value>Go to your studio</value>
+  </data>
+  <data name="Activate.AllSet" xml:space="preserve">
+    <value>You have activated all available roles.</value>
+  <data name="Space.Spaces" xml:space="preserve">
+    <value>Your spaces</value>
+  </data>
+  <data name="Space.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Space.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Space.Studio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
 </root>
