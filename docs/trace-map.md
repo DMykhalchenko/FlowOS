@@ -178,6 +178,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `process/_normalization/claude-code-cleanup-prompt.md` | TRC-DOCS-NORM-CLEANUP-001 | Claude Code cleanup prompt for T6 normalization execution |
 | `process/governance-proposal-щаблі-removal.md` | TRC-DOCS-NORM-CLEANUP-001 | Governance draft — Щаблі removal from constitutional layer (T6-5) |
 | `process/local-tooling-environment.md` | TRC-PROC-LOCAL-ENV-001 | Local tooling and environment setup |
+| `process/pre-launch-groundwork.md` | TRC-PRELAUNCH-001 | Pre-launch groundwork checklist (forms, ФОП/ГО, legal docs, G0) |
+| `process/pre-launch-analysis.md` | TRC-PRELAUNCH-001 (analysis companion) | Pre-launch legal analysis — consistency gaps, required documents, Track A/B decisions |
 | `process/project-management/delivery-lifecycle.md` | TRC-PROC-DELIVERY-001 | Delivery lifecycle |
 | `process/project-management/github-management-automation.md` | TRC-PROC-GITHUB-AUTOMATION-001 | GitHub management automation |
 | `process/project-management/github-project-management.md` | TRC-PROC-GITHUB-PM-001 | GitHub project management |
