@@ -31,6 +31,25 @@ internal sealed class FakePractitionerProfileRepository : IPractitionerProfileRe
         return Task.FromResult(results);
     }
 
+    public Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
+        IReadOnlyList<string>? disciplineNames,
+        string? elementCluster,
+        int skip,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var query = _store.Values.Where(p => p.Status == PractitionerStatus.Active);
+        if (disciplineNames is { Count: > 0 })
+            query = query.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
+        if (!string.IsNullOrWhiteSpace(elementCluster)
+            && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
+        {
+            query = query.Where(p => p.Disciplines.Any(d => d.Element == element));
+        }
+        IReadOnlyList<PractitionerProfile> results = query.Skip(skip).Take(take).ToList();
+        return Task.FromResult(results);
+    }
+
     public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken)
     {
         _store[profile.Id] = profile;
