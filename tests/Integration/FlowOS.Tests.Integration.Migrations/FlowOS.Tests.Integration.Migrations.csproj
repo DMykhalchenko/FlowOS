@@ -37,6 +37,7 @@
     <ProjectReference Include="..\..\..\src\Modules\Practitioner\FlowOS.Modules.Practitioner.Infrastructure\FlowOS.Modules.Practitioner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\Telegram\FlowOS.Modules.Telegram.Infrastructure\FlowOS.Modules.Telegram.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\Modules\LearningPaths\FlowOS.Modules.LearningPaths.Infrastructure\FlowOS.Modules.LearningPaths.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\ContentHub\FlowOS.Modules.ContentHub.Infrastructure\FlowOS.Modules.ContentHub.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

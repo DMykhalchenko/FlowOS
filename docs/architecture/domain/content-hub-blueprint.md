@@ -513,16 +513,17 @@ Architecture boundary tests required before any PR from Epic #1167 merges:
 
 ## C10. v2 Migration path for existing single-blob ContentPage records
 
-**Stance:** existing `ContentPage` rows with a `ContentBody` blob are auto-converted
-on migration to a single `RichText` block preserving the full blob as `Html`. No silent
-data loss. The EF schema migration runs once (tracked in `__MigrationsHistory`). The
-embedded data migration script must be written with an explicit idempotency guard
-(`INSERT ... WHERE NOT EXISTS (SELECT 1 FROM ContentBlocks WHERE ContentPageId = ...)`)
+**Stance (DEC-051):** existing `ContentPage` rows with a `ContentBody` blob are auto-converted
+on migration to a single `RichText` block preserving the full blob text verbatim. No silent
+data loss. The EF schema migration `ReplaceContentBodyWithBlocks` runs once (tracked in
+`__MigrationsHistory`). The embedded data migration SQL uses an idempotency guard
+(`INSERT ... WHERE NOT EXISTS (SELECT 1 FROM content_hub.content_blocks cb WHERE cb.content_page_id = ...)`)
 so that re-seeded test environments or interrupted migrations cannot produce duplicate blocks.
+Pages with an empty body receive no block and remain in `Draft` status.
 
-Rollback plan: the `ContentBody` columns are removed in the same migration that adds
-`ContentBlocks`. A pre-migration backup (CD backup step, `cd-spec.md` §3.2 step 4)
-covers rollback. No down-migration is provided beyond the backup restore path.
+Rollback plan: the `Down()` migration restores `body`/`body_format` columns and back-fills
+from the first `RichText` block per page (best-effort — multi-block structure is not recoverable
+on rollback; a pre-migration backup is the authoritative rollback path for production data).
 
 The migration stance must be tested before Feature #1217 PR merges:
 - Seed a `ContentPage` with a legacy `ContentBody` → run migration → assert `GetContentPageQuery`
