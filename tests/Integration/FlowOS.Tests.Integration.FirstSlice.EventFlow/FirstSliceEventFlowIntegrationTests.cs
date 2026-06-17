@@ -10,6 +10,8 @@ using FlowOS.Modules.Booking.Domain.ValueObjects;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.Events;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.FirstSlice.EventFlow;
@@ -23,7 +25,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
         TenantScopeGuard.EnsureTenantAccess(tenantContext, booking);
         booking.Confirm(remainingCapacity: 3, duplicateActiveBooking: false);
 
@@ -61,7 +63,7 @@ public sealed class FirstSliceEventFlowIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(otherTenant));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
         var attendance = AttendanceRecord.Create(tenantId, new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
         var notification = NotificationRequest.Create(
             tenantId,

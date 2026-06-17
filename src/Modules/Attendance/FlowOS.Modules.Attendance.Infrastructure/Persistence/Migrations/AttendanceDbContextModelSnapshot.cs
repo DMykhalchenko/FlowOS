@@ -22,6 +22,40 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("SealedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sealed_at");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("slot_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_act_occurrences_tenant_id");
+
+                    b.HasIndex("TenantId", "SlotId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_act_occurrences_tenant_slot");
+
+                    b.ToTable("act_occurrences", "attendance");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.AttendanceRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -50,6 +84,57 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("uq_attendance_records_tenant_booking");
 
                     b.ToTable("attendance_records", "attendance");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ParticipantPart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CommitKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("commit_kind");
+
+                    b.Property<int>("Fulfilment")
+                        .HasColumnType("integer")
+                        .HasColumnName("fulfilment");
+
+                    b.Property<Guid>("OccurrenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("occurrence_id");
+
+                    b.Property<Guid>("RecordedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("integer")
+                        .HasColumnName("role");
+
+                    b.Property<Guid?>("Subject")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OccurrenceId");
+
+                    b.ToTable("occurrence_parts", "attendance");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ParticipantPart", b =>
+                {
+                    b.HasOne("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", null)
+                        .WithMany("Parts")
+                        .HasForeignKey("OccurrenceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", b =>
+                {
+                    b.Navigation("Parts");
                 });
 #pragma warning restore 612, 618
         }
