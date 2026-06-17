@@ -181,4 +181,41 @@ public sealed class TrustLedgerTests
         Assert.Equal(6, ledger.DomainEvents.Count);
         Assert.All(ledger.DomainEvents, e => Assert.IsType<ActEntryAppended>(e));
     }
+
+    // DEC-050 — an optional per-discipline tag (name only) is recorded on the entry; it is the
+    // grouping key for the per-discipline glow channel. Stored verbatim (trimmed); the
+    // DisciplineElement cluster is resolved at read time, not persisted here.
+    [Fact]
+    public void AppendActEntry_WithDiscipline_TagsTheEntryTrimmed()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+            TrustMultiplier.Neutral(), Signaller, [Signaller, Other], Version, "  Vinyasa  ");
+
+        Assert.Equal("Vinyasa", Assert.Single(ledger.Entries).DisciplineName);
+    }
+
+    // Non-discipline acts (and the default call) leave the tag null.
+    [Fact]
+    public void AppendActEntry_WithoutDiscipline_LeavesTagNull()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        Append(ledger, 5m);
+
+        Assert.Null(Assert.Single(ledger.Entries).DisciplineName);
+    }
+
+    // A blank/whitespace discipline normalises to null — no empty tags pollute the glow grouping.
+    [Fact]
+    public void AppendActEntry_BlankDiscipline_NormalisesToNull()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+            TrustMultiplier.Neutral(), Signaller, [Signaller, Other], Version, "   ");
+
+        Assert.Null(Assert.Single(ledger.Entries).DisciplineName);
+    }
 }

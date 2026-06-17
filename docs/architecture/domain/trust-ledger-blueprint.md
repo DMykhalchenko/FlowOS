@@ -101,7 +101,8 @@ TrustLedgerEntry  (entity within aggregate; sealed record — immutability at ty
  ├─ Subjects           : IReadOnlyList<TrustSubjectRef>  (opaque, DEC-022) [change from raw GUID]
  ├─ Signaller          : TrustSubjectRef (opaque)                         [change]
  ├─ OccurredAt         : DateTimeOffset                                   [exists]
- └─ WeightVersion      : WeightConfigVersion  (NEW — pins pricing config) [add before go-live]
+ ├─ WeightVersion      : WeightConfigVersion  (NEW — pins pricing config) [add before go-live]
+ └─ DisciplineName     : string? — optional per-discipline tag, name only [NEW — DEC-050; cluster at read time]
 
 Value objects (readonly record struct):
  • TrustDelta          (decimal Value)   — signed additive base

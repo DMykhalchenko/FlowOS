@@ -15,7 +15,9 @@ public sealed record AppendActEntryCommand(
     TrustActType ActType,
     TrustSubjectRef Signaller,
     IReadOnlyList<TrustSubjectRef> Subjects,
-    WeightConfigVersion WeightVersion);
+    WeightConfigVersion WeightVersion,
+    // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
+    string? DisciplineName = null);
 
 public sealed class AppendActEntryHandler
 {
@@ -46,7 +48,8 @@ public sealed class AppendActEntryHandler
             TrustMultiplier.Neutral(),
             command.Signaller,
             command.Subjects,
-            command.WeightVersion);
+            command.WeightVersion,
+            command.DisciplineName);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

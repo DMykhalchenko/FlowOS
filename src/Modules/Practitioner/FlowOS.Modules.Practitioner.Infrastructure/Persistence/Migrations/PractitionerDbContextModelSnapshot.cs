@@ -144,6 +144,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                                 .HasColumnType("numeric(18,4)")
                                 .HasColumnName("base_delta");
 
+                            b1.Property<string>("DisciplineName")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("discipline_name");
+
                             b1.Property<decimal>("Multiplier")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("numeric(18,4)")
