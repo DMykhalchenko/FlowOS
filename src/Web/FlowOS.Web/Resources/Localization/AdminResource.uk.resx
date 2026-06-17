@@ -85,6 +85,33 @@
   <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
     <value>Сторінки та публікації</value>
   </data>
+  <data name="Dashboard.StudentWelcome" xml:space="preserve">
+    <value>З поверненням. Це ваш студентський простір.</value>
+  </data>
+  <data name="Dashboard.Student.Discover" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Dashboard.Student.DiscoverDesc" xml:space="preserve">
+    <value>Знайдіть практиків, студії та заняття</value>
+  </data>
+  <data name="Dashboard.Student.Bookings" xml:space="preserve">
+    <value>Мої бронювання</value>
+  </data>
+  <data name="Dashboard.Student.BookingsDesc" xml:space="preserve">
+    <value>Майбутні та минулі заняття</value>
+  </data>
+  <data name="Dashboard.StudioHint" xml:space="preserve">
+    <value>У вас також є робочий простір студії.</value>
+  </data>
+  <data name="Dashboard.GoToStudio" xml:space="preserve">
+    <value>Перейти до студії</value>
+  </data>
+  <data name="Dashboard.AddRole" xml:space="preserve">
+    <value>Розширте свою присутність</value>
+  </data>
+  <data name="Dashboard.AddRoleDesc" xml:space="preserve">
+    <value>Станьте вчителем або відкрийте студію.</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>
   </data>
