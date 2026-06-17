@@ -1,0 +1,38 @@
+.rns {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.rns-items {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.rns-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sumi-2, #574f43);
+    text-decoration: none;
+    transition: background .1s, color .1s;
+    min-height: 36px;
+    white-space: nowrap;
+}
+
+.rns-link:hover {
+    background: var(--paper-2, #f3ecdd);
+    color: var(--sumi, #2a2620);
+}
+
+.rns-link:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
