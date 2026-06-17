@@ -339,6 +339,62 @@ Configure these once in the Cloudflare dashboard — zone `mykhalchenko.org` —
 - Migrations are explicit deployment step.
 - Pre-check backups and rollback path before applying.
 
+### M6 Trust Ledger Rewrite Gate (TRC-TRUST-LEDGER-001)
+
+The M6 rewrite migrations drop `current_milestone`, re-shape entries to `TrustSubjectRef`, and add
+`weight_version`. These changes are **breaking once real ledger entries exist** — the ledger is
+append-only and immutable (invariant 6), so historical entries can never be re-derived.
+
+**This gate must be verified and sign-off recorded before any M6 rewrite migration is applied to
+staging or production.** The migration PRs (Tasks 1/3/4 under Epic #1078) must reference this gate
+as a precondition.
+
+#### Verification procedure
+
+Run the following read-only check on the target environment from the VPS deploy directory:
+
+```sh
+# Staging
+scripts/ops/m6-trust-ledger-data-gate.ps1 -Env staging
+
+# Production
+scripts/ops/m6-trust-ledger-data-gate.ps1 -Env production
+```
+
+The script wraps:
+```sh
+podman compose -f compose.<env>.yaml exec -T db \
+  psql -U flowos -d flowos -t -c \
+  "SELECT count(*) FROM practitioner.trust_ledger_entries;"
+```
+
+#### Go / No-go criteria
+
+| Result | Action |
+|--------|--------|
+| `count = 0` | **Proceed.** Record the output as evidence in the migration PR. |
+| `count > 0` | **STOP.** Real entries exist — the rewrite cannot be applied as a clean drop. Open a DEC and plan a data-migration path before proceeding. |
+
+#### Sign-off record
+
+Before the rewrite migration reaches any shared environment, add an entry to the migration PR
+under `## Validation`:
+
+```
+M6 data gate — trust_ledger_entries count:
+  staging:    0  (verified YYYY-MM-DD HH:MM UTC)
+  production: 0  (verified YYYY-MM-DD HH:MM UTC)
+Sign-off: <name>
+```
+
+#### Escalation (count > 0)
+
+1. Do not apply the rewrite migration.
+2. Open a DEC in `docs/domain/decision-log.md` with title "M6 ledger rewrite blocked — real entries exist".
+3. Assess the entries: are they test/seed data that can be discarded (re-evaluate go-live gate G0), or production data requiring a migration strategy?
+4. Design a forward-only data migration (new columns + backfill) instead of the planned drop-and-reshape approach.
+5. Reference the DEC in the migration PR before re-attempting.
+
 ## Rollback
 
 - Application rollback and DB rollback strategy must be documented per release.
