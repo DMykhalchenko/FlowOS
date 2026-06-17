@@ -272,3 +272,106 @@
     @media (max-width: 560px) {
         .pp-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
     }
+
+    /* Avatar upload section */
+    .pp-avatar-section {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .pp-avatar-label {
+        position: relative;
+        cursor: pointer;
+        border-radius: 50%;
+        display: block;
+        min-width: 48px;
+        min-height: 48px;
+    }
+
+    .pp-avatar-label:focus-within {
+        outline: 2px solid var(--take, #5e7a3f);
+        outline-offset: 2px;
+    }
+
+    .pp-avatar-img {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .pp-avatar-overlay {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.15s;
+    }
+
+    .pp-avatar-label:hover .pp-avatar-overlay,
+    .pp-avatar-label:focus-within .pp-avatar-overlay {
+        opacity: 1;
+    }
+
+    .pp-avatar-overlay-icon {
+        color: #fff;
+        font-size: 1.125rem;
+        line-height: 1;
+    }
+
+    .pp-avatar-loading {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pp-spinner {
+        width: 18px;
+        height: 18px;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: pp-spin 0.7s linear infinite;
+        display: block;
+    }
+
+    @@keyframes pp-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    .pp-avatar-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .pp-btn--destructive {
+        color: #a8472f;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .pp-btn--destructive:hover {
+        color: #c25a40;
+    }
+
+    .pp-btn--sm {
+        font-size: 12px;
+        padding: 2px 8px;
+    }

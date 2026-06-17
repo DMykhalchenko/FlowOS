@@ -1,0 +1,104 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
+{
+    private static readonly Guid ActorGuid = Guid.NewGuid();
+    private static readonly Guid ProfileGuid = Guid.NewGuid();
+
+    private readonly FakeAvatarPractitionerClient _client;
+
+    public PractitionerProfileAvatarTests()
+    {
+        _client = new FakeAvatarPractitionerClient();
+        Services.AddSingleton<IPractitionerClient>(_client);
+    }
+
+    [Fact]
+    public async Task ProfilePage_ShowsInitials_WhenNoAvatar()
+    {
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+        var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar").Count > 0);
+
+        Assert.NotEmpty(cut.FindAll(".pp-avatar"));
+        Assert.Empty(cut.FindAll("img.pp-avatar-img"));
+    }
+
+    [Fact]
+    public async Task ProfilePage_ShowsAvatarImage_WhenAvatarRefSet()
+    {
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", []);
+        var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        await cut.WaitForStateAsync(() => cut.FindAll("img.pp-avatar-img").Count > 0);
+
+        var img = cut.Find("img.pp-avatar-img");
+        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("src"));
+    }
+
+    [Fact]
+    public async Task ProfilePage_ShowsRemoveButton_OnlyWhenAvatarSet()
+    {
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", []);
+        var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-section").Count > 0);
+
+        Assert.NotEmpty(cut.FindAll("button.pp-btn--destructive"));
+    }
+
+    private static Task<AuthenticationState> BuildAuthState()
+    {
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.Name, "Daria Koval"),
+            new Claim(ClaimTypes.Role, "Teacher"),
+            new Claim("platform_actor_id", ActorGuid.ToString())
+        };
+        return Task.FromResult(new AuthenticationState(
+            new ClaimsPrincipal(new ClaimsIdentity(claims, "test"))));
+    }
+
+    private sealed class FakeAvatarPractitionerClient : IPractitionerClient
+    {
+        public PractitionerProfileDto Profile { get; set; } =
+            new(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+
+        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<PractitionerProfileDto?>(Profile);
+
+        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
+
+        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken ct)
+            => Task.FromResult<PublicPractitionerProfileDto?>(null);
+
+        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(Profile);
+    }
+}

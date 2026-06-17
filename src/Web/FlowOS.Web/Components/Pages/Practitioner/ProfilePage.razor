@@ -5,9 +5,11 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Practitioner
+@using FlowOS.BuildingBlocks.Application.Errors
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
 <PageTitle>@Localizer["Profile.PageTitle"] — FlowOS</PageTitle>
 
@@ -49,7 +51,45 @@
     {
         <div class="pp-card">
             <div class="pp-profile-row">
-                <div class="pp-avatar">@Initials</div>
+                <div class="pp-avatar-section">
+                    <label class="pp-avatar-label" for="pp-avatar-input"
+                           title="@Localizer["Profile.UploadAvatar"]"
+                           aria-label="@Localizer["Profile.UploadAvatar"]">
+                        @if (_profile!.AvatarRef is not null)
+                        {
+                            <img src="/media/@_profile.AvatarRef" class="pp-avatar-img"
+                                 alt="@Localizer["Profile.AvatarAlt", _profile.DisplayName]" />
+                        }
+                        else
+                        {
+                            <div class="pp-avatar" aria-hidden="true">@Initials</div>
+                        }
+                        @if (_uploadingAvatar)
+                        {
+                            <div class="pp-avatar-loading" aria-label="@Localizer["Profile.UploadingAvatar"]" aria-live="polite">
+                                <span class="pp-spinner" aria-hidden="true"></span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pp-avatar-overlay" aria-hidden="true">
+                                <span class="pp-avatar-overlay-icon">↑</span>
+                            </div>
+                        }
+                    </label>
+                    <InputFile id="pp-avatar-input" class="pp-avatar-input"
+                               accept="image/jpeg,image/png,image/webp"
+                               OnChange="@UploadAvatarAsync"
+                               disabled="@(_uploadingAvatar || _saving)" />
+                    @if (_profile!.AvatarRef is not null)
+                    {
+                        <button type="button" class="pp-btn pp-btn--ghost pp-btn--sm pp-btn--destructive"
+                                disabled="@(_uploadingAvatar || _saving)"
+                                @onclick="ClearAvatarAsync">
+                            @Localizer["Profile.RemovePhoto"]
+                        </button>
+                    }
+                </div>
                 <div class="pp-profile-meta">
                     <div class="pp-display-name">@_profile!.DisplayName</div>
                     <div class="pp-slug">flowos.app/p/@_profile.Slug</div>
@@ -102,7 +142,45 @@
     {
         <div class="pp-card">
             <div class="pp-profile-row">
-                <div class="pp-avatar">@Initials</div>
+                <div class="pp-avatar-section">
+                    <label class="pp-avatar-label" for="pp-avatar-input"
+                           title="@Localizer["Profile.UploadAvatar"]"
+                           aria-label="@Localizer["Profile.UploadAvatar"]">
+                        @if (_profile!.AvatarRef is not null)
+                        {
+                            <img src="/media/@_profile.AvatarRef" class="pp-avatar-img"
+                                 alt="@Localizer["Profile.AvatarAlt", _profile.DisplayName]" />
+                        }
+                        else
+                        {
+                            <div class="pp-avatar" aria-hidden="true">@Initials</div>
+                        }
+                        @if (_uploadingAvatar)
+                        {
+                            <div class="pp-avatar-loading" aria-label="@Localizer["Profile.UploadingAvatar"]" aria-live="polite">
+                                <span class="pp-spinner" aria-hidden="true"></span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="pp-avatar-overlay" aria-hidden="true">
+                                <span class="pp-avatar-overlay-icon">↑</span>
+                            </div>
+                        }
+                    </label>
+                    <InputFile id="pp-avatar-input" class="pp-avatar-input"
+                               accept="image/jpeg,image/png,image/webp"
+                               OnChange="@UploadAvatarAsync"
+                               disabled="@(_uploadingAvatar || _saving)" />
+                    @if (_profile!.AvatarRef is not null)
+                    {
+                        <button type="button" class="pp-btn pp-btn--ghost pp-btn--sm pp-btn--destructive"
+                                disabled="@(_uploadingAvatar || _saving)"
+                                @onclick="ClearAvatarAsync">
+                            @Localizer["Profile.RemovePhoto"]
+                        </button>
+                    }
+                </div>
                 <div class="pp-profile-meta">
                     <div class="pp-display-name">@_profile!.DisplayName</div>
                     <div class="pp-slug">flowos.app/p/@_profile.Slug</div>
@@ -157,6 +235,7 @@
     private string? _message;
     private bool _isError;
     private bool _saving;
+    private bool _uploadingAvatar;
     private ProfilePageState State { get; set; } = ProfilePageState.Loading;
 
     private string StatusLabel => State switch
@@ -309,6 +388,70 @@
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private async Task UploadAvatarAsync(InputFileChangeEventArgs e)
+    {
+        if (_profile is null || _uploadingAvatar || _saving) return;
+        var file = e.File;
+        if (file.Size > 5 * 1024 * 1024)
+        {
+            _message = Localizer["Profile.AvatarTooLarge"];
+            _isError = true;
+            return;
+        }
+        _uploadingAvatar = true;
+        _message = null;
+        _isError = false;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            using var stream = file.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024);
+            _profile = await PractitionerClient.SetAvatarAsync(
+                actorId.Value, file.ContentType, stream, file.Size, CancellationToken.None);
+            ApplyProfile(_profile);
+            _message = Localizer["Profile.AvatarSet"];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _isError = true;
+        }
+        catch
+        {
+            _message = Shared["Common.UnexpectedError"];
+            _isError = true;
+        }
+        finally
+        {
+            _uploadingAvatar = false;
+        }
+    }
+
+    private async Task ClearAvatarAsync()
+    {
+        if (_profile is null || _uploadingAvatar || _saving) return;
+        _uploadingAvatar = true;
+        _message = null;
+        _isError = false;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            _profile = await PractitionerClient.ClearAvatarAsync(actorId.Value, CancellationToken.None);
+            ApplyProfile(_profile);
+            _message = Localizer["Profile.AvatarRemoved"];
+        }
+        catch
+        {
+            _message = Shared["Common.UnexpectedError"];
+            _isError = true;
+        }
+        finally
+        {
+            _uploadingAvatar = false;
+        }
     }
 
     private enum ProfilePageState { Loading, NoProfile, Draft, Active, Suspended }
