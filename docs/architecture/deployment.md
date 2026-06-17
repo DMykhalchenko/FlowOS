@@ -315,6 +315,12 @@ Configure these once in the Cloudflare dashboard — zone `mykhalchenko.org` —
 
 - Zero Trust → **Access → Applications**: add the **staging** hostname, policy = allow specific
   emails / IdP group. Production stays public. This keeps staging private without app changes.
+- **Bypass policies (required)** — machine-to-machine callbacks cannot pass an Access login, so add
+  path-scoped **Bypass** apps (more specific than the host app, so they win):
+  `/telegram/webhook` (Telegram → per-studio webhook), `/api/telegram/miniapp/auth` (Mini App
+  `initData`), `/payments/callback` (LiqPay), `/payments/mono/callback` (Monobank). Each endpoint
+  still enforces its own authenticity (per-studio `secret_token`, `initData` / signature checks), so
+  the bypass only removes the Access gate. See `docs/operations/telegram-setup.md` → Access bypass.
 
 ### R2 (backups, and later media)
 
