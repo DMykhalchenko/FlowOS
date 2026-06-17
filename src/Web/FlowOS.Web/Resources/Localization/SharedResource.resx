@@ -288,5 +288,16 @@
   </data>
   <data name="Activate.AllSet" xml:space="preserve">
     <value>You have activated all available roles.</value>
+  <data name="Space.Spaces" xml:space="preserve">
+    <value>Your spaces</value>
+  </data>
+  <data name="Space.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Space.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Space.Studio" xml:space="preserve">
+    <value>Studio</value>
   </data>
 </root>
