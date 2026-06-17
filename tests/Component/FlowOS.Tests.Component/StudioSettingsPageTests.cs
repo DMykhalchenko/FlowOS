@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Admin;
@@ -19,6 +20,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     {
         Services.AddRadzenComponents();
         Services.AddSingleton<IStudioSettingsClient>(_settingsClient);
+        Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeDisciplineTaxonomyReader());
     }
 
     [Fact]
@@ -111,6 +113,32 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
             => Task.CompletedTask;
+    }
+
+    private sealed class FakeDisciplineTaxonomyReader : IDisciplineTaxonomyReader
+    {
+        private static readonly IReadOnlyList<DisciplineTaxonomyEntry> Entries =
+        [
+            new("Hatha Yoga", "Earth"),
+            new("Vinyasa", "Wood"),
+            new("Yin Yoga", "Metal"),
+        ];
+
+        public bool TryGetElement(string disciplineName, out string element)
+        {
+            foreach (var e in Entries)
+            {
+                if (string.Equals(e.Name, disciplineName, StringComparison.OrdinalIgnoreCase))
+                {
+                    element = e.Element;
+                    return true;
+                }
+            }
+            element = string.Empty;
+            return false;
+        }
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => Entries;
     }
 
 }
