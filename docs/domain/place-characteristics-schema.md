@@ -59,7 +59,7 @@ for org contexts.
 | **Changing / facilities** | `changing_room: bool`, `showers: bool`, `lockers: bool` | `requires_changing: bool` | |
 | **Climate** | `heated: bool`, `air_conditioned: bool` | — | Context for hot/heated practices. |
 | **Location** | Address / coordinates | City / area / radius | Drives geographic filtering. |
-| **Disciplines welcomed** | Multi-select from the discipline taxonomy | The Teacher's own disciplines (already on their profile) | System matches Teacher-facet disciplines against Host-facet welcomed disciplines. |
+| **Disciplines welcomed** | Multi-select from the discipline taxonomy | The Teacher's own disciplines (already on their profile) | System matches Teacher-facet disciplines against Host-facet welcomed disciplines. Implemented in #1235 — `PlaceCharacteristics.DisciplinesWelcomed` jsonb column, validated via DisciplineTaxonomy at application layer. |
 
 ---
 

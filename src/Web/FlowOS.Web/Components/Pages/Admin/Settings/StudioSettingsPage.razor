@@ -1,10 +1,12 @@
 @page "/admin/settings/studio"
 @attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Authorization
 @inject IStudioSettingsClient SettingsClient
+@inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IAuthenticationSchemeProvider SchemeProvider
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Shared
@@ -105,6 +107,36 @@
             </FlowForm>
         </section>
 
+        <section class="flow-panel" aria-label="Disciplines welcomed">
+            <h2>Disciplines Welcomed</h2>
+            <p class="flow-muted">Select which disciplines your space welcomes. This drives practitioner-space matching.</p>
+            @if (!string.IsNullOrWhiteSpace(_disciplinesMessage))
+            {
+                <p class="flow-inline-message @(_disciplinesError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_disciplinesMessage</p>
+            }
+            @foreach (var group in TaxonomyReader.GetAll().GroupBy(e => e.Element).OrderBy(g => g.Key))
+            {
+                <fieldset class="flow-fieldset-group">
+                    <legend class="flow-muted">@group.Key</legend>
+                    @foreach (var entry in group)
+                    {
+                        <label class="flow-checkbox-label">
+                            <input type="checkbox"
+                                   checked="@_selectedDisciplines.Contains(entry.Name)"
+                                   @onchange="@(e => ToggleDiscipline(entry.Name, (bool)(e.Value ?? false)))" />
+                            @entry.Name
+                        </label>
+                    }
+                </fieldset>
+            }
+            <div class="flow-form-actions flow-form-actions--inline">
+                <FlowButton Text="@(_isDisciplinesSaving ? "Saving…" : "Save disciplines")"
+                            Icon="save"
+                            Disabled="@_isDisciplinesSaving"
+                            Click="@SaveDisciplinesAsync" />
+            </div>
+        </section>
+
         <div class="flow-form-actions">
             <FlowButton Text="@(_isLoading ? Localizer["StudioSettings.Saving"] : Localizer["StudioSettings.SaveSettings"])"
                         Icon="save"
@@ -148,6 +180,10 @@
     private string _gbpUrl = string.Empty;
     private string _timeZone = "UTC";
     private string? _message;
+    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
+    private string? _disciplinesMessage;
+    private bool _disciplinesError;
+    private bool _isDisciplinesSaving;
 
     private static readonly IReadOnlyList<TimeZoneInfo> TimeZones =
         TimeZoneInfo.GetSystemTimeZones().OrderBy(tz => tz.Id, StringComparer.Ordinal).ToList();
@@ -195,6 +231,43 @@
             _telephone = _settings.Telephone ?? string.Empty;
             _gbpUrl = _settings.GoogleBusinessProfileUrl ?? string.Empty;
             _timeZone = _settings.TimeZoneId;
+        }
+
+        var disciplines = await SettingsClient.GetDisciplinesWelcomedAsync(_tenantId.Value, CancellationToken.None);
+        _selectedDisciplines.Clear();
+        foreach (var d in disciplines)
+            _selectedDisciplines.Add(d);
+    }
+
+    private void ToggleDiscipline(string name, bool selected)
+    {
+        if (selected) _selectedDisciplines.Add(name);
+        else _selectedDisciplines.Remove(name);
+    }
+
+    private async Task SaveDisciplinesAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isDisciplinesSaving = true;
+        _disciplinesMessage = null;
+
+        try
+        {
+            var actor = await ResolveActorAsync();
+            await SettingsClient.SetDisciplinesWelcomedAsync(
+                _tenantId.Value, actor, _selectedDisciplines.ToList(), CancellationToken.None);
+            _disciplinesMessage = "Disciplines saved.";
+            _disciplinesError = false;
+        }
+        catch
+        {
+            _disciplinesMessage = "Failed to save disciplines.";
+            _disciplinesError = true;
+        }
+        finally
+        {
+            _isDisciplinesSaving = false;
         }
     }
 

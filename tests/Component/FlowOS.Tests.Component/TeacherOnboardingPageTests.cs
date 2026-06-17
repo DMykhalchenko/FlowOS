@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Application.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Onboarding;
 using FlowOS.Web.Practitioner;

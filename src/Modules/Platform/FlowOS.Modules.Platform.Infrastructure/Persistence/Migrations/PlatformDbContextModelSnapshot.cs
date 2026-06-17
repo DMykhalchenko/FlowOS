@@ -118,6 +118,22 @@ namespace FlowOS.Modules.Platform.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Places.PlaceCharacteristics", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("DisciplinesWelcomed")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("disciplines_welcomed");
+
+                    b.HasKey("TenantId");
+
+                    b.ToTable("place_characteristics", "platform");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Platform.Domain.Tenants.Tenant", b =>
                 {
                     b.Property<Guid>("Id")

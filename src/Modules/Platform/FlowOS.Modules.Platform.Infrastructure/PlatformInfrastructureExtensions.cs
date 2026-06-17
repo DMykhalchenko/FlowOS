@@ -1,7 +1,9 @@
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Auth;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Platform.Infrastructure.Places;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +83,10 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<UpdateStudioSettingsHandler>();
         services.AddScoped<SetGoogleSignInEnabledHandler>();
         services.AddScoped<SetFacebookSignInEnabledHandler>();
+
+        services.AddScoped<IPlaceCharacteristicsRepository, PlaceCharacteristicsRepository>();
+        services.AddScoped<SetDisciplinesWelcomedHandler>();
+        services.AddScoped<GetPlaceCharacteristicsHandler>();
 
         AddSocialProviders(services, configuration);
 

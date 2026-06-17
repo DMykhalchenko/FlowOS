@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Places;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -13,6 +14,7 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<PlaceCharacteristics> PlaceCharacteristics => Set<PlaceCharacteristics>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -62,6 +64,22 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(a => a.Reason).HasColumnName("reason").HasMaxLength(500);
             b.Property(a => a.OccurredAt).HasColumnName("occurred_at");
             b.HasIndex(nameof(AdminAuditLog.TenantId)).HasDatabaseName("ix_admin_audit_logs_tenant_id");
+        });
+
+        builder.Entity<PlaceCharacteristics>(b =>
+        {
+            b.ToTable("place_characteristics", "platform");
+            b.HasKey(p => p.TenantId);
+            b.Property(p => p.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(p => p.DisciplinesWelcomed)
+             .HasColumnName("disciplines_welcomed")
+             .HasColumnType("jsonb")
+             .HasConversion(
+                 v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
+                 v => (IReadOnlyList<string>)(System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()));
+            b.Ignore(p => p.DomainEvents);
         });
     }
 }

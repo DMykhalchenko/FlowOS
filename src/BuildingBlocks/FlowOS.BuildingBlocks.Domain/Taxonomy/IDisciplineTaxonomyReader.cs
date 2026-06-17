@@ -1,4 +1,4 @@
-namespace FlowOS.Modules.Practitioner.Application.Taxonomy;
+namespace FlowOS.BuildingBlocks.Domain.Taxonomy;
 
 public sealed record DisciplineTaxonomyEntry(string Name, string Element);
 

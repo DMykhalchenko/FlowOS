@@ -477,6 +477,33 @@ Trace IDs: TRC-INT-001, TRC-INT-002, TRC-INT-003, TRC-INT-004
 
 ---
 
+## Place Characteristics
+
+Trace: `TRC-MASTERY-MAP-001` · `TRC-PRACTITIONER-FIRST-001` · `TRC-DISC-DISCOVERY-001`. Bounded context: Platform; tenant-scoped.
+
+### SetDisciplinesWelcomedCommand
+
+```
+SetDisciplinesWelcomedCommand(TenantId, IReadOnlyList<string> DisciplineNames, string Actor)
+→ PlaceCharacteristicsDto
+```
+
+HTTP: `PUT /admin/place/disciplines` — requires auth; `TenantId` from claims.
+Body: `{ "disciplines": ["Hatha Yoga", "Vinyasa"] }`
+Errors: `place.discipline_unknown` (400) when any name is not in the taxonomy.
+
+### GetPlaceCharacteristicsQuery
+
+```
+GetPlaceCharacteristicsQuery(TenantId)
+→ PlaceCharacteristicsDto? (null if not yet set)
+```
+
+HTTP: `GET /admin/place/disciplines` — requires auth; `TenantId` from claims.
+Returns: `{ "disciplines": ["Hatha Yoga"] }` or `{ "disciplines": [] }`.
+
+---
+
 ## Practitioner / Discovery
 
 Trace: `TRC-PRACTITIONER-FIRST-001` · `TRC-DISC-DISCOVERY-001`. Bounded context: Practitioner; platform-scoped read.

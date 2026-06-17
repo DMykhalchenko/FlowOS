@@ -1,0 +1,33 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Places;
+using FlowOS.Modules.Platform.Domain.Places;
+using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace FlowOS.Modules.Platform.Infrastructure.Places;
+
+internal sealed class PlaceCharacteristicsRepository : IPlaceCharacteristicsRepository
+{
+    private readonly PlatformDbContext _db;
+
+    public PlaceCharacteristicsRepository(PlatformDbContext db) => _db = db;
+
+    public async Task<PlaceCharacteristics?> FindAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => await _db.PlaceCharacteristics
+            .FirstOrDefaultAsync(p => p.TenantId == tenantId, cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<PlaceCharacteristics> GetOrCreateAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var existing = await FindAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null)
+            return existing;
+
+        var created = PlaceCharacteristics.Create(tenantId);
+        _db.PlaceCharacteristics.Add(created);
+        return created;
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken)
+        => _db.SaveChangesAsync(cancellationToken);
+}

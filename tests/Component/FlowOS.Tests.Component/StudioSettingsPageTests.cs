@@ -105,6 +105,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             FacebookEnabled = enabled;
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+            => Task.CompletedTask;
     }
 
 }
