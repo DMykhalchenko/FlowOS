@@ -40,7 +40,7 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".cbe-block"));
 
-        cut.Find(".cbe-add-btn").Click();
+        cut.Find(".cbe-add-row .flow-button-secondary").Click();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cbe-block").Count));
         Assert.Equal(2, blocks.Count);
@@ -59,8 +59,8 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
 
         var cut = Render<ContentBlockEditor>(p => p.Add(x => x.Blocks, blocks));
 
-        // Remove the first block
-        cut.FindAll(".cbe-remove")[0].Click();
+        // Remove the first block (FlowButton destructive in each block bar)
+        cut.FindAll(".cbe-block-bar .flow-button-destructive")[0].Click();
 
         cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".cbe-block").Count));
         Assert.Equal(2, blocks.Count);
