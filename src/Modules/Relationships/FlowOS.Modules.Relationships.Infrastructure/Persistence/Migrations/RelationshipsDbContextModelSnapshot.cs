@@ -63,6 +63,72 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
                     b.ToTable("student_profiles", "relationships");
                 });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentTeacherEdge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("EstablishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("established_at");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TeacherId")
+                        .HasDatabaseName("ix_student_teacher_edges_teacher");
+
+                    b.HasIndex("StudentId", "TeacherId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_student_teacher_edges_pair");
+
+                    b.ToTable("student_teacher_edges", "relationships");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.TeacherStudentEdge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("EstablishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("established_at");
+
+                    b.Property<bool>("IsTrusted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_trusted");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("teacher_actor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_teacher_student_edges_student");
+
+                    b.HasIndex("TeacherId", "StudentId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_teacher_student_edges_pair");
+
+                    b.ToTable("teacher_student_edges", "relationships");
+                });
 #pragma warning restore 612, 618
         }
     }
