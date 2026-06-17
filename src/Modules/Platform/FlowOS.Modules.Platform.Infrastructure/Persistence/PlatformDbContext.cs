@@ -5,6 +5,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Tenants;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FlowOS.Modules.Platform.Infrastructure.Persistence;
 
@@ -73,12 +74,18 @@ public sealed class PlatformDbContext : IdentityDbContext<FlowOSUser, FlowOSRole
             b.Property(p => p.TenantId)
              .HasConversion(id => id.Value, raw => new TenantId(raw))
              .HasColumnName("tenant_id");
-            b.Property(p => p.DisciplinesWelcomed)
+            var disciplinesWelcomedProp = b.Property(p => p.DisciplinesWelcomed)
              .HasColumnName("disciplines_welcomed")
              .HasColumnType("jsonb")
              .HasConversion(
                  v => System.Text.Json.JsonSerializer.Serialize(v, (System.Text.Json.JsonSerializerOptions?)null),
                  v => (IReadOnlyList<string>)(System.Text.Json.JsonSerializer.Deserialize<List<string>>(v, (System.Text.Json.JsonSerializerOptions?)null) ?? new List<string>()));
+            // Value comparer so EF tracks element-level edits (a converted collection without one is
+            // compared by reference → updates can be missed). Mirrors PractitionerProfile.Disciplines.
+            disciplinesWelcomedProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+                (a, c) => a != null && c != null && a.SequenceEqual(c),
+                v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                v => (IReadOnlyList<string>)v.ToList()));
             b.Ignore(p => p.DomainEvents);
         });
     }

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Configurations;
@@ -27,13 +28,19 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
         b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
         b.Property(x => x.Status).HasColumnName("status");
 
-        b.Property(x => x.DisciplinePreferences)
+        var disciplinePreferencesProp = b.Property(x => x.DisciplinePreferences)
          .HasColumnName("discipline_preferences")
          .HasColumnType("jsonb")
          .HasConversion(
              list => JsonSerializer.Serialize(list, JsonOptions),
              json => DeserializeDisciplinePreferences(json))
          .HasDefaultValueSql("'[]'::jsonb");
+        // Value comparer so EF tracks element-level edits (a converted collection without one is
+        // compared by reference → updates can be missed). Mirrors PractitionerProfile.Disciplines.
+        disciplinePreferencesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyList<string>>(
+            (a, c) => a != null && c != null && a.SequenceEqual(c),
+            v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+            v => (IReadOnlyList<string>)v.ToList()));
 
         b.Property(x => x.OnboardingSkipped)
          .HasColumnName("onboarding_skipped")
