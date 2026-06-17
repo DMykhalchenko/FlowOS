@@ -7,16 +7,16 @@
         var idx = Blocks.IndexOf(captured);
         <div class="cbe-block" data-block-type="@captured.BlockType" data-order="@captured.Order">
             <div class="cbe-block-bar">
-                <button type="button" class="cbe-move-up" aria-label="Move up"
-                        disabled="@(Disabled || idx == 0)"
-                        @onclick="@(() => MoveUp(captured))">▲</button>
-                <button type="button" class="cbe-move-down" aria-label="Move down"
-                        disabled="@(Disabled || idx == Blocks.Count - 1)"
-                        @onclick="@(() => MoveDown(captured))">▼</button>
+                <FlowButton Text="↑" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                            Disabled="@(Disabled || idx == 0)"
+                            Click="@(() => MoveUp(captured))" />
+                <FlowButton Text="↓" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
+                            Disabled="@(Disabled || idx == Blocks.Count - 1)"
+                            Click="@(() => MoveDown(captured))" />
                 <span class="cbe-type-badge">@captured.BlockType</span>
-                <button type="button" class="cbe-remove" aria-label="Remove block"
-                        disabled="@Disabled"
-                        @onclick="@(() => Remove(captured))">✕</button>
+                <FlowButton Text="✕" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                            Disabled="@Disabled"
+                            Click="@(() => Remove(captured))" />
             </div>
             <div class="cbe-block-body">
                 @if (captured.BlockType == "Heading")
@@ -24,10 +24,14 @@
                     <input class="flow-input"
                            name="block-heading-@captured.Order"
                            placeholder="Heading text"
+                           aria-label="Heading text"
                            disabled="@Disabled"
                            value="@captured.HeadingText"
                            @onchange="@(e => captured.HeadingText = e.Value?.ToString())" />
-                    <select class="cbe-level-select"
+                    <label class="flow-sr-only" for="cbe-level-@captured.Order">Heading level</label>
+                    <select id="cbe-level-@captured.Order"
+                            class="cbe-level-select"
+                            aria-label="Heading level"
                             disabled="@Disabled"
                             value="@captured.HeadingLevel"
                             @onchange="@(e => captured.HeadingLevel = int.TryParse(e.Value?.ToString(), out var lvl) ? lvl : 2)">
@@ -39,9 +43,11 @@
                 }
                 else if (captured.BlockType == "RichText")
                 {
+                    @* Workaround: no FlowTextarea component yet — uses raw textarea with flow-input class *@
                     <textarea class="flow-input cbe-textarea"
                               name="block-richtext-@captured.Order"
                               placeholder="Markdown content"
+                              aria-label="Rich text content"
                               disabled="@Disabled"
                               @bind="captured.Markdown"></textarea>
                 }
@@ -50,12 +56,14 @@
                     <input class="flow-input"
                            name="block-cta-label-@captured.Order"
                            placeholder="Button label"
+                           aria-label="CTA button label"
                            disabled="@Disabled"
                            value="@captured.CtaLabel"
                            @onchange="@(e => captured.CtaLabel = e.Value?.ToString())" />
                     <input class="flow-input"
                            name="block-cta-url-@captured.Order"
                            placeholder="URL"
+                           aria-label="CTA URL"
                            disabled="@Disabled"
                            value="@captured.CtaUrl"
                            @onchange="@(e => captured.CtaUrl = e.Value?.ToString())" />
@@ -65,12 +73,14 @@
                     <input class="flow-input"
                            name="block-embed-url-@captured.Order"
                            placeholder="Embed URL"
+                           aria-label="Embed URL"
                            disabled="@Disabled"
                            value="@captured.EmbedUrl"
                            @onchange="@(e => captured.EmbedUrl = e.Value?.ToString())" />
                     <input class="flow-input"
                            name="block-embed-caption-@captured.Order"
                            placeholder="Caption (optional)"
+                           aria-label="Embed caption"
                            disabled="@Disabled"
                            value="@captured.EmbedCaption"
                            @onchange="@(e => captured.EmbedCaption = e.Value?.ToString())" />
@@ -80,13 +90,19 @@
     }
 
     <div class="cbe-add-row">
-        <select class="cbe-type-select" @bind="_addType" disabled="@Disabled">
+        <label class="flow-sr-only" for="cbe-add-type">Block type</label>
+        <select id="cbe-add-type"
+                class="cbe-type-select"
+                aria-label="Block type"
+                disabled="@Disabled"
+                @bind="_addType">
             <option value="Heading">Heading</option>
             <option value="RichText">Rich Text</option>
             <option value="Cta">CTA</option>
             <option value="Embed">Embed</option>
         </select>
-        <button type="button" class="cbe-add-btn" disabled="@Disabled" @onclick="AddBlock">+ Add block</button>
+        <FlowButton Text="+ Add block" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
+                    Disabled="@Disabled" Click="AddBlock" />
     </div>
 </div>
 
