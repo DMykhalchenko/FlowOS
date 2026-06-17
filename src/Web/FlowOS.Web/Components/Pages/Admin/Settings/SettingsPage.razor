@@ -1,6 +1,5 @@
 @page "/admin/settings"
-@attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
-@using Microsoft.AspNetCore.Authorization
+@* Authorization inherited from Admin/_Imports.razor: [Authorize(Policy = StudioStaff)] (Host). *@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
