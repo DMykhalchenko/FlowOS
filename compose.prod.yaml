@@ -47,6 +47,13 @@ services:
       Media__R2__BucketName: ${Media__R2__BucketName:-}
       Media__R2__AccessKeyId: ${Media__R2__AccessKeyId:-}
       Media__R2__SecretAccessKey: ${Media__R2__SecretAccessKey:-}
+    volumes:
+      # Persist the DataProtection key ring across container recreation — otherwise every redeploy
+      # regenerates it and antiforgery tokens + auth cookies can no longer be decrypted (#1228).
+      # Path matches DataProtection:KeyPath. Also persist filesystem-store media until R2 go-live
+      # (#1197) so uploads survive redeploys (Media:Filesystem:RootPath).
+      - flowos_prod_dpkeys:/var/flowos/dp-keys
+      - flowos_prod_media:/var/flowos/media
     restart: unless-stopped
     depends_on:
       db:
@@ -68,3 +75,5 @@ services:
 
 volumes:
   flowos_prod_pgdata:
+  flowos_prod_dpkeys:
+  flowos_prod_media:
