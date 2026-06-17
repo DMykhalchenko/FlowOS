@@ -39,6 +39,7 @@ body:
         - M2 - Payments & Memberships
         - M3 - Engagement, Shop, Analytics
         - M4 - SaaS Hardening
+        - M5 - Practitioner Platform
         - no-milestone
     validations:
       required: true
