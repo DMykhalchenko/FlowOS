@@ -247,4 +247,16 @@
   <data name="Common.BackToSignIn" xml:space="preserve">
     <value>Назад до входу</value>
   </data>
+  <data name="Space.Spaces" xml:space="preserve">
+    <value>Ваші простори</value>
+  </data>
+  <data name="Space.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Space.Teacher" xml:space="preserve">
+    <value>Вчитель</value>
+  </data>
+  <data name="Space.Studio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
 </root>
