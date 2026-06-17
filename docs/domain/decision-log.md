@@ -1285,6 +1285,151 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-052
+- Title: TrustSubjectRef derivation ratified for M6 go-live — identity-wrapped, forward-only escape hatch
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
+- Context: Blueprint Open-Q1 / DEC-029 require the opaque subject reference on every immutable
+  ledger entry to be fixed before the first real append (invariant 6 — the scheme can never be
+  re-derived for historical entries). DEC-029 selected variant A (identity wrapped in
+  TrustSubjectRef); this DEC ratifies it as a go-live gate, against a derived per-ledger pseudonym.
+- Options:
+  - A: Identity, type-wrapped — Opaque = PlatformActorId.Value (implemented in TrustSubjectRef.From).
+    PII-free already; anonymisation = single typed sentinel swap.
+  - B: Derived pseudonym — Opaque = HMAC(PlatformActorId, salt). Adds salt custody + a reverse-lookup;
+    Art.17 erasure becomes harder, not easier, on a co-attributed append-only store (real
+    unlinkability needs salt destruction, which breaks the counterparty shared-act integrity DEC-022
+    mandates preserving).
+  - C: Identity now, derived forward-only later — A on disk for M6; the typed From() boundary remains
+    the single point a future derived scheme could apply to FUTURE entries only (history never re-derived).
+- Decision (variant C): ratify identity-wrapping (A) for M6 and record the forward-only escape hatch
+  explicitly. The ledger stores PlatformActorId.Value as the opaque subject token on the root (actor_id)
+  and on counterparties' entries (subject_refs / signaller_subject_ref). No salt/key in M6. K3
+  identity-preserving crypto stays deferred; any future derived scheme applies forward-only via the
+  TrustSubjectRef type boundary, never re-deriving immutable history.
+- Constitutional alignment: DEC-022 (opaque-from-day-one, cheap-swap erasure), DEC-029 (variant A),
+  DEC-027 (forward-only philosophy).
+- Coupling: decided jointly with DEC-055 (#1302) — the identity derivation fixes the sentinel-swap
+  surfaces (root actor_id + all counterparty subject_refs).
+- Impacted Docs: trust-ledger-blueprint.md §3/Open-Q1, DEC-029, DEC-022.
+- Risks if Delayed: #1299/#1100 blocked; choosing after entries exist is impossible.
+- Next Action: close #1299; no code change (TrustSubjectRef already implements A); ensure DEC-055 swap
+  covers both surfaces. Salt-custody is out of scope until K3.
+
+---
+
+## DEC-053
+- Title: M6 neutral-phase TrustActType allow-list — positive-constancy acts only; penalty acts inert until M7
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
+- Context: TrustActType has 13 values but weights.neutral-v1.json prices only 10; the 3 omitted
+  (LateCancellation, NoShow, ModuleAbandonedWithoutNotice) are negative/penalty acts. Any value
+  referenced on a persisted entry is permanent (invariant 6); the enum is additive-only. Blueprint
+  Open-Q5 requires fixing the neutral-phase set before go-live.
+- Options:
+  - A: Config-only gate (status quo) — appendability = presence as a baseDelta key. Invisible, untested;
+    a later JSON edit could silently activate penalty acts.
+  - B: Explicit domain allow-list — a tested guard in AppendActEntry restricting the neutral phase to
+    the 10 positive-constancy acts; penalty acts rejected (trust.act_type_not_in_neutral_phase).
+  - C: Prune the enum to the neutral set — UNSAFE: act_type persists as an int ordinal, so deleting a
+    value re-numbers the rest and corrupts existing entries.
+- Decision (variant B): the neutral phase appends only the 10 positive-constancy acts
+  (BookingMadeOnTime, SessionCompleted, AttendanceConfirmed, ReviewLeftForSession,
+  CancellationWithSufficientNotice, PorukaGranted, SubstitutionHandledWithNotice, ModulePublished,
+  ModuleInstalled, ModuleDeprecatedWithNotice). LateCancellation, NoShow, ModuleAbandonedWithoutNotice
+  stay in the enum but inert until M7 — a no-show/penalty is a recorded fact in the M7 act/presence
+  pipeline (DEC-044/DEC-023), not an M6 trust evaluation, and the non-negative floor (invariant 5) makes
+  their neutral-phase delta meaningless. The enum is NOT pruned (ordinal-storage corruption risk).
+- Constitutional alignment: DEC-027 (constancy now, interpretation later), RES-007 (trust ≠ mastery),
+  DEC-044/DEC-023 (no system-as-judge; non-fulfilment is a fact), invariant 5 (non-negative floor).
+- Impacted Docs: trust-ledger-blueprint.md Open-Q5/§3, config/trust/weights.neutral-v1.json, TrustActType.cs.
+- Risks if Delayed: #1300/#1100 blocked; a penalty act appended in M6 is a permanent, floored,
+  meaningless entry and a possible system-as-judge breach.
+- Next Action: add the allow-list guard + a domain test asserting the 3 penalty acts are rejected and
+  the 10 accepted (derive the guard from config keys if practical). Sub-question for implementer:
+  convert act_type to a string conversion (HasConversion<string>) before go-live so the enum is reorder-safe.
+
+---
+
+## DEC-054
+- Title: Append-only enforcement of trust_ledger_entries — DB trigger with a narrow anonymisation carve-out
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead + Platform Architect
+- Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
+- Context: Invariant 6 (immutable append-only ledger) is HIGH-irreversibility and must be enforced at the
+  database layer as the third defense (infra-spec §3), not only by domain record immutability and the
+  append-only repository. infra-spec §8 left the mechanism open. The single sanctioned mutation is the
+  Art.17 anonymisation UPDATE on the subject-ref columns (infra-spec §4) — carved out of the no-UPDATE rule.
+- Options:
+  - A: DB trigger (BEFORE UPDATE OR DELETE) that raises on DELETE and on any UPDATE except the sentinel
+    swap of subject_refs/signaller_subject_ref. Self-documenting, travels with the schema, survives
+    restore, accommodates the carve-out in one place.
+  - B: Revoked UPDATE/DELETE grants on the app role; a privileged role runs the anonymisation. Cleanest
+    carve-out but needs two DB roles the single-image deploy must manage, and must not block migrations.
+  - C: App-only (status quo) — bypassable by direct SQL or a buggy migration; poisons an immutable ledger
+    irreversibly. Rejected.
+- Decision (variant A): a Postgres trigger blocks DELETE and blocks UPDATE on trust_ledger_entries,
+  allowing only the anonymisation UPDATE that swaps subject_refs / signaller_subject_ref to the erasure
+  sentinel (all other columns unchanged). Domain record-immutability and the append+read-only repository
+  remain as cheap upper-layer defenses. Least-privilege role separation (B) is deferred hardening.
+- Constitutional alignment: invariant 6 (immutable ledger); infra-spec §3/§4; DEC-017 (append-only derived balance).
+- Coupling: the UPDATE carve-out is co-designed with DEC-055 (#1302) — the trigger permits exactly the
+  DEC-055 sentinel swap and nothing wider.
+- Impacted Docs: practitioner-infrastructure-spec.md §3/§8, trust-ledger-blueprint.md §6.
+- Risks if Delayed: a direct-SQL or migration mistake mutates immutable history with no recovery; #1301/#1100 blocked.
+- Next Action: add a named migration creating the trigger + function; add a RequiresContainer integration
+  test asserting UPDATE/DELETE rejected and the sentinel-swap UPDATE permitted; register in MigrationSmokeTests.
+  Confirm the CD migration role may create triggers + perform the anonymisation while the app runtime role is unaffected.
+
+---
+
+## DEC-055
+- Title: TrustLedger Art.17 anonymisation swap point — contract locked in M6, procedure deferred
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead + Privacy/Compliance Lead
+- Decision Deadline: before M6 ledger records any real entry (Gate G0; #1100)
+- Context: The append-only opaque-ref ledger (DEC-017/022) needs an Art.17 erasure path that severs
+  identity without breaking immutability. Blueprint Open-Q6 recommends designing the typed swap point in
+  M6 and implementing the procedure later. TrustSubjectRef already reserves Guid.Empty as the sentinel and
+  FromStored round-trips it unguarded; no erasure handler exists yet. Because DEC-052/029 = identity, the
+  erased actor's GUID appears on the ledger root (actor_id) AND in counterparties' entries
+  (subject_refs / signaller_subject_ref).
+- Options:
+  - A: Design-only in M6 — lock the sentinel, swap surfaces, and the typed swap point; defer the executable
+    handler/migration-operation to a compliance milestone.
+  - B: Design + implement the full erasure procedure now (work beyond the neutral-phase task; no real
+    entries can exist at go-live, so no erasure request can either).
+  - C: Hybrid — ship the minimal low-level anonymise operation, defer the full orchestration.
+- Decision (variant A): lock the erasure CONTRACT in M6, defer execution. Contract: (1) sentinel = the
+  reserved Guid.Empty token, never constructible as a live subject (From() rejects it); (2) swap surfaces =
+  the ledger root actor_id (infra-spec §4 actor_id-only UPDATE) AND, in counterparty entries, ONLY the
+  erased actor's element of subject_refs / signaller_subject_ref — the co-actor's element is never touched
+  (DEC-022: anonymise only the requesting party); (3) this swap is the SOLE UPDATE permitted by the DEC-054
+  trigger; act_type, deltas, weight_version, occurred_at, discipline/role/edge are retained (anonymised-not-
+  deleted; Recital 26). The executable handler + named migration-operation are deferred to a compliance milestone.
+- Constitutional alignment: DEC-022 (anonymise-not-delete, per-party, Recital 26), DEC-017 (immutability),
+  invariant 6, infra-spec §3/§4.
+- Coupling: decided jointly with DEC-052 (#1299 — identity fixes the two swap surfaces) and DEC-054
+  (#1301 — the trigger permits exactly this swap and nothing else).
+- Open sub-question (human ruling required before the procedure ships): with a single shared sentinel, two
+  distinct erased co-participants in one entry both collapse to Guid.Empty, losing participant
+  distinctness/cardinality. Decide one global sentinel (DEC-022 default) vs per-erasure distinct sentinels
+  before implementing the procedure.
+- Impacted Docs: trust-ledger-blueprint.md Open-Q6/§3, practitioner-infrastructure-spec.md §4, DEC-022.
+- Risks if Delayed: if the swap surfaces/sentinel are not locked before go-live, a later erasure path may
+  need to mutate immutable history incorrectly or leak person-joinable data.
+- Next Action: document the swap contract in the privacy/data-retention docs; keep FromStored unguarded
+  (sentinel round-trip); close #1302 on contract lock; open a compliance-milestone task for the executable
+  procedure (incl. the shared-sentinel ruling).
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
