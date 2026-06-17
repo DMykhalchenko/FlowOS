@@ -41,22 +41,12 @@
             <div class="flow-state-panel">
                 <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
                 <a href="/activate" class="flow-action-link">@Localizer["Dashboard.AddRole"]</a>
-                <a href="/onboarding/host" class="flow-create-studio-link">@Localizer["Dashboard.CreateStudio"]</a>
-                @if (!_hasTeacher || !_hasHost)
-                {
-                    <a href="/activate" class="flow-action-link">@Localizer["Dashboard.AddRole"]</a>
-                    <p class="flow-muted">@Localizer["Dashboard.AddRoleDesc"]</p>
-                }
-                <form method="post" action="/account/create-studio" class="flow-create-studio">
-                    <button type="submit">@Localizer["Dashboard.CreateStudio"]</button>
-                </form>
             </div>
         </NotAuthorized>
     </AuthorizeView>
 </section>
 
 @code {
-    private static readonly IReadOnlyList<Shortcut> StudentShortcuts =
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -73,7 +63,7 @@
         }
     }
 
-    private static readonly IReadOnlyList<Shortcut> Shortcuts =
+    private static readonly IReadOnlyList<Shortcut> StudentShortcuts =
     [
         new("Dashboard.Student.Discover", "/discover", "explore", "Dashboard.Student.DiscoverDesc"),
         new("Dashboard.Student.Bookings", "/me/bookings", "bookings", "Dashboard.Student.BookingsDesc"),
