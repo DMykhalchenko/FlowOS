@@ -126,6 +126,7 @@ static class OfflineCommandDispatcher
             "deploy down"      => DeployDownCommand.Execute(args),
             "deploy reset"     => DeployResetCommand.Execute(args),
             "deploy backup"    => DeployBackupCommand.Execute(args),
+            "deploy secrets"   => DeploySecretsCommand.Execute(args),
             "tools image"      => ToolsImageCommand.Execute(args),
             "badge coverage"   => BadgeCoverageCommand.Execute(args),
             "badge milestone"  => BadgeMilestoneCommand.Execute(args),

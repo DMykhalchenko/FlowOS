@@ -14,15 +14,20 @@ public sealed class DeployRunOperation
 
     private readonly DeployBuildOperation _build;
     private readonly BackupOperation _backup;
+    private readonly SecretsManager _secrets;
 
-    public DeployRunOperation() : this(new DeployBuildOperation(), new BackupOperation()) { }
+    public DeployRunOperation() : this(new DeployBuildOperation(), new BackupOperation(), new SecretsManager()) { }
 
-    public DeployRunOperation(DeployBuildOperation build) : this(build, new BackupOperation()) { }
+    public DeployRunOperation(DeployBuildOperation build) : this(build, new BackupOperation(), new SecretsManager()) { }
 
     public DeployRunOperation(DeployBuildOperation build, BackupOperation backup)
+        : this(build, backup, new SecretsManager()) { }
+
+    public DeployRunOperation(DeployBuildOperation build, BackupOperation backup, SecretsManager secrets)
     {
         _build = build;
         _backup = backup;
+        _secrets = secrets;
     }
 
     public Result<DeployRunOutcome> Run(
@@ -108,22 +113,30 @@ public sealed class DeployRunOperation
                 return Result<DeployRunOutcome>.Failure(backup.Errors);
         }
 
-        // 3. Bring the stack up — migrations are applied by the web container on start. Build-from-source
-        //    envs (local/demo) add --build so `up` rebuilds the image from the current checkout.
-        var upArgs = BuildUpArgs(target, pinnedToDigest);
-        var upExit = DeployProcess.RunForward("podman", upArgs, new Dictionary<string, string>
+        // 3. Decrypt tool-managed secrets (SOPS) and inject them into the compose environment so the
+        //    `${VAR}` substitutions resolve. Absent file → empty set (host .env stays the fallback).
+        var secrets = _secrets.Decrypt(target);
+        if (secrets.IsFailure)
+            return Result<DeployRunOutcome>.Failure(secrets.Errors);
+
+        // 4. Bring the stack up — migrations are applied by the web container on start. Build-from-source
+        //    envs (local/demo) add --build so `up` rebuilds the image from the current checkout. The
+        //    computed FLOWOS_* values win over any same-named secret.
+        var composeEnv = new Dictionary<string, string>(secrets.Value!, StringComparer.Ordinal)
         {
             ["FLOWOS_IMAGE_TAG"] = imageRef,
             ["FLOWOS_APPLY_MIGRATIONS"] = "true",
-        });
+        };
+        var upArgs = BuildUpArgs(target, pinnedToDigest);
+        var upExit = DeployProcess.RunForward("podman", upArgs, composeEnv);
         if (upExit != 0)
             return Result<DeployRunOutcome>.Failure($"deploy.up_failed (podman compose up exit {upExit})");
 
-        // 4. Health verification — abort if it never becomes ready.
+        // 5. Health verification — abort if it never becomes ready.
         if (!WaitForHealthy(target.HealthUrl, TimeSpan.FromMinutes(2)))
             return Result<DeployRunOutcome>.Failure($"deploy.unhealthy ({target.HealthUrl} never became ready)");
 
-        // 5. Release record.
+        // 6. Release record.
         Directory.CreateDirectory(releasesDir);
         File.WriteAllText(Path.Combine(releasesDir, record.FileName()), record.ToJson());
 

@@ -27,6 +27,12 @@ public sealed record DeployRunPlan(DeployTarget Target, string ImageTag, string 
                  "pg_dump", "-U", "${POSTGRES_USER:-flowos}", "-d", "${POSTGRES_DB:-flowos}"]));
         }
 
+        steps.Add(new DeployRunStep(
+            "secrets",
+            $"decrypt secrets/{target.Name}.sops.env via SOPS and inject into the compose environment "
+                + "(skipped when the file is absent — the host .env is the fallback)",
+            ["sops", "-d", $"secrets/{target.Name}.sops.env"]));
+
         // Build-from-source envs (local/demo) rebuild the image on up; registry-backed envs run the pulled image.
         string[] upCommand = target.BuildsFromSource
             ? ["podman", "compose", "-f", target.ComposeFile, "up", "-d", "--build"]
