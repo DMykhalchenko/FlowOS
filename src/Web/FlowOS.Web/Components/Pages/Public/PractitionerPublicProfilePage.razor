@@ -48,7 +48,7 @@ else
                     <div class="pub-disciplines" role="list">
                         @foreach (var d in Profile.Disciplines)
                         {
-                            <span class="pub-pill" role="listitem">@d.Name</span>
+                            <span class="pub-pill pub-pill--@d.Element.ToLower()" role="listitem">@d.Name</span>
                         }
                     </div>
                 }

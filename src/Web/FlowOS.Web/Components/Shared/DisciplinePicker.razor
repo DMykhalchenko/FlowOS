@@ -1,0 +1,40 @@
+@using FlowOS.Modules.Practitioner.Application.Taxonomy
+
+<div class="dp-field">
+    <label class="dp-label" for="@_id">@Label</label>
+    <select id="@_id"
+            class="dp-select"
+            value="@(Selected?.Name ?? string.Empty)"
+            @onchange="OnChangeAsync"
+            disabled="@(Entries.Count == 0)">
+        <option value="">— select a discipline —</option>
+        @foreach (var group in Entries.GroupBy(e => e.Element).OrderBy(g => g.Key))
+        {
+            <optgroup label="@group.Key">
+                @foreach (var entry in group.OrderBy(e => e.Name))
+                {
+                    <option value="@entry.Name">@entry.Name</option>
+                }
+            </optgroup>
+        }
+    </select>
+</div>
+
+@code {
+    private static int _seq;
+    private readonly string _id = $"dp-{System.Threading.Interlocked.Increment(ref _seq)}";
+
+    [Parameter] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
+    [Parameter] public DisciplineTaxonomyEntry? Selected { get; set; }
+    [Parameter] public EventCallback<DisciplineTaxonomyEntry?> SelectedChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "Discipline";
+
+    private async Task OnChangeAsync(ChangeEventArgs e)
+    {
+        var name = e.Value?.ToString() ?? string.Empty;
+        var entry = string.IsNullOrEmpty(name)
+            ? null
+            : Entries.FirstOrDefault(x => x.Name == name);
+        await SelectedChanged.InvokeAsync(entry);
+    }
+}
