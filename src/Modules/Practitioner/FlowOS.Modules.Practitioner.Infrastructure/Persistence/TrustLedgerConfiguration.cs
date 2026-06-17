@@ -55,6 +55,13 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
              .HasColumnName("signaller_subject_ref");
             e.Property(x => x.OccurredAt).HasColumnName("occurred_at");
 
+            // DEC-050 — optional per-discipline tag (name only, nullable). Read-side projections group
+            // entries by this column for the per-discipline glow channel; the DisciplineElement cluster
+            // is resolved at read time (discipline→cluster mapping still open).
+            e.Property(x => x.DisciplineName)
+             .HasColumnName("discipline_name")
+             .HasMaxLength(100);
+
             // Subjects stored as comma-separated opaque UUIDs.
             var subjectsProp = e.Property(x => x.Subjects)
              .HasConversion(

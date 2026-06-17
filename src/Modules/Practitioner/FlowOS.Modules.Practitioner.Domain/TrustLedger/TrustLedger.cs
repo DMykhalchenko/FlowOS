@@ -53,7 +53,9 @@ public sealed class TrustLedger : IPlatformOwned
         TrustMultiplier multiplier,
         TrustSubjectRef signaller,
         IReadOnlyList<TrustSubjectRef> subjects,
-        WeightConfigVersion weightVersion)
+        WeightConfigVersion weightVersion,
+        // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
+        string? disciplineName = null)
     {
         // §2 — signaller must be a direct subject of this act.
         if (!subjects.Contains(signaller))
@@ -80,7 +82,8 @@ public sealed class TrustLedger : IPlatformOwned
             [.. subjects],
             signaller,
             DateTimeOffset.UtcNow,
-            weightVersion);
+            weightVersion,
+            string.IsNullOrWhiteSpace(disciplineName) ? null : disciplineName.Trim());
 
         // §6 — append only; no entry is ever removed from _entries.
         _entries.Add(entry);
