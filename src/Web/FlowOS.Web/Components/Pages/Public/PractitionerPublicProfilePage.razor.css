@@ -73,6 +73,12 @@
         color: var(--sumi-2, #574f43);
     }
 
+    .pub-pill--wood  { border-color: rgba(94,122,63,.35);  background: var(--take-lo, rgba(94,122,63,.1)); }
+    .pub-pill--fire  { border-color: rgba(196,90,63,.35);  background: rgba(196,90,63,.08); }
+    .pub-pill--earth { border-color: rgba(184,146,60,.35); background: var(--ouchre-lo, rgba(184,146,60,.1)); }
+    .pub-pill--metal { border-color: rgba(138,144,152,.35); background: rgba(138,144,152,.08); }
+    .pub-pill--water { border-color: rgba(91,127,160,.35); background: rgba(91,127,160,.08); }
+
     .pub-trust-badge {
         display: inline-flex;
         align-items: center;
