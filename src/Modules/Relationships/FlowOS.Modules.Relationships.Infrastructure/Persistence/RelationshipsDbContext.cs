@@ -5,16 +5,20 @@ using Microsoft.EntityFrameworkCore;
 namespace FlowOS.Modules.Relationships.Infrastructure.Persistence;
 
 // Platform-scoped context — no TenantId global filter.
-// StudentProfile implements IPlatformOwned (no TenantId).
+// StudentProfile, TeacherStudentEdge, StudentTeacherEdge implement IPlatformOwned.
 public sealed class RelationshipsDbContext : DbContext
 {
     public RelationshipsDbContext(DbContextOptions<RelationshipsDbContext> options) : base(options) { }
 
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+    public DbSet<TeacherStudentEdge> TeacherStudentEdges => Set<TeacherStudentEdge>();
+    public DbSet<StudentTeacherEdge> StudentTeacherEdges => Set<StudentTeacherEdge>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.ApplyConfiguration(new StudentProfileConfiguration());
+        builder.ApplyConfiguration(new TeacherStudentEdgeConfiguration());
+        builder.ApplyConfiguration(new StudentTeacherEdgeConfiguration());
     }
 }
