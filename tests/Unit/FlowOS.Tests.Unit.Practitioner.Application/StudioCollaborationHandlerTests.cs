@@ -23,7 +23,7 @@ public sealed class StudioCollaborationHandlerTests
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var profileId = PractitionerProfileId.From(profile.Id);
 
-        await new AddDisciplineHandler(profileRepo)
+        await new AddDisciplineHandler(profileRepo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(profileId, "Hatha Yoga", "Yoga"), CancellationToken.None);
 
         await new ActivatePractitionerProfileHandler(profileRepo)

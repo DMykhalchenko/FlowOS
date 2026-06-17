@@ -74,7 +74,7 @@
                                 <span class="pp-discipline-cat">@d.Category</span>
                             </div>
                             <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
-                                    @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
+                                    @onclick="@(() => RemoveDisciplineAsync(d.Name))">✕</button>
                         </div>
                     }
                 </div>
@@ -133,7 +133,7 @@
                             <span class="pp-discipline-cat">@d.Category</span>
                         </div>
                         <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
-                                @onclick="@(() => RemoveDisciplineAsync(d.Name, d.Category))">✕</button>
+                                @onclick="@(() => RemoveDisciplineAsync(d.Name))">✕</button>
                     </div>
                 }
             </div>
@@ -295,7 +295,7 @@
         finally { _saving = false; }
     }
 
-    private async Task RemoveDisciplineAsync(string name, string category)
+    private async Task RemoveDisciplineAsync(string name)
     {
         if (_profile is null || _saving) return;
         _saving = true;
@@ -305,7 +305,7 @@
         try
         {
             var profile = await PractitionerClient.RemoveDisciplineAsync(
-                PractitionerProfileId.From(_profile.Id), name, category, CancellationToken.None);
+                PractitionerProfileId.From(_profile.Id), name, CancellationToken.None);
             ApplyProfile(profile);
         }
         catch (InvalidOperationException ex)

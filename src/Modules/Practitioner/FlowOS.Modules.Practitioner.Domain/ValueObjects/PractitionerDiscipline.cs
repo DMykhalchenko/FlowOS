@@ -4,8 +4,9 @@ public readonly record struct PractitionerDiscipline
 {
     public string Name { get; }
     public string Category { get; }
+    public DisciplineElement Element { get; }
 
-    public PractitionerDiscipline(string name, string category)
+    public PractitionerDiscipline(string name, string category, DisciplineElement element)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new InvalidOperationException("practitioner.discipline_name_required");
@@ -15,5 +16,6 @@ public readonly record struct PractitionerDiscipline
 
         Name = name;
         Category = category;
+        Element = element;
     }
 }

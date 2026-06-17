@@ -1,4 +1,5 @@
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Practitioner.Application.Commands;
@@ -8,9 +9,13 @@ public sealed record AddDisciplineCommand(PractitionerProfileId ProfileId, strin
 public sealed class AddDisciplineHandler
 {
     private readonly IPractitionerProfileRepository _repository;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
-    public AddDisciplineHandler(IPractitionerProfileRepository repository)
-        => _repository = repository;
+    public AddDisciplineHandler(IPractitionerProfileRepository repository, IDisciplineTaxonomyReader taxonomy)
+    {
+        _repository = repository;
+        _taxonomy = taxonomy;
+    }
 
     public async Task<PractitionerProfileDto> HandleAsync(
         AddDisciplineCommand command,
@@ -19,7 +24,11 @@ public sealed class AddDisciplineHandler
         var profile = await _repository.FindAsync(command.ProfileId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("practitioner.profile_not_found");
 
-        profile.AddDiscipline(new PractitionerDiscipline(command.Name, command.Category));
+        if (!_taxonomy.TryGetElement(command.Name, out var elementStr)
+            || !Enum.TryParse<DisciplineElement>(elementStr, out var element))
+            throw new InvalidOperationException("practitioner.discipline_unknown");
+
+        profile.AddDiscipline(new PractitionerDiscipline(command.Name, command.Category, element));
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

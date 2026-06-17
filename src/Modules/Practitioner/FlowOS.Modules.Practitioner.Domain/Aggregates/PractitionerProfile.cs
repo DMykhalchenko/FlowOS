@@ -115,11 +115,14 @@ public sealed class PractitionerProfile : IPlatformOwned
         AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
     }
 
-    public void RemoveDiscipline(PractitionerDiscipline discipline)
+    public void RemoveDiscipline(string disciplineName)
     {
         EnsureNotDeleted();
 
-        if (!_disciplines.Contains(discipline))
+        var discipline = _disciplines.FirstOrDefault(d =>
+            string.Equals(d.Name, disciplineName, StringComparison.OrdinalIgnoreCase));
+
+        if (discipline == default)
             throw new InvalidOperationException("practitioner.discipline_not_found");
 
         if (_disciplines.Count == 1 && Status == PractitionerStatus.Active)

@@ -46,15 +46,13 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasDatabaseName("ix_practitioner_profiles_slug");
 
         // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
+        // Element is stored as a string for readability; legacy rows without an element default to Wood.
         var disciplinesProp = b.Property(x => x.Disciplines)
          .HasConversion(
              disciplines => JsonSerializer.Serialize(
-                 disciplines.Select(d => new { d.Name, d.Category }).ToArray(),
+                 disciplines.Select(d => new { d.Name, d.Category, Element = d.Element.ToString() }).ToArray(),
                  JsonOptions),
-             json => (IReadOnlyCollection<PractitionerDiscipline>)JsonSerializer
-                 .Deserialize<DisciplineJson[]>(json, JsonOptions)!
-                 .Select(d => new PractitionerDiscipline(d.Name, d.Category))
-                 .ToList())
+             json => DeserializeDisciplines(json))
          .HasColumnName("disciplines")
          .HasColumnType("jsonb");
         disciplinesProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<PractitionerDiscipline>>(
@@ -69,9 +67,22 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasDatabaseName("ix_practitioner_profiles_actor_id");
     }
 
+    private static IReadOnlyCollection<PractitionerDiscipline> DeserializeDisciplines(string json)
+    {
+        var raw = JsonSerializer.Deserialize<DisciplineJson[]>(json, JsonOptions)!;
+        var result = new List<PractitionerDiscipline>(raw.Length);
+        foreach (var d in raw)
+        {
+            var element = Enum.TryParse<DisciplineElement>(d.Element, out var parsed) ? parsed : DisciplineElement.Wood;
+            result.Add(new PractitionerDiscipline(d.Name, d.Category, element));
+        }
+        return result;
+    }
+
     private sealed class DisciplineJson
     {
         public string Name { get; set; } = null!;
         public string Category { get; set; } = null!;
+        public string? Element { get; set; }
     }
 }
