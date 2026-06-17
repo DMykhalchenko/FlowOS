@@ -58,6 +58,45 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
         Assert.NotEmpty(cut.FindAll("button.pp-btn--destructive"));
     }
 
+    [Fact]
+    public async Task ProfilePage_AvatarFileInput_CarriesHiddenClass()
+    {
+        // Regression: #1331 — InputFile must carry pp-avatar-input so scoped CSS (::deep) can visually hide it.
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+        var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-section").Count > 0);
+
+        var input = cut.Find("input[type=file]");
+        Assert.Contains("pp-avatar-input", input.ClassName ?? string.Empty);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("uk")]
+    public async Task ProfilePage_UploadAvatarAriaLabel_ResolvesLocalizationKey(string culture)
+    {
+        // Regression: #1331 — Profile.UploadAvatar was missing from resx; label showed raw key.
+        var original = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
+            _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+            var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
+
+            await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-label").Count > 0);
+
+            var label = cut.Find(".pp-avatar-label");
+            var ariaLabel = label.GetAttribute("aria-label") ?? string.Empty;
+            Assert.NotEqual("Profile.UploadAvatar", ariaLabel);
+            Assert.NotEmpty(ariaLabel);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = original;
+        }
+    }
+
     private static Task<AuthenticationState> BuildAuthState()
     {
         var claims = new[]
