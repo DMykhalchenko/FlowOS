@@ -202,6 +202,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `product/design-concept.md` | TRC-DESIGN-CONCEPT-001 | Washi design concept — palette, tokens |
 | `product/design-concept-addendum-palette-logo.md` | TRC-DESIGN-CONCEPT-001 (addendum) | Design concept palette/logo addendum |
 | `product/design-philosophy.md` | TRC-DESIGN-PHILOSOPHY-001 | Design philosophy — stillness, washi stance |
+| `product/funding-thesis.md` | TRC-FUNDING-001 | Funding thesis — capital compatible with the constitution |
+| `product/funding-options-research.md` | TRC-FUNDING-001 (research companion) | Funding options research — sources, conditions, fit (web-verified Jun 2026) |
 | `product/growth-and-external-integrations.md` | TRC-PRODUCT-GROWTH-001 | Growth and external integrations |
 | `product/human-first-backlog-catalog.md` | TRC-HUMAN-FIRST-CATALOG-001 | Human-first backlog catalog |
 | `product/human-first-model-spec.md` | TRC-HUMAN-FIRST-SPEC-001 | Human-first model spec (canonical) |

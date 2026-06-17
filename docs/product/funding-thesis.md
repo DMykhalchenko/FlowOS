@@ -7,6 +7,7 @@ or financial advice — legal/financial specifics (esp. Ukrainian jurisdiction, 
 registration, golden-share legal form) require a qualified advisor.
 Source: owner working sessions 2026-06-16 (ownership model + funding discovery).
 Related:
+- funding-options-research.md (TRC-FUNDING-001 research companion) — web-verified source matrix (sources, conditions, deadlines, fit), Ukrainian-law scoping, and OQ1–OQ4 resolution (#1171).
 - market-thesis.md (TRC-MARKET-THESIS-001) — the "two contours"; charge the freed side, not rent.
 - governance-proposal-ownership-model.md (TRC-GOV-OWNERSHIP-001) — the worked ownership/governance structure this funding model depends on.
 - product-constitution.md (TRC-CONSTITUTION-001) — Articles I–II (immutable), 0% practitioner cut.
