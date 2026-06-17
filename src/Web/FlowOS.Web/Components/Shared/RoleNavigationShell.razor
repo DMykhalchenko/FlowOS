@@ -1,0 +1,88 @@
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components.Shared
+@implements IDisposable
+
+<AuthorizeView>
+    <Authorized>
+        @{
+            var hasStudent = context.User.IsInRole(FlowOSRoles.Student);
+            var hasTeacher = context.User.IsInRole(FlowOSRoles.Teacher);
+            var hasHost    = context.User.IsInRole(FlowOSRoles.Host);
+        }
+        @{
+            var available = BuildAvailableRoles(hasStudent, hasTeacher, hasHost);
+        }
+        @if (available.Count > 0)
+        {
+            <nav class="rns" aria-label="Main navigation">
+                @if (available.Count > 1)
+                {
+                    <FacetSwitcher AvailableFacets="available" />
+                }
+                <div class="rns-items">
+                    @foreach (var (href, label, css) in NavItems(FacetStore.ActiveFacet))
+                    {
+                        <a href="@href" class="rns-link @css" aria-label="@label">@label</a>
+                    }
+                </div>
+            </nav>
+        }
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    [Inject]
+    private IActiveFacetStore FacetStore { get; set; } = default!;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        FacetStore.Changed += StateHasChanged;
+
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        var user = state.User;
+
+        var available = BuildAvailableRoles(
+            user.IsInRole(FlowOSRoles.Student),
+            user.IsInRole(FlowOSRoles.Teacher),
+            user.IsInRole(FlowOSRoles.Host));
+
+        var preferred = user.FindFirst("active_facet")?.Value;
+        FacetStore.Initialize(available, preferred);
+    }
+
+    public void Dispose()
+        => FacetStore.Changed -= StateHasChanged;
+
+    private static List<string> BuildAvailableRoles(bool student, bool teacher, bool host)
+    {
+        var roles = new List<string>();
+        if (student) roles.Add(FlowOSRoles.Student);
+        if (teacher) roles.Add(FlowOSRoles.Teacher);
+        if (host)    roles.Add(FlowOSRoles.Host);
+        return roles;
+    }
+
+    private static IEnumerable<(string Href, string Label, string Css)> NavItems(string activeFacet) =>
+        activeFacet switch
+        {
+            FlowOSRoles.Teacher => [
+                ("/practitioner/schedule",  "My sessions", "rns-link--teacher"),
+                ("/practitioner/clients",   "Students",    "rns-link--teacher"),
+                ("/practitioner/profile",   "Profile",     "rns-link--teacher")
+            ],
+            FlowOSRoles.Host => [
+                ("/admin/crm",      "Studio",    "rns-link--host"),
+                ("/admin/schedule", "Schedule",  "rns-link--host"),
+                ("/admin/space",    "Space",     "rns-link--host")
+            ],
+            _ => [
+                ("/discover",          "Discover",  "rns-link--student"),
+                ("/student/sessions",  "Sessions",  "rns-link--student"),
+                ("/student/profile",   "Profile",   "rns-link--student")
+            ]
+        };
+}
