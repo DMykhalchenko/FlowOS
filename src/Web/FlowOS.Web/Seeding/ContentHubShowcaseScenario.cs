@@ -30,7 +30,6 @@ internal sealed class ContentHubShowcaseScenario : ISeedScenario
         await tenantRepository.AddAsync(Tenant.Create(tenantId, "Demo Studio", DemoTenantSlug), cancellationToken).ConfigureAwait(false);
         await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
-        // Deterministic fake content for reproducible demos.
         var faker = new Faker("en") { Random = new Randomizer(20260101) };
         var now = DateTimeOffset.UtcNow;
         var pages = new[]
@@ -43,8 +42,12 @@ internal sealed class ContentHubShowcaseScenario : ISeedScenario
         var pageRepository = services.GetRequiredService<IContentPageRepository>();
         foreach (var (slug, title) in pages)
         {
-            var body = ContentBody.Create($"# {title}\n\n{faker.Lorem.Paragraphs(2)}", ContentFormat.Markdown);
-            var page = ContentPage.Create(tenantId, Slug.Create(slug), title, body, now);
+            var markdown = $"# {title}\n\n{faker.Lorem.Paragraphs(2)}";
+            var blocks = new List<ContentBlock>
+            {
+                ContentBlock.CreateRichText(1, new RichTextPayload(markdown))
+            };
+            var page = ContentPage.Create(tenantId, Slug.Create(slug), title, blocks, now);
             page.Publish(now);
             await pageRepository.AddAsync(page, cancellationToken).ConfigureAwait(false);
         }

@@ -196,7 +196,7 @@
     {
         _model.Title = page.Title;
         _model.Slug = page.Slug;
-        _model.Body = page.Body;
+        _model.Body = page.Blocks.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown ?? string.Empty;
         _model.MetaTitle = page.MetaTitle;
         _model.MetaDescription = page.MetaDescription;
         _model.OgImageUrl = page.OgImageUrl;

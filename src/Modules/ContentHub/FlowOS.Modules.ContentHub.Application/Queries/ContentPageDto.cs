@@ -2,13 +2,11 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 
 namespace FlowOS.Modules.ContentHub.Application.Queries;
 
-/// <summary>Full content-page projection for the admin editor.</summary>
 public sealed record ContentPageDto(
     Guid Id,
     string Slug,
     string Title,
-    string Body,
-    string Format,
+    IReadOnlyList<ContentBlockDto> Blocks,
     string? MetaTitle,
     string? MetaDescription,
     string? OgImageUrl,
@@ -21,8 +19,7 @@ public sealed record ContentPageDto(
         page.Id.Value,
         page.Slug.Value,
         page.Title,
-        page.Body.Value,
-        page.Body.Format.ToString(),
+        page.Blocks.Select(ContentBlockDto.From).ToList(),
         page.Seo.MetaTitle,
         page.Seo.MetaDescription,
         page.Seo.OgImageUrl,

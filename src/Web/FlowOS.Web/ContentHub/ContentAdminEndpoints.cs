@@ -13,7 +13,6 @@ internal static class ContentAdminEndpoints
 {
     internal static IEndpointRouteBuilder MapContentAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        // /api/* prefix avoids colliding with the Blazor @page "/admin/content" route (#790).
         var group = app.MapGroup("/api/admin/content");
 
         group.MapGet("/", async (
@@ -63,7 +62,7 @@ internal static class ContentAdminEndpoints
                 return Results.BadRequest(new { error = "tenant.context_required" });
 
             var dto = await handler.HandleAsync(
-                new CreateContentPageCommand(tenantId, request.Slug, request.Title, request.Body, request.Format), ct);
+                new CreateContentPageCommand(tenantId, request.Slug, request.Title, request.Blocks ?? []), ct);
             return Results.Created($"/admin/content/{dto.Id}", dto);
         }).RequireAuthorization(TenantIntegrationAdminEndpoints.PolicyName);
 
@@ -79,7 +78,7 @@ internal static class ContentAdminEndpoints
 
             var dto = await handler.HandleAsync(
                 new UpdateContentPageCommand(
-                    tenantId, new ContentPageId(id), request.Title, request.Body, request.Format,
+                    tenantId, new ContentPageId(id), request.Title, request.Blocks ?? [],
                     request.MetaTitle, request.MetaDescription, request.OgImageUrl),
                 ct);
             return Results.Ok(dto);
@@ -143,12 +142,16 @@ internal static class ContentAdminEndpoints
     }
 }
 
-internal sealed record CreateContentPageRequest(string Slug, string Title, string Body, ContentFormat Format);
+internal sealed record CreateContentPageRequest(
+    string Slug,
+    string Title,
+    IReadOnlyList<ContentBlockRequest>? Blocks);
+
 internal sealed record UpdateContentPageRequest(
     string Title,
-    string Body,
-    ContentFormat Format,
+    IReadOnlyList<ContentBlockRequest>? Blocks,
     string? MetaTitle,
     string? MetaDescription,
     string? OgImageUrl);
+
 internal sealed record ChangeSlugRequest(string Slug);
