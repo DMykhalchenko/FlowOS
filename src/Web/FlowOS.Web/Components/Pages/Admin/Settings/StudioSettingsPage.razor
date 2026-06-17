@@ -1,10 +1,8 @@
 @page "/admin/settings/studio"
-@attribute [Authorize(Roles = "StudioOwner,StudioAdmin")]
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@* Authorization inherited from Admin/_Imports.razor: [Authorize(Policy = StudioStaff)] (Host). *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using Microsoft.AspNetCore.Authentication
-@using Microsoft.AspNetCore.Authorization
 @inject IStudioSettingsClient SettingsClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject IAuthenticationSchemeProvider SchemeProvider
