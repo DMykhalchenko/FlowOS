@@ -86,7 +86,7 @@
                                     @if (block.BlockType == "Heading")
                                     {
                                         <FlowInput Name="@($"block-heading-{idx}")" @bind-Value="@block.HeadingText" Placeholder="Heading text" />
-                                        <select class="flow-select" @bind="@block.HeadingLevel" disabled="@_isMutating">
+                                        <select class="flow-select" aria-label="Heading level" @bind="@block.HeadingLevel" disabled="@_isMutating">
                                             <option value="1">H1</option>
                                             <option value="2">H2</option>
                                             <option value="3">H3</option>
@@ -112,7 +112,7 @@
                         </div>
 
                         <div class="epcp-add-row">
-                            <select class="flow-select" @bind="@_newBlockType" disabled="@_isMutating">
+                            <select class="flow-select" aria-label="Block type" @bind="@_newBlockType" disabled="@_isMutating">
                                 <option value="RichText">Rich Text</option>
                                 <option value="Heading">Heading</option>
                                 <option value="Cta">CTA</option>
