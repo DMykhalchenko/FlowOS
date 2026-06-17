@@ -59,6 +59,29 @@ Radzen Blazor is used exclusively in the admin and client areas. It is not used 
 - Public website, landing pages, or any page with custom brand motion requirements
 - Any component where FlowOS brand differentiation demands unique shape or behaviour beyond token overrides
 
+## Adaptive Island Navigation
+
+`MainLayout.razor` uses a **floating horizontal dock** (`flow-nav-island`) fixed to the bottom-center of the viewport for studio-staff navigation on desktop (≥761px). On mobile (≤760px) the existing bottom-nav bar takes over.
+
+### Key invariants
+
+- **Order never changes at runtime.** `StaffNavItems` is a `static readonly` list; only the visible/overflow boundary shifts per breakpoint.
+- **C# is viewport-blind.** No `IJSRuntime` interop, no resize events, no `_isOverflowed` state. The breakpoint logic lives entirely in `app.css`.
+- **Priority classes encode position.** Each island button carries `nav-prio-N` (1-based) on the primary island and `nav-ovf-N` on the overflow panel copy. CSS media queries show/hide the correct set:
+  - ≥1440px: prio 1–9 visible, ovf 10–11 shown
+  - 1024–1439px: prio 1–6 visible, ovf 7–11 shown
+  - 761–1023px: prio 1–5 visible, ovf 6–11 shown
+- **Overflow via `<details>`/`<summary>`.** No JS open/close state. Browser manages the toggle natively; the panel closes on Blazor navigation because component re-render regenerates the DOM node, resetting `open`.
+- **DOM duplication is intentional.** Each staff item appears twice — once with `nav-prio-N`, once with `nav-ovf-N`. CSS hides one set per breakpoint. Changing order requires editing only `StaffNavItems[]`.
+
+### Floating panel ("phantom tier") effect
+
+The overflow panel is positioned `bottom: calc(100% + 10px)` relative to the ⋮ button, creating a transparent gap between the island and the panel. This gap is the page content showing through — no special overlay needed. The panel slides in via a short `@keyframes nav-overflow-in` (opacity + translateY) for perceived depth.
+
+### Hysteresis
+
+Pure CSS media queries do not support hysteresis (different enter/exit thresholds). The discrete breakpoints above are jitter-free in practice; if continuous-resize flicker is observed at a boundary, a small `ResizeObserver`-based Blazor interop can be added — but is not currently needed.
+
 ## Anti-Patterns
 
 - booking/payment/gamification rules inside Razor components

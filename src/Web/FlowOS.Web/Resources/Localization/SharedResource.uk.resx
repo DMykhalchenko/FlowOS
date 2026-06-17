@@ -139,6 +139,9 @@
   <data name="Nav.Settings" xml:space="preserve">
     <value>Налаштування</value>
   </data>
+  <data name="Nav.More" xml:space="preserve">
+    <value>Більше</value>
+  </data>
   <data name="Header.Studio" xml:space="preserve">
     <value>Студія</value>
   </data>

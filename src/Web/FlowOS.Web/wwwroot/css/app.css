@@ -117,90 +117,15 @@ a {
 .flow-shell {
     display: grid;
     min-height: 100vh;
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
 }
 
-.flow-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-6);
-    padding: var(--space-5);
-    background: var(--paper-deep);
-    border-right: 1px solid var(--line-1);
-    color: var(--sumi);
-}
-
-.flow-brand,
-.flow-nav-link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 40px;
-    text-decoration: none;
-    color: var(--sumi);
-}
-
+/* Brand link in header */
 .flow-brand {
-    font-family: var(--serif);
-    font-size: var(--text-lg);
-    font-weight: 600;
-}
-
-.flow-brand-mark,
-.flow-nav-link span:first-child {
-    display: inline-grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
-    border-radius: 6px;
-    background: var(--take-lo);
-    font-size: var(--text-xs);
-    font-weight: 700;
-}
-
-.flow-nav {
-    display: grid;
-    gap: var(--space-1);
-}
-
-.flow-nav-link {
-    border-radius: 6px;
-    color: var(--sumi-2);
-    font-size: var(--text-sm);
-    padding: var(--space-2);
-    transition: background 0.1s ease, color 0.1s ease;
-}
-
-.flow-nav-link:hover,
-.flow-nav-link:focus-visible {
-    background: var(--take-lo);
-    color: var(--take);
-    outline: none;
-}
-
-/* ── Mobile rail toggle + drawer scrim (shown only under the mobile media query) ── */
-.flow-rail-head {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
-}
-
-.flow-nav-toggle {
-    display: none;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--sumi);
-    cursor: pointer;
-}
-
-.flow-nav-toggle:hover {
-    background: var(--take-lo);
-    color: var(--take);
+    text-decoration: none;
+    flex-shrink: 0;
 }
 
 .flow-scrim {
@@ -209,6 +134,174 @@ a {
     inset: 0;
     z-index: 20;
     background: rgba(20, 18, 14, 0.4);
+}
+
+/* ── Desktop floating island navigation dock ── */
+/* Fixed bottom-center dock. C# never reads viewport width — only CSS controls
+   which items are visible at each breakpoint. *@*/
+.flow-nav-island {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: var(--paper-deep);
+    border: 1px solid var(--line-1);
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(42, 38, 32, 0.14), 0 2px 8px rgba(42, 38, 32, 0.06);
+    z-index: 50;
+    max-width: calc(100vw - 48px);
+    user-select: none;
+}
+
+/* Island hidden on mobile — bottom nav takes over. */
+@media (max-width: 760px) {
+    .flow-nav-island {
+        display: none;
+    }
+}
+
+/* Reserve space so content never hides behind the docked island. */
+@media (min-width: 761px) {
+    .flow-content {
+        padding-bottom: calc(var(--space-6, 24px) + 72px);
+    }
+}
+
+/* ── Island button ── */
+.nav-island-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 52px;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--sumi-2);
+    text-decoration: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .1s ease, color .1s ease;
+}
+
+.nav-island-btn:hover,
+.nav-island-btn:focus-visible {
+    background: var(--take-lo);
+    color: var(--take);
+    outline: none;
+}
+
+.nav-island-btn.active,
+.nav-island-btn[aria-current="page"] {
+    background: var(--sumi);
+    color: var(--paper);
+}
+
+[data-theme="dark"] .nav-island-btn.active,
+[data-theme="dark"] .nav-island-btn[aria-current="page"] {
+    background: var(--paper-deep);
+    color: var(--take);
+}
+
+.nav-island-label {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80px;
+}
+
+/* ── Island overflow (⋮ More) ── */
+.nav-overflow {
+    position: relative;
+}
+
+.nav-overflow > summary {
+    list-style: none;
+}
+
+.nav-overflow > summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Floating phantom panel — gap between island and panel creates a "levitating tier" effect.
+   backdrop-filter gives the panel depth without overlaying the island. */
+.nav-overflow-panel {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    min-width: 180px;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    box-shadow: 0 -2px 8px rgba(42, 38, 32, 0.06), 0 8px 28px rgba(42, 38, 32, 0.16), 0 2px 6px rgba(42, 38, 32, 0.08);
+    z-index: 1;
+    /* Animate open: slides up from just below final position */
+    animation: nav-overflow-in .15s ease;
+}
+
+@keyframes nav-overflow-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+details:not([open]) .nav-overflow-panel {
+    display: none;
+}
+
+/* Override: horizontal layout in the overflow panel */
+.nav-overflow-panel .nav-island-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-width: auto;
+    width: 100%;
+    padding: 8px 12px;
+    gap: 10px;
+    min-height: 40px;
+    border-radius: 8px;
+}
+
+.nav-overflow-panel .nav-island-label {
+    font-size: 12px;
+    max-width: none;
+}
+
+/* ── Island breakpoint overflow rules ── */
+/* Static order, only visibility boundary moves. No JS, no runtime state.
+   Hysteresis not achievable in pure CSS; discrete breakpoints are jitter-free
+   in practice as the island min-width grows with visible items. */
+
+/* ≥1440px: items 1–9 visible, 10–11 in overflow. */
+@media (min-width: 1440px) {
+    .nav-prio-10, .nav-prio-11 { display: none; }
+    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5,
+    .nav-ovf-6, .nav-ovf-7, .nav-ovf-8, .nav-ovf-9 { display: none; }
+}
+
+/* 1024–1439px: items 1–6 visible, 7–11 in overflow. */
+@media (min-width: 1024px) and (max-width: 1439px) {
+    .nav-prio-7, .nav-prio-8, .nav-prio-9, .nav-prio-10, .nav-prio-11 { display: none; }
+    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5, .nav-ovf-6 { display: none; }
+}
+
+/* 761–1023px: items 1–5 visible, 6–11 in overflow. */
+@media (min-width: 761px) and (max-width: 1023px) {
+    .nav-prio-6, .nav-prio-7, .nav-prio-8, .nav-prio-9, .nav-prio-10, .nav-prio-11 { display: none; }
+    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5 { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -678,21 +771,6 @@ a {
 
 /* ── Responsive ── */
 @media (max-width: 760px) {
-    /* Mobile: content fills the full width; the left sidebar is replaced by the fixed bottom nav bar. */
-    .flow-shell {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* Sidebar unused on mobile — bottom nav replaces the off-canvas drawer. */
-    .flow-sidebar {
-        display: none;
-    }
-
-    /* Header hamburger is desktop-only; hide it on mobile. */
-    .flow-header-toggle {
-        display: none;
-    }
-
     /* Scrim: shown when the bottom nav panel is expanded. */
     .flow-shell.nav-expanded .flow-scrim {
         display: block;
