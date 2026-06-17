@@ -1,5 +1,6 @@
 @using FlowOS.Modules.Platform.Domain.Identity
 @inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
 
 <AuthorizeView>
     <Authorized>
@@ -10,24 +11,24 @@
         }
         @if (hasStudent || hasTeacher || hasHost)
         {
-            <nav class="flow-space-switcher" aria-label="Spaces">
+            <nav class="flow-space-switch" aria-label="@Localizer["Space.Spaces"]">
                 @if (hasStudent)
                 {
                     <a href="/dashboard"
-                       class="flow-space-tab @(IsStudentActive ? "is-active" : "")"
-                       aria-current="@(IsStudentActive ? "page" : null)">Student</a>
+                       class="flow-space-option @(IsStudentActive ? "is-active" : "")"
+                       aria-current="@(IsStudentActive ? "page" : null)">@Localizer["Space.Student"]</a>
                 }
                 @if (hasTeacher)
                 {
                     <a href="/practitioner/profile"
-                       class="flow-space-tab @(IsTeacherActive ? "is-active" : "")"
-                       aria-current="@(IsTeacherActive ? "page" : null)">Teacher</a>
+                       class="flow-space-option @(IsTeacherActive ? "is-active" : "")"
+                       aria-current="@(IsTeacherActive ? "page" : null)">@Localizer["Space.Teacher"]</a>
                 }
                 @if (hasHost)
                 {
                     <a href="/admin/crm"
-                       class="flow-space-tab @(IsHostActive ? "is-active" : "")"
-                       aria-current="@(IsHostActive ? "page" : null)">Studio</a>
+                       class="flow-space-option @(IsHostActive ? "is-active" : "")"
+                       aria-current="@(IsHostActive ? "page" : null)">@Localizer["Space.Studio"]</a>
                 }
             </nav>
         }
