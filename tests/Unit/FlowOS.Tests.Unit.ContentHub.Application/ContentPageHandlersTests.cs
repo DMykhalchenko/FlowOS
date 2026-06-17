@@ -15,6 +15,9 @@ public class ContentPageHandlersTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly TenantId OtherTenant = TenantId.New();
 
+    private static IReadOnlyList<ContentBlockRequest> OneBlock(string text = "Body") =>
+        [new ContentBlockRequest("RichText", 1, null, null, text, null, null, null, null)];
+
     [Fact]
     public async Task Create_PersistsDraftPage()
     {
@@ -22,7 +25,7 @@ public class ContentPageHandlersTests
         var handler = new CreateContentPageHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new CreateContentPageCommand(Tenant, "about-page", "About", "Body", ContentFormat.Markdown),
+            new CreateContentPageCommand(Tenant, "about-page", "About", OneBlock()),
             CancellationToken.None);
 
         Assert.Equal("about-page", dto.Slug);
@@ -38,7 +41,7 @@ public class ContentPageHandlersTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateContentPageCommand(Tenant, "About Page", "About", "Body", ContentFormat.Markdown),
+                new CreateContentPageCommand(Tenant, "About Page", "About", OneBlock()),
                 CancellationToken.None));
 
         Assert.Equal("content.slug_invalid", ex.Message);
@@ -53,7 +56,7 @@ public class ContentPageHandlersTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new CreateContentPageCommand(Tenant, "about", "About", "Body", ContentFormat.Markdown),
+                new CreateContentPageCommand(Tenant, "about", "About", OneBlock()),
                 CancellationToken.None));
 
         Assert.Equal("content.slug_taken", ex.Message);
@@ -67,7 +70,7 @@ public class ContentPageHandlersTests
         var handler = new CreateContentPageHandler(repo);
 
         var dto = await handler.HandleAsync(
-            new CreateContentPageCommand(Tenant, "about", "About", "Body", ContentFormat.Markdown),
+            new CreateContentPageCommand(Tenant, "about", "About", OneBlock()),
             CancellationToken.None);
 
         Assert.Equal("about", dto.Slug);
@@ -82,8 +85,7 @@ public class ContentPageHandlersTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
-                new UpdateContentPageCommand(
-                    Tenant, ContentPageId.New(), "Title", "Body", ContentFormat.Markdown, null, null, null),
+                new UpdateContentPageCommand(Tenant, ContentPageId.New(), "Title", OneBlock(), null, null, null),
                 CancellationToken.None));
 
         Assert.Equal("content.page_not_found", ex.Message);

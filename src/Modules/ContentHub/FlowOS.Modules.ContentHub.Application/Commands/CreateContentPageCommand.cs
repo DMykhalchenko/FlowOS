@@ -9,8 +9,7 @@ public sealed record CreateContentPageCommand(
     TenantId TenantId,
     string Slug,
     string Title,
-    string Body,
-    ContentFormat Format);
+    IReadOnlyList<ContentBlockRequest> Blocks);
 
 public sealed class CreateContentPageHandler
 {
@@ -23,8 +22,8 @@ public sealed class CreateContentPageHandler
         if (await _repository.SlugExistsAsync(command.TenantId, slug, cancellationToken).ConfigureAwait(false))
             throw new InvalidOperationException("content.slug_taken");
 
-        var body = ContentBody.Create(command.Body, command.Format);
-        var page = ContentPage.Create(command.TenantId, slug, command.Title, body, DateTimeOffset.UtcNow);
+        var blocks = command.Blocks.Select(r => r.ToBlock()).ToList();
+        var page = ContentPage.Create(command.TenantId, slug, command.Title, blocks, DateTimeOffset.UtcNow);
 
         await _repository.AddAsync(page, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

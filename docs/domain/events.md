@@ -622,3 +622,50 @@ Event rules:
 - Required Data: TenantId, WorkflowExecutionId, FailedAtUtc, FailureCode
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by execution id + failure stage
+
+## ContentHub
+
+### ContentPageCreated
+- Classification: Domain Event
+- Description: A new content page was created in Draft status.
+- Producer Context: ContentHub
+- Consumer Contexts: Analytics, Search indexing
+- Required Data: TenantId, ContentPageId, Slug, Title, CreatedAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: deduplicate by ContentPageId
+
+### ContentPagePublished
+- Classification: Domain Event
+- Description: A content page was moved to Published status and made publicly accessible.
+- Producer Context: ContentHub
+- Consumer Contexts: Public site rendering, Analytics, Notifications
+- Required Data: TenantId, ContentPageId, Slug, PublishedAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: deduplicate by ContentPageId + PublishedAt
+
+### ContentPageUnpublished
+- Classification: Domain Event
+- Description: A published content page was returned to Draft.
+- Producer Context: ContentHub
+- Consumer Contexts: Public site cache invalidation, Analytics
+- Required Data: TenantId, ContentPageId, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: deduplicate by ContentPageId + event sequence
+
+### ContentPageContentUpdated
+- Classification: Domain Event
+- Description: Title or block content of a content page was changed. Payload carries the updated block list.
+- Producer Context: ContentHub
+- Consumer Contexts: Search indexing, Public site cache invalidation
+- Required Data: TenantId, ContentPageId, UpdatedAt, Blocks (ordered list of BlockId + BlockType)
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: version/UpdatedAt monotonically increasing
+
+### ContentPageSlugChanged
+- Classification: Domain Event
+- Description: The URL slug of a content page was changed.
+- Producer Context: ContentHub
+- Consumer Contexts: SEO redirect table, Search indexing
+- Required Data: TenantId, ContentPageId, OldSlug, NewSlug, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: deduplicate by ContentPageId + OldSlug + NewSlug

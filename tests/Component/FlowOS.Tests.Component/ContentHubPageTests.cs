@@ -183,7 +183,7 @@ public sealed class ContentHubPageTests : FlowOSTestContext
         }
 
         private static ContentPageDto MakeDto(Guid id, string slug, string title, string status)
-            => new(id, slug, title, string.Empty, "Markdown", null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+            => new(id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
     }
 
     private sealed class FakeTenantRepository : ITenantRepository

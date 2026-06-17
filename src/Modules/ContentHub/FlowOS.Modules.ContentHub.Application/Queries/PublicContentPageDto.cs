@@ -2,12 +2,10 @@ using FlowOS.Modules.ContentHub.Domain.Aggregates;
 
 namespace FlowOS.Modules.ContentHub.Application.Queries;
 
-/// <summary>Read-only projection of a published page for the public, unauthenticated endpoint.</summary>
 public sealed record PublicContentPageDto(
     string Slug,
     string Title,
-    string Body,
-    string Format,
+    IReadOnlyList<ContentBlockDto> Blocks,
     string? MetaTitle,
     string? MetaDescription,
     string? OgImageUrl,
@@ -16,8 +14,7 @@ public sealed record PublicContentPageDto(
     public static PublicContentPageDto From(ContentPage page) => new(
         page.Slug.Value,
         page.Title,
-        page.Body.Value,
-        page.Body.Format.ToString(),
+        page.Blocks.Select(ContentBlockDto.From).ToList(),
         page.Seo.MetaTitle,
         page.Seo.MetaDescription,
         page.Seo.OgImageUrl,

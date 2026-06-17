@@ -43,7 +43,27 @@ else if (Page is not null)
                 </time>
             }
         </header>
-        <div class="pub-content-body">@Page.Body</div>
+        <div class="pub-content-body">
+            @foreach (var block in Page.Blocks.OrderBy(b => b.Order))
+            {
+                @if (block.BlockType == "Heading" && block.HeadingText is not null)
+                {
+                    <p class="pub-content-heading pub-content-heading--@block.HeadingLevel">@block.HeadingText</p>
+                }
+                else if (block.BlockType == "RichText" && block.Markdown is not null)
+                {
+                    <p class="pub-content-richtext">@block.Markdown</p>
+                }
+                else if (block.BlockType == "Cta" && block.CtaUrl is not null)
+                {
+                    <a class="pub-content-cta" href="@block.CtaUrl">@block.CtaLabel</a>
+                }
+                else if (block.BlockType == "Embed" && block.EmbedUrl is not null)
+                {
+                    <iframe class="pub-content-embed" src="@block.EmbedUrl" title="@block.EmbedCaption" loading="lazy"></iframe>
+                }
+            }
+        </div>
     </article>
 }
 

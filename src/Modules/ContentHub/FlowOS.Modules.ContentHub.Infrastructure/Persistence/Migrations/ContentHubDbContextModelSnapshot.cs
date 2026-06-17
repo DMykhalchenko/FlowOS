@@ -23,6 +23,54 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.ContentHub.Domain.Aggregates.ContentBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BlockType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("block_type");
+
+                    b.Property<Guid>("ContentPageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("content_page_id");
+
+                    b.Property<string>("Cta")
+                        .HasMaxLength(2201)
+                        .HasColumnType("character varying(2201)")
+                        .HasColumnName("cta");
+
+                    b.Property<string>("Embed")
+                        .HasMaxLength(2500)
+                        .HasColumnType("character varying(2500)")
+                        .HasColumnName("embed");
+
+                    b.Property<string>("Heading")
+                        .HasMaxLength(10000)
+                        .HasColumnType("character varying(10000)")
+                        .HasColumnName("heading");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("order");
+
+                    b.Property<string>("RichText")
+                        .HasMaxLength(50000)
+                        .HasColumnType("character varying(50000)")
+                        .HasColumnName("rich_text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentPageId")
+                        .HasDatabaseName("ix_content_blocks_page_id");
+
+                    b.ToTable("content_blocks", "content_hub");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.ContentHub.Domain.Aggregates.ContentPage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -63,23 +111,6 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Body", "FlowOS.Modules.ContentHub.Domain.Aggregates.ContentPage.Body#ContentBody", b1 =>
-                        {
-                            b1.IsRequired();
-
-                            b1.Property<string>("Format")
-                                .IsRequired()
-                                .HasMaxLength(32)
-                                .HasColumnType("character varying(32)")
-                                .HasColumnName("body_format");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(100000)
-                                .HasColumnType("character varying(100000)")
-                                .HasColumnName("body");
-                        });
-
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Seo", "FlowOS.Modules.ContentHub.Domain.Aggregates.ContentPage.Seo#SeoMetadata", b1 =>
                         {
                             b1.IsRequired();
@@ -110,6 +141,20 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_content_pages_tenant_status");
 
                     b.ToTable("content_pages", "content_hub");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.ContentHub.Domain.Aggregates.ContentBlock", b =>
+                {
+                    b.HasOne("FlowOS.Modules.ContentHub.Domain.Aggregates.ContentPage", null)
+                        .WithMany("Blocks")
+                        .HasForeignKey("ContentPageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.ContentHub.Domain.Aggregates.ContentPage", b =>
+                {
+                    b.Navigation("Blocks");
                 });
 #pragma warning restore 612, 618
         }

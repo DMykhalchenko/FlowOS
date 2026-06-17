@@ -95,7 +95,11 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     private static PublicContentPageDto MakePage(
         string slug, string title, string body,
         string? metaTitle = null, string? metaDescription = null, string? ogImageUrl = null)
-        => new(slug, title, body, "Markdown", metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
+        => new(slug, title,
+            string.IsNullOrWhiteSpace(body)
+                ? []
+                : [new FlowOS.Modules.ContentHub.Application.Queries.ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, body, null, null, null, null)],
+            metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
 
     private sealed class FakePublicContentClient : IPublicContentClient
     {

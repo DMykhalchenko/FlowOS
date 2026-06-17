@@ -564,6 +564,31 @@ executable tests; the **§6 row → test** column is the M6 evidence layer (#109
 
 ---
 
+## ContentHub
+
+### INV-CONTENT-001
+- Context: ContentHub
+- Aggregate: ContentPage
+- Rule: A ContentPage cannot be published when its Blocks collection is empty.
+- Severity: High
+- Error Code: `content.blocks_required`
+
+### INV-CONTENT-002
+- Context: ContentHub
+- Aggregate: ContentPage
+- Rule: A ContentPage may only transition to states permitted by its current status (Draft→Published, Published→Draft, Published/Draft→Archived, Archived→Published).
+- Severity: High
+- Error Code: `content.invalid_status_transition`
+
+### INV-CONTENT-003
+- Context: ContentHub
+- Aggregate: ContentPage
+- Rule: Slug must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` and be unique per tenant.
+- Severity: High
+- Error Codes: `content.slug_invalid`, `content.slug_taken`
+
+---
+
 ## Usage Guidance
 
 - Link invariants to command handler acceptance criteria.

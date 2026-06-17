@@ -11,8 +11,11 @@ public class ContentPageTests
     private static readonly TenantId Tenant = TenantId.New();
     private static readonly DateTimeOffset Now = new(2026, 6, 9, 12, 0, 0, TimeSpan.Zero);
 
-    private static ContentPage NewDraft(string title = "About us", string body = "Welcome.")
-        => ContentPage.Create(Tenant, Slug.Create("about"), title, ContentBody.Create(body, ContentFormat.Markdown), Now);
+    private static IReadOnlyList<ContentBlock> OneRichTextBlock(string markdown = "Welcome.") =>
+        [ContentBlock.CreateRichText(1, new RichTextPayload(markdown))];
+
+    private static ContentPage NewDraft(string title = "About us", IReadOnlyList<ContentBlock>? blocks = null)
+        => ContentPage.Create(Tenant, Slug.Create("about"), title, blocks ?? OneRichTextBlock(), Now);
 
     [Fact]
     public void Create_StartsAsDraft_AndRaisesCreatedEvent()
@@ -26,7 +29,26 @@ public class ContentPageTests
     }
 
     [Fact]
-    public void Publish_FromDraft_SetsPublishedAtAndRaisesEvent()
+    public void Create_WithBlocks_RaisesContentPageCreated()
+    {
+        var blocks = OneRichTextBlock("Hello World");
+        var page = ContentPage.Create(Tenant, Slug.Create("hello"), "Hello", blocks, Now);
+
+        Assert.Single(page.DomainEvents, e => e is ContentPageCreated);
+        Assert.Single(page.Blocks);
+    }
+
+    [Fact]
+    public void Publish_WithNoBlocks_Throws()
+    {
+        var page = ContentPage.Create(Tenant, Slug.Create("empty"), "Empty", [], Now);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
+        Assert.Equal("content.blocks_required", ex.Message);
+    }
+
+    [Fact]
+    public void Publish_WithOneBlock_Succeeds()
     {
         var page = NewDraft();
 
@@ -34,7 +56,33 @@ public class ContentPageTests
 
         Assert.Equal(ContentPageStatus.Published, page.Status);
         Assert.Equal(Now, page.PublishedAt);
+    }
+
+    [Fact]
+    public void Publish_FromDraft_RaisesPublishedEvent()
+    {
+        var page = NewDraft();
+
+        page.Publish(Now);
+
         Assert.Contains(page.DomainEvents, e => e is ContentPagePublished);
+    }
+
+    [Fact]
+    public void UpdateContent_ReordersBlocks_PreservesOrder()
+    {
+        var page = NewDraft();
+        var blocks = new List<ContentBlock>
+        {
+            ContentBlock.CreateRichText(2, new RichTextPayload("second")),
+            ContentBlock.CreateRichText(1, new RichTextPayload("first")),
+        };
+
+        page.UpdateContent("About", blocks, SeoMetadata.Empty, Now);
+
+        Assert.Equal(2, page.Blocks.Count);
+        Assert.Equal(2, page.Blocks[0].Order);
+        Assert.Equal(1, page.Blocks[1].Order);
     }
 
     [Fact]
@@ -48,16 +96,7 @@ public class ContentPageTests
     }
 
     [Fact]
-    public void Publish_WithEmptyBody_ThrowsBodyRequired()
-    {
-        var page = NewDraft(body: "   ");
-
-        var ex = Assert.Throws<InvalidOperationException>(() => page.Publish(Now));
-        Assert.Equal("content.body_required", ex.Message);
-    }
-
-    [Fact]
-    public void Publish_FromArchived_ReturnsToPublished()
+    public void Publish_FromArchived_Succeeds()
     {
         var page = NewDraft();
         page.Archive(Now);
@@ -105,17 +144,17 @@ public class ContentPageTests
         page.Archive(Now);
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            page.UpdateContent("New", ContentBody.Create("body", ContentFormat.Markdown), SeoMetadata.Empty, Now));
+            page.UpdateContent("New", OneRichTextBlock(), SeoMetadata.Empty, Now));
         Assert.Equal("content.invalid_status_transition", ex.Message);
     }
 
     [Fact]
-    public void UpdateContent_OnPublishedPage_KeepsItPublishedAndRaisesEvent()
+    public void UpdateContent_OnPublishedPage_KeepsPublishedAndRaisesEvent()
     {
         var page = NewDraft();
         page.Publish(Now);
 
-        page.UpdateContent("Updated title", ContentBody.Create("New body", ContentFormat.Markdown), SeoMetadata.Empty, Now);
+        page.UpdateContent("Updated title", OneRichTextBlock("new body"), SeoMetadata.Empty, Now);
 
         Assert.Equal(ContentPageStatus.Published, page.Status);
         Assert.Equal("Updated title", page.Title);

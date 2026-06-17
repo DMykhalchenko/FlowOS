@@ -8,8 +8,7 @@ public sealed record UpdateContentPageCommand(
     TenantId TenantId,
     ContentPageId PageId,
     string Title,
-    string Body,
-    ContentFormat Format,
+    IReadOnlyList<ContentBlockRequest> Blocks,
     string? MetaTitle,
     string? MetaDescription,
     string? OgImageUrl);
@@ -24,9 +23,9 @@ public sealed class UpdateContentPageHandler
         var page = await _repository.FindAsync(command.TenantId, command.PageId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("content.page_not_found");
 
-        var body = ContentBody.Create(command.Body, command.Format);
+        var blocks = command.Blocks.Select(r => r.ToBlock()).ToList();
         var seo = new SeoMetadata(command.MetaTitle, command.MetaDescription, command.OgImageUrl);
-        page.UpdateContent(command.Title, body, seo, DateTimeOffset.UtcNow);
+        page.UpdateContent(command.Title, blocks, seo, DateTimeOffset.UtcNow);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return ContentPageDto.From(page);

@@ -111,7 +111,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         {
             if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");
             return Task.FromResult(new ContentPageDto(
-                Guid.NewGuid(), slug, title, body, "Markdown", null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+                Guid.NewGuid(), slug, title, [], null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
         }
 
         public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)

@@ -59,17 +59,26 @@ public sealed class ContentAdminClient : IContentAdminClient
     public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
         => _getPage.HandleAsync(new GetContentPageQuery(tenantId, new ContentPageId(id)), cancellationToken);
 
+    // Convenience overload: wraps the body string as a single RichText block.
     public Task<ContentPageDto> CreatePageAsync(
         TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken)
         => _create.HandleAsync(
-            new CreateContentPageCommand(tenantId, slug, title, body, ContentFormat.Markdown),
+            new CreateContentPageCommand(tenantId, slug, title,
+                string.IsNullOrWhiteSpace(body)
+                    ? []
+                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)]),
             cancellationToken);
 
+    // Convenience overload: replaces all blocks with a single RichText block.
     public Task<ContentPageDto> UpdatePageAsync(
         TenantId tenantId, Guid id, string title, string body,
         string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
         => _update.HandleAsync(
-            new UpdateContentPageCommand(tenantId, new ContentPageId(id), title, body, ContentFormat.Markdown, metaTitle, metaDescription, ogImageUrl),
+            new UpdateContentPageCommand(tenantId, new ContentPageId(id), title,
+                string.IsNullOrWhiteSpace(body)
+                    ? []
+                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)],
+                metaTitle, metaDescription, ogImageUrl),
             cancellationToken);
 
     public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
