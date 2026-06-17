@@ -81,49 +81,69 @@ Map to the stages from `deployment.md`. Code never hard-codes the token or the
 delivery mode — both come from per-stage config/secrets (`cd-spec.md`: no secrets
 in repo or workflow YAML).
 
-| Stage | Bot | Delivery | Public URL | Notes |
-|-------|-----|----------|-----------|-------|
-| **Local (dev)** | `flowos_dev_bot` | **long polling** (`getUpdates`) | none | works on localhost; no webhook, no tunnel needed |
-| **Staging** | `flowos_staging_bot` | **webhook** | `https://staging.<domain>/api/telegram/<secret-path>` | set `secret_token`; restrict to Telegram |
-| **Production** | `flowos_bot` | **webhook** | `https://<domain>/api/telegram/<secret-path>` | set `secret_token`; monitor `getWebhookInfo` |
+| Stage | Bot model | Delivery | Webhook base (`Telegram:WebhookBaseUrl`) | Notes |
+|-------|-----------|----------|------------------------------------------|-------|
+| **Local (dev)** | per-studio (connect in admin) | webhook via tunnel (or polling for a quick debug loop) | `https://<your-tunnel-host>` (or unset → request host) | webhook needs a reachable public base, e.g. a tunnel |
+| **Staging** | per-studio | **webhook** | `https://staging.<domain>` (live: `https://staging.mykhalchenko.org`) | app builds + registers the webhook on bot connect |
+| **Production** | per-studio | **webhook** | `https://<domain>` | same; monitor `getWebhookInfo` |
+
+The full webhook URL is **not** set by hand. On bot connect (Step 3) the app builds
+it as `{Telegram:WebhookBaseUrl}/telegram/webhook/{webhookToken}` — a per-studio
+opaque `webhookToken` — and calls `setWebhook` with a per-studio `secret_token`
+(verified via the `X-Telegram-Bot-Api-Secret-Token` header on every inbound call).
 
 Guidance:
-- **Separate bot per stage is mandatory** (see delivery model above). Don't share.
-- Local dev can optionally use a tunnel + webhook, but **polling is simpler on
-  localhost** and avoids the 409 trap — prefer it for dev.
-- When switching a token from webhook→polling, call `deleteWebhook` first
-  (otherwise `getUpdates` returns 409 "webhook is active").
-- Production: after deploy, the CD step should call `setWebhook` (with
-  `secret_token`) as part of release, and `getWebhookInfo` in health-verify.
+- **Separate bot/token per tenant per stage** — the token lives in the studio's
+  `TelegramBotConfig` (DB), never shared across studios or stages.
+- `Telegram:WebhookBaseUrl` is the **only** app-level Telegram setting; set it per
+  stage so connect builds the right public URL. If unset, the app falls back to the
+  inbound request host.
+- The webhook path must be reachable by Telegram — see **Access bypass** below.
+- When switching a token webhook→polling for local debugging, call `deleteWebhook`
+  first (else `getUpdates` returns 409 "webhook is active").
+
+### Access bypass (staging/prod behind Cloudflare Access)
+
+The app is fronted by Cloudflare Access, but Telegram's servers cannot pass an
+Access login. Add **Bypass** policies for these paths, or Telegram POSTs are blocked:
+- `<host>/telegram/webhook` — the per-studio webhook endpoint (covers
+  `/telegram/webhook/{webhookToken}`).
+- `<host>/api/telegram/miniapp/auth` — the Mini App `initData` auth exchange.
+
+The bypass only removes the Access gate — authenticity is still enforced by the app
+(per-studio `secret_token` on the webhook; `initData` validation against the bot
+token for the Mini App). Staging `staging.mykhalchenko.org` already has these bypass
+apps configured.
 
 ---
 
-## Step 3 — Required configuration keys (names for the app)
+## Step 3 — Configuration: one app setting vs per-studio credentials
 
-Define these settings; supply values per stage from the secret store, never the
-repo. Suggested names (mirrors the LiqPay guide style):
+The implemented model is **per-studio bots** (see Tenancy below), so bot
+credentials are **not** app config — they live per tenant in the DB. There is
+exactly one app-level Telegram setting:
 
 ```
-Telegram__BotToken        = <token for this stage's bot>   # SECRET
-Telegram__Mode            = polling | webhook              # polling=dev, webhook=stage/prod
-Telegram__WebhookUrl      = https://.../api/telegram/<secret-path>   # webhook mode
-Telegram__WebhookSecret   = <random secret_token>          # SECRET; webhook mode
-Telegram__BotUsername     = flowos_dev_bot                 # for building deep links
+Telegram__WebhookBaseUrl = https://staging.mykhalchenko.org   # per stage; public base for webhook URLs
 ```
+- Delivery: host `.env` → compose `${Telegram__WebhookBaseUrl}` passthrough, or the
+  SOPS-encrypted `secrets/<env>.sops.env` decrypted at `deploy run` (see
+  `deployment.md`). Never in workflow YAML — this project has no GitHub Actions.
+- If unset, the app derives the base from the inbound request host (works, but pin
+  it explicitly for staging/prod).
 
-Per-stage secret storage (aligns with cd-spec.md):
-- **Local:** gitignored `.env` / user-secrets; names documented in `.env.example`
-  (names only, no values).
-- **Staging/Production (cloud, Phase 2):** GitHub Environments secrets per env, or
-  the server secret store — injected at deploy, never in workflow YAML.
+**Per-studio credentials (NOT in config / `.env`)** — a studio admin connects their
+bot in the FlowOS admin UI (Settings → Telegram → Connect; `POST /admin/telegram/connect`
+with the bot token). The app then:
+- validates the token, stores `BotToken` + a generated `WebhookToken` +
+  `WebhookSecret` in the tenant's `TelegramBotConfig` (DB, `ITenantOwned`, encrypted);
+- registers `setWebhook` at `{Telegram:WebhookBaseUrl}/telegram/webhook/{WebhookToken}`
+  with that `secret_token`.
 
-`.env.example` additions:
+So the bot token is entered once per studio by its owner and never appears in repo,
+`.env`, compose, or logs. `.env.example` therefore needs only:
 ```
-Telegram__BotToken=
-Telegram__Mode=polling
-Telegram__WebhookUrl=
-Telegram__WebhookSecret=
-Telegram__BotUsername=flowos_dev_bot
+Telegram__WebhookBaseUrl=
 ```
 
 ---
@@ -135,7 +155,8 @@ A bot can only message a user who has started it; and you must map a Telegram
 
 1. In FlowOS (web), generate a short-lived, single-use **link token** for the
    logged-in user; store it server-side mapped to their user id.
-2. Show a link/QR: `https://t.me/<Telegram__BotUsername>?start=<link_token>`.
+2. Show a link/QR: `https://t.me/<studio-bot-username>?start=<link_token>` (the
+   studio's own bot username, from its `TelegramBotConfig`).
 3. User taps it → Telegram opens the bot and sends `/start <link_token>`.
 4. The bot receives the `start` payload, looks up the link token, and binds that
    Telegram `chat_id` to the FlowOS user (then invalidates the token).
@@ -162,9 +183,9 @@ Notes:
   domain. Keep it behind an interface in the Notifications module — the domain
   emits a "notify user X" intent; the Telegram adapter resolves `chat_id` and
   sends. This keeps it swappable and out of the domain (no cross-module leak).
-- Polling vs webhook in code: both supported by `Telegram.Bot`. Pick by
-  `Telegram__Mode` config so dev polls and stage/prod use the hosted webhook
-  endpoint — no code change between stages.
+- Runtime delivery is **webhook** (per-studio): the app dispatches inbound updates
+  by the `{webhookToken}` path to the owning tenant's `TelegramBotConfig`. Polling
+  (`Telegram.Bot` supports it) is only a manual local-debug aid, not the wired path.
 
 ---
 
@@ -201,8 +222,10 @@ architecture and `docs/adr/0005-telegram-channel-adapter-architecture.md` for th
 ADR.
 
 Stage mechanics: "one token per stage" becomes "one token per tenant per stage".
-The studio onboarding flow (to-do — see backlog) needs a per-tenant BotFather setup
-guide and a way for the tenant admin to enter/rotate their bot credentials.
+The tenant admin enters/rotates their bot credentials via the admin connect flow
+(Settings → Telegram → Connect; `POST /admin/telegram/connect`), which stores them
+in the studio's `TelegramBotConfig` and registers the webhook. What remains on the
+backlog is a polished per-tenant BotFather onboarding guide for studio owners.
 
 ---
 
@@ -210,9 +233,11 @@ guide and a way for the tenant admin to enter/rotate their bot credentials.
 
 1. In Telegram, @BotFather → `/newbot` → name "FlowOS (dev)", username
    `flowos_dev_bot` → copy token.
-2. Put token in local `.env` as `Telegram__BotToken`, set `Telegram__Mode=polling`,
-   `Telegram__BotUsername=flowos_dev_bot`.
-3. Run the bot in polling mode locally (no webhook, no tunnel).
+2. Set `Telegram__WebhookBaseUrl` to your local tunnel host (webhook needs a public
+   base); leave it unset only if testing against the request host.
+3. Connect the bot in the admin UI (Settings → Telegram → Connect) and paste the
+   token — it is stored per-studio in the DB, never in `.env`. The app registers the
+   webhook automatically.
 4. Test account-linking: generate a link token in FlowOS, open
    `https://t.me/flowos_dev_bot?start=<token>`, confirm the bot binds your
    `chat_id` to your FlowOS user.
