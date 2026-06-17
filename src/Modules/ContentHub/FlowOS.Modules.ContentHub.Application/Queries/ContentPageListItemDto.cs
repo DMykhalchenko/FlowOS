@@ -17,4 +17,12 @@ public sealed record ContentPageListItemDto(
         page.Status.ToString(),
         page.PublishedAt,
         page.UpdatedAt);
+
+    public static ContentPageListItemDto From(PlatformContentPage page) => new(
+        page.Id.Value,
+        page.Slug.Value,
+        page.Title,
+        page.Status.ToString(),
+        page.PublishedAt,
+        page.UpdatedAt);
 }

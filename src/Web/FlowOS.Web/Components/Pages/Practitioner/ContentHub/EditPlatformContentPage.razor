@@ -1,0 +1,443 @@
+@page "/practitioner/content/{Id:guid}"
+@attribute [Authorize]
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.ContentHub.Application.Commands
+@using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Web.ContentHub
+@using Microsoft.AspNetCore.Authorization
+@inject IPlatformContentAdminClient ContentClient
+@inject NavigationManager Navigation
+
+<PageTitle>@(_page?.Title ?? "Edit page") — FlowOS</PageTitle>
+
+<section class="flow-admin-page" aria-labelledby="epcp-title">
+    <header class="flow-admin-page-header">
+        <div>
+            <p class="flow-eyebrow">Content hub</p>
+            <h1 id="epcp-title">@(_page?.Title ?? "Edit page")</h1>
+        </div>
+        <FlowButton Text="Back to content"
+                    Icon="chevron-left"
+                    Style="FlowButtonStyle.Ghost"
+                    Click="@(() => Navigation.NavigateTo("/practitioner/content"))" />
+    </header>
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Access unavailable</h2>
+            <p>Your practitioner account could not be resolved.</p>
+        </section>
+    }
+    else if (_loading)
+    {
+        <section class="flow-panel" aria-busy="true">
+            <p class="flow-muted">Loading…</p>
+        </section>
+    }
+    else if (_page is null)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>Page not found</h2>
+            <p>This content page does not exist or you do not have access to it.</p>
+        </section>
+    }
+    else
+    {
+        <section class="flow-panel" aria-label="Edit content page">
+            <div class="flow-field-row flow-field-row-meta">
+                <span class="@BadgeClass(_page.Status)">@_page.Status</span>
+                <span class="flow-muted">Updated @_page.UpdatedAt.ToString("d MMM yyyy")</span>
+            </div>
+
+            <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
+                <DataAnnotationsValidator />
+                <FlowForm>
+                    <FlowField Label="Title">
+                        <FlowInput Name="page-title"
+                                   @bind-Value="@_model.Title"
+                                   Placeholder="Page title" />
+                        <ValidationMessage For="@(() => _model.Title)" />
+                    </FlowField>
+                    <FlowField Label="Slug">
+                        <FlowInput Name="page-slug"
+                                   @bind-Value="@_model.Slug"
+                                   Placeholder="page-slug" />
+                        <ValidationMessage For="@(() => _model.Slug)" />
+                    </FlowField>
+
+                    <FlowField Label="Blocks">
+                        <div class="epcp-blocks" role="list">
+                            @for (int i = 0; i < _blocks.Count; i++)
+                            {
+                                var block = _blocks[i];
+                                var idx = i;
+                                <div class="epcp-block" role="listitem">
+                                    <div class="epcp-block-toolbar">
+                                        <span class="epcp-block-type">@block.BlockType</span>
+                                        <div class="epcp-block-actions">
+                                            <FlowButton Text="▲" Style="FlowButtonStyle.Ghost" Disabled="@(idx == 0 || _isMutating)" Click="@(() => MoveUp(idx))" />
+                                            <FlowButton Text="▼" Style="FlowButtonStyle.Ghost" Disabled="@(idx == _blocks.Count - 1 || _isMutating)" Click="@(() => MoveDown(idx))" />
+                                            <FlowButton Text="Remove" Style="FlowButtonStyle.Destructive" Disabled="@_isMutating" Click="@(() => RemoveBlock(idx))" />
+                                        </div>
+                                    </div>
+                                    @if (block.BlockType == "Heading")
+                                    {
+                                        <FlowInput Name="@($"block-heading-{idx}")" @bind-Value="@block.HeadingText" Placeholder="Heading text" />
+                                        <select class="flow-select" @bind="@block.HeadingLevel" disabled="@_isMutating">
+                                            <option value="1">H1</option>
+                                            <option value="2">H2</option>
+                                            <option value="3">H3</option>
+                                            <option value="4">H4</option>
+                                        </select>
+                                    }
+                                    else if (block.BlockType == "RichText")
+                                    {
+                                        <FlowInput Name="@($"block-richtext-{idx}")" @bind-Value="@block.Markdown" Placeholder="Write your content…" />
+                                    }
+                                    else if (block.BlockType == "Cta")
+                                    {
+                                        <FlowInput Name="@($"block-cta-label-{idx}")" @bind-Value="@block.CtaLabel" Placeholder="Button label" />
+                                        <FlowInput Name="@($"block-cta-url-{idx}")" @bind-Value="@block.CtaUrl" Placeholder="https://…" />
+                                    }
+                                    else if (block.BlockType == "Embed")
+                                    {
+                                        <FlowInput Name="@($"block-embed-url-{idx}")" @bind-Value="@block.EmbedUrl" Placeholder="Embed URL" />
+                                        <FlowInput Name="@($"block-embed-caption-{idx}")" @bind-Value="@block.EmbedCaption" Placeholder="Caption (optional)" />
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <div class="epcp-add-row">
+                            <select class="flow-select" @bind="@_newBlockType" disabled="@_isMutating">
+                                <option value="RichText">Rich Text</option>
+                                <option value="Heading">Heading</option>
+                                <option value="Cta">CTA</option>
+                                <option value="Embed">Embed</option>
+                            </select>
+                            <FlowButton Text="Add block" Icon="add" Style="FlowButtonStyle.Secondary" Disabled="@_isMutating" Click="@AddBlock" />
+                        </div>
+                    </FlowField>
+
+                    <details class="flow-details">
+                        <summary class="flow-muted">SEO</summary>
+                        <div class="flow-details-content">
+                            <FlowField Label="Meta title">
+                                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="Page title for search engines" />
+                            </FlowField>
+                            <FlowField Label="Meta description">
+                                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="Brief description for search engines" />
+                            </FlowField>
+                            <FlowField Label="OG image URL">
+                                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="https://…" />
+                            </FlowField>
+                        </div>
+                    </details>
+
+                    @if (!string.IsNullOrWhiteSpace(_message))
+                    {
+                        <p class="@MessageClass" role="status">@_message</p>
+                    }
+
+                    <div class="flow-form-actions">
+                        <FlowButton Text="@(_isMutating ? "Saving…" : "Save")"
+                                    Icon="save"
+                                    ButtonType="ButtonType.Submit"
+                                    Disabled="@_isMutating" />
+                    </div>
+                </FlowForm>
+            </EditForm>
+        </section>
+
+        <section class="flow-panel" aria-label="Lifecycle">
+            <h2>Publish</h2>
+            <div class="flow-action-row">
+                @if (_page.Status == "Draft" || _page.Status == "Archived")
+                {
+                    <FlowButton Text="Publish" Icon="publish" Disabled="@_isMutating" Click="@PublishAsync" />
+                }
+                @if (_page.Status == "Published")
+                {
+                    <FlowButton Text="Unpublish" Icon="unpublished" Style="FlowButtonStyle.Secondary" Disabled="@_isMutating" Click="@UnpublishAsync" />
+                }
+                @if (_page.Status != "Archived")
+                {
+                    <FlowButton Text="Archive" Icon="archive" Style="FlowButtonStyle.Destructive" Disabled="@_isMutating" Click="@ArchiveAsync" />
+                }
+            </div>
+        </section>
+    }
+</section>
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private ContentPageDto? _page;
+    private PlatformActorId? _actorId;
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isMutating;
+    private bool _loading = true;
+    private bool _forbidden;
+    private string _newBlockType = "RichText";
+
+    private readonly List<BlockEditorItem> _blocks = [];
+    private readonly EditModel _model = new();
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _actorId = await ResolveActorIdAsync();
+        if (_actorId is null)
+        {
+            _forbidden = true;
+            _loading = false;
+            return;
+        }
+
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        _loading = true;
+
+        try
+        {
+            _page = await ContentClient.GetPageAsync(_actorId!.Value, Id, CancellationToken.None);
+            if (_page is not null)
+                PopulateModel(_page);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void PopulateModel(ContentPageDto page)
+    {
+        _model.Title = page.Title;
+        _model.Slug = page.Slug;
+        _model.MetaTitle = page.MetaTitle;
+        _model.MetaDescription = page.MetaDescription;
+        _model.OgImageUrl = page.OgImageUrl;
+
+        _blocks.Clear();
+        foreach (var b in page.Blocks.OrderBy(x => x.Order))
+        {
+            _blocks.Add(new BlockEditorItem
+            {
+                BlockType = b.BlockType,
+                HeadingText = b.HeadingText,
+                HeadingLevel = b.HeadingLevel ?? 2,
+                Markdown = b.Markdown,
+                CtaLabel = b.CtaLabel,
+                CtaUrl = b.CtaUrl,
+                EmbedUrl = b.EmbedUrl,
+                EmbedCaption = b.EmbedCaption
+            });
+        }
+    }
+
+    private void AddBlock()
+    {
+        _blocks.Add(new BlockEditorItem { BlockType = _newBlockType, HeadingLevel = 2 });
+    }
+
+    private void RemoveBlock(int idx)
+    {
+        if (idx >= 0 && idx < _blocks.Count)
+            _blocks.RemoveAt(idx);
+    }
+
+    private void MoveUp(int idx)
+    {
+        if (idx <= 0) return;
+        (_blocks[idx], _blocks[idx - 1]) = (_blocks[idx - 1], _blocks[idx]);
+    }
+
+    private void MoveDown(int idx)
+    {
+        if (idx >= _blocks.Count - 1) return;
+        (_blocks[idx], _blocks[idx + 1]) = (_blocks[idx + 1], _blocks[idx]);
+    }
+
+    private IReadOnlyList<ContentBlockRequest> BuildBlockRequests() =>
+        _blocks.Select((b, i) => new ContentBlockRequest(
+            b.BlockType, i + 1,
+            b.HeadingText, b.HeadingLevel,
+            b.Markdown,
+            b.CtaLabel, b.CtaUrl,
+            b.EmbedUrl, b.EmbedCaption)).ToList();
+
+    private async Task SaveAsync()
+    {
+        if (_actorId is null || _page is null) return;
+
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            if (_model.Slug != _page.Slug)
+            {
+                _page = await ContentClient.ChangeSlugAsync(
+                    _actorId.Value, Id, _model.Slug!, CancellationToken.None);
+            }
+
+            _page = await ContentClient.UpdatePageAsync(
+                _actorId.Value, Id, _model.Title!, BuildBlockRequests(),
+                _model.MetaTitle, _model.MetaDescription, _model.OgImageUrl,
+                CancellationToken.None);
+
+            _isSuccess = true;
+            _message = "Saved.";
+            PopulateModel(_page);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task PublishAsync(MouseEventArgs _)
+    {
+        if (_actorId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.PublishAsync(_actorId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Published.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task UnpublishAsync(MouseEventArgs _)
+    {
+        if (_actorId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.UnpublishAsync(_actorId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Unpublished.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ArchiveAsync(MouseEventArgs _)
+    {
+        if (_actorId is null || _page is null) return;
+        _isMutating = true;
+        _message = null;
+
+        try
+        {
+            _page = await ContentClient.ArchiveAsync(_actorId.Value, Id, CancellationToken.None);
+            _isSuccess = true;
+            _message = "Archived.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = "An unexpected error occurred.";
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task<PlatformActorId?> ResolveActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private sealed class BlockEditorItem
+    {
+        public string BlockType { get; set; } = "RichText";
+        public string? HeadingText { get; set; }
+        public int HeadingLevel { get; set; } = 2;
+        public string? Markdown { get; set; }
+        public string? CtaLabel { get; set; }
+        public string? CtaUrl { get; set; }
+        public string? EmbedUrl { get; set; }
+        public string? EmbedCaption { get; set; }
+    }
+
+    private sealed class EditModel
+    {
+        [Required]
+        [MaxLength(300)]
+        public string? Title { get; set; }
+
+        [Required]
+        [MaxLength(200)]
+        public string? Slug { get; set; }
+
+        public string? MetaTitle { get; set; }
+        public string? MetaDescription { get; set; }
+        public string? OgImageUrl { get; set; }
+    }
+}

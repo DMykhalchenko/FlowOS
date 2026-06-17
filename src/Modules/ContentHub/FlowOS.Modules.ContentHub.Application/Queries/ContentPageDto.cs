@@ -27,4 +27,17 @@ public sealed record ContentPageDto(
         page.PublishedAt,
         page.CreatedAt,
         page.UpdatedAt);
+
+    public static ContentPageDto From(PlatformContentPage page) => new(
+        page.Id.Value,
+        page.Slug.Value,
+        page.Title,
+        page.Blocks.Select(ContentBlockDto.From).ToList(),
+        page.Seo.MetaTitle,
+        page.Seo.MetaDescription,
+        page.Seo.OgImageUrl,
+        page.Status.ToString(),
+        page.PublishedAt,
+        page.CreatedAt,
+        page.UpdatedAt);
 }
