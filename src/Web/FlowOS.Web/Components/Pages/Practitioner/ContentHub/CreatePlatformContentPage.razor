@@ -38,12 +38,14 @@
                     <FlowField Label="Title">
                         <FlowInput Name="page-title"
                                    @bind-Value="@_model.Title"
+                                   @bind-Value:after="@DeriveSlug"
                                    Placeholder="My first article" />
                         <ValidationMessage For="@(() => _model.Title)" />
                     </FlowField>
                     <FlowField Label="Slug">
                         <FlowInput Name="page-slug"
                                    @bind-Value="@_model.Slug"
+                                   @bind-Value:after="@OnSlugEdited"
                                    Placeholder="my-first-article" />
                         <ValidationMessage For="@(() => _model.Slug)" />
                     </FlowField>
@@ -74,6 +76,21 @@
     private bool _saving;
 
     private readonly CreateModel _model = new();
+    private bool _slugManuallyEdited;
+
+    private void DeriveSlug()
+    {
+        if (!_slugManuallyEdited && !string.IsNullOrWhiteSpace(_model.Title))
+            _model.Slug = ToSlug(_model.Title);
+    }
+
+    private void OnSlugEdited()
+    {
+        _slugManuallyEdited = !string.IsNullOrWhiteSpace(_model.Slug);
+    }
+
+    private static string ToSlug(string title) =>
+        System.Text.RegularExpressions.Regex.Replace(title.ToLowerInvariant().Trim(), @"[^a-z0-9]+", "-").Trim('-');
 
     protected override async Task OnInitializedAsync()
     {

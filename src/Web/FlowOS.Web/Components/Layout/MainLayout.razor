@@ -4,45 +4,14 @@
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Components.Web
 
-<div class="flow-shell @(_isDrawerOpen ? "drawer-open" : "") @(_isNavExpanded ? "nav-expanded" : "")">
-    <aside class="flow-sidebar" aria-label="Main navigation" @onkeydown="OnSidebarKeyDown">
-        <div class="flow-rail-head">
-            <button type="button"
-                    class="flow-nav-toggle"
-                    @onclick="ToggleDrawer"
-                    aria-controls="flow-nav"
-                    aria-expanded="@(_isDrawerOpen ? "true" : "false")"
-                    aria-label="@(_isDrawerOpen ? Localizer["Header.CloseNav"] : Localizer["Header.OpenNav"])">
-                <FlowIcon Name="@(_isDrawerOpen ? "close" : "menu")" Size="20" />
-            </button>
-            <a class="flow-brand" href="/dashboard" @onclick="CloseDrawer">
-                <FlowWordmark Size="FlowWordmarkSize.Nav" />
-            </a>
-        </div>
-
-        <nav class="flow-nav" id="flow-nav">
-            @RenderNavLink(DashboardNavItem)
-            <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
-                @foreach (var item in StaffNavItems)
-                {
-                    @RenderNavLink(item)
-                }
-            </AuthorizeView>
-        </nav>
-    </aside>
-
+<div class="flow-shell @(_isNavExpanded ? "nav-expanded" : "")">
     <div class="flow-scrim" @onclick="CloseAll" aria-hidden="true"></div>
 
     <div class="flow-main">
         <header class="flow-header">
-            <button type="button"
-                    class="flow-header-toggle"
-                    @onclick="ToggleDrawer"
-                    aria-controls="flow-nav"
-                    aria-expanded="@(_isDrawerOpen ? "true" : "false")"
-                    aria-label="@Localizer["Header.OpenNav"]">
-                <FlowIcon Name="menu" Size="20" />
-            </button>
+            <a class="flow-brand" href="/dashboard">
+                <FlowWordmark Size="FlowWordmarkSize.Nav" />
+            </a>
 
             <div class="flow-header-title">
                 <span class="flow-header-label">@Localizer["Header.Studio"]</span>
@@ -62,10 +31,7 @@
                 <FlowThemeSwitch />
                 <AuthorizeView>
                     <Authorized>
-                        @* Full-page POST to the sign-out endpoint (HandleLogout → SignOutAsync).
-                           A plain form (no form-bound fields) is not antiforgery-gated, mirroring
-                           the other account forms. Restores the missing logout affordance (#791).
-                           Sits last so it anchors the right edge of the header. *@
+                        @* Full-page POST to the sign-out endpoint. Sits last so it anchors the right edge. *@
                         <form method="post" action="/account/logout" class="flow-logout-form">
                             <button type="submit" class="flow-logout-btn">
                                 <FlowIcon Name="exit_to_app" Size="24" />
@@ -92,13 +58,38 @@
         </main>
     </div>
 
-    @* Mobile bottom navigation — hidden on ≥760px via CSS; replaces the off-canvas drawer *@
+    @* Desktop floating island dock — fixed bottom-center, hidden on mobile via CSS (<760px). *@
+    <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
+        <Authorized>
+            <nav class="flow-nav-island" aria-label="@Localizer["Header.Studio"]">
+                @RenderIslandItem(DashboardNavItem, 0)
+                @for (var i = 0; i < StaffNavItems.Count; i++)
+                {
+                    var pri = i + 1;
+                    @RenderIslandItem(StaffNavItems[i], pri)
+                }
+                <details class="nav-overflow">
+                    <summary class="nav-island-btn nav-overflow-trigger" title="@Localizer["Nav.More"]">
+                        <FlowIcon Name="more_horiz" Size="20" />
+                        <span class="nav-island-label">@Localizer["Nav.More"]</span>
+                    </summary>
+                    <div class="nav-overflow-panel" role="menu">
+                        @for (var i = 0; i < StaffNavItems.Count; i++)
+                        {
+                            var pri = i + 1;
+                            @RenderOverflowItem(StaffNavItems[i], pri)
+                        }
+                    </div>
+                </details>
+            </nav>
+        </Authorized>
+    </AuthorizeView>
+
+    @* Mobile bottom navigation — hidden on ≥760px via CSS; replaces the island on small screens. *@
     <nav class="flow-bottom-nav @(_isNavExpanded ? "is-expanded" : "")"
          aria-label="@Localizer["Header.OpenNav"]"
          @onkeydown="OnNavKeyDown">
 
-        @* Pull-tab handle + overflow panel (staff only). The handle replaces a bar "More" cell so the
-           bar's items stay evenly aligned with the panel grid; tap it to slide the overflow up. *@
         <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
             <Authorized>
                 <button type="button"
@@ -112,7 +103,6 @@
 
                 <div class="flow-bottom-nav-panel" id="flow-bottom-nav-panel" role="menu">
                     <div class="flow-bottom-nav-grid">
-                        @* Overflow only — the bar already holds Dashboard + the first staff items. *@
                         @foreach (var item in StaffNavItems.Skip(PrimaryBarStaffItems))
                         {
                             @RenderBottomPanelItem(item)
@@ -122,7 +112,6 @@
             </Authorized>
         </AuthorizeView>
 
-        @* Primary bar: Dashboard + the first staff destinations, gridded to align with the panel. *@
         <div class="flow-bottom-nav-bar">
             @RenderBottomBarItem(DashboardNavItem)
             <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
@@ -141,42 +130,46 @@
 
     private string TenantLabel { get; set; } = string.Empty;
 
-    // Mobile nav state. _isDrawerOpen drives the desktop off-canvas sidebar (≥760px).
-    // _isNavExpanded drives the mobile bottom nav panel (<760px).
-    private bool _isDrawerOpen;
     private bool _isNavExpanded;
 
-    // The bottom bar shows Dashboard + the first N staff destinations (+ More); the More panel reveals
-    // the rest. Single source of the split so the bar and panel never overlap (no duplicate entries).
     private const int PrimaryBarStaffItems = 3;
 
     private static readonly NavItem DashboardNavItem = new("Nav.Dashboard", "/dashboard", "dashboard");
 
-    // Staff destinations require the StudioStaff policy; hide them from users who would only
-    // hit a 403, so navigation visibility never exceeds authorization.
+    // Static priority order: Bookings · Scheduling · Attendance · CRM · Memberships ·
+    // Payments · Notifications · Content Hub · Shop · Gamification · Settings.
+    // The order never changes at runtime — only the visible/overflow boundary shifts per breakpoint.
     private static readonly IReadOnlyList<NavItem> StaffNavItems =
     [
-        new("Nav.Crm",           "/admin/crm",            "clients"),
-        new("Nav.Schedule",      "/admin/schedule",       "schedule"),
-        new("Nav.Bookings",      "/admin/bookings",       "bookings"),
-        new("Nav.Attendance",    "/admin/attendance",     "attendance"),
-        new("Nav.Notifications", "/admin/notifications",  "notification"),
-        new("Nav.Memberships",   "/admin/memberships",    "membership"),
-        new("Nav.Payments",      "/admin/payments",       "payment"),
-        new("Nav.Shop",          "/admin/shop/products",  "shop"),
-        new("Nav.ContentHub",    "/admin/content",        "content"),
-        new("Nav.Gamification",  "/admin/gamification",   "gamification"),
-        new("Nav.Settings",      "/admin/settings",       "settings")
+        new("Nav.Bookings",      "/admin/bookings",      "bookings"),
+        new("Nav.Schedule",      "/admin/schedule",      "schedule"),
+        new("Nav.Attendance",    "/admin/attendance",    "attendance"),
+        new("Nav.Crm",           "/admin/crm",           "clients"),
+        new("Nav.Memberships",   "/admin/memberships",   "membership"),
+        new("Nav.Payments",      "/admin/payments",      "payment"),
+        new("Nav.Notifications", "/admin/notifications", "notification"),
+        new("Nav.ContentHub",    "/admin/content",       "content"),
+        new("Nav.Shop",          "/admin/shop/products", "shop"),
+        new("Nav.Gamification",  "/admin/gamification",  "gamification"),
+        new("Nav.Settings",      "/admin/settings",      "settings"),
     ];
 
-    private RenderFragment RenderNavLink(NavItem item) =>
-        @<a class="flow-nav-link @(IsActive(item.Href) ? "active" : "")"
+    private RenderFragment RenderIslandItem(NavItem item, int priority) =>
+        @<a class="nav-island-btn @(priority > 0 ? "nav-prio-" + priority : "") @(IsActive(item.Href) ? "active" : "")"
             href="@item.Href"
-            title="@Localizer[item.LabelKey]"
             aria-current="@(IsActive(item.Href) ? "page" : null)"
-            @onclick="CloseDrawer">
-            <FlowIcon Name="@item.Icon" Size="18" />
-            <span class="flow-nav-label">@Localizer[item.LabelKey]</span>
+            title="@Localizer[item.LabelKey]">
+            <FlowIcon Name="@item.Icon" Size="20" />
+            <span class="nav-island-label">@Localizer[item.LabelKey]</span>
+        </a>;
+
+    private RenderFragment RenderOverflowItem(NavItem item, int priority) =>
+        @<a class="nav-island-btn nav-ovf-@priority @(IsActive(item.Href) ? "active" : "")"
+            href="@item.Href"
+            aria-current="@(IsActive(item.Href) ? "page" : null)"
+            role="menuitem">
+            <FlowIcon Name="@item.Icon" Size="20" />
+            <span class="nav-island-label">@Localizer[item.LabelKey]</span>
         </a>;
 
     private RenderFragment RenderBottomBarItem(NavItem item) =>
@@ -210,17 +203,9 @@
         TenantLabel = ResolveTenantLabel(authState.User);
     }
 
-    private void ToggleDrawer() => _isDrawerOpen = !_isDrawerOpen;
-    private void CloseDrawer() => _isDrawerOpen = false;
     private void ToggleNav() => _isNavExpanded = !_isNavExpanded;
     private void CloseNav() => _isNavExpanded = false;
-    private void CloseAll() { _isDrawerOpen = false; _isNavExpanded = false; }
-
-    private void OnSidebarKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-            _isDrawerOpen = false;
-    }
+    private void CloseAll() => _isNavExpanded = false;
 
     private void OnNavKeyDown(KeyboardEventArgs e)
     {
