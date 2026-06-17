@@ -94,6 +94,12 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
 
         public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy()
             => [];
+
+        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
+            => Task.FromResult(EmptyProfile);
+
+        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(EmptyProfile);
     }
 
     private sealed class FakeTaxonomyReader : IDisciplineTaxonomyReader
