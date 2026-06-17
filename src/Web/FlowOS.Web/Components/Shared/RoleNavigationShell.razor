@@ -70,14 +70,16 @@
         activeFacet switch
         {
             FlowOSRoles.Teacher => [
-                ("/practitioner/schedule",  "My sessions", "rns-link--teacher"),
-                ("/practitioner/clients",   "Students",    "rns-link--teacher"),
-                ("/practitioner/profile",   "Profile",     "rns-link--teacher")
+                ("/practitioner/schedule",   "My sessions", "rns-link--teacher"),
+                ("/practitioner/clients",    "Students",    "rns-link--teacher"),
+                ("/practitioner/find-space", "Find space",  "rns-link--teacher"),
+                ("/practitioner/profile",    "Profile",     "rns-link--teacher")
             ],
             FlowOSRoles.Host => [
-                ("/admin/crm",      "Studio",    "rns-link--host"),
-                ("/admin/schedule", "Schedule",  "rns-link--host"),
-                ("/admin/space",    "Space",     "rns-link--host")
+                ("/admin/crm",            "Studio",       "rns-link--host"),
+                ("/admin/practitioners",  "Find teachers","rns-link--host"),
+                ("/admin/schedule",       "Schedule",     "rns-link--host"),
+                ("/admin/space",          "Space",        "rns-link--host")
             ],
             _ => [
                 ("/discover",          "Discover",  "rns-link--student"),

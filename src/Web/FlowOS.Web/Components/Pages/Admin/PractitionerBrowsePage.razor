@@ -1,0 +1,142 @@
+@page "/admin/practitioners"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@inject IDiscoverClient DiscoverClient
+@inject IStudioSettingsClient StudioSettingsClient
+@inject NavigationManager Navigation
+
+<PageTitle>Find practitioners — FlowOS</PageTitle>
+
+<div class="pb-shell">
+    <header class="pb-header">
+        <h1 class="pb-title">Find practitioners for your studio</h1>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="pb-grid pb-grid--skeleton" aria-busy="true">
+            @for (int i = 0; i < 6; i++)
+            {
+                <div class="pb-card pb-card--skeleton"></div>
+            }
+        </div>
+    }
+    else if (_needsConfigure)
+    {
+        <div class="pb-configure">
+            <p class="pb-configure-text">Configure which disciplines your studio welcomes to find matching practitioners.</p>
+            <a class="pb-configure-link" href="/admin/settings/studio">Studio settings</a>
+        </div>
+    }
+    else if (_results.Count == 0)
+    {
+        <div class="pb-empty">
+            <p class="pb-empty-text">No practitioners found matching your studio's disciplines.</p>
+        </div>
+    }
+    else
+    {
+        <p class="pb-info">Showing practitioners whose disciplines match what your studio welcomes.</p>
+
+        @if (_disciplineFilter.Count > 0)
+        {
+            <div class="pb-chips" role="group" aria-label="Active discipline filters">
+                @foreach (var disc in _disciplineFilter)
+                {
+                    var d = disc;
+                    var active = _selectedDisciplines.Contains(d);
+                    <button type="button"
+                            class="pb-chip @(active ? "pb-chip--active" : "")"
+                            @onclick="@(() => ToggleDisciplineAsync(d))">
+                        @d
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="pb-grid">
+            @foreach (var result in _results)
+            {
+                <div class="pb-card">
+                    <a class="pb-card-name" href="/p/@result.ProfileSlug">@result.DisplayName</a>
+                    @if (result.Disciplines.Count > 0)
+                    {
+                        <div class="pb-card-disciplines">
+                            @foreach (var discipline in result.Disciplines)
+                            {
+                                <span class="disc-tag disc-tag--@discipline.Element.ToLowerInvariant()">@discipline.Name</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
+    private IReadOnlyList<string> _disciplineFilter = [];
+    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
+    private bool _loading = true;
+    private bool _needsConfigure;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var tenantId = await GetTenantIdAsync();
+        if (tenantId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        var welcomed = await StudioSettingsClient.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
+        if (welcomed.Count == 0)
+        {
+            _needsConfigure = true;
+            _loading = false;
+            return;
+        }
+
+        _disciplineFilter = welcomed;
+        foreach (var d in welcomed)
+            _selectedDisciplines.Add(d);
+
+        await SearchAsync();
+        _loading = false;
+    }
+
+    private async Task ToggleDisciplineAsync(string discipline)
+    {
+        if (!_selectedDisciplines.Remove(discipline))
+            _selectedDisciplines.Add(discipline);
+
+        await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _results = await DiscoverClient.SearchPractitionersAsync(
+            null,
+            _selectedDisciplines.Count > 0 ? [.._selectedDisciplines] : _disciplineFilter,
+            20,
+            CancellationToken.None);
+    }
+
+    private async Task<TenantId?> GetTenantIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new TenantId(guid) : null;
+    }
+}

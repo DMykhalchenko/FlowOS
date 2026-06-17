@@ -18,6 +18,15 @@ internal sealed class FakePlaceCharacteristicsRepository : IPlaceCharacteristics
         return Task.FromResult(_stored);
     }
 
+    public Task<IReadOnlyList<PlaceCharacteristics>> SearchByDisciplinesAsync(IReadOnlyList<string> disciplineNames, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<PlaceCharacteristics> result = _stored is not null
+            && _stored.DisciplinesWelcomed.Any(d => disciplineNames.Contains(d, StringComparer.OrdinalIgnoreCase))
+            ? [_stored]
+            : [];
+        return Task.FromResult(result);
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => Task.CompletedTask;
 }
