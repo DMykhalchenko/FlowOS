@@ -1262,6 +1262,27 @@ Use this log to prevent implicit decisions and silent drift.
   real entries — DEC-030 pre-go-live note); define `GetPracticeQualitiesQuery` (self/participant-only);
   resolve saturation/glow formulas (#1241) and discipline→cluster mapping (taxonomy OPEN item 1).
 
+## DEC-051
+- Title: ContentHub v2 migration stance — single-blob ContentBody → RichText block
+- Status: Decided
+- Priority: P2
+- Owner: Platform Architect
+- Decision Deadline: before deploy of `ReplaceContentBodyWithBlocks` migration
+- Context: Feature #1214 drops the `body`/`body_format` columns and introduces `content_blocks`.
+  Without a data migration step, existing `ContentPage` rows lose their content on deploy.
+- Options:
+  - A: Convert each existing blob to a single `RichText` `ContentBlock` with `order = 1` (no data
+    loss; deterministic rollback via first block).
+  - B: No data migration — accept data loss (only valid if no content rows exist pre-deploy).
+- Decision (variant A): existing rows are auto-converted in the same migration using an idempotent
+  `INSERT ... WHERE NOT EXISTS` guard (prevents duplicates on re-run or interrupted migration).
+  Empty-body pages receive no block and remain in `Draft` status; the `content.blocks_required`
+  guard prevents publishing them without editing. Rollback restores `body` from the first `RichText`
+  block (best-effort — multi-block structure is not recoverable without a backup).
+- Impacted Docs: `docs/architecture/domain/content-hub-blueprint.md` §C10 (migration stance),
+  `20260617151415_ReplaceContentBodyWithBlocks` migration.
+- Next Action: verify migration with `./dev.ps1 integration` before first production deploy.
+
 ---
 
 ## Operating Rules
