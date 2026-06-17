@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Media;
 using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +69,19 @@ internal static class PractitionerEndpoints
             var profile = await client.RemoveDisciplineAsync(
                 PractitionerProfileId.From(request.ProfileId), request.Name, ct);
             return Results.Ok(profile);
+        });
+
+        // DEC-037 — saturation/glow are self-only; PlatformActorId comes from claims, never a parameter.
+        group.MapGet("/practice-qualities", async (
+            ClaimsPrincipal user,
+            GetPracticeQualitiesHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var dto = await handler.HandleAsync(new GetPracticeQualitiesQuery(actorId), ct);
+            return dto is null ? Results.NotFound() : Results.Ok(dto);
         });
 
         // Upload an avatar: store the bytes under a platform-scoped key (DEC-032 — ownership
