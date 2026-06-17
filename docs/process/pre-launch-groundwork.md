@@ -7,6 +7,7 @@ with a qualified specialist (lawyer / accountant / податковий конс
 answer. Ukrainian law (ФОП, taxes, licensing) changes; verify current rules.
 Source: owner working session 2026-06-16 + web research (2026 rules).
 Related:
+- pre-launch-analysis.md (TRC-PRELAUNCH-001 analysis companion) — consistency gaps (severity), required legal-documents list, and Track A/B open-decision map derived from this checklist (#1172).
 - funding-thesis.md (TRC-FUNDING-001) — the two-contour structure these forms must serve.
 - market-thesis.md (TRC-MARKET-THESIS-001) — 0% practitioner cut, income contour only.
 - governance-proposal-ownership-model.md (TRC-GOV-OWNERSHIP-001) — civic-org as rights holder.
