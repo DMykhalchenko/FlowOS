@@ -1211,6 +1211,59 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-050
+- Title: Multi-discipline practice qualities — unified TrustLedger with a per-entry discipline tag, not a per-discipline ledger
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before the M6/M7 ledger records any real entry (G0 neutral phase; same window as DEC-041)
+- Context: The aura / practice-qualities channels (`docs/product/discipline-taxonomy.md` §"Two sources,
+  two visual channels", §"The aura") render, per discipline, a colour **saturation** (= Довіра
+  recognition in that discipline) and **glow** (= count of acts/repetitions in that discipline).
+  Computing per-discipline values requires deciding how "discipline" relates to the `TrustLedger`
+  aggregate (one immutable ledger per `PlatformActorId` — `trust-ledger-blueprint.md` §2;
+  `TrustLedger.cs`). Entries carry no discipline attribution today. This is the discipline half of
+  the single entry-schema decision the act-and-presence blueprint §12.4 requires be made together
+  with DEC-041 to avoid two breaking immutable-entry migrations.
+- Options:
+  - A: Unified ledger, per-entry discipline tag — one `TrustLedger` per actor; add an optional
+    `DisciplineRef` (discipline name + `DisciplineElement` cluster) to `TrustLedgerEntry` as a
+    forward-only additive field; per-discipline saturation/glow are self-only read projections.
+    (#1240 assumes this.)
+  - B: Separate `TrustLedger` per `(PlatformActorId, discipline)` — aggregate root keyed by
+    discipline; one balance per discipline.
+- Decision (variant A — selected): one `TrustLedger` per `PlatformActorId` is preserved;
+  `TrustLedgerEntry` gains an **optional, nullable `DisciplineRef`** (discipline name +
+  `DisciplineElement` cluster) — a non-PII taxonomy attribute, forward-only and additive, added in
+  the neutral phase before any real entry (DEC-029/041 irreversibility discipline). Non-discipline
+  acts (e.g. `PorukaGranted`, module acts) leave it null. Per-discipline **saturation** =
+  f(Σ EffectiveDelta where discipline=d) and **glow** = f(count where discipline=d) are computed by a
+  read-side projection (the `GetTrustByRoleQuery` pattern, e.g. `GetPracticeQualitiesQuery`), never
+  persisted, and gated **self-only or to relationship participants** (DEC-037/035/036). The single
+  ledger is **not** split; balance derivation stays `Math.Max(0, Σ EffectiveDelta)` over all entries
+  (invariant 5/6). Option B is rejected: it contradicts `trust-ledger-blueprint.md` §2
+  (one-person-one-ledger; N aggregates recreate the N×N coupling TrustRank removal exists to kill),
+  fragments the non-negative-balance boundary, drops `ix_trust_ledgers_actor_id`, and forces a
+  breaking re-key of the immutable schema (invariant 6). Continues DEC-029/030/041; revises none.
+- Open sub-questions (owner to confirm during #1240/#1241): (1) `DisciplineRef` shape — name only vs
+  name+cluster (recommend name+cluster if the discipline→cluster mapping is stable; taxonomy OPEN
+  item 1); (2) discipline source at append — the `TrustSignalIssued` seam (act-and-presence §9)
+  carries edge-kind but **no discipline** and must be extended with an opaque discipline ref, or
+  discipline resolved platform-side; (3) saturation/glow normalisation + formulas remain a separate
+  decision (#1241, taxonomy OPEN item 2).
+- Impacted Docs: `docs/architecture/domain/trust-ledger-blueprint.md` (§3 entry shape — add
+  `DisciplineRef?`), `docs/architecture/domain/act-and-presence-blueprint.md` §12.4 (discipline-tag
+  half now decided), `docs/product/discipline-taxonomy.md` (OPEN items 2/3), DEC-037/041.
+- Risks if Delayed: blocks #1232 (parent feature), #1240 (entry tag), #1241 (saturation/glow
+  formulas), #1236 (aura UI). A discipline tag added after the first real entry is a breaking
+  immutable-ledger migration — and a second one if added separately from DEC-041.
+- Next Action: add nullable `DisciplineRef` to `TrustLedgerEntry` + `AppendActEntryCommand`,
+  coordinated with the DEC-041 role attribute in one neutral-phase entry-schema change (verify zero
+  real entries — DEC-030 pre-go-live note); define `GetPracticeQualitiesQuery` (self/participant-only);
+  resolve saturation/glow formulas (#1241) and discipline→cluster mapping (taxonomy OPEN item 1).
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
