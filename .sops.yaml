@@ -1,0 +1,7 @@
+# SOPS encryption rules for tool-managed deploy secrets (#1229).
+# Selects age recipients when ENCRYPTING secrets/<env>.sops.env. Decryption needs only the age
+# PRIVATE key on the host (SOPS_AGE_KEY_FILE), not this file. Add more `age:` recipients
+# (comma-separated) to let additional hosts/people decrypt.
+creation_rules:
+  - path_regex: secrets/.*\.sops\.env$
+    age: age19z52qavymvm70qnqsxfuhxhzfwsmtxu5upj437zaylmajqqxk90senmptt

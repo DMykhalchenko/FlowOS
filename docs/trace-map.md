@@ -131,6 +131,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 | Path | Trace ID | Topic |
 |---|---|---|
+| `operations/deploy-env-reference.md` | TRC-DEPLOY-001 (ops companion) | Canonical deploy env-var inventory (secrets/settings, compose passthrough, dotenv block) |
 | `operations/google-integrations-setup.md` | TRC-GOOGLE-SETUP-001 | Google integrations setup |
 | `operations/health-checks.md` | TRC-OPS-HEALTH-001 | Health checks |
 | `operations/liqpay-setup.md` | TRC-LIQPAY-SETUP-001 | LiqPay setup |
