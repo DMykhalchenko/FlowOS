@@ -230,11 +230,13 @@ flowos-github deploy secrets edit     --env <env>   # opens secrets/<env>.sops.e
 flowos-github deploy secrets validate --env <env>   # decrypts + lists key NAMES only
 ```
 
-The dotenv file uses `Key__Sub` = .NET config `Key:Sub`. Put the same keys you'd otherwise place in
-`.env` (e.g. `POSTGRES_PASSWORD`, `Auth__*`, `CLOUDFLARE_TUNNEL_TOKEN`, the `Media__R2__*` media
-keys, and the `R2_*` backup keys). Do **not** set `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` —
-`deploy run` computes those and they win. **Only the SOPS-encrypted `secrets/<env>.sops.env` is
-committed; never a plaintext secrets file.**
+The dotenv file uses `Key__Sub` = .NET config `Key:Sub`. The full, authoritative list of every
+deploy variable (secrets vs settings, container vs host-tool, and a ready-to-paste dotenv block) is
+in [`operations/deploy-env-reference.md`](../operations/deploy-env-reference.md) — including the
+payment (`LiqPay__PrivateKey`, `Monobank__Token`), Telegram (`Telegram__WebhookBaseUrl`), and SEO
+keys. Do **not** set `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` — `deploy run` computes those and
+they win. **Only the SOPS-encrypted `secrets/<env>.sops.env` is committed; never a plaintext secrets
+file.**
 
 ### Deploy (build off-prod → GHCR → VPS pull)
 
