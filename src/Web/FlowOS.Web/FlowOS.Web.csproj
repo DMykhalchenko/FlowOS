@@ -3,6 +3,8 @@
   <ItemGroup>
     <!-- DEC-030 A — governed trust weights ship alongside the app (read at AppContext.BaseDirectory). -->
     <Content Include="..\..\..\config\trust\weights.neutral-v1.json" Link="config\trust\weights.neutral-v1.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- discipline-taxonomy.md — MVP taxonomy (fixed; new entries require a release). -->
+    <Content Include="..\..\..\config\disciplines\taxonomy.json" Link="config\disciplines\taxonomy.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

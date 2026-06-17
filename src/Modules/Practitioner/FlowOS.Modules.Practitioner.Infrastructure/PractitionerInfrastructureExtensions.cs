@@ -1,5 +1,6 @@
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Trust;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,16 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SetSlugHandler>();
         services.AddScoped<SetPractitionerAvatarHandler>();
         services.AddScoped<ClearPractitionerAvatarHandler>();
+
+        services.AddSingleton<IDisciplineTaxonomyReader>(_ =>
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "config", "disciplines", "taxonomy.json");
+            if (!File.Exists(path))
+                throw new InvalidOperationException(
+                    $"Discipline taxonomy not found at '{path}'. Ensure config/disciplines/ ships to the app output directory.");
+
+            return JsonDisciplineTaxonomyReader.FromJson(File.ReadAllText(path));
+        });
 
         // DEC-030 A — load governed weights from versioned JSON under CODEOWNERS (config/trust/),
         // read-only at startup. Resolved lazily; nothing appends in M6 (handler is test-only until M7).
