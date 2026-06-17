@@ -66,11 +66,8 @@
                                    Placeholder="@Localizer["EditContent.SlugPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Slug)" />
                     </FlowField>
-                    <FlowField Label="@Localizer["EditContent.Body"]">
-                        <FlowInput Name="content-body"
-                                   @bind-Value="@_model.Body"
-                                   Placeholder="@Localizer["EditContent.BodyPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Body)" />
+                    <FlowField Label="@Localizer["EditContent.Blocks"]">
+                        <ContentBlockEditor Blocks="@_blocks" Disabled="@_isMutating" />
                     </FlowField>
 
                     <details class="flow-details">
@@ -155,6 +152,7 @@
     private TenantId? _tenantId;
 
     private readonly EditContentModel _model = new();
+    private List<ContentBlockEditorItem> _blocks = [];
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -196,10 +194,10 @@
     {
         _model.Title = page.Title;
         _model.Slug = page.Slug;
-        _model.Body = page.Blocks.FirstOrDefault(b => b.BlockType == "RichText")?.Markdown ?? string.Empty;
         _model.MetaTitle = page.MetaTitle;
         _model.MetaDescription = page.MetaDescription;
         _model.OgImageUrl = page.OgImageUrl;
+        _blocks = page.Blocks.OrderBy(b => b.Order).Select(b => b.ToEditorItem()).ToList();
     }
 
     private async Task SaveAsync()
@@ -217,8 +215,9 @@
                     _tenantId.Value, Id, _model.Slug!, CancellationToken.None);
             }
 
-            _page = await ContentClient.UpdatePageAsync(
-                _tenantId.Value, Id, _model.Title!, _model.Body ?? string.Empty,
+            _page = await ContentClient.UpdatePageWithBlocksAsync(
+                _tenantId.Value, Id, _model.Title!,
+                _blocks.Select(b => b.ToRequest()).ToList(),
                 _model.MetaTitle, _model.MetaDescription, _model.OgImageUrl,
                 CancellationToken.None);
 
@@ -343,7 +342,6 @@
         [MaxLength(200)]
         public string? Slug { get; set; }
 
-        public string? Body { get; set; }
         public string? MetaTitle { get; set; }
         public string? MetaDescription { get; set; }
         public string? OgImageUrl { get; set; }

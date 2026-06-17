@@ -1,0 +1,132 @@
+@using FlowOS.Web.ContentHub
+
+<div class="cbe-root">
+    @foreach (var block in Blocks.OrderBy(b => b.Order).ToList())
+    {
+        var captured = block;
+        var idx = Blocks.IndexOf(captured);
+        <div class="cbe-block" data-block-type="@captured.BlockType" data-order="@captured.Order">
+            <div class="cbe-block-bar">
+                <button type="button" class="cbe-move-up" aria-label="Move up"
+                        disabled="@(Disabled || idx == 0)"
+                        @onclick="@(() => MoveUp(captured))">▲</button>
+                <button type="button" class="cbe-move-down" aria-label="Move down"
+                        disabled="@(Disabled || idx == Blocks.Count - 1)"
+                        @onclick="@(() => MoveDown(captured))">▼</button>
+                <span class="cbe-type-badge">@captured.BlockType</span>
+                <button type="button" class="cbe-remove" aria-label="Remove block"
+                        disabled="@Disabled"
+                        @onclick="@(() => Remove(captured))">✕</button>
+            </div>
+            <div class="cbe-block-body">
+                @if (captured.BlockType == "Heading")
+                {
+                    <input class="flow-input"
+                           name="block-heading-@captured.Order"
+                           placeholder="Heading text"
+                           disabled="@Disabled"
+                           value="@captured.HeadingText"
+                           @onchange="@(e => captured.HeadingText = e.Value?.ToString())" />
+                    <select class="cbe-level-select"
+                            disabled="@Disabled"
+                            value="@captured.HeadingLevel"
+                            @onchange="@(e => captured.HeadingLevel = int.TryParse(e.Value?.ToString(), out var lvl) ? lvl : 2)">
+                        <option value="1">H1</option>
+                        <option value="2">H2</option>
+                        <option value="3">H3</option>
+                        <option value="4">H4</option>
+                    </select>
+                }
+                else if (captured.BlockType == "RichText")
+                {
+                    <textarea class="flow-input cbe-textarea"
+                              name="block-richtext-@captured.Order"
+                              placeholder="Markdown content"
+                              disabled="@Disabled"
+                              @bind="captured.Markdown"></textarea>
+                }
+                else if (captured.BlockType == "Cta")
+                {
+                    <input class="flow-input"
+                           name="block-cta-label-@captured.Order"
+                           placeholder="Button label"
+                           disabled="@Disabled"
+                           value="@captured.CtaLabel"
+                           @onchange="@(e => captured.CtaLabel = e.Value?.ToString())" />
+                    <input class="flow-input"
+                           name="block-cta-url-@captured.Order"
+                           placeholder="URL"
+                           disabled="@Disabled"
+                           value="@captured.CtaUrl"
+                           @onchange="@(e => captured.CtaUrl = e.Value?.ToString())" />
+                }
+                else if (captured.BlockType == "Embed")
+                {
+                    <input class="flow-input"
+                           name="block-embed-url-@captured.Order"
+                           placeholder="Embed URL"
+                           disabled="@Disabled"
+                           value="@captured.EmbedUrl"
+                           @onchange="@(e => captured.EmbedUrl = e.Value?.ToString())" />
+                    <input class="flow-input"
+                           name="block-embed-caption-@captured.Order"
+                           placeholder="Caption (optional)"
+                           disabled="@Disabled"
+                           value="@captured.EmbedCaption"
+                           @onchange="@(e => captured.EmbedCaption = e.Value?.ToString())" />
+                }
+            </div>
+        </div>
+    }
+
+    <div class="cbe-add-row">
+        <select class="cbe-type-select" @bind="_addType" disabled="@Disabled">
+            <option value="Heading">Heading</option>
+            <option value="RichText">Rich Text</option>
+            <option value="Cta">CTA</option>
+            <option value="Embed">Embed</option>
+        </select>
+        <button type="button" class="cbe-add-btn" disabled="@Disabled" @onclick="AddBlock">+ Add block</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<ContentBlockEditorItem> Blocks { get; set; } = [];
+    [Parameter] public bool Disabled { get; set; }
+
+    private string _addType = "RichText";
+
+    private void AddBlock()
+    {
+        var order = Blocks.Count + 1;
+        Blocks.Add(new ContentBlockEditorItem { BlockType = _addType, Order = order });
+    }
+
+    private void MoveUp(ContentBlockEditorItem block)
+    {
+        var idx = Blocks.IndexOf(block);
+        if (idx <= 0) return;
+        (Blocks[idx - 1], Blocks[idx]) = (Blocks[idx], Blocks[idx - 1]);
+        Reindex();
+    }
+
+    private void MoveDown(ContentBlockEditorItem block)
+    {
+        var idx = Blocks.IndexOf(block);
+        if (idx < 0 || idx >= Blocks.Count - 1) return;
+        (Blocks[idx], Blocks[idx + 1]) = (Blocks[idx + 1], Blocks[idx]);
+        Reindex();
+    }
+
+    private void Remove(ContentBlockEditorItem block)
+    {
+        Blocks.Remove(block);
+        Reindex();
+    }
+
+    private void Reindex()
+    {
+        for (var i = 0; i < Blocks.Count; i++)
+            Blocks[i].Order = i + 1;
+    }
+}

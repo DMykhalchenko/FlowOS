@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Platform.Domain.Identity;
@@ -114,7 +115,17 @@ public sealed class CreateContentPageTests : FlowOSTestContext
                 Guid.NewGuid(), slug, title, [], null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
         }
 
+        public Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken)
+        {
+            if (ThrowOnCreate) throw new InvalidOperationException("Unexpected error occurred.");
+            return Task.FromResult(new ContentPageDto(
+                Guid.NewGuid(), slug, title, [], null, null, null, "Draft", null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
+        }
+
         public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
         public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
