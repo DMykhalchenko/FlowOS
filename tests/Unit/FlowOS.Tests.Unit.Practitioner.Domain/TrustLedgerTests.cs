@@ -218,4 +218,33 @@ public sealed class TrustLedgerTests
 
         Assert.Null(Assert.Single(ledger.Entries).DisciplineName);
     }
+
+    // DEC-041 — an entry records the role the subject held + the nature-matched edge kind of the
+    // originating act; these are the grouping keys for the per-role projection (§7).
+    [Fact]
+    public void AppendActEntry_WithRoleAndEdgeKind_TagsTheEntry()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m),
+            TrustMultiplier.Neutral(), Signaller, [Signaller, Other], Version,
+            role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+
+        var entry = Assert.Single(ledger.Entries);
+        Assert.Equal(ActRole.Teacher, entry.Role);
+        Assert.Equal(TrustEdgeKind.Knowledge, entry.EdgeKind);
+    }
+
+    // Default append (M6 has no role data until M7 emits acts) leaves both null.
+    [Fact]
+    public void AppendActEntry_WithoutRole_LeavesRoleAndEdgeNull()
+    {
+        var ledger = TrustLedger.Open(Owner);
+
+        Append(ledger, 5m);
+
+        var entry = Assert.Single(ledger.Entries);
+        Assert.Null(entry.Role);
+        Assert.Null(entry.EdgeKind);
+    }
 }

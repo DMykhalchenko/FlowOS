@@ -66,6 +66,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<AppendActEntryHandler>();
         services.AddScoped<GetTrustLedgerHandler>();
         services.AddScoped<GetTrustLedgerEntriesHandler>();
+        services.AddScoped<GetTrustByRoleHandler>();
 
         services.AddScoped<InviteCollaborationHandler>();
         services.AddScoped<AcceptCollaborationHandler>();
