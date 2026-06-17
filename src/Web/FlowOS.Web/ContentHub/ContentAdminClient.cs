@@ -12,7 +12,9 @@ public interface IContentAdminClient
     Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken);
     Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
     Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken);
+    Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken);
     Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken);
+    Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken);
     Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken);
     Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
     Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken);
@@ -69,6 +71,10 @@ public sealed class ContentAdminClient : IContentAdminClient
                     : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)]),
             cancellationToken);
 
+    public Task<ContentPageDto> CreatePageWithBlocksAsync(
+        TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken)
+        => _create.HandleAsync(new CreateContentPageCommand(tenantId, slug, title, blocks), cancellationToken);
+
     // Convenience overload: replaces all blocks with a single RichText block.
     public Task<ContentPageDto> UpdatePageAsync(
         TenantId tenantId, Guid id, string title, string body,
@@ -79,6 +85,13 @@ public sealed class ContentAdminClient : IContentAdminClient
                     ? []
                     : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)],
                 metaTitle, metaDescription, ogImageUrl),
+            cancellationToken);
+
+    public Task<ContentPageDto> UpdatePageWithBlocksAsync(
+        TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks,
+        string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
+        => _update.HandleAsync(
+            new UpdateContentPageCommand(tenantId, new ContentPageId(id), title, blocks, metaTitle, metaDescription, ogImageUrl),
             cancellationToken);
 
     public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
