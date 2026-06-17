@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Application.Taxonomy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Practitioner
 @inject IPractitionerClient PractitionerClient
@@ -68,11 +69,8 @@
                 <div class="pp-disciplines">
                     @foreach (var d in _profile.Disciplines)
                     {
-                        <div class="pp-discipline-row">
-                            <div class="pp-discipline-info">
-                                <span class="pp-discipline-name">@d.Name</span>
-                                <span class="pp-discipline-cat">@d.Category</span>
-                            </div>
+                        <div class="pp-discipline-row pp-discipline-row--@d.Element.ToLower()">
+                            <span class="pp-discipline-name">@d.Name</span>
                             <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
                                     @onclick="@(() => RemoveDisciplineAsync(d.Name))">✕</button>
                         </div>
@@ -80,20 +78,10 @@
                 </div>
             }
             <div class="pp-add-discipline">
-                <div class="pp-field">
-                    <label class="pp-label" for="disc-name">@Localizer["Profile.DisciplineName"]</label>
-                    <input id="disc-name" class="pp-input" type="text"
-                           placeholder="@Localizer["Profile.DisciplineNamePlaceholderDraft"]"
-                           value="@_disciplineName"
-                           @oninput="@(e => _disciplineName = e.Value?.ToString())" />
-                </div>
-                <div class="pp-field">
-                    <label class="pp-label" for="disc-cat">@Localizer["Profile.DisciplineCategory"]</label>
-                    <input id="disc-cat" class="pp-input" type="text"
-                           placeholder="@Localizer["Profile.DisciplineCategoryPlaceholder"]"
-                           value="@_disciplineCategory"
-                           @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
-                </div>
+                <DisciplinePicker Entries="_taxonomy"
+                                  Selected="_selectedEntry"
+                                  SelectedChanged="@(e => _selectedEntry = e)"
+                                  Label="@Localizer["Profile.DisciplineName"]" />
                 <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
                         @onclick="AddDisciplineAsync">@Localizer["Profile.AddDiscipline"]</button>
             </div>
@@ -127,31 +115,18 @@
             <div class="pp-disciplines">
                 @foreach (var d in _profile!.Disciplines)
                 {
-                    <div class="pp-discipline-row">
-                        <div class="pp-discipline-info">
-                            <span class="pp-discipline-name">@d.Name</span>
-                            <span class="pp-discipline-cat">@d.Category</span>
-                        </div>
+                    <div class="pp-discipline-row pp-discipline-row--@d.Element.ToLower()">
+                        <span class="pp-discipline-name">@d.Name</span>
                         <button class="pp-btn-icon" title="@Localizer["Profile.RemoveDiscipline", d.Name]"
                                 @onclick="@(() => RemoveDisciplineAsync(d.Name))">✕</button>
                     </div>
                 }
             </div>
             <div class="pp-add-discipline">
-                <div class="pp-field">
-                    <label class="pp-label" for="disc-name-a">@Localizer["Profile.DisciplineName"]</label>
-                    <input id="disc-name-a" class="pp-input" type="text"
-                           placeholder="@Localizer["Profile.DisciplineNamePlaceholderActive"]"
-                           value="@_disciplineName"
-                           @oninput="@(e => _disciplineName = e.Value?.ToString())" />
-                </div>
-                <div class="pp-field">
-                    <label class="pp-label" for="disc-cat-a">@Localizer["Profile.DisciplineCategory"]</label>
-                    <input id="disc-cat-a" class="pp-input" type="text"
-                           placeholder="@Localizer["Profile.DisciplineCategoryPlaceholder"]"
-                           value="@_disciplineCategory"
-                           @oninput="@(e => _disciplineCategory = e.Value?.ToString())" />
-                </div>
+                <DisciplinePicker Entries="_taxonomy"
+                                  Selected="_selectedEntry"
+                                  SelectedChanged="@(e => _selectedEntry = e)"
+                                  Label="@Localizer["Profile.DisciplineName"]" />
                 <button class="pp-btn pp-btn--secondary" disabled="@(!CanAddDiscipline)"
                         @onclick="AddDisciplineAsync">@Localizer["Profile.AddDiscipline"]</button>
             </div>
@@ -176,9 +151,9 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PractitionerProfileDto? _profile;
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+    private DisciplineTaxonomyEntry? _selectedEntry;
     private string? _displayName;
-    private string? _disciplineName;
-    private string? _disciplineCategory;
     private string? _message;
     private bool _isError;
     private bool _saving;
@@ -206,10 +181,7 @@
 
     private bool IsError => _isError;
     private bool CanCreate => !_saving && !string.IsNullOrWhiteSpace(_displayName);
-    private bool CanAddDiscipline =>
-        !_saving
-        && !string.IsNullOrWhiteSpace(_disciplineName)
-        && !string.IsNullOrWhiteSpace(_disciplineCategory);
+    private bool CanAddDiscipline => !_saving && _selectedEntry is not null;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -223,6 +195,7 @@
             return;
         }
 
+        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
         var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
         ApplyProfile(profile);
     }
@@ -274,7 +247,7 @@
 
     private async Task AddDisciplineAsync()
     {
-        if (!CanAddDiscipline || _profile is null) return;
+        if (!CanAddDiscipline || _profile is null || _selectedEntry is null) return;
         _saving = true;
         _message = null;
         _isError = false;
@@ -282,10 +255,12 @@
         try
         {
             var profile = await PractitionerClient.AddDisciplineAsync(
-                PractitionerProfileId.From(_profile.Id), _disciplineName!, _disciplineCategory!, CancellationToken.None);
+                PractitionerProfileId.From(_profile.Id),
+                _selectedEntry.Name,
+                _selectedEntry.Element,
+                CancellationToken.None);
             ApplyProfile(profile);
-            _disciplineName = null;
-            _disciplineCategory = null;
+            _selectedEntry = null;
         }
         catch (InvalidOperationException ex)
         {
