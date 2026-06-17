@@ -17,7 +17,10 @@ public sealed record AppendActEntryCommand(
     IReadOnlyList<TrustSubjectRef> Subjects,
     WeightConfigVersion WeightVersion,
     // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
-    string? DisciplineName = null);
+    string? DisciplineName = null,
+    // DEC-041 — optional role/edge-kind of the originating act; null until M7 emits role-tagged acts.
+    ActRole? Role = null,
+    TrustEdgeKind? EdgeKind = null);
 
 public sealed class AppendActEntryHandler
 {
@@ -49,7 +52,9 @@ public sealed class AppendActEntryHandler
             command.Signaller,
             command.Subjects,
             command.WeightVersion,
-            command.DisciplineName);
+            command.DisciplineName,
+            command.Role,
+            command.EdgeKind);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

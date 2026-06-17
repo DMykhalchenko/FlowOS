@@ -55,7 +55,10 @@ public sealed class TrustLedger : IPlatformOwned
         IReadOnlyList<TrustSubjectRef> subjects,
         WeightConfigVersion weightVersion,
         // DEC-050 — optional per-discipline tag (name only); null for non-discipline acts.
-        string? disciplineName = null)
+        string? disciplineName = null,
+        // DEC-041 — optional role/edge-kind of the originating act; null until M7 emits role-tagged acts.
+        ActRole? role = null,
+        TrustEdgeKind? edgeKind = null)
     {
         // §2 — signaller must be a direct subject of this act.
         if (!subjects.Contains(signaller))
@@ -83,7 +86,9 @@ public sealed class TrustLedger : IPlatformOwned
             signaller,
             DateTimeOffset.UtcNow,
             weightVersion,
-            string.IsNullOrWhiteSpace(disciplineName) ? null : disciplineName.Trim());
+            string.IsNullOrWhiteSpace(disciplineName) ? null : disciplineName.Trim(),
+            role,
+            edgeKind);
 
         // §6 — append only; no entry is ever removed from _entries.
         _entries.Add(entry);

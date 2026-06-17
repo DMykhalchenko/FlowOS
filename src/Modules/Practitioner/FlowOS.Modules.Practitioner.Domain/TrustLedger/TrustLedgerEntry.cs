@@ -18,7 +18,12 @@ public sealed record TrustLedgerEntry(
     // read time since the discipline→cluster mapping is still open). Drives the per-discipline "glow"
     // repetition channel. Null for non-discipline acts (e.g. Poruka, module acts). Forward-only
     // additive field — does not re-price or mutate existing entries (§6).
-    string? DisciplineName = null)
+    string? DisciplineName = null,
+    // DEC-041 / act-and-presence §6–7 — the role the subject held in the originating act and the
+    // nature-matched edge kind. Non-PII, forward-only, nullable (null until M7 emits role-tagged
+    // acts). The per-role projection groups by these; the single ledger is never split.
+    ActRole? Role = null,
+    TrustEdgeKind? EdgeKind = null)
 {
     // Invariant §5 — non-negative: effective delta is always >= 0.
     public decimal EffectiveDelta => Math.Max(0m, BaseDelta * Multiplier);

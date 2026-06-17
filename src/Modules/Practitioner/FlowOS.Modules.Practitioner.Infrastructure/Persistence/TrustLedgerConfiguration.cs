@@ -62,6 +62,17 @@ internal sealed class TrustLedgerConfiguration : IEntityTypeConfiguration<TrustL
              .HasColumnName("discipline_name")
              .HasMaxLength(100);
 
+            // DEC-041 — optional role + nature-matched edge kind of the originating act (nullable,
+            // stored as text). The per-role projection groups by these; the single ledger is never split.
+            e.Property(x => x.Role)
+             .HasColumnName("act_role")
+             .HasConversion<string>()
+             .HasMaxLength(20);
+            e.Property(x => x.EdgeKind)
+             .HasColumnName("edge_kind")
+             .HasConversion<string>()
+             .HasMaxLength(20);
+
             // Subjects stored as comma-separated opaque UUIDs.
             var subjectsProp = e.Property(x => x.Subjects)
              .HasConversion(

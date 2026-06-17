@@ -169,4 +169,45 @@ public sealed class TrustLedgerHandlerTests
 
         Assert.Equal("trust.shared_act_requires_two_participants", ex.Message);
     }
+
+    // DEC-041 §7 (#452) — GetTrustByRole groups the ONE ledger by (role, edge-kind); untagged
+    // entries are excluded; the ledger is never split.
+    [Fact]
+    public async Task GetTrustByRole_GroupsEntriesByRoleAndEdgeKind()
+    {
+        var ledger = TrustLedger.Open(Actor);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(2m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(3m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, role: ActRole.Teacher, edgeKind: TrustEdgeKind.Knowledge);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(5m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version, role: ActRole.Student, edgeKind: TrustEdgeKind.Space);
+        ledger.AppendActEntry(TrustActType.SessionCompleted, new TrustDelta(9m), TrustMultiplier.Neutral(),
+            Signaller, [Signaller, Other], Version); // untagged — excluded from the projection
+
+        var repo = new FakeTrustLedgerRepository();
+        await repo.AddAsync(ledger, CancellationToken.None);
+
+        var result = await new GetTrustByRoleHandler(repo)
+            .HandleAsync(new GetTrustByRoleQuery(Actor), CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        var teacher = Assert.Single(result, b => b.Role == ActRole.Teacher);
+        Assert.Equal(TrustEdgeKind.Knowledge, teacher.EdgeKind);
+        Assert.Equal(5m, teacher.Trust);
+        Assert.Equal(2, teacher.ActCount);
+        var student = Assert.Single(result, b => b.Role == ActRole.Student);
+        Assert.Equal(TrustEdgeKind.Space, student.EdgeKind);
+        Assert.Equal(5m, student.Trust);
+        Assert.Equal(1, student.ActCount);
+    }
+
+    [Fact]
+    public async Task GetTrustByRole_NoLedger_ReturnsEmpty()
+    {
+        var result = await new GetTrustByRoleHandler(new FakeTrustLedgerRepository())
+            .HandleAsync(new GetTrustByRoleQuery(Actor), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
 }

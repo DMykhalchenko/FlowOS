@@ -149,6 +149,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                                 .HasColumnType("character varying(100)")
                                 .HasColumnName("discipline_name");
 
+                            b1.Property<string>("EdgeKind")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("edge_kind");
+
                             b1.Property<decimal>("Multiplier")
                                 .HasPrecision(18, 4)
                                 .HasColumnType("numeric(18,4)")
@@ -157,6 +162,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                             b1.Property<DateTimeOffset>("OccurredAt")
                                 .HasColumnType("timestamp with time zone")
                                 .HasColumnName("occurred_at");
+
+                            b1.Property<string>("Role")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("act_role");
 
                             b1.Property<Guid>("Signaller")
                                 .HasColumnType("uuid")
