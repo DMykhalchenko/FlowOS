@@ -129,7 +129,9 @@ public static class AccountEndpoints
         UserManager<FlowOSUser> userManager,
         RoleManager<FlowOSRole> roleManager,
         SignInManager<FlowOSUser> signInManager,
-        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request)
+        ActivateStudentFacetHandler activateStudent,
+        [Microsoft.AspNetCore.Mvc.FromForm] RegisterRequest request,
+        CancellationToken ct)
     {
         var errors = new List<string>();
 
@@ -158,14 +160,19 @@ public static class AccountEndpoints
         }
 
         // Every account starts as a Student; Host/Teacher facets are deliberate later
-        // activations on /activate, never a registration default (facet identity model,
+        // activations from profile settings, never a registration default (facet identity model,
         // TRC-HUMAN-FIRST-SPEC-001). Registration provisions no Studio tenant.
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
         await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
         await signInManager.SignInAsync(user, isPersistent: false);
-        return Results.Redirect("/activate");
+
+        var actorId = PlatformActorId.From(user.Id);
+        var displayName = request.FullName.Trim();
+        await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
+
+        return Results.Redirect("/onboarding/student");
     }
 
     private static async Task<IResult> HandleCreateStudio(
@@ -658,7 +665,7 @@ public static class AccountEndpoints
             await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect(AuthenticatedHome);
+        return Results.Redirect("/onboarding/student");
     }
 
     private static async Task<IResult> HandleActivateTeacher(

@@ -12,6 +12,9 @@ public sealed class StudentProfile : IPlatformOwned
     public PlatformActorId ActorId { get; private set; }
     public string DisplayName { get; private set; } = null!;
     public StudentStatus Status { get; private set; }
+    public IReadOnlyList<string> DisciplinePreferences { get; private set; } = [];
+    public bool OnboardingSkipped { get; private set; }
+    public bool IsOnboardingComplete => DisciplinePreferences.Count > 0 || OnboardingSkipped;
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     // Required by EF Core for materialization.
@@ -33,6 +36,22 @@ public sealed class StudentProfile : IPlatformOwned
         var profile = new StudentProfile(StudentProfileId.New(), actorId, displayName);
         profile.AddDomainEvent(new StudentProfileProvisioned(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
         return profile;
+    }
+
+    public void SetDisciplinePreferences(IReadOnlyList<string> disciplines)
+    {
+        if (disciplines.Count == 0)
+            throw new InvalidOperationException("student.at_least_one_discipline_required");
+
+        DisciplinePreferences = [..disciplines];
+        OnboardingSkipped = false;
+        AddDomainEvent(new StudentDisciplinePreferencesSet(ActorId, Id, DisciplinePreferences, DateTimeOffset.UtcNow));
+    }
+
+    public void SkipDisciplineOnboarding()
+    {
+        DisciplinePreferences = [];
+        OnboardingSkipped = true;
     }
 
     public void Suspend(string reasonCode)

@@ -22,6 +22,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
+        services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<GetStudentProfileHandler>();
 
         return services;
