@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -95,6 +96,10 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         app.MapPost("/account/activate-host", HandleActivateHost)
+           .RequireAuthorization()
+           .DisableAntiforgery();
+
+        app.MapPost("/account/complete-host-onboarding", HandleCompleteHostOnboarding)
            .RequireAuthorization()
            .DisableAntiforgery();
 
@@ -701,26 +706,73 @@ public static class AccountEndpoints
     private static async Task<IResult> HandleActivateHost(
         HttpContext ctx,
         UserManager<FlowOSUser> userManager,
-        RoleManager<FlowOSRole> roleManager,
-        SignInManager<FlowOSUser> signInManager,
-        ITenantRepository tenantRepository,
         CancellationToken cancellationToken)
     {
         var user = await userManager.GetUserAsync(ctx.User);
         if (user is null)
             return Results.Redirect("/account/sign-in");
 
-        // Already owns a studio — Host facet provisioned; idempotent no-op.
+        // Already provisioned — idempotent.
+        if (user.TenantId is not null)
+            return Results.Redirect(StudioWorkspaceHome);
+
+        // Host activation requires Teacher role first (role progression model).
+        if (!await userManager.IsInRoleAsync(user, FlowOSRoles.Teacher))
+            return Results.Redirect("/settings");
+
+        return Results.Redirect("/onboarding/host");
+    }
+
+    private static async Task<IResult> HandleCompleteHostOnboarding(
+        HttpContext ctx,
+        UserManager<FlowOSUser> userManager,
+        RoleManager<FlowOSRole> roleManager,
+        SignInManager<FlowOSUser> signInManager,
+        ITenantRepository tenantRepository,
+        SetDisciplinesWelcomedHandler setDisciplinesHandler,
+        UpdateStudioSettingsHandler updateSettingsHandler,
+        [Microsoft.AspNetCore.Mvc.FromForm] CompleteHostOnboardingRequest request,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.GetUserAsync(ctx.User);
+        if (user is null)
+            return Results.Redirect("/account/sign-in");
+
+        // Idempotent: already provisioned.
         if (user.TenantId is not null)
             return Results.Redirect(StudioWorkspaceHome);
 
         var email = user.Email ?? user.UserName ?? string.Empty;
-        var displayName = email.Contains('@') ? email[..email.IndexOf('@')] : email;
+        var displayName = string.IsNullOrWhiteSpace(request.PlaceName)
+            ? (email.Contains('@') ? email[..email.IndexOf('@')] : email)
+            : request.PlaceName.Trim();
 
         await ProvisionStudioForUserAsync(
             user, displayName, email, userManager, roleManager, tenantRepository, cancellationToken);
 
-        // Reissue the auth cookie so the new tenant and Host role claims take effect immediately.
+        var tenantId = user.TenantId!.Value;
+
+        if (!string.IsNullOrWhiteSpace(request.StreetAddress) || !string.IsNullOrWhiteSpace(request.AddressLocality))
+        {
+            await updateSettingsHandler.HandleAsync(
+                new UpdateStudioSettingsCommand(
+                    tenantId,
+                    displayName,
+                    request.StreetAddress,
+                    request.AddressLocality,
+                    Telephone: null,
+                    GoogleBusinessProfileUrl: null,
+                    TimeZoneId: "UTC"),
+                cancellationToken);
+        }
+
+        if (request.Disciplines is { Count: > 0 })
+        {
+            await setDisciplinesHandler.HandleAsync(
+                new SetDisciplinesWelcomedCommand(tenantId, request.Disciplines, displayName),
+                cancellationToken);
+        }
+
         await signInManager.RefreshSignInAsync(user);
         return Results.Redirect(StudioWorkspaceHome);
     }
@@ -761,3 +813,8 @@ internal sealed record RegisterRequest(string? FullName, string? Email, string? 
 internal sealed record ForgotPasswordRequest(string? Email);
 internal sealed record ResetPasswordRequest(string? Email, string? Token, string? Password, string? ConfirmPassword);
 internal sealed record CompleteFacebookSignupRequest(string? Email, string? ReturnUrl);
+internal sealed record CompleteHostOnboardingRequest(
+    string? PlaceName,
+    string? StreetAddress,
+    string? AddressLocality,
+    IReadOnlyList<string>? Disciplines);

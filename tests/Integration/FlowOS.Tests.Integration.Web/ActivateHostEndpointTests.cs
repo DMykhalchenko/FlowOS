@@ -1,7 +1,9 @@
 using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
@@ -19,54 +21,62 @@ using Xunit;
 namespace FlowOS.Tests.Integration.Web;
 
 /// <summary>
-/// End-to-end coverage for #1207: Studio provisioning happens on explicit Host activation
-/// (POST /account/activate-host), not at registration. A signed-in Student-only user that
-/// activates the Host facet is granted a tenant + Host role and lands on /admin/crm; a second
-/// activation is an idempotent no-op (no duplicate tenant). PlatformDbContext runs on EF
-/// in-memory and authentication is stubbed to the seeded user, so the test needs no container.
+/// End-to-end coverage for #1249: POST /account/activate-host now defers studio provisioning
+/// to the wizard. A Teacher-role user is redirected to /onboarding/host (no tenant created).
+/// A user who already has a TenantId is short-circuited to /admin/crm. A non-Teacher is sent
+/// to /settings. PlatformDbContext runs on EF in-memory; no container required.
 /// </summary>
 public sealed class ActivateHostEndpointTests : IDisposable
 {
-    private const string Email = "student@flowos.local";
-
     private readonly ActivateHostWebFactory _factory = new();
 
     public void Dispose() => _factory.Dispose();
 
     [Fact]
-    public async Task ActivateHost_ProvisionsStudioForStudentUser_AndIsIdempotent()
+    public async Task ActivateHost_WithTeacherRole_RedirectsToWizard_NoTenantCreated()
     {
-        var userId = await SeedStudentUserAsync();
+        var userId = await SeedTeacherUserAsync();
 
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        var activate = await PostActivateHostAsync(client, userId);
-        Assert.Equal(HttpStatusCode.Redirect, activate.StatusCode);
-        Assert.Equal("/admin/crm", activate.Headers.Location?.OriginalString);
+        var response = await PostActivateHostAsync(client, userId);
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
-            var user = await userManager.FindByIdAsync(userId.ToString());
-            Assert.NotNull(user);
-            Assert.NotNull(user!.TenantId);
-            Assert.True(await userManager.IsInRoleAsync(user, FlowOSRoles.Host));
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/onboarding/host", response.Headers.Location?.OriginalString);
 
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            Assert.Equal(1, await db.Tenants.CountAsync());
-        }
+        // No tenant should have been created — provisioning is deferred to wizard completion.
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        Assert.Equal(0, await db.Tenants.CountAsync());
+    }
 
-        // Second activation: the guard short-circuits — same destination, no second tenant.
-        var again = await PostActivateHostAsync(client, userId);
-        Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
-        Assert.Equal("/admin/crm", again.Headers.Location?.OriginalString);
+    [Fact]
+    public async Task ActivateHost_WithExistingTenant_RedirectsToStudioHome_Idempotent()
+    {
+        var userId = await SeedTeacherUserWithTenantAsync();
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
-            Assert.Equal(1, await db.Tenants.CountAsync());
-        }
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await PostActivateHostAsync(client, userId);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/admin/crm", response.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task ActivateHost_WithoutTeacherRole_RedirectsToSettings()
+    {
+        var userId = await SeedStudentOnlyUserAsync();
+
+        using var client = _factory.CreateClient(
+            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var response = await PostActivateHostAsync(client, userId);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/settings", response.Headers.Location?.OriginalString);
     }
 
     private static Task<HttpResponseMessage> PostActivateHostAsync(HttpClient client, Guid userId)
@@ -79,7 +89,57 @@ public sealed class ActivateHostEndpointTests : IDisposable
         return client.SendAsync(request);
     }
 
-    private async Task<Guid> SeedStudentUserAsync()
+    private async Task<Guid> SeedTeacherUserAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+
+        foreach (var role in new[] { FlowOSRoles.Student, FlowOSRoles.Teacher })
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+                await roleManager.CreateAsync(new FlowOSRole(role));
+        }
+
+        var user = FlowOSUser.CreatePlatformUser("teacher@flowos.local");
+        user.EmailConfirmed = true;
+        var created = await userManager.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
+
+        return user.Id;
+    }
+
+    private async Task<Guid> SeedTeacherUserWithTenantAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+
+        foreach (var role in new[] { FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host })
+        {
+            if (!await roleManager.RoleExistsAsync(role))
+                await roleManager.CreateAsync(new FlowOSRole(role));
+        }
+
+        var tenantId = TenantId.New();
+        var user = FlowOSUser.CreatePlatformUser("provisioned-teacher@flowos.local");
+        user.EmailConfirmed = true;
+        user.AssignTenant(tenantId);
+        var created = await userManager.CreateAsync(user);
+        Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
+        await userManager.AddToRoleAsync(user, FlowOSRoles.Host);
+
+        db.Tenants.Add(Tenant.Create(tenantId, "Test Studio", "test-studio"));
+        await db.SaveChangesAsync();
+
+        return user.Id;
+    }
+
+    private async Task<Guid> SeedStudentOnlyUserAsync()
     {
         using var scope = _factory.Services.CreateScope();
         var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<FlowOSRole>>();
@@ -88,7 +148,7 @@ public sealed class ActivateHostEndpointTests : IDisposable
         if (!await roleManager.RoleExistsAsync(FlowOSRoles.Student))
             await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Student));
 
-        var user = FlowOSUser.CreatePlatformUser(Email);
+        var user = FlowOSUser.CreatePlatformUser("student-only@flowos.local");
         user.EmailConfirmed = true;
         var created = await userManager.CreateAsync(user);
         Assert.True(created.Succeeded, string.Join("|", created.Errors.Select(e => e.Description)));
@@ -130,20 +190,10 @@ internal sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            // See MediaServingEndpointTests: error renders need a writable DataProtection key path.
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
                 .SetApplicationName("FlowOS");
 
-            // Run PlatformDbContext (Identity + Tenants) on EF in-memory so the provisioning flow
-            // needs no Postgres container. A dedicated internal service provider keeps the
-            // in-memory provider from clashing with the app's still-registered Npgsql provider
-            // ("single database provider" rule) — mirrors ShopProductImageEndpointTests.
-            // Also drop the OpenIddict-registered IDbContextOptionsConfiguration<PlatformDbContext>:
-            // it calls options.UseOpenIddict(), whose ReplaceService is incompatible with the
-            // isolated provider. The OpenIddict entities still land in the model because
-            // PlatformDbContext.OnModelCreating calls builder.UseOpenIddict() directly, and this
-            // test never exercises the OpenIddict stores.
             var descriptors = services
                 .Where(d => d.ServiceType == typeof(PlatformDbContext)
                             || (d.ServiceType.IsGenericType
@@ -160,9 +210,6 @@ internal sealed class ActivateHostWebFactory : WebApplicationFactory<Program>
                 .UseInMemoryDatabase(_platformDbName)
                 .UseInternalServiceProvider(inMemoryProvider));
 
-            // Authenticate as the seeded user via a request header (no login form needed). The
-            // Identity application cookie scheme stays registered, so RefreshSignInAsync after
-            // provisioning still works.
             services.AddAuthentication(SeededUserAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, SeededUserAuthHandler>(SeededUserAuthHandler.SchemeName, _ => { });
             services.PostConfigure<AuthenticationOptions>(options =>
