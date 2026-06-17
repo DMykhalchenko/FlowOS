@@ -20,10 +20,19 @@ public static class RelationshipsInfrastructureExtensions
         services.AddDbContext<RelationshipsDbContext>(options => options.UseNpgsql(connectionString));
 
         services.AddScoped<IStudentProfileRepository, EfStudentProfileRepository>();
+        services.AddScoped<IEdgeRepository, EfEdgeRepository>();
+
         services.AddScoped<ProvisionStudentProfileHandler>();
         services.AddScoped<ActivateStudentFacetHandler>();
         services.AddScoped<SetStudentDisciplinePreferencesHandler>();
         services.AddScoped<GetStudentProfileHandler>();
+        services.AddScoped<EstablishTeacherEdgeHandler>();
+        services.AddScoped<SeverTeacherEdgeHandler>();
+        services.AddScoped<EstablishStudentEdgeHandler>();
+        services.AddScoped<SeverStudentEdgeHandler>();
+        services.AddScoped<RevokeRelationshipChannelHandler>();
+        services.AddScoped<GetTeachersForStudentHandler>();
+        services.AddScoped<GetStudentsForTeacherHandler>();
 
         return services;
     }
