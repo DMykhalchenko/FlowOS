@@ -1,0 +1,53 @@
+@using FlowOS.Web.Components.Shared
+
+@if (AvailableFacets.Count > 1)
+{
+    <div class="facet-switcher" role="group" aria-label="Switch context">
+        @foreach (var facet in AllFacets)
+        {
+            @if (AvailableFacets.Contains(facet))
+            {
+                var isActive = Store.ActiveFacet == facet;
+                <button type="button"
+                        class="facet-btn @(isActive ? "facet-btn--active" : "")"
+                        aria-pressed="@isActive.ToString().ToLowerInvariant()"
+                        @onclick="() => Switch(facet)">
+                    <span class="facet-btn-icon" aria-hidden="true">@FacetIcon(facet)</span>
+                    <span class="facet-btn-label">@FacetLabel(facet)</span>
+                </button>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> AvailableFacets { get; set; } = [];
+
+    [Inject]
+    private IActiveFacetStore Store { get; set; } = default!;
+
+    private static readonly string[] AllFacets = ["Student", "Teacher", "Host"];
+
+    protected override void OnInitialized()
+        => Store.Changed += StateHasChanged;
+
+    public void Dispose()
+        => Store.Changed -= StateHasChanged;
+
+    private void Switch(string facet) => Store.SetFacet(facet);
+
+    private static string FacetLabel(string facet) => facet switch
+    {
+        "Teacher" => "Teacher",
+        "Host"    => "Studio",
+        _         => "Student"
+    };
+
+    private static string FacetIcon(string facet) => facet switch
+    {
+        "Teacher" => "✦",
+        "Host"    => "⬡",
+        _         => "○"
+    };
+}
