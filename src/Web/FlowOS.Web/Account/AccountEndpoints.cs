@@ -688,7 +688,7 @@ public static class AccountEndpoints
             await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect("/practitioner/profile");
+        return Results.Redirect("/onboarding/teacher");
     }
 
     private static async Task<IResult> HandleActivateHost(
