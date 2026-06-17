@@ -68,6 +68,10 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.NotFound] = "Платіж не знайдено.",
         [DomainErrorCodes.Payment.InvalidTransition] = "Неприпустимий стан платежу для цієї операції.",
         [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Повернення можливе лише для завершеного платежу.",
+        [DomainErrorCodes.Payment.LiqPayNotConfigured] = "LiqPay-платежі не налаштовано для цієї студії.",
+        [DomainErrorCodes.Payment.MonobankNotConfigured] = "Monobank-платежі не налаштовано для цієї студії.",
+        [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Підпис Monobank недійсний.",
+        [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Не вдалося створити рахунок у Monobank.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Ім'я практика є обов'язковим.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Профіль практика не знайдено.",
@@ -157,6 +161,9 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Payment.InvalidTransition] = "Invalid payment state for this operation.",
         [DomainErrorCodes.Payment.RefundRequiresCompleted] = "Refund is only possible for completed payments.",
         [DomainErrorCodes.Payment.LiqPayNotConfigured] = "LiqPay payments are not configured for this studio.",
+        [DomainErrorCodes.Payment.MonobankNotConfigured] = "Monobank payments are not configured for this studio.",
+        [DomainErrorCodes.Payment.MonobankInvalidSignature] = "Monobank signature is invalid.",
+        [DomainErrorCodes.Payment.MonobankInvoiceCreateFailed] = "Failed to create a Monobank invoice.",
 
         [DomainErrorCodes.Practitioner.DisplayNameRequired] = "Practitioner display name is required.",
         [DomainErrorCodes.Practitioner.ProfileNotFound] = "Practitioner profile not found.",
