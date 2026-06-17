@@ -1,0 +1,138 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Domain;
+
+public sealed class RecurringScheduleTests
+{
+    private static RecurringSchedule MondayYoga(TenantId tenantId) =>
+        RecurringSchedule.Create(tenantId, "Monday Yoga", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithEmptyTitle_Throws(string title)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), title, 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1)));
+
+        Assert.Equal("scheduling.recurring_title_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithZeroCapacity_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Yoga", 0, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.FromHours(1)));
+
+        Assert.Equal("schedule.capacity_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithZeroDuration_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            RecurringSchedule.Create(TenantId.New(), "Yoga", 10, null, DayOfWeek.Monday, TimeSpan.FromHours(9), TimeSpan.Zero));
+
+        Assert.Equal("scheduling.recurring_duration_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_ForOneWeek_ProducesOneMondaySlot()
+    {
+        var tenantId = TenantId.New();
+        var schedule = MondayYoga(tenantId);
+
+        // Monday 2026-06-15 through Sunday 2026-06-21
+        var from = new DateTimeOffset(2026, 6, 15, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 6, 21, 23, 59, 59, TimeSpan.Zero);
+
+        var slots = schedule.MaterialiseSlots(from, to);
+
+        Assert.Single(slots);
+        var slot = slots[0];
+        Assert.Equal(tenantId, slot.TenantId);
+        Assert.Equal("Monday Yoga", slot.Title);
+        Assert.Equal(10, slot.Capacity);
+        Assert.Equal(schedule.Id.Value, slot.RecurrenceGroupId);
+        Assert.Equal(new DateTimeOffset(2026, 6, 15, 9, 0, 0, TimeSpan.Zero), slot.TimeRange.StartUtc);
+        Assert.Equal(new DateTimeOffset(2026, 6, 15, 10, 0, 0, TimeSpan.Zero), slot.TimeRange.EndUtc);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_ForTwoWeeks_ProducesTwoSlots()
+    {
+        var schedule = MondayYoga(TenantId.New());
+        // Mon 2026-06-15 and Mon 2026-06-22
+        var from = new DateTimeOffset(2026, 6, 15, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 6, 28, 23, 59, 59, TimeSpan.Zero);
+
+        var slots = schedule.MaterialiseSlots(from, to);
+
+        Assert.Equal(2, slots.Count);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_WhenRangeHasNoMatchingDay_ReturnsEmpty()
+    {
+        var schedule = MondayYoga(TenantId.New());
+        // Wednesday through Sunday — no Monday
+        var from = new DateTimeOffset(2026, 6, 17, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 6, 21, 23, 59, 59, TimeSpan.Zero);
+
+        var slots = schedule.MaterialiseSlots(from, to);
+
+        Assert.Empty(slots);
+        Assert.Empty(schedule.DomainEvents.OfType<RecurringSlotsMaterialised>());
+    }
+
+    [Fact]
+    public void MaterialiseSlots_WhenSlotsProduced_EmitsRecurringSlotsMaterialised()
+    {
+        var tenantId = TenantId.New();
+        var schedule = MondayYoga(tenantId);
+        // Monday 2026-06-15
+        var from = new DateTimeOffset(2026, 6, 15, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 6, 15, 23, 59, 59, TimeSpan.Zero);
+
+        schedule.MaterialiseSlots(from, to);
+
+        var evt = Assert.Single(schedule.DomainEvents.OfType<RecurringSlotsMaterialised>());
+        Assert.Equal(tenantId, evt.TenantId);
+        Assert.Equal(schedule.Id, evt.ScheduleId);
+        Assert.Equal(1, evt.SlotCount);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_InvalidRange_Throws()
+    {
+        var schedule = MondayYoga(TenantId.New());
+        var from = DateTimeOffset.UtcNow.AddDays(1);
+        var to = DateTimeOffset.UtcNow;
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            schedule.MaterialiseSlots(from, to));
+
+        Assert.Equal("scheduling.recurring_materialise_invalid_range", ex.Message);
+    }
+
+    [Fact]
+    public void MaterialiseSlots_WithInstructor_SlotsCarryInstructorId()
+    {
+        var tenantId = TenantId.New();
+        var instructorId = StudioInstructorId.New();
+        var schedule = RecurringSchedule.Create(tenantId, "Pilates", 8, instructorId, DayOfWeek.Wednesday, TimeSpan.FromHours(10), TimeSpan.FromHours(1));
+
+        // Wednesday 2026-06-17
+        var from = new DateTimeOffset(2026, 6, 17, 0, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 6, 17, 23, 59, 59, TimeSpan.Zero);
+
+        var slots = schedule.MaterialiseSlots(from, to);
+
+        Assert.Single(slots);
+        Assert.Equal(instructorId, slots[0].InstructorId);
+    }
+}

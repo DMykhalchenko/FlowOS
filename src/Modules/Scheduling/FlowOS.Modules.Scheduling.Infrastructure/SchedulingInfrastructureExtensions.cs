@@ -24,9 +24,15 @@ public static class SchedulingInfrastructureExtensions
             .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
 
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
+        services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
+        services.AddScoped<IRecurringScheduleRepository, RecurringScheduleRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<OpenSlotForBookingHandler>();
         services.AddScoped<CancelSlotHandler>();
+        services.AddScoped<CreateStudioInstructorHandler>();
+        services.AddScoped<LinkInstructorActorHandler>();
+        services.AddScoped<CreateRecurringScheduleHandler>();
+        services.AddScoped<MaterialiseRecurringSlotsHandler>();
         services.AddScoped<GetTenantScheduleQueryHandler>();
         services.AddScoped<GetAvailableSlotsHandler>();
         services.AddScoped<GetCalendarProjectionHandler>();

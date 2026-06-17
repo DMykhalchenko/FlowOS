@@ -23,6 +23,50 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.RecurringSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer")
+                        .HasColumnName("day_of_week");
+
+                    b.Property<TimeSpan>("Duration")
+                        .HasColumnType("interval")
+                        .HasColumnName("duration");
+
+                    b.Property<Guid?>("InstructorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_id");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("interval")
+                        .HasColumnName("start_time");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_recurring_schedules_tenant_id");
+
+                    b.ToTable("recurring_schedules", "scheduling");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.ScheduleSlot", b =>
                 {
                     b.Property<Guid>("Id")
@@ -32,6 +76,14 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("integer")
                         .HasColumnName("capacity");
+
+                    b.Property<Guid?>("InstructorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("instructor_id");
+
+                    b.Property<Guid?>("RecurrenceGroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurrence_group_id");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -66,6 +118,34 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_schedule_slots_tenant_id");
 
                     b.ToTable("schedule_slots", "scheduling");
+                });
+
+            modelBuilder.Entity("FlowOS.Modules.Scheduling.Domain.Entities.StudioInstructor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("display_name");
+
+                    b.Property<Guid?>("LinkedActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_actor_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_studio_instructors_tenant_id");
+
+                    b.ToTable("studio_instructors", "scheduling");
                 });
 #pragma warning restore 612, 618
         }

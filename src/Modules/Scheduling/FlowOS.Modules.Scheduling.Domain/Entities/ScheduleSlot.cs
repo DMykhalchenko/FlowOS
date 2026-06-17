@@ -14,13 +14,24 @@ public sealed class ScheduleSlot : ITenantOwned
     public TimeRange TimeRange { get; private set; }
     public int Capacity { get; private set; }
     public ScheduleSlotStatus Status { get; private set; }
+    // DEC-031: tenant-local FK to the studio instructor roster; null = no instructor assigned.
+    public StudioInstructorId? InstructorId { get; private set; }
+    // DEC-034: links this slot to a RecurringSchedule materialisation group; null = standalone slot.
+    public Guid? RecurrenceGroupId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     // Required by EF Core for materialization.
     private ScheduleSlot() { }
 
-    private ScheduleSlot(ScheduleSlotId id, TenantId tenantId, string title, TimeRange timeRange, int capacity)
+    private ScheduleSlot(
+        ScheduleSlotId id,
+        TenantId tenantId,
+        string title,
+        TimeRange timeRange,
+        int capacity,
+        StudioInstructorId? instructorId,
+        Guid? recurrenceGroupId)
     {
         Id = id;
         TenantId = tenantId;
@@ -28,9 +39,17 @@ public sealed class ScheduleSlot : ITenantOwned
         TimeRange = timeRange;
         Capacity = capacity;
         Status = ScheduleSlotStatus.Draft;
+        InstructorId = instructorId;
+        RecurrenceGroupId = recurrenceGroupId;
     }
 
-    public static ScheduleSlot Create(TenantId tenantId, string title, TimeRange timeRange, int capacity)
+    public static ScheduleSlot Create(
+        TenantId tenantId,
+        string title,
+        TimeRange timeRange,
+        int capacity,
+        StudioInstructorId? instructorId = null,
+        Guid? recurrenceGroupId = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -44,10 +63,21 @@ public sealed class ScheduleSlot : ITenantOwned
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity);
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
+        if (instructorId.HasValue)
+            slot.AddDomainEvent(new SlotInstructorAssigned(tenantId, slot.Id, instructorId.Value, DateTimeOffset.UtcNow));
+
         return slot;
+    }
+
+    // DEC-031: substitution — changes the instructor on an existing slot.
+    public void AssignInstructor(StudioInstructorId instructorId)
+    {
+        EnsureNotCancelled();
+        InstructorId = instructorId;
+        AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
     public void UpdateTimeRange(TimeRange timeRange)

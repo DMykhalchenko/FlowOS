@@ -1,0 +1,80 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.Events;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Domain;
+
+public sealed class StudioInstructorTests
+{
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithEmptyDisplayName_ThrowsDisplayNameRequired(string name)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            StudioInstructor.Create(TenantId.New(), name));
+
+        Assert.Equal("scheduling.instructor_display_name_required", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithDisplayNameTooLong_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            StudioInstructor.Create(TenantId.New(), new string('a', 121)));
+
+        Assert.Equal("scheduling.instructor_display_name_too_long", ex.Message);
+    }
+
+    [Fact]
+    public void Create_WithValidName_EmitsStudioInstructorCreated()
+    {
+        var tenantId = TenantId.New();
+
+        var instructor = StudioInstructor.Create(tenantId, "  Alice  ");
+
+        Assert.Equal("Alice", instructor.DisplayName);
+        var evt = Assert.Single(instructor.DomainEvents.OfType<StudioInstructorCreated>());
+        Assert.Equal(tenantId, evt.TenantId);
+        Assert.Equal(instructor.Id, evt.InstructorId);
+    }
+
+    [Fact]
+    public void LinkActor_WhenNotLinked_SetsLinkedActorIdAndEmitsEvent()
+    {
+        var tenantId = TenantId.New();
+        var instructor = StudioInstructor.Create(tenantId, "Bob");
+        var actorId = PlatformActorId.New();
+
+        instructor.LinkActor(actorId);
+
+        Assert.Equal(actorId, instructor.LinkedActorId);
+        var evt = Assert.Single(instructor.DomainEvents.OfType<InstructorActorLinked>());
+        Assert.Equal(actorId, evt.LinkedActorId);
+    }
+
+    [Fact]
+    public void LinkActor_WhenAlreadyLinked_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Carol");
+        instructor.LinkActor(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            instructor.LinkActor(PlatformActorId.New()));
+
+        Assert.Equal("scheduling.instructor_already_linked", ex.Message);
+    }
+
+    [Fact]
+    public void LinkActor_WithEmptyGuid_Throws()
+    {
+        var instructor = StudioInstructor.Create(TenantId.New(), "Dan");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            instructor.LinkActor(new PlatformActorId(Guid.Empty)));
+
+        Assert.Equal("scheduling.instructor_actor_id_invalid", ex.Message);
+    }
+}
