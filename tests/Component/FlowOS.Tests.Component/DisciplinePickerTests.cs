@@ -1,4 +1,4 @@
-using FlowOS.Modules.Practitioner.Application.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Tests.Component;

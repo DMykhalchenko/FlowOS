@@ -281,6 +281,7 @@ app.MapAccountEndpoints();
 app.MapCultureEndpoints();
 app.MapTenantIntegrationAdminEndpoints();
 app.MapTenantAdminEndpoints();
+app.MapPlaceCharacteristicsEndpoints();
 app.MapScheduleEndpoints();
 app.MapBookingEndpoints();
 app.MapPublicBookingEndpoints();

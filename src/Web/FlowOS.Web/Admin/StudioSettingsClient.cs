@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Places;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 
@@ -20,6 +21,8 @@ public interface IStudioSettingsClient
     Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken);
     Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
     Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken);
+    Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken);
+    Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
 }
 
 public sealed class StudioSettingsClient : IStudioSettingsClient
@@ -28,17 +31,23 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
     private readonly UpdateStudioSettingsHandler _updateHandler;
     private readonly SetGoogleSignInEnabledHandler _googleHandler;
     private readonly SetFacebookSignInEnabledHandler _facebookHandler;
+    private readonly GetPlaceCharacteristicsHandler _getPlaceHandler;
+    private readonly SetDisciplinesWelcomedHandler _setDisciplinesHandler;
 
     public StudioSettingsClient(
         ITenantRepository repository,
         UpdateStudioSettingsHandler updateHandler,
         SetGoogleSignInEnabledHandler googleHandler,
-        SetFacebookSignInEnabledHandler facebookHandler)
+        SetFacebookSignInEnabledHandler facebookHandler,
+        GetPlaceCharacteristicsHandler getPlaceHandler,
+        SetDisciplinesWelcomedHandler setDisciplinesHandler)
     {
         _repository = repository;
         _updateHandler = updateHandler;
         _googleHandler = googleHandler;
         _facebookHandler = facebookHandler;
+        _getPlaceHandler = getPlaceHandler;
+        _setDisciplinesHandler = setDisciplinesHandler;
     }
 
     public async Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
@@ -76,4 +85,17 @@ public sealed class StudioSettingsClient : IStudioSettingsClient
 
     public Task SetFacebookSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
         => _facebookHandler.HandleAsync(new SetFacebookSignInEnabledCommand(tenantId, actor, enabled), cancellationToken);
+
+    public async Task<IReadOnlyList<string>> GetDisciplinesWelcomedAsync(TenantId tenantId, CancellationToken cancellationToken)
+    {
+        var dto = await _getPlaceHandler
+            .HandleAsync(new GetPlaceCharacteristicsQuery(tenantId), cancellationToken)
+            .ConfigureAwait(false);
+        return dto?.DisciplinesWelcomed ?? [];
+    }
+
+    public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
+        => _setDisciplinesHandler.HandleAsync(
+            new SetDisciplinesWelcomedCommand(tenantId, disciplines, actor),
+            cancellationToken);
 }

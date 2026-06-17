@@ -1,7 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Application.Taxonomy;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Web.Practitioner;

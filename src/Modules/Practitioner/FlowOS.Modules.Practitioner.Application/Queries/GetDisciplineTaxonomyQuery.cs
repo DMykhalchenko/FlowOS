@@ -1,4 +1,4 @@
-using FlowOS.Modules.Practitioner.Application.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 
 namespace FlowOS.Modules.Practitioner.Application.Queries;
 
