@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace FlowOS.Web.Account;
 
 // Workaround: email delivery not yet configured — logs the reset link instead.
-// Remove when transactional email is wired (see #534).
+// Remove when transactional email is wired.
 internal sealed class NoOpPasswordResetMailer(ILogger<NoOpPasswordResetMailer> logger) : IPasswordResetMailer
 {
     public Task SendAsync(string email, string token)

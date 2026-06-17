@@ -1,0 +1,61 @@
+# Applies the severity:S* GitHub label from the Severity dropdown in the bug
+# issue template. GitHub Forms can capture severity as a body field but cannot
+# set variable labels; this workflow bridges that gap.
+#
+# Trigger: issues.opened + issues.labeled (re-run if type:bug label is added later
+# on a manually created issue). issues.edited covers body corrections.
+#
+# Logic (shell only — no inline JS or raw graphql per AGENTS.md):
+#   1. Skip if the issue does not carry the type:bug label.
+#   2. Parse the rendered body for the "### Severity\n\nS<N>" section produced
+#      by the GitHub Forms dropdown (id: severity, options: S1/S2/S3/S4).
+#   3. Apply the matching severity:S<N> label; clear any stale severity:S* label first.
+name: Bug severity auto-label
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+jobs:
+  apply-severity:
+    name: Apply severity label from body
+    runs-on: ubuntu-latest
+    if: contains(github.event.issue.labels.*.name, 'type:bug')
+    permissions:
+      issues: write
+
+    steps:
+      - name: Extract and apply severity label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Parse severity from the bug form body.
+          # GitHub Forms renders the dropdown as:
+          #   ### Severity
+          #
+          #   S2
+          SEVERITY=$(printf '%s' "$ISSUE_BODY" \
+            | awk '/^### Severity/{found=1; next} found && /^S[1-4]$/{print; exit} found && /^###/{exit}')
+
+          if [ -z "$SEVERITY" ]; then
+            echo "No severity value found in body — skipping."
+            exit 0
+          fi
+
+          LABEL="severity:${SEVERITY}"
+          echo "Applying label: $LABEL"
+
+          # Remove any existing severity:S* labels first to avoid stale state.
+          for old in S1 S2 S3 S4; do
+            gh issue edit "$ISSUE_NUMBER" \
+              --repo "$REPO" \
+              --remove-label "severity:${old}" 2>/dev/null || true
+          done
+
+          # Apply the correct label (creates it if missing using project defaults).
+          gh issue edit "$ISSUE_NUMBER" \
+            --repo "$REPO" \
+            --add-label "$LABEL"
