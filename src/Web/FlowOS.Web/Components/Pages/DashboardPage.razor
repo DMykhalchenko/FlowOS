@@ -56,7 +56,6 @@
 </section>
 
 @code {
-    private static readonly IReadOnlyList<Shortcut> StudentShortcuts =
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
@@ -73,7 +72,7 @@
         }
     }
 
-    private static readonly IReadOnlyList<Shortcut> Shortcuts =
+    private static readonly IReadOnlyList<Shortcut> StudentShortcuts =
     [
         new("Dashboard.Student.Discover", "/discover", "explore", "Dashboard.Student.DiscoverDesc"),
         new("Dashboard.Student.Bookings", "/me/bookings", "bookings", "Dashboard.Student.BookingsDesc"),

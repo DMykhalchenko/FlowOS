@@ -288,6 +288,7 @@
   </data>
   <data name="Activate.AllSet" xml:space="preserve">
     <value>You have activated all available roles.</value>
+  </data>
   <data name="Space.Spaces" xml:space="preserve">
     <value>Your spaces</value>
   </data>
