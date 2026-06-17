@@ -33,9 +33,7 @@
         <NotAuthorized>
             <div class="flow-state-panel">
                 <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
-                <form method="post" action="/account/create-studio" class="flow-create-studio">
-                    <button type="submit">@Localizer["Dashboard.CreateStudio"]</button>
-                </form>
+                <a href="/onboarding/host" class="flow-create-studio-link">@Localizer["Dashboard.CreateStudio"]</a>
             </div>
         </NotAuthorized>
     </AuthorizeView>
