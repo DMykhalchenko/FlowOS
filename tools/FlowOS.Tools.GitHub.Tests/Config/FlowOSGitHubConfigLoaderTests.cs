@@ -20,10 +20,15 @@ public sealed class FlowOSGitHubConfigLoaderTests
         }
         """;
 
+    // A fresh, non-existent base directory + a no-op env reader make Load hermetic: no ambient
+    // config discovery (CWD-relative) and no FLOWOS_* env overrides leak into the assertions.
+    private static string HermeticDir() => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    private static readonly Func<string, string?> NoEnv = _ => null;
+
     [Fact]
     public void Load_ReturnsEmptyConfig_WhenNoConfigFileExists()
     {
-        var config = FlowOSGitHubConfigLoader.Load(Array.Empty<string>());
+        var config = FlowOSGitHubConfigLoader.Load(Array.Empty<string>(), HermeticDir(), NoEnv);
 
         Assert.NotNull(config);
         Assert.Equal(string.Empty, config.Repository.Owner);
@@ -36,7 +41,7 @@ public sealed class FlowOSGitHubConfigLoaderTests
         var tempFile = WriteTempConfig(ValidConfig);
         try
         {
-            var config = FlowOSGitHubConfigLoader.Load(new[] { "--config", tempFile });
+            var config = FlowOSGitHubConfigLoader.Load(new[] { "--config", tempFile }, HermeticDir(), NoEnv);
 
             Assert.Equal("TestOwner", config.Repository.Owner);
             Assert.Equal("TestRepo", config.Repository.Name);
@@ -53,7 +58,7 @@ public sealed class FlowOSGitHubConfigLoaderTests
     [Fact]
     public void Load_ReturnsEmptyConfig_WhenConfigFileNotFound()
     {
-        var config = FlowOSGitHubConfigLoader.Load(new[] { "--config", "/nonexistent/config.json" });
+        var config = FlowOSGitHubConfigLoader.Load(new[] { "--config", "/nonexistent/config.json" }, HermeticDir(), NoEnv);
 
         Assert.NotNull(config);
         Assert.Equal(string.Empty, config.Repository.Owner);
@@ -112,7 +117,7 @@ public sealed class FlowOSGitHubConfigLoaderTests
     [Fact]
     public void Load_PathDefaults_AreCorrect_WhenNoConfigProvided()
     {
-        var config = FlowOSGitHubConfigLoader.Load(Array.Empty<string>());
+        var config = FlowOSGitHubConfigLoader.Load(Array.Empty<string>(), HermeticDir(), NoEnv);
 
         Assert.Equal(".tmp/flowos/state/github-state.json", config.Paths.StateOutput);
         Assert.Equal(".tmp/flowos/drift/backlog-drift.md", config.Paths.DriftOutput);
