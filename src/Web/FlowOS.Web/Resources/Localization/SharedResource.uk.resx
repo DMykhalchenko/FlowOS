@@ -247,6 +247,47 @@
   <data name="Common.BackToSignIn" xml:space="preserve">
     <value>Назад до входу</value>
   </data>
+  <data name="Activate.PageTitle" xml:space="preserve">
+    <value>Розширте свою роль</value>
+  </data>
+  <data name="Activate.Title" xml:space="preserve">
+    <value>Розширте свою присутність у FlowOS</value>
+  </data>
+  <data name="Activate.Subtitle" xml:space="preserve">
+    <value>Додайте нову роль, щоб отримати більше можливостей.</value>
+  </data>
+  <data name="Activate.Teacher.Title" xml:space="preserve">
+    <value>Вчитель / Практик</value>
+  </data>
+  <data name="Activate.Teacher.Desc" xml:space="preserve">
+    <value>Проводьте заняття і формуйте свою репутацію.</value>
+  </data>
+  <data name="Activate.Teacher.Action" xml:space="preserve">
+    <value>Стати вчителем</value>
+  </data>
+  <data name="Activate.Teacher.AlreadyActiveDesc" xml:space="preserve">
+    <value>Ви вже є активним вчителем.</value>
+  </data>
+  <data name="Activate.Teacher.AlreadyActive" xml:space="preserve">
+    <value>Перейти до профілю практика</value>
+  </data>
+  <data name="Activate.Studio.Title" xml:space="preserve">
+    <value>Студія / Хост</value>
+  </data>
+  <data name="Activate.Studio.Desc" xml:space="preserve">
+    <value>Надайте простір для практик і запросіть практиків.</value>
+  </data>
+  <data name="Activate.Studio.Action" xml:space="preserve">
+    <value>Налаштувати студію</value>
+  </data>
+  <data name="Activate.Studio.AlreadyActiveDesc" xml:space="preserve">
+    <value>Ви вже маєте активну студію.</value>
+  </data>
+  <data name="Activate.Studio.AlreadyActive" xml:space="preserve">
+    <value>Перейти до студії</value>
+  </data>
+  <data name="Activate.AllSet" xml:space="preserve">
+    <value>Ви активували всі доступні ролі.</value>
   <data name="Space.Spaces" xml:space="preserve">
     <value>Ваші простори</value>
   </data>

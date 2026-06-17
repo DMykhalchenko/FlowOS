@@ -85,6 +85,12 @@
   <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
     <value>Pages and publications</value>
   </data>
+  <data name="Dashboard.AddRole" xml:space="preserve">
+    <value>Expand your presence</value>
+  </data>
+  <data name="Dashboard.AddRoleDesc" xml:space="preserve">
+    <value>Become a teacher or open a studio.</value>
+  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Clients</value>
   </data>
