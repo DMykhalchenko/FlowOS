@@ -52,12 +52,6 @@ else
                         }
                     </div>
                 }
-                @if (Profile.Trust is not null)
-                {
-                    <div class="pub-trust-badge" title="@Localizer["PractitionerPublic.TrustScore"]">
-                        <span>@Localizer["PractitionerPublic.TrustBalance", Profile.Trust.Balance.ToString("0")]</span>
-                    </div>
-                }
             </div>
         </header>
 

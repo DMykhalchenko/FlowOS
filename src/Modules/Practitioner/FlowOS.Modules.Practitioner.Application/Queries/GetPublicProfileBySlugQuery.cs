@@ -7,15 +7,9 @@ public sealed record GetPublicProfileBySlugQuery(string Slug);
 public sealed class GetPublicProfileBySlugHandler
 {
     private readonly IPractitionerProfileRepository _profiles;
-    private readonly ITrustLedgerRepository _ledgers;
 
-    public GetPublicProfileBySlugHandler(
-        IPractitionerProfileRepository profiles,
-        ITrustLedgerRepository ledgers)
-    {
-        _profiles = profiles;
-        _ledgers = ledgers;
-    }
+    public GetPublicProfileBySlugHandler(IPractitionerProfileRepository profiles)
+        => _profiles = profiles;
 
     public async Task<PublicPractitionerProfileDto?> HandleAsync(
         GetPublicProfileBySlugQuery query,
@@ -26,13 +20,6 @@ public sealed class GetPublicProfileBySlugHandler
         if (profile is null || profile.Status != PractitionerStatus.Active)
             return null;
 
-        var actorId = profile.ActorId;
-        var ledger = await _ledgers.FindByActorAsync(actorId, cancellationToken).ConfigureAwait(false);
-
-        var trust = ledger is not null
-            ? TrustLedgerSummaryDto.From(ledger, ledger.EntryCount)
-            : null;
-
-        return PublicPractitionerProfileDto.From(profile, trust);
+        return PublicPractitionerProfileDto.From(profile);
     }
 }
