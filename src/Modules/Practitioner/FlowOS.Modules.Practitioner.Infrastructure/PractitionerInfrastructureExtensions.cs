@@ -34,6 +34,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetPractitionerProfileHandler>();
         services.AddScoped<GetPractitionersByDisciplineHandler>();
         services.AddScoped<GetDisciplineTaxonomyHandler>();
+        services.AddScoped<SearchPractitionersHandler>();
         services.AddScoped<GetPublicProfileBySlugHandler>();
         services.AddScoped<SetSlugHandler>();
         services.AddScoped<SetPractitionerAvatarHandler>();

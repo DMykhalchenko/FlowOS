@@ -32,6 +32,33 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<PractitionerProfile>> SearchAsync(
+        IReadOnlyList<string>? disciplineNames,
+        string? elementCluster,
+        int skip,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var query = _db.PractitionerProfiles
+            .Where(p => p.Status == PractitionerStatus.Active);
+
+        if (disciplineNames is { Count: > 0 })
+            query = query.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
+
+        if (!string.IsNullOrWhiteSpace(elementCluster)
+            && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
+        {
+            query = query.Where(p => p.Disciplines.Any(d => d.Element == element));
+        }
+
+        return await query
+            .OrderBy(p => p.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken)
     {
         _db.PractitionerProfiles.Add(profile);
