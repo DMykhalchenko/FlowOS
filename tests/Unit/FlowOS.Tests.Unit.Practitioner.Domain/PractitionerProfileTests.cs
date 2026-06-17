@@ -226,6 +226,33 @@ public sealed class PractitionerProfileTests
         Assert.Equal("practitioner.profile_deleted", ex.Message);
     }
 
+    [Fact]
+    public void RemoveDiscipline_LastDisciplineWhileDraft_Succeeds()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+        profile.AddDiscipline(discipline);
+
+        profile.RemoveDiscipline(discipline);
+
+        Assert.Empty(profile.Disciplines);
+    }
+
+    [Fact]
+    public void AddDiscipline_DifferentNames_BothAdded()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var first = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+        var second = new PractitionerDiscipline("Vinyasa", "Yoga");
+
+        profile.AddDiscipline(first);
+        profile.AddDiscipline(second);
+
+        Assert.Equal(2, profile.Disciplines.Count);
+        Assert.Contains(first, profile.Disciplines);
+        Assert.Contains(second, profile.Disciplines);
+    }
+
     private static PractitionerProfile CreateActiveProfile()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
