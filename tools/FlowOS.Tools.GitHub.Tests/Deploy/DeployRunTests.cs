@@ -115,7 +115,7 @@ public class DeployRunTests
         Assert.True(result.IsSuccess);
         var outcome = result.Value!;
         Assert.False(outcome.Executed);
-        Assert.Equal(new[] { "pull", "backup", "deploy", "health", "record" }, outcome.Plan.Steps.Select(s => s.Name).ToArray());
+        Assert.Equal(new[] { "pull", "backup", "secrets", "deploy", "health", "record" }, outcome.Plan.Steps.Select(s => s.Name).ToArray());
         Assert.Equal("ghcr.io/dmykhalchenko/flowos-web:dev", outcome.ImageTag);
     }
 
@@ -125,7 +125,7 @@ public class DeployRunTests
         var result = WithGit(ReleaseGit("v1.2.0")).Run("production", dryRun: true, skipBackup: true, "b", "r", Now);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new[] { "pull", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
+        Assert.Equal(new[] { "pull", "secrets", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
     }
 
     [Fact]
@@ -185,7 +185,7 @@ public class DeployRunTests
         var result = WithGit(DevGit()).Run("local", dryRun: true, skipBackup: false, "b", "r", Now);
 
         Assert.True(result.IsSuccess);
-        Assert.Equal(new[] { "backup", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
+        Assert.Equal(new[] { "backup", "secrets", "deploy", "health", "record" }, result.Value!.Plan.Steps.Select(s => s.Name).ToArray());
     }
 
     [Fact]
