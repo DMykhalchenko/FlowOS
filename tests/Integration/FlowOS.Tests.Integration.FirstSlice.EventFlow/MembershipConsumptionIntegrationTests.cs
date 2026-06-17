@@ -5,6 +5,8 @@ using FlowOS.Modules.Attendance.Domain.Entities;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.Modules.Booking.Domain.Entities;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using BookingSlotId = FlowOS.Modules.Booking.Domain.ValueObjects.SlotId;
+using AttendanceSlotId = FlowOS.Modules.Attendance.Domain.ValueObjects.SlotId;
 using Xunit;
 
 namespace FlowOS.Tests.Integration.FirstSlice.EventFlow;
@@ -18,7 +20,7 @@ public sealed class MembershipConsumptionIntegrationTests
         var tenantContext = new ScopedTenantContextAccessor();
         using var _ = tenantContext.BeginScope(TenantScope.ForTenant(tenantId));
 
-        var booking = Booking.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
         booking.Confirm(remainingCapacity: 5, duplicateActiveBooking: false);
 
         var attendance = AttendanceRecord.Create(
@@ -40,7 +42,7 @@ public sealed class MembershipConsumptionIntegrationTests
     public void DuplicateConsumption_IsPrevented()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
         var attendance = AttendanceRecord.Create(
             tenantId,
             new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));
@@ -61,7 +63,7 @@ public sealed class MembershipConsumptionIntegrationTests
     public void NegativeBalance_Protection_IsVerified()
     {
         var tenantId = TenantId.New();
-        var booking = Booking.Create(tenantId, ClientId.New(), SlotId.New(), tenantSuspended: false);
+        var booking = Booking.Create(tenantId, ClientId.New(), BookingSlotId.New(), tenantSuspended: false);
         var attendance = AttendanceRecord.Create(
             tenantId,
             new FlowOS.Modules.Attendance.Domain.ValueObjects.BookingId(booking.Id.Value));

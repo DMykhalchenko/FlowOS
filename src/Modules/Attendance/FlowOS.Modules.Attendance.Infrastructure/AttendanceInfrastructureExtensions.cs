@@ -1,5 +1,6 @@
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
+using FlowOS.Modules.Attendance.Domain;
 using FlowOS.Modules.Attendance.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -23,8 +24,17 @@ public static class AttendanceInfrastructureExtensions
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", "attendance")));
 
         services.AddScoped<IAttendanceRepository, AttendanceRecordRepository>();
+        services.AddScoped<IActOccurrenceRepository, ActOccurrenceRepository>();
+        services.AddScoped<IPresenceProof, MutualConfirmationPresenceProof>();
+
         services.AddScoped<MarkAttendanceHandler>();
         services.AddScoped<GetAttendanceByBookingQueryHandler>();
+        services.AddScoped<OpenActOccurrenceHandler>();
+        services.AddScoped<RecordTeacherPresentHandler>();
+        services.AddScoped<RecordStudentPresentHandler>();
+        services.AddScoped<RecordPartNotFulfilledHandler>();
+        services.AddScoped<SealActOccurrenceHandler>();
+        services.AddScoped<IssueTrustSignalHandler>();
 
         return services;
     }

@@ -1,0 +1,161 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Domain.Events;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Attendance.Domain.Entities;
+
+// Aggregate root for a single physical gathering and all its role-signatures (DEC-039).
+// One occurrence per ScheduleSlot; consistency boundary for presence-key assembly and
+// the role-in-act independence invariant (EDGE-001). ITenantOwned — the act physically
+// happens inside a studio and is income-relevant to the Host (DEC-039).
+public sealed class ActOccurrence : ITenantOwned
+{
+    private readonly List<object> _domainEvents = [];
+    private readonly List<ParticipantPart> _parts = [];
+
+    public ActOccurrenceId Id { get; private set; }
+    public TenantId TenantId { get; private set; }
+    public SlotId SlotId { get; private set; }
+    public OccurrenceStatus Status { get; private set; } = OccurrenceStatus.Open;
+    public DateTimeOffset? SealedAt { get; private set; }
+
+    public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
+    public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
+
+    private ActOccurrence() { }
+
+    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId)
+    {
+        Id = id;
+        TenantId = tenantId;
+        SlotId = slotId;
+    }
+
+    // Materialise an occurrence from the pre-signed contract; Host part is laid immediately.
+    public static ActOccurrence Open(TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject)
+    {
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId);
+        occurrence._parts.Add(ParticipantPart.Create(
+            ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
+        occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, DateTimeOffset.UtcNow));
+        return occurrence;
+    }
+
+    // Teacher is a single-occupant role; repeated call for a different subject is rejected.
+    public void RecordTeacherPresent(TrustSubjectRef teacher, TrustSubjectRef recordedBy)
+    {
+        EnsureOpen();
+        EnsureSubjectNotInDifferentRole(teacher, ActRole.Teacher);
+        EnsureSingleOccupantRoleNotTaken(ActRole.Teacher);
+
+        _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Teacher, teacher, CommitKind.Booked, recordedBy));
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Teacher, teacher, CommitKind.Booked, DateTimeOffset.UtcNow));
+    }
+
+    // N students per group class; CommitKind = Booked or WalkIn. Idempotent per subject.
+    public void RecordStudentPresent(TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind commitKind)
+    {
+        EnsureOpen();
+        EnsureSubjectNotInDifferentRole(student, ActRole.Student);
+
+        if (_parts.Any(p => p.Role == ActRole.Student && p.Subject == student))
+            return;
+
+        _parts.Add(ParticipantPart.Create(ParticipantPartId.New(), ActRole.Student, student, commitKind, recordedBy));
+        _domainEvents.Add(new ParticipantMarkedPresent(Id, ActRole.Student, student, commitKind, DateTimeOffset.UtcNow));
+    }
+
+    // Contract non-fulfilment fact — a missing part is not a mystery failure (blueprint §2).
+    public void RecordPartNotFulfilled(ActRole role, TrustSubjectRef? subject = null)
+    {
+        EnsureOpen();
+        _parts.Add(ParticipantPart.CreateNotFulfilled(ParticipantPartId.New(), role, subject));
+        _domainEvents.Add(new PartNotFulfilled(Id, role, subject, DateTimeOffset.UtcNow));
+    }
+
+    // Seals the occurrence. Runs IPresenceProof, then emits OccurrenceSealed +
+    // per-edge eligibilities + republishes AttendanceMarked (DEC-040 backward compat).
+    public void Seal(IPresenceProof proof)
+    {
+        if (Status == OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_already_sealed");
+
+        var result = proof.TryAssemble(this);
+        var assembled = result is PresenceProofResult.Assembled;
+
+        Status = OccurrenceStatus.Sealed;
+        SealedAt = DateTimeOffset.UtcNow;
+
+        _domainEvents.Add(new OccurrenceSealed(Id, SlotId, TenantId, assembled, SealedAt.Value));
+
+        // DEC-040: republish AttendanceMarked so Memberships/Gamification consumers are unaffected.
+        foreach (var studentPart in _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present))
+            _domainEvents.Add(new AttendanceMarked(TenantId, new AttendanceId(studentPart.Id.Value), new BookingId(Id.Value), SealedAt.Value, AttendanceStatus.Present));
+
+        if (assembled)
+            EmitEdgeEligibilities();
+    }
+
+    // Optional per-participant, per-edge signal → drives M6 AppendActEntry via TrustSignalIssued (DEC-044).
+    public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind)
+    {
+        if (Status != OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.presence_key_not_assembled");
+
+        var signallerPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == signaller && p.Fulfilment == PartFulfilment.Present);
+        if (signallerPart is null)
+            throw new InvalidOperationException("act.signaller_not_participant");
+
+        var subjectPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == subject && p.Fulfilment == PartFulfilment.Present);
+        if (subjectPart is null)
+            throw new InvalidOperationException("act.signaller_not_participant");
+
+        // Hard anti-gaming invariant (DEC-042).
+        if (signallerPart.Role == ActRole.Student && subjectPart.Role == ActRole.Student)
+            throw new InvalidOperationException("act.student_student_edge_forbidden");
+
+        // Nature-match: edgeKind must match the subject's role (Teacher → knowledge; Host → space).
+        if (subjectPart.Role != edgeKind)
+            throw new InvalidOperationException("act.edge_nature_mismatch");
+
+        _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, DateTimeOffset.UtcNow));
+    }
+
+    private void EmitEdgeEligibilities()
+    {
+        var presentStudents = _parts.Where(p => p.Role == ActRole.Student && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue).ToList();
+        var teacher = _parts.FirstOrDefault(p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+        var host = _parts.First(p => p.Role == ActRole.Host && p.Fulfilment == PartFulfilment.Present && p.Subject.HasValue);
+
+        foreach (var studentPart in presentStudents)
+        {
+            if (teacher is not null)
+                _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, studentPart.Subject!.Value, teacher.Subject!.Value, ActRole.Teacher));
+            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, studentPart.Subject!.Value, host.Subject!.Value, ActRole.Host));
+        }
+
+        // Exactly one Teacher↔Host edge per occurrence regardless of N students (§5).
+        if (teacher is not null)
+            _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, host.Subject!.Value, ActRole.Host));
+    }
+
+    private void EnsureOpen()
+    {
+        if (Status == OccurrenceStatus.Sealed)
+            throw new InvalidOperationException("act.occurrence_already_sealed");
+    }
+
+    private void EnsureSubjectNotInDifferentRole(TrustSubjectRef subject, ActRole intendedRole)
+    {
+        var existing = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == subject);
+        if (existing is not null && existing.Role != intendedRole)
+            throw new InvalidOperationException("act.subject_already_holds_role");
+    }
+
+    // Host and Teacher may only have one present part each.
+    private void EnsureSingleOccupantRoleNotTaken(ActRole role)
+    {
+        if (_parts.Any(p => p.Role == role && p.Fulfilment == PartFulfilment.Present))
+            throw new InvalidOperationException("act.role_already_taken");
+    }
+}

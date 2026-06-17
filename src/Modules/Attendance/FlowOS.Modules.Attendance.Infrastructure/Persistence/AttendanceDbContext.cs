@@ -10,6 +10,7 @@ public sealed class AttendanceDbContext : DbContext
     public AttendanceDbContext(DbContextOptions<AttendanceDbContext> options) : base(options) { }
 
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<ActOccurrence> ActOccurrences => Set<ActOccurrence>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +36,61 @@ public sealed class AttendanceDbContext : DbContext
             b.HasIndex(nameof(AttendanceRecord.TenantId), nameof(AttendanceRecord.BookingId))
              .IsUnique()
              .HasDatabaseName("uq_attendance_records_tenant_booking");
+        });
+
+        builder.Entity<ActOccurrence>(b =>
+        {
+            b.ToTable("act_occurrences", "attendance");
+            b.HasKey(o => o.Id);
+            b.Property(o => o.Id)
+             .HasConversion(id => id.Value, raw => new ActOccurrenceId(raw))
+             .HasColumnName("id");
+            b.Property(o => o.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(o => o.SlotId)
+             .HasConversion(id => id.Value, raw => new SlotId(raw))
+             .HasColumnName("slot_id");
+            b.Property(o => o.Status).HasColumnName("status");
+            b.Property(o => o.SealedAt).HasColumnName("sealed_at");
+            b.Ignore(o => o.DomainEvents);
+
+            b.HasMany<ParticipantPart>(o => o.Parts)
+             .WithOne()
+             .HasForeignKey("OccurrenceId")
+             .IsRequired()
+             .OnDelete(DeleteBehavior.Cascade);
+            b.Navigation(o => o.Parts).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+            b.HasIndex(nameof(ActOccurrence.TenantId)).HasDatabaseName("ix_act_occurrences_tenant_id");
+            b.HasIndex(nameof(ActOccurrence.TenantId), nameof(ActOccurrence.SlotId))
+             .IsUnique()
+             .HasDatabaseName("uq_act_occurrences_tenant_slot");
+        });
+
+        builder.Entity<ParticipantPart>(b =>
+        {
+            b.ToTable("occurrence_parts", "attendance");
+            b.HasKey(p => p.Id);
+            b.Property(p => p.Id)
+             .HasConversion(id => id.Value, raw => new ParticipantPartId(raw))
+             .HasColumnName("id");
+            b.Property<ActOccurrenceId>("OccurrenceId")
+             .HasConversion(id => id.Value, raw => new ActOccurrenceId(raw))
+             .HasColumnName("occurrence_id");
+            b.Property(p => p.Role).HasColumnName("role");
+            b.Property(p => p.Fulfilment).HasColumnName("fulfilment");
+            b.Property(p => p.CommitKind).HasColumnName("commit_kind");
+            b.Property(p => p.Subject)
+             .HasConversion(
+                 sub => sub.HasValue ? (Guid?)sub.Value.Opaque : null,
+                 raw => raw.HasValue ? TrustSubjectRef.FromStored(raw.Value) : (TrustSubjectRef?)null)
+             .HasColumnName("subject");
+            b.Property(p => p.RecordedBy)
+             .HasConversion(
+                 sub => sub.Opaque,
+                 raw => TrustSubjectRef.FromStored(raw))
+             .HasColumnName("recorded_by");
         });
     }
 }
