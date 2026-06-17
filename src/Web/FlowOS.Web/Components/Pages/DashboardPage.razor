@@ -35,6 +35,7 @@
         <NotAuthorized>
             <div class="flow-state-panel">
                 <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
+                <a href="/onboarding/host" class="flow-create-studio-link">@Localizer["Dashboard.CreateStudio"]</a>
                 @if (!_hasTeacher || !_hasHost)
                 {
                     <a href="/activate" class="flow-action-link">@Localizer["Dashboard.AddRole"]</a>

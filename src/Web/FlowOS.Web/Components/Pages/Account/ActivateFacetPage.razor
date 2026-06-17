@@ -16,6 +16,27 @@
     }
 
     <div class="facet-cards">
+        <div class="facet-card">
+            <h2>Student</h2>
+            <p>Discover practices, teachers, and studios.</p>
+            <form method="post" action="/account/activate-student">
+                <button type="submit" class="facet-btn">Activate as Student</button>
+            </form>
+        </div>
+
+        <div class="facet-card">
+            <h2>Teacher / Practitioner</h2>
+            <p>Lead or teach practices and build your reputation.</p>
+            <form method="post" action="/account/activate-teacher">
+                <button type="submit" class="facet-btn">Activate as Teacher</button>
+            </form>
+        </div>
+
+        <div class="facet-card">
+            <h2>Studio / Host</h2>
+            <p>Provide a space for practices and welcome practitioners.</p>
+            <a href="/onboarding/host" class="facet-btn">Set Up Studio</a>
+        </div>
         @if (!_hasTeacher)
         {
             <div class="facet-card">
