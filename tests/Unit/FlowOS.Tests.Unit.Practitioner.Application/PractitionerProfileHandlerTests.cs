@@ -32,7 +32,7 @@ public sealed class PractitionerProfileHandlerTests
         var profileDto = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
 
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(
                 PractitionerProfileId.From(profileDto.Id), "Hatha Yoga", "Yoga"),
                 CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
 
-        var result = await new AddDisciplineHandler(repo)
+        var result = await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(
                 PractitionerProfileId.From(created.Id), "Vinyasa", "Yoga"),
                 CancellationToken.None);
@@ -81,11 +81,11 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
 
         var result = await new RemoveDisciplineHandler(repo)
-            .HandleAsync(new RemoveDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
+            .HandleAsync(new RemoveDisciplineCommand(id, "Hatha Yoga"), CancellationToken.None);
 
         Assert.DoesNotContain(result.Disciplines, d => d.Name == "Hatha Yoga");
     }
@@ -109,7 +109,7 @@ public sealed class PractitionerProfileHandlerTests
         var repo = new FakePractitionerProfileRepository();
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(
                 PractitionerProfileId.From(created.Id), "Hatha Yoga", "Yoga"),
                 CancellationToken.None);
@@ -154,7 +154,7 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
@@ -173,7 +173,7 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
@@ -191,7 +191,7 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
@@ -210,7 +210,7 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
@@ -231,11 +231,11 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new AddDisciplineHandler(repo)
+            new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
                 .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None));
 
         Assert.Equal("practitioner.discipline_already_added", ex.Message);
@@ -248,12 +248,12 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RemoveDisciplineHandler(repo)
-                .HandleAsync(new RemoveDisciplineCommand(id, "Vinyasa", "Yoga"), CancellationToken.None));
+                .HandleAsync(new RemoveDisciplineCommand(id, "Vinyasa"), CancellationToken.None));
 
         Assert.Equal("practitioner.discipline_not_found", ex.Message);
     }
@@ -265,15 +265,45 @@ public sealed class PractitionerProfileHandlerTests
         var created = await new CreatePractitionerProfileHandler(repo)
             .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
         var id = PractitionerProfileId.From(created.Id);
-        await new AddDisciplineHandler(repo)
+        await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
             .HandleAsync(new AddDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None);
         await new ActivatePractitionerProfileHandler(repo)
             .HandleAsync(new ActivatePractitionerProfileCommand(id), CancellationToken.None);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RemoveDisciplineHandler(repo)
-                .HandleAsync(new RemoveDisciplineCommand(id, "Hatha Yoga", "Yoga"), CancellationToken.None));
+                .HandleAsync(new RemoveDisciplineCommand(id, "Hatha Yoga"), CancellationToken.None));
 
         Assert.Equal("practitioner.cannot_remove_last_discipline_while_active", ex.Message);
+    }
+
+    [Fact]
+    public async Task AddDiscipline_KnownName_AssignsElementFromTaxonomy()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+
+        var result = await new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+            .HandleAsync(new AddDisciplineCommand(id, "Vinyasa", "Yoga"), CancellationToken.None);
+
+        var discipline = Assert.Single(result.Disciplines);
+        Assert.Equal("Wood", discipline.Element);
+    }
+
+    [Fact]
+    public async Task AddDiscipline_UnknownTaxonomyName_Throws()
+    {
+        var repo = new FakePractitionerProfileRepository();
+        var created = await new CreatePractitionerProfileHandler(repo)
+            .HandleAsync(new CreatePractitionerProfileCommand(Actor, "Olena"), CancellationToken.None);
+        var id = PractitionerProfileId.From(created.Id);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new AddDisciplineHandler(repo, new FakeDisciplineTaxonomyReader())
+                .HandleAsync(new AddDisciplineCommand(id, "UnknownDiscipline", "Yoga"), CancellationToken.None));
+
+        Assert.Equal("practitioner.discipline_unknown", ex.Message);
     }
 }

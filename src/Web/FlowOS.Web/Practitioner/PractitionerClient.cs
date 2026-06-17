@@ -11,7 +11,7 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken);
-    Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken);
+    Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken);
     Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken);
 }
 
@@ -52,8 +52,8 @@ public sealed class PractitionerClient : IPractitionerClient
     public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
         => _addDiscipline.HandleAsync(new AddDisciplineCommand(profileId, name, category), cancellationToken);
 
-    public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
-        => _removeDiscipline.HandleAsync(new RemoveDisciplineCommand(profileId, name, category), cancellationToken);
+    public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
+        => _removeDiscipline.HandleAsync(new RemoveDisciplineCommand(profileId, name), cancellationToken);
 
     public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
         => _getPublicBySlug.HandleAsync(new GetPublicProfileBySlugQuery(slug), cancellationToken);

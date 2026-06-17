@@ -19,8 +19,8 @@ public sealed record PractitionerProfileDto(
         profile.Status.ToString(),
         profile.Avatar?.Key,
         profile.Disciplines
-            .Select(d => new DisciplineDto(d.Name, d.Category))
+            .Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString()))
             .ToList());
 }
 
-public sealed record DisciplineDto(string Name, string Category);
+public sealed record DisciplineDto(string Name, string Category, string Element);

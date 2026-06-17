@@ -15,6 +15,6 @@ public sealed record PublicPractitionerProfileDto(
         profile.Id.Value,
         profile.DisplayName,
         profile.Slug.Value,
-        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category)).ToList(),
+        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
         trust);
 }

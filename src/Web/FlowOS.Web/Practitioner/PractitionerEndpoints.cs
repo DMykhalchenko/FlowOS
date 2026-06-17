@@ -61,12 +61,12 @@ internal static class PractitionerEndpoints
         });
 
         group.MapDelete("/profile/disciplines", async (
-            [FromBody] DisciplineRequest request,
+            [FromBody] RemoveDisciplineRequest request,
             IPractitionerClient client,
             CancellationToken ct) =>
         {
             var profile = await client.RemoveDisciplineAsync(
-                PractitionerProfileId.From(request.ProfileId), request.Name, request.Category, ct);
+                PractitionerProfileId.From(request.ProfileId), request.Name, ct);
             return Results.Ok(profile);
         });
 
@@ -126,3 +126,4 @@ internal static class PractitionerEndpoints
 internal sealed record CreateProfileRequest(string DisplayName);
 internal sealed record ProfileIdRequest(Guid ProfileId);
 internal sealed record DisciplineRequest(Guid ProfileId, string Name, string Category);
+internal sealed record RemoveDisciplineRequest(Guid ProfileId, string Name);

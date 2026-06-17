@@ -46,7 +46,7 @@ public sealed class PractitionerProfileTests
     public void Activate_WithDiscipline_TransitionsToActive()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
 
         profile.Activate();
 
@@ -77,7 +77,7 @@ public sealed class PractitionerProfileTests
     public void Activate_EmitsActivatedEvent()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
         profile.Activate();
 
         Assert.Single(profile.DomainEvents.OfType<PractitionerProfileActivated>());
@@ -172,7 +172,7 @@ public sealed class PractitionerProfileTests
     public void AddDiscipline_NewDiscipline_AppendsToCollection()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth);
 
         profile.AddDiscipline(discipline);
 
@@ -183,7 +183,7 @@ public sealed class PractitionerProfileTests
     public void AddDiscipline_Duplicate_Throws()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
+        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth);
         profile.AddDiscipline(discipline);
 
         var ex = Assert.Throws<InvalidOperationException>(() => profile.AddDiscipline(discipline));
@@ -195,9 +195,9 @@ public sealed class PractitionerProfileTests
     public void RemoveDiscipline_LastDisciplineWhileActive_Throws()
     {
         var profile = CreateActiveProfile();
-        var discipline = profile.Disciplines.Single();
+        var disciplineName = profile.Disciplines.Single().Name;
 
-        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline(discipline));
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline(disciplineName));
 
         Assert.Equal("practitioner.cannot_remove_last_discipline_while_active", ex.Message);
     }
@@ -207,9 +207,8 @@ public sealed class PractitionerProfileTests
     {
         var profile = CreateActiveProfile();
         profile.Delete();
-        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
 
-        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline(discipline));
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.RemoveDiscipline("Hatha Yoga"));
 
         Assert.Equal("practitioner.profile_deleted", ex.Message);
     }
@@ -221,7 +220,7 @@ public sealed class PractitionerProfileTests
         profile.Delete();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Yoga")));
+            profile.AddDiscipline(new PractitionerDiscipline("Yoga", "Yoga", DisciplineElement.Earth)));
 
         Assert.Equal("practitioner.profile_deleted", ex.Message);
     }
@@ -230,10 +229,9 @@ public sealed class PractitionerProfileTests
     public void RemoveDiscipline_LastDisciplineWhileDraft_Succeeds()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var discipline = new PractitionerDiscipline("Hatha Yoga", "Yoga");
-        profile.AddDiscipline(discipline);
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
 
-        profile.RemoveDiscipline(discipline);
+        profile.RemoveDiscipline("Hatha Yoga");
 
         Assert.Empty(profile.Disciplines);
     }
@@ -242,8 +240,8 @@ public sealed class PractitionerProfileTests
     public void AddDiscipline_DifferentNames_BothAdded()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena");
-        var first = new PractitionerDiscipline("Hatha Yoga", "Yoga");
-        var second = new PractitionerDiscipline("Vinyasa", "Yoga");
+        var first = new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth);
+        var second = new PractitionerDiscipline("Vinyasa", "Yoga", DisciplineElement.Wood);
 
         profile.AddDiscipline(first);
         profile.AddDiscipline(second);
@@ -256,7 +254,7 @@ public sealed class PractitionerProfileTests
     private static PractitionerProfile CreateActiveProfile()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");
-        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga"));
+        profile.AddDiscipline(new PractitionerDiscipline("Hatha Yoga", "Yoga", DisciplineElement.Earth));
         profile.Activate();
         return profile;
     }
