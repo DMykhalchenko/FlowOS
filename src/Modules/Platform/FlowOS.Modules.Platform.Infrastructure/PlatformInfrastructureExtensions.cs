@@ -87,6 +87,7 @@ public static class PlatformInfrastructureExtensions
         services.AddScoped<IPlaceCharacteristicsRepository, PlaceCharacteristicsRepository>();
         services.AddScoped<SetDisciplinesWelcomedHandler>();
         services.AddScoped<GetPlaceCharacteristicsHandler>();
+        services.AddScoped<SearchSpacesByDisciplinesHandler>();
 
         AddSocialProviders(services, configuration);
 

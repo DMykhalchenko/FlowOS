@@ -1,0 +1,116 @@
+@page "/practitioner/find-space"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Platform.Application.Places
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@inject IDiscoverClient DiscoverClient
+@inject IPractitionerClient PractitionerClient
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject NavigationManager Navigation
+
+<PageTitle>Find your studio — FlowOS</PageTitle>
+
+<div class="fsp-shell">
+    <header class="fsp-header">
+        <h1 class="fsp-title">Find your studio</h1>
+        <p class="fsp-subtitle">Studios where your disciplines are welcomed.</p>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="fsp-grid fsp-grid--skeleton" aria-busy="true">
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="fsp-tile fsp-tile--skeleton"></div>
+            }
+        </div>
+    }
+    else if (_error is not null)
+    {
+        <p class="fsp-error" role="alert">@_error</p>
+    }
+    else if (_results.Count == 0)
+    {
+        <div class="fsp-empty">
+            <p class="fsp-empty-text">No studios found yet. Complete your practitioner profile to improve matching.</p>
+            <a class="fsp-link" href="/practitioner/profile">Edit profile</a>
+        </div>
+    }
+    else
+    {
+        <div class="fsp-grid">
+            @foreach (var space in _results)
+            {
+                <div class="fsp-tile">
+                    <div class="fsp-tile-name">@space.TenantName</div>
+                    @if (space.DisciplinesWelcomed.Count > 0)
+                    {
+                        <div class="fsp-tile-disciplines">
+                            @foreach (var disc in space.DisciplinesWelcomed)
+                            {
+                                var element = GetElement(disc);
+                                <span class="disc-tag disc-tag--@element.ToLowerInvariant()">@disc</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private IReadOnlyList<SpaceSearchResultDto> _results = [];
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        try
+        {
+            var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            if (profile is null || profile.Disciplines.Count == 0)
+            {
+                _results = [];
+                _loading = false;
+                return;
+            }
+
+            var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
+            _results = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+
+        _loading = false;
+    }
+
+    private string GetElement(string disciplineName)
+    {
+        TaxonomyReader.TryGetElement(disciplineName, out var element);
+        return string.IsNullOrEmpty(element) ? "metal" : element;
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+}

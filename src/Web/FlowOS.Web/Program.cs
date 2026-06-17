@@ -153,6 +153,7 @@ builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.IStudentClient, FlowOS.Web.Student.StudentClient>();
 builder.Services.AddScoped<IPractitionerClient, PractitionerClient>();
+builder.Services.AddScoped<IDiscoverClient, DiscoverClient>();
 builder.Services.AddScoped<ITrustLedgerClient, TrustLedgerClient>();
 builder.Services.AddScoped<ICollaborationClient, CollaborationClient>();
 builder.Services.AddScoped<IPractitionerScheduleClient, PractitionerScheduleClient>();

@@ -502,6 +502,19 @@ GetPlaceCharacteristicsQuery(TenantId)
 HTTP: `GET /admin/place/disciplines` — requires auth; `TenantId` from claims.
 Returns: `{ "disciplines": ["Hatha Yoga"] }` or `{ "disciplines": [] }`.
 
+### SearchSpacesByDisciplinesQuery
+
+```
+SearchSpacesByDisciplinesQuery(IReadOnlyList<string> DisciplineNames)
+→ IReadOnlyList<SpaceSearchResultDto>
+```
+
+- **Purpose:** find studios (tenants) whose `DisciplinesWelcomed` overlaps with the requested discipline names; used by the Teacher "Find space" feed.
+- **Input Contract:** `DisciplineNames` — one or more discipline names from the taxonomy; empty list returns empty result.
+- **Output:** `SpaceSearchResultDto(TenantId, TenantName, TenantSlug, DisciplinesWelcomed)` — one entry per matching studio.
+- **Tenant Scope Rule:** platform-scoped read (all tenants); no caller tenant filter. Results are read-only discovery data.
+- **Error Codes:** none; empty list is a valid result.
+
 ---
 
 ## Practitioner / Discovery

@@ -28,6 +28,14 @@ internal sealed class PlaceCharacteristicsRepository : IPlaceCharacteristicsRepo
         return created;
     }
 
+    public async Task<IReadOnlyList<PlaceCharacteristics>> SearchByDisciplinesAsync(IReadOnlyList<string> disciplineNames, CancellationToken cancellationToken)
+    {
+        var all = await _db.PlaceCharacteristics.ToListAsync(cancellationToken).ConfigureAwait(false);
+        return all
+            .Where(p => p.DisciplinesWelcomed.Any(d => disciplineNames.Contains(d, StringComparer.OrdinalIgnoreCase)))
+            .ToList();
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

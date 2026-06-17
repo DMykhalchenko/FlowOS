@@ -1,0 +1,145 @@
+.disc-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem 1rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.disc-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+}
+
+.disc-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.disc-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.disc-swatches {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.disc-swatch--wood  { --swatch: var(--wood, #6f8a4e); }
+.disc-swatch--fire  { --swatch: var(--fire, #b25a42); }
+.disc-swatch--earth { --swatch: var(--earth, #bb8a3e); }
+.disc-swatch--metal { --swatch: var(--metal, #9a958c); }
+.disc-swatch--water { --swatch: var(--water, #4a6075); }
+
+.disc-swatch {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--swatch);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.disc-swatch:hover {
+    transform: scale(1.1);
+}
+
+.disc-swatch--active {
+    border-color: var(--sumi, #1a1a14);
+}
+
+.disc-chips {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.disc-chip {
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--sumi, #1a1a14);
+    background: transparent;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.disc-chip--active {
+    background: var(--sumi, #1a1a14);
+    color: var(--paper, #f5f0e8);
+}
+
+.disc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.disc-grid--skeleton {
+    pointer-events: none;
+}
+
+.disc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid color-mix(in srgb, var(--sumi, #1a1a14) 12%, transparent);
+    border-radius: 6px;
+}
+
+.disc-card--skeleton {
+    min-height: 80px;
+    background: color-mix(in srgb, var(--sumi, #1a1a14) 6%, transparent);
+    animation: disc-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes disc-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.disc-card-name {
+    font-weight: 600;
+    text-decoration: none;
+    color: inherit;
+}
+
+.disc-card-name:hover {
+    text-decoration: underline;
+}
+
+.disc-card-disciplines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.disc-tag {
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    color: var(--paper, #f5f0e8);
+}
+
+.disc-tag--wood  { background: var(--wood, #6f8a4e); }
+.disc-tag--fire  { background: var(--fire, #b25a42); }
+.disc-tag--earth { background: var(--earth, #bb8a3e); }
+.disc-tag--metal { background: var(--metal, #9a958c); }
+.disc-tag--water { background: var(--water, #4a6075); }
+
+.disc-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+}
+
+.disc-empty-text {
+    color: color-mix(in srgb, var(--sumi, #1a1a14) 50%, transparent);
+}

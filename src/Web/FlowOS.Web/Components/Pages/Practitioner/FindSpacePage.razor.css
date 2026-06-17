@@ -1,0 +1,88 @@
+.fsp-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 1.5rem 1rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.fsp-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.fsp-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.fsp-subtitle {
+    margin: 0;
+    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
+    font-size: 0.9rem;
+}
+
+.fsp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+}
+
+.fsp-grid--skeleton {
+    pointer-events: none;
+}
+
+.fsp-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid color-mix(in srgb, var(--sumi, #1a1a14) 12%, transparent);
+    border-radius: 6px;
+}
+
+.fsp-tile--skeleton {
+    min-height: 90px;
+    background: color-mix(in srgb, var(--sumi, #1a1a14) 6%, transparent);
+    animation: fsp-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fsp-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.fsp-tile-name {
+    font-weight: 600;
+}
+
+.fsp-tile-disciplines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.fsp-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 2rem 0;
+}
+
+.fsp-empty-text {
+    color: color-mix(in srgb, var(--sumi, #1a1a14) 55%, transparent);
+    margin: 0;
+}
+
+.fsp-link {
+    color: inherit;
+    font-weight: 500;
+}
+
+.fsp-error {
+    color: var(--fire, #b25a42);
+}
