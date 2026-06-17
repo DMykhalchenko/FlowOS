@@ -1,6 +1,7 @@
 using System.Net;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +17,8 @@ namespace FlowOS.Tests.Integration.Web;
 /// <summary>
 /// End-to-end coverage for #1205: registration is the Student-first onboarding entry point.
 /// A new account is granted only the Student role (no Host, no Studio tenant) and lands on
-/// /activate. PlatformDbContext runs on EF in-memory so the test needs no container.
+/// /onboarding/student (the Student onboarding wizard, #1247). Platform + Relationships
+/// DbContexts run on EF in-memory so the test needs no container.
 /// </summary>
 public sealed class RegisterDefaultFacetEndpointTests : IDisposable
 {
@@ -27,7 +29,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
     public void Dispose() => _factory.Dispose();
 
     [Fact]
-    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToActivate()
+    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToStudentOnboarding()
     {
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -41,7 +43,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/activate", response.Headers.Location?.OriginalString);
+        Assert.Equal("/onboarding/student", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();
@@ -62,6 +64,7 @@ internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
         Path.Combine(Path.GetTempPath(), "flowos-register-facet-tests", Guid.NewGuid().ToString("N"));
 
     private readonly string _platformDbName = "platform-" + Guid.NewGuid().ToString("N");
+    private readonly string _relationshipsDbName = "relationships-" + Guid.NewGuid().ToString("N");
 
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
@@ -93,29 +96,38 @@ internal sealed class RegisterFacetWebFactory : WebApplicationFactory<Program>
                 .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(_keyRoot, "dp-keys")))
                 .SetApplicationName("FlowOS");
 
-            // Run PlatformDbContext (Identity + Tenants) on EF in-memory so registration needs no
-            // Postgres container. A dedicated internal service provider avoids the "single database
-            // provider" clash with the still-registered Npgsql provider; the OpenIddict-registered
-            // IDbContextOptionsConfiguration<PlatformDbContext> is dropped because its
-            // options.UseOpenIddict() ReplaceService is incompatible with the isolated provider
-            // (OpenIddict entities still map via PlatformDbContext.OnModelCreating). See
-            // ActivateHostEndpointTests for the same harness.
-            var descriptors = services
-                .Where(d => d.ServiceType == typeof(PlatformDbContext)
-                            || (d.ServiceType.IsGenericType
-                                && d.ServiceType.GetGenericArguments() is [var arg]
-                                && arg == typeof(PlatformDbContext)))
-                .ToList();
-            foreach (var descriptor in descriptors)
-                services.Remove(descriptor);
-
+            // Run every DbContext the registration flow touches on EF in-memory so the test needs
+            // no Postgres container: PlatformDbContext (Identity + Tenants) and RelationshipsDbContext
+            // (ActivateStudentFacetHandler persists the Student facet here — #1269). A dedicated
+            // internal service provider avoids the "single database provider" clash with the
+            // still-registered Npgsql provider; swapping also drops the OpenIddict-registered
+            // IDbContextOptionsConfiguration<PlatformDbContext> (its options.UseOpenIddict()
+            // ReplaceService is incompatible with the isolated provider; OpenIddict entities still
+            // map via PlatformDbContext.OnModelCreating). See ActivateHostEndpointTests.
             var inMemoryProvider = new ServiceCollection()
                 .AddEntityFrameworkInMemoryDatabase()
                 .BuildServiceProvider();
-            services.AddDbContext<PlatformDbContext>(options => options
-                .UseInMemoryDatabase(_platformDbName)
-                .UseInternalServiceProvider(inMemoryProvider));
+            SwapToInMemory<PlatformDbContext>(services, inMemoryProvider, _platformDbName);
+            SwapToInMemory<RelationshipsDbContext>(services, inMemoryProvider, _relationshipsDbName);
         });
+    }
+
+    private static void SwapToInMemory<TContext>(
+        IServiceCollection services, IServiceProvider inMemoryProvider, string dbName)
+        where TContext : DbContext
+    {
+        var descriptors = services
+            .Where(d => d.ServiceType == typeof(TContext)
+                        || (d.ServiceType.IsGenericType
+                            && d.ServiceType.GetGenericArguments() is [var arg]
+                            && arg == typeof(TContext)))
+            .ToList();
+        foreach (var descriptor in descriptors)
+            services.Remove(descriptor);
+
+        services.AddDbContext<TContext>(options => options
+            .UseInMemoryDatabase(dbName)
+            .UseInternalServiceProvider(inMemoryProvider));
     }
 
     protected override void Dispose(bool disposing)
