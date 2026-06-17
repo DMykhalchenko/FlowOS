@@ -1,5 +1,7 @@
 @page "/dashboard"
 @using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.Modules.Platform.Domain.Identity
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -33,6 +35,11 @@
         <NotAuthorized>
             <div class="flow-state-panel">
                 <p class="flow-muted">@Localizer["Dashboard.WelcomeNoStudio"]</p>
+                @if (!_hasTeacher || !_hasHost)
+                {
+                    <a href="/activate" class="flow-action-link">@Localizer["Dashboard.AddRole"]</a>
+                    <p class="flow-muted">@Localizer["Dashboard.AddRoleDesc"]</p>
+                }
                 <form method="post" action="/account/create-studio" class="flow-create-studio">
                     <button type="submit">@Localizer["Dashboard.CreateStudio"]</button>
                 </form>
@@ -42,6 +49,22 @@
 </section>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _hasTeacher;
+    private bool _hasHost;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
+            _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+        }
+    }
+
     private static readonly IReadOnlyList<Shortcut> Shortcuts =
     [
         new("Nav.Crm", "/admin/crm", "clients", "Dashboard.Shortcut.CrmDesc"),
