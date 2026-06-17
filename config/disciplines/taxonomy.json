@@ -1,0 +1,46 @@
+{
+  "version": "v1",
+  "disciplines": [
+    { "name": "Vinyasa",             "element": "Wood" },
+    { "name": "Flow",                "element": "Wood" },
+    { "name": "Ashtanga",            "element": "Wood" },
+    { "name": "Dance",               "element": "Wood" },
+    { "name": "Contemporary Dance",  "element": "Wood" },
+    { "name": "Hip Hop Dance",       "element": "Wood" },
+    { "name": "Aerial Yoga",         "element": "Wood" },
+    { "name": "Acro Yoga",           "element": "Wood" },
+
+    { "name": "Hot Yoga",            "element": "Fire" },
+    { "name": "Bikram",              "element": "Fire" },
+    { "name": "Power Yoga",          "element": "Fire" },
+    { "name": "Sculpt",              "element": "Fire" },
+    { "name": "Dynamic",             "element": "Fire" },
+    { "name": "Yoga Sculpt",         "element": "Fire" },
+
+    { "name": "Hatha",               "element": "Earth" },
+    { "name": "Alignment",           "element": "Earth" },
+    { "name": "Iyengar",             "element": "Earth" },
+    { "name": "Pilates",             "element": "Earth" },
+    { "name": "Barre",               "element": "Earth" },
+    { "name": "Classical Pilates",   "element": "Earth" },
+    { "name": "Mat Pilates",         "element": "Earth" },
+    { "name": "Reformer Pilates",    "element": "Earth" },
+
+    { "name": "Yin",                 "element": "Metal" },
+    { "name": "Restorative",         "element": "Metal" },
+    { "name": "Meditation",          "element": "Metal" },
+    { "name": "Breathwork",          "element": "Metal" },
+    { "name": "Mindfulness",         "element": "Metal" },
+    { "name": "Yoga Nidra",          "element": "Metal" },
+    { "name": "Pranayama",           "element": "Metal" },
+
+    { "name": "Mobility",            "element": "Water" },
+    { "name": "Somatics",            "element": "Water" },
+    { "name": "Fascia",              "element": "Water" },
+    { "name": "Thai Yoga Massage",   "element": "Water" },
+    { "name": "Qigong",              "element": "Water" },
+    { "name": "Tai Chi",             "element": "Water" },
+    { "name": "Flexibility",         "element": "Water" },
+    { "name": "Stretch",             "element": "Water" }
+  ]
+}
