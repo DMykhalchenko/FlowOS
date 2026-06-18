@@ -10,17 +10,9 @@
 
 <PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="create-slot-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Schedule"]</p>
-            <h1 id="create-slot-title">@Localizer["CreateSlot.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["CreateSlot.BackToSchedule"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/schedule"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
+                 ParentLabel="@Shared["Nav.Schedule"]"
+                 ParentHref="/admin/schedule">
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -84,7 +76,7 @@
             </EditForm>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]

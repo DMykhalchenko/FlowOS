@@ -11,17 +11,9 @@
 
 <PageTitle>@Localizer["EditContent.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="edit-content-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.ContentHub"]</p>
-            <h1 id="edit-content-title">@(_page?.Title ?? Localizer["EditContent.FallbackTitle"])</h1>
-        </div>
-        <FlowButton Text="@Localizer["EditContent.BackToContent"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/content"))" />
-    </header>
+<FlowCreatePanel Title="@(_page?.Title ?? Localizer["EditContent.FallbackTitle"])"
+                 ParentLabel="@Shared["Nav.ContentHub"]"
+                 ParentHref="/admin/content">
 
     @if (_forbidden)
     {
@@ -135,7 +127,7 @@
             </div>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [Parameter] public Guid Id { get; set; }

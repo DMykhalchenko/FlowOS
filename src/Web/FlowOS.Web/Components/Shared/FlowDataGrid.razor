@@ -6,6 +6,8 @@
                 PageSize="@PageSize"
                 AllowSorting="@AllowSorting"
                 EmptyText="@EmptyText"
+                RowClick="@HandleRowClick"
+                RowRender="@HandleRowRender"
                 class="@CssClass">
     <Columns>
         @foreach (var column in Columns)
@@ -48,5 +50,25 @@
     [Parameter]
     public string? Class { get; set; }
 
+    [Parameter]
+    public EventCallback<TItem> OnRowClick { get; set; }
+
+    [Parameter]
+    public Func<TItem, string>? RowCssClass { get; set; }
+
     private string CssClass => string.Join(' ', new[] { "flow-data-grid", Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+
+    private async Task HandleRowClick(DataGridRowMouseEventArgs<TItem> args)
+    {
+        if (OnRowClick.HasDelegate)
+            await OnRowClick.InvokeAsync(args.Data);
+    }
+
+    private void HandleRowRender(RowRenderEventArgs<TItem> args)
+    {
+        if (RowCssClass is null) return;
+        var css = RowCssClass(args.Data);
+        if (!string.IsNullOrEmpty(css))
+            args.Attributes["class"] = css;
+    }
 }
