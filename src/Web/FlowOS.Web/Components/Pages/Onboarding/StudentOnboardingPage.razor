@@ -9,23 +9,24 @@
 @inject IStudentClient StudentClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>What do you want to practice? — FlowOS</PageTitle>
+<PageTitle>@Localizer["Onboarding.PageTitle"]</PageTitle>
 
 @if (_loading)
 {
-    <p class="ob-hint" aria-busy="true">Loading…</p>
+    <p class="ob-hint" aria-busy="true">@Localizer["Onboarding.Loading"]</p>
 }
 else
 {
     <div class="ob-shell">
-        <h1 class="ob-title">What do you want to practice?</h1>
-        <p class="ob-subtitle">Pick the disciplines that interest you. You can change this any time.</p>
+        <h1 class="ob-title">@Localizer["Onboarding.Title"]</h1>
+        <p class="ob-subtitle">@Localizer["Onboarding.Subtitle"]</p>
 
         @foreach (var group in _groups)
         {
             <div class="ob-group">
-                <div class="ob-group-label">@group.Key</div>
+                <div class="ob-group-label">@Localizer[$"Onboarding.Element.{group.Key}"]</div>
                 <div class="ob-options">
                     @foreach (var entry in group)
                     {
@@ -48,11 +49,11 @@ else
         }
 
         <button class="ob-btn ob-btn--primary" disabled="@(!CanSubmit)" @onclick="SubmitAsync">
-            @(_saving ? "Saving…" : "Start exploring")
+            @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Onboarding.StartExploring"].Value)
         </button>
 
         <button type="button" class="ob-btn ob-btn--ghost" disabled="@_saving" @onclick="SkipAsync">
-            Not sure yet — skip for now
+            @Localizer["Onboarding.Skip"]
         </button>
     </div>
 }
