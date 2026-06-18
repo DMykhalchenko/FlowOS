@@ -550,6 +550,12 @@
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
     <value>Слот скасовано.</value>
   </data>
+  <data name="ScheduleList.InspectorAria" xml:space="preserve">
+    <value>Деталі слоту</value>
+  </data>
+  <data name="ScheduleList.ColTitle" xml:space="preserve">
+    <value>Назва</value>
+  </data>
   <data name="ProductList.Title" xml:space="preserve">
     <value>Товари</value>
   </data>
@@ -579,6 +585,9 @@
   </data>
   <data name="ProductList.ColAvailable" xml:space="preserve">
     <value>Доступний</value>
+  </data>
+  <data name="ProductList.InspectorAria" xml:space="preserve">
+    <value>Деталі товару</value>
   </data>
   <data name="CreateProduct.PageTitle" xml:space="preserve">
     <value>Новий товар</value>
