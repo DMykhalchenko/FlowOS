@@ -16,7 +16,13 @@ public static class ContentBlockMapping
         CtaLabel = dto.CtaLabel,
         CtaUrl = dto.CtaUrl,
         EmbedUrl = dto.EmbedUrl,
-        EmbedCaption = dto.EmbedCaption
+        EmbedCaption = dto.EmbedCaption,
+        ImageMediaRef = dto.ImageMediaRef,
+        ImageAltText = dto.ImageAltText,
+        ImageCaption = dto.ImageCaption,
+        GalleryItems = dto.GalleryItems?
+            .Select(g => new GalleryEditorItem { MediaRef = g.MediaRef, AltText = g.AltText, Caption = g.Caption })
+            .ToList() ?? []
     };
 
     public static ContentBlockRequest ToRequest(this ContentBlockEditorItem item) => new(
@@ -28,5 +34,11 @@ public static class ContentBlockMapping
         item.BlockType == "Cta" ? item.CtaLabel : null,
         item.BlockType == "Cta" ? item.CtaUrl : null,
         item.BlockType == "Embed" ? item.EmbedUrl : null,
-        item.BlockType == "Embed" ? item.EmbedCaption : null);
+        item.BlockType == "Embed" ? item.EmbedCaption : null,
+        item.BlockType == "Image" ? item.ImageMediaRef : null,
+        item.BlockType == "Image" ? item.ImageAltText : null,
+        item.BlockType == "Image" ? item.ImageCaption : null,
+        item.BlockType == "Gallery"
+            ? item.GalleryItems.Select(g => new GalleryItemRequest(g.MediaRef, g.AltText, g.Caption)).ToList()
+            : null);
 }

@@ -102,10 +102,34 @@
                                         <FlowInput Name="@($"block-cta-label-{idx}")" @bind-Value="@block.CtaLabel" Placeholder="Button label" />
                                         <FlowInput Name="@($"block-cta-url-{idx}")" @bind-Value="@block.CtaUrl" Placeholder="https://…" />
                                     }
-                                    else if (block.BlockType == "Embed")
+                                                    else if (block.BlockType == "Embed")
                                     {
                                         <FlowInput Name="@($"block-embed-url-{idx}")" @bind-Value="@block.EmbedUrl" Placeholder="Embed URL" />
                                         <FlowInput Name="@($"block-embed-caption-{idx}")" @bind-Value="@block.EmbedCaption" Placeholder="Caption (optional)" />
+                                    }
+                                    else if (block.BlockType == "Image")
+                                    {
+                                        <FlowInput Name="@($"block-img-ref-{idx}")" @bind-Value="@block.ImageMediaRef" Placeholder="Media ref (e.g. p.abc.def)" />
+                                        <FlowInput Name="@($"block-img-alt-{idx}")" @bind-Value="@block.ImageAltText" Placeholder="Alt text" />
+                                        <FlowInput Name="@($"block-img-cap-{idx}")" @bind-Value="@block.ImageCaption" Placeholder="Caption (optional)" />
+                                    }
+                                    else if (block.BlockType == "Gallery")
+                                    {
+                                        @foreach (var (gi, gIdx) in block.GalleryItems.Select((g, j) => (g, j)))
+                                        {
+                                            var capturedGi = gi;
+                                            var capturedGIdx = gIdx;
+                                            <div class="epcp-gallery-item">
+                                                <FlowInput Name="@($"block-gal-ref-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.MediaRef" Placeholder="Media ref" />
+                                                <FlowInput Name="@($"block-gal-alt-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.AltText" Placeholder="Alt text" />
+                                                <FlowInput Name="@($"block-gal-cap-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.Caption" Placeholder="Caption (optional)" />
+                                                <FlowButton Text="Remove item" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                                                            Disabled="@_isMutating" Click="@(() => block.GalleryItems.RemoveAt(capturedGIdx))" />
+                                            </div>
+                                        }
+                                        <FlowButton Text="Add image" Icon="add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
+                                                    Disabled="@_isMutating"
+                                                    Click="@(() => block.GalleryItems.Add(new GalleryEditorItem()))" />
                                     }
                                 </div>
                             }
@@ -117,6 +141,8 @@
                                 <option value="Heading">Heading</option>
                                 <option value="Cta">CTA</option>
                                 <option value="Embed">Embed</option>
+                                <option value="Image">Image</option>
+                                <option value="Gallery">Gallery</option>
                             </select>
                             <FlowButton Text="Add block" Icon="add" Style="FlowButtonStyle.Secondary" Disabled="@_isMutating" Click="@AddBlock" />
                         </div>
@@ -246,7 +272,13 @@
                 CtaLabel = b.CtaLabel,
                 CtaUrl = b.CtaUrl,
                 EmbedUrl = b.EmbedUrl,
-                EmbedCaption = b.EmbedCaption
+                EmbedCaption = b.EmbedCaption,
+                ImageMediaRef = b.ImageMediaRef,
+                ImageAltText = b.ImageAltText,
+                ImageCaption = b.ImageCaption,
+                GalleryItems = b.GalleryItems?
+                    .Select(g => new GalleryEditorItem { MediaRef = g.MediaRef, AltText = g.AltText, Caption = g.Caption })
+                    .ToList() ?? []
             });
         }
     }
@@ -280,7 +312,9 @@
             b.HeadingText, b.HeadingLevel,
             b.Markdown,
             b.CtaLabel, b.CtaUrl,
-            b.EmbedUrl, b.EmbedCaption)).ToList();
+            b.EmbedUrl, b.EmbedCaption,
+            b.ImageMediaRef, b.ImageAltText, b.ImageCaption,
+            b.GalleryItems.Select(g => new GalleryItemRequest(g.MediaRef, g.AltText, g.Caption)).ToList())).ToList();
 
     private async Task SaveAsync()
     {
@@ -424,6 +458,10 @@
         public string? CtaUrl { get; set; }
         public string? EmbedUrl { get; set; }
         public string? EmbedCaption { get; set; }
+        public string? ImageMediaRef { get; set; }
+        public string? ImageAltText { get; set; }
+        public string? ImageCaption { get; set; }
+        public List<GalleryEditorItem> GalleryItems { get; set; } = [];
     }
 
     private sealed class EditModel

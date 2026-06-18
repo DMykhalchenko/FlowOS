@@ -98,7 +98,7 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         => new(slug, title,
             string.IsNullOrWhiteSpace(body)
                 ? []
-                : [new FlowOS.Modules.ContentHub.Application.Queries.ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, body, null, null, null, null)],
+                : [new FlowOS.Modules.ContentHub.Application.Queries.ContentBlockDto(Guid.NewGuid(), 1, "RichText", null, null, body, null, null, null, null, null, null, null, null)],
             metaTitle, metaDescription, ogImageUrl, DateTimeOffset.UtcNow);
 
     private sealed class FakePublicContentClient : IPublicContentClient

@@ -62,7 +62,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
     public async Task ProfilePage_AvatarFileInput_CarriesHiddenClass()
     {
         // Regression: #1331 — InputFile must carry pp-avatar-input so scoped CSS (::deep) can visually hide it.
-        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, [], []);
         var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
 
         await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-section").Count > 0);
@@ -81,7 +81,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
         try
         {
             System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo(culture);
-            _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+            _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, [], []);
             var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
 
             await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-label").Count > 0);
