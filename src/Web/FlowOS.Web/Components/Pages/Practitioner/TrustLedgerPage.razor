@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Practitioner.Domain.TrustLedger
 @using FlowOS.Web.Practitioner
 @inject ITrustLedgerClient TrustLedgerClient
 @inject NavigationManager Navigation
@@ -47,6 +48,29 @@
             </div>
         </div>
 
+        @if (_breakdown.Count > 0)
+        {
+            <div class="tl-section-label">@Localizer["TrustLedger.ByRole"]</div>
+            <div class="tl-breakdown">
+                @foreach (var row in _breakdown)
+                {
+                    <div class="tl-breakdown-row">
+                        <div class="tl-breakdown-role">
+                            <span class="tl-breakdown-role-name">@Localizer[$"TrustLedger.Role.{row.Role}"]</span>
+                            @if (row.EdgeKind is not null)
+                            {
+                                <span class="tl-breakdown-edge">@Localizer[$"TrustLedger.EdgeKind.{row.EdgeKind}"]</span>
+                            }
+                        </div>
+                        <div class="tl-breakdown-stats">
+                            <span class="tl-breakdown-trust">@row.Trust.ToString("F0")</span>
+                            <span class="tl-breakdown-acts">@row.ActCount @Localizer["TrustLedger.Acts"]</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
         @if (_entries.Count > 0)
         {
             <div class="tl-section-label">@Localizer["TrustLedger.ActHistory"]</div>
@@ -78,6 +102,7 @@
 
     private TrustLedgerSummaryDto? _ledger;
     private IReadOnlyList<TrustLedgerEntryDto> _entries = [];
+    private IReadOnlyList<RoleTrustBreakdown> _breakdown = [];
     private string? _message;
     private bool _saving;
     private TrustLedgerPageState State { get; set; } = TrustLedgerPageState.Loading;
@@ -98,7 +123,10 @@
         ApplyLedger(ledger);
 
         if (ledger is not null)
+        {
             _entries = await TrustLedgerClient.GetOwnEntriesAsync(actorId.Value, CancellationToken.None);
+            _breakdown = await TrustLedgerClient.GetTrustByRoleAsync(actorId.Value, CancellationToken.None);
+        }
     }
 
     private async Task OpenLedgerAsync()

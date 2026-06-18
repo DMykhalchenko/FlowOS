@@ -1936,6 +1936,27 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та студіями.</value>
   </data>
+  <data name="TrustLedger.ByRole" xml:space="preserve">
+    <value>Довіра за роллю</value>
+  </data>
+  <data name="TrustLedger.Acts" xml:space="preserve">
+    <value>актів</value>
+  </data>
+  <data name="TrustLedger.Role.Host" xml:space="preserve">
+    <value>Хост</value>
+  </data>
+  <data name="TrustLedger.Role.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="TrustLedger.Role.Student" xml:space="preserve">
+    <value>Студент</value>
+  </data>
+  <data name="TrustLedger.EdgeKind.Knowledge" xml:space="preserve">
+    <value>Знання</value>
+  </data>
+  <data name="TrustLedger.EdgeKind.Space" xml:space="preserve">
+    <value>Простір</value>
+  </data>
   <data name="MediaLibrary.PageTitle" xml:space="preserve">
     <value>Медіатека — FlowOS</value>
   </data>

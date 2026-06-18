@@ -1936,6 +1936,27 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
   </data>
+  <data name="TrustLedger.ByRole" xml:space="preserve">
+    <value>Trust by role</value>
+  </data>
+  <data name="TrustLedger.Acts" xml:space="preserve">
+    <value>acts</value>
+  </data>
+  <data name="TrustLedger.Role.Host" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="TrustLedger.Role.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="TrustLedger.Role.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="TrustLedger.EdgeKind.Knowledge" xml:space="preserve">
+    <value>Knowledge</value>
+  </data>
+  <data name="TrustLedger.EdgeKind.Space" xml:space="preserve">
+    <value>Space</value>
+  </data>
   <data name="MediaLibrary.PageTitle" xml:space="preserve">
     <value>Media Library — FlowOS</value>
   </data>

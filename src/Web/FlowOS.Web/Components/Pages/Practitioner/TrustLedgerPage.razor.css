@@ -197,6 +197,69 @@
         border: 1px solid rgba(184,116,112,.2);
     }
 
+    .tl-breakdown {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .tl-breakdown-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 14px;
+        background: var(--paper-1, #faf6ee);
+        border: 1px solid var(--line-1, rgba(42,38,32,.1));
+        border-radius: 8px;
+    }
+
+    .tl-breakdown-role {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .tl-breakdown-role-name {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-breakdown-edge {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--sumi-3, #897e6c);
+        background: var(--paper-2, #f3ecdd);
+        border-radius: 4px;
+        padding: 2px 6px;
+    }
+
+    .tl-breakdown-stats {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .tl-breakdown-trust {
+        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+    }
+
+    .tl-breakdown-acts {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 12px;
+        color: var(--sumi-3, #897e6c);
+    }
+
     @media (max-width: 480px) {
         .tl-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
         .tl-summary-value { font-size: 24px; }
