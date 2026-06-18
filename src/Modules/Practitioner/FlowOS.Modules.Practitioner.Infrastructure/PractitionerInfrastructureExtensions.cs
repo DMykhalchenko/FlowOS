@@ -40,6 +40,8 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<SetSlugHandler>();
         services.AddScoped<SetPractitionerAvatarHandler>();
         services.AddScoped<ClearPractitionerAvatarHandler>();
+        services.AddScoped<AddGalleryItemHandler>();
+        services.AddScoped<RemoveGalleryItemHandler>();
 
         services.AddSingleton<IDisciplineTaxonomyReader>(_ =>
         {

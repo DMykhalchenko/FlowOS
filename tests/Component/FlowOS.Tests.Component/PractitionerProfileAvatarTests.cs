@@ -26,7 +26,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
     [Fact]
     public async Task ProfilePage_ShowsInitials_WhenNoAvatar()
     {
-        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, [], []);
         var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
 
         await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar").Count > 0);
@@ -38,7 +38,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
     [Fact]
     public async Task ProfilePage_ShowsAvatarImage_WhenAvatarRefSet()
     {
-        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", []);
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", [], []);
         var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
 
         await cut.WaitForStateAsync(() => cut.FindAll("img.pp-avatar-img").Count > 0);
@@ -50,7 +50,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
     [Fact]
     public async Task ProfilePage_ShowsRemoveButton_OnlyWhenAvatarSet()
     {
-        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", []);
+        _client.Profile = new PractitionerProfileDto(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", "p.abc123.def456", [], []);
         var cut = Render<ProfilePage>(p => p.AddCascadingValue(BuildAuthState()));
 
         await cut.WaitForStateAsync(() => cut.FindAll(".pp-avatar-section").Count > 0);
@@ -112,7 +112,7 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
     private sealed class FakeAvatarPractitionerClient : IPractitionerClient
     {
         public PractitionerProfileDto Profile { get; set; } =
-            new(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, []);
+            new(ProfileGuid, ActorGuid, "Daria Koval", "daria-koval", "Active", null, [], []);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto?>(Profile);
@@ -138,6 +138,12 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
             => Task.FromResult(Profile);
 
         public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
+            => Task.FromResult(Profile);
+
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken ct)
             => Task.FromResult(Profile);
     }
 }

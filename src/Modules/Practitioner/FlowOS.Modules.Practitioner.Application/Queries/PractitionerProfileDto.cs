@@ -9,7 +9,8 @@ public sealed record PractitionerProfileDto(
     string Slug,
     string Status,
     string? AvatarRef,
-    IReadOnlyList<DisciplineDto> Disciplines)
+    IReadOnlyList<DisciplineDto> Disciplines,
+    IReadOnlyList<string> GalleryRefs)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -20,7 +21,8 @@ public sealed record PractitionerProfileDto(
         profile.Avatar?.Key,
         profile.Disciplines
             .Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString()))
-            .ToList());
+            .ToList(),
+        profile.Gallery.Select(g => g.Key).ToList());
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);

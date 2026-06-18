@@ -8,12 +8,14 @@ public sealed record PublicPractitionerProfileDto(
     Guid ActorId,
     string DisplayName,
     string Slug,
-    IReadOnlyList<DisciplineDto> Disciplines)
+    IReadOnlyList<DisciplineDto> Disciplines,
+    IReadOnlyList<string> GalleryRefs)
 {
     public static PublicPractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
         profile.ActorId.Value,
         profile.DisplayName,
         profile.Slug.Value,
-        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList());
+        profile.Disciplines.Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString())).ToList(),
+        profile.Gallery.Select(g => g.Key).ToList());
 }

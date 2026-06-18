@@ -526,6 +526,12 @@
   <data name="PractitionerPublic.NoUpcomingClasses" xml:space="preserve">
     <value>No upcoming classes scheduled.</value>
   </data>
+  <data name="PractitionerPublic.Gallery" xml:space="preserve">
+    <value>Portfolio</value>
+  </data>
+  <data name="PractitionerPublic.GalleryPhotoAlt" xml:space="preserve">
+    <value>Portfolio photo by {0}</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>My bookings — FlowOS</value>
   </data>

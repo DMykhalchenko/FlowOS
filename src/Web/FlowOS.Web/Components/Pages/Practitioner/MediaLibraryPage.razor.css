@@ -1,0 +1,183 @@
+.ml-shell {
+    padding: var(--sp-6) var(--sp-5);
+    max-width: 860px;
+}
+
+.ml-header {
+    margin-bottom: var(--sp-6);
+}
+
+.ml-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--sumi);
+    margin: 0 0 var(--sp-1);
+}
+
+.ml-subtitle {
+    font-size: 0.875rem;
+    color: var(--sumi-3);
+    margin: 0;
+}
+
+/* Grid — 3 cols mobile, 4 cols ≥640px */
+.ml-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sp-3);
+    margin-bottom: var(--sp-5);
+}
+
+@media (min-width: 640px) {
+    .ml-grid {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+.ml-thumb {
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: var(--r-sm);
+    overflow: hidden;
+    background: var(--paper-2);
+}
+
+.ml-thumb--skeleton {
+    animation: ml-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ml-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.ml-thumb--uploading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--line-1);
+}
+
+.ml-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.ml-thumb-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: var(--sp-2);
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.ml-thumb:hover .ml-thumb-overlay,
+.ml-thumb:focus-within .ml-thumb-overlay {
+    opacity: 1;
+}
+
+/* Touch: always visible on touch devices (no hover) */
+@media (hover: none) {
+    .ml-thumb-overlay {
+        opacity: 1;
+        background: rgba(0, 0, 0, 0.28);
+    }
+}
+
+.ml-remove-btn {
+    background: rgba(168, 71, 47, 0.9);
+    color: #fff;
+    border: none;
+    border-radius: var(--r-sm);
+    padding: var(--sp-1) var(--sp-3);
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 44px;
+    width: 100%;
+}
+
+.ml-remove-btn:hover:not(:disabled) {
+    background: rgba(168, 71, 47, 1);
+}
+
+.ml-remove-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.ml-empty {
+    color: var(--sumi-3);
+    font-size: 0.875rem;
+    margin: 0 0 var(--sp-5);
+}
+
+.ml-max-notice {
+    color: var(--sumi-3);
+    font-size: 0.875rem;
+    margin: 0 0 var(--sp-3);
+}
+
+/* Add photo button (label acting as button) */
+.ml-add-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: 0 var(--sp-5);
+    height: 48px;
+    background: var(--take);
+    color: var(--ink-on-take);
+    border-radius: var(--r-md);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 4px 16px var(--take-glow);
+    user-select: none;
+    min-width: 44px;
+}
+
+.ml-add-label:hover {
+    filter: brightness(1.05);
+}
+
+.ml-add-label:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+}
+
+.ml-add-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.ml-file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.ml-message {
+    padding: var(--sp-3) var(--sp-4);
+    border-radius: var(--r-sm);
+    font-size: 0.875rem;
+    margin-bottom: var(--sp-4);
+}
+
+.ml-message--error {
+    background: rgba(168, 71, 47, 0.1);
+    color: #a8472f;
+}
+
+.ml-message--success {
+    background: var(--take-lo);
+    color: var(--take);
+}

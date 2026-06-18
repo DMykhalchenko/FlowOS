@@ -1,0 +1,209 @@
+@page "/practitioner/media-library"
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Localization
+@inject IPractitionerClient PractitionerClient
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<PageTitle>@Localizer["MediaLibrary.PageTitle"]</PageTitle>
+
+<div class="ml-shell">
+    <header class="ml-header">
+        <div>
+            <h1 class="ml-title">@Localizer["MediaLibrary.Title"]</h1>
+            <p class="ml-subtitle">@Localizer["MediaLibrary.Subtitle"]</p>
+        </div>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="ml-grid ml-grid--skeleton" aria-busy="true" aria-label="@Localizer["MediaLibrary.Loading"]">
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="ml-thumb ml-thumb--skeleton"></div>
+            }
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="ml-message ml-message--@(_isError ? "error" : "success")" role="status">@_message</p>
+        }
+
+        <div class="ml-grid" role="list">
+            @for (var i = 0; i < _galleryRefs.Count; i++)
+            {
+                var index = i;
+                var galleryRef = _galleryRefs[index];
+                <div class="ml-thumb" role="listitem">
+                    <img src="/media/@galleryRef"
+                         class="ml-thumb-img"
+                         alt="@Localizer["MediaLibrary.PhotoAlt", index + 1]"
+                         loading="lazy" />
+                    <div class="ml-thumb-overlay" aria-hidden="true">
+                        <button type="button"
+                                class="ml-remove-btn"
+                                disabled="@(_removing == galleryRef || _uploading)"
+                                @onclick="@(() => RemoveItemAsync(galleryRef))">
+                            @(_removing == galleryRef
+                                ? Localizer["MediaLibrary.Removing"]
+                                : Localizer["MediaLibrary.Remove"])
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (_uploading)
+            {
+                <div class="ml-thumb ml-thumb--uploading" aria-label="@Localizer["MediaLibrary.Uploading"]" aria-live="polite">
+                    <span class="pp-spinner" aria-hidden="true"></span>
+                </div>
+            }
+        </div>
+
+        @if (_galleryRefs.Count == 0 && !_uploading)
+        {
+            <p class="ml-empty">@Localizer["MediaLibrary.Empty"]</p>
+        }
+
+        @if (_galleryRefs.Count < 12)
+        {
+            <label class="ml-add-label" for="ml-file-input"
+                   aria-label="@Localizer["MediaLibrary.AddPhoto"]"
+                   tabindex="0"
+                   @onkeydown="@(e => { if (e.Key == "Enter" || e.Key == " ") { /* let browser trigger label click */ } })">
+                <span class="ml-add-icon" aria-hidden="true">+</span>
+                <span>@(_uploading ? Localizer["MediaLibrary.Uploading"] : Localizer["MediaLibrary.AddPhoto"])</span>
+            </label>
+            <InputFile id="ml-file-input"
+                       class="ml-file-input"
+                       accept="image/jpeg,image/png,image/webp"
+                       OnChange="@UploadItemAsync"
+                       disabled="@(_uploading || _removing is not null)" />
+        }
+        else
+        {
+            <p class="ml-max-notice">@Localizer["MediaLibrary.MaxReached"]</p>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private List<string> _galleryRefs = [];
+    private bool _loading = true;
+    private bool _uploading;
+    private string? _removing;
+    private string? _message;
+    private bool _isError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _message = null;
+
+        var actorId = await GetActorIdAsync();
+        if (actorId is null) return;
+
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        _galleryRefs = profile?.GalleryRefs.ToList() ?? [];
+        _loading = false;
+    }
+
+    private async Task UploadItemAsync(InputFileChangeEventArgs e)
+    {
+        if (_uploading || _removing is not null) return;
+        var file = e.File;
+
+        if (file.Size > 10 * 1024 * 1024)
+        {
+            ShowError(Localizer["MediaLibrary.TooLarge"]);
+            return;
+        }
+
+        if (!IsAllowedType(file.ContentType))
+        {
+            ShowError(Localizer["MediaLibrary.InvalidType"]);
+            return;
+        }
+
+        _uploading = true;
+        _message = null;
+        _isError = false;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+
+            using var stream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            var profile = await PractitionerClient.AddGalleryItemAsync(
+                actorId.Value, file.ContentType, stream, file.Size, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(ex.Message);
+        }
+        catch
+        {
+            ShowError(Shared["Common.UnexpectedError"]);
+        }
+        finally
+        {
+            _uploading = false;
+        }
+    }
+
+    private async Task RemoveItemAsync(string galleryRef)
+    {
+        if (_removing is not null || _uploading) return;
+        _removing = galleryRef;
+        _message = null;
+        _isError = false;
+
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+
+            var profile = await PractitionerClient.RemoveGalleryItemAsync(
+                actorId.Value, galleryRef, CancellationToken.None);
+            _galleryRefs = profile.GalleryRefs.ToList();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ShowError(ex.Message);
+        }
+        catch
+        {
+            ShowError(Shared["Common.UnexpectedError"]);
+        }
+        finally
+        {
+            _removing = null;
+        }
+    }
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    private void ShowError(string message)
+    {
+        _message = message;
+        _isError = true;
+    }
+
+    private static bool IsAllowedType(string contentType) =>
+        contentType is "image/jpeg" or "image/png" or "image/webp";
+}

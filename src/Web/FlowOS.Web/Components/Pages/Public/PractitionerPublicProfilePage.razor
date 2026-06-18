@@ -56,6 +56,25 @@ else
             </div>
         </header>
 
+        @if (Profile.GalleryRefs.Count > 0)
+        {
+            <section class="pub-section pub-gallery-section">
+                <h2 class="pub-section-title">@Localizer["PractitionerPublic.Gallery"]</h2>
+                <div class="pub-gallery" role="list">
+                    @for (var i = 0; i < Profile.GalleryRefs.Count; i++)
+                    {
+                        var photoIndex = i;
+                        <div class="pub-gallery-item" role="listitem">
+                            <img src="/media/@Profile.GalleryRefs[photoIndex]"
+                                 class="pub-gallery-img"
+                                 alt="@Localizer["PractitionerPublic.GalleryPhotoAlt", Profile.DisplayName]"
+                                 loading="lazy" />
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+
         <section class="pub-section">
             <h2 class="pub-section-title">@Localizer["PractitionerPublic.UpcomingClasses"]</h2>
             <p class="pub-empty">@Localizer["PractitionerPublic.NoUpcomingClasses"]</p>

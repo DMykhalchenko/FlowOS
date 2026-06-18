@@ -72,7 +72,7 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
     private sealed class FakePractitionerClient : IPractitionerClient
     {
         private static readonly PractitionerProfileDto EmptyProfile = new(
-            ProfileGuid, ActorGuid, "Teacher Bob", "teacher-bob", "Draft", null, []);
+            ProfileGuid, ActorGuid, "Teacher Bob", "teacher-bob", "Draft", null, [], []);
 
         public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult<PractitionerProfileDto?>(EmptyProfile);
@@ -99,6 +99,12 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
             => Task.FromResult(EmptyProfile);
 
         public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult(EmptyProfile);
+
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken ct)
+            => Task.FromResult(EmptyProfile);
+
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken ct)
             => Task.FromResult(EmptyProfile);
     }
 

@@ -1903,4 +1903,43 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Trust is earned through acts of practice — sessions completed, feedback given, and shared accountability with other practitioners and studios.</value>
   </data>
+  <data name="MediaLibrary.PageTitle" xml:space="preserve">
+    <value>Media Library — FlowOS</value>
+  </data>
+  <data name="MediaLibrary.Title" xml:space="preserve">
+    <value>Your portfolio</value>
+  </data>
+  <data name="MediaLibrary.Subtitle" xml:space="preserve">
+    <value>Add up to 12 photos to showcase your work on your public profile.</value>
+  </data>
+  <data name="MediaLibrary.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="MediaLibrary.Empty" xml:space="preserve">
+    <value>No photos yet.</value>
+  </data>
+  <data name="MediaLibrary.AddPhoto" xml:space="preserve">
+    <value>Add photo</value>
+  </data>
+  <data name="MediaLibrary.Uploading" xml:space="preserve">
+    <value>Uploading…</value>
+  </data>
+  <data name="MediaLibrary.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="MediaLibrary.Removing" xml:space="preserve">
+    <value>Removing…</value>
+  </data>
+  <data name="MediaLibrary.TooLarge" xml:space="preserve">
+    <value>Image must be under 10 MB.</value>
+  </data>
+  <data name="MediaLibrary.MaxReached" xml:space="preserve">
+    <value>You've reached the maximum of 12 photos.</value>
+  </data>
+  <data name="MediaLibrary.InvalidType" xml:space="preserve">
+    <value>Only JPEG, PNG, and WebP images are allowed.</value>
+  </data>
+  <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
+    <value>Portfolio photo {0}</value>
+  </data>
 </root>

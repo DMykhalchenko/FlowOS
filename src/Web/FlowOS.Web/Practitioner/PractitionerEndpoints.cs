@@ -108,6 +108,35 @@ internal static class PractitionerEndpoints
             return Results.Ok(profile);
         }).DisableAntiforgery();
 
+        group.MapPost("/gallery", async (
+            IFormFile? file,
+            ClaimsPrincipal user,
+            IPractitionerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+            if (file is null)
+                return Results.BadRequest(new { error = "media.upload_file_required" });
+
+            using var stream = file.OpenReadStream();
+            var profile = await client.AddGalleryItemAsync(actorId, file.ContentType, stream, file.Length, ct);
+            return Results.Ok(profile);
+        }).DisableAntiforgery();
+
+        group.MapDelete("/gallery/{itemRef}", async (
+            string itemRef,
+            ClaimsPrincipal user,
+            IPractitionerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var profile = await client.RemoveGalleryItemAsync(actorId, itemRef, ct);
+            return Results.Ok(profile);
+        });
+
         group.MapDelete("/profile/avatar", async (
             ClaimsPrincipal user,
             ClearPractitionerAvatarHandler handler,

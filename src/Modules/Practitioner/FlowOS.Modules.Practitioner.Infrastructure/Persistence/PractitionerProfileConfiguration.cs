@@ -45,6 +45,17 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .IsUnique()
          .HasDatabaseName("ix_practitioner_profiles_slug");
 
+        var galleryProp = b.Property(x => x.Gallery)
+         .HasConversion(
+             gallery => JsonSerializer.Serialize(gallery.Select(g => g.Key).ToArray(), JsonOptions),
+             json => DeserializeGallery(json))
+         .HasColumnName("gallery")
+         .HasColumnType("jsonb");
+        galleryProp.Metadata.SetValueComparer(new ValueComparer<IReadOnlyCollection<MediaRef>>(
+            (a, b) => a != null && b != null && a.SequenceEqual(b),
+            v => v.Aggregate(0, (h, g) => HashCode.Combine(h, g.GetHashCode())),
+            v => (IReadOnlyCollection<MediaRef>)v.ToList()));
+
         // PractitionerDiscipline is a readonly record struct — serialize as JSON array.
         // Element is stored as a string for readability; legacy rows without an element default to Wood.
         var disciplinesProp = b.Property(x => x.Disciplines)
@@ -77,6 +88,15 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
             result.Add(new PractitionerDiscipline(d.Name, d.Category, element));
         }
         return result;
+    }
+
+    private static IReadOnlyCollection<MediaRef> DeserializeGallery(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json) || json == "null")
+            return [];
+
+        var keys = JsonSerializer.Deserialize<string[]>(json, JsonOptions)!;
+        return keys.Where(k => !string.IsNullOrWhiteSpace(k)).Select(MediaRef.From).ToList();
     }
 
     private sealed class DisciplineJson

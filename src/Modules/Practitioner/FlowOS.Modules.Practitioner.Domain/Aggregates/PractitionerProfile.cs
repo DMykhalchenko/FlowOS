@@ -9,6 +9,9 @@ public sealed class PractitionerProfile : IPlatformOwned
 {
     private readonly List<object> _domainEvents = [];
     private readonly List<PractitionerDiscipline> _disciplines = [];
+    private readonly List<MediaRef> _gallery = [];
+
+    private const int MaxGalleryItems = 12;
 
     public PractitionerProfileId Id { get; private set; }
     public PlatformActorId ActorId { get; private set; }
@@ -21,6 +24,7 @@ public sealed class PractitionerProfile : IPlatformOwned
     public MediaRef? Avatar { get; private set; }
 
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
+    public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     // Required by EF Core for materialization.
@@ -130,6 +134,33 @@ public sealed class PractitionerProfile : IPlatformOwned
 
         _disciplines.Remove(discipline);
         AddDomainEvent(new DisciplineRemoved(ActorId, Id, discipline, DateTimeOffset.UtcNow));
+    }
+
+    public void AddGalleryItem(MediaRef item)
+    {
+        EnsureNotDeleted();
+
+        if (item.IsEmpty)
+            throw new InvalidOperationException("practitioner.gallery_item_invalid");
+
+        if (_gallery.Count >= MaxGalleryItems)
+            throw new InvalidOperationException("practitioner.gallery_full");
+
+        if (_gallery.Any(g => g.Key == item.Key))
+            throw new InvalidOperationException("practitioner.gallery_item_exists");
+
+        _gallery.Add(item);
+    }
+
+    public void RemoveGalleryItem(MediaRef item)
+    {
+        EnsureNotDeleted();
+
+        var existing = _gallery.FirstOrDefault(g => g.Key == item.Key);
+        if (existing.IsEmpty)
+            throw new InvalidOperationException("practitioner.gallery_item_not_found");
+
+        _gallery.Remove(existing);
     }
 
     private void EnsureNotDeleted()
