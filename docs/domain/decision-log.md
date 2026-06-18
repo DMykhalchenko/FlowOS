@@ -1591,6 +1591,118 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-060
+- Title: Cancellation-policy authority — two-tier (base) and three-tier (Pro) notice-window stack
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Booking + Scheduling)
+- Decision Deadline: before cancellation-policy enforcement is implemented (#1316)
+- Context: Scenarios S-01 and S-04 (TRC-SCENARIOS-001) leave open who may configure the cancellation notice
+  window. The scheduling-booking blueprint (TRC-BOOKING-BACKEND-001 §2.3) defines a cancellation window but
+  does not fix the authority stack. Three actors are candidates: the platform (constitutional floor), the
+  studio/tenant (per-tenant policy), and the practitioner (individual override). Leaving this open risks
+  conflicting invariants in `CancelBookingCommand` and unclear ownership of the
+  `booking.cancellation_window_expired` error.
+- Options:
+  - A: Platform floor only — single global window; no tenant or practitioner override.
+  - B: Two-tier (platform + studio) — studio configures window per tenant; practitioner has no override in any plan.
+  - C: Three-tier (platform + studio + practitioner, always) — practitioner can always override above studio default.
+  - D: Two-tier base, three-tier Pro (plan-gated practitioner override). (Selected.)
+- Decision (variant D): the notice-window authority stack is plan-conditional. In the base plan the stack is
+  two-tier: platform minimum (constitutional floor) ≤ studio configured window. The studio may raise the floor
+  for its tenant; it may never go below the platform minimum. The practitioner has no individual override in base.
+  In the Pro plan the stack is three-tier: platform minimum ≤ studio configured window ≤ practitioner override.
+  The practitioner's window must be ≥ the studio default and ≥ the platform floor; it may not undercut either.
+  "Practitioner-set student threshold" (TRC-SCENARIOS-001 open questions) is an optional Pro-only feature.
+  The domain enforces the three-tier ordering as an invariant; the application layer reads the active plan to
+  determine whether the practitioner tier is in effect.
+- Constitutional alignment: platform floor is non-negotiable (constitutional behaviour, not configurable);
+  tenant-level policy respects practitioner autonomy only at the plan tier that unlocks it; no cross-tenant data
+  leakage in policy resolution.
+- Coupling: `Booking` aggregate's `Cancel()` method reads the resolved policy window; `CancellationPolicyResolver`
+  (application service) applies the two- or three-tier logic depending on the plan feature flag. No structural
+  change to `ScheduleSlot`; plan-gate integration ties to the billing/plan context via event or explicit contract.
+- Impacted Docs: `scheduling-booking-blueprint.md` §2.3, `domain-scenarios-blueprint.md` S-01/S-04 open questions,
+  `docs/domain/invariants.md`.
+- Risks if Delayed: `CancelBookingCommand` cannot be implemented without an authoritative policy source; base
+  and Pro feature scopes remain ambiguous; risk of hard-coding a single global window.
+- Next Action: define `CancellationPolicy` VO (platform floor, studio window, optional practitioner window) on
+  `Booking` aggregate; add invariant test asserting practitioner window < studio window is rejected; document
+  the two plan tiers in the billing/plan boundary contract; close S-01/S-04 open questions in TRC-SCENARIOS-001.
+
+---
+
+## DEC-061
+- Title: Substitute practitioner eligibility requires Active StudioCollaboration with scheduling grant
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Scheduling + Relationships)
+- Decision Deadline: before substitution flow is implemented (#1316)
+- Context: Scenario S-06 (TRC-SCENARIOS-001) describes the studio arranging a substitute practitioner but does
+  not formally state the eligibility precondition. The scheduling-booking blueprint (TRC-BOOKING-BACKEND-001)
+  establishes "right to teach here = Active StudioCollaboration + scheduling grant" for instructor assignment.
+  Without a formal decision, the `RecordSubstitution` command handler has no authoritative eligibility check,
+  and a practitioner with no collaboration could be placed on a slot.
+- Options:
+  - A: No formal eligibility check — substitution is admin-discretion; domain does not gate it.
+  - B: Active StudioCollaboration required — same precondition as primary instructor assignment. (Selected.)
+  - C: Looser check — any historical collaboration (including lapsed); admin can override.
+- Decision (variant B): a substitute practitioner must have an Active `StudioCollaboration` with the studio AND
+  hold the scheduling grant on that collaboration. This is identical to the primary instructor eligibility rule
+  (DEC-031). A practitioner whose collaboration is Pending, Suspended, or Lapsed is not eligible, even
+  temporarily. The `ScheduleSlot.AssignSubstitute()` method enforces this invariant; failure raises
+  `scheduling.substitute_not_eligible`.
+- Constitutional alignment: consent principle (DEC-032) — `LinkedActorId` is set only through an accepted
+  collaboration; a practitioner without Active collaboration has not consented to teach in this tenant context.
+- Coupling: Scheduling reads collaboration status through an explicit read contract (not a direct module
+  reference); cross-context eligibility check follows the same pattern as primary instructor assignment.
+- Impacted Docs: `scheduling-booking-blueprint.md` (substitution section), `domain-scenarios-blueprint.md` S-06
+  open questions, `docs/domain/invariants.md`.
+- Risks if Delayed: `RecordSubstitution` is unimplementable without a formal eligibility rule; risk of an
+  unguarded shortcut that violates the consent principle.
+- Next Action: add `scheduling.substitute_not_eligible` to typed-error registry; add `ScheduleSlot.AssignSubstitute()`
+  with eligibility guard; define Relationships-context read contract for collaboration status; close S-06 open
+  question in TRC-SCENARIOS-001; add unit tests for Active-required and Lapsed-rejected paths.
+
+---
+
+## DEC-062
+- Title: Free-session altruism multiplier attribution when fee=0 — split-weight by pricing authority
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead (TrustLedger)
+- Decision Deadline: before `RecordAct` handles `SessionCompleted` on fee=0 sessions (#1316)
+- Context: TRC-SCENARIOS-001 S-01 edge cases and S-02 business rules state that `fee = 0` marks a session as
+  community and makes it altruism-multiplier eligible. The open question asks whether the multiplier applies
+  when the studio (not the practitioner) set the fee. Two distinct actors can set fee=0: the studio (tenant-level
+  decision) and the practitioner (personal pro-bono choice). Applying the same full multiplier to both conflates
+  different acts; applying it to neither fails to acknowledge practitioner delivery at no income.
+- Options:
+  - A: Full multiplier to practitioner only, regardless of who set the fee.
+  - B: Full multiplier to the fee-setter only; the other receives nothing extra.
+  - C: Split-weight — studio receives altruism multiplier (cost-bearing decision-maker); practitioner receives
+    a smaller weight (delivered at no income). When practitioner set fee, only practitioner gets full multiplier. (Selected.)
+- Decision (variant C): multiplier attribution follows pricing authority. When the studio sets fee=0: studio
+  receives the standard altruism multiplier; practitioner receives a reduced altruism weight (delivered without
+  personal income, but did not initiate the sacrifice). When the practitioner sets fee=0 (pro-bono): only the
+  practitioner receives the full altruism multiplier; studio receives no additional weight. The `RecordAct` call
+  must carry a `PricingAuthority` field (Studio | Practitioner) so the TrustLedger routes weights correctly
+  without a cross-context pricing query. The reduced practitioner weight is still a positive delta — never zero.
+- Constitutional alignment: system has no subjectivity (invariant §3) — the weight difference is structural
+  (authority-attributed), not an editorial judgment; shared-act required (invariant §2) — both parties remain
+  listed participants; practitioner's reduced weight is still a positive delta.
+- Coupling: `PricingAuthority` enum (Studio | Practitioner) must be stamped on `ScheduleSlot` at publish time
+  and carried in `SessionCompleted` event schema; TrustLedger `RecordAct` handler reads it for weight routing.
+- Impacted Docs: `domain-scenarios-blueprint.md` S-01/S-02 open questions, `scheduling-booking-blueprint.md`
+  §2.1 (slot publish), `trust-ledger-blueprint.md` §act-weight configuration.
+- Risks if Delayed: `RecordAct` on free sessions applies a uniform weight; wrong weights are permanent once
+  appended (invariant 6 — immutable ledger).
+- Next Action: add `PricingAuthority` enum to `ScheduleSlot` domain model; stamp at publish; include in
+  `SessionCompleted` event schema; implement split-weight routing in TrustLedger `RecordAct` handler; add unit
+  tests for each pricing-authority path; close S-01/S-02 open questions in TRC-SCENARIOS-001.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
