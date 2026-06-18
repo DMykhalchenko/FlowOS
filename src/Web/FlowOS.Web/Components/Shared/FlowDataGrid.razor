@@ -66,7 +66,7 @@
 
     private void HandleRowRender(RowRenderEventArgs<TItem> args)
     {
-        if (RowCssClass is null) return;
+        if (RowCssClass is null || args.Data is null) return;
         var css = RowCssClass(args.Data);
         if (!string.IsNullOrEmpty(css))
             args.Attributes["class"] = css;

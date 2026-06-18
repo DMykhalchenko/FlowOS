@@ -56,8 +56,7 @@
                     <div class="pp-avatar-wrap">
                         @foreach (var entry in ProfileAuraEntries())
                         {
-                            <div class="pp-aura pp-aura--@entry.element"
-                                 style="opacity: @entry.weight.ToString("F2", CultureInfo.InvariantCulture)"
+                            <div class="pp-aura pp-aura--@entry.element pp-aura--@AuraOpacityClass(entry.weight)"
                                  aria-hidden="true"></div>
                         }
                         <label class="pp-avatar-label" for="pp-avatar-input"
@@ -155,8 +154,7 @@
                     <div class="pp-avatar-wrap">
                         @foreach (var entry in ProfileAuraEntries())
                         {
-                            <div class="pp-aura pp-aura--@entry.element"
-                                 style="opacity: @entry.weight.ToString("F2", CultureInfo.InvariantCulture)"
+                            <div class="pp-aura pp-aura--@entry.element pp-aura--@AuraOpacityClass(entry.weight)"
                                  aria-hidden="true"></div>
                         }
                         <label class="pp-avatar-label" for="pp-avatar-input"
@@ -307,6 +305,15 @@
     private string Initials => _profile is null ? "?" :
         string.Concat(_profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2).Select(w => char.ToUpperInvariant(w[0])));
+
+    private static string AuraOpacityClass(double weight) => weight switch
+    {
+        <= 0.2 => "op-1",
+        <= 0.4 => "op-2",
+        <= 0.6 => "op-3",
+        <= 0.8 => "op-4",
+        _ => "op-5",
+    };
 
     private IReadOnlyList<(string element, double weight)> ProfileAuraEntries()
     {

@@ -46,6 +46,13 @@ Tenant is resolved from the webhook path token before any update is dispatched. 
 
 `ExternalCapability.Messaging` feature flag must be enabled for the tenant before an update is processed.
 
+### Bot instance scope (DEC-063)
+
+Two separate bot instances are used:
+
+- **Tenant bot** (this ADR) — per-studio, config in `TenantIntegration { Provider = Telegram }`, webhook path `/telegram/webhook/{tenantToken}`. Used for studio client-facing communications and broadcast.
+- **Platform bot** — FlowOS-operated, single instance, config is platform-scoped (no `TenantId`). Used for practitioner personal DMs (cross-studio notifications). Webhook path does not carry a tenant token. Identity binding is `PlatformActorId`-scoped. Platform bot config model is defined when Telegram feature work begins.
+
 ### Configuration and secrets
 
 Bot configuration is tenant-scoped and stored as part of `TenantIntegration` with `Provider = Telegram`. Required fields per tenant: `BotToken` (encrypted), `WebhookSecret`, `WebhookPath`, `DefaultLocale`, `EnabledCommands`.

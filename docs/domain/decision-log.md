@@ -1703,6 +1703,40 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-063
+- Title: Telegram bot scope — separate platform bot (practitioner DMs) and tenant bots (studio broadcast)
+- Status: Decided
+- Priority: P2
+- Owner: Platform Domain Lead (Integrations)
+- Decision Deadline: before Telegram integration feature work begins (#1312)
+- Context: ADR-0005 already decided tenant bots are per-studio (per-tenant `BotToken` in `TenantIntegration`,
+  webhook path `/telegram/webhook/{tenantToken}`). The remaining open question in TRC-INTEGRATIONS-OWNERSHIP-001
+  is whether practitioner personal DMs (platform-scoped) use the same bot instance as tenant broadcast, or a
+  separate FlowOS-operated platform bot.
+- Options:
+  - A: Single bot instance handling both platform and tenant messages via internal routing. The bot infers
+    context (PlatformActorId vs TenantId) from the incoming update.
+  - B: Separate instances — one FlowOS-operated platform bot for practitioner DMs (no TenantId, platform-scoped
+    config), and per-studio tenant bots for client-facing communications (existing ADR-0005 model). (Selected.)
+- Decision (variant B): Telegram bot scope is split by ownership boundary. The **platform bot** is a single
+  FlowOS-operated bot instance whose config is platform-scoped (no `TenantId`). It handles practitioner
+  personal notifications (booking confirmations as teacher, schedule changes, cross-studio alerts). Identity
+  binding is `PlatformActorId`-scoped. The platform bot's webhook path does not include a tenant token.
+  **Tenant bots** are per-studio (existing ADR-0005 model): per-studio `BotToken`, webhook
+  `/telegram/webhook/{tenantToken}`, identity binding is tenant-scoped. A practitioner may independently start
+  both the FlowOS platform bot and any number of studio bots; these are separate Telegram conversations.
+- Rationale: same instance would require dual-context routing (PlatformActorId vs TenantId) per update, creating
+  cross-contamination risk and violating the owned-scope invariant. Separate instances give clean persistence
+  boundaries (platform bot → PlatformDbContext, tenant bots → TenantDbContext) and match the integration
+  ownership model in TRC-INTEGRATIONS-OWNERSHIP-001.
+- Impacted Docs: `docs/architecture/domain/integration-ownership-blueprint.md` (close Telegram open question);
+  `docs/adr/0005-telegram-channel-adapter-architecture.md` (note platform bot path variant);
+  `docs/ui/cross-channel-experience.md` (dual-bot UX for practitioners).
+- Next Action: add platform bot config model (platform-scoped, no TenantId) to Telegram module when Telegram
+  feature work begins; keep tenant bot model unchanged (ADR-0005).
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.
