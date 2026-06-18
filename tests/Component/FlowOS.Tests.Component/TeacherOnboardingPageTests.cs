@@ -106,6 +106,9 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken ct)
             => Task.FromResult(EmptyProfile);
+
+        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<PracticeQualitiesDto?>(null);
     }
 
     private sealed class FakeTaxonomyReader : IDisciplineTaxonomyReader

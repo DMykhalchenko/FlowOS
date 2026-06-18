@@ -145,5 +145,8 @@ public sealed class PractitionerProfileAvatarTests : FlowOSTestContext
 
         public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken ct)
             => Task.FromResult(Profile);
+
+        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken ct)
+            => Task.FromResult<PracticeQualitiesDto?>(null);
     }
 }

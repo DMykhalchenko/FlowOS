@@ -1948,4 +1948,16 @@
   <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
     <value>Portfolio photo {0}</value>
   </data>
+  <data name="Profile.PracticeQualities" xml:space="preserve">
+    <value>Practice qualities</value>
+  </data>
+  <data name="Profile.PracticeQualitiesNone" xml:space="preserve">
+    <value>No practice data yet.</value>
+  </data>
+  <data name="Profile.PracticeQualitiesDepth" xml:space="preserve">
+    <value>Depth</value>
+  </data>
+  <data name="Profile.PracticeQualitiesPractice" xml:space="preserve">
+    <value>Practice</value>
+  </data>
 </root>

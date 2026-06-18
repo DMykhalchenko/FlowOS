@@ -6,6 +6,7 @@
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
 @using FlowOS.Web.Practitioner
 @using FlowOS.BuildingBlocks.Application.Errors
+@using System.Globalization
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
@@ -52,9 +53,16 @@
         <div class="pp-card">
             <div class="pp-profile-row">
                 <div class="pp-avatar-section">
-                    <label class="pp-avatar-label" for="pp-avatar-input"
-                           title="@Localizer["Profile.UploadAvatar"]"
-                           aria-label="@Localizer["Profile.UploadAvatar"]">
+                    <div class="pp-avatar-wrap">
+                        @foreach (var entry in ProfileAuraEntries())
+                        {
+                            <div class="pp-aura pp-aura--@entry.element"
+                                 style="opacity: @entry.weight.ToString("F2", CultureInfo.InvariantCulture)"
+                                 aria-hidden="true"></div>
+                        }
+                        <label class="pp-avatar-label" for="pp-avatar-input"
+                               title="@Localizer["Profile.UploadAvatar"]"
+                               aria-label="@Localizer["Profile.UploadAvatar"]">
                         @if (_profile!.AvatarRef is not null)
                         {
                             <img src="/media/@_profile.AvatarRef" class="pp-avatar-img"
@@ -77,6 +85,7 @@
                             </div>
                         }
                     </label>
+                    </div>
                     <InputFile id="pp-avatar-input" class="pp-avatar-input"
                                accept="image/jpeg,image/png,image/webp"
                                OnChange="@UploadAvatarAsync"
@@ -143,9 +152,16 @@
         <div class="pp-card">
             <div class="pp-profile-row">
                 <div class="pp-avatar-section">
-                    <label class="pp-avatar-label" for="pp-avatar-input"
-                           title="@Localizer["Profile.UploadAvatar"]"
-                           aria-label="@Localizer["Profile.UploadAvatar"]">
+                    <div class="pp-avatar-wrap">
+                        @foreach (var entry in ProfileAuraEntries())
+                        {
+                            <div class="pp-aura pp-aura--@entry.element"
+                                 style="opacity: @entry.weight.ToString("F2", CultureInfo.InvariantCulture)"
+                                 aria-hidden="true"></div>
+                        }
+                        <label class="pp-avatar-label" for="pp-avatar-input"
+                               title="@Localizer["Profile.UploadAvatar"]"
+                               aria-label="@Localizer["Profile.UploadAvatar"]">
                         @if (_profile!.AvatarRef is not null)
                         {
                             <img src="/media/@_profile.AvatarRef" class="pp-avatar-img"
@@ -167,7 +183,8 @@
                                 <span class="pp-avatar-overlay-icon">↑</span>
                             </div>
                         }
-                    </label>
+                        </label>
+                    </div>
                     <InputFile id="pp-avatar-input" class="pp-avatar-input"
                                accept="image/jpeg,image/png,image/webp"
                                OnChange="@UploadAvatarAsync"
@@ -210,6 +227,38 @@
             </div>
         </div>
 
+        <div class="pp-card">
+            <h2 class="pp-card-title">@Localizer["Profile.PracticeQualities"]</h2>
+            @if (_qualities is null || _qualities.Disciplines.Count == 0)
+            {
+                <p class="pp-muted">@Localizer["Profile.PracticeQualitiesNone"]</p>
+            }
+            else
+            {
+                <div class="pq-list" role="list">
+                    @foreach (var q in _qualities.Disciplines)
+                    {
+                        var elem = _profile!.Disciplines.FirstOrDefault(d => d.Name == q.DisciplineName)?.Element.ToLower() ?? "earth";
+                        <div class="pq-row pq-row--@elem" role="listitem">
+                            <span class="pq-name">@q.DisciplineName</span>
+                            <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesDepth"]">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <span class="pq-step @(i <= q.SaturationStep ? "pq-step--filled" : "")" aria-hidden="true"></span>
+                                }
+                            </div>
+                            <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesPractice"]">
+                                @for (var i = 1; i <= 5; i++)
+                                {
+                                    <span class="pq-dot @(i <= q.GlowStep ? "pq-dot--filled" : "")" aria-hidden="true"></span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
         @if (!string.IsNullOrWhiteSpace(_message))
         {
             <p class="pp-message pp-message--@(IsError ? "error" : "success")" role="status">@_message</p>
@@ -229,6 +278,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PractitionerProfileDto? _profile;
+    private PracticeQualitiesDto? _qualities;
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private DisciplineTaxonomyEntry? _selectedEntry;
     private string? _displayName;
@@ -258,6 +308,20 @@
         string.Concat(_profile.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2).Select(w => char.ToUpperInvariant(w[0])));
 
+    private IReadOnlyList<(string element, double weight)> ProfileAuraEntries()
+    {
+        if (_profile is null) return [];
+        var groups = _profile.Disciplines
+            .GroupBy(d => d.Element.ToLower())
+            .Select(g => (element: g.Key, count: g.Count()))
+            .OrderByDescending(x => x.count)
+            .ToList();
+        var total = groups.Sum(g => g.count);
+        return total == 0
+            ? []
+            : groups.Select(g => (g.element, (double)g.count / total)).ToList();
+    }
+
     private bool IsError => _isError;
     private bool CanCreate => !_saving && !string.IsNullOrWhiteSpace(_displayName);
     private bool CanAddDiscipline => !_saving && _selectedEntry is not null;
@@ -277,6 +341,9 @@
         _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
         var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
         ApplyProfile(profile);
+
+        if (State == ProfilePageState.Active)
+            _qualities = await PractitionerClient.GetPracticeQualitiesAsync(actorId.Value, CancellationToken.None);
     }
 
     private async Task CreateProfileAsync()
