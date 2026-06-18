@@ -11,72 +11,135 @@
 
 <PageTitle>@Localizer["OrderList.Title"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="orders-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Shop"]</p>
-            <h1 id="orders-title">@Localizer["OrderList.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["OrderList.PlaceOrder"]"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/admin/shop/orders/new"))" />
-    </header>
+<h1 class="sr-only" id="orders-region-title">@Localizer["OrderList.Title"]</h1>
 
-    @if (_forbidden)
-    {
+@if (_forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="orders-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["OrderList.ForbiddenBody"]</p>
         </section>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="@MessageClass" role="status">@_message</p>
-        }
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["OrderList.ListAria"]"
+                 InspectorLabel="@Localizer["OrderList.Title"]">
 
-        @if (_orders.Count > 0 || _loaded)
-        {
-            <section class="flow-panel" aria-label="@Localizer["OrderList.ListAria"]">
-                <FlowDataGrid TItem="OrderDto"
-                              Items="@_orders"
-                              Columns="@OrderColumns"
-                              AllowPaging="false"
-                              EmptyText="@Localizer["OrderList.EmptyText"]" />
+        <Toolbar>
+            <span class="flow-toolbar-title">@Shared["Nav.Shop"]</span>
+            <div class="flow-toolbar-actions">
+                <FlowButton Text="@Localizer["OrderList.PlaceOrder"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/admin/shop/orders/new"))" />
+            </div>
+        </Toolbar>
 
-                @if (_totalPages > 1)
+        <Master>
+            @if (!string.IsNullOrWhiteSpace(_listMessage))
+            {
+                <p class="@ListMessageClass" role="status">@_listMessage</p>
+            }
+
+            @if (_orders.Count > 0 || _loaded)
+            {
+                <section class="flow-panel" aria-label="@Localizer["OrderList.ListAria"]">
+                    <FlowDataGrid TItem="OrderDto"
+                                  Items="@_orders"
+                                  Columns="@OrderColumns"
+                                  AllowPaging="false"
+                                  EmptyText="@Localizer["OrderList.EmptyText"]"
+                                  OnRowClick="@SelectOrderAsync"
+                                  RowCssClass="@(o => o.Id == _selectedId ? "is-selected" : "")" />
+
+                    @if (_totalPages > 1)
+                    {
+                        <div class="flow-pagination">
+                            <FlowButton Text="@Shared["Common.Previous"]"
+                                        Icon="chevron_left"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page <= 1 || _isLoading)"
+                                        Click="@PreviousPageAsync" />
+                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                            <FlowButton Text="@Shared["Common.Next"]"
+                                        Icon="chevron_right"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page >= _totalPages || _isLoading)"
+                                        Click="@NextPageAsync" />
+                        </div>
+                    }
+                </section>
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedOrder is not null)
+            {
+                @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
                 {
-                    <div class="flow-pagination">
-                        <FlowButton Text="@Shared["Common.Previous"]"
-                                    Icon="chevron_left"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page <= 1 || _isLoading)"
-                                    Click="@PreviousPageAsync" />
-                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
-                        <FlowButton Text="@Shared["Common.Next"]"
-                                    Icon="chevron_right"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page >= _totalPages || _isLoading)"
-                                    Click="@NextPageAsync" />
-                    </div>
+                    <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
                 }
-            </section>
-        }
-    }
-</section>
+
+                <section class="flow-panel" aria-label="@Localizer["OrderList.InspectorAria"]">
+                    <dl class="flow-detail-list">
+                        <div><dt>@Localizer["OrderList.ColTotal"]</dt><dd>@Money.FromKopecks(_selectedOrder.TotalKopecks).ToDisplay()</dd></div>
+                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedOrder.Status)">@_selectedOrder.Status</span></dd></div>
+                        <div><dt>@Localizer["OrderList.ColPlaced"]</dt><dd>@_selectedOrder.PlacedAt.ToString("g")</dd></div>
+                    </dl>
+
+                    @if (_selectedOrder.LineItems.Count > 0)
+                    {
+                        <div class="flow-inspector-line-items">
+                            @foreach (var item in _selectedOrder.LineItems)
+                            {
+                                <div class="flow-inspector-line-item">
+                                    <span class="flow-inspector-line-item-name">@item.ProductName <span class="flow-muted">×@item.Quantity</span></span>
+                                    <span class="flow-inspector-line-item-total">@Money.FromKopecks(item.LineTotalKopecks).ToDisplay()</span>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (_selectedOrder.Status != "Cancelled")
+                    {
+                        <div class="flow-action-row">
+                            <FlowButton Text="@(_isCancelling ? Localizer["OrderList.Cancelling"] : Localizer["OrderList.Cancel"])"
+                                        Icon="cancel"
+                                        Style="FlowButtonStyle.Destructive"
+                                        Disabled="@_isCancelling"
+                                        Click="@CancelOrderAsync" />
+                        </div>
+                    }
+                </section>
+            }
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<OrderDto> _orders = [];
-    private string? _message;
-    private bool _isSuccess;
+    private OrderDto? _selectedOrder;
+    private Guid? _selectedId;
+
+    private string? _listMessage;
+    private string? _inspectorMessage;
+    private bool _listSuccess;
+    private bool _inspectorSuccess;
     private bool _isLoading;
     private bool _loaded;
     private bool _forbidden;
-    private Guid? _cancellingId;
+    private bool _isCancelling;
+    private bool _initialized;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
@@ -85,24 +148,56 @@
     private IReadOnlyList<FlowDataGridColumn<OrderDto>> OrderColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<OrderDto>>? _columns;
 
-    private string MessageClass => _isSuccess
+    private string ListMessageClass => _listSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private string InspectorMessageClass => _inspectorSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
     protected override async Task OnParametersSetAsync()
     {
+        var newId = Id;
+        if (newId != _selectedId)
+        {
+            _selectedId = newId;
+            _selectedOrder = newId.HasValue ? _orders.FirstOrDefault(o => o.Id == newId.Value) : null;
+        }
+
+        if (_initialized) return;
+
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
-        if (!_forbidden)
-            await LoadPageAsync();
+        if (_forbidden) return;
+
+        _initialized = true;
+        await LoadPageAsync();
     }
+
+    private IReadOnlyList<FlowDataGridColumn<OrderDto>> BuildColumns() =>
+    [
+        new() { Header = Localizer["OrderList.ColTotal"], Value = o => Money.FromKopecks(o.TotalKopecks).ToDisplay() },
+        new() { Header = Shared["Table.Status"], Value = o => o.Status, Template = o => @<span class="@BadgeClass(o.Status)">@o.Status</span> },
+        new() { Header = Localizer["OrderList.ColPlaced"], Value = o => o.PlacedAt.ToString("g") },
+    ];
+
+    private Task SelectOrderAsync(OrderDto order)
+    {
+        var newId = _selectedId == order.Id ? (Guid?)null : order.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void CloseInspector(bool _)
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
     private async Task LoadPageAsync()
     {
         if (_tenantId is null) return;
 
         _isLoading = true;
-        _message = null;
+        _listMessage = null;
 
         try
         {
@@ -110,16 +205,19 @@
             _orders = [.. result.Items];
             _totalPages = result.TotalPages;
             _loaded = true;
+
+            if (_selectedId.HasValue)
+                _selectedOrder = _orders.FirstOrDefault(o => o.Id == _selectedId.Value);
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _listSuccess = false;
+            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _listSuccess = false;
+            _listMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -127,41 +225,41 @@
         }
     }
 
-    private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
-    private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
-
-    private async Task CancelOrderAsync(OrderDto order)
+    private async Task CancelOrderAsync(MouseEventArgs _)
     {
-        if (_tenantId is null) return;
+        if (_selectedOrder is null || _tenantId is null) return;
 
-        _cancellingId = order.Id;
-        _message = null;
+        _isCancelling = true;
+        _inspectorMessage = null;
 
         try
         {
-            var updated = await ShopClient.CancelOrderAsync(_tenantId.Value, order.Id, CancellationToken.None);
-            _isSuccess = true;
-            _message = Localizer["OrderList.Cancelled"];
+            var updated = await ShopClient.CancelOrderAsync(_tenantId.Value, _selectedOrder.Id, CancellationToken.None);
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["OrderList.Cancelled"];
+            _selectedOrder = updated;
 
-            var idx = _orders.FindIndex(o => o.Id == order.Id);
-            if (idx >= 0)
-                _orders[idx] = updated;
+            var idx = _orders.FindIndex(o => o.Id == updated.Id);
+            if (idx >= 0) _orders[idx] = updated;
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
-            _cancellingId = null;
+            _isCancelling = false;
         }
     }
+
+    private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
+    private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
@@ -169,24 +267,6 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
-
-    private IReadOnlyList<FlowDataGridColumn<OrderDto>> BuildColumns() =>
-    [
-        new() { Header = Shared["Table.OrderId"], Value = o => o.Id },
-        new() { Header = Shared["Table.ClientId"], Value = o => o.ClientId },
-        new() { Header = Localizer["OrderList.ColTotal"], Value = o => Money.FromKopecks(o.TotalKopecks).ToDisplay() },
-        new() { Header = Shared["Table.Status"], Value = o => o.Status, Template = o => @<span class="@BadgeClass(o.Status)">@o.Status</span> },
-        new() { Header = Localizer["OrderList.ColPlaced"], Value = o => o.PlacedAt.ToString("g") },
-        new()
-        {
-            Header = string.Empty,
-            Template = o => @<FlowButton Text="@(_cancellingId == o.Id ? Localizer["OrderList.Cancelling"] : Localizer["OrderList.Cancel"])"
-                                         Icon="cancel"
-                                         Style="FlowButtonStyle.Destructive"
-                                         Disabled="@(o.Status == "Cancelled" || _cancellingId == o.Id)"
-                                         Click="@(() => CancelOrderAsync(o))" />
-        }
-    ];
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";

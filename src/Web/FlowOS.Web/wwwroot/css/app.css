@@ -1340,6 +1340,36 @@ details:not([open]) .nav-overflow-panel {
     width: 72px;
 }
 
+/* Read-only order line items in inspector panel. */
+.flow-inspector-line-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.flow-inspector-line-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-inspector-line-item-name {
+    color: var(--sumi, #2a2620);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.flow-inspector-line-item-total {
+    color: var(--sumi, #2a2620);
+    white-space: nowrap;
+}
+
 /* Inline search: a field that grows + an action button aligned to the input. The field's own
    bottom margin is zeroed so align-items:end lines the button up with the input edge, not 22px below. */
 .flow-search-row {
