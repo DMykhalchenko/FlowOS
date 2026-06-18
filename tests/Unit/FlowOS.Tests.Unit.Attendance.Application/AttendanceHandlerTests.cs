@@ -80,3 +80,51 @@ public sealed class AttendanceHandlerTests
         Assert.Null(dto);
     }
 }
+
+internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
+{
+    private readonly List<ActOccurrence> _store = [];
+    public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.Id == id && o.TenantId == tenantId));
+    public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(o => o.SlotId == slotId && o.TenantId == tenantId));
+    public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+public sealed class RecordPartNotFulfilledHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset PastStart = DateTimeOffset.UtcNow.AddHours(-1);
+    private static readonly DateTimeOffset FutureStart = DateTimeOffset.UtcNow.AddMinutes(5);
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    [Fact]
+    public async Task RecordPartNotFulfilled_AfterWindow_Succeeds()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, PastStart);
+        await new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None);
+
+        Assert.Single(occ.Parts, p => p.Role == ActRole.Teacher && p.Fulfilment == PartFulfilment.NotFulfilled);
+    }
+
+    [Fact]
+    public async Task RecordPartNotFulfilled_BeforeWindow_Throws()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var occ = ActOccurrence.Open(Tenant, SlotId.New(), ASubject());
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var command = new RecordPartNotFulfilledCommand(Tenant, occ.Id, ActRole.Teacher, FutureStart);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RecordPartNotFulfilledHandler(repo).HandleAsync(command, CancellationToken.None));
+
+        Assert.Equal("attendance.window_not_expired", ex.Message);
+    }
+}

@@ -350,7 +350,8 @@
         to { transform: rotate(360deg); }
     }
 
-    .pp-avatar-input {
+    /* ::deep required — InputFile renders its <input> outside the Blazor scope boundary */
+    ::deep .pp-avatar-input {
         position: absolute;
         width: 1px;
         height: 1px;

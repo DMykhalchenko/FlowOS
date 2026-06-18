@@ -10,157 +10,337 @@
 
 <PageTitle>@Localizer["ClientList.Title"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="clients-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Crm"]</p>
-            <h1 id="clients-title">@Localizer["ClientList.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["ClientList.NewClient"]"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/admin/crm/new"))" />
-    </header>
+@* Visually hidden h1 for accessibility — the toolbar provides the visible title. *@
+<h1 class="sr-only" id="crm-region-title">@Localizer["ClientList.Title"]</h1>
 
-    @if (State == ClientListState.Forbidden)
-    {
+@if (State == ClientListState.Forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="crm-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["ClientList.ForbiddenBody"]</p>
         </section>
-    }
-    else
-    {
-        <section class="flow-panel" aria-label="@Localizer["ClientList.SearchAria"]">
-            <div class="flow-form-row">
-                <label>
-                    @Shared["Common.Search"]
-                    <FlowInput Name="client-search"
-                               @bind-Value="_searchTerm"
-                               Placeholder="@Localizer["ClientList.SearchPlaceholder"]" />
-                </label>
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["ClientList.ListAria"]"
+                 InspectorLabel="@Localizer["ClientList.Title"]">
+
+        <Toolbar>
+            <span class="flow-toolbar-title">@Shared["Nav.Crm"]</span>
+            <div class="flow-toolbar-search">
+                <FlowInput Name="client-search"
+                           @bind-Value="_searchTerm"
+                           Placeholder="@Localizer["ClientList.SearchPlaceholder"]" />
+            </div>
+            <div class="flow-toolbar-actions">
                 <FlowButton Text="@(_isLoading ? Shared["Common.Searching"] : Shared["Common.Search"])"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
                             Disabled="@_isLoading"
                             Click="@SearchAsync" />
+                <FlowButton Text="@Localizer["ClientList.NewClient"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/admin/crm/new"))" />
             </div>
-        </section>
+        </Toolbar>
 
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
-        }
-
-        @if (State == ClientListState.Loading)
-        {
-            <section class="flow-panel flow-state-panel" aria-busy="true">
-                <p class="flow-muted">@Localizer["ClientList.Loading"]</p>
-            </section>
-        }
-        else if (State == ClientListState.Error)
-        {
-            <section class="flow-panel flow-state-panel" role="alert">
-                <h2>@Localizer["ClientList.LoadErrorTitle"]</h2>
-                <p>@Localizer["ClientList.LoadErrorBody"]</p>
-                <FlowButton Text="@Shared["Common.Retry"]"
-                            Icon="refresh"
-                            Style="FlowButtonStyle.Secondary"
-                            Disabled="@_isLoading"
-                            Click="@RetryAsync" />
-            </section>
-        }
-        else if (State == ClientListState.Results)
-        {
-            @if (_clients.Count == 0)
+        <Master>
+            @if (!string.IsNullOrWhiteSpace(_listMessage))
             {
-                <section class="flow-panel flow-state-panel">
-                    <h2>@Localizer["ClientList.EmptyTitle"]</h2>
-                    <p>@Localizer["ClientList.EmptyBody"]</p>
+                <p class="flow-inline-message flow-inline-message-error" role="status">@_listMessage</p>
+            }
+
+            @if (State == ClientListState.Loading)
+            {
+                <section class="flow-panel flow-state-panel" aria-busy="true">
+                    <p class="flow-muted">@Localizer["ClientList.Loading"]</p>
                 </section>
+            }
+            else if (State == ClientListState.Error)
+            {
+                <section class="flow-panel flow-state-panel" role="alert">
+                    <h2>@Localizer["ClientList.LoadErrorTitle"]</h2>
+                    <p>@Localizer["ClientList.LoadErrorBody"]</p>
+                    <FlowButton Text="@Shared["Common.Retry"]"
+                                Icon="refresh"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isLoading"
+                                Click="@RetryAsync" />
+                </section>
+            }
+            else if (State == ClientListState.Results)
+            {
+                @if (_clients.Count == 0)
+                {
+                    <section class="flow-panel flow-state-panel">
+                        <h2>@Localizer["ClientList.EmptyTitle"]</h2>
+                        <p>@Localizer["ClientList.EmptyBody"]</p>
+                    </section>
+                }
+                else
+                {
+                    <section class="flow-panel" aria-label="@Localizer["ClientList.ListAria"]">
+                        <div class="flow-table-wrapper">
+                            <table class="flow-table">
+                                <thead>
+                                    <tr>
+                                        <th>@Shared["Table.Name"]</th>
+                                        <th>@Shared["Table.Email"]</th>
+                                        <th>@Shared["Table.Status"]</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var client in _clients)
+                                    {
+                                        <tr class="@(_selectedId == client.Id ? "is-selected" : "")"
+                                            @onclick="@(() => SelectClientAsync(client.Id))"
+                                            tabindex="0"
+                                            role="button"
+                                            aria-pressed="@(_selectedId == client.Id ? "true" : "false")"
+                                            @onkeydown="@((e) => OnRowKeyDown(e, client.Id))">
+                                            <td>@client.FirstName @client.LastName</td>
+                                            <td>@client.Email</td>
+                                            <td><span class="@BadgeClass(client.Status)">@client.Status</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        @if (_totalPages > 1)
+                        {
+                            <div class="flow-pagination">
+                                <FlowButton Text="@Shared["Common.Previous"]"
+                                            Icon="chevron_left"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@(_page <= 1 || _isLoading)"
+                                            Click="@PreviousPageAsync" />
+                                <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                                <FlowButton Text="@Shared["Common.Next"]"
+                                            Icon="chevron_right"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@(_page >= _totalPages || _isLoading)"
+                                            Click="@NextPageAsync" />
+                            </div>
+                        }
+                    </section>
+                }
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedId.HasValue)
+            {
+                @if (_inspectorLoading)
+                {
+                    <section class="flow-panel flow-state-panel" aria-busy="true">
+                        <p class="flow-muted">@Localizer["ClientDetail.Loading"]</p>
+                    </section>
+                }
+                else if (_inspectorState == InspectorDetailState.NotFound)
+                {
+                    <section class="flow-panel flow-state-panel" role="alert">
+                        <h2>@Localizer["ClientDetail.NotFoundTitle"]</h2>
+                        <p>@Localizer["ClientDetail.NotFoundBody"]</p>
+                    </section>
+                }
+                else if (_inspectorState == InspectorDetailState.Error)
+                {
+                    <section class="flow-panel flow-state-panel" role="alert">
+                        <h2>@Localizer["ClientDetail.LoadErrorTitle"]</h2>
+                        <p>@(_inspectorMessage ?? Localizer["ClientDetail.LoadErrorBody"])</p>
+                        <FlowButton Text="@Shared["Common.Retry"]"
+                                    Icon="refresh"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Disabled="@_inspectorLoading"
+                                    Click="@RetryInspectorAsync" />
+                    </section>
+                }
+                else if (_selectedClient is not null)
+                {
+                    @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
+                    {
+                        <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
+                    }
+
+                    <section class="flow-panel" aria-label="@Localizer["ClientDetail.InfoAria"]">
+                        <dl class="flow-detail-list">
+                            <div><dt>@Shared["Table.Name"]</dt><dd>@_selectedClient.FirstName @_selectedClient.LastName</dd></div>
+                            <div><dt>@Shared["Table.Email"]</dt><dd>@_selectedClient.Email</dd></div>
+                            <div><dt>@Localizer["ClientDetail.Phone"]</dt><dd>@(_selectedClient.Phone ?? "—")</dd></div>
+                            <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedClient.Status)">@_selectedClient.Status</span></dd></div>
+                            <div><dt>@Localizer["ClientDetail.GdprConsent"]</dt><dd>@(_selectedClient.GdprConsentGiven ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
+                            <div><dt>@Localizer["ClientDetail.Erased"]</dt><dd>@(_selectedClient.IsErased ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
+                        </dl>
+
+                        @if (!_selectedClient.IsErased && _selectedClient.Status == "Active")
+                        {
+                            <div class="flow-action-row">
+                                <FlowButton Text="@(_showEditForm ? Localizer["ClientDetail.CancelEdit"] : Localizer["ClientDetail.EditProfile"])"
+                                            Icon="@(_showEditForm ? "close" : "edit")"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Click="@ToggleEditForm" />
+                                <FlowButton Text="@(_inspectorLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.Inactivate"])"
+                                            Icon="person_off"
+                                            Style="FlowButtonStyle.Destructive"
+                                            Disabled="@_inspectorLoading"
+                                            Click="@ShowInactivateConfirmation" />
+                            </div>
+                        }
+                    </section>
+
+                    @if (_showInactivateConfirmation && _selectedClient.Status == "Active")
+                    {
+                        <section class="flow-panel flow-state-panel" role="alert" aria-label="@Localizer["ClientDetail.ConfirmInactivationAria"]">
+                            <h2>@Localizer["ClientDetail.InactivateConfirmTitle", _selectedClient.FirstName, _selectedClient.LastName]</h2>
+                            <p>@Localizer["ClientDetail.InactivateConfirmBody"]</p>
+                            <div class="flow-action-row">
+                                <FlowButton Text="@(_inspectorLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.InactivateClient"])"
+                                            Icon="person_off"
+                                            Style="FlowButtonStyle.Destructive"
+                                            Disabled="@_inspectorLoading"
+                                            Click="@InactivateAsync" />
+                                <FlowButton Text="@Localizer["ClientDetail.KeepActive"]"
+                                            Icon="close"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@_inspectorLoading"
+                                            Click="@CancelInactivateConfirmation" />
+                            </div>
+                        </section>
+                    }
+
+                    @if (_showEditForm)
+                    {
+                        <section class="flow-panel" aria-label="@Localizer["ClientDetail.EditAria"]">
+                            <h2>@Localizer["ClientDetail.EditProfile"]</h2>
+                            <div class="flow-form-col">
+                                <label>
+                                    @Localizer["ClientDetail.FirstName"]
+                                    <FlowInput Name="edit-first-name"
+                                               @bind-Value="_editFirstName"
+                                               Placeholder="@Localizer["ClientDetail.FirstName"]" />
+                                </label>
+                                <label>
+                                    @Localizer["ClientDetail.LastName"]
+                                    <FlowInput Name="edit-last-name"
+                                               @bind-Value="_editLastName"
+                                               Placeholder="@Localizer["ClientDetail.LastName"]" />
+                                </label>
+                                <label>
+                                    @Shared["Table.Email"]
+                                    <FlowInput Name="edit-email"
+                                               @bind-Value="_editEmail"
+                                               Placeholder="@Shared["Table.Email"]" />
+                                </label>
+                                <label>
+                                    @Localizer["ClientDetail.Phone"]
+                                    <FlowInput Name="edit-phone"
+                                               @bind-Value="_editPhone"
+                                               Placeholder="@Localizer["ClientDetail.PhoneOptionalPlaceholder"]" />
+                                </label>
+                                <FlowButton Text="@(_inspectorLoading ? Shared["Common.Saving"] : Localizer["ClientDetail.SaveChanges"])"
+                                            Icon="save"
+                                            Disabled="@(!CanSaveEdit || _inspectorLoading)"
+                                            Click="@SaveEditAsync" />
+                            </div>
+                        </section>
+                    }
+                }
             }
             else
             {
-                <section class="flow-panel" aria-label="@Localizer["ClientList.ListAria"]">
-                    <div class="flow-table-wrapper">
-                    <table class="flow-table">
-                        <thead>
-                            <tr>
-                                <th>@Shared["Table.Name"]</th>
-                                <th>@Shared["Table.Email"]</th>
-                                <th>@Shared["Table.Status"]</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var client in _clients)
-                            {
-                                <tr>
-                                    <td>@client.FirstName @client.LastName</td>
-                                    <td>@client.Email</td>
-                                    <td><span class="@BadgeClass(client.Status)">@client.Status</span></td>
-                                    <td>
-                                        <FlowButton Text="@Shared["Common.View"]"
-                                                    Icon="open_in_new"
-                                                    Style="FlowButtonStyle.Secondary"
-                                                    Click="@(() => Navigation.NavigateTo($"/admin/crm/{client.Id}"))" />
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                    </div>
-
-                    @if (_totalPages > 1)
-                    {
-                        <div class="flow-pagination">
-                            <FlowButton Text="@Shared["Common.Previous"]"
-                                        Icon="chevron_left"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@(_page <= 1 || _isLoading)"
-                                        Click="@PreviousPageAsync" />
-                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
-                            <FlowButton Text="@Shared["Common.Next"]"
-                                        Icon="chevron_right"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@(_page >= _totalPages || _isLoading)"
-                                        Click="@NextPageAsync" />
-                        </div>
-                    }
-                </section>
+                <p class="flow-inspector-hint">@Localizer["ClientList.SelectClientHint"]</p>
             }
-        }
-    }
-</section>
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // ── List state ──────────────────────────────────────────────────────────
     private List<ClientDto> _clients = [];
-    private string? _message;
+    private string? _listMessage;
     private bool _isLoading;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
-
     private string _searchTerm = string.Empty;
     private TenantId? _tenantId;
+    private bool _listLoaded;
     private ClientListState State { get; set; } = ClientListState.Ready;
+
+    // ── Inspector state ──────────────────────────────────────────────────────
+    private Guid? _selectedId;
+    private ClientDto? _selectedClient;
+    private bool _inspectorLoading;
+    private string? _inspectorMessage;
+    private bool _inspectorSuccess;
+    private bool _showEditForm;
+    private bool _showInactivateConfirmation;
+    private InspectorDetailState _inspectorState = InspectorDetailState.Empty;
+
+    private string _editFirstName = string.Empty;
+    private string _editLastName = string.Empty;
+    private string _editEmail = string.Empty;
+    private string _editPhone = string.Empty;
+
+    private string InspectorMessageClass => _inspectorSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private bool CanSaveEdit =>
+        !string.IsNullOrWhiteSpace(_editFirstName) &&
+        !string.IsNullOrWhiteSpace(_editLastName) &&
+        !string.IsNullOrWhiteSpace(_editEmail);
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
+    // ── Lifecycle ────────────────────────────────────────────────────────────
+
     protected override async Task OnParametersSetAsync()
     {
-        _tenantId = await ResolveTenantAsync();
         if (_tenantId is null)
         {
-            State = ClientListState.Forbidden;
-            return;
+            _tenantId = await ResolveTenantAsync();
+            if (_tenantId is null)
+            {
+                State = ClientListState.Forbidden;
+                return;
+            }
         }
 
-        await LoadPageAsync();
+        if (!_listLoaded)
+        {
+            await LoadPageAsync();
+            _listLoaded = true;
+        }
+
+        // Sync inspector with query param — handles deep-link on initial load
+        // and row-selection navigation on subsequent renders.
+        if (Id.HasValue && Id != _selectedId)
+        {
+            _selectedId = Id;
+            ResetInspectorForm();
+            await LoadSelectedClientAsync();
+        }
+        else if (!Id.HasValue && _selectedId.HasValue)
+        {
+            ClearSelection();
+        }
     }
+
+    // ── List operations ──────────────────────────────────────────────────────
 
     private async Task SearchAsync(MouseEventArgs _)
     {
@@ -173,7 +353,7 @@
         if (_tenantId is null) return;
 
         _isLoading = true;
-        _message = null;
+        _listMessage = null;
         State = _clients.Count == 0 ? ClientListState.Loading : ClientListState.Results;
 
         try
@@ -188,12 +368,12 @@
         }
         catch (InvalidOperationException ex)
         {
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
             State = ClientListState.Error;
         }
         catch
         {
-            _message = Shared["Common.UnexpectedError"];
+            _listMessage = Shared["Common.UnexpectedError"];
             State = ClientListState.Error;
         }
         finally
@@ -203,9 +383,202 @@
     }
 
     private Task RetryAsync(MouseEventArgs _) => LoadPageAsync();
-
     private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
     private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
+
+    // ── Row selection ────────────────────────────────────────────────────────
+
+    private void SelectClientAsync(Guid clientId)
+    {
+        // Toggle selection — clicking the selected row deselects it.
+        if (_selectedId == clientId)
+        {
+            Navigation.NavigateTo(
+                Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
+            return;
+        }
+
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameter("id", clientId.ToString()), replace: true);
+    }
+
+    private void OnRowKeyDown(KeyboardEventArgs e, Guid clientId)
+    {
+        if (e.Key is "Enter" or " ")
+            SelectClientAsync(clientId);
+    }
+
+    private void CloseInspector(bool _)
+    {
+        Navigation.NavigateTo(
+            Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
+    }
+
+    private void ClearSelection()
+    {
+        _selectedId = null;
+        _selectedClient = null;
+        _inspectorState = InspectorDetailState.Empty;
+        ResetInspectorForm();
+    }
+
+    // ── Inspector data ───────────────────────────────────────────────────────
+
+    private async Task LoadSelectedClientAsync()
+    {
+        if (_tenantId is null || _selectedId is null) return;
+
+        _inspectorLoading = true;
+        _inspectorMessage = null;
+        _inspectorState = InspectorDetailState.Loading;
+
+        try
+        {
+            _selectedClient = await CrmClient.GetClientAsync(
+                _tenantId.Value, _selectedId.Value, CancellationToken.None);
+            _inspectorState = _selectedClient is null
+                ? InspectorDetailState.NotFound
+                : InspectorDetailState.Ready;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+            _inspectorState = InspectorDetailState.Error;
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+            _inspectorState = InspectorDetailState.Error;
+        }
+        finally
+        {
+            _inspectorLoading = false;
+        }
+    }
+
+    private Task RetryInspectorAsync(MouseEventArgs _) => LoadSelectedClientAsync();
+
+    // ── Inspector form ───────────────────────────────────────────────────────
+
+    private void ResetInspectorForm()
+    {
+        _showEditForm = false;
+        _showInactivateConfirmation = false;
+        _inspectorMessage = null;
+        _inspectorSuccess = false;
+        _editFirstName = string.Empty;
+        _editLastName = string.Empty;
+        _editEmail = string.Empty;
+        _editPhone = string.Empty;
+    }
+
+    private Task ToggleEditForm(MouseEventArgs _)
+    {
+        _showEditForm = !_showEditForm;
+        if (_showEditForm && _selectedClient is not null)
+        {
+            _editFirstName = _selectedClient.FirstName;
+            _editLastName = _selectedClient.LastName;
+            _editEmail = _selectedClient.Email;
+            _editPhone = _selectedClient.Phone ?? string.Empty;
+            _showInactivateConfirmation = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task ShowInactivateConfirmation(MouseEventArgs _)
+    {
+        _showInactivateConfirmation = true;
+        _showEditForm = false;
+        _inspectorMessage = null;
+        return Task.CompletedTask;
+    }
+
+    private Task CancelInactivateConfirmation(MouseEventArgs _)
+    {
+        _showInactivateConfirmation = false;
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveEditAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _selectedClient is null || _selectedId is null) return;
+
+        _inspectorLoading = true;
+        _inspectorMessage = null;
+
+        try
+        {
+            _selectedClient = await CrmClient.UpdateClientAsync(
+                _tenantId.Value, _selectedId.Value,
+                _editFirstName, _editLastName, _editEmail,
+                string.IsNullOrWhiteSpace(_editPhone) ? null : _editPhone,
+                CancellationToken.None);
+
+            // Refresh the list row to reflect name/status change.
+            var idx = _clients.FindIndex(c => c.Id == _selectedId.Value);
+            if (idx >= 0 && _selectedClient is not null) _clients[idx] = _selectedClient;
+
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["ClientDetail.ProfileUpdated"];
+            _showEditForm = false;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _inspectorLoading = false;
+        }
+    }
+
+    private async Task InactivateAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || _selectedId is null) return;
+
+        _inspectorLoading = true;
+        _inspectorMessage = null;
+
+        try
+        {
+            _selectedClient = await CrmClient.InactivateClientAsync(
+                _tenantId.Value, _selectedId.Value, CancellationToken.None);
+
+            // Refresh the list row.
+            var idx = _clients.FindIndex(c => c.Id == _selectedId.Value);
+            if (idx >= 0 && _selectedClient is not null) _clients[idx] = _selectedClient;
+
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["ClientDetail.ClientInactivated"];
+            _showInactivateConfirmation = false;
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _inspectorLoading = false;
+        }
+    }
+
+    // ── Auth ─────────────────────────────────────────────────────────────────
 
     private async Task<TenantId?> ResolveTenantAsync()
     {
@@ -216,5 +589,8 @@
             : null;
     }
 
+    // ── Enums ─────────────────────────────────────────────────────────────────
+
     private enum ClientListState { Ready, Loading, Results, Error, Forbidden }
+    private enum InspectorDetailState { Empty, Loading, Ready, NotFound, Error }
 }

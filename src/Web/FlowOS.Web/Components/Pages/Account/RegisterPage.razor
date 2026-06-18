@@ -23,7 +23,7 @@
     }
 
     <div class="auth-methods">
-        <details class="auth-email">
+        <details class="auth-email" open="@(Errors.Count > 0)">
             <summary class="auth-method">
                 <FlowIcon Name="mail" Size="18" />
                 @Localizer["Register.ContinueWithEmail"]
@@ -34,6 +34,7 @@
                     <input type="text"
                            name="FullName"
                            class="flow-field"
+                           value="@PrefilledFullName"
                            placeholder="Maria Kovalenko"
                            autocomplete="name"
                            required />
@@ -44,6 +45,7 @@
                     <input type="email"
                            name="Email"
                            class="flow-field"
+                           value="@PrefilledEmail"
                            placeholder="you@example.com"
                            autocomplete="email"
                            required />
@@ -128,6 +130,12 @@
 @code {
     [SupplyParameterFromQuery(Name = "error")]
     public string? RawErrors { get; set; }
+
+    [SupplyParameterFromQuery(Name = "fullname")]
+    public string? PrefilledFullName { get; set; }
+
+    [SupplyParameterFromQuery(Name = "email")]
+    public string? PrefilledEmail { get; set; }
 
     private bool _googleConfigured;
     private bool _facebookConfigured;

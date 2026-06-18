@@ -25,7 +25,7 @@ public sealed class MainLayoutLocalizationTests : FlowOSTestContext
 
             var cut = RenderShell();
 
-            var links = cut.FindAll("a.flow-nav-link").Select(a => a.TextContent.Trim()).ToList();
+            var links = cut.FindAll("a.nav-island-btn").Select(a => a.TextContent.Trim()).ToList();
             Assert.Contains(links, t => t.Contains(dashboard, StringComparison.Ordinal));
             Assert.Contains(links, t => t.Contains(schedule, StringComparison.Ordinal));
         }

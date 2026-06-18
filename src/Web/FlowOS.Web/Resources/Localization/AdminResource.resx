@@ -145,6 +145,9 @@
   <data name="ClientList.ListAria" xml:space="preserve">
     <value>Client list</value>
   </data>
+  <data name="ClientList.SelectClientHint" xml:space="preserve">
+    <value>Select a client to view details</value>
+  </data>
   <data name="ClientDetail.PageTitle" xml:space="preserve">
     <value>Client</value>
   </data>
@@ -1662,6 +1665,27 @@
   </data>
   <data name="Profile.Activated" xml:space="preserve">
     <value>Profile activated.</value>
+  </data>
+  <data name="Profile.UploadAvatar" xml:space="preserve">
+    <value>Upload avatar</value>
+  </data>
+  <data name="Profile.AvatarAlt" xml:space="preserve">
+    <value>Avatar of {0}</value>
+  </data>
+  <data name="Profile.UploadingAvatar" xml:space="preserve">
+    <value>Uploading avatar…</value>
+  </data>
+  <data name="Profile.AvatarTooLarge" xml:space="preserve">
+    <value>Image must be smaller than 5 MB.</value>
+  </data>
+  <data name="Profile.AvatarSet" xml:space="preserve">
+    <value>Avatar updated.</value>
+  </data>
+  <data name="Profile.AvatarRemoved" xml:space="preserve">
+    <value>Avatar removed.</value>
+  </data>
+  <data name="Profile.RemovePhoto" xml:space="preserve">
+    <value>Remove photo</value>
   </data>
   <data name="Collaborations.PageTitle" xml:space="preserve">
     <value>Studio collaborations</value>

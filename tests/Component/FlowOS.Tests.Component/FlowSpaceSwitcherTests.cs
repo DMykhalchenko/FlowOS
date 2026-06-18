@@ -14,7 +14,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([FlowOSRoles.Student]);
 
-        var tabs = cut.FindAll("a.flow-space-tab");
+        var tabs = cut.FindAll("a.flow-space-option");
         Assert.Single(tabs);
         Assert.Contains("Student", tabs[0].TextContent);
     }
@@ -24,7 +24,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([FlowOSRoles.Teacher]);
 
-        var tabs = cut.FindAll("a.flow-space-tab");
+        var tabs = cut.FindAll("a.flow-space-option");
         Assert.Single(tabs);
         Assert.Contains("Teacher", tabs[0].TextContent);
     }
@@ -34,7 +34,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([FlowOSRoles.Student, FlowOSRoles.Teacher]);
 
-        var tabs = cut.FindAll("a.flow-space-tab");
+        var tabs = cut.FindAll("a.flow-space-option");
         Assert.Equal(2, tabs.Count);
         Assert.Contains(tabs, t => t.TextContent.Contains("Student"));
         Assert.Contains(tabs, t => t.TextContent.Contains("Teacher"));
@@ -45,7 +45,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([]);
 
-        Assert.Empty(cut.FindAll("a.flow-space-tab"));
+        Assert.Empty(cut.FindAll("a.flow-space-option"));
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([FlowOSRoles.Host]);
 
-        var tabs = cut.FindAll("a.flow-space-tab");
+        var tabs = cut.FindAll("a.flow-space-option");
         Assert.Single(tabs);
         Assert.Contains("Studio", tabs[0].TextContent);
     }
@@ -65,7 +65,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
 
         var cut = RenderSwitcher([FlowOSRoles.Student, FlowOSRoles.Teacher]);
 
-        var teacherTab = cut.FindAll("a.flow-space-tab")
+        var teacherTab = cut.FindAll("a.flow-space-option")
             .Single(t => t.TextContent.Contains("Teacher"));
 
         Assert.Equal("page", teacherTab.GetAttribute("aria-current"));
@@ -78,7 +78,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
 
         var cut = RenderSwitcher([FlowOSRoles.Student, FlowOSRoles.Teacher]);
 
-        var studentTab = cut.FindAll("a.flow-space-tab")
+        var studentTab = cut.FindAll("a.flow-space-option")
             .Single(t => t.TextContent.Contains("Student"));
 
         Assert.Equal("page", studentTab.GetAttribute("aria-current"));
@@ -89,7 +89,7 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     {
         var cut = RenderSwitcher([FlowOSRoles.Student]);
 
-        var tabs = cut.FindAll("a.flow-space-tab");
+        var tabs = cut.FindAll("a.flow-space-option");
         Assert.DoesNotContain(tabs, t => t.TextContent.Contains("Studio"));
     }
 

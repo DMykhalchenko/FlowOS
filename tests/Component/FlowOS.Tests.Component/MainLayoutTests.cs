@@ -40,7 +40,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
     {
         var cut = RenderShell();
 
-        var dashboard = cut.FindAll("a.flow-nav-link")
+        var dashboard = cut.FindAll("a.nav-island-btn")
             .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
 
         Assert.Equal("/dashboard", dashboard.GetAttribute("href"));
@@ -54,7 +54,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
 
         var cut = RenderShell();
 
-        var dashboard = cut.FindAll("a.flow-nav-link")
+        var dashboard = cut.FindAll("a.nav-island-btn")
             .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
 
         Assert.Contains("active", dashboard.GetAttribute("class") ?? string.Empty);
@@ -69,7 +69,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
 
         var cut = RenderShell();
 
-        var dashboard = cut.FindAll("a.flow-nav-link")
+        var dashboard = cut.FindAll("a.nav-island-btn")
             .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
 
         Assert.DoesNotContain("active", dashboard.GetAttribute("class") ?? string.Empty);
@@ -77,23 +77,16 @@ public sealed class MainLayoutTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Nav_Toggle_Opens_And_Closes_The_Drawer()
+    public void Island_Nav_Renders_For_Authenticated_User()
     {
         var cut = RenderShell();
 
-        var toggle = cut.Find(".flow-nav-toggle");
-        Assert.Equal("false", toggle.GetAttribute("aria-expanded"));
-        Assert.Equal("flow-nav", toggle.GetAttribute("aria-controls"));
-        Assert.DoesNotContain("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
+        var island = cut.Find(".flow-nav-island");
+        Assert.NotNull(island);
 
-        toggle.Click();
-
-        Assert.Equal("true", cut.Find(".flow-nav-toggle").GetAttribute("aria-expanded"));
-        Assert.Contains("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
-
-        cut.Find(".flow-scrim").Click();
-
-        Assert.DoesNotContain("drawer-open", cut.Find(".flow-shell").GetAttribute("class") ?? string.Empty);
+        var items = cut.FindAll("a.nav-island-btn");
+        Assert.NotEmpty(items);
+        Assert.DoesNotContain(".flow-nav-toggle", cut.Markup, StringComparison.Ordinal);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()
