@@ -41,7 +41,23 @@ else
 {
     <div class="pub-shell">
         <header class="pub-header">
-            <div class="pub-avatar" aria-hidden="true">@Initials</div>
+            <div class="pub-avatar-wrap">
+                @foreach (var entry in AuraEntries())
+                {
+                    <div class="pub-aura pub-aura--@entry.element"
+                         style="opacity: @entry.weight.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                         aria-hidden="true"></div>
+                }
+                @if (Profile!.AvatarRef is not null)
+                {
+                    <img src="/media/@Profile.AvatarRef" class="pub-avatar-img"
+                         alt="@Profile.DisplayName" loading="lazy" />
+                }
+                else
+                {
+                    <div class="pub-avatar" aria-hidden="true">@Initials</div>
+                }
+            </div>
             <div class="pub-identity">
                 <h1 class="pub-name">@Profile.DisplayName</h1>
                 @if (Profile.Disciplines.Count > 0)
@@ -97,4 +113,18 @@ else
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2)
             .Select(w => char.ToUpperInvariant(w[0])));
+
+    private IReadOnlyList<(string element, double weight)> AuraEntries()
+    {
+        if (Profile is null) return [];
+        var groups = Profile.Disciplines
+            .GroupBy(d => d.Element.ToLower())
+            .Select(g => (element: g.Key, count: g.Count()))
+            .OrderByDescending(x => x.count)
+            .ToList();
+        var total = groups.Sum(g => g.count);
+        return total == 0
+            ? []
+            : groups.Select(g => (g.element, (double)g.count / total)).ToList();
+    }
 }

@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Media;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 
 namespace FlowOS.Web.Practitioner;
@@ -20,6 +21,7 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
+    Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
 }
 
 public sealed class PractitionerClient : IPractitionerClient
@@ -36,6 +38,7 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly ClearPractitionerAvatarHandler _clearAvatar;
     private readonly AddGalleryItemHandler _addGalleryItem;
     private readonly RemoveGalleryItemHandler _removeGalleryItem;
+    private readonly GetPracticeQualitiesHandler _getPracticeQualities;
 
     public PractitionerClient(
         GetOwnPractitionerProfileHandler getOwnProfile,
@@ -49,7 +52,8 @@ public sealed class PractitionerClient : IPractitionerClient
         SetPractitionerAvatarHandler setAvatar,
         ClearPractitionerAvatarHandler clearAvatar,
         AddGalleryItemHandler addGalleryItem,
-        RemoveGalleryItemHandler removeGalleryItem)
+        RemoveGalleryItemHandler removeGalleryItem,
+        GetPracticeQualitiesHandler getPracticeQualities)
     {
         _getOwnProfile = getOwnProfile;
         _create = create;
@@ -63,6 +67,7 @@ public sealed class PractitionerClient : IPractitionerClient
         _clearAvatar = clearAvatar;
         _addGalleryItem = addGalleryItem;
         _removeGalleryItem = removeGalleryItem;
+        _getPracticeQualities = getPracticeQualities;
     }
 
     public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -118,4 +123,7 @@ public sealed class PractitionerClient : IPractitionerClient
     public Task<PractitionerProfileDto> RemoveGalleryItemAsync(
         PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
         => _removeGalleryItem.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken);
+
+    public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => _getPracticeQualities.HandleAsync(new GetPracticeQualitiesQuery(actorId), cancellationToken);
 }
