@@ -16,4 +16,17 @@ public sealed class ContentBlockEditorItem
 
     public string? EmbedUrl { get; set; }
     public string? EmbedCaption { get; set; }
+
+    public string? ImageMediaRef { get; set; }
+    public string? ImageAltText { get; set; }
+    public string? ImageCaption { get; set; }
+
+    public List<GalleryEditorItem> GalleryItems { get; set; } = [];
+}
+
+public sealed class GalleryEditorItem
+{
+    public string MediaRef { get; set; } = string.Empty;
+    public string AltText { get; set; } = string.Empty;
+    public string? Caption { get; set; }
 }

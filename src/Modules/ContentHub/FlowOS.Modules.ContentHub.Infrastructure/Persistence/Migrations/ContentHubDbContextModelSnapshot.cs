@@ -49,10 +49,18 @@ namespace FlowOS.Modules.ContentHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(2500)")
                         .HasColumnName("embed");
 
+                    b.Property<string>("Gallery")
+                        .HasColumnType("text")
+                        .HasColumnName("gallery_items");
+
                     b.Property<string>("Heading")
                         .HasMaxLength(10000)
                         .HasColumnType("character varying(10000)")
                         .HasColumnName("heading");
+
+                    b.Property<string>("Image")
+                        .HasColumnType("text")
+                        .HasColumnName("image");
 
                     b.Property<int>("Order")
                         .HasColumnType("integer")

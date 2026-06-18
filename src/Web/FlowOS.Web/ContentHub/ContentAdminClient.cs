@@ -68,7 +68,7 @@ public sealed class ContentAdminClient : IContentAdminClient
             new CreateContentPageCommand(tenantId, slug, title,
                 string.IsNullOrWhiteSpace(body)
                     ? []
-                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)]),
+                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null, null, null, null, null)]),
             cancellationToken);
 
     public Task<ContentPageDto> CreatePageWithBlocksAsync(
@@ -83,7 +83,7 @@ public sealed class ContentAdminClient : IContentAdminClient
             new UpdateContentPageCommand(tenantId, new ContentPageId(id), title,
                 string.IsNullOrWhiteSpace(body)
                     ? []
-                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null)],
+                    : [new ContentBlockRequest("RichText", 1, null, null, body, null, null, null, null, null, null, null, null)],
                 metaTitle, metaDescription, ogImageUrl),
             cancellationToken);
 

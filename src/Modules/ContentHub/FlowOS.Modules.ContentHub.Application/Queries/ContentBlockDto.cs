@@ -12,7 +12,11 @@ public sealed record ContentBlockDto(
     string? CtaLabel,
     string? CtaUrl,
     string? EmbedUrl,
-    string? EmbedCaption)
+    string? EmbedCaption,
+    string? ImageMediaRef,
+    string? ImageAltText,
+    string? ImageCaption,
+    IReadOnlyList<GalleryItemDto>? GalleryItems)
 {
     public static ContentBlockDto From(ContentBlock block) => new(
         block.Id.Value,
@@ -24,5 +28,9 @@ public sealed record ContentBlockDto(
         block.Cta?.Label,
         block.Cta?.Url,
         block.Embed?.Url,
-        block.Embed?.Caption);
+        block.Embed?.Caption,
+        block.Image?.MediaRef,
+        block.Image?.AltText,
+        block.Image?.Caption,
+        block.Gallery?.Items.Select(g => new GalleryItemDto(g.MediaRef, g.AltText, g.Caption)).ToList());
 }
