@@ -184,19 +184,18 @@ else
     private List<BookingDto> _bookings = [];
     private BookingDto? _selectedBooking;
     private Guid? _selectedId;
-
     private string? _listMessage;
     private string? _inspectorMessage;
     private bool _listSuccess;
     private bool _inspectorSuccess;
     private bool _isLoading;
+    private bool _showCancelForm;
+    private bool _isCancelling;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
 
     private ClientDto? _selectedClient;
-    private bool _showCancelForm;
-    private bool _isCancelling;
     private string _cancelClassStartText = string.Empty;
     private string _cancelWindowHoursText = string.Empty;
     private string _cancelReasonCode = string.Empty;
@@ -220,6 +219,9 @@ else
         double.TryParse(_cancelWindowHoursText, out var h) && h >= 0 &&
         !string.IsNullOrWhiteSpace(_cancelReasonCode);
 
+    private static string BadgeClass(string status) =>
+        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
@@ -235,23 +237,6 @@ else
             ResetInspector();
         }
     }
-
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingColumns() =>
-    [
-        new() { Header = Shared["Table.Status"], Value = b => b.Status, Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
-        new() { Header = Localizer["BookingList.Requested"], Value = b => b.RequestedAtUtc.ToString("g") },
-        new() { Header = Localizer["BookingList.ColConfirmed"], Value = b => b.ConfirmedAtUtc?.ToString("g") ?? "—" },
-    ];
-
-    private Task SelectBookingAsync(BookingDto booking)
-    {
-        var newId = _selectedId == booking.Id ? (Guid?)null : booking.Id;
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
-        return Task.CompletedTask;
-    }
-
-    private void CloseInspector(bool _)
-        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
     private async Task OnClientSelectedAsync(ClientDto? client)
     {
@@ -316,6 +301,16 @@ else
         _page++;
         return LoadPageAsync(_selectedClient.Id);
     }
+
+    private Task SelectBookingAsync(BookingDto booking)
+    {
+        var newId = _selectedId == booking.Id ? (Guid?)null : booking.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void CloseInspector(bool _)
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
     private void ShowCancelForm(MouseEventArgs _) => _showCancelForm = true;
     private void DismissCancelForm(MouseEventArgs _) => _showCancelForm = false;
@@ -382,8 +377,13 @@ else
             : null;
     }
 
-    private static string BadgeClass(string status) =>
-        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingColumns() =>
+    [
+        new() { Header = Shared["Table.Status"], Value = b => b.Status,
+                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
+        new() { Header = Localizer["BookingList.Requested"], Value = b => b.RequestedAtUtc.ToString("g") },
+        new() { Header = Localizer["BookingList.ColConfirmed"], Value = b => b.ConfirmedAtUtc?.ToString("g") ?? "—" },
+    ];
 
     private enum BookingListState { Ready, Results, Forbidden }
 }

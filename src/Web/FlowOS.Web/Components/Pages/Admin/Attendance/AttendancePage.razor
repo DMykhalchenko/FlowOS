@@ -1,5 +1,4 @@
 @page "/admin/attendance"
-@page "/admin/attendance/{BookingId:guid}"
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Attendance.Application.Commands
 @using FlowOS.Modules.Attendance.Application.Queries
@@ -19,16 +18,17 @@
 
 <PageTitle>@Localizer["Attendance.PageTitle"] - FlowOS</PageTitle>
 
-<FlowAppView InspectorOpen="false"
-             MasterLabel="@Localizer["Attendance.Title"]">
+<h1 class="sr-only" id="attendance-region-title">@Localizer["Attendance.Title"]</h1>
+
+<FlowAppView MasterLabel="@Localizer["Attendance.Title"]">
 
     <Toolbar>
         @if (BookingId.HasValue && BookingId.Value != Guid.Empty)
         {
-            <a href="/admin/attendance" class="flow-button flow-button-ghost flow-button-md">
-                <FlowIcon Name="chevron-left" Size="16" />
-                <span class="flow-button-label">@Shared["Nav.Attendance"]</span>
-            </a>
+            <FlowButton Text="@Shared["Common.Back"]"
+                        Icon="arrow_back"
+                        Style="FlowButtonStyle.Secondary"
+                        Click="@GoToSelectBooking" />
         }
         <span class="flow-toolbar-title">@Shared["Nav.Attendance"]</span>
         @if (State != AttendancePageState.Loading && State != AttendancePageState.SelectBooking && State != AttendancePageState.Forbidden)
@@ -129,7 +129,7 @@
         FlowOSRoles.Host
     };
 
-    [Parameter]
+    [SupplyParameterFromQuery(Name = "bookingId")]
     public Guid? BookingId { get; set; }
 
     [CascadingParameter]
@@ -211,8 +211,10 @@
 
     private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingSelectColumns() =>
     [
-        new() { Header = Shared["Table.Status"], Value = b => b.Status, Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
-        new() { Header = Localizer["Attendance.ColBooked"], Value = b => ScheduleTimeFormatter.ToStudioLocal(b.RequestedAtUtc, _studioTimeZone) },
+        new() { Header = Shared["Table.Status"], Value = b => b.Status,
+                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
+        new() { Header = Localizer["Attendance.ColBooked"],
+                Value = b => ScheduleTimeFormatter.ToStudioLocal(b.RequestedAtUtc, _studioTimeZone) },
     ];
 
     private Task SelectBookingAsync(BookingDto booking)
@@ -224,9 +226,7 @@
     private async Task MarkAsync(AttendanceMark mark)
     {
         if (_tenantId is null || _pendingMark is not null)
-        {
             return;
-        }
 
         _pendingMark = mark;
         _message = null;
@@ -236,9 +236,7 @@
             var result = await AttendanceClient.MarkAsync(_tenantId.Value, BookingId!.Value, mark, CancellationToken.None);
             ApplyResult(result, notFoundMessage: Localizer["Attendance.RecordNotFound"]);
             if (result.Kind == AttendanceAdminResultKind.Success)
-            {
                 _message = Localizer["Attendance.Marked", result.Record!.Status];
-            }
         }
         catch
         {
@@ -283,9 +281,7 @@
         _clientBookings = [];
 
         if (client is null || _tenantId is null)
-        {
             return;
-        }
 
         var result = await BookingClient.GetClientBookingsAsync(
             new TenantId(_tenantId.Value), client.Id, 1, RecentBookingsPageSize, CancellationToken.None);
@@ -293,16 +289,15 @@
     }
 
     private void OpenBooking(Guid bookingId)
-    {
-        Navigation.NavigateTo($"/admin/attendance/{bookingId}");
-    }
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("bookingId", bookingId.ToString()));
+
+    private void GoToSelectBooking(MouseEventArgs _)
+        => Navigation.NavigateTo("/admin/attendance");
 
     private async Task<ClaimsPrincipal> GetUserAsync()
     {
         if (AuthenticationStateTask is null)
-        {
             return new ClaimsPrincipal(new ClaimsIdentity());
-        }
 
         var state = await AuthenticationStateTask;
         return state.User;
@@ -316,7 +311,6 @@
     {
         var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-
         return Guid.TryParse(value, out tenantId);
     }
 

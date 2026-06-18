@@ -310,6 +310,15 @@
   <data name="BookingList.Requested" xml:space="preserve">
     <value>Requested</value>
   </data>
+  <data name="BookingList.InspectorAria" xml:space="preserve">
+    <value>Booking detail</value>
+  </data>
+  <data name="BookingList.ColConfirmed" xml:space="preserve">
+    <value>Confirmed at</value>
+  </data>
+  <data name="BookingList.ColCancelled" xml:space="preserve">
+    <value>Cancelled at</value>
+  </data>
   <data name="BookingList.ClassStart" xml:space="preserve">
     <value>Class start (UTC)</value>
   </data>
