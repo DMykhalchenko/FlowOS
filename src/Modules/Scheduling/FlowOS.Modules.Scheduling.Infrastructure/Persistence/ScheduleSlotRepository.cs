@@ -46,6 +46,23 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
                     .ToListAsync(cancellationToken)
                     .ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(
+        IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (instructorIds.Count == 0) return [];
+        var rawIds = instructorIds.Select(i => i.Value).ToList();
+        return await _db.ScheduleSlots
+            .Where(s =>
+                s.InstructorId != null &&
+                rawIds.Contains(s.InstructorId!.Value.Value) &&
+                s.Status == ScheduleSlotStatus.BookingOpen &&
+                s.TimeRange.StartUtc >= from &&
+                s.TimeRange.StartUtc < to)
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
     {
         _db.ScheduleSlots.Add(slot);
