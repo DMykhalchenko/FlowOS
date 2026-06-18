@@ -146,13 +146,13 @@ public static class AccountEndpoints
             string.IsNullOrWhiteSpace(request.ConfirmPassword))
         {
             errors.Add("All fields are required.");
-            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
         }
 
         if (request.Password != request.ConfirmPassword)
         {
             errors.Add("Passwords do not match.");
-            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
         }
 
         var user = FlowOSUser.CreatePlatformUser(request.Email.Trim());
@@ -161,7 +161,7 @@ public static class AccountEndpoints
         if (!result.Succeeded)
         {
             errors.AddRange(result.Errors.Select(e => e.Description));
-            return Results.Redirect($"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}");
+            return Results.Redirect(RegisterErrorRedirect(errors, request.FullName, request.Email));
         }
 
         // Every account starts as a Student; Host/Teacher facets are deliberate later
@@ -782,6 +782,16 @@ public static class AccountEndpoints
     {
         await signInManager.SignOutAsync();
         return Results.Redirect("/account/sign-in");
+    }
+
+    private static string RegisterErrorRedirect(List<string> errors, string? fullName, string? email)
+    {
+        var url = $"/account/register?error={Uri.EscapeDataString(string.Join("|", errors))}";
+        if (!string.IsNullOrWhiteSpace(fullName))
+            url += $"&fullname={Uri.EscapeDataString(fullName)}";
+        if (!string.IsNullOrWhiteSpace(email))
+            url += $"&email={Uri.EscapeDataString(email)}";
+        return url;
     }
 
     private static string BuildSignInUrl(string? returnUrl, string error)

@@ -23,7 +23,7 @@ public sealed class DashboardCreateStudioTests : BunitContext
     }
 
     [Fact]
-    public void Dashboard_Offers_Create_Studio_When_User_Has_No_Studio_Access()
+    public void Dashboard_Offers_Expand_Role_When_User_Has_No_Studio_Access()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "user@example.com")], "test"));
@@ -33,13 +33,11 @@ public sealed class DashboardCreateStudioTests : BunitContext
             .Add(p => p.Value, authState)
             .AddChildContent<DashboardPage>());
 
-        Assert.Contains("Create your studio", cut.Markup, StringComparison.Ordinal);
+        // Non-studio users see an "expand your presence" CTA leading to /activate.
+        var activateLink = cut.Find("a[href='/activate']");
+        Assert.NotNull(activateLink);
 
-        var form = cut.Find("form.flow-create-studio");
-        Assert.Equal("/account/create-studio", form.GetAttribute("action"));
-        Assert.Equal("post", form.GetAttribute("method"));
-
-        // Staff-only shortcuts must not be offered to a user without studio access.
+        // Admin shortcuts must not be offered to a user without studio access.
         Assert.DoesNotContain("/admin/crm", cut.Markup, StringComparison.Ordinal);
     }
 
