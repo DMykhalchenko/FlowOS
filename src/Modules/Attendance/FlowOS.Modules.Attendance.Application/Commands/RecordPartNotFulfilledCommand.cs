@@ -4,10 +4,13 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
+// ScheduledStartAt: the UTC start time of the session slot — used to enforce the
+// no-show window (DEC-027, #1315). The caller (API/job) owns this value.
 public sealed record RecordPartNotFulfilledCommand(
     TenantId TenantId,
     ActOccurrenceId OccurrenceId,
     ActRole Role,
+    DateTimeOffset ScheduledStartAt,
     TrustSubjectRef? Subject = null);
 
 public sealed class RecordPartNotFulfilledHandler
@@ -18,6 +21,9 @@ public sealed class RecordPartNotFulfilledHandler
 
     public async Task HandleAsync(RecordPartNotFulfilledCommand command, CancellationToken cancellationToken)
     {
+        if (!AttendanceWindowPolicy.Default.IsNoShowRecordingAllowed(command.ScheduledStartAt, DateTimeOffset.UtcNow))
+            throw new InvalidOperationException("attendance.window_not_expired");
+
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
