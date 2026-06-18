@@ -4,6 +4,7 @@ using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Components.Shared;
 
 namespace FlowOS.Web.Student;
 
@@ -21,7 +22,17 @@ public sealed record StudentFeedItemDto(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     string StudioName,
-    string InstructorDisplayName);
+    string InstructorDisplayName,
+    int CapacityTotal = 0,
+    int? CapacityBooked = null,
+    string? InstructorPhotoUrl = null,
+    string? StudioPhotoUrl = null,
+    string? Location = null,
+    Guid? BookingId = null,
+    string? DisciplineElement = null) : IFeedItem
+{
+    Guid IFeedItem.Id => SlotId;
+}
 
 public sealed class StudentClient : IStudentClient
 {
@@ -83,6 +94,7 @@ public sealed class StudentClient : IStudentClient
             s.StartUtc,
             s.EndUtc,
             studioNames.GetValueOrDefault(s.TenantId, string.Empty),
-            s.InstructorDisplayName)).ToList();
+            s.InstructorDisplayName,
+            CapacityTotal: s.CapacityTotal)).ToList();
     }
 }

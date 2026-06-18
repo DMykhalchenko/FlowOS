@@ -589,6 +589,45 @@
   <data name="Feed.SlotAt" xml:space="preserve">
     <value>at</value>
   </data>
+  <data name="Feed.ViewToggle" xml:space="preserve">
+    <value>View mode</value>
+  </data>
+  <data name="Feed.ViewWeek" xml:space="preserve">
+    <value>Week</value>
+  </data>
+  <data name="Feed.ViewMonth" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Feed.NavBack" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="Feed.NavForward" xml:space="preserve">
+    <value>Next period</value>
+  </data>
+  <data name="Feed.Error" xml:space="preserve">
+    <value>Failed to load events.</value>
+  </data>
+  <data name="Feed.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Feed.Booked" xml:space="preserve">
+    <value>You have a booking</value>
+  </data>
+  <data name="Feed.Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Feed.Spots" xml:space="preserve">
+    <value>spots</value>
+  </data>
+  <data name="Feed.Of" xml:space="preserve">
+    <value>of</value>
+  </data>
+  <data name="Feed.OpenDetail" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Feed.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>
