@@ -328,6 +328,15 @@
   <data name="BookingList.Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
+  <data name="BookingList.InspectorAria" xml:space="preserve">
+    <value>Booking detail</value>
+  </data>
+  <data name="BookingList.ColConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="BookingList.ColCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="CreateBooking.PageTitle" xml:space="preserve">
     <value>New Booking</value>
   </data>
