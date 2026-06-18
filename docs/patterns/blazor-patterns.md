@@ -82,6 +82,77 @@ The overflow panel is positioned `bottom: calc(100% + 10px)` relative to the ⋮
 
 Pure CSS media queries do not support hysteresis (different enter/exit thresholds). The discrete breakpoints above are jitter-free in practice; if continuous-resize flicker is observed at a boundary, a small `ResizeObserver`-based Blazor interop can be added — but is not currently needed.
 
+## App-Shell Layout — Master-Detail Pattern
+
+> Reference implementation: `ClientListPage.razor` (CRM). Issue #1351.
+
+### Invariant: app behaviour, not OS cosmetics
+
+FlowOS admin pages target **app behaviour** — viewport-filling workspace with independently scrolling zones. They do **not** imitate a desktop OS: no fake window frames, no drag-to-move, no minimise/maximise, no desktop metaphors. The correct reference is GitHub Projects (zonal layout, detail beside list), not macOS.
+
+### Three-zone shell
+
+Use `FlowAppView` for any admin page with a list + selectable detail:
+
+```razor
+<FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+             InspectorOpenChanged="@CloseInspector"
+             MasterLabel="…"
+             InspectorLabel="…">
+    <Toolbar>…</Toolbar>
+    <Master>…</Master>
+    <Inspector>…</Inspector>  @* null = no inspector column *@
+</FlowAppView>
+```
+
+| Zone | Responsibility | CSS class |
+|------|---------------|-----------|
+| Toolbar | Breadcrumb title + search + primary action — all in one row | `flow-app-toolbar` |
+| Master | Scrollable list; rows are clickable (not a "View" button) | `flow-app-master` |
+| Inspector | Detail panel; host page controls empty/loaded/error states | `flow-app-inspector` |
+
+**Layout:**
+- Shell: `height: 100dvh; overflow: hidden` — page does not scroll; zones scroll independently.
+- Desktop (≥760px): CSS Grid `1fr clamp(300px, 30%, 420px)` when `.has-inspector` present.
+- Mobile (<760px): inspector is a `position:fixed` bottom sheet that slides up from `translateY(100%)` to `translateY(0)` on `.inspector-open`.
+
+### Deep-link via query param
+
+Selection state lives in the URL, not only in component memory. This preserves deep-link, F5, and back-button behaviour without a separate route.
+
+```csharp
+// Row clicked — update URL (replace: true keeps history clean)
+Navigation.NavigateTo(
+    Navigation.GetUriWithQueryParameter("id", clientId.ToString()), replace: true);
+
+// Close inspector — clear the param
+Navigation.NavigateTo(
+    Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
+
+// Deep-link read on init — [SupplyParameterFromQuery] drives OnParametersSetAsync
+[SupplyParameterFromQuery(Name = "id")]
+public Guid? Id { get; set; }
+```
+
+Use `replace: true` so the browser back button goes back to the page the user navigated *from*, not to a previous selection state within the same view.
+
+### Removing old detail routes
+
+When migrating a module to master-detail, **delete the `/detail/{id}` route page entirely**. Do not keep it as a redirect — it creates a dead code path and confuses the router.
+
+### Inspector empty state
+
+When nothing is selected, render a hint (`.flow-inspector-hint`) inside the Inspector slot — never an empty `<aside>`. The column must always communicate its purpose.
+
+### Migrating new modules
+
+1. Identify the list page + detail page.
+2. Audit detail complexity. If detail is heavily multi-tab or contains embedded lists > 400px wide, discuss with UX before forcing it into an inspector.
+3. Merge list + detail into one page file. Move detail logic into `_inspector*` fields.
+4. Delete the old detail route page.
+5. Add `ClientList.SelectClientHint` and `ClientList.ListAria` localisation keys.
+6. Existing list handler tests and domain tests are unchanged (pure UI migration).
+
 ## Anti-Patterns
 
 - booking/payment/gamification rules inside Razor components
