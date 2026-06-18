@@ -51,7 +51,8 @@ public sealed class GetStudentFeedHandler
                     s.TimeRange.StartUtc,
                     s.TimeRange.EndUtc,
                     s.TenantId.Value,
-                    instructor?.DisplayName ?? string.Empty);
+                    instructor?.DisplayName ?? string.Empty,
+                    s.Capacity);
             })
             .OrderBy(s => s.StartUtc)
             .ToList();
@@ -64,4 +65,5 @@ public sealed record StudentFeedSlotDto(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     Guid TenantId,
-    string InstructorDisplayName);
+    string InstructorDisplayName,
+    int CapacityTotal);

@@ -273,6 +273,13 @@
     --wave:    #4a6075;
     --wave-lo: rgba(74,96,117,.14);
 
+    /* Washi discipline elements — mastery-map palette */
+    --wood:  #6f8a4e;
+    --fire:  #b25a42;
+    --earth: #bb8a3e;
+    --metal: #9a958c;
+    --water: #4a6075;
+
     /* 黄土 ouchre — warm secondary */
     --ouchre:    #b87333;
     --ouchre-hi: #c9843f;
@@ -403,6 +410,13 @@
     /* 水 wave — water blue — brand flow motif */
     --wave:    #6a86a0;
     --wave-lo: rgba(106,134,160,.16);
+
+    /* Washi discipline elements — mastery-map palette */
+    --wood:  #8ba566;
+    --fire:  #ca6e54;
+    --earth: #cf9f54;
+    --metal: #b0aaa0;
+    --water: #6a86a0;
 
     --ai:    #6a8aa0;
     --ai-lo: rgba(106,138,160,.12);

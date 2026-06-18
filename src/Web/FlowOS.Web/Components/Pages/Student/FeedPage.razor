@@ -21,40 +21,20 @@
         </nav>
     </header>
 
-    @if (_state == PageState.NoContext)
+    @if (_actorId is null && _initialized)
     {
         <p class="me-empty">@Localizer["Feed.NoContext"]</p>
     }
-    else if (_state == PageState.Loading)
+    else if (_actorId is not null)
     {
-        <p class="me-empty" aria-busy="true">@Localizer["Feed.Loading"]</p>
-    }
-    else if (_feed.Count == 0)
-    {
-        <div class="me-empty-state">
-            <p class="me-empty">@Localizer["Feed.Empty"]</p>
-            <p class="me-empty-hint">@Localizer["Feed.EmptyHint"]</p>
-        </div>
-    }
-    else
-    {
-        <div class="me-cards">
-            @foreach (var item in _feed)
-            {
-                <div class="feed-card">
-                    <div class="feed-card-time">@item.StartUtc.ToLocalTime().ToString("dddd, d MMMM · HH:mm") – @item.EndUtc.ToLocalTime().ToString("HH:mm")</div>
-                    <div class="feed-card-title">@item.Title</div>
-                    <div class="feed-card-meta">
-                        <span class="feed-card-instructor">@item.InstructorDisplayName</span>
-                        @if (!string.IsNullOrEmpty(item.StudioName))
-                        {
-                            <span class="feed-card-sep" aria-hidden="true">·</span>
-                            <span class="feed-card-studio">@item.StudioName</span>
-                        }
-                    </div>
-                </div>
-            }
-        </div>
+        <FlowFeed TItem="StudentFeedItemDto"
+                  LoadItems="LoadItems"
+                  EmptyMessage="@Localizer["Feed.Empty"]"
+                  OnOpenDetail="OpenDetail">
+            <EmptyAction>
+                <p class="me-empty-hint">@Localizer["Feed.EmptyHint"]</p>
+            </EmptyAction>
+        </FlowFeed>
     }
 </div>
 
@@ -62,23 +42,21 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private List<StudentFeedItemDto> _feed = [];
-    private PageState _state = PageState.Loading;
+    private PlatformActorId? _actorId;
+    private bool _initialized;
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = PageState.Loading;
+        _actorId = await GetActorIdAsync();
+        _initialized = true;
+    }
 
-        var actorId = await GetActorIdAsync();
-        if (actorId is null)
-        {
-            _state = PageState.NoContext;
-            return;
-        }
+    private Task<IReadOnlyList<StudentFeedItemDto>> LoadItems(DateTimeOffset from, DateTimeOffset to)
+        => StudentClient.GetFeedAsync(_actorId!.Value, from, to, CancellationToken.None);
 
-        var now = DateTimeOffset.UtcNow;
-        _feed = (await StudentClient.GetFeedAsync(actorId.Value, now, now.AddDays(30), CancellationToken.None)).ToList();
-        _state = PageState.Loaded;
+    private static void OpenDetail(StudentFeedItemDto _)
+    {
+        // Detail view — future feature. No-op until slot inspector is implemented.
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
@@ -88,6 +66,4 @@
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
-
-    private enum PageState { Loading, NoContext, Loaded }
 }
