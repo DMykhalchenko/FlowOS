@@ -11,109 +11,159 @@
 
 <PageTitle>@Localizer["MembershipList.Title"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="memberships-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Memberships"]</p>
-            <h1 id="memberships-title">@Localizer["MembershipList.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["MembershipList.NewMembership"]"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/admin/memberships/new"))" />
-    </header>
+<h1 class="sr-only" id="memberships-region-title">@Localizer["MembershipList.Title"]</h1>
 
-    @if (State == MembershipListState.Forbidden)
-    {
+@if (State == MembershipListState.Forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="memberships-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["MembershipList.ForbiddenBody"]</p>
         </section>
-    }
-    else
-    {
-        <section class="flow-panel" aria-label="@Localizer["MembershipList.FilterAria"]">
-            <h2>@Localizer["MembershipList.FilterByClient"]</h2>
-            <FlowClientPicker TenantId="@_tenantId!.Value"
-                              Selected="@_selectedClient"
-                              SelectedChanged="@OnClientSelectedAsync"
-                              Label="@Localizer["MembershipList.Client"]" />
-        </section>
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["MembershipList.ListAria"]"
+                 InspectorLabel="@Localizer["MembershipList.Title"]">
 
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="@MessageClass" role="status">@_message</p>
-        }
+        <Toolbar>
+            <span class="flow-toolbar-title">@Shared["Nav.Memberships"]</span>
+            <div class="flow-toolbar-actions">
+                <FlowButton Text="@Localizer["MembershipList.NewMembership"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/admin/memberships/new"))" />
+            </div>
+        </Toolbar>
 
-        @if (State == MembershipListState.Results)
-        {
-            <section class="flow-panel" aria-label="@Localizer["MembershipList.ListAria"]">
-                <FlowDataGrid TItem="MembershipDto"
-                              Items="@_memberships"
-                              Columns="@MembershipColumns"
-                              AllowPaging="false"
-                              EmptyText="@Localizer["MembershipList.EmptyText"]" />
-
-                @if (_suspendTarget is not null)
-                {
-                    <div class="flow-inline-form" aria-label="@Localizer["MembershipList.SuspendAria"]">
-                        <label>
-                            @Shared["Common.ReasonCode"]
-                            <FlowInput Name="suspend-reason"
-                                       Value="@_suspendReasonCode"
-                                       ValueExpression="@(() => _suspendReasonCode)"
-                                       ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
-                                       Placeholder="@Localizer["MembershipList.ReasonCodePlaceholder"]" />
-                        </label>
-                        <div class="flow-action-row">
-                            <FlowButton Text="@(_suspendingId == _suspendTarget.Id ? Localizer["MembershipList.Suspending"] : Localizer["MembershipList.ConfirmSuspend"])"
-                                        Icon="pause_circle"
-                                        Style="FlowButtonStyle.Destructive"
-                                        Disabled="@(!CanConfirmSuspend || _suspendingId == _suspendTarget.Id)"
-                                        Click="@(() => ConfirmSuspendAsync(_suspendTarget))" />
-                            <FlowButton Text="@Shared["Common.Back"]"
-                                        Icon="arrow_back"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Click="@DismissSuspend" />
-                        </div>
-                    </div>
-                }
-
-                @if (_totalPages > 1)
-                {
-                    <div class="flow-pagination">
-                        <FlowButton Text="@Shared["Common.Previous"]"
-                                    Icon="chevron_left"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page <= 1 || _isLoading)"
-                                    Click="@PreviousPageAsync" />
-                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
-                        <FlowButton Text="@Shared["Common.Next"]"
-                                    Icon="chevron_right"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page >= _totalPages || _isLoading)"
-                                    Click="@NextPageAsync" />
-                    </div>
-                }
+        <Master>
+            <section class="flow-panel" aria-label="@Localizer["MembershipList.FilterAria"]">
+                <h2>@Localizer["MembershipList.FilterByClient"]</h2>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@OnClientSelectedAsync"
+                                  Label="@Localizer["MembershipList.Client"]" />
             </section>
-        }
-    }
-</section>
+
+            @if (!string.IsNullOrWhiteSpace(_listMessage))
+            {
+                <p class="@ListMessageClass" role="status">@_listMessage</p>
+            }
+
+            @if (State == MembershipListState.Results)
+            {
+                <section class="flow-panel" aria-label="@Localizer["MembershipList.ListAria"]">
+                    <FlowDataGrid TItem="MembershipDto"
+                                  Items="@_memberships"
+                                  Columns="@MembershipColumns"
+                                  AllowPaging="false"
+                                  EmptyText="@Localizer["MembershipList.EmptyText"]"
+                                  OnRowClick="@SelectMembershipAsync"
+                                  RowCssClass="@(m => m.Id == _selectedId ? "is-selected" : "")" />
+
+                    @if (_totalPages > 1)
+                    {
+                        <div class="flow-pagination">
+                            <FlowButton Text="@Shared["Common.Previous"]"
+                                        Icon="chevron_left"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page <= 1 || _isLoading)"
+                                        Click="@PreviousPageAsync" />
+                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                            <FlowButton Text="@Shared["Common.Next"]"
+                                        Icon="chevron_right"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page >= _totalPages || _isLoading)"
+                                        Click="@NextPageAsync" />
+                        </div>
+                    }
+                </section>
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedMembership is not null)
+            {
+                @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
+                {
+                    <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
+                }
+
+                <section class="flow-panel" aria-label="@Localizer["MembershipList.InspectorAria"]">
+                    <dl class="flow-detail-list">
+                        <div><dt>@Localizer["MembershipList.ColPlan"]</dt><dd>@_selectedMembership.PlanName</dd></div>
+                        <div><dt>@Localizer["MembershipList.ColVisits"]</dt><dd>@_selectedMembership.RemainingVisits</dd></div>
+                        <div><dt>@Localizer["MembershipList.ColValidUntil"]</dt><dd>@_selectedMembership.ValidUntil.ToString("d")</dd></div>
+                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedMembership.Status)">@_selectedMembership.Status</span></dd></div>
+                    </dl>
+
+                    @if (_selectedMembership.Status == "Active")
+                    {
+                        @if (!_showSuspendForm)
+                        {
+                            <div class="flow-action-row">
+                                <FlowButton Text="@Localizer["MembershipList.Suspend"]"
+                                            Icon="pause_circle"
+                                            Style="FlowButtonStyle.Destructive"
+                                            Click="@ShowSuspendForm" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flow-form-col">
+                                <FlowField Label="@Shared["Common.ReasonCode"]">
+                                    <FlowInput Name="suspend-reason"
+                                               Value="@_suspendReasonCode"
+                                               ValueExpression="@(() => _suspendReasonCode)"
+                                               ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
+                                               Placeholder="@Localizer["MembershipList.ReasonCodePlaceholder"]" />
+                                </FlowField>
+                                <div class="flow-action-row">
+                                    <FlowButton Text="@(_isSuspending ? Localizer["MembershipList.Suspending"] : Localizer["MembershipList.ConfirmSuspend"])"
+                                                Icon="pause_circle"
+                                                Style="FlowButtonStyle.Destructive"
+                                                Disabled="@(!CanConfirmSuspend || _isSuspending)"
+                                                Click="@ConfirmSuspendAsync" />
+                                    <FlowButton Text="@Shared["Common.Back"]"
+                                                Icon="arrow_back"
+                                                Style="FlowButtonStyle.Secondary"
+                                                Click="@DismissSuspendForm" />
+                                </div>
+                            </div>
+                        }
+                    }
+                </section>
+            }
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<MembershipDto> _memberships = [];
-    private string? _message;
-    private bool _isSuccess;
+    private MembershipDto? _selectedMembership;
+    private Guid? _selectedId;
+
+    private string? _listMessage;
+    private string? _inspectorMessage;
+    private bool _listSuccess;
+    private bool _inspectorSuccess;
     private bool _isLoading;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
 
     private ClientDto? _selectedClient;
-    private MembershipDto? _suspendTarget;
-    private Guid? _suspendingId;
+    private bool _showSuspendForm;
+    private bool _isSuspending;
     private string _suspendReasonCode = string.Empty;
 
     private TenantId? _tenantId;
@@ -122,7 +172,11 @@
     private IReadOnlyList<FlowDataGridColumn<MembershipDto>> MembershipColumns => _membershipColumns ??= BuildMembershipColumns();
     private IReadOnlyList<FlowDataGridColumn<MembershipDto>>? _membershipColumns;
 
-    private string MessageClass => _isSuccess
+    private string ListMessageClass => _listSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private string InspectorMessageClass => _inspectorSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
@@ -131,30 +185,43 @@
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
-        State = _tenantId is null ? MembershipListState.Forbidden : MembershipListState.Ready;
+        State = _tenantId is null ? MembershipListState.Forbidden : State;
+
+        var newId = Id;
+        if (newId != _selectedId)
+        {
+            _selectedId = newId;
+            _selectedMembership = newId.HasValue
+                ? _memberships.FirstOrDefault(m => m.Id == newId.Value)
+                : null;
+            ResetInspector();
+        }
     }
 
     private IReadOnlyList<FlowDataGridColumn<MembershipDto>> BuildMembershipColumns() =>
     [
         new() { Header = Localizer["MembershipList.ColPlan"], Value = m => m.PlanName },
-        new() { Header = Localizer["MembershipList.ColMembershipId"], Value = m => m.Id },
         new() { Header = Localizer["MembershipList.ColVisits"], Value = m => m.RemainingVisits },
-        new() { Header = Localizer["MembershipList.ColValidUntil"], Value = m => m.ValidUntil.ToString("g") },
+        new() { Header = Localizer["MembershipList.ColValidUntil"], Value = m => m.ValidUntil.ToString("d") },
         new() { Header = Shared["Table.Status"], Value = m => m.Status, Template = m => @<span class="@BadgeClass(m.Status)">@m.Status</span> },
-        new()
-        {
-            Header = string.Empty,
-            Template = m => @<FlowButton Text="@Localizer["MembershipList.Suspend"]"
-                                         Icon="pause_circle"
-                                         Style="FlowButtonStyle.Destructive"
-                                         Disabled="@(m.Status == "Suspended" || _suspendingId == m.Id)"
-                                         Click="@(() => ShowSuspendFormAsync(m))" />
-        }
     ];
+
+    private Task SelectMembershipAsync(MembershipDto membership)
+    {
+        var newId = _selectedId == membership.Id ? (Guid?)null : membership.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void CloseInspector(bool _)
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
     private async Task OnClientSelectedAsync(ClientDto? client)
     {
         _selectedClient = client;
+        _selectedId = null;
+        _selectedMembership = null;
+
         if (client is null || _tenantId is null)
         {
             _memberships = [];
@@ -169,8 +236,7 @@
     private async Task LoadPageAsync(Guid clientGuid)
     {
         _isLoading = true;
-        _message = null;
-        _suspendTarget = null;
+        _listMessage = null;
 
         try
         {
@@ -180,16 +246,19 @@
             _memberships = [.. result.Items];
             _totalPages = result.TotalPages;
             State = MembershipListState.Results;
+
+            if (_selectedId.HasValue)
+                _selectedMembership = _memberships.FirstOrDefault(m => m.Id == _selectedId.Value);
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _listSuccess = false;
+            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _listSuccess = false;
+            _listMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -211,56 +280,58 @@
         return LoadPageAsync(_selectedClient.Id);
     }
 
-    private Task ShowSuspendFormAsync(MembershipDto membership)
+    private void ShowSuspendForm(MouseEventArgs _)
     {
-        _suspendTarget = _suspendTarget?.Id == membership.Id ? null : membership;
+        _showSuspendForm = true;
         _suspendReasonCode = string.Empty;
-        return Task.CompletedTask;
     }
 
-    private void DismissSuspend(MouseEventArgs _)
-    {
-        _suspendTarget = null;
-    }
+    private void DismissSuspendForm(MouseEventArgs _) => _showSuspendForm = false;
 
-    private async Task ConfirmSuspendAsync(MembershipDto membership)
+    private async Task ConfirmSuspendAsync(MouseEventArgs _)
     {
-        if (string.IsNullOrWhiteSpace(_suspendReasonCode)) return;
-        if (_tenantId is null) return;
+        if (_selectedMembership is null || string.IsNullOrWhiteSpace(_suspendReasonCode) || _tenantId is null) return;
 
-        _suspendingId = membership.Id;
-        _message = null;
+        _isSuspending = true;
+        _inspectorMessage = null;
 
         try
         {
             var updated = await MembershipClient.SuspendMembershipAsync(
                 _tenantId.Value,
-                membership.Id,
+                _selectedMembership.Id,
                 _suspendReasonCode,
                 CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["MembershipList.Suspended", updated.PlanName];
-            _suspendTarget = null;
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["MembershipList.Suspended", updated.PlanName];
+            _showSuspendForm = false;
+            _selectedMembership = updated;
 
-            var idx = _memberships.FindIndex(m => m.Id == membership.Id);
-            if (idx >= 0)
-                _memberships[idx] = updated;
+            var idx = _memberships.FindIndex(m => m.Id == updated.Id);
+            if (idx >= 0) _memberships[idx] = updated;
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
-            _suspendingId = null;
+            _isSuspending = false;
         }
+    }
+
+    private void ResetInspector()
+    {
+        _showSuspendForm = false;
+        _suspendReasonCode = string.Empty;
+        _inspectorMessage = null;
     }
 
     private async Task<TenantId?> ResolveTenantAsync()
@@ -275,10 +346,5 @@
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
-    private enum MembershipListState
-    {
-        Ready,
-        Results,
-        Forbidden
-    }
+    private enum MembershipListState { Ready, Results, Forbidden }
 }
