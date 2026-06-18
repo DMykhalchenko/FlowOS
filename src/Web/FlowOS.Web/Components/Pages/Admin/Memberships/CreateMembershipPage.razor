@@ -12,17 +12,9 @@
 
 <PageTitle>@Localizer["CreateMembership.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="create-membership-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Memberships"]</p>
-            <h1 id="create-membership-title">@Localizer["CreateMembership.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["CreateMembership.BackToMemberships"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/memberships"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["CreateMembership.Title"]"
+                 ParentLabel="@Shared["Nav.Memberships"]"
+                 ParentHref="/admin/memberships">
 
     @if (State == CreateMembershipState.Forbidden)
     {
@@ -124,7 +116,7 @@
             </FlowForm>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]

@@ -13,17 +13,9 @@
 
 <PageTitle>@Localizer["PlaceOrder.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="place-order-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Shop"]</p>
-            <h1 id="place-order-title">@Localizer["PlaceOrder.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["PlaceOrder.BackToOrders"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/shop/orders"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["PlaceOrder.Title"]"
+                 ParentLabel="@Shared["Nav.Shop"]"
+                 ParentHref="/admin/shop/orders">
 
     @if (_forbidden)
     {
@@ -87,7 +79,7 @@
             </FlowForm>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]
