@@ -25,8 +25,32 @@
         align-items: flex-start;
     }
 
-    .pub-avatar {
+    /* Avatar + aura wrapper — relative so the aura bleeds beyond the circle */
+    .pub-avatar-wrap {
+        position: relative;
         flex-shrink: 0;
+        width: 64px;
+        height: 64px;
+    }
+
+    /* Soft element-colour radial blur behind the avatar — static, no animation */
+    .pub-aura {
+        position: absolute;
+        inset: -56%;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .pub-aura--wood  { background: radial-gradient(circle, rgba(94,122,63,.26) 0%, transparent 68%); }
+    .pub-aura--fire  { background: radial-gradient(circle, rgba(196,90,63,.26) 0%, transparent 68%); }
+    .pub-aura--earth { background: radial-gradient(circle, rgba(184,146,60,.26) 0%, transparent 68%); }
+    .pub-aura--metal { background: radial-gradient(circle, rgba(138,144,152,.26) 0%, transparent 68%); }
+    .pub-aura--water { background: radial-gradient(circle, rgba(91,127,160,.26) 0%, transparent 68%); }
+
+    .pub-avatar {
+        position: relative;
+        z-index: 1;
         width: 64px;
         height: 64px;
         border-radius: 50%;
@@ -39,6 +63,16 @@
         align-items: center;
         justify-content: center;
         user-select: none;
+    }
+
+    .pub-avatar-img {
+        position: relative;
+        z-index: 1;
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
     }
 
     .pub-identity {

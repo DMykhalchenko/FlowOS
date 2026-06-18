@@ -281,8 +281,30 @@
         gap: 6px;
     }
 
+    /* Aura wrapper — contains aura divs + avatar label; overflow visible for bleed */
+    .pp-avatar-wrap {
+        position: relative;
+        width: 48px;
+        height: 48px;
+    }
+
+    .pp-aura {
+        position: absolute;
+        inset: -56%;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .pp-aura--wood  { background: radial-gradient(circle, rgba(94,122,63,.24) 0%, transparent 68%); }
+    .pp-aura--fire  { background: radial-gradient(circle, rgba(196,90,63,.24) 0%, transparent 68%); }
+    .pp-aura--earth { background: radial-gradient(circle, rgba(184,146,60,.24) 0%, transparent 68%); }
+    .pp-aura--metal { background: radial-gradient(circle, rgba(138,144,152,.24) 0%, transparent 68%); }
+    .pp-aura--water { background: radial-gradient(circle, rgba(91,127,160,.24) 0%, transparent 68%); }
+
     .pp-avatar-label {
         position: relative;
+        z-index: 1;
         cursor: pointer;
         border-radius: 50%;
         display: block;
@@ -376,3 +398,74 @@
         font-size: 12px;
         padding: 2px 8px;
     }
+
+    /* Practice qualities block — saturation steps + glow dots per discipline */
+    .pq-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pq-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        background: var(--paper, #f7f0e3);
+        border-radius: 8px;
+        border-left: 3px solid var(--line-1, rgba(42,38,32,.15));
+    }
+
+    .pq-row--wood  { border-left-color: rgba(94,122,63,.5); }
+    .pq-row--fire  { border-left-color: rgba(196,90,63,.5); }
+    .pq-row--earth { border-left-color: rgba(184,146,60,.5); }
+    .pq-row--metal { border-left-color: rgba(138,144,152,.5); }
+    .pq-row--water { border-left-color: rgba(91,127,160,.5); }
+
+    .pq-name {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sumi, #2a2620);
+        flex: 1;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .pq-channel {
+        display: flex;
+        gap: 3px;
+        flex-shrink: 0;
+    }
+
+    /* Saturation steps — small squares */
+    .pq-step {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--line-1, rgba(42,38,32,.12));
+    }
+
+    .pq-row--wood  .pq-step--filled { background: rgba(94,122,63,.7); }
+    .pq-row--fire  .pq-step--filled { background: rgba(196,90,63,.7); }
+    .pq-row--earth .pq-step--filled { background: rgba(184,146,60,.7); }
+    .pq-row--metal .pq-step--filled { background: rgba(138,144,152,.7); }
+    .pq-row--water .pq-step--filled { background: rgba(91,127,160,.7); }
+
+    /* Glow dots — circles */
+    .pq-dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--line-1, rgba(42,38,32,.12));
+    }
+
+    .pq-row--wood  .pq-dot--filled { background: rgba(94,122,63,.55); }
+    .pq-row--fire  .pq-dot--filled { background: rgba(196,90,63,.55); }
+    .pq-row--earth .pq-dot--filled { background: rgba(184,146,60,.55); }
+    .pq-row--metal .pq-dot--filled { background: rgba(138,144,152,.55); }
+    .pq-row--water .pq-dot--filled { background: rgba(91,127,160,.55); }
