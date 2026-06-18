@@ -145,6 +145,9 @@
   <data name="ClientList.ListAria" xml:space="preserve">
     <value>Список клієнтів</value>
   </data>
+  <data name="ClientList.SelectClientHint" xml:space="preserve">
+    <value>Виберіть клієнта, щоб переглянути деталі</value>
+  </data>
   <data name="ClientDetail.PageTitle" xml:space="preserve">
     <value>Клієнт</value>
   </data>

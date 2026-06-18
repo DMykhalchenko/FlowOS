@@ -3,6 +3,19 @@
     box-sizing: border-box !important;
 }
 
+/* Accessible visually-hidden utility (screen-reader only) */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* ── Base typography ── */
 html, body {
     min-height: 100%;
@@ -114,9 +127,12 @@ a {
 }
 
 /* ── Layout shell ── */
+/* height:100dvh + overflow:hidden locks the chrome — pages scroll inside flow-content, not the viewport.
+   dvh adapts to mobile browser chrome show/hide. Fixed children (island, bottom-nav) are unaffected. */
 .flow-shell {
     display: grid;
-    min-height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
 }
 
@@ -314,6 +330,9 @@ details:not([open]) .nav-overflow-panel {
 .flow-main {
     min-width: 0;
     background: var(--paper);
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
 }
 
 .flow-header {
@@ -422,6 +441,8 @@ details:not([open]) .nav-overflow-panel {
 
 .flow-content {
     padding: var(--space-6);
+    overflow-y: auto;
+    min-height: 0;
 }
 
 /* ── Page patterns ── */
@@ -1665,4 +1686,211 @@ details:not([open]) .nav-overflow-panel {
 .flow-status-badge-inactive {
     background: var(--paper-deep, #dccdb2);
     color: var(--sumi-3, #897e6c);
+}
+
+/* ── App-shell: fixed-viewport master-detail layout ──────────────────────────
+   FlowAppView renders this three-zone grid. Flow-content scrolls within the
+   shell; each zone controls its own overflow. Pattern: docs/patterns/blazor-patterns.md */
+
+/* Remove flow-content padding when it contains an app-shell view so zones fill flush */
+.flow-content:has(.flow-app-view) {
+    padding: 0;
+}
+
+.flow-app-view {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Two-column mode: only when inspector slot is populated (.has-inspector) */
+@media (min-width: 760px) {
+    .flow-app-view.has-inspector {
+        grid-template-columns: 1fr clamp(300px, 30%, 420px);
+    }
+}
+
+/* ── Toolbar ── */
+.flow-app-toolbar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    padding: 10px var(--space-4, 16px);
+    border-bottom: 1px solid var(--line-1);
+    background: var(--paper);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    min-height: 52px;
+}
+
+/* Breadcrumb label sits left, grows to fill; search + action stay right */
+.flow-toolbar-title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--text-sm, 13px);
+    font-weight: 600;
+    color: var(--sumi, #2a2620);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.flow-toolbar-search {
+    flex: 0 1 240px;
+    min-width: 120px;
+}
+
+.flow-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    flex-shrink: 0;
+}
+
+/* ── Master pane ── */
+.flow-app-master {
+    grid-row: 2;
+    overflow-y: auto;
+    min-width: 0;
+    padding: var(--space-4, 16px);
+    /* clear island dock on desktop */
+    padding-bottom: calc(var(--space-4, 16px) + 72px);
+}
+
+@media (max-width: 759px) {
+    /* clear bottom nav on mobile */
+    .flow-app-master {
+        padding-bottom: calc(var(--space-4, 16px) + 56px + env(safe-area-inset-bottom));
+    }
+}
+
+/* ── Inspector pane ── */
+.flow-app-inspector {
+    grid-row: 2;
+    overflow-y: auto;
+    min-width: 0;
+    border-left: 1px solid var(--line-1);
+    background: var(--paper-1);
+    position: relative;
+    padding: var(--space-4, 16px);
+}
+
+/* Inner scroll body — clears the close button (32px btn + 12px top + 8px gap) */
+.flow-inspector-body {
+    padding-top: calc(32px + var(--space-3, 12px) + var(--space-2, 8px));
+}
+
+/* Close button — absolute top-right of inspector */
+.flow-inspector-close {
+    position: absolute;
+    top: var(--space-3, 12px);
+    right: var(--space-3, 12px);
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: var(--r-sm, 6px);
+    cursor: pointer;
+    color: var(--sumi-3, #897e6c);
+    transition: background 0.12s, color 0.12s;
+}
+
+.flow-inspector-close:hover {
+    background: var(--paper-deep, #dccdb2);
+    color: var(--sumi, #2a2620);
+}
+
+.flow-inspector-close:focus-visible {
+    outline: 2px solid var(--take, #5e7a3f);
+    outline-offset: 2px;
+}
+
+/* Empty-state hint when nothing is selected */
+.flow-inspector-hint {
+    margin-top: var(--space-6, 24px);
+    text-align: center;
+    color: var(--sumi-4, #b3a68d);
+    font-size: var(--text-sm, 13px);
+}
+
+/* Selected row highlight in master table */
+.flow-table tbody tr.is-selected {
+    background: var(--take-lo, rgba(94,122,63,.13));
+}
+
+.flow-table tbody tr:hover {
+    background: var(--paper-deep, #dccdb2);
+    cursor: pointer;
+}
+
+.flow-table tbody tr.is-selected:hover {
+    background: var(--take-lo, rgba(94,122,63,.13));
+}
+
+/* ── Mobile: inspector becomes a bottom sheet (<760px) ── */
+@media (max-width: 759px) {
+    /* Collapse back to single-column on mobile (already default) */
+    .flow-app-view {
+        grid-template-columns: 1fr;
+    }
+
+    .flow-app-inspector {
+        position: fixed;
+        inset: auto 0 0;
+        height: 85dvh;
+        border-left: none;
+        border-top: 1px solid var(--line-1);
+        border-radius: 12px 12px 0 0;
+        z-index: 200;
+        /* slide in from bottom */
+        transform: translateY(100%);
+        transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+        padding-bottom: max(var(--space-4, 16px), env(safe-area-inset-bottom));
+        overflow-y: auto;
+    }
+
+    /* Open state */
+    .flow-app-view.inspector-open .flow-app-inspector {
+        transform: translateY(0);
+    }
+}
+
+/* Drag handle affordance on mobile sheet */
+.flow-inspector-handle {
+    display: none;
+}
+
+@media (max-width: 759px) {
+    .flow-inspector-handle {
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--sumi-4, #b3a68d);
+        margin: 8px auto 12px;
+        flex-shrink: 0;
+    }
+}
+
+/* Scrim behind mobile inspector sheet */
+.flow-inspector-scrim {
+    display: none;
+}
+
+@media (max-width: 759px) {
+    .flow-inspector-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 18, 14, 0.45);
+        z-index: 199;
+        cursor: pointer;
+    }
 }
