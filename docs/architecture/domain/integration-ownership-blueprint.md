@@ -227,7 +227,8 @@ Every integration request must be classified before implementation.
 | Outlook Calendar (organisation) | Studio | Tenant | Enterprise studio IT environments |
 | LiqPay / Stripe | Studio | Tenant | Payment processing (already implemented) |
 | Zapier / Make | Studio | Tenant | Workflow automation for studio ops |
-| Telegram | Both | Both | Practitioner personal notifications (platform); studio broadcast (tenant) |
+| Telegram (platform bot) | Practitioner | Platform | Personal DMs — booking confirmations as teacher, cross-studio alerts; single FlowOS-operated instance |
+| Telegram (tenant bot) | Studio | Tenant | Studio broadcast to clients; per-studio bot token (ADR-0005); DEC-063 |
 
 **Classification rule:** if the integration credential would become useless
 when the practitioner leaves a studio, it is tenant-scoped. If it should
@@ -300,7 +301,7 @@ The resolution rule:
 | Question | When to resolve |
 |---|---|
 | Minimum OAuth scopes for Google Calendar (read-only vs read-write) | Before Google Calendar feature |
-| Telegram: platform-level bot (practitioner DMs) vs tenant-level bot (studio broadcast) — are these the same bot instance? | Before Telegram integration feature |
+| ~~Telegram: platform-level bot (practitioner DMs) vs tenant-level bot (studio broadcast) — are these the same bot instance?~~ | **Decided — DEC-063.** Separate instances: platform bot (FlowOS-operated, `PlatformActorId`-scoped) + per-studio tenant bots (ADR-0005). |
 | Meta Graph API rate limits — shared quota across practitioners or per-practitioner? | Before Meta integration feature |
 | Sync frequency: practitioner calendar sync interval (near-real-time vs periodic) | Before Google Calendar feature |
 | Conflict resolution UX when external calendar event conflicts with FlowOS session | Before Google Calendar feature |
