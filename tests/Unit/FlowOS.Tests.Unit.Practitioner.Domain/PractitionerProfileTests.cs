@@ -251,6 +251,66 @@ public sealed class PractitionerProfileTests
         Assert.Contains(second, profile.Disciplines);
     }
 
+    [Fact]
+    public void AddGalleryItem_AddsItemToGallery()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
+
+        profile.AddGalleryItem(item);
+
+        Assert.Single(profile.Gallery);
+        Assert.Equal(item.Key, profile.Gallery.First().Key);
+    }
+
+    [Fact]
+    public void AddGalleryItem_DuplicateKey_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        profile.AddGalleryItem(item);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => profile.AddGalleryItem(item));
+        Assert.Equal("practitioner.gallery_item_exists", ex.Message);
+    }
+
+    [Fact]
+    public void AddGalleryItem_ExceedsMaximum_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        for (var i = 0; i < 12; i++)
+        {
+            var id = Guid.NewGuid().ToString("N");
+            profile.AddGalleryItem(MediaRef.From($"p.{id}.{Guid.NewGuid():N}"));
+        }
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            profile.AddGalleryItem(MediaRef.From($"p.{Guid.NewGuid():N}.{Guid.NewGuid():N}")));
+        Assert.Equal("practitioner.gallery_full", ex.Message);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_RemovesFromGallery()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+        var item = MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh");
+        profile.AddGalleryItem(item);
+
+        profile.RemoveGalleryItem(item);
+
+        Assert.Empty(profile.Gallery);
+    }
+
+    [Fact]
+    public void RemoveGalleryItem_NotFound_Throws()
+    {
+        var profile = PractitionerProfile.Create(ActorId, "Olena");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            profile.RemoveGalleryItem(MediaRef.From("p.aaaabbbbccccdddd.eeeeffffgggghhhh")));
+        Assert.Equal("practitioner.gallery_item_not_found", ex.Message);
+    }
+
     private static PractitionerProfile CreateActiveProfile()
     {
         var profile = PractitionerProfile.Create(ActorId, "Olena Kovalenko");

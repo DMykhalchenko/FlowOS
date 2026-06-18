@@ -17,7 +17,10 @@ internal static class MediaEndpoints
 {
     internal static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/media").RequireAuthorization();
+        // Platform-scoped assets (avatars, gallery) are public — allow anonymous so /p/{slug}
+        // can render images without auth. The access policy enforces tenant isolation for
+        // tenant-scoped assets regardless of authentication state (ADR-0011).
+        var group = app.MapGroup("/media").AllowAnonymous();
 
         group.MapGet("/{reference}", async (
             string reference,

@@ -1879,4 +1879,43 @@
   <data name="TrustLedger.EarnedHint" xml:space="preserve">
     <value>Довіра здобувається через акти практики — проведені заняття, наданий відгук і спільну відповідальність з іншими практиками та студіями.</value>
   </data>
+  <data name="MediaLibrary.PageTitle" xml:space="preserve">
+    <value>Медіатека — FlowOS</value>
+  </data>
+  <data name="MediaLibrary.Title" xml:space="preserve">
+    <value>Ваше портфоліо</value>
+  </data>
+  <data name="MediaLibrary.Subtitle" xml:space="preserve">
+    <value>Додайте до 12 фото, щоб показати свою роботу на публічному профілі.</value>
+  </data>
+  <data name="MediaLibrary.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="MediaLibrary.Empty" xml:space="preserve">
+    <value>Фотографій ще немає.</value>
+  </data>
+  <data name="MediaLibrary.AddPhoto" xml:space="preserve">
+    <value>Додати фото</value>
+  </data>
+  <data name="MediaLibrary.Uploading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="MediaLibrary.Remove" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="MediaLibrary.Removing" xml:space="preserve">
+    <value>Видалення…</value>
+  </data>
+  <data name="MediaLibrary.TooLarge" xml:space="preserve">
+    <value>Зображення має бути менше 10 МБ.</value>
+  </data>
+  <data name="MediaLibrary.MaxReached" xml:space="preserve">
+    <value>Досягнуто максимум — 12 фото.</value>
+  </data>
+  <data name="MediaLibrary.InvalidType" xml:space="preserve">
+    <value>Дозволені лише JPEG, PNG і WebP зображення.</value>
+  </data>
+  <data name="MediaLibrary.PhotoAlt" xml:space="preserve">
+    <value>Фото портфоліо {0}</value>
+  </data>
 </root>

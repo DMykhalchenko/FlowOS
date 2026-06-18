@@ -48,6 +48,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("display_name");
 
+                    b.Property<string>("Gallery")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("gallery");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(60)

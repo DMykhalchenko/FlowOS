@@ -18,6 +18,8 @@ public interface IPractitionerClient
     Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
+    Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
 }
 
 public sealed class PractitionerClient : IPractitionerClient
@@ -32,6 +34,8 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly MediaUploadService _uploads;
     private readonly SetPractitionerAvatarHandler _setAvatar;
     private readonly ClearPractitionerAvatarHandler _clearAvatar;
+    private readonly AddGalleryItemHandler _addGalleryItem;
+    private readonly RemoveGalleryItemHandler _removeGalleryItem;
 
     public PractitionerClient(
         GetOwnPractitionerProfileHandler getOwnProfile,
@@ -43,7 +47,9 @@ public sealed class PractitionerClient : IPractitionerClient
         GetPublicProfileBySlugHandler getPublicBySlug,
         MediaUploadService uploads,
         SetPractitionerAvatarHandler setAvatar,
-        ClearPractitionerAvatarHandler clearAvatar)
+        ClearPractitionerAvatarHandler clearAvatar,
+        AddGalleryItemHandler addGalleryItem,
+        RemoveGalleryItemHandler removeGalleryItem)
     {
         _getOwnProfile = getOwnProfile;
         _create = create;
@@ -55,6 +61,8 @@ public sealed class PractitionerClient : IPractitionerClient
         _uploads = uploads;
         _setAvatar = setAvatar;
         _clearAvatar = clearAvatar;
+        _addGalleryItem = addGalleryItem;
+        _removeGalleryItem = removeGalleryItem;
     }
 
     public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -93,4 +101,21 @@ public sealed class PractitionerClient : IPractitionerClient
 
     public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _clearAvatar.HandleAsync(new ClearPractitionerAvatarCommand(actorId), cancellationToken);
+
+    public async Task<PractitionerProfileDto> AddGalleryItemAsync(
+        PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        var mediaRef = await _uploads.UploadAsync(
+            new MediaContent(buffer.ToArray(), contentType),
+            MediaScope.ForPlatform(actorId),
+            cancellationToken).ConfigureAwait(false);
+        return await _addGalleryItem.HandleAsync(
+            new AddGalleryItemCommand(actorId, mediaRef), cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<PractitionerProfileDto> RemoveGalleryItemAsync(
+        PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
+        => _removeGalleryItem.HandleAsync(new RemoveGalleryItemCommand(actorId, itemRef), cancellationToken);
 }
