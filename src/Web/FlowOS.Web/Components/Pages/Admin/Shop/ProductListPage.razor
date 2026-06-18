@@ -11,80 +11,114 @@
 
 <PageTitle>@Localizer["ProductList.Title"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="products-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Shop"]</p>
-            <h1 id="products-title">@Localizer["ProductList.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["ProductList.NewProduct"]"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/admin/shop/products/new"))" />
-    </header>
+<h1 class="sr-only" id="products-region-title">@Localizer["ProductList.Title"]</h1>
 
-    @if (_forbidden)
-    {
+@if (_forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="products-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["ProductList.ForbiddenBody"]</p>
         </section>
-    }
-    else
-    {
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="@MessageClass" role="status">@_message</p>
-        }
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["ProductList.ListAria"]"
+                 InspectorLabel="@Localizer["ProductList.Title"]">
 
-        @if (_products.Count > 0 || _loaded)
-        {
-            <section class="flow-panel" aria-label="@Localizer["ProductList.ListAria"]">
-                <FlowDataGrid TItem="ProductDto"
-                              Items="@_products"
-                              Columns="@ProductColumns"
-                              AllowPaging="false"
-                              EmptyText="@Localizer["ProductList.EmptyText"]" />
-
-                @if (_totalPages > 1)
-                {
-                    <div class="flow-pagination">
-                        <FlowButton Text="@Shared["Common.Previous"]"
-                                    Icon="chevron_left"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page <= 1 || _isLoading)"
-                                    Click="@PreviousPageAsync" />
-                        <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
-                        <FlowButton Text="@Shared["Common.Next"]"
-                                    Icon="chevron_right"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@(_page >= _totalPages || _isLoading)"
-                                    Click="@NextPageAsync" />
-                    </div>
-                }
-            </section>
-        }
-        else if (!_isLoading)
-        {
-            <div class="flow-action-row">
-                <FlowButton Text="@Localizer["ProductList.LoadProducts"]"
-                            Icon="refresh"
-                            Style="FlowButtonStyle.Secondary"
-                            Click="@LoadFirstPageAsync" />
+        <Toolbar>
+            <span class="flow-toolbar-title">@Shared["Nav.Shop"]</span>
+            <div class="flow-toolbar-actions">
+                <FlowButton Text="@Localizer["ProductList.NewProduct"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/admin/shop/products/new"))" />
             </div>
-        }
-    }
-</section>
+        </Toolbar>
+
+        <Master>
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <p class="@MessageClass" role="status">@_message</p>
+            }
+
+            @if (_products.Count > 0 || _loaded)
+            {
+                <section class="flow-panel" aria-label="@Localizer["ProductList.ListAria"]">
+                    <FlowDataGrid TItem="ProductDto"
+                                  Items="@_products"
+                                  Columns="@ProductColumns"
+                                  AllowPaging="false"
+                                  EmptyText="@Localizer["ProductList.EmptyText"]"
+                                  OnRowClick="@SelectProductAsync"
+                                  RowCssClass="@(p => p.Id == _selectedId ? "is-selected" : "")" />
+
+                    @if (_totalPages > 1)
+                    {
+                        <div class="flow-pagination">
+                            <FlowButton Text="@Shared["Common.Previous"]"
+                                        Icon="chevron_left"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page <= 1 || _isLoading)"
+                                        Click="@PreviousPageAsync" />
+                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                            <FlowButton Text="@Shared["Common.Next"]"
+                                        Icon="chevron_right"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page >= _totalPages || _isLoading)"
+                                        Click="@NextPageAsync" />
+                        </div>
+                    }
+                </section>
+            }
+            else if (!_isLoading)
+            {
+                <div class="flow-action-row">
+                    <FlowButton Text="@Localizer["ProductList.LoadProducts"]"
+                                Icon="refresh"
+                                Style="FlowButtonStyle.Secondary"
+                                Click="@LoadFirstPageAsync" />
+                </div>
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedProduct is not null)
+            {
+                <section class="flow-panel" aria-label="@Localizer["ProductList.InspectorAria"]">
+                    <dl class="flow-detail-list">
+                        <div><dt>@Shared["Table.Name"]</dt><dd>@_selectedProduct.Name</dd></div>
+                        <div><dt>@Localizer["ProductList.ColCategory"]</dt><dd>@_selectedProduct.Category</dd></div>
+                        <div><dt>@Localizer["ProductList.ColPrice"]</dt><dd>@Money.FromKopecks(_selectedProduct.PriceKopecks).ToDisplay()</dd></div>
+                        <div><dt>@Localizer["ProductList.ColStock"]</dt><dd>@_selectedProduct.StockCount</dd></div>
+                        <div><dt>@Localizer["ProductList.ColAvailable"]</dt><dd>@(_selectedProduct.IsAvailable ? Shared["Common.Yes"] : Shared["Common.No"])</dd></div>
+                    </dl>
+                </section>
+            }
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<ProductDto> _products = [];
+    private ProductDto? _selectedProduct;
+    private Guid? _selectedId;
+
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
     private bool _loaded;
     private bool _forbidden;
+    private bool _initialized;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
@@ -99,10 +133,21 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        var newId = Id;
+        if (newId != _selectedId)
+        {
+            _selectedId = newId;
+            _selectedProduct = newId.HasValue ? _products.FirstOrDefault(p => p.Id == newId.Value) : null;
+        }
+
+        if (_initialized) return;
+
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
-        if (!_forbidden)
-            await LoadFirstPageAsync(default!);
+        if (_forbidden) return;
+
+        _initialized = true;
+        await LoadFirstPageAsync(default!);
     }
 
     private Task LoadFirstPageAsync(MouseEventArgs _)
@@ -124,6 +169,9 @@
             _products = [.. result.Items];
             _totalPages = result.TotalPages;
             _loaded = true;
+
+            if (_selectedId.HasValue)
+                _selectedProduct = _products.FirstOrDefault(p => p.Id == _selectedId.Value);
         }
         catch (InvalidOperationException ex)
         {
@@ -140,6 +188,16 @@
             _isLoading = false;
         }
     }
+
+    private Task SelectProductAsync(ProductDto product)
+    {
+        var newId = _selectedId == product.Id ? (Guid?)null : product.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void CloseInspector(bool _)
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
     private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
     private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
