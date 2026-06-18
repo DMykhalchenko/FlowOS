@@ -85,6 +85,55 @@
                            value="@captured.EmbedCaption"
                            @onchange="@(e => captured.EmbedCaption = e.Value?.ToString())" />
                 }
+                else if (captured.BlockType == "Image")
+                {
+                    <input class="flow-input"
+                           name="block-img-ref-@captured.Order"
+                           placeholder="Media ref (e.g. p.abc.def)"
+                           aria-label="Image media ref"
+                           disabled="@Disabled"
+                           value="@captured.ImageMediaRef"
+                           @onchange="@(e => captured.ImageMediaRef = e.Value?.ToString())" />
+                    <input class="flow-input"
+                           name="block-img-alt-@captured.Order"
+                           placeholder="Alt text"
+                           aria-label="Image alt text"
+                           disabled="@Disabled"
+                           value="@captured.ImageAltText"
+                           @onchange="@(e => captured.ImageAltText = e.Value?.ToString())" />
+                    <input class="flow-input"
+                           name="block-img-cap-@captured.Order"
+                           placeholder="Caption (optional)"
+                           aria-label="Image caption"
+                           disabled="@Disabled"
+                           value="@captured.ImageCaption"
+                           @onchange="@(e => captured.ImageCaption = e.Value?.ToString())" />
+                }
+                else if (captured.BlockType == "Gallery")
+                {
+                    @foreach (var (gi, gIdx) in captured.GalleryItems.Select((g, j) => (g, j)))
+                    {
+                        var capturedGi = gi;
+                        var capturedGIdx = gIdx;
+                        <div class="cbe-gallery-item">
+                            <input class="flow-input" placeholder="Media ref" aria-label="Gallery item media ref" disabled="@Disabled"
+                                   value="@capturedGi.MediaRef"
+                                   @onchange="@(e => capturedGi.MediaRef = e.Value?.ToString() ?? string.Empty)" />
+                            <input class="flow-input" placeholder="Alt text" aria-label="Gallery item alt text" disabled="@Disabled"
+                                   value="@capturedGi.AltText"
+                                   @onchange="@(e => capturedGi.AltText = e.Value?.ToString() ?? string.Empty)" />
+                            <input class="flow-input" placeholder="Caption (optional)" aria-label="Gallery item caption" disabled="@Disabled"
+                                   value="@capturedGi.Caption"
+                                   @onchange="@(e => capturedGi.Caption = e.Value?.ToString())" />
+                            <FlowButton Text="✕" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
+                                        Disabled="@Disabled"
+                                        Click="@(() => captured.GalleryItems.RemoveAt(capturedGIdx))" />
+                        </div>
+                    }
+                    <FlowButton Text="+ Add image" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
+                                Disabled="@Disabled"
+                                Click="@(() => captured.GalleryItems.Add(new GalleryEditorItem()))" />
+                }
             </div>
         </div>
     }
@@ -100,6 +149,8 @@
             <option value="RichText">Rich Text</option>
             <option value="Cta">CTA</option>
             <option value="Embed">Embed</option>
+            <option value="Image">Image</option>
+            <option value="Gallery">Gallery</option>
         </select>
         <FlowButton Text="+ Add block" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
                     Disabled="@Disabled" Click="AddBlock" />

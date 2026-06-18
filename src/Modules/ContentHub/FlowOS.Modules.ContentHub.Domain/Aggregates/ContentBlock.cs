@@ -12,6 +12,8 @@ public sealed class ContentBlock
     public RichTextPayload? RichText { get; private set; }
     public CtaPayload? Cta { get; private set; }
     public EmbedPayload? Embed { get; private set; }
+    public ImagePayload? Image { get; private set; }
+    public GalleryPayload? Gallery { get; private set; }
 
     private ContentBlock() { }
 
@@ -26,4 +28,10 @@ public sealed class ContentBlock
 
     public static ContentBlock CreateEmbed(int order, EmbedPayload payload) =>
         new() { Id = BlockId.New(), Order = order, BlockType = BlockType.Embed, Embed = payload };
+
+    public static ContentBlock CreateImage(int order, ImagePayload payload) =>
+        new() { Id = BlockId.New(), Order = order, BlockType = BlockType.Image, Image = payload };
+
+    public static ContentBlock CreateGallery(int order, GalleryPayload payload) =>
+        new() { Id = BlockId.New(), Order = order, BlockType = BlockType.Gallery, Gallery = payload };
 }

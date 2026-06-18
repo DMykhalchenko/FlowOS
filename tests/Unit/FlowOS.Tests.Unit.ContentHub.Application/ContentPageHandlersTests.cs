@@ -16,7 +16,7 @@ public class ContentPageHandlersTests
     private static readonly TenantId OtherTenant = TenantId.New();
 
     private static IReadOnlyList<ContentBlockRequest> OneBlock(string text = "Body") =>
-        [new ContentBlockRequest("RichText", 1, null, null, text, null, null, null, null)];
+        [new ContentBlockRequest("RichText", 1, null, null, text, null, null, null, null, null, null, null, null)];
 
     [Fact]
     public async Task Create_PersistsDraftPage()

@@ -14,6 +14,45 @@ public class ContentPageTests
     private static IReadOnlyList<ContentBlock> OneRichTextBlock(string markdown = "Welcome.") =>
         [ContentBlock.CreateRichText(1, new RichTextPayload(markdown))];
 
+    [Fact]
+    public void Publish_WithImageBlock_Succeeds()
+    {
+        var block = ContentBlock.CreateImage(1, new ImagePayload("p.abc.def", "A photo", null));
+        var page = ContentPage.Create(Tenant, Slug.Create("with-image"), "Gallery Test", [block], Now);
+
+        page.Publish(Now);
+
+        Assert.Equal(ContentPageStatus.Published, page.Status);
+        Assert.Single(page.Blocks);
+    }
+
+    [Fact]
+    public void Gallery_EmptyItems_Behavior()
+    {
+        var block = ContentBlock.CreateGallery(1, new GalleryPayload([]));
+        var page = ContentPage.Create(Tenant, Slug.Create("empty-gal"), "Gallery Test", [block], Now);
+
+        page.Publish(Now);
+
+        Assert.Equal(ContentPageStatus.Published, page.Status);
+        Assert.Empty(block.Gallery!.Value.Items);
+    }
+
+    [Fact]
+    public void Gallery_WithItems_PreservesOrder()
+    {
+        var items = new List<GalleryItem>
+        {
+            new("p.aaa.111", "First", null),
+            new("p.bbb.222", "Second", "A caption"),
+        };
+        var block = ContentBlock.CreateGallery(1, new GalleryPayload(items));
+
+        Assert.Equal(2, block.Gallery!.Value.Items.Count);
+        Assert.Equal("p.aaa.111", block.Gallery.Value.Items[0].MediaRef);
+        Assert.Equal("A caption", block.Gallery.Value.Items[1].Caption);
+    }
+
     private static ContentPage NewDraft(string title = "About us", IReadOnlyList<ContentBlock>? blocks = null)
         => ContentPage.Create(Tenant, Slug.Create("about"), title, blocks ?? OneRichTextBlock(), Now);
 

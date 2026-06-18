@@ -62,6 +62,37 @@ else if (Page is not null)
                 {
                     <iframe class="pub-content-embed" src="@block.EmbedUrl" title="@block.EmbedCaption" loading="lazy"></iframe>
                 }
+                else if (block.BlockType == "Image" && block.ImageMediaRef is not null)
+                {
+                    <figure class="pub-content-img-wrap">
+                        <img src="/media/@block.ImageMediaRef"
+                             alt="@(block.ImageAltText ?? string.Empty)"
+                             class="pub-content-img"
+                             loading="lazy" />
+                        @if (block.ImageCaption is not null)
+                        {
+                            <figcaption class="pub-content-img-caption">@block.ImageCaption</figcaption>
+                        }
+                    </figure>
+                }
+                else if (block.BlockType == "Gallery" && block.GalleryItems is { Count: > 0 })
+                {
+                    <div class="pub-content-gallery" role="list">
+                        @foreach (var item in block.GalleryItems)
+                        {
+                            <figure class="pub-content-gallery-item" role="listitem">
+                                <img src="/media/@item.MediaRef"
+                                     alt="@item.AltText"
+                                     class="pub-content-gallery-img"
+                                     loading="lazy" />
+                                @if (item.Caption is not null)
+                                {
+                                    <figcaption class="pub-content-gallery-caption">@item.Caption</figcaption>
+                                }
+                            </figure>
+                        }
+                    </div>
+                }
             }
         </div>
     </article>
