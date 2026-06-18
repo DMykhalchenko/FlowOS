@@ -44,8 +44,7 @@ else
             <div class="pub-avatar-wrap">
                 @foreach (var entry in AuraEntries())
                 {
-                    <div class="pub-aura pub-aura--@entry.element"
-                         style="opacity: @entry.weight.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                    <div class="pub-aura pub-aura--@entry.element pub-aura--@AuraOpacityClass(entry.weight)"
                          aria-hidden="true"></div>
                 }
                 @if (Profile!.AvatarRef is not null)
@@ -113,6 +112,15 @@ else
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Take(2)
             .Select(w => char.ToUpperInvariant(w[0])));
+
+    private static string AuraOpacityClass(double weight) => weight switch
+    {
+        <= 0.2 => "op-1",
+        <= 0.4 => "op-2",
+        <= 0.6 => "op-3",
+        <= 0.8 => "op-4",
+        _ => "op-5",
+    };
 
     private IReadOnlyList<(string element, double weight)> AuraEntries()
     {

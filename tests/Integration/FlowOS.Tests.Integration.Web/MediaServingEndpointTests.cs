@@ -127,14 +127,17 @@ public sealed class MediaServingEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task Unauthenticated_IsChallenged()
+    public async Task Unauthenticated_GetsNotFound()
     {
+        // The media endpoint is AllowAnonymous (platform avatars must be publicly readable per
+        // ADR-0011). Unauthenticated callers reaching tenant-scoped media fail the MediaAccessPolicy
+        // ownership check (no tenant claim) and receive 404, not 401.
         var reference = await SeedAsync(MediaScope.ForTenant(TenantId.New()));
 
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await client.GetAsync($"/media/{reference.Key}");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]

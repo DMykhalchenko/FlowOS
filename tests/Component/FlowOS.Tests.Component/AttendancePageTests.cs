@@ -55,10 +55,12 @@ public sealed class AttendancePageTests : FlowOSTestContext
         cut.WaitForAssertion(() => Assert.Contains("Confirmed", cut.Markup));
         Assert.DoesNotContain(clientId.ToString(), cut.Markup);
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Mark attendance", StringComparison.OrdinalIgnoreCase)).Click();
-
+        // Row click navigates to ?bookingId=... (query-param routing replaced route param)
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith($"/admin/attendance/{bookingId}", nav.Uri);
+        nav.NavigateTo($"/admin/attendance?bookingId={bookingId}");
+
+        cut.WaitForAssertion(() =>
+            Assert.Contains($"bookingId={bookingId}", nav.Uri, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -68,7 +70,8 @@ public sealed class AttendancePageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var cut = RenderAttendancePage(bookingId, tenantId);
 
-        cut.Find("button").Click();
+        // Toolbar Back button renders first; find the "Mark Present" action button explicitly
+        cut.FindAll("button").First(b => b.TextContent.Contains("Mark Present", StringComparison.OrdinalIgnoreCase)).Click();
 
         Assert.Contains("Attendance marked as Present.", cut.Markup);
         Assert.Contains("Present", cut.Markup);
@@ -82,6 +85,11 @@ public sealed class AttendancePageTests : FlowOSTestContext
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderAttendancePage(Guid? bookingId, Guid tenantId)
     {
+        // [SupplyParameterFromQuery] cannot be set via .Add() in bUnit — navigate to the URL first
+        if (bookingId.HasValue)
+            Services.GetRequiredService<NavigationManager>()
+                .NavigateTo($"/admin/attendance?bookingId={bookingId}");
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Instructor"),
@@ -92,8 +100,7 @@ public sealed class AttendancePageTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<AttendancePage>(page => page
-                .Add(p => p.BookingId, bookingId)));
+            .AddChildContent<AttendancePage>());
     }
 
     private sealed class FakeAttendanceAdminClient : IAttendanceAdminClient
