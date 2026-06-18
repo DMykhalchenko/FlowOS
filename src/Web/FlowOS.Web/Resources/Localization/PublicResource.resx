@@ -703,4 +703,40 @@
   <data name="ServerError.GoToDashboard" xml:space="preserve">
     <value>Go to dashboard</value>
   </data>
+  <data name="Onboarding.PageTitle" xml:space="preserve">
+    <value>What do you want to practice? — FlowOS</value>
+  </data>
+  <data name="Onboarding.Title" xml:space="preserve">
+    <value>What do you want to practice?</value>
+  </data>
+  <data name="Onboarding.Subtitle" xml:space="preserve">
+    <value>Pick the disciplines that interest you. You can change this any time.</value>
+  </data>
+  <data name="Onboarding.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Onboarding.Saving" xml:space="preserve">
+    <value>Saving…</value>
+  </data>
+  <data name="Onboarding.StartExploring" xml:space="preserve">
+    <value>Start exploring</value>
+  </data>
+  <data name="Onboarding.Skip" xml:space="preserve">
+    <value>Not sure yet — skip for now</value>
+  </data>
+  <data name="Onboarding.Element.Earth" xml:space="preserve">
+    <value>Earth</value>
+  </data>
+  <data name="Onboarding.Element.Fire" xml:space="preserve">
+    <value>Fire</value>
+  </data>
+  <data name="Onboarding.Element.Metal" xml:space="preserve">
+    <value>Metal</value>
+  </data>
+  <data name="Onboarding.Element.Water" xml:space="preserve">
+    <value>Water</value>
+  </data>
+  <data name="Onboarding.Element.Wood" xml:space="preserve">
+    <value>Wood</value>
+  </data>
 </root>

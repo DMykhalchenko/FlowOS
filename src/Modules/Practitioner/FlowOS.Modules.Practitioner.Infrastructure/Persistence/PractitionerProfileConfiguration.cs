@@ -92,7 +92,7 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
 
     private static IReadOnlyCollection<MediaRef> DeserializeGallery(string json)
     {
-        if (string.IsNullOrWhiteSpace(json) || json == "null")
+        if (string.IsNullOrWhiteSpace(json) || json == "null" || json == "{}")
             return [];
 
         var keys = JsonSerializer.Deserialize<string[]>(json, JsonOptions)!;

@@ -16,7 +16,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                 table: "practitioner_profiles",
                 type: "jsonb",
                 nullable: false,
-                defaultValue: "");
+                defaultValueSql: "'[]'::jsonb");
+
+            migrationBuilder.Sql(
+                "UPDATE practitioner.practitioner_profiles SET gallery = '[]'::jsonb WHERE gallery = '{}';");
         }
 
         /// <inheritdoc />
