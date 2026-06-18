@@ -33,8 +33,8 @@ public sealed class DashboardCreateStudioTests : BunitContext
             .Add(p => p.Value, authState)
             .AddChildContent<DashboardPage>());
 
-        // Non-studio users see an "expand your presence" CTA leading to /activate.
-        var activateLink = cut.Find("a[href='/activate']");
+        // Non-studio users see an "expand your presence" CTA leading to settings.
+        var activateLink = cut.Find("a[href='/me/settings']");
         Assert.NotNull(activateLink);
 
         // Admin shortcuts must not be offered to a user without studio access.
