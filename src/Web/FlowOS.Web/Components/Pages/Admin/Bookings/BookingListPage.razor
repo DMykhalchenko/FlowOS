@@ -11,152 +11,182 @@
 
 <PageTitle>@Localizer["BookingList.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="bookings-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Bookings"]</p>
-            <h1 id="bookings-title">@Localizer["BookingList.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["BookingList.NewBooking"]"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/admin/bookings/new"))" />
-    </header>
+<h1 class="sr-only" id="bookings-region-title">@Localizer["BookingList.Title"]</h1>
 
-    @if (State == BookingListState.Forbidden)
-    {
+@if (State == BookingListState.Forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="bookings-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
             <h2>@Shared["Common.AccessUnavailable"]</h2>
             <p>@Localizer["BookingList.ForbiddenBody"]</p>
         </section>
-    }
-    else
-    {
-        <section class="flow-panel" aria-label="@Localizer["BookingList.FilterAria"]">
-            <h2>@Localizer["BookingList.FilterByClient"]</h2>
-            <FlowClientPicker TenantId="@_tenantId!.Value"
-                              Selected="@_selectedClient"
-                              SelectedChanged="@OnClientSelectedAsync"
-                              Label="@Localizer["BookingList.Client"]" />
-        </section>
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedBooking is not null)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["BookingList.ListAria"]"
+                 InspectorLabel="@Localizer["BookingList.Title"]">
 
-        @if (!string.IsNullOrWhiteSpace(_message))
-        {
-            <p class="@MessageClass" role="status">@_message</p>
-        }
+        <Toolbar>
+            <span class="flow-toolbar-title">@Shared["Nav.Bookings"]</span>
+            <div class="flow-toolbar-actions">
+                <FlowButton Text="@Localizer["BookingList.NewBooking"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/admin/bookings/new"))" />
+            </div>
+        </Toolbar>
 
-        @if (State == BookingListState.Results)
-        {
-            @if (_bookings.Count == 0)
+        <Master>
+            <section class="flow-panel" aria-label="@Localizer["BookingList.FilterAria"]">
+                <h2>@Localizer["BookingList.FilterByClient"]</h2>
+                <FlowClientPicker TenantId="@_tenantId!.Value"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@OnClientSelectedAsync"
+                                  Label="@Localizer["BookingList.Client"]" />
+            </section>
+
+            @if (!string.IsNullOrWhiteSpace(_listMessage))
             {
-                <section class="flow-panel flow-state-panel">
-                    <p class="flow-muted">@Localizer["BookingList.EmptyBody"]</p>
-                </section>
+                <p class="@ListMessageClass" role="status">@_listMessage</p>
             }
-            else
-            {
-                <section class="flow-panel" aria-label="@Localizer["BookingList.ListAria"]">
-                    <div class="flow-table-wrapper">
-                    <table class="flow-table">
-                        <thead>
-                            <tr>
-                                <th>@Localizer["BookingList.BookingId"]</th>
-                                <th>@Localizer["BookingList.SlotId"]</th>
-                                <th>@Shared["Table.Status"]</th>
-                                <th>@Localizer["BookingList.Requested"]</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var booking in _bookings)
-                            {
-                                <tr>
-                                    <td>@booking.Id</td>
-                                    <td>@booking.SlotId</td>
-                                    <td><span class="@BadgeClass(booking.Status)">@booking.Status</span></td>
-                                    <td>@booking.RequestedAtUtc.ToString("g")</td>
-                                    <td>
-                                        @if (booking.Status == "Confirmed")
-                                        {
-                                            <FlowButton Text="@Shared["Common.Cancel"]"
-                                                        Icon="cancel"
-                                                        Style="FlowButtonStyle.Destructive"
-                                                        Disabled="@(_cancellingId == booking.Id)"
-                                                        Click="@(() => ShowCancelFormAsync(booking))" />
-                                        }
-                                    </td>
-                                </tr>
-                                @if (_cancelTarget?.Id == booking.Id)
-                                {
-                                    <tr>
-                                        <td colspan="5">
-                                            <div class="flow-inline-form">
-                                                <label>
-                                                    @Localizer["BookingList.ClassStart"]
-                                                    <FlowInput Name="cancel-class-start"
-                                                               @bind-Value="_cancelClassStartText"
-                                                               Placeholder="@Localizer["BookingList.ClassStartPlaceholder"]" />
-                                                </label>
-                                                <label>
-                                                    @Localizer["BookingList.CancellationWindow"]
-                                                    <FlowInput Name="cancel-window-hours"
-                                                               @bind-Value="_cancelWindowHoursText"
-                                                               Placeholder="@Localizer["BookingList.CancellationWindowPlaceholder"]" />
-                                                </label>
-                                                <label>
-                                                    @Shared["Common.ReasonCode"]
-                                                    <FlowInput Name="cancel-reason"
-                                                               @bind-Value="_cancelReasonCode"
-                                                               Placeholder="@Localizer["BookingList.ReasonCodePlaceholder"]" />
-                                                </label>
-                                                <div class="flow-action-row">
-                                                    <FlowButton Text="@(_cancellingId == booking.Id ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
-                                                                Icon="check"
-                                                                Style="FlowButtonStyle.Destructive"
-                                                                Disabled="@(!CanConfirmCancel || _cancellingId == booking.Id)"
-                                                                Click="@(() => ConfirmCancelAsync(booking))" />
-                                                    <FlowButton Text="@Shared["Common.Back"]"
-                                                                Icon="arrow_back"
-                                                                Style="FlowButtonStyle.Secondary"
-                                                                Click="@DismissCancel" />
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            }
-                        </tbody>
-                    </table>
-                    </div>
 
-                    @if (_totalPages > 1)
+            @if (State == BookingListState.Results)
+            {
+                @if (_bookings.Count == 0)
+                {
+                    <section class="flow-panel flow-state-panel">
+                        <p class="flow-muted">@Localizer["BookingList.EmptyBody"]</p>
+                    </section>
+                }
+                else
+                {
+                    <section class="flow-panel" aria-label="@Localizer["BookingList.ListAria"]">
+                        <FlowDataGrid TItem="BookingDto"
+                                      Items="@_bookings"
+                                      Columns="@BookingColumns"
+                                      AllowPaging="false"
+                                      EmptyText="@Localizer["BookingList.EmptyBody"]"
+                                      OnRowClick="@SelectBookingAsync"
+                                      RowCssClass="@(b => b.Id == _selectedBooking?.Id ? "is-selected" : "")" />
+
+                        @if (_totalPages > 1)
+                        {
+                            <div class="flow-pagination">
+                                <FlowButton Text="@Shared["Common.Previous"]"
+                                            Icon="chevron_left"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@(_page <= 1 || _isLoading)"
+                                            Click="@PreviousPageAsync" />
+                                <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                                <FlowButton Text="@Shared["Common.Next"]"
+                                            Icon="chevron_right"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@(_page >= _totalPages || _isLoading)"
+                                            Click="@NextPageAsync" />
+                            </div>
+                        }
+                    </section>
+                }
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedBooking is not null)
+            {
+                @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
+                {
+                    <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
+                }
+
+                <section class="flow-panel" aria-label="@Localizer["BookingList.InspectorAria"]">
+                    <dl class="flow-detail-list">
+                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedBooking.Status)">@_selectedBooking.Status</span></dd></div>
+                        <div><dt>@Localizer["BookingList.Requested"]</dt><dd>@_selectedBooking.RequestedAtUtc.ToString("g")</dd></div>
+                        @if (_selectedBooking.ConfirmedAtUtc.HasValue)
+                        {
+                            <div><dt>@Localizer["BookingList.ColConfirmed"]</dt><dd>@_selectedBooking.ConfirmedAtUtc.Value.ToString("g")</dd></div>
+                        }
+                        @if (_selectedBooking.CancelledAtUtc.HasValue)
+                        {
+                            <div><dt>@Localizer["BookingList.ColCancelled"]</dt><dd>@_selectedBooking.CancelledAtUtc.Value.ToString("g")</dd></div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_selectedBooking.CancellationReasonCode))
+                        {
+                            <div><dt>@Shared["Common.ReasonCode"]</dt><dd>@_selectedBooking.CancellationReasonCode</dd></div>
+                        }
+                    </dl>
+
+                    @if (_selectedBooking.Status == "Confirmed")
                     {
-                        <div class="flow-pagination">
-                            <FlowButton Text="@Shared["Common.Previous"]"
-                                        Icon="chevron_left"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@(_page <= 1 || _isLoading)"
-                                        Click="@PreviousPageAsync" />
-                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
-                            <FlowButton Text="@Shared["Common.Next"]"
-                                        Icon="chevron_right"
-                                        Style="FlowButtonStyle.Secondary"
-                                        Disabled="@(_page >= _totalPages || _isLoading)"
-                                        Click="@NextPageAsync" />
-                        </div>
+                        @if (!_showCancelForm)
+                        {
+                            <div class="flow-action-row">
+                                <FlowButton Text="@Shared["Common.Cancel"]"
+                                            Icon="cancel"
+                                            Style="FlowButtonStyle.Destructive"
+                                            Click="@ShowCancelForm" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="flow-form-col">
+                                <FlowField Label="@Localizer["BookingList.ClassStart"]">
+                                    <FlowInput Name="cancel-class-start"
+                                               Value="@_cancelClassStartText"
+                                               ValueExpression="@(() => _cancelClassStartText)"
+                                               ValueChanged="@(v => _cancelClassStartText = v ?? string.Empty)"
+                                               Placeholder="@Localizer["BookingList.ClassStartPlaceholder"]" />
+                                </FlowField>
+                                <FlowField Label="@Localizer["BookingList.CancellationWindow"]">
+                                    <FlowInput Name="cancel-window-hours"
+                                               Value="@_cancelWindowHoursText"
+                                               ValueExpression="@(() => _cancelWindowHoursText)"
+                                               ValueChanged="@(v => _cancelWindowHoursText = v ?? string.Empty)"
+                                               Placeholder="@Localizer["BookingList.CancellationWindowPlaceholder"]" />
+                                </FlowField>
+                                <FlowField Label="@Shared["Common.ReasonCode"]">
+                                    <FlowInput Name="cancel-reason"
+                                               Value="@_cancelReasonCode"
+                                               ValueExpression="@(() => _cancelReasonCode)"
+                                               ValueChanged="@(v => _cancelReasonCode = v ?? string.Empty)"
+                                               Placeholder="@Localizer["BookingList.ReasonCodePlaceholder"]" />
+                                </FlowField>
+                                <div class="flow-action-row">
+                                    <FlowButton Text="@(_cancellingId == _selectedBooking.Id ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
+                                                Icon="check"
+                                                Style="FlowButtonStyle.Destructive"
+                                                Disabled="@(!CanConfirmCancel || _cancellingId == _selectedBooking.Id)"
+                                                Click="@ConfirmCancelAsync" />
+                                    <FlowButton Text="@Shared["Common.Back"]"
+                                                Icon="arrow_back"
+                                                Style="FlowButtonStyle.Secondary"
+                                                Click="@DismissCancel" />
+                                </div>
+                            </div>
+                        }
                     }
                 </section>
             }
-        }
-    }
-</section>
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<BookingDto> _bookings = [];
-    private string? _message;
-    private bool _isSuccess;
+    private BookingDto? _selectedBooking;
+    private string? _listMessage;
+    private string? _inspectorMessage;
+    private bool _listSuccess;
+    private bool _inspectorSuccess;
     private bool _isLoading;
     private int _page = 1;
     private int _totalPages;
@@ -164,7 +194,7 @@
 
     private ClientDto? _selectedClient;
 
-    private BookingDto? _cancelTarget;
+    private bool _showCancelForm;
     private Guid? _cancellingId;
     private string _cancelClassStartText = string.Empty;
     private string _cancelWindowHoursText = string.Empty;
@@ -173,7 +203,14 @@
     private TenantId? _tenantId;
     private BookingListState State { get; set; } = BookingListState.Ready;
 
-    private string MessageClass => _isSuccess
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingColumns;
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BookingColumns => _bookingColumns ??= BuildBookingColumns();
+
+    private string ListMessageClass => _listSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private string InspectorMessageClass => _inspectorSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
@@ -194,6 +231,8 @@
     private async Task OnClientSelectedAsync(ClientDto? client)
     {
         _selectedClient = client;
+        _selectedBooking = null;
+
         if (client is null || _tenantId is null)
         {
             _bookings = [];
@@ -208,8 +247,7 @@
     private async Task LoadPageAsync(Guid clientGuid)
     {
         _isLoading = true;
-        _message = null;
-        _cancelTarget = null;
+        _listMessage = null;
 
         try
         {
@@ -219,16 +257,19 @@
             _bookings = [.. result.Items];
             _totalPages = result.TotalPages;
             State = BookingListState.Results;
+
+            if (Id.HasValue)
+                _selectedBooking = _bookings.FirstOrDefault(b => b.Id == Id.Value);
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _listSuccess = false;
+            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _listSuccess = false;
+            _listMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -250,57 +291,82 @@
         return LoadPageAsync(_selectedClient.Id);
     }
 
-    private Task ShowCancelFormAsync(BookingDto booking)
+    private Task SelectBookingAsync(BookingDto booking)
     {
-        _cancelTarget = _cancelTarget?.Id == booking.Id ? null : booking;
+        var newId = _selectedBooking?.Id == booking.Id ? (Guid?)null : booking.Id;
+
+        if (newId is null)
+        {
+            CloseInspector(false);
+            return Task.CompletedTask;
+        }
+
+        _selectedBooking = booking;
+        _showCancelForm = false;
         _cancelClassStartText = string.Empty;
         _cancelWindowHoursText = string.Empty;
         _cancelReasonCode = string.Empty;
+        _inspectorMessage = null;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId.ToString()), replace: true);
         return Task.CompletedTask;
     }
 
-    private void DismissCancel(MouseEventArgs _)
+    private void CloseInspector(bool _)
     {
-        _cancelTarget = null;
+        _selectedBooking = null;
+        _showCancelForm = false;
+        _inspectorMessage = null;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
     }
 
-    private async Task ConfirmCancelAsync(BookingDto booking)
+    private void ShowCancelForm(MouseEventArgs _)
     {
+        _showCancelForm = true;
+        _cancelClassStartText = string.Empty;
+        _cancelWindowHoursText = string.Empty;
+        _cancelReasonCode = string.Empty;
+    }
+
+    private void DismissCancel(MouseEventArgs _) => _showCancelForm = false;
+
+    private async Task ConfirmCancelAsync(MouseEventArgs _)
+    {
+        if (_selectedBooking is null) return;
         if (!DateTimeOffset.TryParse(_cancelClassStartText, out var classStart)) return;
         if (!double.TryParse(_cancelWindowHoursText, out var windowHours) || windowHours < 0) return;
         if (string.IsNullOrWhiteSpace(_cancelReasonCode)) return;
         if (_tenantId is null) return;
 
-        _cancellingId = booking.Id;
-        _message = null;
+        _cancellingId = _selectedBooking.Id;
+        _inspectorMessage = null;
 
         try
         {
             var updated = await BookingClient.CancelBookingAsync(
                 _tenantId.Value,
-                booking.Id,
+                _selectedBooking.Id,
                 classStart,
                 TimeSpan.FromHours(windowHours),
                 _cancelReasonCode,
                 CancellationToken.None);
 
-            _isSuccess = true;
-            _message = Localizer["BookingList.Cancelled"];
-            _cancelTarget = null;
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["BookingList.Cancelled"];
+            _showCancelForm = false;
+            _selectedBooking = updated;
 
-            var idx = _bookings.FindIndex(b => b.Id == booking.Id);
-            if (idx >= 0)
-                _bookings[idx] = updated;
+            var idx = _bookings.FindIndex(b => b.Id == updated.Id);
+            if (idx >= 0) _bookings[idx] = updated;
         }
         catch (InvalidOperationException ex)
         {
-            _isSuccess = false;
-            _message = DomainErrorLocalizer.Localize(ex.Message);
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
         }
         catch
         {
-            _isSuccess = false;
-            _message = Shared["Common.UnexpectedError"];
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -316,6 +382,13 @@
             ? tenantId
             : null;
     }
+
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingColumns() =>
+    [
+        new() { Header = Shared["Table.Status"], Value = b => b.Status,
+                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
+        new() { Header = Localizer["BookingList.Requested"], Value = b => b.RequestedAtUtc.ToString("g") },
+    ];
 
     private enum BookingListState
     {
