@@ -5,6 +5,7 @@ using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages.Admin.Memberships;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
@@ -110,30 +111,31 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Should_Suspend_Membership_With_Reason_For_Current_Tenant()
+    public async Task Should_Suspend_Membership_With_Reason_For_Current_Tenant()
     {
         var tenantId = Guid.NewGuid();
         var clientId = Guid.NewGuid();
         var membershipId = Guid.NewGuid();
+        var membership = new MembershipDto(
+            membershipId,
+            clientId,
+            "Unlimited monthly",
+            99,
+            "Active",
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
+            DateTimeOffset.Parse("2026-07-06T09:00:00Z"));
         _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
-        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] =
-        [
-            new MembershipDto(
-                membershipId,
-                clientId,
-                "Unlimited monthly",
-                99,
-                "Active",
-                DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
-                DateTimeOffset.Parse("2026-07-06T09:00:00Z"))
-        ];
+        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [membership];
 
         var cut = RenderMembershipListPage(tenantId);
         SelectClientViaPicker(cut);
 
-        // Click the membership row to open the inspector (Suspend moved to Inspector in FlowAppView)
+        // Radzen <tr> rows have no @onclick; invoke FlowDataGrid.OnRowClick directly.
+        // This calls SelectMembershipAsync → NavigateTo("?id=...") → bUnit updates
+        // [SupplyParameterFromQuery] Id → OnParametersSetAsync sets _selectedMembership.
         cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
-        cut.FindAll("tr").First(tr => tr.TextContent.Contains("Unlimited monthly")).Click();
+        var grid = cut.FindComponent<FlowDataGrid<MembershipDto>>();
+        await cut.InvokeAsync(() => grid.Instance.OnRowClick.InvokeAsync(membership));
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)));
         cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
