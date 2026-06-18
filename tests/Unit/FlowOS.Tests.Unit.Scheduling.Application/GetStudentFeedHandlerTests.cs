@@ -71,6 +71,30 @@ public sealed class GetStudentFeedHandlerTests
     }
 
     [Fact]
+    public async Task GetFeed_PopulatesCapacityTotalFromSlot()
+    {
+        var teacherActor = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Kenji");
+        instructor.LinkActor(teacherActor);
+
+        var slot = ScheduleSlot.Create(Studio, "Capacity Test", new TimeRange(Now, Later), 12, instructor.Id);
+        slot.OpenBooking();
+
+        var slotRepo = new FakeScheduleSlotRepository();
+        await slotRepo.AddAsync(slot, CancellationToken.None);
+
+        var instructorRepo = new FakeStudioInstructorRepository();
+        await instructorRepo.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetStudentFeedHandler(instructorRepo, slotRepo);
+        var result = await handler.HandleAsync(
+            new GetStudentFeedQuery([teacherActor], Now, WindowEnd), CancellationToken.None);
+
+        Assert.Single(result);
+        Assert.Equal(12, result[0].CapacityTotal);
+    }
+
+    [Fact]
     public async Task GetFeed_SlotOutsideWindow_IsExcluded()
     {
         var teacherActor = new PlatformActorId(Guid.NewGuid());

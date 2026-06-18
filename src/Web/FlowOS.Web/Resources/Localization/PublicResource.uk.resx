@@ -589,6 +589,45 @@
   <data name="Feed.SlotAt" xml:space="preserve">
     <value>у</value>
   </data>
+  <data name="Feed.ViewToggle" xml:space="preserve">
+    <value>Режим перегляду</value>
+  </data>
+  <data name="Feed.ViewWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Feed.ViewMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Feed.NavBack" xml:space="preserve">
+    <value>Попередній період</value>
+  </data>
+  <data name="Feed.NavForward" xml:space="preserve">
+    <value>Наступний період</value>
+  </data>
+  <data name="Feed.Error" xml:space="preserve">
+    <value>Не вдалося завантажити події.</value>
+  </data>
+  <data name="Feed.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
+  </data>
+  <data name="Feed.Booked" xml:space="preserve">
+    <value>У вас є запис</value>
+  </data>
+  <data name="Feed.Full" xml:space="preserve">
+    <value>Заповнено</value>
+  </data>
+  <data name="Feed.Spots" xml:space="preserve">
+    <value>місць</value>
+  </data>
+  <data name="Feed.Of" xml:space="preserve">
+    <value>з</value>
+  </data>
+  <data name="Feed.OpenDetail" xml:space="preserve">
+    <value>Відкрити</value>
+  </data>
+  <data name="Feed.Location" xml:space="preserve">
+    <value>Місце</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>
