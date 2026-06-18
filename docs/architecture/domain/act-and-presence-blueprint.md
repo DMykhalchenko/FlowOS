@@ -434,36 +434,28 @@ fresh-migrate gap).
 
 ---
 
-## 12. Open questions (need a human/DEC call before implementation)
+## 12. Open questions — resolved (#1298)
 
-1. **`Acts` vs extended `Attendance` (§1, DEC-039).** Confirm folding into
-   `Attendance` is preferred over a dedicated `Acts` context for trust-clarity. Cheap
-   to decide now; affects module layout and the Architecture-test allow-list.
-2. **`AttendanceRecord` disposition (DEC-040).** Does `ActOccurrence` *replace* the
-   per-booking `AttendanceRecord`, or sit alongside it as the new primary with
-   `AttendanceRecord` as a derived compatibility row for Memberships? M7 is
-   pre-launch, so a clean replace is likely viable — verify no production attendance
-   data depends on the old shape.
-3. **Does M6 exist yet to receive `TrustSignalIssued`?** trust-ledger-blueprint says
-   M6 owns the append contract but has no production caller until M7. Confirm M7 is
-   the first real caller and that the append command gains the DEC-041 role attribute
-   *in the same neutral-phase window* (before any real entry).
-4. **Coordinate DEC-041 (role attribute) with the aura discipline-tag (DEC-037) as
-   one entry-schema decision** to avoid two breaking immutable-entry migrations.
-5. **Walk-in subject resolution at the seam.** A walk-in has a `CRM.Client` (tenant)
-   but may have `LinkedActorId = null` (unregistered) → no `TrustSubjectRef`, no
-   ledger. The occurrence still records the presence fact; the optional trust signal
-   is dormant (graceful degradation, consistent with relationship-blueprint §2).
-   Confirm an unlinked walk-in cannot block sealing.
-6. **Teacher↔Host edge when the teacher is unregistered**
-   (`StudioInstructor.LinkedActorId = null`) — occurrence recorded; the teacher↔host
-   eligibility is dormant (no platform vertex). Confirm the same graceful-degradation
-   rule plus a registration on-ramp.
-7. **Who may call `SealActOccurrenceCommand`** — Host only, or auto-seal on slot
-   end-time? Auto-seal by a timer risks the system-as-actor line (invariant 3) if it
-   *implies* presence. Recommend Host-initiated seal with a non-presence-implying
-   timeout that only records `PartNotFulfilled` for never-assembled parts. Needs an
-   explicit decision.
+All §12 questions are resolved. Decisions recorded in `docs/domain/decision-log.md`.
+
+1. **`Acts` vs extended `Attendance` (§1).** → DEC-039: fold into `Attendance`; no new module.
+2. **`AttendanceRecord` disposition.** → DEC-040: `ActOccurrence` supersedes binary `AttendanceRecord`
+   semantics; `AttendanceMarked` preserved via republish on seal.
+3. **M6→M7 append seam.** → DEC-056: M7 is the sole first production caller of `AppendActEntry`.
+   DEC-041 role attribute must be in entry schema before any occurrence is sealed.
+4. **Coordinate DEC-041 + DEC-037 entry schema.** → Sub-question open inside DEC-041; must land in
+   same migration window (blueprint §12.4 tracked there).
+5. **Walk-in with `LinkedActorId = null` cannot block sealing.** → DEC-057: mint a tenant-local
+   surrogate `TrustSubjectRef` from `CRM.ClientId` (`IsPlatformRooted = false`); presence assembles
+   normally; `TrustEdgeEligibilityRaised` suppressed for surrogate subjects; sealing never blocked.
+6. **Dormant teacher↔host edge + registration on-ramp.** → DEC-058: graceful degradation confirmed
+   (symmetric to DEC-057); on-ramp is forward-only — `InstructorActorLinked` event signals registration;
+   past sealed occurrences remain dormant permanently (no retroactive activation).
+7. **`SealActOccurrenceCommand` trigger.** → DEC-059: Host-initiated (authorized) + background
+   `OccurrenceTimeoutService` (24h grace) issues `TimeoutSealActOccurrenceCommand` which resolves
+   Pending→`NotFulfilled` then seals in one transaction. New invariant: `Seal()` throws
+   `act.cannot_seal_with_pending_parts` if any part is still Pending. `TrustEdgeEligibilityRaised`
+   only for `Present` parts — timeout-set `NotFulfilled` parts never generate eligibility.
 
 ---
 
@@ -477,5 +469,9 @@ fresh-migrate gap).
 | DEC-042 | No student↔student edge is a hard, structurally-enforced anti-gaming invariant, checked at edge-eligibility computation **and** the M6 append seam. |
 | DEC-043 | `IPresenceProof` first impl = mutual human confirmation + independent Host-anchor; crypto (signature aggregation, never Shamir) is a deferred optional impl of the same port. |
 | DEC-044 | Occurrence (fact) and trust-signal (value) are two separate sequential events; the signal is optional / per-participant / per-edge — presence-key ≠ quality verdict. |
+| DEC-056 | M7 is the sole first production caller of `AppendActEntry` / `TrustSignalIssued`; DEC-041 role attribute must land before any M7 occurrence is sealed. |
+| DEC-057 | Walk-in with `LinkedActorId = null` → tenant-local surrogate `TrustSubjectRef` (`IsPlatformRooted = false`); sealing never blocked; eligibility and signal suppressed for surrogates. |
+| DEC-058 | Dormant teacher↔host eligibility when teacher unregistered; forward-only on-ramp via `InstructorActorLinked`; no retroactive activation of sealed occurrences. |
+| DEC-059 | Host-initiated seal + `OccurrenceTimeoutService` (24h grace) via `TimeoutSealActOccurrenceCommand`; new invariant `act.cannot_seal_with_pending_parts`; eligibility only for `Present` parts. |
 
 Governed by ADR-0012 (`docs/adr/0012-act-and-presence-proof.md`).
