@@ -59,7 +59,7 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         }
 
         return filtered
-            .OrderBy(p => p.Id)
+            .OrderBy(p => p.Id.Value)
             .Skip(skip)
             .Take(take)
             .ToList();
