@@ -310,15 +310,6 @@
   <data name="BookingList.Requested" xml:space="preserve">
     <value>Запит</value>
   </data>
-  <data name="BookingList.InspectorAria" xml:space="preserve">
-    <value>Деталі бронювання</value>
-  </data>
-  <data name="BookingList.ColConfirmed" xml:space="preserve">
-    <value>Підтверджено о</value>
-  </data>
-  <data name="BookingList.ColCancelled" xml:space="preserve">
-    <value>Скасовано о</value>
-  </data>
   <data name="BookingList.ClassStart" xml:space="preserve">
     <value>Початок заняття (UTC)</value>
   </data>
