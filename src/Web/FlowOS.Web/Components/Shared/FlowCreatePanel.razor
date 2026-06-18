@@ -1,0 +1,25 @@
+@* Create/edit form shell (docs/patterns/blazor-patterns.md).
+   Two zones: Toolbar (back link + title) / Body (centred ≤640px form).
+   Same height:100dvh viewport contract as FlowAppView — feels like one workspace. *@
+
+<div class="flow-create-view">
+    <div class="flow-create-toolbar">
+        <a href="@ParentHref" class="flow-button flow-button-ghost flow-button-md">
+            <FlowIcon Name="chevron-left" Size="16" />
+            <span class="flow-button-label">@ParentLabel</span>
+        </a>
+        <h1 class="flow-create-title">@Title</h1>
+    </div>
+    <div class="flow-create-body">
+        <div class="flow-create-form">
+            @ChildContent
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+    [Parameter, EditorRequired] public string ParentLabel { get; set; } = null!;
+    [Parameter, EditorRequired] public string ParentHref { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}

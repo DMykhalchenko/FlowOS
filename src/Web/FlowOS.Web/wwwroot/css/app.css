@@ -1894,3 +1894,50 @@ details:not([open]) .nav-overflow-panel {
         cursor: pointer;
     }
 }
+
+/* ── FlowCreatePanel — create/edit form shell (docs/patterns/blazor-patterns.md) ─────────────────
+   Same height:100dvh / overflow:hidden contract as FlowAppView; zones scroll independently. */
+
+.flow-content:has(.flow-create-view) {
+    padding: 0;
+}
+
+.flow-create-view {
+    height: 100dvh;
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto 1fr;
+}
+
+.flow-create-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3, 12px);
+    padding: 10px var(--space-4, 16px);
+    border-bottom: 1px solid var(--line-1);
+    background: var(--paper);
+    flex-shrink: 0;
+    min-height: 52px;
+}
+
+.flow-create-title {
+    font-family: var(--serif);
+    font-size: var(--text-xl, 1.125rem);
+    color: var(--sumi, #2a2620);
+    margin: 0;
+    line-height: 1.25;
+}
+
+.flow-create-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: var(--space-6, 24px) var(--space-4, 16px);
+    padding-bottom: max(var(--space-6, 24px), env(safe-area-inset-bottom));
+}
+
+.flow-create-form {
+    width: 100%;
+    max-width: 640px;
+}

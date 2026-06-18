@@ -10,17 +10,9 @@
 
 <PageTitle>@Localizer["CreateClient.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="create-client-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Crm"]</p>
-            <h1 id="create-client-title">@Localizer["CreateClient.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["CreateClient.BackToClients"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/crm"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["CreateClient.Title"]"
+                 ParentLabel="@Shared["Nav.Crm"]"
+                 ParentHref="/admin/crm">
 
     @if (State == CreateClientState.Forbidden)
     {
@@ -78,7 +70,8 @@
             </EditForm>
         </section>
     }
-</section>
+
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]
