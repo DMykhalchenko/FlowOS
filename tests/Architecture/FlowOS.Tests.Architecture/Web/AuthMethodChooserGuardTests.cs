@@ -42,8 +42,10 @@ public sealed class AuthMethodChooserGuardTests
     [Fact]
     public void BothScreens_HideCredentialFieldsBehindDetailsDisclosure()
     {
-        Assert.Contains("<details class=\"auth-email\">", SignIn);
-        Assert.Contains("<details class=\"auth-email\">", Register);
+        // Match class without requiring the exact closing '>' — the element may carry additional
+        // attributes (e.g. open="@expr") that do not change the architectural intent.
+        Assert.Contains("<details class=\"auth-email\"", SignIn);
+        Assert.Contains("<details class=\"auth-email\"", Register);
     }
 
     // #940 DoD: OAuth icons retain their brand colors — not monochrome currentColor.
