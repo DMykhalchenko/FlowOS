@@ -565,6 +565,30 @@
   <data name="MyBookings.StatusConfirmed" xml:space="preserve">
     <value>Підтверджено</value>
   </data>
+  <data name="MyBookings.TabFeed" xml:space="preserve">
+    <value>Стрічка</value>
+  </data>
+  <data name="Feed.PageTitle" xml:space="preserve">
+    <value>Стрічка — FlowOS</value>
+  </data>
+  <data name="Feed.Title" xml:space="preserve">
+    <value>Стрічка</value>
+  </data>
+  <data name="Feed.Loading" xml:space="preserve">
+    <value>Завантаження стрічки…</value>
+  </data>
+  <data name="Feed.NoContext" xml:space="preserve">
+    <value>Не вдалося завантажити стрічку. Будь ласка, увійдіть знову.</value>
+  </data>
+  <data name="Feed.Empty" xml:space="preserve">
+    <value>Ваша стрічка ще порожня.</value>
+  </data>
+  <data name="Feed.EmptyHint" xml:space="preserve">
+    <value>Підпишіться на вчителя у їх профілі, щоб бачити тут майбутні заняття.</value>
+  </data>
+  <data name="Feed.SlotAt" xml:space="preserve">
+    <value>у</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>

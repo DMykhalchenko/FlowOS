@@ -96,6 +96,10 @@ public sealed class StudentOnboardingPageTests : FlowOSTestContext
         public Task<StudentProfileDto> SkipOnboardingAsync(PlatformActorId actorId, CancellationToken ct)
             => Task.FromResult(new StudentProfileDto(
                 Guid.NewGuid(), actorId.Value, "Alice", "Active", [], true));
+
+        public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
+            PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
     }
 
     private sealed class FakeTaxonomyReader : IDisciplineTaxonomyReader

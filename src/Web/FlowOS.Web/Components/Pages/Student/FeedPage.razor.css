@@ -1,0 +1,33 @@
+.feed-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--flow-surface-raised, #fff);
+    border: 1px solid var(--flow-border, #e8e5e0);
+    border-radius: 10px;
+}
+
+.feed-card-time {
+    font-size: 0.75rem;
+    color: var(--flow-text-secondary, #72665a);
+    font-variant-numeric: tabular-nums;
+}
+
+.feed-card-title {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--flow-text, #1a1614);
+}
+
+.feed-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    color: var(--flow-text-secondary, #72665a);
+}
+
+.feed-card-sep {
+    color: var(--flow-border, #c9c3bb);
+}

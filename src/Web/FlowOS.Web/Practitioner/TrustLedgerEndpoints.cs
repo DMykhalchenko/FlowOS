@@ -23,6 +23,19 @@ internal static class TrustLedgerEndpoints
             return ledger is null ? Results.NotFound() : Results.Ok(ledger);
         });
 
+        // §7 DEC-041 — per-role/edge-kind projection; self-only (RequireAuthorization + TryGetActorId).
+        group.MapGet("/by-role", async (
+            ClaimsPrincipal user,
+            ITrustLedgerClient client,
+            CancellationToken ct) =>
+        {
+            if (!TryGetActorId(user, out var actorId))
+                return Results.BadRequest(new { error = "practitioner.actor_id_required" });
+
+            var breakdown = await client.GetTrustByRoleAsync(actorId, ct);
+            return Results.Ok(breakdown);
+        });
+
         // §7 — entries endpoint is owner-only; authorization required above.
         group.MapGet("/entries", async (
             ClaimsPrincipal user,

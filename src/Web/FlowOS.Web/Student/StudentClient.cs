@@ -1,6 +1,9 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Scheduling.Application.Queries;
 
 namespace FlowOS.Web.Student;
 
@@ -9,19 +12,37 @@ public interface IStudentClient
     Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
     Task<StudentProfileDto> SkipOnboardingAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
+
+public sealed record StudentFeedItemDto(
+    Guid SlotId,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    string StudioName,
+    string InstructorDisplayName);
 
 public sealed class StudentClient : IStudentClient
 {
     private readonly GetStudentProfileHandler _get;
     private readonly SetStudentDisciplinePreferencesHandler _setPreferences;
+    private readonly GetTeachersForStudentHandler _getTeachers;
+    private readonly GetStudentFeedHandler _getFeed;
+    private readonly ITenantRepository _tenants;
 
     public StudentClient(
         GetStudentProfileHandler get,
-        SetStudentDisciplinePreferencesHandler setPreferences)
+        SetStudentDisciplinePreferencesHandler setPreferences,
+        GetTeachersForStudentHandler getTeachers,
+        GetStudentFeedHandler getFeed,
+        ITenantRepository tenants)
     {
         _get = get;
         _setPreferences = setPreferences;
+        _getTeachers = getTeachers;
+        _getFeed = getFeed;
+        _tenants = tenants;
     }
 
     public Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
@@ -32,4 +53,36 @@ public sealed class StudentClient : IStudentClient
 
     public Task<StudentProfileDto> SkipOnboardingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _setPreferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, [], Skip: true), cancellationToken);
+
+    public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
+        PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var teacherIds = await _getTeachers
+            .HandleAsync(new GetTeachersForStudentQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (teacherIds.Count == 0) return [];
+
+        var slots = await _getFeed
+            .HandleAsync(new GetStudentFeedQuery(teacherIds, from, to), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (slots.Count == 0) return [];
+
+        // Batch-resolve unique tenant names.
+        var studioNames = new Dictionary<Guid, string>();
+        foreach (var tenantId in slots.Select(s => s.TenantId).Distinct())
+        {
+            var tenant = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            studioNames[tenantId] = tenant?.Name ?? string.Empty;
+        }
+
+        return slots.Select(s => new StudentFeedItemDto(
+            s.Id,
+            s.Title,
+            s.StartUtc,
+            s.EndUtc,
+            studioNames.GetValueOrDefault(s.TenantId, string.Empty),
+            s.InstructorDisplayName)).ToList();
+    }
 }
