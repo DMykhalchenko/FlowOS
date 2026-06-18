@@ -25,7 +25,11 @@
         display: flex;
         gap: 0;
         border-bottom: 1px solid var(--line-1, rgba(42,38,32,.12));
+        overflow-x: auto;
+        scrollbar-width: none;
     }
+
+    .me-tabs::-webkit-scrollbar { display: none; }
 
     .me-tab {
         padding: 8px 16px;
