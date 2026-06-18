@@ -302,6 +302,12 @@
     .pp-aura--metal { background: radial-gradient(circle, rgba(138,144,152,.24) 0%, transparent 68%); }
     .pp-aura--water { background: radial-gradient(circle, rgba(91,127,160,.24) 0%, transparent 68%); }
 
+    .pp-aura--op-1 { opacity: .15; }
+    .pp-aura--op-2 { opacity: .30; }
+    .pp-aura--op-3 { opacity: .50; }
+    .pp-aura--op-4 { opacity: .70; }
+    .pp-aura--op-5 { opacity: .90; }
+
     .pp-avatar-label {
         position: relative;
         z-index: 1;

@@ -61,12 +61,11 @@ public sealed class ContentHubPageTests : FlowOSTestContext
 
         var cut = RenderPage(Guid.NewGuid());
 
+        // Slugs are shown only in the Inspector (not in list columns)
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("About Us", cut.Markup);
             Assert.Contains("Pricing", cut.Markup);
-            Assert.Contains("about", cut.Markup);
-            Assert.Contains("pricing", cut.Markup);
         });
     }
 
@@ -86,10 +85,13 @@ public sealed class ContentHubPageTests : FlowOSTestContext
     [Fact]
     public void Should_Show_Unpublish_Button_For_Published_Pages()
     {
+        var pageId = Guid.NewGuid();
         _contentClient.Pages = [
-            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
+            new ContentPageListItemDto(pageId, "about", "About", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
         ];
 
+        // Navigate before render so Id is set from query string; LoadPageAsync then sets _selectedPage
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/content?id={pageId}");
         var cut = RenderPage(Guid.NewGuid());
 
         cut.WaitForAssertion(() =>

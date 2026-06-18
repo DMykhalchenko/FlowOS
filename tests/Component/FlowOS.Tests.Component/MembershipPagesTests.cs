@@ -131,7 +131,11 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         var cut = RenderMembershipListPage(tenantId);
         SelectClientViaPicker(cut);
 
+        // Click the membership row to open the inspector (Suspend moved to Inspector in FlowAppView)
         cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
+        cut.FindAll("tr").First(tr => tr.TextContent.Contains("Unlimited monthly")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)));
         cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
         cut.FindAll("input").Single(i => i.GetAttribute("name") == "suspend-reason").Change("client.request");
         cut.FindAll("button").First(b => b.TextContent.Contains("Confirm suspend", StringComparison.OrdinalIgnoreCase)).Click();
