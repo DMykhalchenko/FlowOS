@@ -337,6 +337,15 @@
   <data name="BookingList.Cancelled" xml:space="preserve">
     <value>Booking cancelled.</value>
   </data>
+  <data name="BookingList.InspectorAria" xml:space="preserve">
+    <value>Booking detail</value>
+  </data>
+  <data name="BookingList.ColConfirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="BookingList.ColCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="CreateBooking.PageTitle" xml:space="preserve">
     <value>New Booking</value>
   </data>
@@ -550,6 +559,12 @@
   <data name="ScheduleList.SlotCancelled" xml:space="preserve">
     <value>Slot cancelled.</value>
   </data>
+  <data name="ScheduleList.InspectorAria" xml:space="preserve">
+    <value>Slot detail</value>
+  </data>
+  <data name="ScheduleList.ColTitle" xml:space="preserve">
+    <value>Title</value>
+  </data>
   <data name="ProductList.Title" xml:space="preserve">
     <value>Products</value>
   </data>
@@ -579,6 +594,9 @@
   </data>
   <data name="ProductList.ColAvailable" xml:space="preserve">
     <value>Available</value>
+  </data>
+  <data name="ProductList.InspectorAria" xml:space="preserve">
+    <value>Product detail</value>
   </data>
   <data name="CreateProduct.PageTitle" xml:space="preserve">
     <value>New Product</value>

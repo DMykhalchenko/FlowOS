@@ -20,115 +20,108 @@
 
 <h1 class="sr-only" id="attendance-region-title">@Localizer["Attendance.Title"]</h1>
 
-@if (State == AttendancePageState.Forbidden)
-{
-    <section class="flow-admin-page" aria-labelledby="attendance-region-title">
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>@Shared["Common.AccessUnavailable"]</h2>
-            <p>@Localizer["Attendance.ForbiddenBody"]</p>
-            <FlowButton Text="@Localizer["Attendance.ForbiddenCta"]"
-                        Icon="settings"
+<FlowAppView MasterLabel="@Localizer["Attendance.Title"]">
+
+    <Toolbar>
+        @if (BookingId.HasValue && BookingId.Value != Guid.Empty)
+        {
+            <FlowButton Text="@Shared["Common.Back"]"
+                        Icon="arrow_back"
                         Style="FlowButtonStyle.Secondary"
-                        Click="@(() => Navigation.NavigateTo("/admin/settings"))" />
-        </section>
-    </section>
-}
-else
-{
-    <FlowAppView MasterLabel="@Localizer["Attendance.Title"]">
+                        Click="@GoToSelectBooking" />
+        }
+        <span class="flow-toolbar-title">@Shared["Nav.Attendance"]</span>
+        @if (State != AttendancePageState.Loading && State != AttendancePageState.SelectBooking && State != AttendancePageState.Forbidden)
+        {
+            <span class="@StatusBadgeClass">@StatusLabel</span>
+        }
+    </Toolbar>
 
-        <Toolbar>
-            <span class="flow-toolbar-title">@Shared["Nav.Attendance"]</span>
-            @if (BookingId.HasValue && BookingId != Guid.Empty)
-            {
-                <div class="flow-toolbar-back">
-                    <FlowButton Text="@Shared["Common.Back"]"
-                                Icon="arrow_back"
-                                Style="FlowButtonStyle.Secondary"
-                                Click="@GoToSelectBooking" />
-                </div>
-            }
-            @if (State != AttendancePageState.Loading && State != AttendancePageState.SelectBooking)
-            {
-                <span class="@StatusBadgeClass">@StatusLabel</span>
-            }
-        </Toolbar>
+    <Master>
+        @if (State == AttendancePageState.Loading)
+        {
+            <section class="flow-panel" aria-busy="true">
+                <p class="flow-muted">@Localizer["Attendance.Loading"]</p>
+            </section>
+        }
+        else if (State == AttendancePageState.Forbidden)
+        {
+            <section class="flow-panel flow-state-panel" role="alert">
+                <h2>@Shared["Common.AccessUnavailable"]</h2>
+                <p>@Localizer["Attendance.ForbiddenBody"]</p>
+                <FlowButton Text="@Localizer["Attendance.ForbiddenCta"]"
+                            Icon="settings"
+                            Style="FlowButtonStyle.Secondary"
+                            Click="@(() => Navigation.NavigateTo("/admin/settings"))" />
+            </section>
+        }
+        else if (State == AttendancePageState.Error)
+        {
+            <section class="flow-page-empty" role="alert">
+                <h2>@Localizer["Attendance.ErrorTitle"]</h2>
+                <p>@Localizer["Attendance.ErrorBody"]</p>
+            </section>
+        }
+        else if (State == AttendancePageState.SelectBooking)
+        {
+            <section class="flow-panel flow-attendance-lookup" aria-label="@Localizer["Attendance.LookupAria"]">
+                <h2>@Localizer["Attendance.FindBooking"]</h2>
+                <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
+                                  Selected="@_selectedClient"
+                                  SelectedChanged="@OnClientSelectedAsync"
+                                  Label="@Shared["Common.Client"]" />
 
-        <Master>
-            @if (State == AttendancePageState.Loading)
-            {
-                <section class="flow-panel" aria-busy="true">
-                    <p class="flow-muted">@Localizer["Attendance.Loading"]</p>
-                </section>
-            }
-            else if (State == AttendancePageState.Error)
-            {
-                <section class="flow-panel flow-state-panel" role="alert">
-                    <h2>@Localizer["Attendance.ErrorTitle"]</h2>
-                    <p>@Localizer["Attendance.ErrorBody"]</p>
-                </section>
-            }
-            else if (State == AttendancePageState.SelectBooking)
-            {
-                <section class="flow-panel flow-attendance-lookup" aria-label="@Localizer["Attendance.LookupAria"]">
-                    <h2>@Localizer["Attendance.FindBooking"]</h2>
-                    <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
-                                      Selected="@_selectedClient"
-                                      SelectedChanged="@OnClientSelectedAsync"
-                                      Label="@Shared["Common.Client"]" />
-
-                    @if (_selectedClient is not null)
-                    {
-                        @if (_clientBookings.Count == 0)
-                        {
-                            <p class="flow-muted">@Localizer["Attendance.NoBookings"]</p>
-                        }
-                        else
-                        {
-                            <FlowDataGrid TItem="BookingDto"
-                                          Items="@_clientBookings"
-                                          Columns="@AttendanceBookingColumns"
-                                          AllowPaging="false"
-                                          EmptyText="@Localizer["Attendance.NoBookings"]"
-                                          OnRowClick="@(b => OpenBooking(b.Id))" />
-                        }
-                    }
-                </section>
-            }
-            else
-            {
-                <section class="flow-panel flow-attendance-summary" aria-label="@Localizer["Attendance.RecordAria"]">
-                    <dl>
-                        <div>
-                            <dt>@Localizer["Attendance.CurrentStatus"]</dt>
-                            <dd>@StatusLabel</dd>
-                        </div>
-                    </dl>
-                </section>
-
-                @if (!string.IsNullOrWhiteSpace(_message))
+                @if (_selectedClient is not null)
                 {
-                    <section class="@MessageClass" role="status">
-                        <p>@_message</p>
-                    </section>
+                    @if (_clientBookings.Count == 0)
+                    {
+                        <p class="flow-muted">@Localizer["Attendance.NoBookings"]</p>
+                    }
+                    else
+                    {
+                        <FlowDataGrid TItem="BookingDto"
+                                      Items="@_clientBookings"
+                                      Columns="@BookingSelectColumns"
+                                      AllowPaging="false"
+                                      EmptyText="@Localizer["Attendance.NoBookings"]"
+                                      OnRowClick="@SelectBookingAsync" />
+                    }
                 }
+            </section>
+        }
+        else
+        {
+            <section class="flow-panel flow-attendance-summary" aria-label="@Localizer["Attendance.RecordAria"]">
+                <dl>
+                    <div>
+                        <dt>@Localizer["Attendance.CurrentStatus"]</dt>
+                        <dd>@StatusLabel</dd>
+                    </div>
+                </dl>
+            </section>
 
-                <section class="flow-panel flow-attendance-actions" aria-label="@Localizer["Attendance.ActionsAria"]">
-                    <FlowButton Text="@ActionText("Present", Localizer["Attendance.Present"])"
-                                Icon="check"
-                                Disabled="@IsActionDisabled("Present")"
-                                Click="@(() => MarkAsync(AttendanceMark.Present))" />
-                    <FlowButton Text="@ActionText("NoShow", Localizer["Attendance.NoShow"])"
-                                Icon="close"
-                                Style="FlowButtonStyle.Secondary"
-                                Disabled="@IsActionDisabled("NoShow")"
-                                Click="@(() => MarkAsync(AttendanceMark.NoShow))" />
+            @if (!string.IsNullOrWhiteSpace(_message))
+            {
+                <section class="@MessageClass" role="status">
+                    <p>@_message</p>
                 </section>
             }
-        </Master>
 
-    </FlowAppView>
-}
+            <section class="flow-panel flow-attendance-actions" aria-label="@Localizer["Attendance.ActionsAria"]">
+                <FlowButton Text="@ActionText("Present", Localizer["Attendance.Present"])"
+                            Icon="check"
+                            Disabled="@IsActionDisabled("Present")"
+                            Click="@(() => MarkAsync(AttendanceMark.Present))" />
+                <FlowButton Text="@ActionText("NoShow", Localizer["Attendance.NoShow"])"
+                            Icon="close"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@IsActionDisabled("NoShow")"
+                            Click="@(() => MarkAsync(AttendanceMark.NoShow))" />
+            </section>
+        }
+    </Master>
+
+</FlowAppView>
 
 @code {
     private static readonly IReadOnlySet<string> AllowedRoles = new HashSet<string>(StringComparer.Ordinal)
@@ -151,11 +144,10 @@ else
     private AttendanceMark? _pendingMark;
     private AttendancePageState State { get; set; } = AttendancePageState.Loading;
 
-    private const int RecentBookingsPageSize = 20;
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BookingSelectColumns => _bookingSelectColumns ??= BuildBookingSelectColumns();
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingSelectColumns;
 
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _attendanceBookingColumns;
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>> AttendanceBookingColumns =>
-        _attendanceBookingColumns ??= BuildAttendanceBookingColumns();
+    private const int RecentBookingsPageSize = 20;
 
     private string StatusLabel => State switch
     {
@@ -215,6 +207,20 @@ else
         {
             State = AttendancePageState.Error;
         }
+    }
+
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingSelectColumns() =>
+    [
+        new() { Header = Shared["Table.Status"], Value = b => b.Status,
+                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
+        new() { Header = Localizer["Attendance.ColBooked"],
+                Value = b => ScheduleTimeFormatter.ToStudioLocal(b.RequestedAtUtc, _studioTimeZone) },
+    ];
+
+    private Task SelectBookingAsync(BookingDto booking)
+    {
+        OpenBooking(booking.Id);
+        return Task.CompletedTask;
     }
 
     private async Task MarkAsync(AttendanceMark mark)
@@ -307,14 +313,6 @@ else
             ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
         return Guid.TryParse(value, out tenantId);
     }
-
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildAttendanceBookingColumns() =>
-    [
-        new() { Header = Shared["Table.Status"], Value = b => b.Status,
-                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
-        new() { Header = Localizer["Attendance.ColBooked"],
-                Value = b => ScheduleTimeFormatter.ToStudioLocal(b.RequestedAtUtc, _studioTimeZone) },
-    ];
 
     private enum AttendancePageState
     {

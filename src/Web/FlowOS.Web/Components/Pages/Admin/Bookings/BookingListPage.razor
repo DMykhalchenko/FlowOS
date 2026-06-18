@@ -24,7 +24,7 @@
 }
 else
 {
-    <FlowAppView InspectorOpen="@(_selectedBooking is not null)"
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
                  InspectorOpenChanged="@CloseInspector"
                  MasterLabel="@Localizer["BookingList.ListAria"]"
                  InspectorLabel="@Localizer["BookingList.Title"]">
@@ -69,7 +69,7 @@ else
                                       AllowPaging="false"
                                       EmptyText="@Localizer["BookingList.EmptyBody"]"
                                       OnRowClick="@SelectBookingAsync"
-                                      RowCssClass="@(b => b.Id == _selectedBooking?.Id ? "is-selected" : "")" />
+                                      RowCssClass="@(b => b.Id == _selectedId ? "is-selected" : "")" />
 
                         @if (_totalPages > 1)
                         {
@@ -154,15 +154,15 @@ else
                                                Placeholder="@Localizer["BookingList.ReasonCodePlaceholder"]" />
                                 </FlowField>
                                 <div class="flow-action-row">
-                                    <FlowButton Text="@(_cancellingId == _selectedBooking.Id ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
+                                    <FlowButton Text="@(_isCancelling ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
                                                 Icon="check"
                                                 Style="FlowButtonStyle.Destructive"
-                                                Disabled="@(!CanConfirmCancel || _cancellingId == _selectedBooking.Id)"
+                                                Disabled="@(!CanConfirmCancel || _isCancelling)"
                                                 Click="@ConfirmCancelAsync" />
                                     <FlowButton Text="@Shared["Common.Back"]"
                                                 Icon="arrow_back"
                                                 Style="FlowButtonStyle.Secondary"
-                                                Click="@DismissCancel" />
+                                                Click="@DismissCancelForm" />
                                 </div>
                             </div>
                         }
@@ -183,19 +183,19 @@ else
 
     private List<BookingDto> _bookings = [];
     private BookingDto? _selectedBooking;
+    private Guid? _selectedId;
     private string? _listMessage;
     private string? _inspectorMessage;
     private bool _listSuccess;
     private bool _inspectorSuccess;
     private bool _isLoading;
+    private bool _showCancelForm;
+    private bool _isCancelling;
     private int _page = 1;
     private int _totalPages;
     private const int PageSize = 20;
 
     private ClientDto? _selectedClient;
-
-    private bool _showCancelForm;
-    private Guid? _cancellingId;
     private string _cancelClassStartText = string.Empty;
     private string _cancelWindowHoursText = string.Empty;
     private string _cancelReasonCode = string.Empty;
@@ -203,8 +203,8 @@ else
     private TenantId? _tenantId;
     private BookingListState State { get; set; } = BookingListState.Ready;
 
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingColumns;
     private IReadOnlyList<FlowDataGridColumn<BookingDto>> BookingColumns => _bookingColumns ??= BuildBookingColumns();
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingColumns;
 
     private string ListMessageClass => _listSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -225,12 +225,23 @@ else
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
-        State = _tenantId is null ? BookingListState.Forbidden : BookingListState.Ready;
+        State = _tenantId is null ? BookingListState.Forbidden : State;
+
+        var newId = Id;
+        if (newId != _selectedId)
+        {
+            _selectedId = newId;
+            _selectedBooking = newId.HasValue
+                ? _bookings.FirstOrDefault(b => b.Id == newId.Value)
+                : null;
+            ResetInspector();
+        }
     }
 
     private async Task OnClientSelectedAsync(ClientDto? client)
     {
         _selectedClient = client;
+        _selectedId = null;
         _selectedBooking = null;
 
         if (client is null || _tenantId is null)
@@ -258,8 +269,8 @@ else
             _totalPages = result.TotalPages;
             State = BookingListState.Results;
 
-            if (Id.HasValue)
-                _selectedBooking = _bookings.FirstOrDefault(b => b.Id == Id.Value);
+            if (_selectedId.HasValue)
+                _selectedBooking = _bookings.FirstOrDefault(b => b.Id == _selectedId.Value);
         }
         catch (InvalidOperationException ex)
         {
@@ -293,51 +304,25 @@ else
 
     private Task SelectBookingAsync(BookingDto booking)
     {
-        var newId = _selectedBooking?.Id == booking.Id ? (Guid?)null : booking.Id;
-
-        if (newId is null)
-        {
-            CloseInspector(false);
-            return Task.CompletedTask;
-        }
-
-        _selectedBooking = booking;
-        _showCancelForm = false;
-        _cancelClassStartText = string.Empty;
-        _cancelWindowHoursText = string.Empty;
-        _cancelReasonCode = string.Empty;
-        _inspectorMessage = null;
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId.ToString()), replace: true);
+        var newId = _selectedId == booking.Id ? (Guid?)null : booking.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
         return Task.CompletedTask;
     }
 
     private void CloseInspector(bool _)
-    {
-        _selectedBooking = null;
-        _showCancelForm = false;
-        _inspectorMessage = null;
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
-    }
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
 
-    private void ShowCancelForm(MouseEventArgs _)
-    {
-        _showCancelForm = true;
-        _cancelClassStartText = string.Empty;
-        _cancelWindowHoursText = string.Empty;
-        _cancelReasonCode = string.Empty;
-    }
-
-    private void DismissCancel(MouseEventArgs _) => _showCancelForm = false;
+    private void ShowCancelForm(MouseEventArgs _) => _showCancelForm = true;
+    private void DismissCancelForm(MouseEventArgs _) => _showCancelForm = false;
 
     private async Task ConfirmCancelAsync(MouseEventArgs _)
     {
-        if (_selectedBooking is null) return;
+        if (_selectedBooking is null || _tenantId is null) return;
         if (!DateTimeOffset.TryParse(_cancelClassStartText, out var classStart)) return;
         if (!double.TryParse(_cancelWindowHoursText, out var windowHours) || windowHours < 0) return;
         if (string.IsNullOrWhiteSpace(_cancelReasonCode)) return;
-        if (_tenantId is null) return;
 
-        _cancellingId = _selectedBooking.Id;
+        _isCancelling = true;
         _inspectorMessage = null;
 
         try
@@ -370,8 +355,17 @@ else
         }
         finally
         {
-            _cancellingId = null;
+            _isCancelling = false;
         }
+    }
+
+    private void ResetInspector()
+    {
+        _showCancelForm = false;
+        _cancelClassStartText = string.Empty;
+        _cancelWindowHoursText = string.Empty;
+        _cancelReasonCode = string.Empty;
+        _inspectorMessage = null;
     }
 
     private async Task<TenantId?> ResolveTenantAsync()
@@ -388,12 +382,8 @@ else
         new() { Header = Shared["Table.Status"], Value = b => b.Status,
                 Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
         new() { Header = Localizer["BookingList.Requested"], Value = b => b.RequestedAtUtc.ToString("g") },
+        new() { Header = Localizer["BookingList.ColConfirmed"], Value = b => b.ConfirmedAtUtc?.ToString("g") ?? "—" },
     ];
 
-    private enum BookingListState
-    {
-        Ready,
-        Results,
-        Forbidden
-    }
+    private enum BookingListState { Ready, Results, Forbidden }
 }
