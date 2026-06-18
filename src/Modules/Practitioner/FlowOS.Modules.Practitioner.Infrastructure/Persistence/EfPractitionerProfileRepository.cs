@@ -39,24 +39,30 @@ internal sealed class EfPractitionerProfileRepository : IPractitionerProfileRepo
         int take,
         CancellationToken cancellationToken)
     {
-        var query = _db.PractitionerProfiles
-            .Where(p => p.Status == PractitionerStatus.Active);
+        // Disciplines is stored as JSONB — EF Core cannot translate .Contains() on a
+        // captured IReadOnlyList inside a JSONB-owned collection query. Load active
+        // profiles first, then apply discipline/element filters in memory.
+        var active = await _db.PractitionerProfiles
+            .Where(p => p.Status == PractitionerStatus.Active)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        IEnumerable<PractitionerProfile> filtered = active;
 
         if (disciplineNames is { Count: > 0 })
-            query = query.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
+            filtered = filtered.Where(p => p.Disciplines.Any(d => disciplineNames.Contains(d.Name)));
 
         if (!string.IsNullOrWhiteSpace(elementCluster)
             && Enum.TryParse<DisciplineElement>(elementCluster, ignoreCase: true, out var element))
         {
-            query = query.Where(p => p.Disciplines.Any(d => d.Element == element));
+            filtered = filtered.Where(p => p.Disciplines.Any(d => d.Element == element));
         }
 
-        return await query
+        return filtered
             .OrderBy(p => p.Id)
             .Skip(skip)
             .Take(take)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
+            .ToList();
     }
 
     public Task AddAsync(PractitionerProfile profile, CancellationToken cancellationToken)
