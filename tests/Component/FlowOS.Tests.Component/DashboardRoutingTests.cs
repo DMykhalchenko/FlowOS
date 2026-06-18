@@ -50,7 +50,7 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Dashboard_Renders_Workspace_Heading_And_Admin_Shortcuts()
+    public void Dashboard_Renders_Workspace_Heading_And_Student_Shortcuts()
     {
         Services.AddAuthorization();
         Services.AddStudioStaffPolicy();
@@ -72,8 +72,13 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
             .Select(a => a.GetAttribute("href"))
             .ToList();
 
+        // Student shortcuts always present.
+        Assert.Contains("/discover", hrefs);
+        Assert.Contains("/me/bookings", hrefs);
+
+        // Studio hint link rendered for StudioStaff users.
         Assert.Contains("/admin/crm", hrefs);
-        Assert.Contains("/admin/schedule", hrefs);
+
         Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
     }
 }
