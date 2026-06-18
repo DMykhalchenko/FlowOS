@@ -668,3 +668,107 @@ This is a lawyer call (open-source + Ukrainian civic-organisation law — не �
 ### Status
 Both decisions are **Decided in principle**. CLA instrument requires lawyer drafting
 before being put into effect. Open sub-question above deferred to lawyer.
+
+---
+
+## 18. Free/Pro boundary — two axes: function ("right to gather") and capacity
+
+*Added 2026-06 (interview task — answers "Pro vs free" question). Refines §16's
+actor-based split (practitioner free / studio paid) with two sharper criteria: a
+function axis and a capacity axis. Where §16 and this section seem to differ, this
+section governs the principle; §16's feature placement is realigned under it.*
+
+The free/Pro line is drawn by **two orthogonal axes** — and both are needed. Function
+decides the *class* of a feature; capacity decides the *threshold* within the free class.
+
+### Axis 1 — Function: "right to gather" vs "relief of operational pain"
+
+Drawn by **what the feature is, not by who you are**:
+
+- **Free = the right to gather and transmit knowledge within a circle of trust.**
+  The minimum that lets, today, a host/studio organise sessions and present itself, and
+  a practitioner promote themselves and interact with hosts/studios/students. This is the
+  *right to organise / transmit / receive knowledge* — and it is free because charging for
+  it would be rent on the right to work (Article II), not a fee for added value.
+
+- **Pro = relief of operational pain beyond that right.**
+  Automation, accounting, scale tooling, and functions taken on *beyond one's natural
+  role* (e.g. a practitioner taking host functions without premises). This is added value
+  over and above the right to gather — legitimately paid, because it is amplification, not
+  access.
+
+Same "return of power vs amplification" line as funding-thesis / §16 — stated through
+*what a person needs to begin*, which is the more usable test.
+
+**What is FREE (the right to gather):**
+- **Practitioner:** promote self, be discoverable, interact with hosts/studios/students,
+  manual client list, basic scheduling/notifications, Довіра. (Already §16 kernel.)
+- **Host/studio:** the minimum to *organise sessions and present themselves* — present the
+  space and self (public surface, content hub / announcements); keep and **manually
+  administer** a base needed to run sessions; basic interaction to make sessions happen.
+  > This **refines §16**: §16 placed studio/collaboration tooling wholly in paid. Under
+  > the function criterion, the *manual right to organise* (present self, keep a base, run
+  > a session) is free even for a host — that is the right to gather, returned to them too.
+  > Only the **automation** of that organising is Pro.
+
+**What is PRO (relief of operational pain):**
+- **Host/studio:** automation of administration, **accounting/bookkeeping**, automated
+  scheduling across many practitioners/rooms, integrations, analytics — tools that solve
+  the pain of running *at scale*, not the right to run at all.
+- **Practitioner:** taking on **host functions without premises**; advanced personal
+  tooling beyond the kernel.
+- **Both:** white-label / custom domain, priority support, advanced analytics (as §16).
+
+### Axis 2 — Capacity: free right comes with base capacity; Pro extends it
+
+The right to gather is free, but it comes with a **base capacity** (compute / traffic /
+storage the operation consumes). Pro **extends the capacity**. This is the cleaner answer
+to the blur in Axis 1 ("manual base" vs "automated base"): it is not only *what* you do,
+but *how much* — a base is free up to N records / X traffic, beyond which Pro extends it.
+This shares operational-serving cost with the host/studio as their usage grows — fair,
+because they are then consuming real resource, not paying for the right.
+
+Already anticipated in this doc: §7 ("hybrid: base plan + usage bands —
+bookings/notifications/storage") and §10 (storage, automation runs, notifications as
+metrics). This section elevates usage-bands to a **named free/Pro axis**, not just a
+pricing band.
+
+**Three guards on the capacity axis (must hold when concrete thresholds are set):**
+
+1. **Do not penalise growth (protects the north-star).** The north-star is teacher
+   retention at 12 months. If a practitioner grows (more students → more traffic) and hits
+   a paywall *exactly when they take off*, the product punishes success and a capacity wall
+   becomes technical rent — striking the very metric of success. Base capacity must cover
+   "the practitioner has formed and is growing"; the paid threshold sits where it is
+   "already a sustained business," not "still growing."
+
+2. **Bill in domain units, not raw compute.** A user does not think in "traffic"; they
+   think in students / sessions / content. Capacity is *expressed* to the user in domain
+   units (active clients, sessions per month, content volume); compute/traffic stays the
+   internal reason, never the user-facing meter.
+
+3. **Both axes are needed — do not collapse to one.** Some things are Pro by *function*
+   regardless of volume (bookkeeping, white-label — a different class, not "more
+   capacity"). Some are Pro by *capacity* (the base is free up to N, then extends).
+   Function sets the class; capacity sets the threshold inside the free class. Choosing one
+   axis only would misplace features.
+
+### The boundary tension to resolve later (named, not hidden)
+
+Per-feature placement on both axes must be drawn when features are specified — guarded
+against scope-creep in both directions (don't paywall the right to gather; don't give away
+the automation/capacity that funds the project). This is the §17 scope-creep guard applied
+to the free/Pro line. The principle is fixed here; the exact numbers (N records, X
+traffic, which features are function-Pro) are for feature specification.
+
+### Why this serves both adoption and the mission
+
+- **Adoption (the host's reason to switch):** even a host gets the *right to organise* for
+  free — including what they currently pay other SaaS for at the basic level (present self,
+  keep a base, run sessions), within a base capacity. The switch argument is concrete, not
+  ideological: "what you pay for basically, here is the free right to gather." Automation,
+  accounting, and capacity beyond the base are where they pay — real added value, not rent.
+- **Mission:** the right to gather and transmit in a circle of trust is never paywalled
+  (Article II) — for practitioner *and* host, within a base capacity sized not to penalise
+  growth. Money enters only for relief of operational pain (amplification) and for resource
+  consumed at scale (capacity) — never for access. The constitution holds.
