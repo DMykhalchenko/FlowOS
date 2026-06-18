@@ -9,29 +9,19 @@
             var hasTeacher = context.User.IsInRole(FlowOSRoles.Teacher);
             var hasHost    = context.User.IsInRole(FlowOSRoles.Host);
         }
-        @if (hasStudent || hasTeacher || hasHost)
-        {
-            <nav class="flow-space-switch" aria-label="@Localizer["Space.Spaces"]">
-                @if (hasStudent)
-                {
-                    <a href="/dashboard"
-                       class="flow-space-option @(IsStudentActive ? "is-active" : "")"
-                       aria-current="@(IsStudentActive ? "page" : null)">@Localizer["Space.Student"]</a>
-                }
-                @if (hasTeacher)
-                {
-                    <a href="/practitioner/profile"
-                       class="flow-space-option @(IsTeacherActive ? "is-active" : "")"
-                       aria-current="@(IsTeacherActive ? "page" : null)">@Localizer["Space.Teacher"]</a>
-                }
-                @if (hasHost)
-                {
-                    <a href="/admin/crm"
-                       class="flow-space-option @(IsHostActive ? "is-active" : "")"
-                       aria-current="@(IsHostActive ? "page" : null)">@Localizer["Space.Studio"]</a>
-                }
-            </nav>
-        }
+        <nav class="flow-space-switch" aria-label="@Localizer["Space.Spaces"]">
+            <a href="@(hasStudent ? "/dashboard" : "/activate")"
+               class="flow-space-option @(IsStudentActive ? "is-active" : "") @(!hasStudent ? "is-locked" : "")"
+               aria-current="@(IsStudentActive ? "page" : null)">@Localizer["Space.Student"]</a>
+
+            <a href="@(hasTeacher ? "/practitioner/profile" : "/activate")"
+               class="flow-space-option @(IsTeacherActive ? "is-active" : "") @(!hasTeacher ? "is-locked" : "")"
+               aria-current="@(IsTeacherActive ? "page" : null)">@Localizer["Space.Teacher"]</a>
+
+            <a href="@(hasHost ? "/admin/crm" : "/activate")"
+               class="flow-space-option @(IsHostActive ? "is-active" : "") @(!hasHost ? "is-locked" : "")"
+               aria-current="@(IsHostActive ? "page" : null)">@Localizer["Space.Studio"]</a>
+        </nav>
     </Authorized>
 </AuthorizeView>
 
@@ -44,7 +34,7 @@
     }
 
     private bool IsStudentActive =>
-        _path is "" or "dashboard" || _path.StartsWith("student", StringComparison.OrdinalIgnoreCase);
+        _path is "" or "dashboard" || _path.StartsWith("me", StringComparison.OrdinalIgnoreCase);
 
     private bool IsTeacherActive =>
         _path.StartsWith("practitioner", StringComparison.OrdinalIgnoreCase);

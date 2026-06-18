@@ -45,3 +45,13 @@
     cursor: default;
     pointer-events: none;
 }
+
+.flow-space-option.is-locked {
+    color: var(--sumi-4, #b0a898);
+    font-style: italic;
+}
+
+.flow-space-option.is-locked:hover {
+    background: var(--ochre-lo, rgba(180, 130, 40, .12));
+    color: var(--ochre, #b48228);
+}
