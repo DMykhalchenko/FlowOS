@@ -565,6 +565,30 @@
   <data name="MyBookings.StatusConfirmed" xml:space="preserve">
     <value>Confirmed</value>
   </data>
+  <data name="MyBookings.TabFeed" xml:space="preserve">
+    <value>Feed</value>
+  </data>
+  <data name="Feed.PageTitle" xml:space="preserve">
+    <value>Feed — FlowOS</value>
+  </data>
+  <data name="Feed.Title" xml:space="preserve">
+    <value>Feed</value>
+  </data>
+  <data name="Feed.Loading" xml:space="preserve">
+    <value>Loading feed…</value>
+  </data>
+  <data name="Feed.NoContext" xml:space="preserve">
+    <value>Could not load feed. Please sign in again.</value>
+  </data>
+  <data name="Feed.Empty" xml:space="preserve">
+    <value>Nothing in your feed yet.</value>
+  </data>
+  <data name="Feed.EmptyHint" xml:space="preserve">
+    <value>Follow a teacher on their profile to see upcoming classes here.</value>
+  </data>
+  <data name="Feed.SlotAt" xml:space="preserve">
+    <value>at</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>
