@@ -10,17 +10,9 @@
 
 <PageTitle>@Localizer["CreateContent.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="create-content-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.ContentHub"]</p>
-            <h1 id="create-content-title">@Localizer["CreateContent.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["CreateContent.BackToContent"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/content"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["CreateContent.Title"]"
+                 ParentLabel="@Shared["Nav.ContentHub"]"
+                 ParentHref="/admin/content">
 
     @if (_forbidden)
     {
@@ -66,7 +58,7 @@
             </EditForm>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]
