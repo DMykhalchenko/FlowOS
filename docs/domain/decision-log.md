@@ -1430,6 +1430,279 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-056
+- Title: M7 is the first real production caller of `AppendActEntry` / `TrustSignalIssued`
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: before M7 ActOccurrence implementation begins
+- Context: trust-ledger-blueprint (M6) defines `AppendActEntry` and the `TrustSignalIssued` event as
+  the append seam, but explicitly notes no production caller exists until M7. DEC-041 adds a per-role/
+  edge-kind attribute to `TrustLedgerEntry` and specifies it must be set before any real entry lands.
+  Blueprint open question §12.3 asks to confirm the caller sequence and the DEC-041 attribute window.
+- Decision: M7 is confirmed as the **sole first production caller** of `AppendActEntry` via
+  `TrustSignalIssued`. No other module creates a real ledger entry before M7 ships. The DEC-041
+  role/edge-kind attribute **must** be present in the entry schema before any M7 occurrence is sealed
+  and any signal is issued — this is a hard prerequisite, not a best-effort retrofit. The attribute
+  window (neutral-phase, Gate G0, #1100) closes when M7 begins sealing real occurrences.
+- Constitutional alignment: DEC-041 (role attribute, pre-go-live window); trust-ledger-blueprint §5
+  (append contract); act-and-presence-blueprint §12.3.
+- Coupling: DEC-041 (attribute schema), DEC-044 (occurrence ≠ signal), DEC-053 (M7 penalty acts).
+  If DEC-037 (aura discipline-tag) also requires an entry-schema change, it must land in the same
+  migration window (blueprint §12.4 sub-question; tracked inside DEC-041).
+- Impacted Docs: act-and-presence-blueprint.md §12.3, trust-ledger-blueprint.md §5.
+- Risks if Delayed: if another caller reaches the ledger before DEC-041 attribute lands, the
+  migration window closes and a breaking schema change is required on an already-populated ledger.
+- Next Action: add DEC-041 attribute to the M6 `TrustLedgerEntry` schema (migration + domain model)
+  before opening any M7 ActOccurrence implementation task; assert in M7 integration tests that
+  every `TrustSignalIssued` carries a non-null role/edge-kind.
+
+---
+
+## DEC-057
+- Title: Walk-in subject resolution at the seam — unlinked participant cannot block sealing; presence fact recorded, trust signal dormant
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: Before M7 `ActOccurrence` sealing implementation begins
+- Context: A walk-in student is added to an `ActOccurrence` as a `ParticipantPart{Role=Student, CommitKind=WalkIn}`.
+  If `CRM.Client.LinkedActorId = null` (person unregistered on the platform), no `TrustSubjectRef` can be derived
+  from a `PlatformActorId` and no ledger entry is possible. Blueprint §12.5 states the occurrence still records the
+  presence fact and the trust signal is dormant, consistent with the graceful-degradation rule in
+  `practitioner-client-relationship-blueprint.md` §2. The unresolved question was whether a null `LinkedActorId`
+  on one or more student parts blocks sealing or prevents `PresenceKey` from assembling.
+- Options:
+  - A: Strict platform identity required for presence — reject walk-in with no `LinkedActorId`; a walk-in class of
+    entirely unregistered students cannot seal with `presenceKeyAssembled = true`.
+  - B: Tenant-local surrogate subject — mint a `TrustSubjectRef` from a tenant-scoped surrogate
+    (`CRM.ClientId` namespaced under `TenantId`) when `LinkedActorId = null`; part counts for presence-key
+    assembly; trust-edge eligibility suppressed for non-platform-rooted subjects. (Selected.)
+  - C: Nullable subject, excluded from key-assembly — part is `Present` for income/roster, excluded from
+    `IPresenceProof`; key assembles only over linked subjects.
+- Decision (variant B): Mint a tenant-local surrogate `TrustSubjectRef` via a dedicated `From(TenantId, ClientId)`
+  factory when `LinkedActorId = null`. The surrogate carries `IsPlatformRooted = false`. Sealing always proceeds;
+  the occurrence fact is never held hostage to platform-registration status. `TrustEdgeEligibilityRaised` is
+  suppressed at seal for any part whose `IsPlatformRooted = false`. `IssueTrustSignalCommand` rejects a
+  surrogate subject with `act.subject_not_platform_registered`. An unlinked walk-in is incentivised to register:
+  doing so activates the trust-signal path on future occurrences (forward-only; past sealed occurrences not
+  retroactively upgraded, consistent with DEC-052).
+- Constitutional alignment: Graceful-degradation rule (`practitioner-client-relationship-blueprint.md` §2);
+  DEC-023 (no auto-penalty for absent platform account); DEC-044 (presence ≠ trust-movement — fact recorded,
+  signal dormant); trust-economy invariant 2 (identified participant — satisfied by surrogate for the fact
+  layer; platform trust layer correctly dormant).
+- Coupling: Requires `From(TenantId, ClientId)` factory on `TrustSubjectRef`; `IsPlatformRooted` discriminator on
+  the VO; `act.subject_not_platform_registered` typed error; suppression guard in `Seal()` eligibility loop.
+  Coordinates with DEC-058 (symmetric teacher-side pattern) and DEC-059 (seal must not require platform-rooted parts).
+- Impacted Docs: `act-and-presence-blueprint.md` §3/§12.5; `practitioner-client-relationship-blueprint.md` §2.
+- Risks if Delayed: Implicit Option A or C choice in `OpenActOccurrenceCommand` / walk-in flow creates a
+  behavioural inconsistency hard to retract once immutable entries are persisted.
+- Next Action: Extend `TrustSubjectRef` VO with `From(TenantId, ClientId)` and `IsPlatformRooted`; add
+  `act.subject_not_platform_registered` to typed error registry; add suppression guard in `Seal()`; add domain
+  unit tests for unlinked-walk-in path (presence assembles, no edge eligibility raised, signal command rejected).
+
+---
+
+## DEC-058
+- Title: Dormant teacher↔host eligibility when teacher is unregistered — graceful degradation confirmed; forward-only registration on-ramp; no retroactive edge activation
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead
+- Decision Deadline: Before M7 edge-eligibility implementation
+- Context: `StudioInstructor.LinkedActorId = null` means the teacher has no `PlatformActorId` and therefore no
+  `TrustLedger` vertex. Blueprint §12.6 states the occurrence is recorded normally and the teacher↔host edge
+  eligibility is dormant. The open questions were: (a) formal confirmation of graceful degradation for the teacher
+  case, and (b) whether registering a teacher retroactively activates the teacher↔host edge for past occurrences.
+- Options (on graceful degradation the rule is already established; options address on-ramp retroactivity):
+  - A: No retroactive activation — forward-only. Only occurrences opened after `LinkedActorId` is set emit a
+    platform-rooted `TrustEdgeEligibilityRaised`. Historical sealed occurrences remain dormant permanently. (Selected.)
+  - B: Retroactive activation on claim — background job re-projects sealed occurrences on registration.
+  - C: Claim window — bounded retroactive window (N occurrences within T days of registration).
+- Decision (variant A): Graceful degradation for teacher↔host confirmed: `StudioInstructor.LinkedActorId = null`
+  → teacher part carries a tenant-local surrogate subject (DEC-057 pattern applied symmetrically) → teacher↔host
+  eligibility suppressed at `Seal()`. On-ramp is forward-only. Rationale: retroactive activation (B/C) requires
+  either mutating a sealed aggregate (violates invariant 9) or emitting platform-level trust events from a
+  background job (violates invariant 3 / DEC-023). The forward-only discipline is consistent with DEC-027, DEC-052,
+  and the consent principle (DEC-032 — trust follows consent, not retroactively from before it).
+  On-ramp mechanism: (1) teacher receives `StudioCollaboration` invite; (2) teacher registers and accepts,
+  setting `StudioInstructor.LinkedActorId`; (3) future occurrences on slots with this `StudioInstructor` resolve
+  a platform-rooted subject; (4) `InstructorActorLinked` domain event is raised when `LinkedActorId` is first set —
+  this is the on-ramp signal for application-layer notification.
+- Constitutional alignment: DEC-032 (consent principle); DEC-023 (no system-as-actor retroactive eligibility);
+  invariant 9 (`Seal` is terminal — sealed aggregate cannot be replayed); DEC-027 (forward-only activation);
+  `practitioner-client-relationship-blueprint.md` §2 (graceful degradation).
+- Coupling: `InstructorActorLinked` domain event (already defined in Scheduling module). DEC-057 surrogate pattern
+  applied symmetrically to teacher parts. `Seal()` eligibility loop must check `IsPlatformRooted` on teacher part
+  before emitting teacher↔host eligibility.
+- Impacted Docs: `act-and-presence-blueprint.md` §12.6; `practitioner-client-relationship-blueprint.md` §2.
+- Risks if Delayed: Without a firm retroactivity ruling, an implementer may design `InstructorActorLinked` handler
+  to trigger retroactive edge-eligibility emission, violating invariants 3 and 9.
+- Next Action: Annotate `act-and-presence-blueprint.md` §12.6 with the forward-only rule. Verify `InstructorActorLinked.cs`
+  carries no trust-retroactivity semantics. Add domain test asserting that sealing an occurrence with an unlinked
+  teacher part suppresses `TrustEdgeEligibilityRaised` for the teacher↔host pair.
+
+---
+
+## DEC-059
+- Title: `SealActOccurrenceCommand` callers, conditions, timeout behavior, and invariant-3 guard
+- Status: Decided
+- Priority: P0
+- Owner: Platform Domain Lead
+- Decision Deadline: Before M7 sealing implementation
+- Context: Blueprint §12.7 recommends Host-initiated seal with a non-presence-implying timeout that records only
+  `PartNotFulfilled` for never-assembled parts. The critical constraint is invariant 3 / DEC-023: no automated
+  process may emit a trust delta as its own act. An automated seal that moves unconfirmed parts to `Present`
+  violates invariant 3; one that moves them to `NotFulfilled` records a fact (not a trust evaluation) and is
+  constitutionally clean, provided it never triggers `TrustEdgeEligibilityRaised` for those parts.
+- Options:
+  - A: Host-only seal, no timeout. Leaked open occurrences block `AttendanceMarked` republish indefinitely.
+  - B: Host-initiated + background timeout that issues `RecordPartNotFulfilled` × N then `Seal` as separate commands.
+    Consistency hazard between steps.
+  - C: Host-initiated + single `TimeoutSealActOccurrenceCommand` decomposed transactionally within one handler.
+    (Selected.)
+- Decision (variant C): Two entry points:
+  (1) `SealActOccurrenceCommand` — Host only, authorized by `Role=Host` + `TenantId` match at the application layer.
+  (2) `TimeoutSealActOccurrenceCommand` — issued by `OccurrenceTimeoutService` (infrastructure scheduler) after
+      slot end-time + 24h grace. The handler decomposes transactionally: for each `Pending` part → `RecordPartNotFulfilled`,
+      then `Seal()`. Single `SaveChanges` call; no inter-step consistency hazard.
+  New aggregate invariant: `Seal()` throws `act.cannot_seal_with_pending_parts` if any part is still `Pending`,
+  forcing the caller to resolve all parts first.
+  Invariant-3 guard: `TrustEdgeEligibilityRaised` is emitted only for parts in `Fulfilment=Present` at seal time.
+  `NotFulfilled` parts (including those set by the timeout) never generate an eligibility event. The timeout service
+  never calls `IssueTrustSignalCommand` and never emits `TrustSignalIssued`. The `sealedBySystem` audit flag on
+  `TimeoutSealActOccurrenceCommand` is observability-only and does not alter domain behavior.
+- Constitutional alignment: Invariant 3 / DEC-023 (timeout records facts, never evaluates; no trust delta from
+  any automated process); DEC-044 (occurrence ≠ trust-movement); DEC-040 (non-fulfilment is a recorded fact,
+  never an auto-penalty); invariant 9 (seal is terminal + idempotent — re-seal hits `act.occurrence_already_sealed`,
+  a no-op).
+- Coupling: New `act.cannot_seal_with_pending_parts` typed error. `TimeoutSealActOccurrenceCommand` in Application
+  layer (distinct from `SealActOccurrenceCommand` at API surface). `OccurrenceTimeoutService` stub in
+  Infrastructure (implementation detail deferred to scheduling/hosted-service task). The eligibility-emission loop
+  must also apply DEC-057/058 `IsPlatformRooted` suppression.
+- Impacted Docs: `act-and-presence-blueprint.md` §8 (add `TimeoutSealActOccurrenceCommand`, add
+  `act.cannot_seal_with_pending_parts`), §9 (typed errors), §12.7.
+- Risks if Delayed: Without explicit invariant-3 guard on the timeout path, an implementer may design the timeout
+  to call `RecordStudentPresentCommand` for all Pending parts — a constitutional breach that auto-mints trust
+  eligibility for parties who never confirmed presence.
+- Next Action: Add `act.cannot_seal_with_pending_parts` to typed error registry and `Seal()` pre-condition.
+  Define `TimeoutSealActOccurrenceCommand` with `sealedBySystem` audit flag. Scaffold `OccurrenceTimeoutService`
+  stub in Infrastructure. Domain unit tests: (a) Host seal after all parts resolved → succeeds; (b) Host seal
+  with Pending part → throws `act.cannot_seal_with_pending_parts`; (c) Timeout resolves Pending→NotFulfilled
+  then seals → no `TrustEdgeEligibilityRaised` for NotFulfilled parts; (d) Re-seal → idempotent no-op.
+
+---
+
+## DEC-060
+- Title: Cancellation-policy authority — two-tier (base) and three-tier (Pro) notice-window stack
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Booking + Scheduling)
+- Decision Deadline: before cancellation-policy enforcement is implemented (#1316)
+- Context: Scenarios S-01 and S-04 (TRC-SCENARIOS-001) leave open who may configure the cancellation notice
+  window. The scheduling-booking blueprint (TRC-BOOKING-BACKEND-001 §2.3) defines a cancellation window but
+  does not fix the authority stack. Three actors are candidates: the platform (constitutional floor), the
+  studio/tenant (per-tenant policy), and the practitioner (individual override). Leaving this open risks
+  conflicting invariants in `CancelBookingCommand` and unclear ownership of the
+  `booking.cancellation_window_expired` error.
+- Options:
+  - A: Platform floor only — single global window; no tenant or practitioner override.
+  - B: Two-tier (platform + studio) — studio configures window per tenant; practitioner has no override in any plan.
+  - C: Three-tier (platform + studio + practitioner, always) — practitioner can always override above studio default.
+  - D: Two-tier base, three-tier Pro (plan-gated practitioner override). (Selected.)
+- Decision (variant D): the notice-window authority stack is plan-conditional. In the base plan the stack is
+  two-tier: platform minimum (constitutional floor) ≤ studio configured window. The studio may raise the floor
+  for its tenant; it may never go below the platform minimum. The practitioner has no individual override in base.
+  In the Pro plan the stack is three-tier: platform minimum ≤ studio configured window ≤ practitioner override.
+  The practitioner's window must be ≥ the studio default and ≥ the platform floor; it may not undercut either.
+  "Practitioner-set student threshold" (TRC-SCENARIOS-001 open questions) is an optional Pro-only feature.
+  The domain enforces the three-tier ordering as an invariant; the application layer reads the active plan to
+  determine whether the practitioner tier is in effect.
+- Constitutional alignment: platform floor is non-negotiable (constitutional behaviour, not configurable);
+  tenant-level policy respects practitioner autonomy only at the plan tier that unlocks it; no cross-tenant data
+  leakage in policy resolution.
+- Coupling: `Booking` aggregate's `Cancel()` method reads the resolved policy window; `CancellationPolicyResolver`
+  (application service) applies the two- or three-tier logic depending on the plan feature flag. No structural
+  change to `ScheduleSlot`; plan-gate integration ties to the billing/plan context via event or explicit contract.
+- Impacted Docs: `scheduling-booking-blueprint.md` §2.3, `domain-scenarios-blueprint.md` S-01/S-04 open questions,
+  `docs/domain/invariants.md`.
+- Risks if Delayed: `CancelBookingCommand` cannot be implemented without an authoritative policy source; base
+  and Pro feature scopes remain ambiguous; risk of hard-coding a single global window.
+- Next Action: define `CancellationPolicy` VO (platform floor, studio window, optional practitioner window) on
+  `Booking` aggregate; add invariant test asserting practitioner window < studio window is rejected; document
+  the two plan tiers in the billing/plan boundary contract; close S-01/S-04 open questions in TRC-SCENARIOS-001.
+
+---
+
+## DEC-061
+- Title: Substitute practitioner eligibility requires Active StudioCollaboration with scheduling grant
+- Status: Decided
+- Priority: P1
+- Owner: Domain Lead (Scheduling + Relationships)
+- Decision Deadline: before substitution flow is implemented (#1316)
+- Context: Scenario S-06 (TRC-SCENARIOS-001) describes the studio arranging a substitute practitioner but does
+  not formally state the eligibility precondition. The scheduling-booking blueprint (TRC-BOOKING-BACKEND-001)
+  establishes "right to teach here = Active StudioCollaboration + scheduling grant" for instructor assignment.
+  Without a formal decision, the `RecordSubstitution` command handler has no authoritative eligibility check,
+  and a practitioner with no collaboration could be placed on a slot.
+- Options:
+  - A: No formal eligibility check — substitution is admin-discretion; domain does not gate it.
+  - B: Active StudioCollaboration required — same precondition as primary instructor assignment. (Selected.)
+  - C: Looser check — any historical collaboration (including lapsed); admin can override.
+- Decision (variant B): a substitute practitioner must have an Active `StudioCollaboration` with the studio AND
+  hold the scheduling grant on that collaboration. This is identical to the primary instructor eligibility rule
+  (DEC-031). A practitioner whose collaboration is Pending, Suspended, or Lapsed is not eligible, even
+  temporarily. The `ScheduleSlot.AssignSubstitute()` method enforces this invariant; failure raises
+  `scheduling.substitute_not_eligible`.
+- Constitutional alignment: consent principle (DEC-032) — `LinkedActorId` is set only through an accepted
+  collaboration; a practitioner without Active collaboration has not consented to teach in this tenant context.
+- Coupling: Scheduling reads collaboration status through an explicit read contract (not a direct module
+  reference); cross-context eligibility check follows the same pattern as primary instructor assignment.
+- Impacted Docs: `scheduling-booking-blueprint.md` (substitution section), `domain-scenarios-blueprint.md` S-06
+  open questions, `docs/domain/invariants.md`.
+- Risks if Delayed: `RecordSubstitution` is unimplementable without a formal eligibility rule; risk of an
+  unguarded shortcut that violates the consent principle.
+- Next Action: add `scheduling.substitute_not_eligible` to typed-error registry; add `ScheduleSlot.AssignSubstitute()`
+  with eligibility guard; define Relationships-context read contract for collaboration status; close S-06 open
+  question in TRC-SCENARIOS-001; add unit tests for Active-required and Lapsed-rejected paths.
+
+---
+
+## DEC-062
+- Title: Free-session altruism multiplier attribution when fee=0 — split-weight by pricing authority
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead (TrustLedger)
+- Decision Deadline: before `RecordAct` handles `SessionCompleted` on fee=0 sessions (#1316)
+- Context: TRC-SCENARIOS-001 S-01 edge cases and S-02 business rules state that `fee = 0` marks a session as
+  community and makes it altruism-multiplier eligible. The open question asks whether the multiplier applies
+  when the studio (not the practitioner) set the fee. Two distinct actors can set fee=0: the studio (tenant-level
+  decision) and the practitioner (personal pro-bono choice). Applying the same full multiplier to both conflates
+  different acts; applying it to neither fails to acknowledge practitioner delivery at no income.
+- Options:
+  - A: Full multiplier to practitioner only, regardless of who set the fee.
+  - B: Full multiplier to the fee-setter only; the other receives nothing extra.
+  - C: Split-weight — studio receives altruism multiplier (cost-bearing decision-maker); practitioner receives
+    a smaller weight (delivered at no income). When practitioner set fee, only practitioner gets full multiplier. (Selected.)
+- Decision (variant C): multiplier attribution follows pricing authority. When the studio sets fee=0: studio
+  receives the standard altruism multiplier; practitioner receives a reduced altruism weight (delivered without
+  personal income, but did not initiate the sacrifice). When the practitioner sets fee=0 (pro-bono): only the
+  practitioner receives the full altruism multiplier; studio receives no additional weight. The `RecordAct` call
+  must carry a `PricingAuthority` field (Studio | Practitioner) so the TrustLedger routes weights correctly
+  without a cross-context pricing query. The reduced practitioner weight is still a positive delta — never zero.
+- Constitutional alignment: system has no subjectivity (invariant §3) — the weight difference is structural
+  (authority-attributed), not an editorial judgment; shared-act required (invariant §2) — both parties remain
+  listed participants; practitioner's reduced weight is still a positive delta.
+- Coupling: `PricingAuthority` enum (Studio | Practitioner) must be stamped on `ScheduleSlot` at publish time
+  and carried in `SessionCompleted` event schema; TrustLedger `RecordAct` handler reads it for weight routing.
+- Impacted Docs: `domain-scenarios-blueprint.md` S-01/S-02 open questions, `scheduling-booking-blueprint.md`
+  §2.1 (slot publish), `trust-ledger-blueprint.md` §act-weight configuration.
+- Risks if Delayed: `RecordAct` on free sessions applies a uniform weight; wrong weights are permanent once
+  appended (invariant 6 — immutable ledger).
+- Next Action: add `PricingAuthority` enum to `ScheduleSlot` domain model; stamp at publish; include in
+  `SessionCompleted` event schema; implement split-weight routing in TrustLedger `RecordAct` handler; add unit
+  tests for each pricing-authority path; close S-01/S-02 open questions in TRC-SCENARIOS-001.
+
+---
+
 ## Operating Rules
 
 - Review decision log weekly during planning/triage.

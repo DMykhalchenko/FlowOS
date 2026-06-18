@@ -327,14 +327,14 @@ Every scenario above must be validated against the constitutional invariants:
 
 ## Open questions for Feature-level design
 
-| Question | Blocks |
-|---|---|
-| Attendance window duration — how long after session start before no-show is recorded? | S-05 |
-| Student cancellation policy — who configures the window (platform, studio, practitioner)? | S-01, S-04 |
-| Substitute practitioner — must they have an Active collaboration with the studio? | S-06 |
-| Repeated no-show threshold — how many events before elevated multiplier triggers? | S-05 |
-| Practitioner-set student threshold — optional or mandatory feature? | S-01 |
-| Do free-session altruism multipliers apply when the studio (not practitioner) set the fee=0? | S-01, S-02 |
+| Question | Blocks | Status |
+|---|---|---|
+| Attendance window duration — how long after session start before no-show is recorded? | S-05 | Open |
+| Student cancellation policy — who configures the window (platform, studio, practitioner)? | S-01, S-04 | **DEC-060** — two-tier base (platform floor + studio), three-tier Pro (+ practitioner override ≥ studio) |
+| Substitute practitioner — must they have an Active collaboration with the studio? | S-06 | **DEC-061** — yes, Active StudioCollaboration + scheduling grant required |
+| Repeated no-show threshold — how many events before elevated multiplier triggers? | S-05 | Open |
+| Practitioner-set student threshold — optional or mandatory feature? | S-01 | **DEC-060** — optional Pro-only feature |
+| Do free-session altruism multipliers apply when the studio (not practitioner) set the fee=0? | S-01, S-02 | **DEC-062** — split-weight by PricingAuthority (Studio | Practitioner) |
 
 ---
 
