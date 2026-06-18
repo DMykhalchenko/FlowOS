@@ -13,10 +13,13 @@
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
             </a>
 
-            <div class="flow-header-title">
-                <span class="flow-header-label">@Localizer["Header.Studio"]</span>
-                <strong>@TenantLabel</strong>
-            </div>
+            @if (TenantLabel is not null)
+            {
+                <div class="flow-header-title">
+                    <span class="flow-header-label">@Localizer["Header.Studio"]</span>
+                    <strong>@TenantLabel</strong>
+                </div>
+            }
             <FlowSpaceSwitcher />
             <div class="flow-header-actions">
                 <AuthorizeView>
@@ -128,7 +131,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string TenantLabel { get; set; } = string.Empty;
+    private string? TenantLabel { get; set; }
 
     private bool _isNavExpanded;
 
@@ -195,7 +198,7 @@
     {
         if (AuthenticationStateTask is null)
         {
-            TenantLabel = Localizer["Header.NoStudio"];
+            TenantLabel = null;
             return;
         }
 
@@ -219,15 +222,14 @@
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
     }
 
-    private string ResolveTenantLabel(ClaimsPrincipal user)
+    private string? ResolveTenantLabel(ClaimsPrincipal user)
     {
         if (user.Identity?.IsAuthenticated != true)
-            return Localizer["Header.NoStudio"];
+            return null;
 
         return user.FindFirst(FlowClaimTypes.StudioName)?.Value
             ?? user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value
-            ?? Localizer["Header.StudioClaimMissing"];
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
     }
 
     private static string UserLabel(ClaimsPrincipal user)
