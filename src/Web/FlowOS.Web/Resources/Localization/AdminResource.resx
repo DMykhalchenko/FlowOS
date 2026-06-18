@@ -664,6 +664,9 @@
   <data name="OrderList.Cancelled" xml:space="preserve">
     <value>Order cancelled.</value>
   </data>
+  <data name="OrderList.InspectorAria" xml:space="preserve">
+    <value>Order detail</value>
+  </data>
   <data name="PlaceOrder.PageTitle" xml:space="preserve">
     <value>Place Order</value>
   </data>
@@ -996,6 +999,12 @@
   </data>
   <data name="ContentHub.Archived" xml:space="preserve">
     <value>"{0}" archived.</value>
+  </data>
+  <data name="ContentHub.InspectorAria" xml:space="preserve">
+    <value>Page detail</value>
+  </data>
+  <data name="ContentHub.ColPublished" xml:space="preserve">
+    <value>Published</value>
   </data>
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>New Page</value>
