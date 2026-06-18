@@ -1951,10 +1951,12 @@ details:not([open]) .nav-overflow-panel {
 }
 
 .flow-create-title {
-    font-family: var(--serif);
-    font-size: var(--text-xl, 1.125rem);
+    font-family: var(--sans);
+    font-size: var(--text-lg, 1rem);
+    font-weight: 600;
     color: var(--sumi, #2a2620);
-    margin: 0;
+    margin: 0 0 var(--space-5, 20px);
+    text-align: center;
     line-height: 1.25;
 }
 
@@ -1969,5 +1971,18 @@ details:not([open]) .nav-overflow-panel {
 
 .flow-create-form {
     width: 100%;
-    max-width: 640px;
+    max-width: clamp(300px, 30%, 420px);
+}
+
+/* ── Hide browser-native number-input spinners globally ── */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
 }
