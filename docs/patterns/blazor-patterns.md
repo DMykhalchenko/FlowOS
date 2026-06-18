@@ -153,6 +153,47 @@ When nothing is selected, render a hint (`.flow-inspector-hint`) inside the Insp
 5. Add `ClientList.SelectClientHint` and `ClientList.ListAria` localisation keys.
 6. Existing list handler tests and domain tests are unchanged (pure UI migration).
 
+## Create/Edit Form Shell — FlowCreatePanel Pattern
+
+> Reference implementation: `CreateClientPage.razor` (CRM). Issue #1361.
+
+### Invariant: same workspace, focused form
+
+Create and edit pages are part of the same workspace as `FlowAppView` pages. They use the same `height: 100dvh; overflow: hidden` shell so navigation feels like moving within a workspace, not loading a new document. There is no master list and no inspector — only a Toolbar (back link + title) and a centred form body.
+
+### Two-zone shell
+
+```razor
+<FlowCreatePanel Title="@Localizer["CreateClient.Title"]"
+                 ParentLabel="@Shared["Nav.Crm"]"
+                 ParentHref="/admin/crm">
+    @* form content — max-width:640px applied by FlowCreatePanel *@
+    <section class="flow-panel" aria-label="…">
+        <EditForm …>…</EditForm>
+    </section>
+</FlowCreatePanel>
+```
+
+| Zone | Responsibility | CSS class |
+|------|---------------|-----------|
+| Toolbar | Back link (top-left, ghost) + page `h1` title | `flow-create-toolbar` |
+| Body | Scrollable, centred, `max-width: 640px` | `flow-create-body` / `flow-create-form` |
+
+**Back link** is a native `<a href="@ParentHref">` with `flow-button flow-button-ghost` classes — not a `FlowButton` — so middle-click, right-click, and screen-reader link semantics work correctly. The back link is always **top-left** (never top-right, which is a mobile HIG violation).
+
+### Form body rules
+
+- `max-width: 640px` is enforced by `.flow-create-form` — never add it to individual fields.
+- Full-width on mobile (≤640px); centred with surrounding whitespace on desktop.
+- Primary submit button at the end of the form it concludes (reading flow).
+- No unsaved-changes confirmation dialog unless the form has expensive async side-effects.
+
+### When NOT to use FlowCreatePanel
+
+- Multi-step wizards with 4+ steps — use dedicated route per step with Back/Next navigation.
+- Inline forms inside an inspector (edit-in-place) — keep them in the inspector panel directly.
+- Forms wider than 640px (e.g. content body editor) — use a full-page route without the shell.
+
 ## Anti-Patterns
 
 - booking/payment/gamification rules inside Razor components
