@@ -739,4 +739,19 @@
   <data name="Onboarding.Element.Wood" xml:space="preserve">
     <value>Wood</value>
   </data>
+  <data name="Discover.PageTitle" xml:space="preserve">
+    <value>Discover — FlowOS</value>
+  </data>
+  <data name="Discover.Title" xml:space="preserve">
+    <value>Discover practitioners</value>
+  </data>
+  <data name="Discover.Empty" xml:space="preserve">
+    <value>No practitioners found. Try adjusting your filters.</value>
+  </data>
+  <data name="Discover.FilterByElement" xml:space="preserve">
+    <value>Filter by element</value>
+  </data>
+  <data name="Discover.FilterByDiscipline" xml:space="preserve">
+    <value>Filter by discipline</value>
+  </data>
 </root>
