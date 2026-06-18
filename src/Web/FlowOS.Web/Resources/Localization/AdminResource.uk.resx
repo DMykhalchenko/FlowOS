@@ -703,6 +703,9 @@
   <data name="PaymentList.ListAria" xml:space="preserve">
     <value>Список платежів</value>
   </data>
+  <data name="PaymentList.InspectorAria" xml:space="preserve">
+    <value>Деталі платежу</value>
+  </data>
   <data name="PaymentList.EmptyText" xml:space="preserve">
     <value>Платежів не знайдено.</value>
   </data>
@@ -840,6 +843,9 @@
   </data>
   <data name="MembershipList.Suspended" xml:space="preserve">
     <value>Абонемент {0} призупинено.</value>
+  </data>
+  <data name="MembershipList.InspectorAria" xml:space="preserve">
+    <value>Деталі абонементу</value>
   </data>
   <data name="CreateMembership.PageTitle" xml:space="preserve">
     <value>Новий абонемент</value>

@@ -703,6 +703,9 @@
   <data name="PaymentList.ListAria" xml:space="preserve">
     <value>Payment list</value>
   </data>
+  <data name="PaymentList.InspectorAria" xml:space="preserve">
+    <value>Payment detail</value>
+  </data>
   <data name="PaymentList.EmptyText" xml:space="preserve">
     <value>No payments found.</value>
   </data>
@@ -840,6 +843,9 @@
   </data>
   <data name="MembershipList.Suspended" xml:space="preserve">
     <value>{0} membership suspended.</value>
+  </data>
+  <data name="MembershipList.InspectorAria" xml:space="preserve">
+    <value>Membership detail</value>
   </data>
   <data name="CreateMembership.PageTitle" xml:space="preserve">
     <value>New Membership</value>
