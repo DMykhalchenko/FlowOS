@@ -11,16 +11,17 @@
 @inject IStudentClient StudentClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>Discover — FlowOS</PageTitle>
+<PageTitle>@Localizer["Discover.PageTitle"]</PageTitle>
 
 <div class="disc-shell">
     <header class="disc-header">
-        <h1 class="disc-title">Discover practitioners</h1>
+        <h1 class="disc-title">@Localizer["Discover.Title"]</h1>
     </header>
 
     <div class="disc-filters">
-        <div class="disc-swatches" role="group" aria-label="Filter by element">
+        <div class="disc-swatches" role="group" aria-label="@Localizer["Discover.FilterByElement"]">
             @foreach (var element in _elements)
             {
                 var el = element;
@@ -42,7 +43,7 @@
 
             @if (visibleDisciplines.Count > 0)
             {
-                <div class="disc-chips" role="group" aria-label="Filter by discipline">
+                <div class="disc-chips" role="group" aria-label="@Localizer["Discover.FilterByDiscipline"]">
                     @foreach (var entry in visibleDisciplines)
                     {
                         var name = entry.Name;
@@ -70,7 +71,7 @@
     else if (_results.Count == 0)
     {
         <div class="disc-empty">
-            <p class="disc-empty-text">No practitioners found. Try adjusting your filters.</p>
+            <p class="disc-empty-text">@Localizer["Discover.Empty"]</p>
         </div>
     }
     else

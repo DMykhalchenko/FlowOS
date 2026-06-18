@@ -739,4 +739,19 @@
   <data name="Onboarding.Element.Wood" xml:space="preserve">
     <value>Дерево</value>
   </data>
+  <data name="Discover.PageTitle" xml:space="preserve">
+    <value>Дослідити — FlowOS</value>
+  </data>
+  <data name="Discover.Title" xml:space="preserve">
+    <value>Знайдіть практиків</value>
+  </data>
+  <data name="Discover.Empty" xml:space="preserve">
+    <value>Практиків не знайдено. Спробуйте змінити фільтри.</value>
+  </data>
+  <data name="Discover.FilterByElement" xml:space="preserve">
+    <value>Фільтр за елементом</value>
+  </data>
+  <data name="Discover.FilterByDiscipline" xml:space="preserve">
+    <value>Фільтр за дисципліною</value>
+  </data>
 </root>
