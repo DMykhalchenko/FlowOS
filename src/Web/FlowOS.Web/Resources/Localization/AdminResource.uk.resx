@@ -328,6 +328,15 @@
   <data name="BookingList.Cancelled" xml:space="preserve">
     <value>Бронювання скасовано.</value>
   </data>
+  <data name="BookingList.InspectorAria" xml:space="preserve">
+    <value>Деталі бронювання</value>
+  </data>
+  <data name="BookingList.ColConfirmed" xml:space="preserve">
+    <value>Підтверджено</value>
+  </data>
+  <data name="BookingList.ColCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="CreateBooking.PageTitle" xml:space="preserve">
     <value>Нове бронювання</value>
   </data>

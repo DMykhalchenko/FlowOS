@@ -19,42 +19,50 @@
 
 <PageTitle>@Localizer["Attendance.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="attendance-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Attendance"]</p>
-            <h1 id="attendance-title">@Localizer["Attendance.Title"]</h1>
-        </div>
-        <span class="@StatusBadgeClass">@StatusLabel</span>
-    </header>
+<FlowAppView InspectorOpen="false"
+             MasterLabel="@Localizer["Attendance.Title"]">
 
-    @if (State == AttendancePageState.Loading)
-    {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">@Localizer["Attendance.Loading"]</p>
-        </section>
-    }
-    else if (State == AttendancePageState.Forbidden)
-    {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>@Shared["Common.AccessUnavailable"]</h2>
-            <p>@Localizer["Attendance.ForbiddenBody"]</p>
-            <FlowButton Text="@Localizer["Attendance.ForbiddenCta"]"
-                        Icon="settings"
-                        Style="FlowButtonStyle.Secondary"
-                        Click="@(() => Navigation.NavigateTo("/admin/settings"))" />
-        </section>
-    }
-    else if (State == AttendancePageState.Error)
-    {
-        <section class="flow-page-empty" role="alert">
-            <h2>@Localizer["Attendance.ErrorTitle"]</h2>
-            <p>@Localizer["Attendance.ErrorBody"]</p>
-        </section>
-    }
-    else
-    {
-        @if (State == AttendancePageState.SelectBooking)
+    <Toolbar>
+        @if (BookingId.HasValue && BookingId.Value != Guid.Empty)
+        {
+            <a href="/admin/attendance" class="flow-button flow-button-ghost flow-button-md">
+                <FlowIcon Name="chevron-left" Size="16" />
+                <span class="flow-button-label">@Shared["Nav.Attendance"]</span>
+            </a>
+        }
+        <span class="flow-toolbar-title">@Shared["Nav.Attendance"]</span>
+        @if (State != AttendancePageState.Loading && State != AttendancePageState.SelectBooking && State != AttendancePageState.Forbidden)
+        {
+            <span class="@StatusBadgeClass">@StatusLabel</span>
+        }
+    </Toolbar>
+
+    <Master>
+        @if (State == AttendancePageState.Loading)
+        {
+            <section class="flow-panel" aria-busy="true">
+                <p class="flow-muted">@Localizer["Attendance.Loading"]</p>
+            </section>
+        }
+        else if (State == AttendancePageState.Forbidden)
+        {
+            <section class="flow-panel flow-state-panel" role="alert">
+                <h2>@Shared["Common.AccessUnavailable"]</h2>
+                <p>@Localizer["Attendance.ForbiddenBody"]</p>
+                <FlowButton Text="@Localizer["Attendance.ForbiddenCta"]"
+                            Icon="settings"
+                            Style="FlowButtonStyle.Secondary"
+                            Click="@(() => Navigation.NavigateTo("/admin/settings"))" />
+            </section>
+        }
+        else if (State == AttendancePageState.Error)
+        {
+            <section class="flow-page-empty" role="alert">
+                <h2>@Localizer["Attendance.ErrorTitle"]</h2>
+                <p>@Localizer["Attendance.ErrorBody"]</p>
+            </section>
+        }
+        else if (State == AttendancePageState.SelectBooking)
         {
             <section class="flow-panel flow-attendance-lookup" aria-label="@Localizer["Attendance.LookupAria"]">
                 <h2>@Localizer["Attendance.FindBooking"]</h2>
@@ -71,32 +79,12 @@
                     }
                     else
                     {
-                        <div class="flow-table-wrapper">
-                        <table class="flow-table">
-                            <thead>
-                                <tr>
-                                    <th>@Shared["Table.Status"]</th>
-                                    <th>@Localizer["Attendance.ColBooked"]</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var booking in _clientBookings)
-                                {
-                                    <tr>
-                                        <td><span class="@BadgeClass(booking.Status)">@booking.Status</span></td>
-                                        <td>@ScheduleTimeFormatter.ToStudioLocal(booking.RequestedAtUtc, _studioTimeZone)</td>
-                                        <td>
-                                            <FlowButton Text="@Localizer["Attendance.MarkAttendance"]"
-                                                        Icon="event_available"
-                                                        Style="FlowButtonStyle.Secondary"
-                                                        Click="@(() => OpenBooking(booking.Id))" />
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                        </div>
+                        <FlowDataGrid TItem="BookingDto"
+                                      Items="@_clientBookings"
+                                      Columns="@BookingSelectColumns"
+                                      AllowPaging="false"
+                                      EmptyText="@Localizer["Attendance.NoBookings"]"
+                                      OnRowClick="@SelectBookingAsync" />
                     }
                 }
             </section>
@@ -131,8 +119,9 @@
                             Click="@(() => MarkAsync(AttendanceMark.NoShow))" />
             </section>
         }
-    }
-</section>
+    </Master>
+
+</FlowAppView>
 
 @code {
     private static readonly IReadOnlySet<string> AllowedRoles = new HashSet<string>(StringComparer.Ordinal)
@@ -154,6 +143,9 @@
     private TimeZoneInfo _studioTimeZone = TimeZoneInfo.Utc;
     private AttendanceMark? _pendingMark;
     private AttendancePageState State { get; set; } = AttendancePageState.Loading;
+
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BookingSelectColumns => _bookingSelectColumns ??= BuildBookingSelectColumns();
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingSelectColumns;
 
     private const int RecentBookingsPageSize = 20;
 
@@ -215,6 +207,18 @@
         {
             State = AttendancePageState.Error;
         }
+    }
+
+    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingSelectColumns() =>
+    [
+        new() { Header = Shared["Table.Status"], Value = b => b.Status, Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
+        new() { Header = Localizer["Attendance.ColBooked"], Value = b => ScheduleTimeFormatter.ToStudioLocal(b.RequestedAtUtc, _studioTimeZone) },
+    ];
+
+    private Task SelectBookingAsync(BookingDto booking)
+    {
+        OpenBooking(booking.Id);
+        return Task.CompletedTask;
     }
 
     private async Task MarkAsync(AttendanceMark mark)
