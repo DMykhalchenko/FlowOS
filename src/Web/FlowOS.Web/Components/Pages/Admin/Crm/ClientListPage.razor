@@ -133,34 +133,32 @@ else
         </Master>
 
         <Inspector>
-            @if (_selectedId.HasValue)
+            @if (_inspectorLoading)
             {
-                @if (_inspectorLoading)
-                {
-                    <section class="flow-panel flow-state-panel" aria-busy="true">
-                        <p class="flow-muted">@Localizer["ClientDetail.Loading"]</p>
-                    </section>
-                }
-                else if (_inspectorState == InspectorDetailState.NotFound)
-                {
-                    <section class="flow-panel flow-state-panel" role="alert">
-                        <h2>@Localizer["ClientDetail.NotFoundTitle"]</h2>
-                        <p>@Localizer["ClientDetail.NotFoundBody"]</p>
-                    </section>
-                }
-                else if (_inspectorState == InspectorDetailState.Error)
-                {
-                    <section class="flow-panel flow-state-panel" role="alert">
-                        <h2>@Localizer["ClientDetail.LoadErrorTitle"]</h2>
-                        <p>@(_inspectorMessage ?? Localizer["ClientDetail.LoadErrorBody"])</p>
-                        <FlowButton Text="@Shared["Common.Retry"]"
-                                    Icon="refresh"
-                                    Style="FlowButtonStyle.Secondary"
-                                    Disabled="@_inspectorLoading"
-                                    Click="@RetryInspectorAsync" />
-                    </section>
-                }
-                else if (_selectedClient is not null)
+                <section class="flow-panel flow-state-panel" aria-busy="true">
+                    <p class="flow-muted">@Localizer["ClientDetail.Loading"]</p>
+                </section>
+            }
+            else if (_inspectorState == InspectorDetailState.NotFound)
+            {
+                <section class="flow-panel flow-state-panel" role="alert">
+                    <h2>@Localizer["ClientDetail.NotFoundTitle"]</h2>
+                    <p>@Localizer["ClientDetail.NotFoundBody"]</p>
+                </section>
+            }
+            else if (_inspectorState == InspectorDetailState.Error)
+            {
+                <section class="flow-panel flow-state-panel" role="alert">
+                    <h2>@Localizer["ClientDetail.LoadErrorTitle"]</h2>
+                    <p>@(_inspectorMessage ?? Localizer["ClientDetail.LoadErrorBody"])</p>
+                    <FlowButton Text="@Shared["Common.Retry"]"
+                                Icon="refresh"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_inspectorLoading"
+                                Click="@RetryInspectorAsync" />
+                </section>
+            }
+            else if (_selectedClient is not null)
                 {
                     @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
                     {
@@ -250,10 +248,6 @@ else
                         </section>
                     }
                 }
-            }
-            else
-            {
-                <p class="flow-inspector-hint">@Localizer["ClientList.SelectClientHint"]</p>
             }
         </Inspector>
 

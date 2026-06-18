@@ -3,7 +3,7 @@
    Inspector (detail panel, right column on ≥760px / bottom sheet on mobile).
    URL query-param state and data loading belong to the host page. *@
 
-<div class="flow-app-view @(Inspector is not null ? "has-inspector" : "") @(InspectorOpen ? "inspector-open" : "")">
+<div class="flow-app-view @(InspectorOpen ? "has-inspector inspector-open" : "")">
     <div class="flow-app-toolbar">
         @Toolbar
     </div>
@@ -12,11 +12,10 @@
         @Master
     </div>
 
-    @if (Inspector is not null)
+    @if (InspectorOpen && Inspector is not null)
     {
         <aside class="flow-app-inspector"
-               aria-label="@(InspectorLabel ?? "Detail")"
-               aria-hidden="@(InspectorOpen ? "false" : "true")">
+               aria-label="@(InspectorLabel ?? "Detail")">
             <div class="flow-inspector-handle" aria-hidden="true"></div>
             <button class="flow-inspector-close"
                     type="button"
