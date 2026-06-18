@@ -664,4 +664,40 @@
   <data name="ServerError.GoToDashboard" xml:space="preserve">
     <value>Перейти до панелі</value>
   </data>
+  <data name="Onboarding.PageTitle" xml:space="preserve">
+    <value>Що хочете практикувати? — FlowOS</value>
+  </data>
+  <data name="Onboarding.Title" xml:space="preserve">
+    <value>Що хочете практикувати?</value>
+  </data>
+  <data name="Onboarding.Subtitle" xml:space="preserve">
+    <value>Оберіть дисципліни, які вас цікавлять. Змінити вибір можна будь-коли.</value>
+  </data>
+  <data name="Onboarding.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Onboarding.Saving" xml:space="preserve">
+    <value>Збереження…</value>
+  </data>
+  <data name="Onboarding.StartExploring" xml:space="preserve">
+    <value>Почати досліджувати</value>
+  </data>
+  <data name="Onboarding.Skip" xml:space="preserve">
+    <value>Ще не вирішив — пропустити</value>
+  </data>
+  <data name="Onboarding.Element.Earth" xml:space="preserve">
+    <value>Земля</value>
+  </data>
+  <data name="Onboarding.Element.Fire" xml:space="preserve">
+    <value>Вогонь</value>
+  </data>
+  <data name="Onboarding.Element.Metal" xml:space="preserve">
+    <value>Метал</value>
+  </data>
+  <data name="Onboarding.Element.Water" xml:space="preserve">
+    <value>Вода</value>
+  </data>
+  <data name="Onboarding.Element.Wood" xml:space="preserve">
+    <value>Дерево</value>
+  </data>
 </root>
