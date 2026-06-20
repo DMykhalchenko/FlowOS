@@ -20,16 +20,17 @@ public sealed record DeployComposePlan(DeployTarget Target, IReadOnlyList<Deploy
 
     public static DeployComposePlan BuildReset(DeployTarget target)
     {
-        // On Windows, docker-compose requires the buildx plugin to build images, which Podman does
-        // not expose via the Docker API pipe. Split into two steps: use `podman build` directly
-        // (no SSH preflight, just the OCI builder), then docker-compose up -d (no --build needed).
+        // On Windows, `podman build` and `podman compose` both SSH into the Podman VM — the same
+        // preflight that fails after machine start. Use `docker-compose build` instead: it goes
+        // through the Docker API named pipe (no SSH), and COMPOSE_DOCKER_CLI_BUILD=0 in BuildEnv
+        // forces the legacy built-in builder so the missing buildx plugin is not required.
         var upSteps = UseDockerCompose
             ? new[]
             {
                 new DeployRunStep(
                     "build",
-                    $"build the {target.Name} web image via Podman (avoids docker-compose buildx requirement)",
-                    BuildArgs(target)),
+                    $"build the {target.Name} web image via docker-compose (Docker API pipe, legacy builder)",
+                    [..Compose(target), "build"]),
                 new DeployRunStep(
                     "up",
                     $"bring the {target.Name} stack up (image already built — no --build flag)",
@@ -64,8 +65,4 @@ public sealed record DeployComposePlan(DeployTarget Target, IReadOnlyList<Deploy
             ? ["docker-compose", "-f", target.ComposeFile]
             : ["podman", "compose", "-f", target.ComposeFile];
 
-    // Podman can build OCI images natively without buildx. We tag the image to match the
-    // DefaultImageTag so docker-compose up -d (without --build) picks it up from local storage.
-    private static string[] BuildArgs(DeployTarget target) =>
-        ["podman", "build", "-t", target.DefaultImageTag, "-f", "Containerfile", "."];
 }
