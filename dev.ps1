@@ -412,6 +412,26 @@ function Assert-ContainerRuntimeReady {
     param([string]$Stage)
     if (Test-PodmanAvailable) { return }
 
+    # Windows + WSL: if a machine exists but the socket is dead, kick WSL and retry once.
+    # This handles the common case where the machine reports "running" but the WSL socket
+    # is in a dead-network state after a stop/start cycle.
+    if ($IsWindows -and (Get-Command "podman" -ErrorAction SilentlyContinue)) {
+        try { $machines = & podman machine list --format json 2>$null | ConvertFrom-Json } catch { $machines = @() }
+
+        if ($machines | Where-Object { $_.Running -eq $true }) {
+            Write-Host "  Podman socket unreachable (dead WSL network). Restarting via 'wsl --shutdown' + 'podman machine start'..." -ForegroundColor Yellow
+            & wsl --shutdown 2>$null
+            & podman machine start 2>$null
+            Start-Sleep -Seconds 8
+            if (Test-PodmanAvailable) { return }
+        } elseif ($machines | Where-Object { $_.Running -ne $true }) {
+            Write-Host "  Podman machine found but stopped. Starting..." -ForegroundColor Yellow
+            & podman machine start 2>$null
+            Start-Sleep -Seconds 8
+            if (Test-PodmanAvailable) { return }
+        }
+    }
+
     $start = if ($IsWindows) { "podman machine start" } else { "systemctl --user start podman.socket  (or: podman machine start)" }
     throw "Container runtime is not running, so './dev.ps1 $Stage' cannot start the database container. Start Podman first: $start"
 }
