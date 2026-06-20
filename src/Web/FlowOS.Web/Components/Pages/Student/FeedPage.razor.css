@@ -7,45 +7,6 @@
     gap: 24px;
 }
 
-.me-header {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.me-title {
-    margin: 0;
-    font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-    font-size: 22px;
-    font-weight: 600;
-    color: var(--sumi, #2a2620);
-}
-
-.me-tabs {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--line-1, rgba(42,38,32,.12));
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.me-tabs::-webkit-scrollbar { display: none; }
-
-.me-tab {
-    padding: 8px 16px;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-3, #897e6c);
-    text-decoration: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -1px;
-}
-
-.me-tab--active {
-    color: var(--take, #5e7a3f);
-    border-bottom-color: var(--take, #5e7a3f);
-}
 
 .me-empty {
     margin: 0;

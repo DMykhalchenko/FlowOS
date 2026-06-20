@@ -168,6 +168,8 @@ builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
+builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 builder.Services.AddScoped<IPasswordResetMailer, NoOpPasswordResetMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);
 builder.Services.AddFlowOsSecurity(builder.Configuration);

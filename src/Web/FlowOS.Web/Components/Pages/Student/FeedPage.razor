@@ -2,34 +2,24 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
-@using FlowOS.Web.Student
 @using Microsoft.AspNetCore.Authorization
-@inject IStudentClient StudentClient
+@inject IActiveFeedStore FeedStore
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
 <div class="me-shell">
-    <header class="me-header">
-        <h1 class="me-title">@Localizer["Feed.Title"]</h1>
-        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
-            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
-            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
-            <a class="me-tab" href="/me/membership">@Localizer["MyBookings.TabMembership"]</a>
-            <a class="me-tab me-tab--active" href="/me/feed" aria-current="page">@Localizer["MyBookings.TabFeed"]</a>
-            <a class="me-tab" href="/me/settings">@Localizer["MyBookings.TabSettings"]</a>
-        </nav>
-    </header>
-
     @if (_actorId is null && _initialized)
     {
         <p class="me-empty">@Localizer["Feed.NoContext"]</p>
     }
     else if (_actorId is not null)
     {
-        <FlowFeed TItem="StudentFeedItemDto"
-                  LoadItems="LoadItems"
+        <FlowFeed TItem="IEventFeedItem"
+                  LoadItems="FeedStore.GetLoader(_actorId.Value)"
                   EmptyMessage="@Localizer["Feed.Empty"]"
                   OnOpenDetail="OpenDetail">
             <EmptyAction>
@@ -52,13 +42,7 @@
         _initialized = true;
     }
 
-    private Task<IReadOnlyList<StudentFeedItemDto>> LoadItems(DateTimeOffset from, DateTimeOffset to)
-        => StudentClient.GetFeedAsync(_actorId!.Value, from, to, CancellationToken.None);
-
-    private static void OpenDetail(StudentFeedItemDto _)
-    {
-        // Detail view — future feature. No-op until slot inspector is implemented.
-    }
+    private static void OpenDetail(IEventFeedItem _) { }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
