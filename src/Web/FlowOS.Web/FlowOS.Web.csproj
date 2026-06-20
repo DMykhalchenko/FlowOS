@@ -5,6 +5,10 @@
     <Content Include="..\..\..\config\trust\weights.neutral-v1.json" Link="config\trust\weights.neutral-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- discipline-taxonomy.md — MVP taxonomy (fixed; new entries require a release). -->
     <Content Include="..\..\..\config\disciplines\taxonomy.json" Link="config\disciplines\taxonomy.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Solar icon registry — TRC-ICON-ADAPTER-001. Source of truth in docs/ui/; embedded to avoid wwwroot exposure. -->
+    <EmbeddedResource Include="..\..\..\docs\ui\icon-registry.solar.reference.json">
+      <LogicalName>FlowOS.Web.solar-reference.json</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>
