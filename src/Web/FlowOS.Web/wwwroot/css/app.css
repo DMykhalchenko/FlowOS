@@ -142,6 +142,7 @@ a {
     align-items: center;
     text-decoration: none;
     flex-shrink: 0;
+    position: relative;
 }
 
 /* ── OS nav-dock — 3-button fixed bottom bar ── */
@@ -195,29 +196,22 @@ a {
     outline-offset: -2px;
 }
 
-/* Feed live-dot badge */
-.flow-nav-dock-icon {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+/* Active-feed live-dot badge — shown beside wordmark when user is not on /me/feed */
+@keyframes feed-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.55; transform: scale(0.8); }
 }
 
-.flow-nav-dock-dot {
+.flow-brand-dot {
     position: absolute;
-    top: -2px;
-    right: -3px;
+    top: 1px;
+    right: -6px;
     width: 8px;
     height: 8px;
     border-radius: 50%;
     background: var(--take);
     border: 2px solid var(--paper-deep);
     animation: feed-dot-pulse 2.4s ease-in-out infinite;
-}
-
-@keyframes feed-dot-pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50%       { opacity: 0.55; transform: scale(0.8); }
 }
 
 /* Fade gradient above dock — masks content scrolling under the nav */
