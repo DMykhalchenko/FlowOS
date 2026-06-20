@@ -3,6 +3,7 @@
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Modules.Memberships.Application.Queries
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Memberships
 @inject IMembershipAdminClient MembershipClient
 @inject NavigationManager Navigation
@@ -55,13 +56,17 @@ else
             @if (State == MembershipListState.Results)
             {
                 <section class="flow-panel" aria-label="@Localizer["MembershipList.ListAria"]">
-                    <FlowDataGrid TItem="MembershipDto"
-                                  Items="@_memberships"
-                                  Columns="@MembershipColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["MembershipList.EmptyText"]"
-                                  OnRowClick="@SelectMembershipAsync"
-                                  RowCssClass="@(m => m.Id == _selectedId ? "is-selected" : "")" />
+                    <div class="ml-card-list" role="list" aria-label="@Localizer["MembershipList.ListAria"]">
+                        @foreach (var membership in _memberships)
+                        {
+                            var m = membership;
+                            var feedItem = new MembershipFeedItem(m);
+                            <div role="listitem">
+                                <FlowCard Item="@feedItem"
+                                          OnOpen="@(() => SelectMembershipAsync(m))" />
+                            </div>
+                        }
+                    </div>
 
                     @if (_totalPages > 1)
                     {
@@ -169,8 +174,6 @@ else
     private TenantId? _tenantId;
     private MembershipListState State { get; set; } = MembershipListState.Ready;
 
-    private IReadOnlyList<FlowDataGridColumn<MembershipDto>> MembershipColumns => _membershipColumns ??= BuildMembershipColumns();
-    private IReadOnlyList<FlowDataGridColumn<MembershipDto>>? _membershipColumns;
 
     private string ListMessageClass => _listSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -197,14 +200,6 @@ else
             ResetInspector();
         }
     }
-
-    private IReadOnlyList<FlowDataGridColumn<MembershipDto>> BuildMembershipColumns() =>
-    [
-        new() { Header = Localizer["MembershipList.ColPlan"], Value = m => m.PlanName },
-        new() { Header = Localizer["MembershipList.ColVisits"], Value = m => m.RemainingVisits },
-        new() { Header = Localizer["MembershipList.ColValidUntil"], Value = m => m.ValidUntil.ToString("d") },
-        new() { Header = Shared["Table.Status"], Value = m => m.Status, Template = m => @<span class="@BadgeClass(m.Status)">@m.Status</span> },
-    ];
 
     private Task SelectMembershipAsync(MembershipDto membership)
     {
