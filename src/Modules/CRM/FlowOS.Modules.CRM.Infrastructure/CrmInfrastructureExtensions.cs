@@ -29,6 +29,7 @@ public static class CrmInfrastructureExtensions
         services.AddScoped<GetClientQueryHandler>();
         services.AddScoped<SearchClientsQueryHandler>();
         services.AddScoped<EraseClientDataHandler>();
+        services.AddScoped<ResolveOrCreateLinkedClientHandler>();
 
         return services;
     }

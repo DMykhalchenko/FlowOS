@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
@@ -13,6 +14,12 @@ internal sealed class FakeClientRepository : IClientRepository
 
     public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.FirstOrDefault(c => c.Id == id && c.TenantId == tenantId));
+
+    public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.LinkedActorId == actorId));
+
+    public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(c => c.TenantId == tenantId && c.Email == email));
 
     public Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken ct)
     {

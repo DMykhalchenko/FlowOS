@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Contact;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.Events;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
@@ -22,6 +23,11 @@ public sealed class Client : ITenantOwned
     public bool GdprConsentGiven { get; private set; }
     public DateTimeOffset? GdprConsentAt { get; private set; }
     public bool IsErased { get; private set; }
+
+    // DEC-032: the link to a platform actor. Null for tenant-local clients that have not yet
+    // consented to a platform binding. Set by the actor's own action (booking = consent).
+    // Never set unilaterally by the studio (anti-capture, Article II).
+    public PlatformActorId? LinkedActorId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -130,6 +136,54 @@ public sealed class Client : ITenantOwned
         Status = ClientStatus.Blocked;
     }
 
+    // DEC-032: creates a minimal client for a platform actor's own booking action.
+    // The booking = consent; name is derived from the email local part (updateable later by studio).
+    // gdprConsentGiven is set to true because the authenticated action constitutes consent.
+    public static Client CreateLinked(TenantId tenantId, PlatformActorId actorId, string email)
+    {
+        if (!ContactEmail.TryCreate(email, out var parsedEmail))
+            throw new InvalidOperationException("crm.client_email_invalid");
+
+        var localPart = parsedEmail.Value.Split('@')[0];
+
+        var client = new Client(
+            ClientId.New(),
+            tenantId,
+            localPart,
+            string.Empty,
+            parsedEmail.Value,
+            null)
+        {
+            GdprConsentGiven = true,
+            GdprConsentAt = DateTimeOffset.UtcNow,
+            LinkedActorId = actorId
+        };
+
+        client._events.Add(new ClientCreated(
+            client.TenantId,
+            client.Id,
+            client.FirstName,
+            client.LastName,
+            client.Email,
+            DateTimeOffset.UtcNow));
+
+        return client;
+    }
+
+    // DEC-032: links an existing unlinked tenant-local client to a platform actor.
+    // Idempotent when called with the same actor. Rejects relinking to a different actor.
+    public void Link(PlatformActorId actorId)
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+        if (LinkedActorId == actorId)
+            return;
+        if (LinkedActorId is not null)
+            throw new InvalidOperationException("crm.client_already_linked_to_different_actor");
+
+        LinkedActorId = actorId;
+    }
+
     public void Erase(DateTimeOffset now)
     {
         if (IsErased)
@@ -139,6 +193,7 @@ public sealed class Client : ITenantOwned
         LastName = "[erased]";
         Email = "erased@flowos.invalid";
         Phone = null;
+        LinkedActorId = null;
         IsErased = true;
         _events.Add(new ClientDataErased(TenantId, Id, now));
     }

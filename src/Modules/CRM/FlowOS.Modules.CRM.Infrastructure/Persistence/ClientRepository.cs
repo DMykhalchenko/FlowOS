@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.Aggregates;
@@ -14,6 +15,12 @@ public sealed class ClientRepository : IClientRepository
 
     public Task<Client?> FindAsync(ClientId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.Clients.FirstOrDefaultAsync(c => c.Id == id && c.TenantId == tenantId, cancellationToken);
+
+    public Task<Client?> FindByLinkedActorAsync(TenantId tenantId, PlatformActorId actorId, CancellationToken cancellationToken)
+        => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.LinkedActorId == actorId, cancellationToken);
+
+    public Task<Client?> FindByEmailAsync(TenantId tenantId, string email, CancellationToken cancellationToken)
+        => _db.Clients.FirstOrDefaultAsync(c => c.TenantId == tenantId && c.Email == email, cancellationToken);
 
     public async Task<IReadOnlyList<Client>> SearchAsync(TenantId tenantId, string? searchTerm, int skip, int take, CancellationToken cancellationToken)
     {

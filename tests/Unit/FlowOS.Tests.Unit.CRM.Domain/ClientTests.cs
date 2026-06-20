@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.Events;
@@ -199,5 +200,84 @@ public sealed class ClientTests
 
         Assert.Throws<InvalidOperationException>(() =>
             client.UpdateProfile("Olena", "Koval", "olena@example.com", null));
+    }
+
+    // --- CreateLinked (DEC-032) ---
+
+    [Fact]
+    public void CreateLinked_ValidInput_SetsLinkedActorIdAndRaisesEvent()
+    {
+        var actor = PlatformActorId.New();
+        var client = Client.CreateLinked(Tenant, actor, "student@example.com");
+
+        Assert.Equal(actor, client.LinkedActorId);
+        Assert.Equal("student@example.com", client.Email);
+        Assert.Equal("student", client.FirstName);
+        Assert.True(client.GdprConsentGiven);
+        Assert.NotNull(client.GdprConsentAt);
+        Assert.Single(client.DomainEvents.OfType<ClientCreated>());
+    }
+
+    [Fact]
+    public void CreateLinked_InvalidEmail_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => Client.CreateLinked(Tenant, PlatformActorId.New(), "not-an-email"));
+        Assert.Equal("crm.client_email_invalid", ex.Message);
+    }
+
+    // --- Link (DEC-032) ---
+
+    [Fact]
+    public void Link_UnlinkedClient_SetsLinkedActorId()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var actor = PlatformActorId.New();
+
+        client.Link(actor);
+
+        Assert.Equal(actor, client.LinkedActorId);
+    }
+
+    [Fact]
+    public void Link_SameActor_IsIdempotent()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        var actor = PlatformActorId.New();
+        client.Link(actor);
+
+        client.Link(actor);
+
+        Assert.Equal(actor, client.LinkedActorId);
+    }
+
+    [Fact]
+    public void Link_DifferentActor_WhenAlreadyLinked_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Link(PlatformActorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.Link(PlatformActorId.New()));
+        Assert.Equal("crm.client_already_linked_to_different_actor", ex.Message);
+    }
+
+    [Fact]
+    public void Link_ErasedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Erase(DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.Link(PlatformActorId.New()));
+        Assert.Equal("crm.client_erased", ex.Message);
+    }
+
+    [Fact]
+    public void Erase_ClearsLinkedActorId()
+    {
+        var client = Client.CreateLinked(Tenant, PlatformActorId.New(), "student@example.com");
+
+        client.Erase(DateTimeOffset.UtcNow);
+
+        Assert.Null(client.LinkedActorId);
     }
 }
