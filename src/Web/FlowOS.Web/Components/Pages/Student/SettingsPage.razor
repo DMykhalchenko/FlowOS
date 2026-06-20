@@ -1,0 +1,91 @@
+@page "/me/settings"
+@using FlowOS.Modules.Platform.Domain.Identity
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<PageTitle>@Localizer["Settings.PageTitle"]</PageTitle>
+
+<div class="me-shell">
+    <header class="me-header">
+        <h1 class="me-title">@Localizer["Settings.Title"]</h1>
+        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
+            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
+            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
+            <a class="me-tab" href="/me/membership">@Localizer["MyBookings.TabMembership"]</a>
+            <a class="me-tab" href="/me/feed">@Localizer["MyBookings.TabFeed"]</a>
+            <a class="me-tab me-tab--active" href="/me/settings" aria-current="page">@Localizer["MyBookings.TabSettings"]</a>
+        </nav>
+    </header>
+
+    <section class="st-section" aria-labelledby="st-roles-hdr">
+        <p id="st-roles-hdr" class="st-section-eyebrow">@Localizer["Settings.EyebrowRoles"]</p>
+        <div class="st-cards">
+            @if (!_hasTeacher)
+            {
+                <div class="st-card">
+                    <h2 class="st-card-title">@Shared["Activate.Teacher.Title"]</h2>
+                    <p class="st-card-desc">@Shared["Activate.Teacher.Desc"]</p>
+                    <form method="post" action="/account/activate-teacher">
+                        <button type="submit" class="st-card-action">@Shared["Activate.Teacher.Action"]</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="st-card st-card--active">
+                    <h2 class="st-card-title">@Shared["Activate.Teacher.Title"]</h2>
+                    <p class="st-card-desc">@Shared["Activate.Teacher.AlreadyActiveDesc"]</p>
+                    <a href="/practitioner/profile" class="st-card-link">@Shared["Activate.Teacher.AlreadyActive"]</a>
+                </div>
+            }
+
+            @if (!_hasHost)
+            {
+                <div class="st-card">
+                    <h2 class="st-card-title">@Shared["Activate.Studio.Title"]</h2>
+                    <p class="st-card-desc">@Shared["Activate.Studio.Desc"]</p>
+                    <a href="/onboarding/host" class="st-card-action">@Shared["Activate.Studio.Action"]</a>
+                </div>
+            }
+            else
+            {
+                <div class="st-card st-card--active">
+                    <h2 class="st-card-title">@Shared["Activate.Studio.Title"]</h2>
+                    <p class="st-card-desc">@Shared["Activate.Studio.AlreadyActiveDesc"]</p>
+                    <a href="/admin/crm" class="st-card-link">@Shared["Activate.Studio.AlreadyActive"]</a>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="st-section" aria-labelledby="st-security-hdr">
+        <p id="st-security-hdr" class="st-section-eyebrow">@Localizer["Settings.Security.Title"]</p>
+        <a href="/account/settings/security" class="st-action-row">
+            <span>@Localizer["Settings.Security.Link"]</span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </a>
+    </section>
+
+    <section class="st-section" aria-labelledby="st-notif-hdr">
+        <p id="st-notif-hdr" class="st-section-eyebrow">@Localizer["Settings.Notifications.Title"]</p>
+        <p class="st-muted">@Localizer["Settings.Notifications.ComingSoon"]</p>
+    </section>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _hasTeacher;
+    private bool _hasHost;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (AuthState is not null)
+        {
+            var auth = await AuthState;
+            _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
+            _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+        }
+    }
+}

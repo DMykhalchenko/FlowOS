@@ -568,6 +568,30 @@
   <data name="MyBookings.TabFeed" xml:space="preserve">
     <value>Стрічка</value>
   </data>
+  <data name="MyBookings.TabSettings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Settings.PageTitle" xml:space="preserve">
+    <value>Налаштування акаунту — FlowOS</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Settings.EyebrowRoles" xml:space="preserve">
+    <value>Ваші ролі</value>
+  </data>
+  <data name="Settings.Security.Title" xml:space="preserve">
+    <value>Безпека</value>
+  </data>
+  <data name="Settings.Security.Link" xml:space="preserve">
+    <value>Методи входу та підключені акаунти</value>
+  </data>
+  <data name="Settings.Notifications.Title" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Settings.Notifications.ComingSoon" xml:space="preserve">
+    <value>Налаштування сповіщень незабаром.</value>
+  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Стрічка — FlowOS</value>
   </data>
