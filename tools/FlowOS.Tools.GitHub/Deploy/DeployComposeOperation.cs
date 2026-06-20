@@ -77,11 +77,16 @@ public sealed class DeployComposeOperation
 
         // On Windows docker-compose reads DOCKER_HOST to find the daemon.
         // Podman exposes Docker API via this named pipe immediately after machine start,
-        // whereas SSH (used by podman compose) can take 60+ s to become available.
-        // The `build` step uses `podman build` directly (not docker-compose), so DOCKER_HOST
-        // is only needed for compose steps (down / up).
-        if (DeployComposePlan.UseDockerCompose && step.Name != "build")
+        // whereas SSH (used by podman compose / podman build) can take 60+ s to become available.
+        if (DeployComposePlan.UseDockerCompose)
+        {
             env["DOCKER_HOST"] = "npipe:////./pipe/docker_engine";
+
+            // The build step uses `docker-compose build`. Force the legacy built-in builder so
+            // the missing buildx plugin is not required (buildx is only needed for multi-platform).
+            if (step.Name == "build")
+                env["COMPOSE_DOCKER_CLI_BUILD"] = "0";
+        }
 
         // The reset `up` rebuilds and migrates on web start (compose.yaml does not set this itself).
         if (applyMigrations && step.Name == "up")
