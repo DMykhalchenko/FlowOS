@@ -1,0 +1,80 @@
+/* CrmClientCard — TRC-FEED-VOCAB-001 Phase 7a (CRM dense migration) */
+
+.crm-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line-1);
+    background: var(--paper-1);
+    cursor: pointer;
+    transition: background .1s ease;
+    min-height: 64px;
+    position: relative;
+}
+
+.crm-card:hover            { background: var(--take-lo); }
+.crm-card:focus-visible    { outline: 2px solid var(--take); outline-offset: -2px; }
+.crm-card--selected        { background: color-mix(in srgb, var(--take-lo) 70%, var(--paper-1)); }
+
+/* Avatar circle — first letter */
+.crm-card-avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+    color: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 16px/1 var(--sans);
+}
+
+/* Body */
+.crm-card-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.crm-card-name {
+    font: 600 var(--text-base)/1.2 var(--sans);
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.crm-card-email {
+    font: var(--text-sm)/1.2 var(--sans);
+    color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Status badge */
+.crm-card-status {
+    flex-shrink: 0;
+    font: 600 var(--text-xs)/1 var(--sans);
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid transparent;
+}
+
+.crm-status--active   { color: var(--take);    background: var(--take-lo);    border-color: var(--take); }
+.crm-status--inactive { color: var(--sumi-3);  background: var(--paper);      border-color: var(--line-1); }
+.crm-status--pending  { color: var(--ouchre);  background: var(--ouchre-lo);  border-color: var(--ouchre); }
+.crm-status--default  { color: var(--sumi-3);  background: var(--paper);      border-color: var(--line-1); }
+
+/* Chevron */
+.crm-card-chev {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--sumi-3);
+    line-height: 1;
+    margin-right: calc(0px - var(--space-1));
+}

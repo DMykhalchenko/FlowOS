@@ -83,33 +83,14 @@ else
                 }
                 else
                 {
-                    <section class="flow-panel" aria-label="@Localizer["ClientList.ListAria"]">
-                        <div class="flow-table-wrapper">
-                            <table class="flow-table">
-                                <thead>
-                                    <tr>
-                                        <th>@Shared["Table.Name"]</th>
-                                        <th>@Shared["Table.Email"]</th>
-                                        <th>@Shared["Table.Status"]</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var client in _clients)
-                                    {
-                                        <tr class="@(_selectedId == client.Id ? "is-selected" : "")"
-                                            @onclick="@(() => SelectClientAsync(client.Id))"
-                                            tabindex="0"
-                                            role="button"
-                                            aria-pressed="@(_selectedId == client.Id ? "true" : "false")"
-                                            @onkeydown="@((e) => OnRowKeyDown(e, client.Id))">
-                                            <td>@client.FirstName @client.LastName</td>
-                                            <td>@client.Email</td>
-                                            <td><span class="@BadgeClass(client.Status)">@client.Status</span></td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
+                    <section class="flow-panel crm-client-list" aria-label="@Localizer["ClientList.ListAria"]">
+                        @foreach (var client in _clients)
+                        {
+                            var c = client;
+                            <CrmClientCard Client="@c"
+                                           IsSelected="@(_selectedId == c.Id)"
+                                           OnSelect="@(() => SelectClientAsync(c.Id))" />
+                        }
 
                         @if (_totalPages > 1)
                         {
@@ -393,12 +374,6 @@ else
 
         Navigation.NavigateTo(
             Navigation.GetUriWithQueryParameter("id", clientId.ToString()), replace: true);
-    }
-
-    private void OnRowKeyDown(KeyboardEventArgs e, Guid clientId)
-    {
-        if (e.Key is "Enter" or " ")
-            SelectClientAsync(clientId);
     }
 
     private void CloseInspector(bool _)

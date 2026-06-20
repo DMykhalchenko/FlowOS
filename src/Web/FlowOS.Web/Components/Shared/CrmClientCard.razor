@@ -1,0 +1,50 @@
+@* CrmClientCard — clickable card for CRM client list, TRC-FEED-VOCAB-001 Phase 7a.
+   Shows: client name (essence), email (detail), status badge (context).
+   Selection handled via OnSelect callback; IsSelected drives visual state. *@
+@using FlowOS.Modules.CRM.Application.Queries
+@inject IStringLocalizer<AdminResource> Localizer
+
+<div class="crm-card @(IsSelected ? "crm-card--selected" : "")"
+     role="button"
+     tabindex="0"
+     aria-pressed="@IsSelected.ToString().ToLower()"
+     aria-label="@Client.FirstName @Client.LastName"
+     @onclick="HandleSelect"
+     @onkeydown="HandleKeyDown">
+    <span class="crm-card-avatar" aria-hidden="true">@_initial</span>
+    <div class="crm-card-body">
+        <span class="crm-card-name">@Client.FirstName @Client.LastName</span>
+        <span class="crm-card-email">@Client.Email</span>
+    </div>
+    <span class="crm-card-status @StatusClass">@Client.Status</span>
+    <span class="crm-card-chev" aria-hidden="true">›</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ClientDto Client { get; set; } = default!;
+    [Parameter] public bool IsSelected { get; set; }
+    [Parameter] public EventCallback OnSelect { get; set; }
+
+    private string _initial = "?";
+
+    private string StatusClass => Client.Status?.ToLowerInvariant() switch
+    {
+        "active"   => "crm-status--active",
+        "inactive" => "crm-status--inactive",
+        "pending"  => "crm-status--pending",
+        _          => "crm-status--default"
+    };
+
+    protected override void OnParametersSet()
+    {
+        var name = $"{Client.FirstName} {Client.LastName}".Trim();
+        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+    }
+
+    private async Task HandleSelect() => await OnSelect.InvokeAsync();
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") await OnSelect.InvokeAsync();
+    }
+}
