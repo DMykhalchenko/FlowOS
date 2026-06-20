@@ -330,15 +330,21 @@ p { margin: 0; }
         animation: lp-draw-hv3 2.6s cubic-bezier(.22,1,.36,1) .55s forwards;
     }
 
-    /* Scroll-driven section reveal */
-    @supports (animation-timeline: view()) {
-        .lp-scroll {
-            opacity: 0;
-            transform: translateY(24px);
-            animation: lp-rise .9s linear both;
-            animation-timeline: view();
-            animation-range: entry 0% cover 32%;
-        }
+}
+
+/* Scroll reveal — IntersectionObserver in Home.razor adds .lp-scroll-init on the page root and
+   .lp-revealed on each element as it enters the viewport. Without JS, .lp-scroll is always
+   fully visible (no hidden baseline state). CSS animation-timeline:view() was removed —
+   it does not fire reliably under Blazor Server SSR hydration ordering. */
+@media (prefers-reduced-motion: no-preference) {
+    .lp-scroll-init .lp-scroll {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity .7s cubic-bezier(.2,.7,.2,1), transform .7s cubic-bezier(.2,.7,.2,1);
+    }
+    .lp-scroll-init .lp-scroll.lp-revealed {
+        opacity: 1;
+        transform: none;
     }
 }
 
