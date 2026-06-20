@@ -18,14 +18,97 @@
     }
     else if (_actorId is not null)
     {
-        <FlowFeed TItem="IEventFeedItem"
-                  LoadItems="FeedStore.GetLoader(_actorId.Value)"
-                  EmptyMessage="@Localizer["Feed.Empty"]"
-                  OnOpenDetail="OpenDetail">
-            <EmptyAction>
-                <p class="me-empty-hint">@Localizer["Feed.EmptyHint"]</p>
-            </EmptyAction>
-        </FlowFeed>
+        @if (_feedState == FeedState.Loading)
+        {
+            <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                <div class="me-skel me-skel--hdr"></div>
+                <div class="me-skel me-skel--card"></div>
+                <div class="me-skel me-skel--card"></div>
+                <div class="me-skel me-skel--hdr"></div>
+                <div class="me-skel me-skel--card"></div>
+            </div>
+        }
+        else if (_feedState == FeedState.Error)
+        {
+            <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
+        }
+        else
+        {
+            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count > 0)">
+                <summary class="me-section-hdr">
+                    <span class="me-section-title">@Localizer["Feed.SectionNearest"]</span>
+                    @if (_nearest.Count > 0)
+                    {
+                        <span class="me-section-count">@_nearest.Count</span>
+                    }
+                    <span class="me-section-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="me-section-body">
+                    @if (_nearest.Count == 0)
+                    {
+                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in _nearest)
+                        {
+                            var it = item;
+                            <FlowCard Item="@it" OnOpen="@(() => { })" />
+                        }
+                    }
+                </div>
+            </details>
+
+            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count == 0 && _thisWeek.Count > 0)">
+                <summary class="me-section-hdr">
+                    <span class="me-section-title">@Localizer["Feed.SectionThisWeek"]</span>
+                    @if (_thisWeek.Count > 0)
+                    {
+                        <span class="me-section-count">@_thisWeek.Count</span>
+                    }
+                    <span class="me-section-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="me-section-body">
+                    @if (_thisWeek.Count == 0)
+                    {
+                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in _thisWeek)
+                        {
+                            var it = item;
+                            <FlowCard Item="@it" OnOpen="@(() => { })" />
+                        }
+                    }
+                </div>
+            </details>
+
+            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count == 0 && _thisWeek.Count == 0)">
+                <summary class="me-section-hdr">
+                    <span class="me-section-title">@Localizer["Feed.SectionLater"]</span>
+                    @if (_later.Count > 0)
+                    {
+                        <span class="me-section-count">@_later.Count</span>
+                    }
+                    <span class="me-section-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="me-section-body">
+                    @if (_later.Count == 0)
+                    {
+                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in _later)
+                        {
+                            var it = item;
+                            <FlowCard Item="@it" OnOpen="@(() => { })" />
+                        }
+                    }
+                </div>
+            </details>
+        }
     }
 </div>
 
@@ -36,13 +119,47 @@
     private PlatformActorId? _actorId;
     private bool _initialized;
 
+    private enum FeedState { Loading, Loaded, Error }
+    private FeedState _feedState = FeedState.Loading;
+
+    private List<IEventFeedItem> _nearest = [];
+    private List<IEventFeedItem> _thisWeek = [];
+    private List<IEventFeedItem> _later = [];
+
     protected override async Task OnParametersSetAsync()
     {
+        var prev = _actorId;
         _actorId = await GetActorIdAsync();
         _initialized = true;
+        if (_actorId is not null && _actorId != prev)
+            await LoadFeedAsync();
     }
 
-    private static void OpenDetail(IEventFeedItem _) { }
+    private async Task LoadFeedAsync()
+    {
+        _feedState = FeedState.Loading;
+        StateHasChanged();
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var cutNearest = now.AddHours(48);
+            var cutWeek    = now.AddDays(7);
+            var cutLater   = now.AddDays(28);
+
+            var items = await FeedStore.GetLoader(_actorId!.Value)(now, cutLater);
+
+            _nearest  = [.. items.Where(i => i.FeedTime <= cutNearest).OrderBy(i => i.FeedTime)];
+            _thisWeek = [.. items.Where(i => i.FeedTime > cutNearest && i.FeedTime <= cutWeek).OrderBy(i => i.FeedTime)];
+            _later    = [.. items.Where(i => i.FeedTime > cutWeek).OrderBy(i => i.FeedTime)];
+
+            _feedState = FeedState.Loaded;
+        }
+        catch
+        {
+            _feedState = FeedState.Error;
+        }
+        StateHasChanged();
+    }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
@@ -51,4 +168,7 @@
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
+
+    private static Dictionary<string, object>? SectionAttrs(bool open) =>
+        open ? new Dictionary<string, object> { ["open"] = "" } : null;
 }

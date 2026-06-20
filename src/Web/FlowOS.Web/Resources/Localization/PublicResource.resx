@@ -652,6 +652,15 @@
   <data name="Feed.Location" xml:space="preserve">
     <value>Location</value>
   </data>
+  <data name="Feed.SectionNearest" xml:space="preserve">
+    <value>Nearest</value>
+  </data>
+  <data name="Feed.SectionThisWeek" xml:space="preserve">
+    <value>This week</value>
+  </data>
+  <data name="Feed.SectionLater" xml:space="preserve">
+    <value>Later</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>
