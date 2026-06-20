@@ -20,9 +20,9 @@ public sealed class FlowFeedTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestFeedItem>>(items)));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".ff-card").Count == 2);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count == 2);
 
-        Assert.Equal(2, cut.FindAll(".ff-card").Count);
+        Assert.Equal(2, cut.FindAll(".fc-card").Count);
         Assert.NotEmpty(cut.FindAll(".ff-day-hdr"));
     }
 
@@ -62,10 +62,10 @@ public sealed class FlowFeedTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestFeedItem>>(items)));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".ff-card--booked").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card--booked").Count == 1);
 
-        Assert.Single(cut.FindAll(".ff-card--booked"));
-        Assert.Single(cut.FindAll(".ff-booked-badge"));
+        Assert.Single(cut.FindAll(".fc-card--booked"));
+        Assert.Single(cut.FindAll(".fc-booked-badge"));
     }
 
     [Fact]
@@ -77,9 +77,9 @@ public sealed class FlowFeedTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestFeedItem>>(items)));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".ff-card--wood").Count == 1);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card--wood").Count == 1);
 
-        Assert.Single(cut.FindAll(".ff-card--wood"));
+        Assert.Single(cut.FindAll(".fc-card--wood"));
     }
 
     [Fact]
@@ -91,9 +91,9 @@ public sealed class FlowFeedTests : FlowOSTestContext
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestFeedItem>>(items)));
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".ff-dot--on").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-dot--on").Count > 0);
 
-        var filledDots = cut.FindAll(".ff-dot--on");
+        var filledDots = cut.FindAll(".fc-dot--on");
         Assert.Equal(3, filledDots.Count); // Math.Round(6 * 5/10) = 3
     }
 
@@ -112,11 +112,14 @@ public sealed class FlowFeedTests : FlowOSTestContext
         string? DisciplineElement,
         int CapacityTotal,
         int? CapacityBooked,
-        Guid? BookingId) : IFeedItem
+        Guid? BookingId) : IEventFeedItem
     {
-        public string? InstructorPhotoUrl => null;
-        public string? StudioPhotoUrl => null;
-        public string? Location => null;
+        DateTimeOffset IFeedItem.FeedTime       => StartUtc;
+        string? IFeedItem.AccentElement         => DisciplineElement;
+        string? IEventFeedItem.InstructorName   => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.StudioPhotoUrl   => null;
+        string? IEventFeedItem.Location         => null;
     }
 
 }
