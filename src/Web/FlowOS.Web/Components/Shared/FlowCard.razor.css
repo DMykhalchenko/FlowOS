@@ -1,5 +1,6 @@
 /* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
-   Discipline element accent: 3px left border, coloured by --wood/fire/earth/metal/water.
+   Discipline element accent: gradient −20% (rgba fixed-stop, 0→56%) per TRC-FEED-VOCAB-001.
+   No left colour bar. --el-rgb drives the gradient; set per element variant.
    Avatar slot: FlowOuroborosAvatar 48×48 (ring coloured by element).
    Capacity dots: 6 lantern dots, filled = proportion booked.
 */
@@ -7,11 +8,17 @@
 /* ── Card container ─────────────────────────────────────────────────────── */
 
 .fc-card {
+    --el-rgb: 179, 166, 141;   /* default: neutral sumi-4 tone */
     display: flex;
     align-items: center;
-    background: var(--paper-1);
+    background:
+        linear-gradient(90deg,
+            rgba(var(--el-rgb), .152)  0%,
+            rgba(var(--el-rgb), .072) 24%,
+            rgba(var(--el-rgb), .024) 42%,
+            rgba(var(--el-rgb), 0)    56%),
+        var(--paper-1);
     border: 1px solid var(--line);
-    border-left-width: 3px;
     border-radius: 8px;
     box-shadow: var(--shadow-sm);
     overflow: hidden;
@@ -21,15 +28,15 @@
 
 .fc-card:hover { box-shadow: var(--shadow-md, var(--shadow-sm)); }
 
-.fc-card--booked   { border-color: var(--take); border-left-color: var(--take); }
+/* Booked: take-green gradient + green border */
+.fc-card--booked { --el-rgb: 94, 122, 63; border-color: var(--take); }
 
-/* Left-border element accent (overrides base border-color on non-booked cards) */
-.fc-card--default:not(.fc-card--booked) { border-left-color: var(--sumi-4); }
-.fc-card--wood:not(.fc-card--booked)    { border-left-color: var(--wood); }
-.fc-card--fire:not(.fc-card--booked)    { border-left-color: var(--fire); }
-.fc-card--earth:not(.fc-card--booked)   { border-left-color: var(--earth); }
-.fc-card--metal:not(.fc-card--booked)   { border-left-color: var(--metal); }
-.fc-card--water:not(.fc-card--booked)   { border-left-color: var(--water); }
+/* Element variants — RGB values match radzen-theme.css light theme */
+.fc-card--wood  { --el-rgb: 111, 138,  78; }   /* #6f8a4e */
+.fc-card--fire  { --el-rgb: 178,  90,  66; }   /* #b25a42 */
+.fc-card--earth { --el-rgb: 187, 138,  62; }   /* #bb8a3e */
+.fc-card--metal { --el-rgb: 154, 149, 140; }   /* #9a958c */
+.fc-card--water { --el-rgb:  74,  96, 117; }   /* #4a6075 */
 
 /* ── Avatar slot ────────────────────────────────────────────────────────── */
 

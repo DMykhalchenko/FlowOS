@@ -16,7 +16,6 @@ public sealed class MainLayoutTests : FlowOSTestContext
     [Fact]
     public void Shell_Renders_Body_And_Chrome_For_Authenticated_User()
     {
-        // Tenant claim display is delegated to FlowSpaceSwitcher (tested separately).
         // This test verifies the shell scaffolding renders body content and key structural chrome.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
