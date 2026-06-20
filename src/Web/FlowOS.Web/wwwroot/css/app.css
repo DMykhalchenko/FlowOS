@@ -195,6 +195,43 @@ a {
     outline-offset: -2px;
 }
 
+/* Feed live-dot badge */
+.flow-nav-dock-icon {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flow-nav-dock-dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--take);
+    border: 2px solid var(--paper-deep);
+    animation: feed-dot-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes feed-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.55; transform: scale(0.8); }
+}
+
+/* Fade gradient above dock — masks content scrolling under the nav */
+.flow-dock-fade {
+    position: fixed;
+    bottom: calc(56px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, var(--paper-deep));
+    pointer-events: none;
+    z-index: 29;
+}
+
 /* ── Main area ── */
 .flow-main {
     min-width: 0;
