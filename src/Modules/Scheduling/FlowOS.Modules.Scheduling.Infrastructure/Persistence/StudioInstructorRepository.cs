@@ -21,11 +21,14 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
         IReadOnlyList<PlatformActorId> actorIds, CancellationToken cancellationToken)
     {
         if (actorIds.Count == 0) return [];
-        var rawIds = actorIds.Select(a => a.Value).ToList();
-        return await _db.StudioInstructors
-            .Where(i => i.LinkedActorId != null && rawIds.Contains(i.LinkedActorId!.Value.Value))
+        var rawIds = actorIds.Select(a => a.Value).ToHashSet();
+        // Two-step: push the null filter to SQL; the Contains on nullable-struct.Value.Value
+        // cannot be translated by EF Core and must be evaluated in memory.
+        var candidates = await _db.StudioInstructors
+            .Where(i => i.LinkedActorId != null)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        return candidates.Where(i => rawIds.Contains(i.LinkedActorId!.Value.Value)).ToList();
     }
 
     public Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken)

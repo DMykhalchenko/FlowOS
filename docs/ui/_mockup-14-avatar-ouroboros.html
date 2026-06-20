@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — аватар-уроборос (кінці продовжують букву)</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-fire:#c2603e; --el-metal:#9a9a9a; --el-water:#3f6b8f; --el-wood:#5e7a3f;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--sumi);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:30px 18px 70px}
+.wrap{max-width:600px;margin:0 auto}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--take);border-radius:6px;padding:10px 14px;margin:0 0 22px}
+.note b{color:var(--take)}
+.sect{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--sumi-3);margin:26px 0 14px;padding-left:2px}
+.specimens{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap;padding:6px 4px 4px}
+.spec{display:flex;flex-direction:column;align-items:center;gap:8px}
+.spec .cap{font-size:11px;color:var(--sumi-4)}
+.glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--title);color:var(--sumi);font-weight:600}
+.av{position:relative;display:flex;align-items:center;justify-content:center}
+.fc{background:linear-gradient(90deg,rgba(var(--el-rgb),.152) 0%,rgba(var(--el-rgb),.072) 24%,rgba(var(--el-rgb),.024) 42%,rgba(var(--el-rgb),0) 56%),var(--paper-1);
+  border:1px solid var(--line-1);border-radius:14px;margin-bottom:12px;padding:13px 15px;display:flex;align-items:center;gap:14px}
+.fc-main{flex:1}.fc-over{font-size:12px;color:var(--sumi-3)}.fc-title{font-size:19px;font-weight:600;color:var(--sumi)}.fc-ctx{font-size:12px;color:var(--sumi-3)}
+.fc-when{font-size:13px;color:var(--sumi-3);text-align:right}.fc-when b{color:var(--sumi);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><b>Уроборос-лігатура.</b> Перша буква <b>всередині</b> кільця. Кільце tapered (мазок: хвіст тонкий → голова товща), розрив повернуто так, що <b>кінці продовжують штрих букви</b>. Фон прозорий, кільце — перший об'єкт (задає висоту). Градієнт дисциплін по дузі. Позиція розриву прив'язана до гліфа (для реалізації — обчислюється під букву).</div>
+
+  <div class="sect">Різні букви · розрив продовжує штрих (земля+вода+дерево)</div>
+  <div class="specimens">
+    <div class="spec">
+      <div class="av" style="width:64px;height:64px">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="gA" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/>
+            </linearGradient>
+          </defs>
+          <!-- тіло (тонкий хвіст) -->
+          <path d="M44 52 A26 26 0 1 1 50 44" fill="none" stroke="url(#gA)" stroke-linecap="round" stroke-width="2"/>
+          <!-- голова (потовщення), кінець націлений у праву діагональ А -->
+          <path d="M50 44 A26 26 0 0 1 46 50.5" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="4"/>
+        </svg>
+        <div class="glyph" style="font-size:30px">А</div>
+      </div>
+      <div class="cap">А · 64px</div>
+    </div>
+
+    <div class="spec">
+      <div class="av" style="width:64px;height:64px">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <defs><linearGradient id="gO" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+          <path d="M32 58 A26 26 0 1 1 56 38" fill="none" stroke="url(#gO)" stroke-linecap="round" stroke-width="2"/>
+          <path d="M56 38 A26 26 0 0 1 50 49" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="4"/>
+        </svg>
+        <div class="glyph" style="font-size:29px">О</div>
+      </div>
+      <div class="cap">О · 64px</div>
+    </div>
+
+    <div class="spec">
+      <div class="av" style="width:64px;height:64px">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <defs><linearGradient id="gM" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+          <path d="M20 52 A26 26 0 1 1 44 52" fill="none" stroke="url(#gM)" stroke-linecap="round" stroke-width="2"/>
+          <path d="M44 52 A26 26 0 0 1 38 55.5" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="4"/>
+        </svg>
+        <div class="glyph" style="font-size:28px">М</div>
+      </div>
+      <div class="cap">М · 64px</div>
+    </div>
+  </div>
+
+  <div class="sect">Деградація під розмір (А: 64 / 48 / 30)</div>
+  <div class="specimens">
+    <div class="spec">
+      <div class="av" style="width:64px;height:64px">
+        <svg width="64" height="64" viewBox="0 0 64 64"><defs><linearGradient id="gd1" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+          <path d="M44 52 A26 26 0 1 1 50 44" fill="none" stroke="url(#gd1)" stroke-linecap="round" stroke-width="2"/>
+          <path d="M50 44 A26 26 0 0 1 46 50.5" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="4"/>
+        </svg>
+        <div class="glyph" style="font-size:30px">А</div>
+      </div>
+      <div class="cap">64px · повне</div>
+    </div>
+    <div class="spec">
+      <div class="av" style="width:48px;height:48px">
+        <svg width="48" height="48" viewBox="0 0 48 48"><defs><linearGradient id="gd2" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+          <path d="M33 39 A19.5 19.5 0 1 1 37.5 33" fill="none" stroke="url(#gd2)" stroke-linecap="round" stroke-width="1.8"/>
+          <path d="M37.5 33 A19.5 19.5 0 0 1 34.5 38" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="3.2"/>
+        </svg>
+        <div class="glyph" style="font-size:22px">А</div>
+      </div>
+      <div class="cap">48px</div>
+    </div>
+    <div class="spec">
+      <div class="av" style="width:30px;height:30px">
+        <svg width="30" height="30" viewBox="0 0 30 30">
+          <path d="M21 24.5 A12 12 0 1 1 23.5 21" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="1.8"/>
+        </svg>
+        <div class="glyph" style="font-size:14px">А</div>
+      </div>
+      <div class="cap">30px · домінуюча</div>
+    </div>
+  </div>
+
+  <div class="sect">Ріст: дуга подовжується, розрив скорочується</div>
+  <div class="specimens">
+    <div class="spec">
+      <div class="av" style="width:54px;height:54px">
+        <svg width="54" height="54" viewBox="0 0 54 54"><path d="M38 44 A22 22 0 0 1 47 30" fill="none" stroke="#b6852f" stroke-linecap="round" stroke-width="2"/></svg>
+        <div class="glyph" style="font-size:25px">Н</div>
+      </div>
+      <div class="cap">новачок</div>
+    </div>
+    <div class="spec">
+      <div class="av" style="width:54px;height:54px">
+        <svg width="54" height="54" viewBox="0 0 54 54"><defs><linearGradient id="gg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="100%" stop-color="#3f6b8f"/></linearGradient></defs>
+          <path d="M38 47 A22 22 0 1 1 47 30" fill="none" stroke="url(#gg2)" stroke-linecap="round" stroke-width="2"/>
+        </svg>
+        <div class="glyph" style="font-size:25px">П</div>
+      </div>
+      <div class="cap">практик</div>
+    </div>
+    <div class="spec">
+      <div class="av" style="width:54px;height:54px">
+        <svg width="54" height="54" viewBox="0 0 54 54"><defs><linearGradient id="gg3" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="33%" stop-color="#c2603e"/><stop offset="66%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+          <path d="M37 46 A22 22 0 1 1 41 44.5" fill="none" stroke="url(#gg3)" stroke-linecap="round" stroke-width="2.2"/>
+          <path d="M41 44.5 A22 22 0 0 1 37 47.5" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="3.6"/>
+        </svg>
+        <div class="glyph" style="font-size:25px">М</div>
+      </div>
+      <div class="cap">майстер</div>
+    </div>
+  </div>
+
+  <div class="sect">У картці фіду (54px)</div>
+  <div class="fc" style="--el-rgb:182,133,47">
+    <div class="av" style="width:54px;height:54px">
+      <svg width="54" height="54" viewBox="0 0 54 54"><defs><linearGradient id="gcc" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#b6852f"/><stop offset="50%" stop-color="#3f6b8f"/><stop offset="100%" stop-color="#5e7a3f"/></linearGradient></defs>
+        <path d="M37 44 A22 22 0 1 1 42 37" fill="none" stroke="url(#gcc)" stroke-linecap="round" stroke-width="2"/>
+        <path d="M42 37 A22 22 0 0 1 39 42.5" fill="none" stroke="#5e7a3f" stroke-linecap="round" stroke-width="3.4"/>
+      </svg>
+      <div class="glyph" style="font-size:25px">А</div>
+    </div>
+    <div class="fc-main"><div class="fc-over">Hatha Yoga · «My Studio»</div><div class="fc-title">Анна Коваленко</div><div class="fc-ctx">⚲ Хрещатик, 18 · 3/6 місць</div></div>
+    <div class="fc-when">10:00 · <b>за 2 год</b></div>
+  </div>
+</div>
+</body>
+</html>

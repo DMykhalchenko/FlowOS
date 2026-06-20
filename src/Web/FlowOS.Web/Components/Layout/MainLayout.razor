@@ -12,7 +12,10 @@
                     <span class="flow-brand-dot" aria-hidden="true"></span>
                 }
             </a>
-            <FlowSpaceSwitcher />
+            @if (ActiveSpaceLabel is { } label)
+            {
+                <span class="flow-active-feed" aria-label="@Localizer["Space.Active"]">@label</span>
+            }
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
@@ -21,7 +24,7 @@
                            aria-label="@Localizer["Nav.Notifications"]">
                             <FlowIcon Name="bell" Size="22" />
                         </a>
-                        <a href="/admin/settings"
+                        <a href="/me/settings"
                            class="flow-header-icon"
                            aria-label="@Localizer["Nav.Settings"]">
                             <FlowIcon Name="settings" Size="22" />
@@ -83,5 +86,20 @@
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string? ActiveSpaceLabel
+    {
+        get
+        {
+            var path = Nav.ToBaseRelativePath(Nav.Uri);
+            if (path is "" or "dashboard" || path.StartsWith("me", StringComparison.OrdinalIgnoreCase))
+                return Localizer["Space.Student"];
+            if (path.StartsWith("practitioner", StringComparison.OrdinalIgnoreCase))
+                return Localizer["Space.Teacher"];
+            if (path.StartsWith("admin", StringComparison.OrdinalIgnoreCase))
+                return Localizer["Space.Studio"];
+            return null;
+        }
     }
 }

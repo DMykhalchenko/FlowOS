@@ -6,6 +6,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Identity;
@@ -58,16 +59,28 @@ internal sealed class DemoStudentFirstBookingScenario : ISeedScenario
             .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
-            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
-            .ConfigureAwait(false);
-
         await services.GetRequiredService<AddDisciplineHandler>()
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Vinyasa", "Yoga"), cancellationToken)
             .ConfigureAwait(false);
 
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
+            .ConfigureAwait(false);
+
         await services.GetRequiredService<OpenTrustLedgerHandler>()
             .HandleAsync(new OpenTrustLedgerCommand(teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
+            .HandleAsync(new CreateStudioInstructorCommand(tenantId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<LinkInstructorActorHandler>()
+            .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructorDto.Id), teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        var studentActorId = new PlatformActorId(student.Id);
+        await services.GetRequiredService<EstablishStudentEdgeHandler>()
+            .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
@@ -77,7 +90,8 @@ internal sealed class DemoStudentFirstBookingScenario : ISeedScenario
                 faker.Lorem.Sentence(3),
                 now.AddDays(4),
                 now.AddDays(4).AddHours(1),
-                10), cancellationToken)
+                10,
+                InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenSlotForBookingHandler>()

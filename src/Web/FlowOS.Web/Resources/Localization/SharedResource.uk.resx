@@ -313,4 +313,7 @@
   <data name="Space.Studio" xml:space="preserve">
     <value>Студія</value>
   </data>
+  <data name="Space.Active" xml:space="preserve">
+    <value>Поточний простір</value>
+  </data>
 </root>

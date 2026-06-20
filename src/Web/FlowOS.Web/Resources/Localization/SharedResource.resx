@@ -313,4 +313,7 @@
   <data name="Space.Studio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="Space.Active" xml:space="preserve">
+    <value>Current space</value>
+  </data>
 </root>

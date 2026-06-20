@@ -49,6 +49,34 @@
     border-bottom-color: var(--take, #5e7a3f);
 }
 
+/* Space switcher nav */
+
+.st-space-nav {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.st-space-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line-1, rgba(42,38,32,.12));
+    background: var(--paper-2, #f3ecdd);
+    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2, #4a3f30);
+    text-decoration: none;
+    min-height: 36px;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+
+    .st-space-link:hover { background: var(--paper-3, #e8ddc8); border-color: var(--sumi-4, #b3a68d); }
+    .st-space-link:focus-visible { outline: 2px solid var(--take, #5e7a3f); outline-offset: 2px; }
+
 /* Settings sections */
 
 .st-section {

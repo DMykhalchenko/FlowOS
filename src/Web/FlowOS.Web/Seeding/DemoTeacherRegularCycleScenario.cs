@@ -64,16 +64,21 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
         var student1ActorId = new PlatformActorId(student1.Id);
         var student2ActorId = new PlatformActorId(student2.Id);
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(teacher, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
-            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
-            .ConfigureAwait(false);
-
         await services.GetRequiredService<AddDisciplineHandler>()
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Pilates", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         var openLedger = services.GetRequiredService<OpenTrustLedgerHandler>();
@@ -110,6 +115,13 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                 Role: ActRole.Teacher),
             cancellationToken).ConfigureAwait(false);
 
+        var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
+            .HandleAsync(new CreateStudioInstructorCommand(tenantId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<LinkInstructorActorHandler>()
+            .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructorDto.Id), teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
         // Upcoming slot — the third cycle that opens the gate during the walkthrough.
         var now = DateTimeOffset.UtcNow;
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
@@ -118,7 +130,8 @@ internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
                 faker.Lorem.Sentence(3),
                 now.AddDays(1),
                 now.AddDays(1).AddHours(1),
-                6), cancellationToken)
+                6,
+                InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenSlotForBookingHandler>()
