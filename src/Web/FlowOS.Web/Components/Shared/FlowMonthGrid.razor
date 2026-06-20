@@ -1,6 +1,7 @@
 @typeparam TItem where TItem : IEventFeedItem
 @using System.Globalization
 @inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
 
 <div class="mg-shell">
     <div class="mg-toolbar">
@@ -66,7 +67,7 @@
                      aria-label="@c.Date.ToString("d MMMM")"
                      aria-expanded="@isSelected.ToString().ToLower()"
                      @onclick="() => ToggleDay(c)"
-                     @onkeydown="@(e => { if (e.Key == "Enter" || e.Key == " ") ToggleDay(c); })">
+                     @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await ToggleDay(c); })">
                     <span class="mg-cell-num @(c.IsToday ? "mg-cell-num--today" : "")">@c.Date.Day</span>
 
                     @if (c.Items.Count > 0)
@@ -96,7 +97,14 @@
 
         @if (_panelDay is not null)
         {
-            <div class="mg-panel" role="region" aria-label="@_panelDay.Date.ToString("d MMMM")">
+            <div class="mg-backdrop" @onclick="ClosePanel" aria-hidden="true"></div>
+            <div class="mg-panel"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-label="@_panelDay.Date.ToString("d MMMM")"
+                 tabindex="-1"
+                 @ref="_panelRef"
+                 @onkeydown="OnPanelKeyDown">
                 <div class="mg-panel-hdr">
                     <span class="mg-panel-date">@_panelDay.Date.ToString("dddd, d MMMM")</span>
                     <button type="button"
@@ -106,29 +114,35 @@
                 </div>
 
                 <div class="mg-panel-body">
-                    @if (_panelDay.Items.Count == 0)
+                    @if (_panelTypes.Count == 0)
                     {
                         <p class="mg-panel-empty">@Localizer["Calendar.DayEmpty"]</p>
                     }
                     else
                     {
-                        @foreach (var item in _panelDay.Items)
+                        @foreach (var entry in _panelTypes)
                         {
-                            <div class="mg-panel-slot @PanelSpineClass(item)">
-                                <span class="mg-panel-studio">@item.StudioName</span>
-                                <span class="mg-panel-title">@item.Title</span>
-                                <span class="mg-panel-time">@SlotTime(item)</span>
-                            </div>
+                            var e = entry;
+                            <button type="button"
+                                    class="mg-type-entry"
+                                    @onclick="() => OpenFeed(e.Element)">
+                                <span class="mg-type-dot mg-type-dot--@(e.Element ?? "default")" aria-hidden="true"></span>
+                                <span class="mg-type-name">@ElementName(e.Element)</span>
+                                <span class="mg-type-count">@e.Count</span>
+                            </button>
                         }
                     }
                 </div>
 
-                <div class="mg-panel-footer">
-                    <a href="/me/feed" class="mg-panel-feed-link">
-                        @Localizer["Calendar.OpenFeed"]
-                        <FlowIcon Name="chevron-right" Size="14" />
-                    </a>
-                </div>
+                @if (_panelTypes.Count > 0)
+                {
+                    <div class="mg-panel-footer">
+                        <a href="/me/feed" class="mg-panel-feed-link">
+                            @Localizer["Calendar.OpenFeed"]
+                            <FlowIcon Name="chevron-right" Size="14" />
+                        </a>
+                    </div>
+                }
             </div>
         }
     }
@@ -141,17 +155,23 @@
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
 
+    [Parameter]
+    public EventCallback<DateOnly> OnDateClick { get; set; }
+
     private enum MgState { Loading, Loaded, Error }
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
+    private sealed record FeedTypeEntry(string? Element, int Count);
 
     private MgState _state = MgState.Loading;
     private int _year;
     private int _month;
     private List<DayCell> _cells = [];
     private DayCell? _panelDay;
+    private List<FeedTypeEntry> _panelTypes = [];
+    private ElementReference _panelRef;
+    private bool _focusPanelOnRender;
 
-    // Mon-first abbreviated day headers using current culture
     private static string[] DayHeaders =>
         Enumerable.Range(0, 7)
             .Select(i => CultureInfo.CurrentCulture.DateTimeFormat
@@ -169,26 +189,65 @@
         await LoadMonthAsync();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPanelOnRender && _panelDay is not null)
+        {
+            _focusPanelOnRender = false;
+            await _panelRef.FocusAsync();
+        }
+    }
+
     private async Task PrevMonth()
     {
-        _panelDay = null;
+        ClosePanel();
         if (_month == 1) { _month = 12; _year--; } else _month--;
         await LoadMonthAsync();
     }
 
     private async Task NextMonth()
     {
-        _panelDay = null;
+        ClosePanel();
         if (_month == 12) { _month = 1; _year++; } else _month++;
         await LoadMonthAsync();
     }
 
     private async Task Reload() => await LoadMonthAsync();
 
-    private void ToggleDay(DayCell cell) =>
-        _panelDay = _panelDay?.Date == cell.Date ? null : cell;
+    private async Task ToggleDay(DayCell cell)
+    {
+        if (cell.Items.Count == 0) return;
 
-    private void ClosePanel() => _panelDay = null;
+        if (_panelDay?.Date == cell.Date)
+        {
+            ClosePanel();
+        }
+        else
+        {
+            _panelDay = cell;
+            _panelTypes = ComputeTypes(cell.Items);
+            _focusPanelOnRender = true;
+            await OnDateClick.InvokeAsync(cell.Date);
+        }
+    }
+
+    private void ClosePanel()
+    {
+        _panelDay = null;
+        _panelTypes = [];
+        _focusPanelOnRender = false;
+    }
+
+    private void OnPanelKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") ClosePanel();
+    }
+
+    private void OpenFeed(string? element)
+    {
+        ClosePanel();
+        Nav.NavigateTo("/me/feed");
+    }
 
     private async Task LoadMonthAsync()
     {
@@ -233,6 +292,24 @@
             .ToList();
     }
 
+    private static List<FeedTypeEntry> ComputeTypes(List<TItem> items) =>
+        items
+            .GroupBy(i => i.AccentElement?.ToLowerInvariant())
+            .Select(g => new FeedTypeEntry(g.Key, g.Count()))
+            .OrderBy(e => e.Element is null ? 1 : 0)
+            .ThenBy(e => e.Element)
+            .ToList();
+
+    private static string ElementName(string? element) => element switch
+    {
+        "wood"  => "Wood",
+        "fire"  => "Fire",
+        "earth" => "Earth",
+        "metal" => "Metal",
+        "water" => "Water",
+        _       => "Other"
+    };
+
     private static string DotClass(TItem item) =>
         item.AccentElement?.ToLowerInvariant() switch
         {
@@ -254,22 +331,4 @@
             "water" => "mg-chip--water",
             _       => ""
         };
-
-    private static string PanelSpineClass(TItem item) =>
-        item.AccentElement?.ToLowerInvariant() switch
-        {
-            "wood"  => "mg-panel-slot--wood",
-            "fire"  => "mg-panel-slot--fire",
-            "earth" => "mg-panel-slot--earth",
-            "metal" => "mg-panel-slot--metal",
-            "water" => "mg-panel-slot--water",
-            _       => ""
-        };
-
-    private static string SlotTime(TItem item)
-    {
-        var s = item.FeedTime.ToLocalTime();
-        var e = item.EndUtc.ToLocalTime();
-        return $"{s:HH:mm}–{e:HH:mm}";
-    }
 }
