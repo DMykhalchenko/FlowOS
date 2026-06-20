@@ -25,6 +25,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<IPractitionerProfileRepository, EfPractitionerProfileRepository>();
         services.AddScoped<ITrustLedgerRepository, EfTrustLedgerRepository>();
         services.AddScoped<IStudioCollaborationRepository, EfStudioCollaborationRepository>();
+        services.AddScoped<IHostFacetRepository, EfHostFacetRepository>();
 
         services.AddScoped<CreatePractitionerProfileHandler>();
         services.AddScoped<ActivatePractitionerProfileHandler>();
@@ -70,6 +71,9 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetTrustLedgerEntriesHandler>();
         services.AddScoped<GetTrustByRoleHandler>();
         services.AddScoped<GetPracticeQualitiesHandler>();
+
+        services.AddScoped<ActivateHostFacetForEventHandler>();
+        services.AddScoped<RecordHostFacetConfirmationHandler>();
 
         services.AddScoped<InviteCollaborationHandler>();
         services.AddScoped<AcceptCollaborationHandler>();
