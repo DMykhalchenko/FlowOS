@@ -1,0 +1,124 @@
+@* FlowOuroborosAvatar — TRC-AVATAR-OUROBOROS-001
+   Open-ring discipline-light avatar. 300° arc, 60° gap at 12 o'clock.
+   Arc segments coloured by discipline weight; tapered head overlay.
+   ≤36px: single dominant-colour ring, no segmentation. *@
+@using System.Globalization
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 @Size @Size"
+     width="@Size" height="@Size"
+     role="img"
+     aria-label="@FirstLetter"
+     pointer-events="none">
+
+    @foreach (var seg in _segments)
+    {
+        <path d="@seg.D" stroke="var(--@seg.Colour)" stroke-width="@seg.Sw" stroke-linecap="round" fill="none" />
+    }
+
+    @if (_head.D.Length > 0)
+    {
+        <path d="@_head.D" stroke="var(--@_head.Colour)" stroke-width="@_head.Sw" stroke-linecap="round" fill="none" />
+    }
+
+    <text x="@_cxStr" y="@_cyStr"
+          text-anchor="middle"
+          dominant-baseline="central"
+          font-family="var(--serif)"
+          font-size="@_fontSizeStr"
+          font-weight="500"
+          fill="currentColor">@FirstLetter</text>
+
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string FirstLetter { get; set; } = "?";
+
+    /// Discipline element weights. Key = element name (wood/fire/earth/metal/water).
+    /// Empty = plain --sumi-4 ring.
+    [Parameter] public IReadOnlyDictionary<string, double> Disciplines { get; set; }
+        = new Dictionary<string, double>();
+
+    [Parameter] public int Size { get; set; } = 48;
+
+    private record Seg(string D, string Colour, string Sw);
+
+    private const double ArcSpan    = 300.0;   // degrees of drawable arc
+    private const double ArcStart   = 300.0;   // SVG angle where arc begins (gap right-end)
+    private const double HeadSpan   =  18.0;   // degrees of thicker head overlay
+    private const string Fallback   = "sumi-4";
+
+    private List<Seg> _segments = [];
+    private Seg _head = new("", Fallback, "0");
+    private string _cxStr      = "24";
+    private string _cyStr      = "24";
+    private string _fontSizeStr= "18";
+
+    protected override void OnParametersSet()
+    {
+        var cx = Size / 2.0;
+        var cy = Size / 2.0;
+        var sw = Size <= 36 ? 1.5 : Size <= 47 ? 2.0 : 2.5;
+        var r  = cx - sw - 1.0;
+
+        _cxStr       = cx.ToString("F1", CultureInfo.InvariantCulture);
+        _cyStr       = cy.ToString("F1", CultureInfo.InvariantCulture);
+        _fontSizeStr = (Size * 0.38).ToString("F1", CultureInfo.InvariantCulture);
+
+        Build(cx, cy, r, sw);
+    }
+
+    private void Build(double cx, double cy, double r, double sw)
+    {
+        _segments = [];
+        _head     = new("", Fallback, "0");
+
+        var swStr     = sw.ToString("F2", CultureInfo.InvariantCulture);
+        var swHeadStr = (sw + 1.0).ToString("F2", CultureInfo.InvariantCulture);
+
+        // Small or no discipline data → single flat ring
+        if (Size <= 36 || Disciplines.Count == 0)
+        {
+            var colour = Disciplines.Count > 0
+                ? Disciplines.MaxBy(d => d.Value).Key
+                : Fallback;
+            _segments.Add(new(Arc(ArcStart, ArcStart + ArcSpan, cx, cy, r), colour, swStr));
+            return;
+        }
+
+        // Sort ascending by weight → least-dominant first (tail), most-dominant last (head)
+        var sorted = Disciplines.OrderBy(d => d.Value).ToList();
+        var total  = sorted.Sum(d => d.Value);
+        var angle  = ArcStart;
+
+        foreach (var (name, weight) in sorted)
+        {
+            var span = ArcSpan * (weight / total);
+            _segments.Add(new(Arc(angle, angle + span, cx, cy, r), name, swStr));
+            angle += span;
+        }
+
+        // Head overlay: last HeadSpan° in most-dominant colour, slightly thicker
+        var headStart = ArcStart + ArcSpan - HeadSpan;
+        _head = new(Arc(headStart, ArcStart + ArcSpan, cx, cy, r), sorted[^1].Key, swHeadStr);
+    }
+
+    private static string Arc(double startDeg, double endDeg, double cx, double cy, double r)
+    {
+        var swept = ((endDeg - startDeg) % 360.0 + 360.0) % 360.0;
+        if (swept < 0.01) return string.Empty;
+
+        var sRad = startDeg * Math.PI / 180.0;
+        var eRad = endDeg   * Math.PI / 180.0;
+
+        var x1 = cx + r * Math.Cos(sRad);
+        var y1 = cy + r * Math.Sin(sRad);
+        var x2 = cx + r * Math.Cos(eRad);
+        var y2 = cy + r * Math.Sin(eRad);
+
+        var laf = swept > 180.0 ? 1 : 0;
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"M {x1:F3} {y1:F3} A {r:F3} {r:F3} 0 {laf} 1 {x2:F3} {y2:F3}");
+    }
+}
