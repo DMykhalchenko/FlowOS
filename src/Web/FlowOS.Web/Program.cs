@@ -167,7 +167,6 @@ builder.Services.AddScoped<IShopAdminClient, ShopAdminClient>();
 builder.Services.AddScoped<IGamificationAdminClient, GamificationAdminClient>();
 builder.Services.AddScoped<ITelegramAdminClient, TelegramAdminClient>();
 builder.Services.AddScoped<IStudioSettingsClient, StudioSettingsClient>();
-builder.Services.AddScoped<IActiveFacetStore, DefaultActiveFacetStore>();
 builder.Services.AddSingleton<IIconRegistry, IconRegistry>();
 builder.Services.AddScoped<IPasswordResetMailer, NoOpPasswordResetMailer>();
 builder.Services.AddFlowOsObservability(builder.Configuration);

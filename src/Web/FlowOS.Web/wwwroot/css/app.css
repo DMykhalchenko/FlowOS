@@ -128,7 +128,7 @@ a {
 
 /* ── Layout shell ── */
 /* height:100dvh + overflow:hidden locks the chrome — pages scroll inside flow-content, not the viewport.
-   dvh adapts to mobile browser chrome show/hide. Fixed children (island, bottom-nav) are unaffected. */
+   dvh adapts to mobile browser chrome show/hide. The fixed nav-dock is unaffected. */
 .flow-shell {
     display: grid;
     height: 100dvh;
@@ -144,186 +144,55 @@ a {
     flex-shrink: 0;
 }
 
-.flow-scrim {
-    display: none;
+/* ── OS nav-dock — 3-button fixed bottom bar ── */
+/* Replaces the former island + mobile-expand-panel. Always visible on all breakpoints. */
+.flow-nav-dock {
     position: fixed;
-    inset: 0;
-    z-index: 20;
-    background: rgba(20, 18, 14, 0.4);
-}
-
-/* ── Desktop floating island navigation dock ── */
-/* Fixed bottom-center dock. C# never reads viewport width — only CSS controls
-   which items are visible at each breakpoint. *@*/
-.flow-nav-island {
-    position: fixed;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
     display: flex;
-    align-items: center;
-    gap: 2px;
-    padding: 4px;
+    align-items: stretch;
     background: var(--paper-deep);
-    border: 1px solid var(--line-1);
-    border-radius: 16px;
-    box-shadow: 0 8px 32px rgba(42, 38, 32, 0.14), 0 2px 8px rgba(42, 38, 32, 0.06);
-    z-index: 50;
-    max-width: calc(100vw - 48px);
-    user-select: none;
+    border-top: 1px solid var(--line-1);
+    box-shadow: 0 -2px 12px rgba(20, 18, 14, .10);
+    padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Island hidden on mobile — bottom nav takes over. */
-@media (max-width: 760px) {
-    .flow-nav-island {
-        display: none;
-    }
-}
-
-/* Reserve space so content never hides behind the docked island. */
-@media (min-width: 761px) {
-    .flow-content {
-        padding-bottom: calc(var(--space-6, 24px) + 72px);
-    }
-}
-
-/* ── Island button ── */
-.nav-island-btn {
+.flow-nav-dock-btn {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-width: 52px;
-    min-height: 48px;
-    padding: 6px 10px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--sumi-2);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-1);
     text-decoration: none;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background .1s ease, color .1s ease;
-}
-
-.nav-island-btn:hover,
-.nav-island-btn:focus-visible {
-    background: var(--take-lo);
-    color: var(--take);
-    outline: none;
-}
-
-.nav-island-btn.active,
-.nav-island-btn[aria-current="page"] {
-    background: var(--sumi);
-    color: var(--paper);
-}
-
-[data-theme="dark"] .nav-island-btn.active,
-[data-theme="dark"] .nav-island-btn[aria-current="page"] {
-    background: var(--paper-deep);
-    color: var(--take);
-}
-
-.nav-island-label {
+    color: var(--sumi-2);
     font-family: var(--sans);
     font-size: 10px;
     font-weight: 600;
-    line-height: 1.2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 80px;
+    letter-spacing: .02em;
+    border-bottom: 2px solid transparent;
+    transition: background .1s ease, color .1s ease;
 }
 
-/* ── Island overflow (⋮ More) ── */
-.nav-overflow {
-    position: relative;
+.flow-nav-dock-btn:hover {
+    background: var(--take-lo);
+    color: var(--take);
 }
 
-.nav-overflow > summary {
-    list-style: none;
+.flow-nav-dock-btn.is-active,
+.flow-nav-dock-btn[aria-current="page"] {
+    color: var(--take);
+    border-bottom-color: var(--take);
 }
 
-.nav-overflow > summary::-webkit-details-marker {
-    display: none;
-}
-
-/* Floating phantom panel — gap between island and panel creates a "levitating tier" effect.
-   backdrop-filter gives the panel depth without overlaying the island. */
-.nav-overflow-panel {
-    position: absolute;
-    bottom: calc(100% + 10px);
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 4px;
-    min-width: 180px;
-    background: var(--paper-1);
-    border: 1px solid var(--line-1);
-    border-radius: 14px;
-    box-shadow: 0 -2px 8px rgba(42, 38, 32, 0.06), 0 8px 28px rgba(42, 38, 32, 0.16), 0 2px 6px rgba(42, 38, 32, 0.08);
-    z-index: 1;
-    /* Animate open: slides up from just below final position */
-    animation: nav-overflow-in .15s ease;
-}
-
-@keyframes nav-overflow-in {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-details:not([open]) .nav-overflow-panel {
-    display: none;
-}
-
-/* Override: horizontal layout in the overflow panel */
-.nav-overflow-panel .nav-island-btn {
-    flex-direction: row;
-    justify-content: flex-start;
-    min-width: auto;
-    width: 100%;
-    padding: 8px 12px;
-    gap: 10px;
-    min-height: 40px;
-    border-radius: 8px;
-}
-
-.nav-overflow-panel .nav-island-label {
-    font-size: 12px;
-    max-width: none;
-}
-
-/* ── Island breakpoint overflow rules ── */
-/* Static order, only visibility boundary moves. No JS, no runtime state.
-   Hysteresis not achievable in pure CSS; discrete breakpoints are jitter-free
-   in practice as the island min-width grows with visible items. */
-
-/* ≥1440px: items 1–9 visible, 10–11 in overflow. */
-@media (min-width: 1440px) {
-    .nav-prio-10, .nav-prio-11 { display: none; }
-    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5,
-    .nav-ovf-6, .nav-ovf-7, .nav-ovf-8, .nav-ovf-9 { display: none; }
-}
-
-/* 1024–1439px: items 1–6 visible, 7–11 in overflow. */
-@media (min-width: 1024px) and (max-width: 1439px) {
-    .nav-prio-7, .nav-prio-8, .nav-prio-9, .nav-prio-10, .nav-prio-11 { display: none; }
-    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5, .nav-ovf-6 { display: none; }
-}
-
-/* 761–1023px: items 1–5 visible, 6–11 in overflow. */
-@media (min-width: 761px) and (max-width: 1023px) {
-    .nav-prio-6, .nav-prio-7, .nav-prio-8, .nav-prio-9, .nav-prio-10, .nav-prio-11 { display: none; }
-    .nav-ovf-1, .nav-ovf-2, .nav-ovf-3, .nav-ovf-4, .nav-ovf-5 { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .flow-bottom-nav-panel {
-        transition: none;
-    }
+.flow-nav-dock-btn:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
 }
 
 /* ── Main area ── */
@@ -439,8 +308,10 @@ details:not([open]) .nav-overflow-panel {
     margin: 0;
 }
 
+/* Reserve space so content is never hidden behind the fixed nav-dock (56px + safe area). */
 .flow-content {
     padding: var(--space-6);
+    padding-bottom: calc(var(--space-6) + 56px + env(safe-area-inset-bottom));
     overflow-y: auto;
     min-height: 0;
 }
@@ -538,9 +409,7 @@ details:not([open]) .nav-overflow-panel {
 }
 
 .flow-nav-link,
-.flow-nav-toggle,
-.flow-bottom-nav-bar,
-.flow-bottom-nav-panel-item {
+.flow-nav-toggle {
     user-select: none;
 }
 
@@ -792,31 +661,11 @@ details:not([open]) .nav-overflow-panel {
 
 /* ── Responsive ── */
 @media (max-width: 760px) {
-    /* Scrim: shown when the bottom nav panel is expanded. */
-    .flow-shell.nav-expanded .flow-scrim {
-        display: block;
-    }
-
-    .flow-user-pill {
-        display: none; /* email pill hidden on mobile to save width */
-    }
-
-    /* Collapse sign-out to icon-only on mobile; the text "Вийти / Sign out" is too wide and
-       leaves the studio name no room to render — causing it to overflow the header. */
-    .flow-logout-btn span {
-        display: none;
-    }
-    .flow-logout-btn {
-        width: 34px;
-        padding: 0;
-    }
-
     .flow-header {
         gap: var(--space-3);
         padding: var(--space-4);
     }
 
-    /* Reserve space at the bottom so content is never hidden behind the fixed bottom nav bar. */
     .flow-content {
         padding: var(--space-4);
         padding-bottom: calc(var(--space-4) + 56px + env(safe-area-inset-bottom));
@@ -829,173 +678,6 @@ details:not([open]) .nav-overflow-panel {
 
     .flow-attendance-summary dl {
         grid-template-columns: 1fr;
-    }
-}
-
-/* ── Mobile bottom navigation ── */
-/* Hidden on desktop; shown only at ≤760px. Position fixed so it floats above content. */
-.flow-bottom-nav {
-    display: none;
-}
-
-@media (max-width: 760px) {
-    /* Transparent shell: the surface (background/border/shadow) lives on the bar and panel, not here,
-       so there is no full-width band above the bar — only the bar and the bump are painted. The shell
-       passes clicks through its empty area beside the bump; its painted children re-enable them. */
-    .flow-bottom-nav {
-        display: flex;
-        flex-direction: column;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 30;
-        background: transparent;
-        pointer-events: none;
-    }
-
-    /* Expandable panel: above the bar, starts hidden (max-height:0), grows upward on expand.
-       Shares the bar's surface so the bump and bar stay visually continuous when open. */
-    .flow-bottom-nav-panel {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.25s ease;
-        background: var(--paper-deep);
-        pointer-events: auto;
-    }
-
-    .flow-bottom-nav.is-expanded .flow-bottom-nav-panel {
-        max-height: 400px;
-    }
-
-    /* Pull-tab handle: a smooth bump rising out of the bar surface. Same fill as the bar, rounded top
-       only, no bottom border, pulled down 1px to overlap the bar's top edge so the two merge into one
-       continuous surface (no floating pill, no full-width backing). */
-    .flow-bottom-nav-handle {
-        position: relative;
-        z-index: 1;
-        align-self: center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 60px;
-        min-height: 24px;
-        margin: 0 0 -1px;
-        padding: 4px 0 2px;
-        border: 1px solid var(--line-1);
-        border-bottom: none;
-        border-radius: 14px 14px 0 0;
-        background: var(--paper-deep);
-        color: var(--sumi-2);
-        box-shadow: 0 -2px 8px rgba(20, 18, 14, 0.06);
-        pointer-events: auto;
-        cursor: pointer;
-        transition: color 0.1s ease, background 0.1s ease;
-    }
-
-    .flow-bottom-nav-handle:hover,
-    .flow-bottom-nav-handle:focus-visible {
-        color: var(--take);
-        background: var(--take-lo);
-        outline: none;
-    }
-
-    .flow-bottom-nav-handle:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--take);
-    }
-
-    .flow-bottom-nav-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--space-1);
-        padding: var(--space-3) var(--space-2);
-    }
-
-    .flow-bottom-nav-panel-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-start;
-        gap: 4px;
-        padding: var(--space-2) var(--space-1);
-        min-height: 56px;
-        border-radius: 8px;
-        text-decoration: none;
-        color: var(--sumi-2);
-        font-size: 10px;
-        font-weight: 600;
-        line-height: 1.2;
-        text-align: center;
-        overflow-wrap: anywhere;
-        transition: background 0.1s ease, color 0.1s ease;
-    }
-
-    .flow-bottom-nav-panel-item:hover,
-    .flow-bottom-nav-panel-item:focus-visible {
-        background: var(--take-lo);
-        color: var(--take);
-        outline: none;
-    }
-
-    .flow-bottom-nav-panel-item.active,
-    .flow-bottom-nav-panel-item[aria-current="page"] {
-        color: var(--take);
-        background: var(--take-lo);
-    }
-
-    .flow-bottom-nav-panel-item:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--take);
-    }
-
-    /* Primary bar: always visible, anchored at the screen bottom. Gridded (not flex) so its cells
-       line up column-for-column with the overflow panel grid above it. */
-    .flow-bottom-nav-bar {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: var(--space-1);
-        padding: 0 var(--space-2) env(safe-area-inset-bottom);
-        min-height: 56px;
-        background: var(--paper-deep);
-        border-top: 1px solid var(--line-1);
-        box-shadow: 0 -2px 12px rgba(20, 18, 14, 0.10);
-        pointer-events: auto;
-    }
-
-    /* Shared style for bar nav links (grid cells; the panel uses its own item style). */
-    .flow-bottom-nav-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        min-height: 44px;
-        padding: var(--space-2) var(--space-1);
-        border: none;
-        border-radius: 0;
-        background: transparent;
-        text-decoration: none;
-        color: var(--sumi-2);
-        font-family: var(--sans);
-        font-size: 10px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.1s ease, color 0.1s ease;
-    }
-
-    .flow-bottom-nav-item:hover,
-    .flow-bottom-nav-item:focus-visible {
-        background: var(--take-lo);
-        color: var(--take);
-        outline: none;
-    }
-
-    .flow-bottom-nav-item.active,
-    .flow-bottom-nav-item[aria-current="page"] {
-        color: var(--take);
-    }
-
-    .flow-bottom-nav-item:focus-visible {
-        box-shadow: inset 0 0 0 2px var(--take);
     }
 }
 

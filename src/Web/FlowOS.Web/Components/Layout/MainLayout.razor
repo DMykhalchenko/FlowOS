@@ -1,48 +1,38 @@
 @inherits LayoutComponentBase
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
-@using FlowOS.Web.Security
-@using Microsoft.AspNetCore.Components.Web
 
-<div class="flow-shell @(_isNavExpanded ? "nav-expanded" : "")">
-    <div class="flow-scrim" @onclick="CloseAll" aria-hidden="true"></div>
-
+<div class="flow-shell">
     <div class="flow-main">
         <header class="flow-header">
             <a class="flow-brand" href="/dashboard">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
             </a>
-
-            @if (TenantLabel is not null)
-            {
-                <div class="flow-header-title">
-                    <span class="flow-header-label">@Localizer["Header.Studio"]</span>
-                    <strong>@TenantLabel</strong>
-                </div>
-            }
             <FlowSpaceSwitcher />
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <span class="flow-user-pill">@UserLabel(context.User)</span>
-                    </Authorized>
-                    <NotAuthorized>
-                        <span class="flow-user-pill">@Localizer["Header.SignedOut"]</span>
-                    </NotAuthorized>
-                </AuthorizeView>
-                <FlowLanguageSwitcher />
-                <FlowThemeSwitch />
-                <AuthorizeView>
-                    <Authorized>
-                        @* Full-page POST to the sign-out endpoint. Sits last so it anchors the right edge. *@
+                        <a href="/admin/notifications"
+                           class="flow-header-icon"
+                           aria-label="@Localizer["Nav.Notifications"]">
+                            <FlowIcon Name="bell" Size="22" />
+                        </a>
+                        <a href="/admin/settings"
+                           class="flow-header-icon"
+                           aria-label="@Localizer["Nav.Settings"]">
+                            <FlowIcon Name="settings" Size="22" />
+                        </a>
                         <form method="post" action="/account/logout" class="flow-logout-form">
-                            <button type="submit" class="flow-logout-btn">
-                                <FlowIcon Name="exit_to_app" Size="24" />
-                                <span>@Localizer["Header.SignOut"]</span>
+                            <button type="submit"
+                                    class="flow-logout-btn"
+                                    aria-label="@Localizer["Header.SignOut"]">
+                                <FlowIcon Name="exit_to_app" Size="20" />
                             </button>
                         </form>
                     </Authorized>
                 </AuthorizeView>
+                <FlowLanguageSwitcher />
+                <FlowThemeSwitch />
             </div>
         </header>
 
@@ -61,181 +51,32 @@
         </main>
     </div>
 
-    @* Desktop floating island dock — fixed bottom-center, hidden on mobile via CSS (<760px). *@
-    <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
-        <Authorized>
-            <nav class="flow-nav-island" aria-label="@Localizer["Header.Studio"]">
-                @RenderIslandItem(DashboardNavItem, 0)
-                @for (var i = 0; i < StaffNavItems.Count; i++)
-                {
-                    var pri = i + 1;
-                    @RenderIslandItem(StaffNavItems[i], pri)
-                }
-                <details class="nav-overflow">
-                    <summary class="nav-island-btn nav-overflow-trigger" title="@Localizer["Nav.More"]">
-                        <FlowIcon Name="more_horiz" Size="20" />
-                        <span class="nav-island-label">@Localizer["Nav.More"]</span>
-                    </summary>
-                    <div class="nav-overflow-panel" role="menu">
-                        @for (var i = 0; i < StaffNavItems.Count; i++)
-                        {
-                            var pri = i + 1;
-                            @RenderOverflowItem(StaffNavItems[i], pri)
-                        }
-                    </div>
-                </details>
-            </nav>
-        </Authorized>
-    </AuthorizeView>
-
-    @* Mobile bottom navigation — hidden on ≥760px via CSS; replaces the island on small screens. *@
-    <nav class="flow-bottom-nav @(_isNavExpanded ? "is-expanded" : "")"
-         aria-label="@Localizer["Header.OpenNav"]"
-         @onkeydown="OnNavKeyDown">
-
-        <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
-            <Authorized>
-                <button type="button"
-                        class="flow-bottom-nav-handle"
-                        @onclick="ToggleNav"
-                        aria-expanded="@(_isNavExpanded ? "true" : "false")"
-                        aria-controls="flow-bottom-nav-panel"
-                        aria-label="@Localizer[_isNavExpanded ? "Header.CloseNav" : "Header.OpenNav"]">
-                    <FlowIcon Name="@(_isNavExpanded ? "chevron-down" : "chevron-up")" Size="18" />
-                </button>
-
-                <div class="flow-bottom-nav-panel" id="flow-bottom-nav-panel" role="menu">
-                    <div class="flow-bottom-nav-grid">
-                        @foreach (var item in StaffNavItems.Skip(PrimaryBarStaffItems))
-                        {
-                            @RenderBottomPanelItem(item)
-                        }
-                    </div>
-                </div>
-            </Authorized>
-        </AuthorizeView>
-
-        <div class="flow-bottom-nav-bar">
-            @RenderBottomBarItem(DashboardNavItem)
-            <AuthorizeView Policy="@AuthorizationPolicies.StudioStaff">
-                @foreach (var item in StaffNavItems.Take(PrimaryBarStaffItems))
-                {
-                    @RenderBottomBarItem(item)
-                }
-            </AuthorizeView>
-        </div>
+    <nav class="flow-nav-dock" aria-label="@Localizer["Nav.Primary"]">
+        <a href="/me/feed"
+           class="flow-nav-dock-btn @(IsActive("/me/feed") ? "is-active" : "")"
+           aria-current="@(IsActive("/me/feed") ? "page" : null)">
+            <FlowIcon Name="feed" Size="24" />
+            <span>@Localizer["Nav.Feed"]</span>
+        </a>
+        <a href="/discover"
+           class="flow-nav-dock-btn @(IsActive("/discover") ? "is-active" : "")"
+           aria-current="@(IsActive("/discover") ? "page" : null)">
+            <FlowIcon Name="calendar" Size="24" />
+            <span>@Localizer["Nav.Calendar"]</span>
+        </a>
+        <a href="/practitioner/profile"
+           class="flow-nav-dock-btn @(IsActive("/practitioner/profile") ? "is-active" : "")"
+           aria-current="@(IsActive("/practitioner/profile") ? "page" : null)">
+            <FlowIcon Name="profile" Size="24" />
+            <span>@Localizer["Nav.Profile"]</span>
+        </a>
     </nav>
 </div>
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
-
-    private string? TenantLabel { get; set; }
-
-    private bool _isNavExpanded;
-
-    private const int PrimaryBarStaffItems = 3;
-
-    private static readonly NavItem DashboardNavItem = new("Nav.Dashboard", "/dashboard", "dashboard");
-
-    // Static priority order: Bookings · Scheduling · Attendance · CRM · Memberships ·
-    // Payments · Notifications · Content Hub · Shop · Gamification · Settings.
-    // The order never changes at runtime — only the visible/overflow boundary shifts per breakpoint.
-    private static readonly IReadOnlyList<NavItem> StaffNavItems =
-    [
-        new("Nav.Bookings",      "/admin/bookings",      "bookings"),
-        new("Nav.Schedule",      "/admin/schedule",      "schedule"),
-        new("Nav.Attendance",    "/admin/attendance",    "attendance"),
-        new("Nav.Crm",           "/admin/crm",           "clients"),
-        new("Nav.Memberships",   "/admin/memberships",   "membership"),
-        new("Nav.Payments",      "/admin/payments",      "payment"),
-        new("Nav.Notifications", "/admin/notifications", "notification"),
-        new("Nav.ContentHub",    "/admin/content",       "content"),
-        new("Nav.Shop",          "/admin/shop/products", "shop"),
-        new("Nav.Gamification",  "/admin/gamification",  "gamification"),
-        new("Nav.Settings",      "/admin/settings",      "settings"),
-    ];
-
-    private RenderFragment RenderIslandItem(NavItem item, int priority) =>
-        @<a class="nav-island-btn @(priority > 0 ? "nav-prio-" + priority : "") @(IsActive(item.Href) ? "active" : "")"
-            href="@item.Href"
-            aria-current="@(IsActive(item.Href) ? "page" : null)"
-            title="@Localizer[item.LabelKey]">
-            <FlowIcon Name="@item.Icon" Size="20" />
-            <span class="nav-island-label">@Localizer[item.LabelKey]</span>
-        </a>;
-
-    private RenderFragment RenderOverflowItem(NavItem item, int priority) =>
-        @<a class="nav-island-btn nav-ovf-@priority @(IsActive(item.Href) ? "active" : "")"
-            href="@item.Href"
-            aria-current="@(IsActive(item.Href) ? "page" : null)"
-            role="menuitem">
-            <FlowIcon Name="@item.Icon" Size="20" />
-            <span class="nav-island-label">@Localizer[item.LabelKey]</span>
-        </a>;
-
-    private RenderFragment RenderBottomBarItem(NavItem item) =>
-        @<a class="flow-bottom-nav-item @(IsActive(item.Href) ? "active" : "")"
-            href="@item.Href"
-            aria-current="@(IsActive(item.Href) ? "page" : null)"
-            @onclick="CloseNav">
-            <FlowIcon Name="@item.Icon" Size="20" />
-            <span>@Localizer[item.LabelKey]</span>
-        </a>;
-
-    private RenderFragment RenderBottomPanelItem(NavItem item) =>
-        @<a class="flow-bottom-nav-panel-item @(IsActive(item.Href) ? "active" : "")"
-            href="@item.Href"
-            aria-current="@(IsActive(item.Href) ? "page" : null)"
-            role="menuitem"
-            @onclick="CloseNav">
-            <FlowIcon Name="@item.Icon" Size="22" />
-            <span>@Localizer[item.LabelKey]</span>
-        </a>;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (AuthenticationStateTask is null)
-        {
-            TenantLabel = null;
-            return;
-        }
-
-        var authState = await AuthenticationStateTask;
-        TenantLabel = ResolveTenantLabel(authState.User);
-    }
-
-    private void ToggleNav() => _isNavExpanded = !_isNavExpanded;
-    private void CloseNav() => _isNavExpanded = false;
-    private void CloseAll() => _isNavExpanded = false;
-
-    private void OnNavKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape")
-            _isNavExpanded = false;
-    }
-
     private bool IsActive(string href)
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
     }
-
-    private string? ResolveTenantLabel(ClaimsPrincipal user)
-    {
-        if (user.Identity?.IsAuthenticated != true)
-            return null;
-
-        return user.FindFirst(FlowClaimTypes.StudioName)?.Value
-            ?? user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
-            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
-    }
-
-    private static string UserLabel(ClaimsPrincipal user)
-        => user.Identity?.Name
-            ?? user.FindFirst(ClaimTypes.Email)?.Value
-            ?? "Signed in";
-
-    private sealed record NavItem(string LabelKey, string Href, string Icon);
 }
