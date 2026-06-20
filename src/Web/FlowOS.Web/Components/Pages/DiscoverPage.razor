@@ -1,98 +1,26 @@
 @page "/discover"
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Components
-@using FlowOS.Web.Practitioner
-@using FlowOS.Web.Student
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
-@inject IDiscoverClient DiscoverClient
-@inject IStudentClient StudentClient
-@inject IDisciplineTaxonomyReader TaxonomyReader
-@inject NavigationManager Navigation
+@inject IActiveFeedStore FeedStore
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Discover.PageTitle"]</PageTitle>
 
 <div class="disc-shell">
-    <header class="disc-header">
-        <h1 class="disc-title">@Localizer["Discover.Title"]</h1>
-    </header>
-
-    <div class="disc-filters">
-        <div class="disc-swatches" role="group" aria-label="@Localizer["Discover.FilterByElement"]">
-            @foreach (var element in _elements)
-            {
-                var el = element;
-                var active = _selectedElements.Contains(el);
-                <button type="button"
-                        class="disc-swatch disc-swatch--@el.ToLowerInvariant() @(active ? "disc-swatch--active" : "")"
-                        aria-label="@($"Filter by {el} disciplines")"
-                        aria-pressed="@active.ToString().ToLowerInvariant()"
-                        @onclick="@(() => ToggleElement(el))">
-                </button>
-            }
-        </div>
-
-        @if (_selectedElements.Count > 0)
-        {
-            var visibleDisciplines = TaxonomyReader.GetAll()
-                .Where(e => _selectedElements.Contains(e.Element))
-                .ToList();
-
-            @if (visibleDisciplines.Count > 0)
-            {
-                <div class="disc-chips" role="group" aria-label="@Localizer["Discover.FilterByDiscipline"]">
-                    @foreach (var entry in visibleDisciplines)
-                    {
-                        var name = entry.Name;
-                        var chipActive = _selectedDisciplines.Contains(name);
-                        <button type="button"
-                                class="disc-chip @(chipActive ? "disc-chip--active" : "")"
-                                @onclick="@(() => ToggleDiscipline(name))">
-                            @name
-                        </button>
-                    }
-                </div>
-            }
-        }
-    </div>
-
-    @if (_loading)
+    @if (_actorId is null && _initialized)
     {
-        <div class="disc-grid disc-grid--skeleton" aria-busy="true">
-            @for (int i = 0; i < 6; i++)
-            {
-                <div class="disc-card disc-card--skeleton"></div>
-            }
-        </div>
+        <p class="disc-empty">@Localizer["Feed.NoContext"]</p>
     }
-    else if (_results.Count == 0)
+    else if (_actorId is not null)
     {
-        <div class="disc-empty">
-            <p class="disc-empty-text">@Localizer["Discover.Empty"]</p>
-        </div>
-    }
-    else
-    {
-        <div class="disc-grid">
-            @foreach (var result in _results)
-            {
-                <div class="disc-card">
-                    <a class="disc-card-name" href="/p/@result.ProfileSlug">@result.DisplayName</a>
-                    @if (result.Disciplines.Count > 0)
-                    {
-                        <div class="disc-card-disciplines">
-                            @foreach (var discipline in result.Disciplines)
-                            {
-                                <span class="disc-tag disc-tag--@discipline.Element.ToLowerInvariant()">@discipline.Name</span>
-                            }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
+        <FlowCalendarGrid TItem="IEventFeedItem"
+                          LoadItems="FeedStore.GetLoader(_actorId.Value)"
+                          EmptyMessage="@Localizer["Discover.Empty"]" />
     }
 </div>
 
@@ -100,69 +28,13 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private static readonly IReadOnlyList<string> _elements = ["Wood", "Fire", "Earth", "Metal", "Water"];
+    private PlatformActorId? _actorId;
+    private bool _initialized;
 
-    private readonly HashSet<string> _selectedElements = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<PractitionerSearchResultReadModel> _results = [];
-    private bool _loading = true;
-
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
-        var actorId = await GetActorIdAsync();
-        if (actorId is not null)
-        {
-            var profile = await StudentClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-            if (profile is { DisciplinePreferences.Count: > 0 })
-            {
-                foreach (var pref in profile.DisciplinePreferences)
-                {
-                    if (TaxonomyReader.TryGetElement(pref, out var element))
-                        _selectedElements.Add(element);
-                }
-            }
-        }
-
-        await SearchAsync();
-        _loading = false;
-    }
-
-    private async Task ToggleElement(string element)
-    {
-        if (!_selectedElements.Remove(element))
-            _selectedElements.Add(element);
-
-        // Remove sub-discipline selections that no longer belong to any selected element.
-        var validElements = _selectedElements;
-        var toRemove = _selectedDisciplines
-            .Where(d => !TaxonomyReader.TryGetElement(d, out var el) || !validElements.Contains(el))
-            .ToList();
-        foreach (var d in toRemove)
-            _selectedDisciplines.Remove(d);
-
-        await SearchAsync();
-    }
-
-    private async Task ToggleDiscipline(string name)
-    {
-        if (!_selectedDisciplines.Remove(name))
-            _selectedDisciplines.Add(name);
-
-        await SearchAsync();
-    }
-
-    private async Task SearchAsync()
-    {
-        _loading = true;
-        StateHasChanged();
-
-        _results = await DiscoverClient.SearchPractitionersAsync(
-            _selectedElements.Count > 0 ? [.._selectedElements] : null,
-            _selectedDisciplines.Count > 0 ? [.._selectedDisciplines] : null,
-            20,
-            CancellationToken.None);
-
-        _loading = false;
+        _actorId = await GetActorIdAsync();
+        _initialized = true;
     }
 
     private async Task<PlatformActorId?> GetActorIdAsync()
