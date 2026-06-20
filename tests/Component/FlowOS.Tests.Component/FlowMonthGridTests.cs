@@ -1,0 +1,140 @@
+using Bunit;
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class FlowMonthGridTests : FlowOSTestContext
+{
+    [Fact]
+    public async Task MonthGrid_DateWithItems_OpensMiniMenu()
+    {
+        var today = DateTimeOffset.UtcNow.Date;
+        var item = MakeItem("Wood class", today);
+
+        var cut = RenderGrid([item]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".mg-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        Assert.Single(cut.FindAll(".mg-panel"));
+        Assert.Single(cut.FindAll(".mg-backdrop"));
+        Assert.Single(cut.FindAll(".mg-type-entry"));
+    }
+
+    [Fact]
+    public async Task MonthGrid_EmptyDate_DoesNotOpenPanel()
+    {
+        var item = MakeItem("Wood class", DateTimeOffset.UtcNow.Date);
+
+        var cut = RenderGrid([item]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+
+        // Click a cell that is NOT today (which has the item) — find an "other month" cell
+        // or any cell with no mg-dots that isn't today.
+        var emptyCell = cut.FindAll(".mg-cell")
+            .FirstOrDefault(c => !c.ClassList.Contains("mg-cell--today")
+                               && c.QuerySelectorAll(".mg-dots").Length == 0);
+
+        if (emptyCell is null) return; // no empty cell in current grid — skip
+
+        await emptyCell.ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".mg-panel"));
+    }
+
+    [Fact]
+    public async Task MonthGrid_OnDateClick_FiredWhenDayOpened()
+    {
+        var today = DateTimeOffset.UtcNow.Date;
+        var item = MakeItem("Fire class", today);
+        DateOnly? received = null;
+
+        var cut = RenderGrid([item], onDateClick: d => { received = d; return Task.CompletedTask; });
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".mg-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        Assert.NotNull(received);
+        Assert.Equal(DateOnly.FromDateTime(today), received.Value);
+    }
+
+    [Fact]
+    public async Task MonthGrid_MultipleElements_GroupsTypeEntries()
+    {
+        var today = DateTimeOffset.UtcNow.Date;
+        var items = new[]
+        {
+            MakeItem("Wood A", today, "wood"),
+            MakeItem("Wood B", today, "wood"),
+            MakeItem("Fire C", today, "fire"),
+        };
+
+        var cut = RenderGrid(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".mg-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-type-entry").Count >= 2);
+
+        Assert.Equal(2, cut.FindAll(".mg-type-entry").Count);
+    }
+
+    [Fact]
+    public async Task MonthGrid_BackdropClick_ClosesPanel()
+    {
+        var item = MakeItem("Earth class", DateTimeOffset.UtcNow.Date);
+
+        var cut = RenderGrid([item]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+        await cut.Find(".mg-cell--today").ClickAsync(new());
+        Assert.Single(cut.FindAll(".mg-panel"));
+
+        await cut.Find(".mg-backdrop").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".mg-panel"));
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────────────
+
+    private IRenderedComponent<FlowMonthGrid<TestCalItem>> RenderGrid(
+        TestCalItem[] items,
+        Func<DateOnly, Task>? onDateClick = null)
+    {
+        return Render<FlowMonthGrid<TestCalItem>>(p => p
+            .Add(c => c.LoadItems, (_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>(items))
+            .Add(c => c.OnDateClick,
+                onDateClick is not null
+                    ? EventCallback.Factory.Create<DateOnly>(this, onDateClick)
+                    : EventCallback<DateOnly>.Empty));
+    }
+
+    private static TestCalItem MakeItem(
+        string title, DateTimeOffset date, string? element = "wood") =>
+        new(Guid.NewGuid(), title, date, date.AddHours(1), "Studio", element, 0, null, null);
+
+    private sealed record TestCalItem(
+        Guid Id, string Title,
+        DateTimeOffset StartUtc, DateTimeOffset EndUtc,
+        string StudioName, string? DisciplineElement,
+        int CapacityTotal, int? CapacityBooked,
+        Guid? BookingId) : IEventFeedItem
+    {
+        DateTimeOffset IFeedItem.FeedTime => StartUtc;
+        string? IFeedItem.AccentElement => DisciplineElement;
+        string? IEventFeedItem.InstructorName => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.StudioPhotoUrl => null;
+        string? IEventFeedItem.Location => null;
+    }
+}

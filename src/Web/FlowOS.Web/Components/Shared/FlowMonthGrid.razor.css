@@ -240,19 +240,57 @@
 .mg-cell--selected { outline: 2px solid var(--take); outline-offset: -2px; }
 .mg-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
-/* Day detail panel */
-.mg-panel {
-    margin-top: var(--space-3);
-    border: 1px solid var(--line-1);
-    border-radius: 8px;
-    background: var(--paper);
-    overflow: hidden;
-    animation: mg-panel-in .15s ease;
+/* ── Day mini-menu — backdrop ───────────────────────────────────────────── */
+
+.mg-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 199;
+    background: rgba(42, 38, 32, .35);
+    cursor: pointer;
 }
 
-@keyframes mg-panel-in {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
+/* ── Day mini-menu — bottom sheet (mobile-first) ────────────────────────── */
+
+.mg-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    background: var(--paper);
+    border: 1px solid var(--line-1);
+    border-bottom: none;
+    border-radius: 14px 14px 0 0;
+    overflow: hidden;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: mg-sheet-in .18s ease;
+}
+
+@keyframes mg-sheet-in {
+    from { transform: translateY(24px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* On tablet+ become inline block below the grid */
+@media (min-width: 768px) {
+    .mg-backdrop { display: none; }
+
+    .mg-panel {
+        position: static;
+        border-radius: 8px;
+        border: 1px solid var(--line-1);
+        max-height: none;
+        margin-top: var(--space-3);
+        animation: mg-panel-in .15s ease;
+    }
+
+    @keyframes mg-panel-in {
+        from { opacity: 0; transform: translateY(-4px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
 }
 
 .mg-panel-hdr {
@@ -292,10 +330,8 @@
 .mg-panel-close:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .mg-panel-body {
-    padding: var(--space-3) var(--space-4);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
 }
 
 .mg-panel-empty {
@@ -304,46 +340,64 @@
     font-size: 13px;
     color: var(--sumi-3);
     text-align: center;
-    padding: var(--space-4) 0;
+    padding: var(--space-6) var(--space-4);
 }
 
-.mg-panel-slot {
-    border-left: 3px solid var(--line-1);
-    border-radius: 0 4px 4px 0;
-    padding: 6px 10px;
-    background: var(--paper-1);
+/* ── Feed-type mini-menu entries ────────────────────────────────────────── */
+
+.mg-type-entry {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-4) var(--space-4);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    cursor: pointer;
+    text-align: left;
+    transition: background .1s ease;
+    min-height: 48px;
 }
 
-.mg-panel-slot--wood  { border-left-color: var(--wood); }
-.mg-panel-slot--fire  { border-left-color: var(--fire); }
-.mg-panel-slot--earth { border-left-color: var(--earth); }
-.mg-panel-slot--metal { border-left-color: var(--metal); }
-.mg-panel-slot--water { border-left-color: var(--water); }
+.mg-type-entry:last-child { border-bottom: none; }
+.mg-type-entry:hover { background: var(--take-lo); }
+.mg-type-entry:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
-.mg-panel-studio {
-    font-family: var(--sans);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    color: var(--sumi-3);
+.mg-type-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--sumi-3);
 }
 
-.mg-panel-title {
+.mg-type-dot--wood  { background: var(--wood); }
+.mg-type-dot--fire  { background: var(--fire); }
+.mg-type-dot--earth { background: var(--earth); }
+.mg-type-dot--metal { background: var(--metal); }
+.mg-type-dot--water { background: var(--water); }
+
+.mg-type-name {
+    flex: 1;
     font-family: var(--sans);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--sumi);
 }
 
-.mg-panel-time {
-    font-family: var(--sans);
-    font-size: 11px;
+.mg-type-count {
+    font-family: var(--num, var(--sans));
+    font-size: 12px;
+    font-weight: 700;
     color: var(--sumi-3);
+    background: var(--paper-1);
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--line-1);
 }
+
+/* ── Footer — "See all in feed" ─────────────────────────────────────────── */
 
 .mg-panel-footer {
     padding: var(--space-3) var(--space-4);
