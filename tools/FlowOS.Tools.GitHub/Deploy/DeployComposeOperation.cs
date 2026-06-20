@@ -57,10 +57,15 @@ public sealed class DeployComposeOperation
     {
         foreach (var step in plan.Steps)
         {
+            Console.WriteLine($"  [{step.Name}] {step.Description}");
             var env = BuildEnv(plan, step, applyMigrations);
             var exit = DeployProcess.RunForward(step.Command[0], step.Command.Skip(1).ToList(), env);
             if (exit != 0)
+            {
+                Console.Error.WriteLine($"  [{step.Name}] failed with exit code {exit}");
                 return exit;
+            }
+            Console.WriteLine($"  [{step.Name}] done.");
         }
 
         return 0;
@@ -73,7 +78,9 @@ public sealed class DeployComposeOperation
         // On Windows docker-compose reads DOCKER_HOST to find the daemon.
         // Podman exposes Docker API via this named pipe immediately after machine start,
         // whereas SSH (used by podman compose) can take 60+ s to become available.
-        if (DeployComposePlan.UseDockerCompose)
+        // The `build` step uses `podman build` directly (not docker-compose), so DOCKER_HOST
+        // is only needed for compose steps (down / up).
+        if (DeployComposePlan.UseDockerCompose && step.Name != "build")
             env["DOCKER_HOST"] = "npipe:////./pipe/docker_engine";
 
         // The reset `up` rebuilds and migrates on web start (compose.yaml does not set this itself).

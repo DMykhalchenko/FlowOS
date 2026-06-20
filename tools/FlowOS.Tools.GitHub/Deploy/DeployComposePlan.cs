@@ -19,17 +19,39 @@ public sealed record DeployComposePlan(DeployTarget Target, IReadOnlyList<Deploy
         ]);
 
     public static DeployComposePlan BuildReset(DeployTarget target)
-        => new(target,
+    {
+        // On Windows, docker-compose requires the buildx plugin to build images, which Podman does
+        // not expose via the Docker API pipe. Split into two steps: use `podman build` directly
+        // (no SSH preflight, just the OCI builder), then docker-compose up -d (no --build needed).
+        var upSteps = UseDockerCompose
+            ? new[]
+            {
+                new DeployRunStep(
+                    "build",
+                    $"build the {target.Name} web image via Podman (avoids docker-compose buildx requirement)",
+                    BuildArgs(target)),
+                new DeployRunStep(
+                    "up",
+                    $"bring the {target.Name} stack up (image already built — no --build flag)",
+                    [..Compose(target), "up", "-d"]),
+            }
+            : new[]
+            {
+                new DeployRunStep(
+                    "up",
+                    $"rebuild from source and bring the {target.Name} stack back up (fresh DB → migrate → reseed)",
+                    [..Compose(target), "up", "-d", "--build"]),
+            };
+
+        return new(target,
         [
             new DeployRunStep(
                 "down",
                 $"tear down the {target.Name} stack AND drop its database volume (-v) — all local data is lost",
                 [..Compose(target), "down", "-v"]),
-            new DeployRunStep(
-                "up",
-                $"rebuild from source and bring the {target.Name} stack back up (fresh DB → migrate → reseed)",
-                [..Compose(target), "up", "-d", "--build"]),
+            ..upSteps,
         ]);
+    }
 
     // On Windows, use docker-compose directly with the Docker API named pipe — bypasses
     // podman compose's SSH preflight which fails for ~60 s after podman machine start.
@@ -41,4 +63,9 @@ public sealed record DeployComposePlan(DeployTarget Target, IReadOnlyList<Deploy
         UseDockerCompose
             ? ["docker-compose", "-f", target.ComposeFile]
             : ["podman", "compose", "-f", target.ComposeFile];
+
+    // Podman can build OCI images natively without buildx. We tag the image to match the
+    // DefaultImageTag so docker-compose up -d (without --build) picks it up from local storage.
+    private static string[] BuildArgs(DeployTarget target) =>
+        ["podman", "build", "-t", target.DefaultImageTag, "-f", "Containerfile", "."];
 }

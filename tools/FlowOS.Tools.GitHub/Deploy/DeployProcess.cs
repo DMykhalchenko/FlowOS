@@ -12,7 +12,12 @@ internal static class DeployProcess
 {
     public static int RunForward(string file, IReadOnlyList<string> args, IReadOnlyDictionary<string, string>? env = null)
     {
-        var psi = new ProcessStartInfo(file) { UseShellExecute = false };
+        var psi = new ProcessStartInfo(file)
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
         foreach (var a in args)
             psi.ArgumentList.Add(a);
         if (env is not null)
@@ -26,6 +31,13 @@ internal static class DeployProcess
             using var proc = SysProcess.Start(psi);
             if (proc is null)
                 return 1;
+
+            // Stream stdout and stderr line-by-line so the caller sees progress in real time.
+            proc.OutputDataReceived += (_, e) => { if (e.Data is not null) Console.WriteLine(e.Data); };
+            proc.ErrorDataReceived  += (_, e) => { if (e.Data is not null) Console.Error.WriteLine(e.Data); };
+            proc.BeginOutputReadLine();
+            proc.BeginErrorReadLine();
+
             proc.WaitForExit();
             return proc.ExitCode;
         }
