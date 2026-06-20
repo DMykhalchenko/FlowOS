@@ -14,6 +14,9 @@ COPY tools/ ./tools/
 # Governed runtime config (e.g. config/trust/weights.neutral-v1.json) — referenced by Web csproj
 # <Content Include> and packaged into the publish output (DEC-030 A).
 COPY config/ ./config/
+# Solar icon registry embedded as a resource by FlowOS.Web.csproj (TRC-ICON-ADAPTER-001).
+# Only this file is needed from docs/ — targeted copy keeps build context minimal.
+COPY docs/ui/icon-registry.solar.reference.json ./docs/ui/icon-registry.solar.reference.json
 
 RUN dotnet restore FlowOS.sln
 RUN dotnet publish ./src/Web/FlowOS.Web/FlowOS.Web.csproj -c Release -o /app/publish --no-restore \
