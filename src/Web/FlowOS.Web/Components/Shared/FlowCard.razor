@@ -1,0 +1,108 @@
+@* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
+   Avatar: FlowOuroborosAvatar (48px, discipline-element ring).
+   Accent: 3px left border coloured by discipline element.
+   Body: studio context + title + time/location meta + capacity dots.
+   Action: open-detail chevron. *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="fc-card @_elementClass @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
+    <div class="fc-avatar">
+        <FlowOuroborosAvatar
+            FirstLetter="@_initial"
+            Disciplines="@_disciplines"
+            Size="48" />
+        @if (Item.BookingId.HasValue)
+        {
+            <span class="fc-booked-badge" aria-label="@Localizer["Feed.Booked"]">
+                <FlowIcon Name="check" Size="12" />
+            </span>
+        }
+    </div>
+    <div class="fc-body">
+        <div class="fc-studio">@Item.StudioName</div>
+        <div class="fc-title">@Item.Title</div>
+        <div class="fc-meta">
+            <span class="fc-time">@_timeLabel</span>
+            @if (!string.IsNullOrEmpty(Item.Location))
+            {
+                <span class="fc-loc">
+                    <FlowIcon Name="location-pin" Size="12" />
+                    @Item.Location
+                </span>
+            }
+            <div class="fc-cap" aria-label="@_capAriaLabel">
+                @if (Item.CapacityTotal > 0 && Item.CapacityBooked.HasValue)
+                {
+                    @if (Item.CapacityBooked.Value >= Item.CapacityTotal)
+                    {
+                        <span class="fc-cap-full">@Localizer["Feed.Full"]</span>
+                    }
+                    else
+                    {
+                        @for (var d = 0; d < 6; d++)
+                        {
+                            var dot = d;
+                            <span class="fc-dot @(dot < _filledDots ? "fc-dot--on" : "")"></span>
+                        }
+                    }
+                }
+                else if (Item.CapacityTotal > 0)
+                {
+                    <span class="fc-cap-count">@Item.CapacityTotal @Localizer["Feed.Spots"]</span>
+                }
+            </div>
+        </div>
+    </div>
+    <button type="button"
+            class="fc-open"
+            @onclick="HandleOpen"
+            aria-label="@Localizer["Feed.OpenDetail"] @Item.Title">
+        <FlowIcon Name="chevron-right" Size="20" />
+    </button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    private string _initial = "?";
+    private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
+    private string _elementClass = "fc-card--default";
+    private string _timeLabel = string.Empty;
+    private string _capAriaLabel = string.Empty;
+    private int _filledDots;
+
+    protected override void OnParametersSet()
+    {
+        var name = !string.IsNullOrEmpty(Item.InstructorName) ? Item.InstructorName : Item.StudioName;
+        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+
+        if (Item.AccentElement is { } el)
+        {
+            _disciplines  = new Dictionary<string, double> { [el] = 1.0 };
+            _elementClass = $"fc-card--{el.ToLowerInvariant()}";
+        }
+        else
+        {
+            _disciplines  = new Dictionary<string, double>();
+            _elementClass = "fc-card--default";
+        }
+
+        var s = Item.StartUtc.ToLocalTime();
+        var e = Item.EndUtc.ToLocalTime();
+        _timeLabel = $"{s:HH:mm} – {e:HH:mm}";
+
+        if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0)
+        {
+            _filledDots   = (int)Math.Round(6.0 * Item.CapacityBooked.Value / Item.CapacityTotal);
+            _capAriaLabel = $"{Item.CapacityBooked.Value} {Localizer["Feed.Of"]} {Item.CapacityTotal} {Localizer["Feed.Spots"]}";
+        }
+        else
+        {
+            _filledDots   = 0;
+            _capAriaLabel = string.Empty;
+        }
+    }
+
+    private async Task HandleOpen() => await OnOpen.InvokeAsync();
+}

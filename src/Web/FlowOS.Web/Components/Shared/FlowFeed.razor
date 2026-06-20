@@ -1,22 +1,8 @@
-@typeparam TItem where TItem : IFeedItem
+@typeparam TItem where TItem : IEventFeedItem
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ff-shell">
     <div class="ff-toolbar">
-        <div class="ff-vtoggle" role="group" aria-label="@Localizer["Feed.ViewToggle"]">
-            <button type="button"
-                    class="ff-vbtn @(_view == FeedView.Week ? "ff-vbtn--active" : "")"
-                    @onclick="() => SetView(FeedView.Week)"
-                    aria-pressed="@(_view == FeedView.Week ? "true" : "false")">
-                @Localizer["Feed.ViewWeek"]
-            </button>
-            <button type="button"
-                    class="ff-vbtn @(_view == FeedView.Month ? "ff-vbtn--active" : "")"
-                    @onclick="() => SetView(FeedView.Month)"
-                    aria-pressed="@(_view == FeedView.Month ? "true" : "false")">
-                @Localizer["Feed.ViewMonth"]
-            </button>
-        </div>
         <div class="ff-nav">
             <button type="button"
                     class="ff-nav-btn"
@@ -38,19 +24,17 @@
     {
         <div class="ff-group" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
             <div class="ff-day-hdr ff-skel ff-skel--hdr"></div>
-            <div class="ff-card ff-skel-card">
-                <div class="ff-card-accent"></div>
-                <div class="ff-skel ff-skel--photo"></div>
-                <div class="ff-card-body">
+            <div class="ff-skel-card">
+                <div class="ff-skel ff-skel--avatar"></div>
+                <div class="ff-skel-body">
                     <div class="ff-skel ff-skel--line-sm"></div>
                     <div class="ff-skel ff-skel--line-md"></div>
                     <div class="ff-skel ff-skel--line-sm"></div>
                 </div>
             </div>
-            <div class="ff-card ff-skel-card">
-                <div class="ff-card-accent"></div>
-                <div class="ff-skel ff-skel--photo"></div>
-                <div class="ff-card-body">
+            <div class="ff-skel-card">
+                <div class="ff-skel ff-skel--avatar"></div>
+                <div class="ff-skel-body">
                     <div class="ff-skel ff-skel--line-sm"></div>
                     <div class="ff-skel ff-skel--line-md"></div>
                     <div class="ff-skel ff-skel--line-sm"></div>
@@ -83,63 +67,7 @@
                 <div class="ff-day-hdr" role="heading" aria-level="2">@group.DayLabel</div>
                 @foreach (var item in group.Items)
                 {
-                    <div class="ff-card @DisciplineClass(item) @(item.BookingId.HasValue ? "ff-card--booked" : "")" role="article">
-                        <div class="ff-card-accent"></div>
-                        <div class="ff-card-photo-wrap">
-                            <img class="ff-card-photo"
-                                 src="@PhotoUrl(item)"
-                                 width="48" height="48"
-                                 loading="lazy"
-                                 alt="@item.StudioName" />
-                            @if (item.BookingId.HasValue)
-                            {
-                                <span class="ff-booked-badge" aria-label="@Localizer["Feed.Booked"]">
-                                    <FlowIcon Name="check" Size="12" />
-                                </span>
-                            }
-                        </div>
-                        <div class="ff-card-body">
-                            <div class="ff-card-studio">@item.StudioName</div>
-                            <div class="ff-card-title">@item.Title</div>
-                            <div class="ff-card-meta">
-                                <span class="ff-card-time">@FormatTime(item)</span>
-                                @if (!string.IsNullOrEmpty(item.Location))
-                                {
-                                    <span class="ff-card-loc">
-                                        <FlowIcon Name="location-pin" Size="12" />
-                                        @item.Location
-                                    </span>
-                                }
-                                <div class="ff-cap" aria-label="@CapacityAriaLabel(item)">
-                                    @if (item.CapacityTotal > 0 && item.CapacityBooked.HasValue)
-                                    {
-                                        @if (item.CapacityBooked.Value >= item.CapacityTotal)
-                                        {
-                                            <span class="ff-cap-full">@Localizer["Feed.Full"]</span>
-                                        }
-                                        else
-                                        {
-                                            @for (var d = 0; d < 6; d++)
-                                            {
-                                                var dot = d;
-                                                <span class="ff-dot @(dot < FilledDots(item) ? "ff-dot--on" : "")"></span>
-                                            }
-                                        }
-                                    }
-                                    else if (item.CapacityTotal > 0)
-                                    {
-                                        <span class="ff-cap-count">@item.CapacityTotal @Localizer["Feed.Spots"]</span>
-                                    }
-                                </div>
-                            </div>
-                        </div>
-                        <button type="button"
-                                class="ff-card-open"
-                                @onclick="() => OpenDetail(item)"
-                                aria-label="@Localizer["Feed.OpenDetail"] @item.Title">
-                            <FlowIcon Name="chevron-right" Size="20" />
-                        </button>
-                    </div>
+                    <FlowCard Item="@item" OnOpen="@(() => OpenDetail(item))" />
                 }
             </div>
         }
@@ -159,15 +87,10 @@
     [Parameter]
     public RenderFragment? EmptyAction { get; set; }
 
-    [Parameter]
-    public string DefaultPhotoUrl { get; set; } = "/img/flow-event-default.svg";
-
-    private enum FeedView { Week, Month }
     private enum FeedState { Loading, Loaded, Error }
 
     private sealed record DayGroup(string DayLabel, List<TItem> Items);
 
-    private FeedView _view = FeedView.Week;
     private FeedState _state = FeedState.Loading;
     private DateTimeOffset _windowStart;
     private List<DayGroup> _groups = [];
@@ -178,21 +101,15 @@
         await LoadWindowAsync();
     }
 
-    private async Task SetView(FeedView view)
-    {
-        _view = view;
-        await LoadWindowAsync();
-    }
-
     private async Task GoBack()
     {
-        _windowStart -= WindowSpan;
+        _windowStart -= TimeSpan.FromDays(7);
         await LoadWindowAsync();
     }
 
     private async Task GoForward()
     {
-        _windowStart += WindowSpan;
+        _windowStart += TimeSpan.FromDays(7);
         await LoadWindowAsync();
     }
 
@@ -204,7 +121,7 @@
         StateHasChanged();
         try
         {
-            var items = await LoadItems(_windowStart, _windowStart + WindowSpan);
+            var items = await LoadItems(_windowStart, _windowStart + TimeSpan.FromDays(7));
             _groups = BuildGroups(items);
             _state = FeedState.Loaded;
         }
@@ -216,24 +133,20 @@
 
     private static List<DayGroup> BuildGroups(IReadOnlyList<TItem> items)
         => items
-            .OrderBy(i => i.StartUtc)
-            .GroupBy(i => i.StartUtc.ToLocalTime().Date)
+            .OrderBy(i => i.FeedTime)
+            .GroupBy(i => i.FeedTime.ToLocalTime().Date)
             .Select(g => new DayGroup(g.Key.ToString("dddd, d MMMM"), g.ToList()))
             .ToList();
 
     private async Task OpenDetail(TItem item) => await OnOpenDetail.InvokeAsync(item);
-
-    private TimeSpan WindowSpan => _view == FeedView.Week ? TimeSpan.FromDays(7) : TimeSpan.FromDays(30);
 
     private string WindowLabel
     {
         get
         {
             var s = _windowStart.ToLocalTime();
-            var e = (_windowStart + WindowSpan - TimeSpan.FromDays(1)).ToLocalTime();
-            return _view == FeedView.Week
-                ? $"{s:d MMM} – {e:d MMM}"
-                : s.ToString("MMMM yyyy");
+            var e = (_windowStart + TimeSpan.FromDays(6)).ToLocalTime();
+            return $"{s:d MMM} – {e:d MMM}";
         }
     }
 
@@ -242,30 +155,5 @@
         var local = DateTimeOffset.Now.ToLocalTime();
         var diff = (7 + (local.DayOfWeek - DayOfWeek.Monday)) % 7;
         return local.Date.AddDays(-diff);
-    }
-
-    private static int FilledDots(TItem item)
-    {
-        if (item.CapacityTotal <= 0 || !item.CapacityBooked.HasValue) return 0;
-        return (int)Math.Round(6.0 * item.CapacityBooked.Value / item.CapacityTotal);
-    }
-
-    private string PhotoUrl(TItem item)
-    {
-        if (!string.IsNullOrEmpty(item.InstructorPhotoUrl)) return item.InstructorPhotoUrl;
-        if (!string.IsNullOrEmpty(item.StudioPhotoUrl)) return item.StudioPhotoUrl;
-        return DefaultPhotoUrl;
-    }
-
-    private static string FormatTime(TItem item)
-        => $"{item.StartUtc.ToLocalTime():HH:mm} – {item.EndUtc.ToLocalTime():HH:mm}";
-
-    private static string DisciplineClass(TItem item)
-        => item.DisciplineElement is { } el ? $"ff-card--{el.ToLowerInvariant()}" : "ff-card--default";
-
-    private string CapacityAriaLabel(TItem item)
-    {
-        if (!item.CapacityBooked.HasValue || item.CapacityTotal <= 0) return string.Empty;
-        return $"{item.CapacityBooked.Value} {Localizer["Feed.Of"]} {item.CapacityTotal} {Localizer["Feed.Spots"]}";
     }
 }

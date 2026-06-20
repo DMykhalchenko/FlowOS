@@ -1,0 +1,160 @@
+/* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
+   Discipline element accent: 3px left border, coloured by --wood/fire/earth/metal/water.
+   Avatar slot: FlowOuroborosAvatar 48×48 (ring coloured by element).
+   Capacity dots: 6 lantern dots, filled = proportion booked.
+*/
+
+/* ── Card container ─────────────────────────────────────────────────────── */
+
+.fc-card {
+    display: flex;
+    align-items: center;
+    background: var(--paper-1);
+    border: 1px solid var(--line);
+    border-left-width: 3px;
+    border-radius: 8px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    min-height: 72px;
+    transition: box-shadow 100ms;
+}
+
+.fc-card:hover { box-shadow: var(--shadow-md, var(--shadow-sm)); }
+
+.fc-card--booked   { border-color: var(--take); border-left-color: var(--take); }
+
+/* Left-border element accent (overrides base border-color on non-booked cards) */
+.fc-card--default:not(.fc-card--booked) { border-left-color: var(--sumi-4); }
+.fc-card--wood:not(.fc-card--booked)    { border-left-color: var(--wood); }
+.fc-card--fire:not(.fc-card--booked)    { border-left-color: var(--fire); }
+.fc-card--earth:not(.fc-card--booked)   { border-left-color: var(--earth); }
+.fc-card--metal:not(.fc-card--booked)   { border-left-color: var(--metal); }
+.fc-card--water:not(.fc-card--booked)   { border-left-color: var(--water); }
+
+/* ── Avatar slot ────────────────────────────────────────────────────────── */
+
+.fc-avatar {
+    flex-shrink: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: var(--space-3);
+}
+
+.fc-booked-badge {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--take);
+    color: var(--ink-on-take, #fff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--paper-1);
+}
+
+/* ── Body ────────────────────────────────────────────────────────────────── */
+
+.fc-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-2);
+}
+
+.fc-studio {
+    font: var(--text-xs)/1.3 var(--sans);
+    color: var(--sumi-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fc-title {
+    font: 600 var(--text-base)/1.3 var(--sans);
+    color: var(--sumi);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fc-meta {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.fc-time {
+    font: var(--text-sm)/1 var(--num);
+    color: var(--sumi-2);
+}
+
+.fc-loc {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font: var(--text-xs)/1 var(--sans);
+    color: var(--sumi-3);
+}
+
+/* ── Capacity ────────────────────────────────────────────────────────────── */
+
+.fc-cap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.fc-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+}
+
+.fc-dot--on { background: var(--take); }
+
+.fc-cap-full {
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--ouchre);
+    background: var(--ouchre-lo);
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.fc-cap-count {
+    font: var(--text-xs)/1 var(--num);
+    color: var(--sumi-3);
+}
+
+/* ── Open button ─────────────────────────────────────────────────────────── */
+
+.fc-open {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    align-self: stretch;
+    background: transparent;
+    border: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.fc-open:hover         { background: var(--take-lo); color: var(--take); }
+.fc-open:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+
+@media (min-width: 640px) {
+    .fc-card { min-height: 80px; }
+}

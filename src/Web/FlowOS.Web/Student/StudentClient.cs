@@ -29,9 +29,12 @@ public sealed record StudentFeedItemDto(
     string? StudioPhotoUrl = null,
     string? Location = null,
     Guid? BookingId = null,
-    string? DisciplineElement = null) : IFeedItem
+    string? DisciplineElement = null) : IEventFeedItem
 {
-    Guid IFeedItem.Id => SlotId;
+    Guid IFeedItem.Id           => SlotId;
+    DateTimeOffset IFeedItem.FeedTime    => StartUtc;
+    string? IFeedItem.AccentElement      => DisciplineElement;
+    string? IEventFeedItem.InstructorName => InstructorDisplayName;
 }
 
 public sealed class StudentClient : IStudentClient
