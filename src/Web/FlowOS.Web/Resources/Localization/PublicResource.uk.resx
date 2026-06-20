@@ -778,4 +778,10 @@
   <data name="Discover.FilterByDiscipline" xml:space="preserve">
     <value>Фільтр за дисципліною</value>
   </data>
+  <data name="Calendar.PageTitle" xml:space="preserve">
+    <value>Календар</value>
+  </data>
+  <data name="Calendar.Empty" xml:space="preserve">
+    <value>У цьому місяці немає подій.</value>
+  </data>
 </root>

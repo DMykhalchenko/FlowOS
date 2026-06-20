@@ -1,0 +1,203 @@
+@typeparam TItem where TItem : IEventFeedItem
+@using System.Globalization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="mg-shell">
+    <div class="mg-toolbar">
+        <div class="mg-nav">
+            <button type="button"
+                    class="mg-nav-btn"
+                    @onclick="PrevMonth"
+                    aria-label="@Localizer["Feed.NavBack"]">
+                <FlowIcon Name="chevron-left" Size="16" />
+            </button>
+            <span class="mg-nav-label">@MonthLabel</span>
+            <button type="button"
+                    class="mg-nav-btn"
+                    @onclick="NextMonth"
+                    aria-label="@Localizer["Feed.NavForward"]">
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        </div>
+    </div>
+
+    @if (_state == MgState.Loading)
+    {
+        <div class="mg-grid" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+            @foreach (var hdr in DayHeaders)
+            {
+                <div class="mg-day-hdr">@hdr</div>
+            }
+            @for (int i = 0; i < 35; i++)
+            {
+                <div class="mg-cell mg-cell--skel">
+                    <div class="mg-skel mg-skel--num"></div>
+                </div>
+            }
+        </div>
+    }
+    else if (_state == MgState.Error)
+    {
+        <div class="mg-empty">
+            <p class="mg-empty-msg">@Localizer["Feed.Error"]</p>
+            <button type="button" class="mg-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
+        </div>
+    }
+    else if (_cells.All(c => c.Items.Count == 0))
+    {
+        <div class="mg-empty">
+            <p class="mg-empty-msg">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+        </div>
+    }
+    else
+    {
+        <div class="mg-grid">
+            @foreach (var hdr in DayHeaders)
+            {
+                <div class="mg-day-hdr">@hdr</div>
+            }
+            @foreach (var cell in _cells)
+            {
+                <div class="mg-cell @(cell.IsToday ? "mg-cell--today" : "") @(cell.IsCurrentMonth ? "" : "mg-cell--other")">
+                    <span class="mg-cell-num @(cell.IsToday ? "mg-cell-num--today" : "")">@cell.Date.Day</span>
+
+                    @if (cell.Items.Count > 0)
+                    {
+                        <div class="mg-dots" aria-hidden="true">
+                            @foreach (var item in cell.Items.Take(5))
+                            {
+                                <span class="mg-dot @DotClass(item)"></span>
+                            }
+                        </div>
+                        <div class="mg-chips">
+                            @foreach (var item in cell.Items.Take(3))
+                            {
+                                <div class="mg-chip @ChipClass(item)">
+                                    <span class="mg-chip-title">@item.Title</span>
+                                </div>
+                            }
+                            @if (cell.Items.Count > 3)
+                            {
+                                <span class="mg-overflow">+@(cell.Items.Count - 3)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>> LoadItems { get; set; } = default!;
+
+    [Parameter]
+    public string EmptyMessage { get; set; } = string.Empty;
+
+    private enum MgState { Loading, Loaded, Error }
+
+    private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
+
+    private MgState _state = MgState.Loading;
+    private int _year;
+    private int _month;
+    private List<DayCell> _cells = [];
+
+    // Mon-first abbreviated day headers using current culture
+    private static string[] DayHeaders =>
+        Enumerable.Range(0, 7)
+            .Select(i => CultureInfo.CurrentCulture.DateTimeFormat
+                .GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7)))
+            .ToArray();
+
+    private string MonthLabel =>
+        $"{CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(_month)} {_year}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var today = DateTime.UtcNow;
+        _year = today.Year;
+        _month = today.Month;
+        await LoadMonthAsync();
+    }
+
+    private async Task PrevMonth()
+    {
+        if (_month == 1) { _month = 12; _year--; } else _month--;
+        await LoadMonthAsync();
+    }
+
+    private async Task NextMonth()
+    {
+        if (_month == 12) { _month = 1; _year++; } else _month++;
+        await LoadMonthAsync();
+    }
+
+    private async Task Reload() => await LoadMonthAsync();
+
+    private async Task LoadMonthAsync()
+    {
+        _state = MgState.Loading;
+        StateHasChanged();
+        try
+        {
+            var from = new DateTimeOffset(new DateTime(_year, _month, 1), TimeSpan.Zero);
+            var to = from.AddMonths(1);
+            var items = await LoadItems(from, to);
+            _cells = BuildCells(items);
+            _state = MgState.Loaded;
+        }
+        catch
+        {
+            _state = MgState.Error;
+        }
+        StateHasChanged();
+    }
+
+    private List<DayCell> BuildCells(IReadOnlyList<TItem> items)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var firstDay = new DateOnly(_year, _month, 1);
+        // Monday-first offset: Mon=0, Tue=1, ... Sun=6
+        int leading = ((int)firstDay.DayOfWeek - 1 + 7) % 7;
+        int daysInMonth = DateTime.DaysInMonth(_year, _month);
+        int totalCells = (int)Math.Ceiling((leading + daysInMonth) / 7.0) * 7;
+        var gridStart = firstDay.AddDays(-leading);
+
+        var grouped = items
+            .GroupBy(i => DateOnly.FromDateTime(i.FeedTime.UtcDateTime))
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ToList());
+
+        return Enumerable.Range(0, totalCells)
+            .Select(i =>
+            {
+                var date = gridStart.AddDays(i);
+                var dayItems = grouped.TryGetValue(date, out var list) ? list : [];
+                return new DayCell(date, date.Month == _month, date == today, dayItems);
+            })
+            .ToList();
+    }
+
+    private static string DotClass(TItem item) =>
+        item.AccentElement?.ToLowerInvariant() switch
+        {
+            "wood"  => "mg-dot--wood",
+            "fire"  => "mg-dot--fire",
+            "earth" => "mg-dot--earth",
+            "metal" => "mg-dot--metal",
+            "water" => "mg-dot--water",
+            _       => ""
+        };
+
+    private static string ChipClass(TItem item) =>
+        item.AccentElement?.ToLowerInvariant() switch
+        {
+            "wood"  => "mg-chip--wood",
+            "fire"  => "mg-chip--fire",
+            "earth" => "mg-chip--earth",
+            "metal" => "mg-chip--metal",
+            "water" => "mg-chip--water",
+            _       => ""
+        };
+}
