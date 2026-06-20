@@ -58,33 +58,79 @@
             }
             @foreach (var cell in _cells)
             {
-                <div class="mg-cell @(cell.IsToday ? "mg-cell--today" : "") @(cell.IsCurrentMonth ? "" : "mg-cell--other")">
-                    <span class="mg-cell-num @(cell.IsToday ? "mg-cell-num--today" : "")">@cell.Date.Day</span>
+                var c = cell;
+                var isSelected = _panelDay?.Date == c.Date;
+                <div class="mg-cell @(c.IsToday ? "mg-cell--today" : "") @(c.IsCurrentMonth ? "" : "mg-cell--other") @(isSelected ? "mg-cell--selected" : "")"
+                     role="button"
+                     tabindex="0"
+                     aria-label="@c.Date.ToString("d MMMM")"
+                     aria-expanded="@isSelected.ToString().ToLower()"
+                     @onclick="() => ToggleDay(c)"
+                     @onkeydown="@(e => { if (e.Key == "Enter" || e.Key == " ") ToggleDay(c); })">
+                    <span class="mg-cell-num @(c.IsToday ? "mg-cell-num--today" : "")">@c.Date.Day</span>
 
-                    @if (cell.Items.Count > 0)
+                    @if (c.Items.Count > 0)
                     {
                         <div class="mg-dots" aria-hidden="true">
-                            @foreach (var item in cell.Items.Take(5))
+                            @foreach (var item in c.Items.Take(5))
                             {
                                 <span class="mg-dot @DotClass(item)"></span>
                             }
                         </div>
                         <div class="mg-chips">
-                            @foreach (var item in cell.Items.Take(3))
+                            @foreach (var item in c.Items.Take(3))
                             {
                                 <div class="mg-chip @ChipClass(item)">
                                     <span class="mg-chip-title">@item.Title</span>
                                 </div>
                             }
-                            @if (cell.Items.Count > 3)
+                            @if (c.Items.Count > 3)
                             {
-                                <span class="mg-overflow">+@(cell.Items.Count - 3)</span>
+                                <span class="mg-overflow">+@(c.Items.Count - 3)</span>
                             }
                         </div>
                     }
                 </div>
             }
         </div>
+
+        @if (_panelDay is not null)
+        {
+            <div class="mg-panel" role="region" aria-label="@_panelDay.Date.ToString("d MMMM")">
+                <div class="mg-panel-hdr">
+                    <span class="mg-panel-date">@_panelDay.Date.ToString("dddd, d MMMM")</span>
+                    <button type="button"
+                            class="mg-panel-close"
+                            @onclick="ClosePanel"
+                            aria-label="@Localizer["Calendar.DayClose"]">×</button>
+                </div>
+
+                <div class="mg-panel-body">
+                    @if (_panelDay.Items.Count == 0)
+                    {
+                        <p class="mg-panel-empty">@Localizer["Calendar.DayEmpty"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in _panelDay.Items)
+                        {
+                            <div class="mg-panel-slot @PanelSpineClass(item)">
+                                <span class="mg-panel-studio">@item.StudioName</span>
+                                <span class="mg-panel-title">@item.Title</span>
+                                <span class="mg-panel-time">@SlotTime(item)</span>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <div class="mg-panel-footer">
+                    <a href="/me/feed" class="mg-panel-feed-link">
+                        @Localizer["Calendar.OpenFeed"]
+                        <FlowIcon Name="chevron-right" Size="14" />
+                    </a>
+                </div>
+            </div>
+        }
     }
 </div>
 
@@ -103,6 +149,7 @@
     private int _year;
     private int _month;
     private List<DayCell> _cells = [];
+    private DayCell? _panelDay;
 
     // Mon-first abbreviated day headers using current culture
     private static string[] DayHeaders =>
@@ -124,17 +171,24 @@
 
     private async Task PrevMonth()
     {
+        _panelDay = null;
         if (_month == 1) { _month = 12; _year--; } else _month--;
         await LoadMonthAsync();
     }
 
     private async Task NextMonth()
     {
+        _panelDay = null;
         if (_month == 12) { _month = 1; _year++; } else _month++;
         await LoadMonthAsync();
     }
 
     private async Task Reload() => await LoadMonthAsync();
+
+    private void ToggleDay(DayCell cell) =>
+        _panelDay = _panelDay?.Date == cell.Date ? null : cell;
+
+    private void ClosePanel() => _panelDay = null;
 
     private async Task LoadMonthAsync()
     {
@@ -200,4 +254,22 @@
             "water" => "mg-chip--water",
             _       => ""
         };
+
+    private static string PanelSpineClass(TItem item) =>
+        item.AccentElement?.ToLowerInvariant() switch
+        {
+            "wood"  => "mg-panel-slot--wood",
+            "fire"  => "mg-panel-slot--fire",
+            "earth" => "mg-panel-slot--earth",
+            "metal" => "mg-panel-slot--metal",
+            "water" => "mg-panel-slot--water",
+            _       => ""
+        };
+
+    private static string SlotTime(TItem item)
+    {
+        var s = item.FeedTime.ToLocalTime();
+        var e = item.EndUtc.ToLocalTime();
+        return $"{s:HH:mm}–{e:HH:mm}";
+    }
 }
