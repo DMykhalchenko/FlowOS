@@ -1,27 +1,134 @@
 .me-shell {
     max-width: 480px;
     margin: 0 auto;
-    padding: 24px 16px max(24px, env(safe-area-inset-bottom));
+    padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--space-3);
 }
-
 
 .me-empty {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 14px;
-    color: var(--sumi-3, #897e6c);
+    color: var(--sumi-3);
+    padding: var(--space-8) 0;
+    text-align: center;
 }
 
-.me-empty-hint {
+/* Skeleton loading */
+.me-loading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.me-skel {
+    background: var(--paper-2);
+    border-radius: 6px;
+    animation: me-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes me-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+}
+
+.me-skel--hdr  { height: 36px; width: 60%; }
+.me-skel--card { height: 80px; }
+
+/* Accordion section */
+.me-section {
+    border: 1px solid var(--line-1);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--paper);
+}
+
+.me-section-hdr {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    background: var(--paper-1);
+    transition: background .1s ease;
+}
+
+.me-section-hdr::-webkit-details-marker { display: none; }
+
+.me-section-hdr:hover { background: var(--take-lo); }
+.me-section:focus-within > .me-section-hdr { outline: 2px solid var(--take); outline-offset: -2px; }
+
+.me-section-title {
+    flex: 1;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-2);
+}
+
+.me-section-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 var(--space-1);
+    border-radius: 10px;
+    background: var(--take);
+    color: var(--paper);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Chevron rotates on open */
+.me-section-chevron {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sumi-3);
+    transition: transform .15s ease;
+}
+
+.me-section-chevron::after {
+    content: '';
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+}
+
+.me-section[open] > .me-section-hdr .me-section-chevron::after {
+    transform: rotate(-135deg) translateY(-2px);
+}
+
+.me-section-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3);
+}
+
+.me-section-empty {
     margin: 0;
-    font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+    font-family: var(--sans);
     font-size: 13px;
-    color: var(--sumi-4, #b3a68d);
+    color: var(--sumi-3);
+    text-align: center;
+    padding: var(--space-3) 0;
 }
 
 @media (max-width: 480px) {
-    .me-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
+    .me-shell { padding: var(--space-4) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom)); }
 }
