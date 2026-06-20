@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Bunit;
+using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,10 @@ public abstract class FlowOSTestContext : BunitContext
         // localized control (e.g. FlowLanguageSwitcher in the header) renders under bUnit.
         Services.AddLogging();
         Services.AddLocalization(options => options.ResourcesPath = "Resources");
+
+        // FlowIcon injects IIconRegistry; register the real singleton so any component that
+        // uses FlowIcon (directly or transitively) can render without injection errors.
+        Services.AddSingleton<IIconRegistry, IconRegistry>();
     }
 
     internal sealed class AllowAuthorizationService : IAuthorizationService
