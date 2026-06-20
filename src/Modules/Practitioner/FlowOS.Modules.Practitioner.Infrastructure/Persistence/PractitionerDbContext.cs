@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Practitioner.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
+using FlowOS.Modules.Practitioner.Domain.HostFacet;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ public sealed class PractitionerDbContext : DbContext
     public DbSet<PractitionerProfile> PractitionerProfiles => Set<PractitionerProfile>();
     public DbSet<TrustLedger> TrustLedgers => Set<TrustLedger>();
     public DbSet<StudioCollaboration> StudioCollaborations => Set<StudioCollaboration>();
+    public DbSet<HostFacetActivation> HostFacetActivations => Set<HostFacetActivation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -26,5 +28,6 @@ public sealed class PractitionerDbContext : DbContext
         builder.ApplyConfiguration(new PractitionerProfileConfiguration());
         builder.ApplyConfiguration(new TrustLedgerConfiguration());
         builder.ApplyConfiguration(new StudioCollaborationConfiguration());
+        builder.ApplyConfiguration(new HostFacetConfiguration());
     }
 }
