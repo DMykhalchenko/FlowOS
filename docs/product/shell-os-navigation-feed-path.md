@@ -11,7 +11,8 @@ day-grouping.
 > REVISION NOTE (owner 2026-06-19): the dock is **three** buttons, not four (Пошук removed until used;
 > may return later as "shortcuts" to feed projections). **Календар is split out into its own button**
 > (no longer a toggle inside Стрічка). Стрічка absorbs the stacks (it IS the stacks page). See
-> "Nav-dock" and "Стрічка as the unified window of available feeds" below.
+> "Nav-dock" and "Стрічка as the unified window of available feeds" below — these supersede the earlier
+> "Стрічка and Календар are ONE thing / Week-Month toggle" framing in this doc.
 
 ---
 
@@ -36,13 +37,15 @@ OS metaphor. Today the context shows only the studio name ("My Studio"); it must
 feed (Стрічка / a specific launched feed / Календар). Applies on **both mobile and web**. This is the
 user's "where am I" anchor: open the payments feed → the top-bar says so; back to Стрічка → it says
 Стрічка. Keep it compact (it shares the thin strip with facet · bell · gear); on narrow screens the
-studio name may collapse in favour of the active-feed label. It is an INDICATOR, not a control.
+studio name may collapse in favour of the active-feed label. It is an INDICATOR, not a control — tapping
+section buttons stays in the dock.
 
 ## Nav-dock = THREE buttons (owner, revised)
 
 **Стрічка · Календар · Профіль.**
-- Пошук is **removed** until there is a real use for it. It may return later as **"shortcuts"** —
-  pinned ярлики to specific feed projections (desktop-icon style), not a generic search. Deferred.
+- Пошук is **removed** until there is a real use for it (owner: don't ship an empty button). It may
+  return later as **"shortcuts"** — pinned ярлики to specific feed projections (desktop-icon style),
+  not a generic search. Open product question deferred.
 - The dock may have fewer than four; system items (Сповіщення, settings, facet) live in the TOP BAR.
 - **Button form is IDENTICAL on all devices** (owner): vertical — icon above label. Desktop does NOT
   switch to a horizontal pill. Only the DOCK WIDTH changes, never the button shape.
@@ -72,9 +75,9 @@ available feeds by projection**.
 
 Календар is **split out into its own dock button** — a separate month/grid projection, not a toggle
 inside Стрічка. It is still the calendar described in TRC-CALENDAR-001 (grid of dates, cells show feed
-TYPE spines, date → mini-menu → launch a typed feed), now reached directly from the dock. Стрічка and
-Календар are two PROJECTIONS of the same underlying events, but two separate destinations (two
-buttons), because they are different ways of looking.
+TYPE spines, date → mini-menu → launch a typed feed), now reached directly from the dock rather than
+via a Week/Month toggle. Стрічка and Календар are two PROJECTIONS of the same underlying events, but
+they are two separate destinations (two buttons), because they are different ways of looking.
 
 ## Layout law (single, cross-cutting — owner)
 
@@ -87,13 +90,15 @@ Spines consistency: full mode (desktop) = bars; collapsed (mobile) = dots.
 
 For dense surfaces (what used to be FlowDataGrid tables — CRM, payments, etc.): do NOT decide
 "keep table vs. force cards." Instead show **the volume the device allows**, then a **link loads the
-details** — at the BOTTOM on narrow, in the MASTER/detail on wide. Same layout law.
+details** — at the BOTTOM on narrow, in the MASTER/detail on wide. Same layout law. The card/feed-item
+shows what fits; the rest is one link away.
 
 ## Master width is FIXED; detail is elastic (owner)
 
 On large screens, do NOT stretch feed-items wide (a stretched card = dead space between avatar and
 time, hurts reading). Instead:
-- **Feed (master)** keeps a width close to mobile — a comfortable reading column (~400px); does not grow.
+- **Feed (master)** keeps a width close to mobile — a comfortable reading column (~400px); it does not
+  grow.
 - The remaining space goes to **detail** (elastic). master fixed, detail rubbery.
 - Breakpoints: mobile = feed only (detail = bottom layer); tablet/narrow-desktop = feed + detail begin
   to fit; wide-desktop = feed stays ~400px, detail takes the rest.
@@ -102,15 +107,16 @@ time, hurts reading). Instead:
 
 When nothing is selected, the detail pane shows the **focused event** (by default the nearest one, the
 same one highlighted in the feed). It is the focused event expanded, not a separate "day digest" widget.
-Selecting another card moves the focus; detail follows.
+Selecting another card moves the focus; detail follows. Feed (path, focus on nearest) on the left ↔
+detail (the focused step) on the right.
 
 ## Icons: type-icon vs person-avatar (distinct shapes, one light language)
 
 - **Person** (feed-item, profile) = ouroboros ring (TRC-AVATAR-OUROBOROS-001): open tapered ring of the
   person's discipline-light around the first letter.
-- **Feed-type** (calendar/menu type icon) = **squircle**: thin solid contour (rounded/cut-corner
+- **Feed-type** (calendar/menu type icon) = **squircle**: a thin solid contour (rounded/cut-corner
   square), no fill, the type icon inside in the type colour. Different entities → different shapes; both
-  thin-contour light, one family.
+  are thin-contour light, one family.
 - Card accent = discipline gradient at −20% (rgba fixed-stop technique), NOT a left colour bar.
 - Icon PACK = **Solar** (MIT, bold-duotone), sourced via a thin adapter (TRC-ICON-ADAPTER-001). One
   set, no hybrid. Person avatar (ouroboros) is NOT from this set.
@@ -122,19 +128,25 @@ Selecting another card moves the focus; detail follows.
    identical everywhere; only dock width varies (mobile = card width; desktop = proportional).
 2. Стрічка = unified window of AVAILABLE feeds, structured by projection (stacks live here; feed-path is
    one projection). Availability computed server-side by projection rules (by facet + by state) — a
-   data/read-model concern, NOT a literal HATEOAS transport. Per-facet projections.
-3. Календар = separate destination (own button), the month/grid projection (TRC-CALENDAR-001).
+   data/read-model concern, NOT a literal HATEOAS transport. Per-facet projections (one person, several
+   roles; each role shows its own projections).
+3. Календар = separate destination (own button), the month/grid projection (TRC-CALENDAR-001:
+   date → mini-menu → launch). Two projections of the same events, two buttons.
 4. Focus model (flow): the feed marks the role's next step (nearest upcoming) as focus; detail binds to
    the focused event by default; selecting a card re-binds focus. No separate digest component.
-5. Adaptive volume for dense surfaces: show what the device allows, then a link loads details.
+5. Adaptive volume for dense surfaces: show what the device allows, then a link loads details (bottom on
+   narrow, master/detail on wide). Replaces the "delete vs keep FlowDataGrid" question.
 6. master fixed ~400px; detail `flex:1`. Do not widen feed-items on large screens.
 7. FADE mask at the dock level (gradient to `--paper`); not blur. Bell + gear + facet in the top bar.
 8. Type icon = squircle thin-contour; person = ouroboros ring. Keep the two shapes distinct.
-9. Top-bar context shows the ACTIVE FEED (mobile + web): active-window-title indicator, compact,
-   collapses studio name on narrow. Indicator, not a control.
+9. Top-bar context shows the ACTIVE FEED (mobile + web): active-window-title indicator (Стрічка / a
+   launched feed / Календар), compact, collapses studio name on narrow. Indicator, not a control.
 10. Icons via the Solar adapter (TRC-ICON-ADAPTER-001): `FlowIcon` + `IIconRegistry`, embedded JSON,
     semantic names; person avatar (ouroboros) stays separate.
 
 ## Status
+
 Confirmed (revised). Canonical shell: dock = Стрічка · Календар · Профіль; Стрічка = unified window of
-available feeds (HATEOAS-as-metaphor); Календар = its own month/grid projection button. Пошук deferred.
+available feeds (HATEOAS-as-metaphor; stacks + feed-path live here, per-facet projections); Календар =
+its own month/grid projection button. Пошук deferred (may return as pinned shortcuts). Adaptive-volume
++ link supersedes the table-vs-cards question.

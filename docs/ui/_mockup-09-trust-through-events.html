@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — довіра через події (на чужому профілі)</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-hi:#6d8d49; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.45);
+  --ouchre:#b6852f; --ouchre-lo:rgba(182,133,47,.14);
+  --rust:#c2603e; --rust-lo:rgba(194,96,62,.13); --rust-glow:rgba(194,96,62,.4);
+  --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-fire:#c2603e; --el-metal:#9a9a9a; --el-water:#3f6b8f; --el-wood:#5e7a3f;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--sumi);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 100px}
+.screen{max-width:600px;margin:0 auto}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--take);border-radius:6px;padding:10px 14px;margin:0 0 18px}
+.note b{color:var(--take)}
+.flag{font-size:11px;color:var(--ouchre);background:var(--ouchre-lo);border:1px solid var(--ouchre);border-radius:5px;padding:1px 7px;font-weight:600}
+
+.back{font-size:13px;color:var(--sumi-3);text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:14px}
+.back svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.back:hover{color:var(--take)}
+
+/* контекст звʼязку: я → людина. Довіра показана СВІЧЕННЯМ, не голим числом */
+.bond{position:relative;display:flex;align-items:center;gap:16px;background:var(--paper-1);border:1px solid var(--line-1);border-radius:16px;padding:20px;margin-bottom:8px;overflow:hidden}
+/* свічення звʼязку = виведена довіра (насиченість/яскравість від суми оцінок) */
+.bond-glow{position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 80% at 18% 50%, var(--bondcolor), transparent 70%);
+  filter:blur(var(--bondglow));opacity:.6}
+.bond>*{position:relative;z-index:1}
+.bond-av{width:62px;height:62px;border-radius:16px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:25px;color:var(--paper-1)}
+.bond-main{flex:1;min-width:0}
+.bond-dir{font-size:11px;color:var(--sumi-3);display:flex;align-items:center;gap:6px}
+.bond-dir b{color:var(--sumi-2)}
+.bond-name{font-family:var(--title);font-size:21px;font-weight:600;margin-top:2px}
+.bond-trust{font-size:12px;color:var(--sumi-3);margin-top:5px;display:flex;align-items:center;gap:7px}
+.bond-orb{width:13px;height:13px;border-radius:50%;background:var(--bondcolor);box-shadow:0 0 9px var(--bondglow-c)}
+
+.mine-foot{font-size:11px;color:var(--sumi-4);margin:0 0 18px;display:flex;align-items:center;gap:7px;font-style:italic}
+.mine-foot svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0}
+
+.sec-head{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sumi-3);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.sec-head .ln{flex:1;height:1px;background:var(--line-1)}
+
+/* подія = ActOccurrence. Нейтральна за замовч.; оцінка +/−/0 робить її світною */
+.ev{display:flex;align-items:center;gap:13px;background:var(--paper-1);border:1px solid var(--line-1);border-radius:12px;padding:12px 14px;margin-bottom:9px;position:relative;overflow:hidden}
+.ev-glow{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5}
+.ev.up   .ev-glow{background:radial-gradient(ellipse 50% 100% at 100% 50%, var(--take-glow), transparent 70%)}
+.ev.down .ev-glow{background:radial-gradient(ellipse 50% 100% at 100% 50%, var(--rust-glow), transparent 70%)}
+.ev>*{position:relative;z-index:1}
+.ev-date{width:46px;flex-shrink:0;text-align:center}
+.ev-date .d{font-family:var(--title);font-size:20px;font-weight:600;line-height:1;color:var(--sumi)}
+.ev-date .m{font-size:10px;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+.ev-main{flex:1;min-width:0}
+.ev-title{font-size:14px;font-weight:600;color:var(--sumi);line-height:1.15}
+.ev-sub{font-size:11px;color:var(--sumi-3);margin-top:2px;display:flex;align-items:center;gap:5px}
+.ev-sub .cd{width:6px;height:6px;border-radius:50%;background:var(--c)}
+/* оцінка +/−/0 — мій сигнал поверх події (IssueTrustSignal: Signaller→Subject) */
+.rate{display:inline-flex;border:1px solid var(--line-1);border-radius:8px;overflow:hidden;flex-shrink:0}
+.rate button{width:34px;height:34px;border:0;background:transparent;color:var(--sumi-3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.rate button+button{border-left:1px solid var(--line-1)}
+.rate button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.4}
+.rate .up.on{background:var(--take);color:#fbf7ee}
+.rate .zero.on{background:var(--sumi-4);color:var(--paper-1)}
+.rate .down.on{background:var(--rust);color:#fbf7ee}
+.rate button:not(.on):hover{background:var(--paper-deep)}
+
+/* подія без права оцінки (немає eligibility — напр. ще не запечатана) */
+.ev.locked{opacity:.62}
+.ev-lock{font-size:10px;color:var(--sumi-4);display:inline-flex;align-items:center;gap:4px}
+.ev-lock svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.8}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="note"><b>Довіра через події.</b> На фактах коду (Attendance diagram): подія = <b>ActOccurrence</b> (нейтральна). <b>IssueTrustSignal</b> = напрямлений сигнал Signaller→Subject поверх події (EdgeKind = грань). <b>TrustEdgeEligibilityRaised</b> = подія дає <b>право</b> оцінити (немає події → немає кнопки). TrustSubjectRef.Opaque → бачите лише свої цифри. <span style="color:var(--ouchre)">Флаг: поля знаку (+/−/0 polarity) у IssueTrustSignal діаграма не показує — цільове розширення, to verify.</span></div>
+
+  <a href="#" class="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>До профілю</a>
+
+  <!-- звʼязок: я → людина, довіра свіченням -->
+  <div class="bond" style="--bondcolor:var(--take-lo);--bondglow:18px;--bondglow-c:var(--take-glow)">
+    <div class="bond-glow"></div>
+    <div class="bond-av">Б</div>
+    <div class="bond-main">
+      <div class="bond-dir"><b>Ви</b> <svg width="16" height="12" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h18M15 3l5 5-5 5"/></svg> Богдан</div>
+      <div class="bond-name">Богдан Шевченко</div>
+      <div class="bond-trust"><span class="bond-orb"></span>Ваша довіра зростає — за 6 оцінених подій</div>
+    </div>
+  </div>
+  <div class="mine-foot">
+    <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+    Це <b style="font-style:normal">ваша</b> довіра до Богдана. Його оцінки вас — окремі й вам не показуються.
+  </div>
+
+  <div class="sec-head">Спільні події <span class="ln"></span> оцініть, що вплинуло</div>
+
+  <!-- оцінена вгору: світиться зеленим -->
+  <div class="ev up">
+    <div class="ev-glow"></div>
+    <div class="ev-date"><div class="d">16</div><div class="m">черв</div></div>
+    <div class="ev-main">
+      <div class="ev-title">Hatha Yoga</div>
+      <div class="ev-sub"><span class="cd" style="--c:var(--el-earth)"></span>My Studio · присутність підтверджена</div>
+    </div>
+    <div class="rate">
+      <button class="up on"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="zero">0</button>
+      <button class="down"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- нейтральна (0) — подія є, оцінка нейтральна -->
+  <div class="ev">
+    <div class="ev-glow"></div>
+    <div class="ev-date"><div class="d">12</div><div class="m">черв</div></div>
+    <div class="ev-main">
+      <div class="ev-title">Hatha Yoga</div>
+      <div class="ev-sub"><span class="cd" style="--c:var(--el-earth)"></span>My Studio · присутність підтверджена</div>
+    </div>
+    <div class="rate">
+      <button class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="zero on">0</button>
+      <button class="down"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- оцінена вниз: світиться приглушено-теракотовим -->
+  <div class="ev down">
+    <div class="ev-glow"></div>
+    <div class="ev-date"><div class="d">9</div><div class="m">черв</div></div>
+    <div class="ev-main">
+      <div class="ev-title">Hot Yoga</div>
+      <div class="ev-sub"><span class="cd" style="--c:var(--el-fire)"></span>Zen Loft · присутність підтверджена</div>
+    </div>
+    <div class="rate">
+      <button class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="zero">0</button>
+      <button class="down on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- ще не оцінена, але право є (запечатана подія) -->
+  <div class="ev">
+    <div class="ev-glow"></div>
+    <div class="ev-date"><div class="d">5</div><div class="m">черв</div></div>
+    <div class="ev-main">
+      <div class="ev-title">Qigong</div>
+      <div class="ev-sub"><span class="cd" style="--c:var(--el-water)"></span>My Studio · присутність підтверджена</div>
+    </div>
+    <div class="rate">
+      <button class="up"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="zero">0</button>
+      <button class="down"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- подія без права (ще не запечатана → немає eligibility, кнопки недоступні) -->
+  <div class="ev locked">
+    <div class="ev-date"><div class="d">2</div><div class="m">черв</div></div>
+    <div class="ev-main">
+      <div class="ev-title">Hatha Yoga</div>
+      <div class="ev-sub"><span class="ev-lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>присутність ще не підтверджена — оцінка недоступна</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

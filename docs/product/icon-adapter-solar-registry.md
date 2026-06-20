@@ -68,3 +68,16 @@ Registered in `Program.cs` (`AddSingleton`); Web composition root.
 
 ## Status
 Confirmed. Solar via embedded JSON registry behind `FlowIcon` + `IIconRegistry`. No hybrid; swap-ready.
+
+## Future direction — custom washi icon set (kamon/crest), post-MVP
+The adapter exists precisely so the set can be swapped without touching call sites. Decided
+direction for LATER: replace Solar glyphs with a **custom washi set in the kamon/crest style**
+(silhouette inside a thin ring), keeping the SAME `FlowIcon` + `IIconRegistry` + embedded-JSON
+mechanism — only the registry payload changes (Solar paths → hand-drawn washi paths). Solar stays
+for the MVP (ready, fast); the custom set is a meta goal, not blocking.
+Rationale for kamon/crest: it rhymes with the existing visual language — the ouroboros avatar
+(letter-silhouette in an open ring, TRC-AVATAR-OUROBOROS-001) and the type squircle (icon in a thin
+contour). So the custom set is a continuation of the language, not a new one. Style reference:
+`docs/ui/brand-assets/washi-icon-style-options.html` (style 4 of 5). When built, draw the full
+semantic set (feed/calendar/profile/class/payment/students/bell/search/settings) in that one style,
+light + dark, at 24/20/16px, and load it into the registry under the same semantic names.
