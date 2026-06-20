@@ -113,6 +113,14 @@ flowos events subscribe
 - Volume mount for `/workspace` (FlowOS git dir) is not in the upstream compose file.
   **Workaround:** add a `docker-compose.override.yml` in `compose/` with the volume mount.
   Without this, `Docs:RootPath` and `Git:WorkingDir` features are degraded.
+- **`flowos issue start N` / `flowos issue finish N` are non-functional** — `git` is not installed
+  in the daemon container image. Branch creation and push fail. See pilot gap log in #1471.
+  **Workaround:** use `flowos-github work start/finish --issue N` on the host machine.
+- `flowos plan create` / `flowos plan slices` fail on a fresh DB — `Capacity` and `ProcessPct`
+  columns are missing from the `slices` table. Apply manually:
+  `ALTER TABLE slices ADD COLUMN "Capacity" integer NOT NULL DEFAULT 0`
+  `ALTER TABLE slices ADD COLUMN "ProcessPct" integer NOT NULL DEFAULT 20`
+  A proper EF Core migration is tracked in Ligare-Method/flowos-ops.
 
 ---
 
