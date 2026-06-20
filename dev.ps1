@@ -191,12 +191,20 @@ function Resolve-CiTestTargets {
 
 function Test-PodmanAvailable {
     if (-not (Get-Command "podman" -ErrorAction SilentlyContinue)) { return $false }
+    # On Windows check the Docker API named pipe first (7 ms) — podman compose uses it,
+    # and it comes up before SSH on port 58667 after a machine restart.
+    if ($IsWindows) {
+        try {
+            $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', 'docker_engine', [System.IO.Pipes.PipeDirection]::InOut)
+            $pipe.Connect(500)
+            $pipe.Dispose()
+            return $true
+        } catch {}
+    }
     try {
         & podman info *>$null
         return $LASTEXITCODE -eq 0
-    } catch {
-        return $false
-    }
+    } catch { return $false }
 }
 
 function Invoke-Test {
@@ -410,22 +418,9 @@ function Invoke-Deploy {
 # `deploy run` fails deep inside compose with an opaque error when Podman/Docker is not up (#1200).
 function Wait-PodmanSocket {
     param([int]$TimeoutSeconds)
-    # Get SSH port from the default connection so we can TCP-check it (fast) before the
-    # more expensive `podman info` call. This avoids a ~5 s SSH timeout per poll tick.
-    $sshPort = $null
-    try {
-        $inspect = & podman machine inspect 2>$null | ConvertFrom-Json
-        $sshPort = $inspect.SSHConfig.Port
-    } catch {}
-
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 2
-        if ($sshPort) {
-            $tcp = [System.Net.Sockets.TcpClient]::new()
-            try { $tcp.Connect('127.0.0.1', $sshPort); $portOpen = $true } catch { $portOpen = $false } finally { $tcp.Dispose() }
-            if (-not $portOpen) { continue }  # SSH not listening yet — skip the slower podman info
-        }
         if (Test-PodmanAvailable) {
             Write-Host "  Podman socket ready." -ForegroundColor Green
             return $true
