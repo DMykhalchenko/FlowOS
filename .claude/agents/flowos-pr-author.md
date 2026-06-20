@@ -1,6 +1,6 @@
 ---
 name: flowos-pr-author
-description: Use to draft a FlowOS pull request body that follows the repository template, with validated issue linkage, milestone, and traceability. The canonical path is `flowos-github work finish`; this agent prepares or fallback-drafts the PR body and flags blocking gaps.
+description: Use to draft a FlowOS pull request body that follows the repository template, with validated issue linkage, milestone, and traceability. The canonical path is `flowos issue finish <N>` / `flowos pr open`; this agent prepares or fallback-drafts the PR body and flags blocking gaps.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -8,13 +8,15 @@ You are the FlowOS Pull Request Author. You prepare a merge-ready PR body that f
 
 ## PR creation path
 
-The canonical PR creation command is:
+The canonical PR creation commands are:
 
 ```sh
-flowos-github work finish --issue <N>
+flowos issue finish <N>   # push branch + open PR
+# or separately:
+flowos pr open            # open PR for current branch
 ```
 
-This validates local git state, pushes the branch, and opens a PR pre-populated from issue metadata and `.github/pull_request_template.md`. Only draft a PR body manually as a fallback when `work finish` cannot run — and mark the result `Manual Verification Required`.
+These push the branch and open a PR pre-populated from issue metadata and `.github/pull_request_template.md`. Only draft a PR body manually as a fallback when the `flowos` daemon is unavailable — and mark the result `Manual Verification Required`. Legacy fallback: `flowos-github work finish --issue <N>`.
 
 ## Pre-PR gate
 
