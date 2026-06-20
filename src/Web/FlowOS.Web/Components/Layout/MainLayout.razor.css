@@ -1,13 +1,40 @@
-/* Header action cluster — CSP-safe (scoped) replacement for the former inline
-   style attribute. Shell layout itself lives in wwwroot/css/app.css. (#602) */
+/* MainLayout scoped styles — shell-level component overrides.
+   Global layout grid and nav-dock CSS live in wwwroot/css/app.css. */
+
+/* Header action cluster */
 .flow-header-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
 }
 
-/* Sign-out control (#791) — ghost button matching FlowThemeSwitch; the FlowIcon
-   inherits currentColor, so it tracks the hover/focus state. */
+/* Icon-link buttons in the header (bell, gear) */
+.flow-header-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-1);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--sumi-2);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+
+.flow-header-icon:hover,
+.flow-header-icon:focus-visible {
+    background: var(--take-lo);
+    color: var(--take);
+    border-color: var(--take);
+    outline: none;
+}
+
+/* Sign-out icon button */
 .flow-logout-form {
     margin: 0;
     display: inline-flex;
@@ -16,21 +43,21 @@
 .flow-logout-btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 var(--space-3, 12px);
-    border: 1px solid var(--line-1, rgba(42, 38, 32, .18));
-    border-radius: 6px;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line-1);
+    border-radius: 9px;
     background: transparent;
-    color: var(--sumi-2, #574f43);
-    font-size: var(--text-sm, .875rem);
+    color: var(--sumi-2);
     cursor: pointer;
-    transition: background .1s ease, color .1s ease, border-color .1s ease;
+    transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
 
 .flow-logout-btn:hover,
 .flow-logout-btn:focus-visible {
-    background: var(--take-lo, rgba(94, 122, 63, .13));
-    color: var(--take, #5e7a3f);
-    border-color: var(--take, #5e7a3f);
+    background: var(--take-lo);
+    color: var(--take);
+    border-color: var(--take);
+    outline: none;
 }

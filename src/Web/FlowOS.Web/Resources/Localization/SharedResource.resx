@@ -154,6 +154,18 @@
   <data name="Nav.More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Nav.Primary" xml:space="preserve">
+    <value>Primary navigation</value>
+  </data>
+  <data name="Nav.Feed" xml:space="preserve">
+    <value>Feed</value>
+  </data>
+  <data name="Nav.Calendar" xml:space="preserve">
+    <value>Calendar</value>
+  </data>
+  <data name="Nav.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
   <data name="Header.NoStudio" xml:space="preserve">
     <value>No studio selected</value>
   </data>
