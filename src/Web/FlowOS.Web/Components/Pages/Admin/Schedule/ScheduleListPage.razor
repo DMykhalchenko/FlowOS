@@ -2,6 +2,7 @@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
 @inject IStudioSettingsClient StudioSettingsClient
@@ -59,13 +60,17 @@ else
             else
             {
                 <section class="flow-panel" aria-label="@Localizer["ScheduleList.ListAria"]">
-                    <FlowDataGrid TItem="ScheduleSlotDto"
-                                  Items="@_slots"
-                                  Columns="@SlotColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["ScheduleList.EmptyBody"]"
-                                  OnRowClick="@SelectSlotAsync"
-                                  RowCssClass="@(s => s.Id == _selectedId ? "is-selected" : "")" />
+                    <div class="sl-card-list" role="list" aria-label="@Localizer["ScheduleList.ListAria"]">
+                        @foreach (var slot in _slots)
+                        {
+                            var s = slot;
+                            var feedItem = new ScheduleSlotFeedItem(s);
+                            <div role="listitem">
+                                <FlowCard Item="@feedItem"
+                                          OnOpen="@(() => SelectSlotAsync(s))" />
+                            </div>
+                        }
+                    </div>
 
                     @if (_totalPages > 1)
                     {
@@ -203,9 +208,6 @@ else
     private TimeZoneInfo _studioTimeZone = TimeZoneInfo.Utc;
     private ScheduleListState State { get; set; } = ScheduleListState.Loading;
 
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> SlotColumns => _slotColumns ??= BuildSlotColumns();
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>>? _slotColumns;
-
     private string ListMessageClass => _listSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
@@ -241,13 +243,6 @@ else
 
         await LoadPageAsync();
     }
-
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> BuildSlotColumns() =>
-    [
-        new() { Header = Localizer["ScheduleList.ColTitle"], Value = s => s.Title },
-        new() { Header = Localizer["ScheduleList.Start"], Value = s => ScheduleTimeFormatter.ToStudioLocal(s.StartUtc, _studioTimeZone) },
-        new() { Header = Shared["Table.Status"], Value = s => s.Status, Template = s => @<span class="@BadgeClass(s.Status)">@s.Status</span> },
-    ];
 
     private Task SelectSlotAsync(ScheduleSlotDto slot)
     {
