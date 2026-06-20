@@ -174,11 +174,11 @@
         border-left-width: 3px;
     }
 
-    .pp-discipline-row--wood  { border-left-color: var(--take, #5e7a3f); }
-    .pp-discipline-row--fire  { border-left-color: #c45a3f; }
-    .pp-discipline-row--earth { border-left-color: var(--ouchre, #b8923c); }
-    .pp-discipline-row--metal { border-left-color: #8a9098; }
-    .pp-discipline-row--water { border-left-color: #5b7fa0; }
+    .pp-discipline-row--wood  { border-left-color: var(--wood); }
+    .pp-discipline-row--fire  { border-left-color: var(--fire); }
+    .pp-discipline-row--earth { border-left-color: var(--earth); }
+    .pp-discipline-row--metal { border-left-color: var(--metal); }
+    .pp-discipline-row--water { border-left-color: var(--water); }
 
     .pp-discipline-name {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
@@ -296,11 +296,11 @@
         z-index: 0;
     }
 
-    .pp-aura--wood  { background: radial-gradient(circle, rgba(94,122,63,.24) 0%, transparent 68%); }
-    .pp-aura--fire  { background: radial-gradient(circle, rgba(196,90,63,.24) 0%, transparent 68%); }
-    .pp-aura--earth { background: radial-gradient(circle, rgba(184,146,60,.24) 0%, transparent 68%); }
-    .pp-aura--metal { background: radial-gradient(circle, rgba(138,144,152,.24) 0%, transparent 68%); }
-    .pp-aura--water { background: radial-gradient(circle, rgba(91,127,160,.24) 0%, transparent 68%); }
+    .pp-aura--wood  { background: radial-gradient(circle, color-mix(in srgb, var(--wood) 24%, transparent) 0%, transparent 68%); }
+    .pp-aura--fire  { background: radial-gradient(circle, color-mix(in srgb, var(--fire) 24%, transparent) 0%, transparent 68%); }
+    .pp-aura--earth { background: radial-gradient(circle, color-mix(in srgb, var(--earth) 24%, transparent) 0%, transparent 68%); }
+    .pp-aura--metal { background: radial-gradient(circle, color-mix(in srgb, var(--metal) 24%, transparent) 0%, transparent 68%); }
+    .pp-aura--water { background: radial-gradient(circle, color-mix(in srgb, var(--water) 24%, transparent) 0%, transparent 68%); }
 
     .pp-aura--op-1 { opacity: .15; }
     .pp-aura--op-2 { opacity: .30; }
@@ -422,11 +422,11 @@
         border-left: 3px solid var(--line-1, rgba(42,38,32,.15));
     }
 
-    .pq-row--wood  { border-left-color: rgba(94,122,63,.5); }
-    .pq-row--fire  { border-left-color: rgba(196,90,63,.5); }
-    .pq-row--earth { border-left-color: rgba(184,146,60,.5); }
-    .pq-row--metal { border-left-color: rgba(138,144,152,.5); }
-    .pq-row--water { border-left-color: rgba(91,127,160,.5); }
+    .pq-row--wood  { border-left-color: color-mix(in srgb, var(--wood) 50%, transparent); }
+    .pq-row--fire  { border-left-color: color-mix(in srgb, var(--fire) 50%, transparent); }
+    .pq-row--earth { border-left-color: color-mix(in srgb, var(--earth) 50%, transparent); }
+    .pq-row--metal { border-left-color: color-mix(in srgb, var(--metal) 50%, transparent); }
+    .pq-row--water { border-left-color: color-mix(in srgb, var(--water) 50%, transparent); }
 
     .pq-name {
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
@@ -455,11 +455,11 @@
         background: var(--line-1, rgba(42,38,32,.12));
     }
 
-    .pq-row--wood  .pq-step--filled { background: rgba(94,122,63,.7); }
-    .pq-row--fire  .pq-step--filled { background: rgba(196,90,63,.7); }
-    .pq-row--earth .pq-step--filled { background: rgba(184,146,60,.7); }
-    .pq-row--metal .pq-step--filled { background: rgba(138,144,152,.7); }
-    .pq-row--water .pq-step--filled { background: rgba(91,127,160,.7); }
+    .pq-row--wood  .pq-step--filled { background: color-mix(in srgb, var(--wood) 70%, transparent); }
+    .pq-row--fire  .pq-step--filled { background: color-mix(in srgb, var(--fire) 70%, transparent); }
+    .pq-row--earth .pq-step--filled { background: color-mix(in srgb, var(--earth) 70%, transparent); }
+    .pq-row--metal .pq-step--filled { background: color-mix(in srgb, var(--metal) 70%, transparent); }
+    .pq-row--water .pq-step--filled { background: color-mix(in srgb, var(--water) 70%, transparent); }
 
     /* Glow dots — circles */
     .pq-dot {
@@ -470,8 +470,8 @@
         background: var(--line-1, rgba(42,38,32,.12));
     }
 
-    .pq-row--wood  .pq-dot--filled { background: rgba(94,122,63,.55); }
-    .pq-row--fire  .pq-dot--filled { background: rgba(196,90,63,.55); }
-    .pq-row--earth .pq-dot--filled { background: rgba(184,146,60,.55); }
-    .pq-row--metal .pq-dot--filled { background: rgba(138,144,152,.55); }
-    .pq-row--water .pq-dot--filled { background: rgba(91,127,160,.55); }
+    .pq-row--wood  .pq-dot--filled { background: color-mix(in srgb, var(--wood) 55%, transparent); }
+    .pq-row--fire  .pq-dot--filled { background: color-mix(in srgb, var(--fire) 55%, transparent); }
+    .pq-row--earth .pq-dot--filled { background: color-mix(in srgb, var(--earth) 55%, transparent); }
+    .pq-row--metal .pq-dot--filled { background: color-mix(in srgb, var(--metal) 55%, transparent); }
+    .pq-row--water .pq-dot--filled { background: color-mix(in srgb, var(--water) 55%, transparent); }
