@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Booking.Application.Commands;
 using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Booking.Domain.ValueObjects;
+using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Scheduling.Application.Queries;
@@ -88,11 +90,17 @@ internal static class PublicBookingEndpoints
             ITenantRepository tenantRepo,
             ITenantStatusQuery tenantStatus,
             IScheduleSlotRepository slotRepo,
+            ResolveOrCreateLinkedClientHandler resolveClient,
             CreateBookingHandler bookingHandler,
             CancellationToken ct) =>
         {
-            var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (userId is null) return Results.Unauthorized();
+            var actorIdRaw = user.FindFirstValue("platform_actor_id");
+            if (actorIdRaw is null || !Guid.TryParse(actorIdRaw, out var actorGuid))
+                return Results.Unauthorized();
+
+            var email = user.FindFirstValue(ClaimTypes.Email)
+                ?? user.FindFirstValue(ClaimTypes.Name);
+            if (email is null) return Results.Unauthorized();
 
             var tenant = await tenantRepo.FindBySlugAsync(tenantSlug, ct).ConfigureAwait(false);
             if (tenant is null) return Results.NotFound(new { error = "tenant.slug_not_found" });
@@ -106,10 +114,19 @@ internal static class PublicBookingEndpoints
 
             try
             {
+                // DEC-032: resolve or create a CRM Client linked to this platform actor.
+                // The booking action itself constitutes consent to the tenant link.
+                var crmClientId = await resolveClient.HandleAsync(
+                    new ResolveOrCreateLinkedClientCommand(
+                        tenant.Id,
+                        new PlatformActorId(actorGuid),
+                        email),
+                    ct).ConfigureAwait(false);
+
                 var booking = await bookingHandler.HandleAsync(
                     new CreateBookingCommand(
                         tenant.Id,
-                        new ClientId(Guid.Parse(userId)),
+                        new ClientId(crmClientId.Value),
                         new SlotId(slotId),
                         slot.Capacity,
                         suspended),

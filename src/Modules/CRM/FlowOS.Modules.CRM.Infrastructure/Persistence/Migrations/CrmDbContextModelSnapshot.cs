@@ -62,6 +62,10 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("last_name");
 
+                    b.Property<Guid?>("LinkedActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_actor_id");
+
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
@@ -83,6 +87,11 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Email")
                         .IsUnique()
                         .HasDatabaseName("uq_clients_tenant_email");
+
+                    b.HasIndex("TenantId", "LinkedActorId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_clients_tenant_linked_actor")
+                        .HasFilter("\"linked_actor_id\" IS NOT NULL");
 
                     b.ToTable("clients", "crm");
                 });

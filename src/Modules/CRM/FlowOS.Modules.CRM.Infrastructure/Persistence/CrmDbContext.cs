@@ -1,7 +1,9 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.CRM.Domain.Aggregates;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FlowOS.Modules.CRM.Infrastructure.Persistence;
 
@@ -33,12 +35,24 @@ public sealed class CrmDbContext : DbContext
             b.Property(c => c.GdprConsentGiven).HasColumnName("gdpr_consent_given").HasDefaultValue(false);
             b.Property(c => c.GdprConsentAt).HasColumnName("gdpr_consent_at");
             b.Property(c => c.IsErased).HasColumnName("is_erased").HasDefaultValue(false);
+            b.Property(c => c.LinkedActorId)
+             .HasConversion(
+                 new ValueConverter<PlatformActorId?, Guid?>(
+                     id => id.HasValue ? id.Value.Value : default(Guid?),
+                     raw => raw.HasValue ? new PlatformActorId(raw.Value) : default(PlatformActorId?)))
+             .HasColumnName("linked_actor_id")
+             .IsRequired(false);
             b.Ignore(c => c.DomainEvents);
 
             b.HasIndex(nameof(Client.TenantId)).HasDatabaseName("ix_clients_tenant_id");
             b.HasIndex(nameof(Client.TenantId), nameof(Client.Email))
              .IsUnique()
              .HasDatabaseName("uq_clients_tenant_email");
+            // One actor = one Client per tenant; partial (WHERE linked_actor_id IS NOT NULL).
+            b.HasIndex(nameof(Client.TenantId), nameof(Client.LinkedActorId))
+             .IsUnique()
+             .HasFilter("\"linked_actor_id\" IS NOT NULL")
+             .HasDatabaseName("uq_clients_tenant_linked_actor");
         });
     }
 }
