@@ -784,4 +784,13 @@
   <data name="Calendar.Empty" xml:space="preserve">
     <value>No events this month.</value>
   </data>
+  <data name="Calendar.DayClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Calendar.DayEmpty" xml:space="preserve">
+    <value>No events on this day.</value>
+  </data>
+  <data name="Calendar.OpenFeed" xml:space="preserve">
+    <value>Open in feed</value>
+  </data>
 </root>

@@ -784,4 +784,13 @@
   <data name="Calendar.Empty" xml:space="preserve">
     <value>У цьому місяці немає подій.</value>
   </data>
+  <data name="Calendar.DayClose" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Calendar.DayEmpty" xml:space="preserve">
+    <value>У цей день немає подій.</value>
+  </data>
+  <data name="Calendar.OpenFeed" xml:space="preserve">
+    <value>Відкрити у стрічці</value>
+  </data>
 </root>
