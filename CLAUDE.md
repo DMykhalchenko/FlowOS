@@ -34,13 +34,13 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 ## MCP Servers
 
 - **Workspace config:** the project-scoped MCP servers live in the committed root `.mcp.json` (currently the `github` HTTP server; its token comes from the `GH_TOKEN` environment variable — never hardcode it). Project plugin enablement and marketplaces live in `.claude/settings.json` (`enabledPlugins`, `extraKnownMarketplaces`), so a fresh clone inherits the same MCP servers and plugins. Personal-only entries stay in the gitignored `.claude/settings.local.json`.
-- **GitHub MCP** (`mcp__github__*`) is available. Route GitHub work by operation type (see `AGENTS.md` → *GitHub access — route by operation type*): **reads** via `flowos-github`, else `gh api` / `mcp__github__*` read tools; **creates** via `flowos-github` only (never `gh`/`mcp__github__*` write tools — extend the tool if a create is missing); **updates** via any source.
+- **GitHub MCP** (`mcp__github__*`) is available. Route GitHub work by operation type (see `AGENTS.md` → *GitHub access — route by operation type*): **reads** via `flowos` / `gh api` / `mcp__github__*` read tools; **creates** via `flowos` (branch/PR) or `flowos-github` (issues/labels) — never raw `gh`/`mcp__github__*` write tools; **updates** via any source.
 - **Figma** (`mcp__claude_ai_Figma__*`) is available for design-linked UI work: `get_design_context` / `get_screenshot` before implementing; `use_figma` to push layouts (invoke `/figma-use` first).
 - Other connectors (Gmail, Google Calendar, Drive, Notion) may appear but are not project-relevant.
 
 ## Session Memory and Bootstrap
 
-- Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by `flowos-github daemon` and when to read each one.
+- Start each implementation or PM session by reading `.tmp/flowos/context-index/flowos-context-guide.md`. See the `flowos-tooling` skill for the full table of daemon-maintained context files kept fresh by the `flowos-ops` daemon and when to read each one.
 - For PM/iteration context, also read `docs/reports/current-iteration.md` and `docs/reports/project-health.md` when present.
 - **Memory scope (workspace vs personal):** durable, shareable project knowledge lives in committed files — `AGENTS.md`, `CLAUDE.md`, `.claude/skills/*`, and `docs/trace-map.md` — which are the version-controlled workspace source of truth. Claude Code auto-memory under `~/.claude/.../memory/` is inherently user- and machine-scoped and cannot be relocated into the repo; keep only personal, session-spanning context there (preferences, in-flight task state), never facts the team needs to share.
 
