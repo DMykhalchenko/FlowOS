@@ -1,9 +1,9 @@
 # Feed component vocabulary — feed / feed-item / stack (atomic design)
 
 Trace ID: TRC-FEED-VOCAB-001
-Status: CONFIRMED (owner 2026-06-19). The component vocabulary for the feed surface. Mockups:
-`docs/ui/_mockup-13-generic-feed-card.html`, `docs/ui/_mockup-19-card-grid-accent.html` (composition
-law). Related: TRC-FEED-PROJECTION-001, TRC-AVATAR-OUROBOROS-001, TRC-SHELL-001.
+Status: CONFIRMED (owner 2026-06-19). The component vocabulary for the feed surface. Mockup:
+`docs/ui/_mockup-13-generic-feed-card.html`. Related: TRC-FEED-PROJECTION-001 (feed-item = projection
+of an event), TRC-AVATAR-OUROBOROS-001, TRC-SHELL-001.
 
 ---
 
@@ -11,7 +11,7 @@ law). Related: TRC-FEED-PROJECTION-001, TRC-AVATAR-OUROBOROS-001, TRC-SHELL-001.
 
 ### Фід / Feed — the CONTAINER (organism)
 - A generalized, device-adaptive container. Can be **vertical OR horizontal**.
-- Width: mobile = full; tablet+desktop = proportional (TRC-SHELL-001 — master column ~400px).
+- Width: mobile = full; tablet+desktop = proportional (see TRC-SHELL-001 — master column ~400px).
 - It is **typed**: a feed has a TYPE which determines which feed-item it renders.
 - NOT a raw data list — it is the surface onto which projected items flow.
 
@@ -57,10 +57,15 @@ payment is **placement and size of the same objects**, never the objects themsel
 - Several typed feeds occupying one screen zone; until chosen, collapsed to spine stubs.
 - Choosing one EXPANDS it and DISPLACES the others (accordion at FEED level, not item level).
 - Each loads its type + data only when it becomes active (double laziness).
-- **Affordance**: collapsed spines MUST remain visible.
-- **Model** (owner): iOS-notification stack — the active feed on top (expanded), the other typed feeds'
-  spines step out BELOW it; tap a spine → it becomes active, displacing the current one.
-- Notifications use the same pattern. Stacks live inside Стрічка (TRC-SHELL-001).
+- **Affordance**: collapsed spines MUST remain visible (poke out).
+- **Model chosen** (owner): iOS-notification stack — the active feed on top (expanded), the other
+  typed feeds' spines step out BELOW it; tap a spine → it becomes active, displacing the current one.
+- Notifications use the same pattern.
+
+## Calendar relationship
+The calendar is a KEY component but is now folded into TRC-SHELL-001 as the **month projection** of the
+same feed (Стрічка = week projection, Календар = month projection of ONE entity). The stack pattern
+still applies to the month-projection drill-in (date → mini-menu of feed types → launch a typed feed).
 
 ## CODE / IMPLEMENTATION FLAGS
 1. Feed = generic container (FlowFeed already exists; generalize for vertical/horizontal + typing).
@@ -72,9 +77,8 @@ payment is **placement and size of the same objects**, never the objects themsel
    derived from it; never per-breakpoint absolute sizes. Detail = same feed-item, expanded layout.
 6. Accent = abstract graphic slot. person = circle (now plain, later ouroboros ring of the same shape);
    feed-type = squircle. Both thin-contour; shape distinguishes the entity.
-7. Roles are semantic (Accent·Context·Essence·Details); a stripe renders only if data present; right
-   1/3 keeps the structure but allows reordering the stripes.
+7. Roles are semantic (Accent·Context·Essence·Details); a stripe renders only if data present; right 1/3
+   keeps the structure but allows reordering the stripes.
 
 ## Status
-Confirmed vocabulary + composition law. feed (container) / feed-item (card, accent-tuning-fork +
-role-stripes) / stack (deferred-typed feeds).
+Confirmed vocabulary. feed (container) / feed-item (card) / stack (deferred-typed feeds).

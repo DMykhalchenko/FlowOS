@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — фід минулих подій (картка зі світлом)</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-hi:#6d8d49; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.4);
+  --ouchre:#b6852f; --ouchre-lo:rgba(182,133,47,.14); --ouchre-glow:rgba(182,133,47,.45);
+  --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-fire:#c2603e; --el-metal:#9a9a9a; --el-water:#3f6b8f; --el-wood:#5e7a3f;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--sumi);font-family:var(--sans);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;padding:34px 18px 90px}
+.wrap{max-width:600px;margin:0 auto}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--take);border-radius:6px;padding:10px 14px;margin:0 0 18px}
+.note b{color:var(--take)}
+
+.feed-switch{display:inline-flex;border:1px solid var(--line-1);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.feed-switch button{height:34px;padding:0 16px;border:0;background:transparent;color:var(--sumi-2);font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+.feed-switch button+button{border-left:1px solid var(--line-1)}
+.feed-switch button.on{background:var(--sumi);color:var(--paper)}
+
+.feed-day{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);margin:18px 0 10px;padding-left:4px}
+
+.ev{position:relative;margin-bottom:14px;border:1px solid var(--line-1);border-radius:14px;border-left:4px solid var(--el);
+  background:
+    linear-gradient(90deg,
+      rgba(var(--el-rgb), calc(.19 * var(--lit))) 0%,
+      rgba(var(--el-rgb), calc(.09 * var(--lit))) 24%,
+      rgba(var(--el-rgb), calc(.03 * var(--lit))) 42%,
+      rgba(var(--el-rgb), 0) 56%),
+    var(--paper-1);
+  transition:box-shadow .12s}
+.ev:hover{box-shadow:0 3px 14px rgba(42,38,32,.08)}
+.ev-head{display:flex;align-items:stretch;gap:14px;padding:14px 16px}
+.ev-left{display:flex;align-items:center;gap:13px;flex:1;min-width:0}
+.ev-photo{width:60px;height:60px;border-radius:12px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:24px;color:var(--paper-1);box-shadow:0 1px 5px rgba(42,38,32,.16)}
+.ev-textcol{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.ev-over{font-size:12px;color:var(--sumi-3);line-height:1.15}
+.ev-name{font-size:21px;font-weight:600;color:var(--sumi);line-height:1.1;letter-spacing:-.01em}
+.ev-meta{display:flex;align-items:center;gap:11px;line-height:1.15;flex-wrap:wrap;margin-top:1px}
+.ev-addr{font-size:12px;color:var(--sumi-3);display:inline-flex;align-items:center;gap:3px}
+
+.ev-info{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px;flex-shrink:0;text-align:right;border-left:1px solid var(--line-1);padding-left:14px}
+.ev-time{font-size:15px;font-weight:600;color:var(--sumi);white-space:nowrap;letter-spacing:-.01em}
+.ev-dur{font-size:11px;color:var(--sumi-3);white-space:nowrap}
+.ev-stat{display:flex;align-items:center;gap:9px;margin-top:1px}
+.ev-people{font-size:12px;color:var(--sumi-2);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ev-people svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.ev-present{font-size:11px;color:var(--take);display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.ev-present svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+/* бейдж: гарантований ріст майстерності за участь. Капсула кольору дисципліни + ↑ */
+.badge-mastery{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--el);
+  background:rgba(var(--el-rgb),.13);border:1px solid rgba(var(--el-rgb),.3);border-radius:999px;padding:3px 9px 3px 7px;white-space:nowrap;margin-top:1px}
+.badge-mastery .spark{width:9px;height:9px;border-radius:50%;flex-shrink:0;
+  background:radial-gradient(circle at 50% 46%, rgba(255,255,255,.7) 0%, rgba(var(--el-rgb),.95) 32%, rgba(var(--el-rgb),0) 80%)}
+.badge-mastery svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4}
+
+.ev-chev{position:absolute;right:13px;bottom:8px;width:20px;height:20px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--sumi-4);cursor:pointer;background:transparent;border:none;font-size:11px}
+.ev-chev:hover{background:var(--paper-deep);color:var(--sumi-2)}
+.ev-chev .c{transition:transform .15s;display:inline-block}
+.ev.open .ev-chev .c{transform:rotate(180deg)}
+
+.ev-body{display:none;padding:0 16px 16px;border-top:1px solid var(--line-1)}
+.ev.open .ev-body{display:block;padding-top:14px}
+.ev-body .descr{font-size:13px;color:var(--sumi-2);margin-bottom:13px;line-height:1.5}
+.light-explain{font-size:11px;color:var(--sumi-3);background:var(--paper-deep);border-radius:9px;padding:10px 13px;margin-bottom:13px;line-height:1.5}
+
+.window-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--ouchre);background:var(--ouchre-lo);border-radius:999px;padding:4px 11px;margin-bottom:12px}
+.window-chip svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+
+.trust-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px dashed var(--line-1)}
+.tr-av{width:40px;height:40px;border-radius:11px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:16px;color:var(--paper-1)}
+.tr-main{flex:1;min-width:0}
+.tr-role{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--sumi-3)}
+.tr-name{font-size:14px;font-weight:600;color:var(--sumi);line-height:1.15}
+.give{height:38px;padding:0 14px;border-radius:9px;border:1px solid var(--line-1);background:var(--paper);color:var(--sumi-2);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:9px;flex-shrink:0}
+.give .ball{width:20px;height:20px;border-radius:50%;flex-shrink:0;
+  background:radial-gradient(circle at 50% 46%, rgba(137,126,108,.85) 0%, rgba(137,126,108,.3) 45%, rgba(137,126,108,0) 75%)}
+.give:hover{border-color:var(--el)}
+.give.on{background:rgba(var(--el-rgb),.13);color:var(--el);border-color:transparent}
+.give.on .ball{background:radial-gradient(circle at 50% 46%, rgba(255,255,255,.7) 0%, rgba(var(--el-rgb),.9) 22%, rgba(var(--el-rgb),.35) 55%, rgba(var(--el-rgb),0) 78%)}
+
+.privacy-note{font-size:10.5px;color:var(--sumi-4);margin-top:12px;display:flex;align-items:flex-start;gap:6px;font-style:italic}
+.privacy-note svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;flex-shrink:0;margin-top:1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><b>Фід минулих подій — світло в картці.</b> Бейдж <b>«майстерність ↑»</b> — гарантований ріст за участь (кольором дисципліни). Довіру на своїй картці <b>не показуємо</b> (приватна на боці того, хто оцінює; без негативу). Заливка зліва = світло події.</div>
+
+  <div class="feed-switch">
+    <button>Майбутні</button>
+    <button class="on">Минулі</button>
+  </div>
+
+  <div class="feed-day">Вчора · 16 червня</div>
+
+  <!-- повне світло -->
+  <div class="ev" style="--el:var(--el-earth);--el-rgb:182,133,47;--lit:1" id="ev1">
+    <div class="ev-head">
+      <div class="ev-left">
+        <div class="ev-photo">А</div>
+        <div class="ev-textcol">
+          <div class="ev-over">Hatha Yoga · Studio «My Studio»</div>
+          <div class="ev-name">Анна Коваленко</div>
+          <div class="ev-meta"><span class="ev-addr">⚲ Хрещатик, 18</span></div>
+        </div>
+      </div>
+      <div class="ev-info">
+        <div class="ev-time">10:00–12:00</div>
+        <div class="ev-dur">2 год практики</div>
+        <div class="ev-stat">
+          <span class="ev-people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0111 0"/><path d="M16 6a3 3 0 010 6M21 20a5 5 0 00-4-4.9"/></svg>5</span>
+          <span class="ev-present"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>присутні</span>
+        </div>
+        <span class="badge-mastery"><span class="spark"></span>майстерність<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+      </div>
+    </div>
+    <button class="ev-chev" onclick="document.getElementById('ev1').classList.toggle('open')"><span class="c">▾</span></button>
+    <div class="ev-body">
+      <div class="descr">Ранкова хатха-йога. Присутність підтверджена.</div>
+      <div class="light-explain">Подія народила повне світло. Передайте своє світло тим, хто його вартий — поки відкрите вікно.</div>
+      <div class="window-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>Вікно довіри ще відкрите</div>
+      <div class="trust-row">
+        <div class="tr-av">А</div>
+        <div class="tr-main"><div class="tr-role">Учитель</div><div class="tr-name">Анна Коваленко</div></div>
+        <button class="give on"><span class="ball"></span>Світло передано</button>
+      </div>
+      <div class="trust-row">
+        <div class="tr-av">М</div>
+        <div class="tr-main"><div class="tr-role">Хост · простір</div><div class="tr-name">My Studio</div></div>
+        <button class="give"><span class="ball"></span>Передати світло</button>
+      </div>
+      <div class="privacy-note"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Кому передали — не показується іншим; світло йде в ауру отримувача агрегатом.</div>
+    </div>
+  </div>
+
+  <!-- базове світло -->
+  <div class="ev" style="--el:var(--el-water);--el-rgb:63,107,143;--lit:.5" id="ev2">
+    <div class="ev-head">
+      <div class="ev-left">
+        <div class="ev-photo">О</div>
+        <div class="ev-textcol">
+          <div class="ev-over">Qigong · Парк</div>
+          <div class="ev-name">Олена Тимченко</div>
+          <div class="ev-meta"><span class="ev-addr">⚲ Парк Шевченка</span></div>
+        </div>
+      </div>
+      <div class="ev-info">
+        <div class="ev-time">08:00–09:00</div>
+        <div class="ev-dur">1 год практики</div>
+        <div class="ev-stat">
+          <span class="ev-people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0111 0"/><path d="M16 6a3 3 0 010 6M21 20a5 5 0 00-4-4.9"/></svg>3</span>
+          <span class="ev-present"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>присутні</span>
+        </div>
+        <span class="badge-mastery"><span class="spark"></span>майстерність<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+      </div>
+    </div>
+    <button class="ev-chev" onclick="document.getElementById('ev2').classList.toggle('open')"><span class="c">▾</span></button>
+    <div class="ev-body">
+      <div class="descr">Ранковий цигун у парку. Присутність підтверджена.</div>
+      <div class="light-explain">Базове світло за участь. Довіру ще не передано — світло тьмяніше.</div>
+      <div class="window-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>Вікно довіри ще відкрите</div>
+      <div class="trust-row">
+        <div class="tr-av">О</div>
+        <div class="tr-main"><div class="tr-role">Учитель</div><div class="tr-name">Олена Тимченко</div></div>
+        <button class="give"><span class="ball"></span>Передати світло</button>
+      </div>
+      <div class="privacy-note"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Парк — хост відсутній (відкритий простір). Світло лише учителю.</div>
+    </div>
+  </div>
+
+  <!-- застигле -->
+  <div class="ev" style="--el:var(--el-fire);--el-rgb:194,96,62;--lit:.32" id="ev3">
+    <div class="ev-head">
+      <div class="ev-left">
+        <div class="ev-photo">Д</div>
+        <div class="ev-textcol">
+          <div class="ev-over">Power Yoga · Studio «My Studio»</div>
+          <div class="ev-name">Дмитро Шевченко</div>
+          <div class="ev-meta"><span class="ev-addr">⚲ Хрещатик, 18</span></div>
+        </div>
+      </div>
+      <div class="ev-info">
+        <div class="ev-time">18:00–19:30</div>
+        <div class="ev-dur">1.5 год · 12 черв</div>
+        <div class="ev-stat">
+          <span class="ev-people"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0111 0"/><path d="M16 6a3 3 0 010 6M21 20a5 5 0 00-4-4.9"/></svg>8</span>
+          <span class="ev-present"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>присутні</span>
+        </div>
+        <span class="badge-mastery"><span class="spark"></span>майстерність<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>
+      </div>
+    </div>
+    <button class="ev-chev" onclick="document.getElementById('ev3').classList.toggle('open')"><span class="c">▾</span></button>
+    <div class="ev-body">
+      <div class="descr">Динамічна практика. Присутність підтверджена.</div>
+      <div class="light-explain">Світло за участь. Вікно довіри минуло — лишилось базовим.</div>
+      <div class="privacy-note"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Вікно закрите — світло події зафіксоване як базове.</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

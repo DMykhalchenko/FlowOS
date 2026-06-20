@@ -17,6 +17,11 @@ checklist). This run MAY make UI fixes for divergences, staged with stop points.
 
 ## Read first
 
+**START HERE:** `docs/ai/prompts/session-onboarding-ui-shell.md` (TRC-AI-ONBOARD-UISHELL-001) — the
+narrative thread + standing instructions (ЦУ): what's canonical vs stale among the mockups, why the
+person-accent is a plain circle (interim), why the shell dock is 3 not the 4 that `_mockup-17` draws,
+and the эталон=docs rule. Read it before the docs below.
+
 ```
 docs/product/verification-scenarios-and-quality-matrix.md  TRC-VERIFY-SCENARIOS-001 ← scenarios + matrix
 docs/product/shell-os-navigation-feed-path.md              TRC-SHELL-001

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — лендинг (варіант Claude)</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-hi:#6d8d49; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.4);
+  --ouchre:#b6852f; --ouchre-lo:rgba(182,133,47,.14);
+  --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-fire:#c2603e; --el-metal:#9a9a9a; --el-water:#3f6b8f; --el-wood:#5e7a3f;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--sumi);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--ouchre);border-radius:6px;padding:10px 14px;margin:16px auto;max-width:920px}
+.note b{color:var(--ouchre)}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+.btn{height:42px;padding:0 22px;border:none;border-radius:8px;background:var(--take);color:#fbf7ee;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn:hover{background:var(--take-hi)}
+.btn.big{height:52px;padding:0 30px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--sumi-2);border:1px solid var(--line-1)}
+.btn.ghost:hover{background:var(--paper-1);color:var(--sumi)}
+
+/* топ */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;max-width:920px;margin:0 auto}
+.wordmark{font-family:var(--title);font-size:26px;font-weight:600;letter-spacing:.02em}
+.topbar .lnk{font-size:13px;color:var(--sumi-2);text-decoration:none;font-weight:600;padding:8px 14px;margin-right:6px}
+.topbar .lnk:hover{color:var(--sumi)}
+
+/* HERO */
+.hero{padding:48px 24px 64px;max-width:920px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:48px;align-items:center}
+@media(min-width:820px){.hero{grid-template-columns:1.05fr .95fr;gap:40px;padding-top:60px}}
+.hero-eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--take);margin-bottom:18px}
+.hero h1{font-family:var(--title);font-size:44px;font-weight:600;line-height:1.15;letter-spacing:-.01em;margin-bottom:20px}
+.hero h1 .em{color:var(--take)}
+.hero-lead{font-size:18px;color:var(--sumi-2);line-height:1.6;margin-bottom:28px;max-width:30ch}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hero-trust{font-size:12px;color:var(--sumi-3);margin-top:16px}
+.hero-trust b{color:var(--take)}
+
+/* продукт-превʼю праворуч */
+.preview{background:var(--paper-1);border:1px solid var(--line-1);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(42,38,32,.12);transform:rotate(-1deg)}
+.pv-bar{display:flex;gap:5px;padding:0 2px 12px}
+.pv-bar i{width:9px;height:9px;border-radius:50%;background:var(--sumi-4);opacity:.4;font-style:normal}
+.pv-card{background:var(--paper);border:1px solid var(--line-1);border-radius:12px;border-left:4px solid var(--el);padding:13px;display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.pv-card:last-child{margin-bottom:0}
+.pv-photo{width:48px;height:48px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:19px;color:var(--paper-1)}
+.pv-tc{flex:1;min-width:0}
+.pv-over{font-size:10px;color:var(--sumi-3)}
+.pv-name{font-size:16px;font-weight:600;color:var(--sumi);line-height:1.1}
+.pv-meta{font-size:10px;color:var(--take);margin-top:2px}
+.pv-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.pv-time{font-size:12px;color:var(--sumi-3)}
+.pv-rel{font-size:11px;color:var(--sumi);font-weight:700}
+.pv-seg{display:inline-flex;border:1px solid var(--line-1);border-radius:6px;overflow:hidden}
+.pv-seg span{width:26px;height:22px;display:flex;align-items:center;justify-content:center;background:var(--paper-1)}
+.pv-seg span+span{border-left:1px solid var(--line-1)}
+.pv-seg span.on{background:var(--sumi)}
+.pv-seg span.on.green{background:var(--take)}
+.pv-seg svg{width:13px;height:13px;stroke:var(--sumi-4);fill:none;stroke-width:1.8}
+.pv-seg span.on svg{stroke:#efe7d6}
+
+.section{padding:56px 24px;border-top:1px solid var(--line-1)}
+.section-inner{max-width:920px;margin:0 auto}
+.sec-eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sumi-3);text-align:center;margin-bottom:8px}
+.sec-title{font-family:var(--title);font-size:30px;font-weight:600;text-align:center;margin-bottom:40px;letter-spacing:-.01em}
+.sec-sub{font-size:15px;color:var(--sumi-2);text-align:center;max-width:46ch;margin:-28px auto 40px;line-height:1.6}
+.steps{display:grid;grid-template-columns:1fr;gap:24px}
+@media(min-width:720px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{text-align:center}
+.step-n{width:42px;height:42px;border-radius:50%;background:var(--take-lo);color:var(--take);font-family:var(--title);font-size:19px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.step h3{font-size:17px;font-weight:600;margin-bottom:7px}
+.step p{font-size:13px;color:var(--sumi-2);line-height:1.55;max-width:26ch;margin:0 auto}
+
+/* ── ВІТРИНА ПРИСТРОЇВ: телефон + планшет + десктоп ── */
+.devices{display:flex;align-items:flex-end;justify-content:center;gap:0;flex-wrap:wrap;padding:8px 0 0}
+.mini-card{background:var(--paper);border:1px solid var(--line-1);border-radius:7px;border-left:3px solid var(--el);padding:7px 8px;display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.mini-card:last-child{margin-bottom:0}
+.mini-ph{width:24px;height:24px;border-radius:6px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:11px;color:var(--paper-1)}
+.mini-tc{flex:1;min-width:0}
+.mini-name{font-size:10px;font-weight:600;color:var(--sumi);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-sub{font-size:8px;color:var(--sumi-3);white-space:nowrap}
+.mini-time{font-size:9px;color:var(--sumi-3);font-weight:600;flex-shrink:0}
+.mini-dot{width:14px;height:14px;border-radius:4px;background:var(--sumi);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mini-dot.green{background:var(--take)}
+.mini-dot svg{width:9px;height:9px;stroke:#efe7d6;fill:none;stroke-width:2.4}
+
+/* десктоп */
+.dev-desktop{width:100%;max-width:560px;z-index:1}
+.desktop-frame{background:var(--paper-1);border:1px solid var(--line-1);border-radius:14px 14px 0 0;box-shadow:0 16px 48px rgba(42,38,32,.16);overflow:hidden}
+.desktop-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line-1);background:var(--paper-deep)}
+.desktop-bar i{width:9px;height:9px;border-radius:50%;background:var(--sumi-4);opacity:.5}
+.desktop-url{margin-left:10px;font-size:10px;color:var(--sumi-3);background:var(--paper);padding:3px 12px;border-radius:5px;flex:1}
+.desktop-body{padding:16px;display:grid;grid-template-columns:120px 1fr;gap:14px}
+.desktop-nav{display:flex;flex-direction:column;gap:6px}
+.dn-item{font-size:10px;color:var(--sumi-3);padding:6px 9px;border-radius:6px;display:flex;align-items:center;gap:6px}
+.dn-item.on{background:var(--take);color:#fbf7ee;font-weight:600}
+.dn-item .d{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
+.desktop-feed{display:flex;flex-direction:column;gap:6px}
+.desktop-stand{width:120px;height:14px;background:var(--paper-deep);margin:0 auto;border-radius:0 0 6px 6px;border:1px solid var(--line-1);border-top:none}
+.desktop-base{width:180px;height:5px;background:var(--line-1);margin:0 auto;border-radius:3px}
+
+/* планшет */
+.dev-tablet{width:188px;margin:0 -22px 0 0;z-index:2;position:relative}
+.tablet-frame{background:#1a1713;border-radius:18px;padding:9px;box-shadow:0 18px 44px rgba(42,38,32,.22)}
+.tablet-screen{background:var(--paper);border-radius:10px;padding:11px;height:230px;overflow:hidden}
+.tablet-h{font-family:var(--title);font-size:13px;font-weight:600;margin-bottom:9px}
+
+/* телефон */
+.dev-phone{width:118px;margin:0 0 0 -22px;z-index:3;position:relative}
+.phone-frame{background:#1a1713;border-radius:20px;padding:7px;box-shadow:0 18px 40px rgba(42,38,32,.26)}
+.phone-notch{width:40px;height:5px;background:#000;border-radius:3px;margin:2px auto 6px}
+.phone-screen{background:var(--paper);border-radius:13px;padding:8px;height:215px;overflow:hidden}
+.phone-h{font-family:var(--title);font-size:12px;font-weight:600;margin-bottom:8px}
+.dev-label{text-align:center;font-size:11px;color:var(--sumi-3);font-weight:600;margin-top:14px;letter-spacing:.04em}
+
+/* для кого */
+.who{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:720px){.who{grid-template-columns:repeat(3,1fr)}}
+.who-card{background:var(--paper-1);border:1px solid var(--line-1);border-radius:15px;padding:22px;border-top:3px solid var(--accent)}
+.who-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--accent-lo);color:var(--accent);margin-bottom:14px}
+.who-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7}
+.who-card h3{font-size:18px;font-weight:600;margin-bottom:8px}
+.who-card p{font-size:13px;color:var(--sumi-2);line-height:1.55;margin-bottom:12px}
+.who-win{font-size:12px;font-weight:600;color:var(--take);display:flex;align-items:center;gap:6px}
+.who-win svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2}
+
+/* обіцянки */
+.trust-band{background:var(--sumi);color:var(--paper);padding:56px 24px}
+.trust-inner{max-width:920px;margin:0 auto}
+.trust-band .sec-eyebrow{color:var(--take-hi)}
+.trust-band .sec-title{color:var(--paper)}
+.trust-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:720px){.trust-grid{grid-template-columns:repeat(2,1fr)}}
+.trust-item{display:flex;gap:13px;align-items:flex-start;padding:16px;background:rgba(239,231,214,.05);border:1px solid rgba(239,231,214,.12);border-radius:12px}
+.trust-item .chk{width:24px;height:24px;border-radius:50%;background:var(--take);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.trust-item .chk svg{width:14px;height:14px;stroke:#fbf7ee;fill:none;stroke-width:2.6}
+.trust-item h4{font-size:15px;font-weight:600;margin-bottom:4px;color:var(--paper)}
+.trust-item p{font-size:12.5px;color:var(--sumi-4);line-height:1.5}
+.trust-foot{text-align:center;font-size:12px;color:var(--sumi-4);margin-top:24px;font-style:italic}
+.trust-foot a{color:var(--take-hi);text-decoration:none}
+
+.closing{padding:68px 24px;text-align:center}
+.closing h2{font-family:var(--title);font-size:32px;font-weight:600;margin-bottom:14px;max-width:18ch;margin-left:auto;margin-right:auto;line-height:1.25}
+.closing p{font-size:15px;color:var(--sumi-2);max-width:44ch;margin:0 auto 28px;line-height:1.6}
+
+.footer{border-top:1px solid var(--line-1);padding:28px 24px;text-align:center;font-size:12px;color:var(--sumi-4)}
+.footer a{color:var(--sumi-3);text-decoration:none;margin:0 8px}
+.footer a:hover{color:var(--take)}
+</style>
+</head>
+<body>
+<div class="note"><b>Варіант Claude + вітрина пристроїв.</b> Структура: біль → продукт → як працює → <b>один продукт, будь-який екран</b> (телефон/планшет/десктоп) → для кого → обіцянки → дія. Чесно: це один PWA у трьох форм-факторах, не три окремі застосунки (PWA-over-native, MAUI відкладено). Картки всередині — спрощена ілюстрація, не реальні скріншоти.</div>
+
+<div class="topbar">
+  <div class="wordmark">flow</div>
+  <div>
+    <a href="#" class="lnk">Як працює</a>
+    <a href="#" class="lnk">Увійти</a>
+    <a href="#" class="btn">Почати</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-eyebrow">Для тих, хто навчає вживу</div>
+    <h1>Ваші учні — <span class="em">ваші</span>. Не студії, не платформи.</h1>
+    <p class="hero-lead">FlowOS дає викладачам розклад, бронювання й репутацію, яку не можна забрати. Без відсотка з вашого доходу.</p>
+    <div class="hero-cta">
+      <a href="#" class="btn big">Почати безкоштовно</a>
+      <a href="#how" class="btn big ghost">Як це працює</a>
+    </div>
+    <div class="hero-trust"><b>0%</b> комісії · ваша репутація переносна · відкритий код</div>
+  </div>
+
+  <div class="preview">
+    <div class="pv-bar"><i>●</i><i>●</i><i>●</i></div>
+    <div class="pv-card" style="--el:var(--el-earth)">
+      <div class="pv-photo">А</div>
+      <div class="pv-tc"><div class="pv-over">Hatha Yoga</div><div class="pv-name">Анна Коваленко</div><div class="pv-meta">⚲ Хрещатик, 18 · 3/6</div></div>
+      <div class="pv-right">
+        <div><span class="pv-time">10:00</span> <span class="pv-rel">за 3 год.</span></div>
+        <div class="pv-seg"><span class="on"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h3.5a1.5 1.5 0 010 3H9.5"/></svg></span></div>
+      </div>
+    </div>
+    <div class="pv-card" style="--el:var(--el-fire)">
+      <div class="pv-photo">Д</div>
+      <div class="pv-tc"><div class="pv-over">Power Yoga</div><div class="pv-name">Дмитро Шевченко</div><div class="pv-meta">⚲ Хрещатик, 18 · 5/6</div></div>
+      <div class="pv-right">
+        <div><span class="pv-time">18:00</span> <span class="pv-rel">за 11 год.</span></div>
+        <div class="pv-seg"><span><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><span class="on green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h3.5a1.5 1.5 0 010 3H9.5"/></svg></span></div>
+      </div>
+    </div>
+    <div class="pv-card" style="--el:var(--el-water)">
+      <div class="pv-photo">О</div>
+      <div class="pv-tc"><div class="pv-over">Qigong · Парк</div><div class="pv-name">Олена Тимченко</div><div class="pv-meta">⚲ Парк Шевченка · 1/6</div></div>
+      <div class="pv-right">
+        <div><span class="pv-time">08:00</span> <span class="pv-rel">за 2 дн.</span></div>
+        <div class="pv-seg"><span><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><span class="on green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ЯК ПРАЦЮЄ -->
+<section class="section" id="how">
+  <div class="section-inner">
+    <div class="sec-eyebrow">Три кроки</div>
+    <div class="sec-title">Як це працює</div>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><h3>Створіть простір</h3><p>Профіль, дисципліни, розклад. Кілька хвилин — і вас можна знайти.</p></div>
+      <div class="step"><div class="step-n">2</div><h3>Учні бачать ваші заняття</h3><p>Жива стрічка занять поряд. Бронювання й оплата — в одне торкання.</p></div>
+      <div class="step"><div class="step-n">3</div><h3>Репутація росте з вами</h3><p>Кожне заняття, кожна довіра — ваші. Переносні, незалежні від платформи.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ВІТРИНА ПРИСТРОЇВ -->
+<section class="section">
+  <div class="section-inner">
+    <div class="sec-eyebrow">Один продукт · будь-який екран</div>
+    <div class="sec-title">Завжди під рукою</div>
+    <p class="sec-sub">Телефон у залі, планшет на ресепшені, ноутбук удома — одна жива стрічка скрізь. Працює у браузері, ставиться як застосунок.</p>
+
+    <div class="devices">
+      <!-- ДЕСКТОП -->
+      <div class="dev-desktop">
+        <div class="desktop-frame">
+          <div class="desktop-bar"><i></i><i></i><i></i><span class="desktop-url">flowos.app/стрічка</span></div>
+          <div class="desktop-body">
+            <div class="desktop-nav">
+              <div class="dn-item on"><span class="d"></span>Стрічка</div>
+              <div class="dn-item"><span class="d"></span>Пошук</div>
+              <div class="dn-item"><span class="d"></span>Заняття</div>
+              <div class="dn-item"><span class="d"></span>Профіль</div>
+            </div>
+            <div class="desktop-feed">
+              <div class="mini-card" style="--el:var(--el-earth)"><div class="mini-ph">А</div><div class="mini-tc"><div class="mini-name">Анна Коваленко</div><div class="mini-sub">Hatha · 3/6</div></div><span class="mini-time">10:00</span><span class="mini-dot"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+              <div class="mini-card" style="--el:var(--el-fire)"><div class="mini-ph">Д</div><div class="mini-tc"><div class="mini-name">Дмитро Шевченко</div><div class="mini-sub">Power · 5/6</div></div><span class="mini-time">18:00</span><span class="mini-dot green"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+              <div class="mini-card" style="--el:var(--el-water)"><div class="mini-ph">О</div><div class="mini-tc"><div class="mini-name">Олена Тимченко</div><div class="mini-sub">Qigong · 1/6</div></div><span class="mini-time">08:00</span><span class="mini-dot green"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="desktop-stand"></div>
+        <div class="desktop-base"></div>
+        <div class="dev-label">Десктоп</div>
+      </div>
+
+      <!-- ПЛАНШЕТ -->
+      <div class="dev-tablet">
+        <div class="tablet-frame">
+          <div class="tablet-screen">
+            <div class="tablet-h">Стрічка</div>
+            <div class="mini-card" style="--el:var(--el-earth)"><div class="mini-ph">А</div><div class="mini-tc"><div class="mini-name">Анна Коваленко</div><div class="mini-sub">Hatha · 3/6</div></div><span class="mini-dot"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+            <div class="mini-card" style="--el:var(--el-fire)"><div class="mini-ph">Д</div><div class="mini-tc"><div class="mini-name">Дмитро Ш.</div><div class="mini-sub">Power · 5/6</div></div><span class="mini-dot green"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+            <div class="mini-card" style="--el:var(--el-water)"><div class="mini-ph">О</div><div class="mini-tc"><div class="mini-name">Олена Т.</div><div class="mini-sub">Qigong · 1/6</div></div><span class="mini-dot green"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span></div>
+          </div>
+        </div>
+        <div class="dev-label">Планшет</div>
+      </div>
+
+      <!-- ТЕЛЕФОН -->
+      <div class="dev-phone">
+        <div class="phone-frame">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="phone-h">Стрічка</div>
+            <div class="mini-card" style="--el:var(--el-earth)"><div class="mini-ph">А</div><div class="mini-tc"><div class="mini-name">Анна К.</div><div class="mini-sub">3/6</div></div></div>
+            <div class="mini-card" style="--el:var(--el-fire)"><div class="mini-ph">Д</div><div class="mini-tc"><div class="mini-name">Дмитро Ш.</div><div class="mini-sub">5/6</div></div></div>
+            <div class="mini-card" style="--el:var(--el-water)"><div class="mini-ph">О</div><div class="mini-tc"><div class="mini-name">Олена Т.</div><div class="mini-sub">1/6</div></div></div>
+          </div>
+        </div>
+        <div class="dev-label">Телефон</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ДЛЯ КОГО -->
+<section class="section">
+  <div class="section-inner">
+    <div class="sec-eyebrow">Одна людина · кілька ролей</div>
+    <div class="sec-title">Для кого це</div>
+    <div class="who">
+      <div class="who-card" style="--accent:var(--el-fire);--accent-lo:var(--ouchre-lo)">
+        <div class="who-icon"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 21 12 17l-5.5 4L8 13.5 3 9l6.5-.5z"/></svg></div>
+        <h3>Викладач</h3>
+        <p>Ведете заняття та будуєте репутацію, яку не можна відібрати.</p>
+        <span class="who-win"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>0% з доходу</span>
+      </div>
+      <div class="who-card" style="--accent:var(--el-water);--accent-lo:rgba(63,107,143,.12)">
+        <div class="who-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0112 0v1"/></svg></div>
+        <h3>Учень</h3>
+        <p>Знаходите викладачів, вартих довіри, без алгоритму, що торгує увагою.</p>
+        <span class="who-win"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Пошук за довірою</span>
+      </div>
+      <div class="who-card" style="--accent:var(--el-earth);--accent-lo:var(--ouchre-lo)">
+        <div class="who-icon"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/><path d="M3 11h18"/></svg></div>
+        <h3>Студія</h3>
+        <p>Керуєте простором і командою. Приваблюєте тим, що ви справді гарні.</p>
+        <span class="who-win"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Без платного рейтингу</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ЧОМУ НЕ КИНУТЬ -->
+<section class="trust-band">
+  <div class="trust-inner">
+    <div class="sec-eyebrow">У чому підступ? Його немає.</div>
+    <div class="sec-title">Що ми ніколи не зробимо</div>
+    <div class="trust-grid">
+      <div class="trust-item"><div class="chk"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div><div><h4>Нуль відсотків з доходу</h4><p>Ми не беремо частку з того, що ви заробляєте працею. Назавжди.</p></div></div>
+      <div class="trust-item"><div class="chk"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div><div><h4>Довіра не продається</h4><p>Репутацію не можна купити чи проплатити. Тільки заслужити.</p></div></div>
+      <div class="trust-item"><div class="chk"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div><div><h4>Без реклами й продажу даних</h4><p>Ваші дані служать вам, а не рекламодавцям. Жодного таргетингу.</p></div></div>
+      <div class="trust-item"><div class="chk"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></div><div><h4>Відкритий код</h4><p>Фундамент відкритий. Ви не заручник платформи — можете піти з усім своїм.</p></div></div>
+    </div>
+    <div class="trust-foot">Усі зобовʼязання записано публічно в <a href="#">конституції продукту</a> — і їх не можна тихо змінити.</div>
+  </div>
+</section>
+
+<!-- ФІНАЛ -->
+<section class="closing">
+  <h2>Збудуйте те, що залишиться вашим</h2>
+  <p>Десять років практики, кожен учень, кожна довіра — ваші, незалежно від того, що буде з нами.</p>
+  <a href="#" class="btn big">Почати безкоштовно</a>
+</section>
+
+<div class="footer">
+  <div><a href="#">Конституція</a> · <a href="#">Як працює</a> · <a href="#">Відкритий код</a> · <a href="#">Контакти</a></div>
+  <div style="margin-top:10px">FlowOS — інфраструктура для живої практики. Відкритий код.</div>
+</div>
+</body>
+</html>

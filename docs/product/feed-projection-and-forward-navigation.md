@@ -41,8 +41,9 @@ Three movements stay distinct:
 ## F3 — header path is a decorative position indicator (for now)
 
 The header path `flow › crm › …` is a DECORATIVE position indicator (overflow/collapse on narrow), with
-NO clickable transitions yet. It replaces the duplicated title. Segment-click comes later when a route
-tree exists; route-hierarchy work is DEFERRED.
+NO clickable transitions yet. It replaces the duplicated title (the wasted-vertical "STUDIO / CRM"
+double heading). Segment-click comes later when a route tree exists; route-hierarchy work is DEFERRED
+(path is decorative → no tree needed yet).
 
 ## CODE / IMPLEMENTATION FLAGS
 1. Split base feed-item vs event-flavoured IFeedItem; define projection rules (event → whose feed).

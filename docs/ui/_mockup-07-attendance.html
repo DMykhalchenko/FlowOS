@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — відвідуваність (адмін)</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-hi:#6d8d49; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.4);
+  --ouchre:#b6852f; --ouchre-lo:rgba(182,133,47,.14);
+  --rust:#c2603e; --rust-lo:rgba(194,96,62,.13);
+  --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-fire:#c2603e; --el-metal:#9a9a9a; --el-water:#3f6b8f; --el-wood:#5e7a3f;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--sumi);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 100px}
+.screen{max-width:600px;margin:0 auto}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--take);border-radius:6px;padding:10px 14px;margin:0 0 18px}
+.note b{color:var(--take)}
+
+.back{font-size:13px;color:var(--sumi-3);text-decoration:none;display:inline-flex;align-items:center;gap:6px;margin-bottom:14px}
+.back svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.back:hover{color:var(--take)}
+
+.slot-ctx{background:var(--paper-1);border:1px solid var(--line-1);border-radius:14px;border-left:4px solid var(--el-earth);padding:16px 18px;margin-bottom:18px}
+.slot-ctx .t{font-family:var(--title);font-size:21px;font-weight:600;margin-bottom:6px}
+.slot-ctx .m{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sumi-2)}
+.slot-ctx .m .it{display:inline-flex;align-items:center;gap:5px}
+.slot-ctx .m svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.7}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.bar h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3)}
+.bar .sum{font-size:12px;color:var(--sumi-3)}
+.bar .sum b{color:var(--take)}
+
+/* рядок учня + відмітка present/noshow капсулою EN/UK */
+.at{display:flex;align-items:center;gap:13px;background:var(--paper-1);border:1px solid var(--line-1);border-radius:12px;padding:12px 14px;margin-bottom:9px}
+.at-av{width:42px;height:42px;border-radius:10px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--sumi-4));display:flex;align-items:center;justify-content:center;font-family:var(--title);font-size:17px;color:var(--paper-1)}
+.at-main{flex:1;min-width:0}
+.at-name{font-size:15px;font-weight:600;color:var(--sumi);line-height:1.15}
+.at-sub{font-size:11px;color:var(--sumi-3);margin-top:2px}
+/* капсула відмітки — той самий EN/UK патерн */
+.mark{display:inline-flex;border:1px solid var(--line-1);border-radius:7px;overflow:hidden;flex-shrink:0}
+.mark button{height:34px;padding:0 12px;border:0;background:transparent;color:var(--sumi-2);font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:.1s}
+.mark button+button{border-left:1px solid var(--line-1)}
+.mark button svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2}
+.mark button.present.on{background:var(--take);color:#fbf7ee}
+.mark button.noshow.on{background:var(--rust);color:#fbf7ee}
+.mark button:not(.on):hover{background:var(--paper-deep)}
+/* pending = ще не відмічено, обидві нейтральні */
+
+/* присутність → довіра (делікатно, не рушій) */
+.trust-hint{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--take);margin-top:3px}
+.trust-hint svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2}
+
+.seal{margin-top:16px;padding:15px 16px;background:var(--paper-1);border:1px solid var(--line-1);border-radius:12px;display:flex;align-items:center;gap:13px}
+.seal-i{width:40px;height:40px;border-radius:10px;background:var(--take-lo);color:var(--take);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.seal-i svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8}
+.seal-t{flex:1;min-width:0}
+.seal-t .h{font-size:14px;font-weight:600;color:var(--sumi)}
+.seal-t .s{font-size:11px;color:var(--sumi-3);margin-top:2px;line-height:1.4}
+.btn{height:40px;padding:0 18px;border:none;border-radius:8px;background:var(--take);color:#fbf7ee;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--take-hi)}
+.btn:disabled{background:var(--sumi-4);cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="note"><b>Відвідуваність.</b> На фактах коду: статуси <b>Pending / Present / NoShow</b>; Present з абонементом списує візит. Під капотом присутність → trust-signal (ActOccurrence + взаємне підтвердження, RES-010) — в UI вчитель просто відмічає, рушій працює нижче. Відкривається зі слота.</div>
+
+  <a href="#" class="back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>До розкладу</a>
+
+  <div class="slot-ctx">
+    <div class="t">Hatha Yoga</div>
+    <div class="m">
+      <span class="it"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Вт, 16 черв · 10:00–12:00</span>
+      <span class="it"><svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/></svg>My Studio</span>
+    </div>
+  </div>
+
+  <div class="bar">
+    <h2>Відмітьте присутніх</h2>
+    <span class="sum"><b>2</b> присутні · 1 не відмічено</span>
+  </div>
+
+  <!-- present -->
+  <div class="at">
+    <div class="at-av">М</div>
+    <div class="at-main">
+      <div class="at-name">Марія Левченко</div>
+      <div class="at-sub">Абонемент · візит спишеться при «Прийшла»</div>
+      <span class="trust-hint"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 21 12 17l-5.5 4L8 13.5 3 9z"/></svg>присутність зміцнює довіру</span>
+    </div>
+    <div class="mark">
+      <button class="present on"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Прийшла</button>
+      <button class="noshow"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+
+  <!-- present -->
+  <div class="at">
+    <div class="at-av">І</div>
+    <div class="at-main">
+      <div class="at-name">Ігор Бондаренко</div>
+      <div class="at-sub">Разова оплата · сплачено</div>
+      <span class="trust-hint"><svg viewBox="0 0 24 24"><path d="M12 2l2.5 6.5L21 9l-5 4.5L17.5 21 12 17l-5.5 4L8 13.5 3 9z"/></svg>присутність зміцнює довіру</span>
+    </div>
+    <div class="mark">
+      <button class="present on"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Прийшов</button>
+      <button class="noshow"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+
+  <!-- pending — ще не відмічено -->
+  <div class="at">
+    <div class="at-av">О</div>
+    <div class="at-main">
+      <div class="at-name">Олена Кравець</div>
+      <div class="at-sub">Абонемент · 2 заняття лишилось</div>
+    </div>
+    <div class="mark">
+      <button class="present"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Прийшла</button>
+      <button class="noshow"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>Ні</button>
+    </div>
+  </div>
+
+  <!-- запечатати заняття -->
+  <div class="seal">
+    <div class="seal-i"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <div class="seal-t">
+      <div class="h">Завершити заняття</div>
+      <div class="s">Після завершення відмітки фіксуються, візити списуються, сигнали довіри видаються.</div>
+    </div>
+    <button class="btn" disabled>Завершити</button>
+  </div>
+</div>
+</body>
+</html>
