@@ -10,8 +10,8 @@
             var hasHost    = context.User.IsInRole(FlowOSRoles.Host);
         }
         <nav class="flow-space-switch" aria-label="@Localizer["Space.Spaces"]">
-            <a href="@(hasStudent ? "/dashboard" : "/activate")"
-               class="flow-space-option @(IsStudentActive ? "is-active" : "") @(!hasStudent ? "is-locked" : "")"
+            <a href="/dashboard"
+               class="flow-space-option @(IsStudentActive ? "is-active" : "")"
                aria-current="@(IsStudentActive ? "page" : null)">@Localizer["Space.Student"]</a>
 
             <a href="@(hasTeacher ? "/practitioner/profile" : "/activate")"

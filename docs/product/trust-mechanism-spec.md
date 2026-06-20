@@ -190,6 +190,43 @@ A person cannot witness their own participation.
 
 ---
 
+## Presence without an independent Host — why mutual confirmation needs no anti-gaming hardening (EDGE-001 clarification, RES-010)
+
+When there is no independent Host (the teacher rents a space and runs the session, or a
+session happens where no separate person is responsible for the space), the Host
+contribution **collapses into the teacher**. Presence is then recorded by **mutual
+confirmation** between teacher and student(s) — each confirms the other's presence
+(EDGE-001 resolution). This is a fully valid way for trust to move; it is **not** a
+degraded or "weaker" mode requiring extra protection. The reasoning, recorded so it is
+not re-litigated with imported marketplace logic:
+
+- **Trust is the value of the two, not a public metric.** TrustRank is removed; trust
+  moves on **pair edges**, never into a public score. A confirmed act between teacher and
+  student is a value meaningful **to them**, convertible to no third-party advantage
+  (no rank, no ordering, no visibility uplift over others).
+- **Therefore "collusion" is self-defeating, not a threat.** Two parties confirming a
+  meeting that did not happen would inflate only a value that is meaningful to *them* and
+  buys *them* nothing externally — they would be deceiving themselves. There is no third
+  party misled, no advantage extracted. The incentive to game is absent, so there is
+  nothing to defend against. (This is the same structural property as TrustRank removal:
+  the only path to Довіра is genuine participation, because inflated Довіра is worthless.)
+- **The independent Host therefore strengthens the *reliability of the recorded fact*,
+  not "defense against gaming."** A neutral witness makes the occurrence-record sturdier,
+  but its absence does not open a gaming hole — because the hole would lead nowhere.
+- **The one hard requirement remains the role-in-act rule: ≥2 different people.** Not as
+  anti-collusion, but as the logical floor of "a meeting occurred" — one person is not a
+  meeting and cannot witness their own participation. A teacher running a 1-on-1 with a
+  student satisfies this (two different people); a single person recording themselves does
+  not.
+
+Design consequence (for street/no-host sessions, the practitioner-as-host case, and a
+teacher operating over a studio that is not in the system): **trust moves normally via
+mutual confirmation; device codes (QR/rotating) remain an *optional* reliability
+strengthening, never a requirement** — because there is no gaming incentive that would
+make them necessary. Do not gate no-host acts behind extra hardening.
+
+---
+
 ## Walk-in: commit-on-presence (EDGE-001)
 
 The slot (pre-signed contract) supports **late participant addition**: the Host adds
@@ -272,6 +309,12 @@ optional weighted act. The Host's part is orthogonal.
 
 Anti-gaming property: the physical-witness requirement means fictional meetings cannot
 inflate trust. The Host's part is required to prove a body actually gathered.
+
+> **But the Host-witness is not the *only* valid presence record** — see "Presence
+> without an independent Host" above. When no independent Host exists, mutual
+> confirmation between teacher and student is a full substitute, because inflated trust
+> is worthless (no public metric to game). The independent Host adds reliability to the
+> fact-record; it is not a precondition for trust to move.
 
 ---
 
@@ -428,7 +471,10 @@ the ledger governs history. Severing connection never rewrites act history.
 Closed: K1 (held — quality verdict stays with participants, not presence-key), K2
 (slot-as-contract), K3 (domain port IPresenceProof; first impl = mutual confirmation;
 Shamir rejected with reason; signature-aggregation noted as crypto direction if needed),
-K5 (group = N shared-vertex acts; nature-matched edges; no student↔student).
+K5 (group = N shared-vertex acts; nature-matched edges; no student↔student),
+RES-010 (presence without independent Host = mutual confirmation, valid and
+un-hardened — inflated trust is worthless, so no gaming incentive; ≥2 different people
+is the only floor).
 
 ---
 

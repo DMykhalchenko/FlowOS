@@ -10,52 +10,66 @@ namespace FlowOS.Tests.Component;
 public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
 {
     [Fact]
-    public void StudentOnly_ShowsStudentTab_AndNoOthers()
+    public void StudentOnly_TeacherAndStudioTabsLocked()
     {
         var cut = RenderSwitcher([FlowOSRoles.Student]);
 
         var tabs = cut.FindAll("a.flow-space-option");
-        Assert.Single(tabs);
-        Assert.Contains("Student", tabs[0].TextContent);
+        Assert.Equal(3, tabs.Count);
+        var teacher = tabs.Single(t => t.TextContent.Contains("Teacher"));
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.Contains("is-locked", teacher.GetAttribute("class") ?? "");
+        Assert.Contains("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     [Fact]
-    public void TeacherOnly_ShowsTeacherTab_AndNoOthers()
+    public void TeacherOnly_TeacherTabUnlocked_StudioLocked()
     {
         var cut = RenderSwitcher([FlowOSRoles.Teacher]);
 
         var tabs = cut.FindAll("a.flow-space-option");
-        Assert.Single(tabs);
-        Assert.Contains("Teacher", tabs[0].TextContent);
+        Assert.Equal(3, tabs.Count);
+        var teacher = tabs.Single(t => t.TextContent.Contains("Teacher"));
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.DoesNotContain("is-locked", teacher.GetAttribute("class") ?? "");
+        Assert.Contains("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     [Fact]
-    public void StudentAndTeacher_ShowsBothTabs()
+    public void StudentAndTeacher_StudioRemainsLocked()
     {
         var cut = RenderSwitcher([FlowOSRoles.Student, FlowOSRoles.Teacher]);
 
         var tabs = cut.FindAll("a.flow-space-option");
-        Assert.Equal(2, tabs.Count);
+        Assert.Equal(3, tabs.Count);
         Assert.Contains(tabs, t => t.TextContent.Contains("Student"));
         Assert.Contains(tabs, t => t.TextContent.Contains("Teacher"));
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.Contains("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     [Fact]
-    public void NoFacetRoles_NoTabsRendered()
+    public void NoFacetRoles_AllThreeTabsShown_TeacherAndStudioLocked()
     {
         var cut = RenderSwitcher([]);
 
-        Assert.Empty(cut.FindAll("a.flow-space-option"));
+        var tabs = cut.FindAll("a.flow-space-option");
+        Assert.Equal(3, tabs.Count);
+        var teacher = tabs.Single(t => t.TextContent.Contains("Teacher"));
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.Contains("is-locked", teacher.GetAttribute("class") ?? "");
+        Assert.Contains("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     [Fact]
-    public void HostRole_ShowsStudioTab()
+    public void HostRole_StudioTabUnlocked()
     {
         var cut = RenderSwitcher([FlowOSRoles.Host]);
 
         var tabs = cut.FindAll("a.flow-space-option");
-        Assert.Single(tabs);
-        Assert.Contains("Studio", tabs[0].TextContent);
+        Assert.Equal(3, tabs.Count);
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.DoesNotContain("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     [Fact]
@@ -85,12 +99,13 @@ public sealed class FlowSpaceSwitcherTests : FlowOSTestContext
     }
 
     [Fact]
-    public void HostStaffIsAbsent_WhenUserHasNoHostRole()
+    public void HostStaffLocked_WhenUserHasNoHostRole()
     {
         var cut = RenderSwitcher([FlowOSRoles.Student]);
 
         var tabs = cut.FindAll("a.flow-space-option");
-        Assert.DoesNotContain(tabs, t => t.TextContent.Contains("Studio"));
+        var studio = tabs.Single(t => t.TextContent.Contains("Studio"));
+        Assert.Contains("is-locked", studio.GetAttribute("class") ?? "");
     }
 
     private IRenderedComponent<FlowSpaceSwitcher> RenderSwitcher(IEnumerable<string> roles)
