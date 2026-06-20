@@ -7,6 +7,10 @@
         <header class="flow-header">
             <a class="flow-brand" href="/dashboard">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                @if (!IsActive("/me/feed"))
+                {
+                    <span class="flow-brand-dot" aria-hidden="true"></span>
+                }
             </a>
             <FlowSpaceSwitcher />
             <div class="flow-header-actions">
@@ -56,10 +60,7 @@
         <a href="/me/feed"
            class="flow-nav-dock-btn @(IsActive("/me/feed") ? "is-active" : "")"
            aria-current="@(IsActive("/me/feed") ? "page" : null)">
-            <span class="flow-nav-dock-icon">
-                <FlowIcon Name="feed" Size="24" />
-                <span class="flow-nav-dock-dot" aria-hidden="true"></span>
-            </span>
+            <FlowIcon Name="feed" Size="24" />
             <span>@Localizer["Nav.Feed"]</span>
         </a>
         <a href="/calendar"
