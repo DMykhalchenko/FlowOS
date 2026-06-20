@@ -1,0 +1,94 @@
+using Bogus;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Seeding;
+
+// S1 — Учень (new) / Перший контакт (TRC-VERIFY-SCENARIOS-001)
+// Seeds an unverified student identity (EmailConfirmed=false, no domain profile) and a
+// discoverable teacher with an open slot, so the Contact→Activation walkthrough has real data.
+// Idempotent: skips entirely if the demo-s1 tenant already exists.
+internal sealed class DemoStudentFirstContactScenario : ISeedScenario
+{
+    private const string TenantSlug = "demo-s1";
+    public const string StudentEmail = "s1.student@demo.flowos.ua";
+    public const string TeacherEmail = "s1.teacher@demo.flowos.ua";
+    public const string DemoPassword = "Demo!S1#2026";
+
+    public string Name => "demo-student-first-contact";
+
+    public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var tenantRepository = services.GetRequiredService<ITenantRepository>();
+        if (await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+            return;
+
+        var tenantId = TenantId.New();
+        await tenantRepository.AddAsync(
+            Tenant.Create(tenantId, "Demo S1 — Перший контакт", TenantSlug),
+            cancellationToken).ConfigureAwait(false);
+        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var faker = new Faker("uk") { Random = new Randomizer(20260101) };
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+
+        // Unverified student — S1 actor; verification gate is the walkthrough's first obstacle.
+        var student = FlowOSUser.CreatePlatformUser(StudentEmail);
+        student.EmailConfirmed = false;
+        ThrowIfFailed(await userManager.CreateAsync(student, DemoPassword).ConfigureAwait(false), "S1 student");
+
+        // Verified teacher — discoverable on the feed.
+        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        teacher.EmailConfirmed = true;
+        ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S1 teacher");
+
+        var teacherActorId = new PlatformActorId(teacher.Id);
+
+        var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
+            .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<AddDisciplineHandler>()
+            .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Hatha", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<OpenTrustLedgerHandler>()
+            .HandleAsync(new OpenTrustLedgerCommand(teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        // Future open slot — student discovers and books during walkthrough.
+        var now = DateTimeOffset.UtcNow;
+        var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
+            .HandleAsync(new CreateScheduleSlotCommand(
+                tenantId,
+                faker.Lorem.Sentence(3),
+                now.AddDays(3),
+                now.AddDays(3).AddHours(1),
+                12), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<OpenSlotForBookingHandler>()
+            .HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotDto.Id)), cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private static void ThrowIfFailed(IdentityResult result, string label)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Demo seed failed ({label}): {string.Join("; ", result.Errors.Select(e => e.Description))}");
+    }
+}
