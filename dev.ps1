@@ -408,39 +408,59 @@ function Invoke-Deploy {
 
 # The compose stack (Postgres + app) needs a running container runtime. Without this preflight,
 # `deploy run` fails deep inside compose with an opaque error when Podman/Docker is not up (#1200).
+function Wait-PodmanSocket {
+    param([int]$TimeoutSeconds)
+    # Get SSH port from the default connection so we can TCP-check it (fast) before the
+    # more expensive `podman info` call. This avoids a ~5 s SSH timeout per poll tick.
+    $sshPort = $null
+    try {
+        $inspect = & podman machine inspect 2>$null | ConvertFrom-Json
+        $sshPort = $inspect.SSHConfig.Port
+    } catch {}
+
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 2
+        if ($sshPort) {
+            $tcp = [System.Net.Sockets.TcpClient]::new()
+            try { $tcp.Connect('127.0.0.1', $sshPort); $portOpen = $true } catch { $portOpen = $false } finally { $tcp.Dispose() }
+            if (-not $portOpen) { continue }  # SSH not listening yet — skip the slower podman info
+        }
+        if (Test-PodmanAvailable) {
+            Write-Host "  Podman socket ready." -ForegroundColor Green
+            return $true
+        }
+    }
+    return $false
+}
+
 function Assert-ContainerRuntimeReady {
     param([string]$Stage)
     if (Test-PodmanAvailable) { return }
 
-    # Windows + WSL: if a machine exists but the socket is dead, kick WSL and retry.
-    # This handles the common case where the machine reports "running" but the WSL socket
-    # is in a dead-network state after a stop/start cycle.
+    # Windows + WSL: recover from a dead or stopped Podman machine automatically.
     if ($IsWindows -and (Get-Command "podman" -ErrorAction SilentlyContinue)) {
         try { $machines = & podman machine list --format json 2>$null | ConvertFrom-Json } catch { $machines = @() }
 
-        $needsRestart = $machines | Where-Object { $_.Running -eq $true }
-        $needsStart   = $machines | Where-Object { $_.Running -ne $true }
+        $runningMachines = @($machines | Where-Object { $_.Running -eq $true })
+        $stoppedMachines = @($machines | Where-Object { $_.Running -ne $true })
 
-        if ($needsRestart) {
-            Write-Host "  Podman socket unreachable (dead WSL network). Restarting via 'wsl --shutdown' + 'podman machine start'..." -ForegroundColor Yellow
-            & wsl --shutdown 2>$null
-            & podman machine start 2>$null
-        } elseif ($needsStart) {
-            Write-Host "  Podman machine found but stopped. Starting..." -ForegroundColor Yellow
-            & podman machine start 2>$null
-        }
+        if ($runningMachines) {
+            # Machine says running but podman info failed — it may have just started.
+            # Wait up to 20 s before resorting to a harder reset.
+            Write-Host "  Podman socket unreachable but machine reports running — waiting up to 20 s..." -ForegroundColor Yellow
+            if (Wait-PodmanSocket -TimeoutSeconds 20) { return }
 
-        if ($needsRestart -or $needsStart) {
-            # Poll until the socket responds (WSL takes variable time; 30 s covers slow machines).
-            $deadline = (Get-Date).AddSeconds(30)
-            Write-Host "  Waiting for Podman socket..." -ForegroundColor Yellow
-            while ((Get-Date) -lt $deadline) {
-                Start-Sleep -Seconds 3
-                if (Test-PodmanAvailable) {
-                    Write-Host "  Podman socket ready." -ForegroundColor Green
-                    return
-                }
-            }
+            # Still dead. WSL networking stack is stuck; restart the machine cleanly.
+            Write-Host "  Socket still unreachable. Restarting Podman machine..." -ForegroundColor Yellow
+            & podman machine stop 2>$null
+            Start-Sleep -Seconds 3
+            & podman machine start 2>$null
+            if (Wait-PodmanSocket -TimeoutSeconds 45) { return }
+        } elseif ($stoppedMachines) {
+            Write-Host "  Podman machine stopped. Starting..." -ForegroundColor Yellow
+            & podman machine start 2>$null
+            if (Wait-PodmanSocket -TimeoutSeconds 45) { return }
         }
     }
 
