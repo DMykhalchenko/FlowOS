@@ -4,6 +4,7 @@
 @using FlowOS.Modules.Payments.Application.Queries
 @using FlowOS.Modules.Payments.Domain.Aggregates
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Payments
 @inject IPaymentAdminClient PaymentClient
 @inject NavigationManager Navigation
@@ -63,13 +64,17 @@ else
             @if (_payments.Count > 0 || _loaded)
             {
                 <section class="flow-panel" aria-label="@Localizer["PaymentList.ListAria"]">
-                    <FlowDataGrid TItem="PaymentDto"
-                                  Items="@_payments"
-                                  Columns="@PaymentColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["PaymentList.EmptyText"]"
-                                  OnRowClick="@SelectPaymentAsync"
-                                  RowCssClass="@(p => p.Id == _selectedId ? "is-selected" : "")" />
+                    <div class="pl-card-list" role="list" aria-label="@Localizer["PaymentList.ListAria"]">
+                        @foreach (var payment in _payments)
+                        {
+                            var py = payment;
+                            var feedItem = new PaymentFeedItem(py);
+                            <div role="listitem">
+                                <FlowCard Item="@feedItem"
+                                          OnOpen="@(() => SelectPaymentAsync(py))" />
+                            </div>
+                        }
+                    </div>
 
                     @if (_totalPages > 1)
                     {
@@ -137,8 +142,6 @@ else
 
     private static readonly string[] _statuses = Enum.GetNames<PaymentStatus>();
 
-    private IReadOnlyList<FlowDataGridColumn<PaymentDto>> PaymentColumns => _columns ??= BuildColumns();
-    private IReadOnlyList<FlowDataGridColumn<PaymentDto>>? _columns;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -231,14 +234,6 @@ else
             ? tenantId
             : null;
     }
-
-    private IReadOnlyList<FlowDataGridColumn<PaymentDto>> BuildColumns() =>
-    [
-        new() { Header = Localizer["PaymentList.ColAmount"], Value = p => Money.FromKopecks(p.AmountKopecks).ToDisplay() },
-        new() { Header = Localizer["PaymentList.ColDescription"], Value = p => p.Description },
-        new() { Header = Shared["Table.Status"], Value = p => p.Status, Template = p => @<span class="@BadgeClass(p.Status)">@p.Status</span> },
-        new() { Header = Localizer["PaymentList.ColCreated"], Value = p => p.CreatedAt.ToString("g") },
-    ];
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
