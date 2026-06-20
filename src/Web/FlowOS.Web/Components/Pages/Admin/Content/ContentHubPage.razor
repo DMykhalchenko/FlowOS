@@ -4,6 +4,7 @@
 @using FlowOS.Modules.ContentHub.Domain.Aggregates
 @using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.ContentHub
 @inject IContentAdminClient ContentClient
 @inject ITenantRepository TenantRepository
@@ -69,13 +70,17 @@ else
             else
             {
                 <section class="flow-panel" aria-label="@Localizer["ContentHub.ListAria"]">
-                    <FlowDataGrid TItem="ContentPageListItemDto"
-                                  Items="@_pages"
-                                  Columns="@PageColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["ContentHub.EmptyBody"]"
-                                  OnRowClick="@SelectPageAsync"
-                                  RowCssClass="@(p => p.Id == _selectedId ? "is-selected" : "")" />
+                    <div class="ch-card-list" role="list" aria-label="@Localizer["ContentHub.ListAria"]">
+                        @foreach (var page in _pages)
+                        {
+                            var p = page;
+                            var feedItem = new ContentPageFeedItem(p);
+                            <div role="listitem">
+                                <FlowCard Item="@feedItem"
+                                          OnOpen="@(() => SelectPageAsync(p))" />
+                            </div>
+                        }
+                    </div>
 
                     @if (_totalPages > 1)
                     {
@@ -196,8 +201,6 @@ else
     private string? _tenantSlug;
     private ContentListState _state = ContentListState.Loading;
 
-    private IReadOnlyList<FlowDataGridColumn<ContentPageListItemDto>> PageColumns => _pageColumns ??= BuildPageColumns();
-    private IReadOnlyList<FlowDataGridColumn<ContentPageListItemDto>>? _pageColumns;
 
     private static readonly string[] StatusFilters = ["All", "Draft", "Published", "Archived"];
 
@@ -253,13 +256,6 @@ else
 
         await LoadPageAsync();
     }
-
-    private IReadOnlyList<FlowDataGridColumn<ContentPageListItemDto>> BuildPageColumns() =>
-    [
-        new() { Header = Localizer["ContentHub.ColTitle"], Value = p => p.Title },
-        new() { Header = Shared["Table.Status"], Value = p => p.Status, Template = p => @<span class="@BadgeClass(p.Status)">@p.Status</span> },
-        new() { Header = Shared["Table.Updated"], Value = p => p.UpdatedAt.ToString("d MMM yyyy") },
-    ];
 
     private Task SelectPageAsync(ContentPageListItemDto page)
     {
