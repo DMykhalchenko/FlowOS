@@ -2,6 +2,7 @@
 @using FlowOS.Modules.Platform.Domain.Identity
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@inject NavigationManager Nav
 
 <PageTitle>@Localizer["Settings.PageTitle"]</PageTitle>
 
@@ -16,6 +17,21 @@
             <a class="me-tab me-tab--active" href="/me/settings" aria-current="page">@Localizer["MyBookings.TabSettings"]</a>
         </nav>
     </header>
+
+    <section class="st-section" aria-labelledby="st-spaces-hdr">
+        <p id="st-spaces-hdr" class="st-section-eyebrow">@Shared["Space.Spaces"]</p>
+        <nav class="st-space-nav" aria-label="@Shared["Space.Spaces"]">
+            <a href="/me/feed" class="st-space-link">@Shared["Space.Student"]</a>
+            @if (_hasTeacher)
+            {
+                <a href="/practitioner/profile" class="st-space-link">@Shared["Space.Teacher"]</a>
+            }
+            @if (_hasHost)
+            {
+                <a href="/admin/crm" class="st-space-link">@Shared["Space.Studio"]</a>
+            }
+        </nav>
+    </section>
 
     <section class="st-section" aria-labelledby="st-roles-hdr">
         <p id="st-roles-hdr" class="st-section-eyebrow">@Localizer["Settings.EyebrowRoles"]</p>

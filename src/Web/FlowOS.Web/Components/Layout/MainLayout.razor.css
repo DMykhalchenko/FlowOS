@@ -61,3 +61,13 @@
     border-color: var(--take);
     outline: none;
 }
+
+/* Active space label in header — replaces the FlowSpaceSwitcher tabs */
+.flow-active-feed {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    padding: 0 4px;
+    flex-shrink: 0;
+}

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — карта-сітка feed-item: акцент-камертон + смуги-ролі</title>
+<style>
+:root{
+  --paper:#e8ddc8; --paper-1:#efe7d6; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-lo:rgba(94,122,63,.13); --line-1:rgba(42,38,32,.18);
+  --el-earth:#b6852f; --el-earth-rgb:182,133,47;
+  --sans:'Zen Kaku Gothic New',-apple-system,'Segoe UI',sans-serif;
+  --title:'Zen Old Mincho',Georgia,serif;
+  --accent: 48px;
+  --gap: calc(var(--accent) * .26);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#d8ccb2;color:var(--sumi);font-family:var(--sans);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;padding:30px 18px 70px}
+.wrap{max-width:760px;margin:0 auto}
+.note{font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:1px solid var(--line-1);border-left:3px solid var(--take);border-radius:6px;padding:11px 14px;margin:0 0 20px}
+.note b{color:var(--take)}
+.lab{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sumi-3);margin:22px 0 9px}
+.card{
+  background:linear-gradient(90deg, rgba(var(--el-earth-rgb),.152) 0%, rgba(var(--el-earth-rgb),.072) 24%, rgba(var(--el-earth-rgb),.024) 42%, rgba(var(--el-earth-rgb),0) 56%), var(--paper-1);
+  border:1px solid var(--line-1); border-radius:13px;
+  padding: calc(var(--accent) * .22);
+  display:flex; align-items:center; gap: var(--gap);
+  margin-bottom:10px;
+}
+.accent{
+  width:var(--accent); height:var(--accent); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; position:relative;
+}
+.accent .glyph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--title);font-weight:600;color:var(--sumi);font-size:calc(var(--accent)*.36)}
+.accent.sq{border:1.5px solid var(--take);border-radius:33%}
+.accent.sq svg{width:calc(var(--accent)*.5);height:calc(var(--accent)*.5);color:var(--take)}
+.accent.circle{border:1.5px solid var(--el-earth);border-radius:50%}
+.left{flex:2;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--accent)*.07)}
+.right{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--accent)*.07);text-align:right;border-left:1px dashed var(--line-1);padding-left:var(--gap)}
+.r-context{font-size:calc(var(--accent)*.23);color:var(--sumi-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-context .badge{display:inline-block;background:var(--take-lo);color:var(--take);font-weight:700;font-size:calc(var(--accent)*.2);padding:1px 7px;border-radius:999px}
+.r-essence{font-size:calc(var(--accent)*.34);font-weight:600;color:var(--sumi);line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-details{font-size:calc(var(--accent)*.23);color:var(--sumi-3);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.right .r-details{justify-content:flex-end}
+.r-details svg{width:calc(var(--accent)*.26);height:calc(var(--accent)*.26);stroke:var(--sumi-3);fill:none;stroke-width:1.8;flex-shrink:0}
+.r-essence.strong{color:var(--sumi)}
+.schema .left, .schema .right{outline:1px dashed rgba(94,122,63,.4);outline-offset:2px;border-radius:4px}
+.schema .accent{outline:1px dashed rgba(182,133,47,.7);outline-offset:2px;border-radius:6px}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:5px}
+.t-accent{background:rgba(182,133,47,.16);color:#8a6420}
+.t-role{background:var(--take-lo);color:var(--take)}
+.controls{background:var(--paper-1);border:1px solid var(--line-1);border-radius:8px;padding:10px 13px;margin:6px 0 18px;font-size:12px;color:var(--sumi-2);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls input[type=range]{accent-color:var(--take)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><b>Карта-сітка feed-item.</b> Карта = <b>квадрат-Акцент</b> (камертон, найвищий, задає висоту рядка) + прямокутник, поділений на <b>ліву 2/3</b> і <b>праву 1/3</b>. Кожна частина = смуги-ролі вздовж: <b>Контекст</b> (над) · <b>Суть</b> (центр, головне) · <b>Подробиці</b> (під). Усі розміри — <b>похідні від акценту</b> (єдиний абсолют). Права частина: та сама структура смуг, але порядок смуг можна переставляти (як таблиця).</div>
+
+  <div class="lab">1 · Схема: акцент-камертон + смуги-ролі</div>
+  <div class="card schema">
+    <div class="accent circle"><span class="glyph">А</span></div>
+    <div class="left">
+      <div class="r-context"><span class="badge">Контекст</span></div>
+      <div class="r-essence">Суть (головне)</div>
+      <div class="r-details">⚲ Подробиці (+іконки)</div>
+    </div>
+    <div class="right">
+      <div class="r-context">контекст</div>
+      <div class="r-essence">суть</div>
+      <div class="r-details">подроб.</div>
+    </div>
+  </div>
+  <div class="tagrow">
+    <span class="tag t-accent">АКЦЕНТ = квадрат, камертон висоти</span>
+    <span class="tag t-role">ЛІВА 2/3: Контекст · Суть · Подробиці</span>
+    <span class="tag t-role">ПРАВА 1/3: ті ж смуги, переставні</span>
+  </div>
+
+  <div class="lab">2 · Подія (людина-акцент = коло)</div>
+  <div class="card">
+    <div class="accent circle"><span class="glyph">А</span></div>
+    <div class="left">
+      <div class="r-context">Hatha · «My Studio»</div>
+      <div class="r-essence">Анна Коваленко</div>
+      <div class="r-details">⚲ Хрещатик, 18 · 3/6</div>
+    </div>
+    <div class="right">
+      <div class="r-context">сьогодні</div>
+      <div class="r-essence strong">10:00</div>
+      <div class="r-details">за 2 год</div>
+    </div>
+  </div>
+
+  <div class="lab">3 · Платіж (іконка-акцент, права частина: суть-сума зверху)</div>
+  <div class="card" style="--el-earth-rgb:182,133,47">
+    <div class="accent sq"><svg viewBox="0 0 24 24" style="color:#b6852f"><path fill="currentColor" d="M10 20h4c3.771 0 5.657 0 6.828-1.172S22 15.771 22 12c0-.442-.002-1.608-.004-2H2c-.002.392 0 1.558 0 2c0 3.771 0 5.657 1.171 6.828S6.23 20 10 20" opacity=".5"/><path fill="currentColor" d="M9.995 4h4.01c3.781 0 5.672 0 6.846 1.116c.846.803 1.083 1.96 1.149 3.884v1H2V9c.066-1.925.303-3.08 1.149-3.884C4.323 4 6.214 4 9.995 4M12.5 15.25a.75.75 0 0 0 0 1.5H14a.75.75 0 0 0 0-1.5zm-6.5 0a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5z"/></svg></div>
+    <div class="left">
+      <div class="r-context">Абонемент · 8 занять</div>
+      <div class="r-essence">Дмитро Шевченко</div>
+      <div class="r-details">⚲ оплата карткою</div>
+    </div>
+    <div class="right">
+      <div class="r-essence strong">1 600 ₴</div>
+      <div class="r-context">очікує</div>
+      <div class="r-details">завтра</div>
+    </div>
+  </div>
+
+  <div class="lab">4 · Інша висота акценту → вся карта масштабується (камертон)</div>
+  <div class="controls">
+    <label>Акцент: <input type="range" id="acc" min="34" max="86" value="48"> <span id="accv">48px</span></label>
+    <span style="color:var(--sumi-4)">— тягни: усі смуги тримають пропорції від акценту</span>
+  </div>
+  <div class="card" id="scaler">
+    <div class="accent circle" id="scacc"><span class="glyph">О</span></div>
+    <div class="left">
+      <div class="r-context">Ashtanga · «My Studio»</div>
+      <div class="r-essence">Олег Кравець</div>
+      <div class="r-details">⚲ Хрещатик, 18 · 4/6</div>
+    </div>
+    <div class="right">
+      <div class="r-context">завтра</div>
+      <div class="r-essence strong">18:00</div>
+      <div class="r-details">1.5 год</div>
+    </div>
+  </div>
+
+  <div class="note" style="border-left-color:var(--sumi-4)">Правило підпорядкування: <b>висота акценту = висота рядка</b>; контекст/суть/подробиці масштабуються від неї (через <code>--accent</code> + <code>calc()</code>). Один абсолютний розмір на карту, решта похідна. CRM/платіж/подія = той самий каркас, інше наповнення; права частина дозволяє переставляти смуги. Людина = коло (пізніше уроборос), тип = squircle.</div>
+</div>
+
+<script>
+const acc=document.getElementById('acc'), accv=document.getElementById('accv'), scaler=document.getElementById('scaler');
+acc.addEventListener('input',()=>{const v=acc.value;scaler.style.setProperty('--accent', v+'px');accv.textContent=v+'px';});
+</script>
+</body>
+</html>

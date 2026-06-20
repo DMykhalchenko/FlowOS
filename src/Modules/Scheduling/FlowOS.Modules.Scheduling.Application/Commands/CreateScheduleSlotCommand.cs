@@ -10,7 +10,8 @@ public sealed record CreateScheduleSlotCommand(
     string Title,
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
-    int Capacity);
+    int Capacity,
+    StudioInstructorId? InstructorId = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -27,7 +28,8 @@ public sealed class CreateScheduleSlotHandler
             command.TenantId,
             command.Title,
             new TimeRange(command.StartUtc, command.EndUtc),
-            command.Capacity);
+            command.Capacity,
+            command.InstructorId);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

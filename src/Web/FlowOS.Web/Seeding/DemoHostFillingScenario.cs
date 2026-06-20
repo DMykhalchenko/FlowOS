@@ -53,6 +53,15 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         var hostActorId = new PlatformActorId(host.Id);
         var practitionerActorId = new PlatformActorId(practitioner.Id);
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(host, FlowOSRoles.Teacher).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(host, FlowOSRoles.Host).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(practitioner, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         // Host profile
         var hostProfileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, faker.Name.FullName()), cancellationToken)
@@ -71,11 +80,11 @@ internal sealed class DemoHostFillingScenario : ISeedScenario
         var practProfileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(practitionerActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);
-        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
-            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(practProfileDto.Id)), cancellationToken)
-            .ConfigureAwait(false);
         await services.GetRequiredService<AddDisciplineHandler>()
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(practProfileDto.Id), "Flow", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(practProfileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
         await services.GetRequiredService<OpenTrustLedgerHandler>()
             .HandleAsync(new OpenTrustLedgerCommand(practitionerActorId), cancellationToken)

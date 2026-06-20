@@ -44,16 +44,21 @@ internal sealed class DemoTeacherPreHostScenario : ISeedScenario
 
         var teacherActorId = new PlatformActorId(teacher.Id);
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(teacher, FlowOSRoles.Teacher).ConfigureAwait(false);
+
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
-            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
-            .ConfigureAwait(false);
-
         await services.GetRequiredService<AddDisciplineHandler>()
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Vinyasa", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenTrustLedgerHandler>()

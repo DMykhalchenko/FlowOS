@@ -95,4 +95,21 @@ public sealed class PractitionerSlugTests
         var slug = PractitionerSlug.Derive("Ab");
         Assert.True(slug.Value.Length >= 3);
     }
+
+    [Fact]
+    public void Derive_TransliteratesUkrainianName()
+    {
+        var slug = PractitionerSlug.Derive("Марія Коваленко");
+        Assert.Equal("mariia-kovalenko", slug.Value);
+    }
+
+    [Fact]
+    public void Derive_UkrainianNamesProduceDistinctSlugs()
+    {
+        var slug1 = PractitionerSlug.Derive("Іван Петров");
+        var slug2 = PractitionerSlug.Derive("Олена Бондаренко");
+        Assert.NotEqual(slug1.Value, slug2.Value);
+        Assert.NotEqual("000", slug1.Value);
+        Assert.NotEqual("000", slug2.Value);
+    }
 }

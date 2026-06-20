@@ -47,6 +47,14 @@ internal sealed class DemoHostActivationScenario : ISeedScenario
 
         var hostActorId = new PlatformActorId(host.Id);
 
+        var roleManager = services.GetRequiredService<RoleManager<FlowOSRole>>();
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Teacher))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Teacher)).ConfigureAwait(false);
+        if (!await roleManager.RoleExistsAsync(FlowOSRoles.Host))
+            await roleManager.CreateAsync(new FlowOSRole(FlowOSRoles.Host)).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(host, FlowOSRoles.Teacher).ConfigureAwait(false);
+        await userManager.AddToRoleAsync(host, FlowOSRoles.Host).ConfigureAwait(false);
+
         var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
             .HandleAsync(new CreatePractitionerProfileCommand(hostActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);

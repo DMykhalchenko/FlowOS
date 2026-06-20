@@ -50,17 +50,20 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
         if (instructorIds.Count == 0) return [];
-        var rawIds = instructorIds.Select(i => i.Value).ToList();
-        return await _db.ScheduleSlots
+        var rawIds = instructorIds.Select(i => i.Value).ToHashSet();
+        // Two-step: translatable predicates go to SQL; Contains on nullable-struct.Value.Value is in-memory.
+        var candidates = await _db.ScheduleSlots
             .Where(s =>
                 s.InstructorId != null &&
-                rawIds.Contains(s.InstructorId!.Value.Value) &&
                 s.Status == ScheduleSlotStatus.BookingOpen &&
                 s.TimeRange.StartUtc >= from &&
                 s.TimeRange.StartUtc < to)
-            .OrderBy(s => s.TimeRange.StartUtc)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+        return candidates
+            .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList();
     }
 
     public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)

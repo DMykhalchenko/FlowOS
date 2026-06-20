@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
@@ -5,6 +6,49 @@ namespace FlowOS.Modules.Practitioner.Domain.ValueObjects;
 public readonly record struct PractitionerSlug
 {
     private static readonly Regex ValidPattern = new(@"^[a-z0-9][a-z0-9\-]{1,58}[a-z0-9]$", RegexOptions.Compiled);
+
+    // Ukrainian/Russian Cyrillic → Latin transliteration (Ukrainian Cabinet romanisation).
+    // Applied in Derive() so display names with Cyrillic produce distinct, readable slugs.
+    private static readonly Dictionary<char, string> CyrillicMap = new()
+    {
+        ['а'] = "a",
+        ['б'] = "b",
+        ['в'] = "v",
+        ['г'] = "h",
+        ['ґ'] = "g",
+        ['д'] = "d",
+        ['е'] = "e",
+        ['є'] = "ie",
+        ['ж'] = "zh",
+        ['з'] = "z",
+        ['и'] = "y",
+        ['і'] = "i",
+        ['ї'] = "i",
+        ['й'] = "i",
+        ['к'] = "k",
+        ['л'] = "l",
+        ['м'] = "m",
+        ['н'] = "n",
+        ['о'] = "o",
+        ['п'] = "p",
+        ['р'] = "r",
+        ['с'] = "s",
+        ['т'] = "t",
+        ['у'] = "u",
+        ['ф'] = "f",
+        ['х'] = "kh",
+        ['ц'] = "ts",
+        ['ч'] = "ch",
+        ['ш'] = "sh",
+        ['щ'] = "shch",
+        ['ь'] = "",
+        ['ю'] = "iu",
+        ['я'] = "ia",
+        // Russian-only letters, kept for fallback
+        ['э'] = "e",
+        ['ъ'] = "",
+        ['ё'] = "e",
+    };
 
     public string Value { get; }
 
@@ -29,7 +73,19 @@ public readonly record struct PractitionerSlug
     // Derives a slug from a display name — caller must still check uniqueness.
     public static PractitionerSlug Derive(string displayName)
     {
-        var slug = displayName.Trim().ToLowerInvariant();
+        var lower = displayName.Trim().ToLowerInvariant();
+
+        // Transliterate Cyrillic characters before the ASCII-only strip.
+        var sb = new StringBuilder(lower.Length * 2);
+        foreach (var ch in lower)
+        {
+            if (CyrillicMap.TryGetValue(ch, out var latin))
+                sb.Append(latin);
+            else
+                sb.Append(ch);
+        }
+
+        var slug = sb.ToString();
         slug = Regex.Replace(slug, @"[^a-z0-9\s\-]", "");
         slug = Regex.Replace(slug, @"\s+", "-");
         slug = Regex.Replace(slug, @"-{2,}", "-").Trim('-');

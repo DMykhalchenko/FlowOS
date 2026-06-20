@@ -7,6 +7,7 @@ using FlowOS.Modules.Platform.Domain.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.AspNetCore.Identity;
@@ -60,12 +61,12 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
             .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
             .ConfigureAwait(false);
 
-        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
-            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
-            .ConfigureAwait(false);
-
         await services.GetRequiredService<AddDisciplineHandler>()
             .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Yin", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenTrustLedgerHandler>()
@@ -98,6 +99,17 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
                 cancellationToken).ConfigureAwait(false);
         }
 
+        var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
+            .HandleAsync(new CreateStudioInstructorCommand(tenantId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<LinkInstructorActorHandler>()
+            .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructorDto.Id), teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<EstablishStudentEdgeHandler>()
+            .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
         // Upcoming slot — the "next step" the returning student navigates to.
         var now = DateTimeOffset.UtcNow;
         var slotDto = await services.GetRequiredService<CreateScheduleSlotHandler>()
@@ -106,7 +118,8 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
                 faker.Lorem.Sentence(3),
                 now.AddDays(2),
                 now.AddDays(2).AddHours(1),
-                8), cancellationToken)
+                8,
+                InstructorId: new StudioInstructorId(instructorDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
         await services.GetRequiredService<OpenSlotForBookingHandler>()
