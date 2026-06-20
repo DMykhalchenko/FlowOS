@@ -144,7 +144,7 @@ Procedural reference lives in on-demand skills — load the one that matches the
 
 Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
 
-Publish/activate the legacy CLI when its binary is stale: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
+**[LEGACY — fallback only]** Publish/activate `flowos-github` when needed for governance mutations: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
 
 ## GitHub access — route by operation type
 
