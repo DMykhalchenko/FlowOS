@@ -1,4 +1,9 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!--
+  LEGACY — Superseded by flowos-ops (github.com/Ligare-Method/flowos-ops) as of Epic #1468.
+  Retained as a fallback for governance mutations (label taxonomy, iteration planning,
+  release evaluation) not yet covered by the `flowos` CLI. Do not add new features here.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

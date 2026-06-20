@@ -19,7 +19,9 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # Requires Podman or Docker daemon running locally. Run before opening a PR that touches container-tested code.
 ./dev.ps1 integration
 
-# Build the GitHub automation tool only
+# [LEGACY — fallback only] Build the GitHub automation tool
+# Use only when flowos-github is needed for governance mutations not in `flowos`.
+# Activate: . ./scripts/tooling/activate.ps1
 dotnet build tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Debug --nologo
 dotnet test  tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj -c Debug --nologo
 ```
