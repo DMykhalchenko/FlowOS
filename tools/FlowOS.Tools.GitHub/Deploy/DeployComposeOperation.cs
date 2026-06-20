@@ -57,15 +57,29 @@ public sealed class DeployComposeOperation
     {
         foreach (var step in plan.Steps)
         {
-            // The reset `up` rebuilds and migrates on web start (compose.yaml does not set this itself).
-            var env = applyMigrations && step.Name == "up"
-                ? new Dictionary<string, string> { ["FLOWOS_APPLY_MIGRATIONS"] = "true" }
-                : null;
+            var env = BuildEnv(plan, step, applyMigrations);
             var exit = DeployProcess.RunForward(step.Command[0], step.Command.Skip(1).ToList(), env);
             if (exit != 0)
                 return exit;
         }
 
         return 0;
+    }
+
+    private static Dictionary<string, string>? BuildEnv(DeployComposePlan plan, DeployRunStep step, bool applyMigrations)
+    {
+        var env = new Dictionary<string, string>();
+
+        // On Windows docker-compose reads DOCKER_HOST to find the daemon.
+        // Podman exposes Docker API via this named pipe immediately after machine start,
+        // whereas SSH (used by podman compose) can take 60+ s to become available.
+        if (DeployComposePlan.UseDockerCompose)
+            env["DOCKER_HOST"] = "npipe:////./pipe/docker_engine";
+
+        // The reset `up` rebuilds and migrates on web start (compose.yaml does not set this itself).
+        if (applyMigrations && step.Name == "up")
+            env["FLOWOS_APPLY_MIGRATIONS"] = "true";
+
+        return env.Count > 0 ? env : null;
     }
 }
