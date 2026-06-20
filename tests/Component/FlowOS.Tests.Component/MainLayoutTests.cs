@@ -14,13 +14,14 @@ public sealed class MainLayoutTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Should_Render_Tenant_Claim_From_Authentication_State()
+    public void Shell_Renders_Body_And_Chrome_For_Authenticated_User()
     {
-        var tenantId = Guid.NewGuid().ToString();
+        // Tenant claim display is delegated to FlowSpaceSwitcher (tested separately).
+        // This test verifies the shell scaffolding renders body content and key structural chrome.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Studio admin"),
-            new Claim("tenant_id", tenantId)
+            new Claim("tenant_id", Guid.NewGuid().ToString())
         ], "test"));
 
         var authState = Task.FromResult(new AuthenticationState(user));
@@ -30,63 +31,61 @@ public sealed class MainLayoutTests : FlowOSTestContext
             .AddChildContent<MainLayout>(layout => layout
                 .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
 
-        Assert.Contains(tenantId, cut.Markup);
-        Assert.Contains("Studio admin", cut.Markup);
         Assert.Contains("Page body", cut.Markup);
+        Assert.Contains("flow-shell", cut.Markup);
+        Assert.Contains("flow-nav-dock", cut.Markup);
     }
 
     [Fact]
-    public void Dashboard_Nav_Item_Points_To_Dashboard_Route_Not_Public_Landing()
+    public void Brand_Logo_Points_To_Dashboard_Route()
     {
         var cut = RenderShell();
 
-        var dashboard = cut.FindAll("a.nav-island-btn")
-            .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
+        var brand = cut.Find("a.flow-brand");
 
-        Assert.Equal("/dashboard", dashboard.GetAttribute("href"));
+        Assert.Equal("/dashboard", brand.GetAttribute("href"));
     }
 
     [Fact]
-    public void Dashboard_Nav_Item_Is_Active_When_On_Dashboard_Route()
-    {
-        var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("dashboard");
-
-        var cut = RenderShell();
-
-        var dashboard = cut.FindAll("a.nav-island-btn")
-            .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
-
-        Assert.Contains("active", dashboard.GetAttribute("class") ?? string.Empty);
-        Assert.Equal("page", dashboard.GetAttribute("aria-current"));
-    }
-
-    [Fact]
-    public void Dashboard_Nav_Item_Is_Not_Active_On_Other_Admin_Routes()
+    public void DockNav_Feed_Item_Is_Active_When_On_Feed_Route()
     {
         var navigation = Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("admin/crm");
+        navigation.NavigateTo("me/feed");
 
         var cut = RenderShell();
 
-        var dashboard = cut.FindAll("a.nav-island-btn")
-            .Single(a => a.TextContent.Contains("Dashboard", StringComparison.Ordinal));
+        var feed = cut.FindAll("a.flow-nav-dock-btn")
+            .Single(a => a.GetAttribute("href") == "/me/feed");
 
-        Assert.DoesNotContain("active", dashboard.GetAttribute("class") ?? string.Empty);
-        Assert.NotEqual("page", dashboard.GetAttribute("aria-current"));
+        Assert.Contains("is-active", feed.GetAttribute("class") ?? string.Empty);
+        Assert.Equal("page", feed.GetAttribute("aria-current"));
     }
 
     [Fact]
-    public void Island_Nav_Renders_For_Authenticated_User()
+    public void DockNav_Feed_Item_Is_Not_Active_On_Other_Routes()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("calendar");
+
+        var cut = RenderShell();
+
+        var feed = cut.FindAll("a.flow-nav-dock-btn")
+            .Single(a => a.GetAttribute("href") == "/me/feed");
+
+        Assert.DoesNotContain("is-active", feed.GetAttribute("class") ?? string.Empty);
+        Assert.NotEqual("page", feed.GetAttribute("aria-current"));
+    }
+
+    [Fact]
+    public void DockNav_Renders_Three_Items_For_Authenticated_User()
     {
         var cut = RenderShell();
 
-        var island = cut.Find(".flow-nav-island");
-        Assert.NotNull(island);
+        var dock = cut.Find("nav.flow-nav-dock");
+        Assert.NotNull(dock);
 
-        var items = cut.FindAll("a.nav-island-btn");
-        Assert.NotEmpty(items);
-        Assert.DoesNotContain(".flow-nav-toggle", cut.Markup, StringComparison.Ordinal);
+        var items = cut.FindAll("a.flow-nav-dock-btn");
+        Assert.Equal(3, items.Count);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell()

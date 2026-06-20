@@ -16,9 +16,10 @@ public sealed class NavTargetsResolveToPagesGuardTests
     private static readonly string MainLayout =
         Path.Combine(WebRoot, "Components", "Layout", "MainLayout.razor");
 
-    // Matches NavItem record construction: new("Label", "/href", "icon")
+    // Matches internal href attributes: href="/some/path" — covers both the old NavItem record
+    // syntax and the current <a href="..."> HTML syntax used in MainLayout after the nav refactor.
     private static readonly Regex NavItem =
-        new(@"new\(\s*""[^""]*""\s*,\s*""(/[^""]*)""\s*,\s*""[^""]*""\s*\)", RegexOptions.Compiled);
+        new(@"href\s*=\s*""(/[^""?#]*)", RegexOptions.Compiled);
 
     private static readonly Regex PageDirective =
         new(@"@page\s+""([^""]+)""", RegexOptions.Compiled);
