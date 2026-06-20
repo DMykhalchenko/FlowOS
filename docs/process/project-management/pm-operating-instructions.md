@@ -28,29 +28,29 @@ If a command cannot run due to environment, auth, network, or plugin limitation,
 - mark the result as `Manual Verification Required` instead of claiming automation success
 
 Required command mapping:
-- Start implementation work: `flowos-github work start --issue <issue>` (idempotent branch setup + work context artifact)
-- Finish implementation and open PR: `flowos-github work finish --issue <issue>` (canonical path — validates git state, pushes, opens PR)
-- Current GitHub state snapshot: `flowos-github state export`
-- Backlog/governance overview: `flowos-github backlog normalize`
-- Drift detection: `flowos-github drift detect`
-- Drift classification: `flowos-github drift plan`
-- Issue readiness: `flowos-github issue audit --issue <issue>`
-- Issue normalization preview: `flowos-github issue normalize --issue <issue> --dry-run`
-- Relation verification or repair preview: `flowos-github relation repair`
-- Parent mirror check for one pair: `flowos-github relation ensure --parent <parent> --child <child> --dry-run`
-- Project sync preview: `flowos-github project sync --dry-run`
-- PR validation: `flowos-github pr validate --pr <pr>`
-- PR evidence: `flowos-github pr evidence --pr <pr> --out <path>`
-- Bulk metadata sync preview: `flowos-github backlog sync --dry-run` (review before applying)
-- Bulk metadata sync apply: `flowos-github backlog sync` (triggered by the scheduled `metadata-sync.yml` workflow; `workflow_dispatch` remains available for immediate repair)
+- Start implementation work: `flowos issue start <issue>` (idempotent branch setup + work context written to daemon)
+- Finish implementation and open PR: `flowos issue finish <issue>` (pushes branch, opens PR via `flowos pr open`)
+- Audit issue governance: `flowos audit <issue>`
+- Pre-planning scan (drift, metrics): `flowos preplan`
+- Sync GitHub backlog: `flowos sync`
+- PR validation: `flowos pr validate <pr>`
+- Issue readiness: `flowos issue validate <issue>`
+- Current GitHub state snapshot (legacy planning): `flowos-github state export`
+- Backlog/governance overview (legacy): `flowos-github backlog normalize`
+- Drift detection (legacy): `flowos-github drift detect`
+- Issue normalization preview (legacy): `flowos-github issue normalize --issue <issue> --dry-run`
+- Relation repair preview (legacy): `flowos-github relation repair`
+- Project sync preview (legacy): `flowos-github project sync --dry-run`
+- PR evidence (legacy): `flowos-github pr evidence --pr <pr> --out <path>`
+- Bulk metadata sync (legacy): `flowos-github backlog sync`
 
-Fallbacks (use only when lifecycle commands cannot run):
-- `flowos-github dev start --issue <issue>` — branch setup without work context artifact
-- `flowos-github pr open --issue <issue>` — PR creation without git state validation
+Fallbacks (use only when `flowos` daemon is unavailable):
+- `flowos-github work start --issue <issue>` — branch setup + work context artifact
+- `flowos-github work finish --issue <issue>` — PR creation with git state validation
 - Mark any fallback output as `Manual Verification Required`.
 
 PR creation and automation conventions:
-- Never call `gh pr create` directly; always use `flowos-github work finish` or `flowos-github pr open`.
+- Never call `gh pr create` directly; always use `flowos issue finish` / `flowos pr open`.
 - Branch naming, duplicate prevention, and body generation are enforced by the CLI.
 - Full rules: `docs/process/project-management/github-pr-automation.md`.
 

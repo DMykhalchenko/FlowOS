@@ -1,17 +1,22 @@
 <#
 .SYNOPSIS
-    Activates the FlowOS local tooling environment in the current PowerShell session.
+    Activates the FlowOS legacy tooling environment in the current PowerShell session.
 
 .DESCRIPTION
+    [LEGACY — fallback only]
     Adds .flowos-tooling/bin/ to $env:PATH so that flowos-github and flowos-context
     can be invoked by name without a full path.
 
-    Publishes the tools first if the binaries are missing or stale.
+    As of Epic #1468, the primary CLI is `flowos` (the flowos-ops global dotnet tool).
+    Install it via: docs/process/local-tooling-environment.md → flowos-ops Setup
+
+    This script remains available as a fallback for governance mutations and operations
+    not yet covered by `flowos` (label taxonomy, iteration planning, release evaluation).
 
 .EXAMPLE
     . ./scripts/tooling/activate.ps1
 
-    After dot-sourcing, run:
+    After dot-sourcing, fallback commands are available:
       flowos-github --help
       flowos-context --help
 #>
@@ -56,4 +61,6 @@ if ($pathEntries -notcontains $binDir) {
     Write-Host "Added to PATH: $binDir" -ForegroundColor Green
 }
 
-Write-Host "FlowOS tools activated. Run 'flowos-github --help' or 'flowos-context --help'." -ForegroundColor Green
+Write-Host "[LEGACY] FlowOS fallback tools activated. Use 'flowos' (global tool) as primary CLI." -ForegroundColor Yellow
+Write-Host "  flowos-github --help   # governance mutations, iteration planning" -ForegroundColor DarkGray
+Write-Host "  flowos-context --help  # context index commands" -ForegroundColor DarkGray

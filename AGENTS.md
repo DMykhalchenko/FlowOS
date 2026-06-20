@@ -110,13 +110,13 @@ Layering: Domain → Application → Infrastructure → UI.
 
 Every agent-driven implementation task follows this sequence:
 
-1. **`flowos-github work start --issue <N>`** — creates/switches to the correct branch idempotently, detects dirty trees, writes `.tmp/flowos/work-context/<N>.json` (issue body, project fields, relations, comments), and sets the commit template.
+1. **`flowos issue start <N>`** — creates/switches to the correct branch idempotently, detects dirty trees, writes `.tmp/flowos/work-context/<N>.json`, and sets work context in the daemon.
 2. **Implement** — read `docs/process/context-routing.md`; load only the documentation relevant to the task. Respect the [Architecture Rules](#architecture-rules) order.
 3. **Review** — run `/code-review` before committing; `/security-review` for security-sensitive changes; `/verify` if runtime behaviour changed. Resolve findings.
 4. **Commit** — the pre-commit hook runs `./dev.ps1 fast` as the gate. Commit immediately once implementation is done; a build-stamp cache skips duplicate runs (detail in the `flowos-build` skill). Never use `--no-verify`.
-5. **`flowos-github work finish --issue <N>`** — validates a clean tree, pushes the branch (pre-push CI suppressed — tests run async), opens the PR, then launches `ci test --coverage --comment` in the background. Do not push manually before `work finish`.
+5. **`flowos issue finish <N>`** — pushes the branch and opens the PR via `flowos pr open`.
 
-`flowos-github dev start` / `pr open` are lower-level fallbacks. Use them only when `work start`/`work finish` cannot run, and mark the output `Manual Verification Required`.
+**Legacy fallback** (use only when the `flowos` daemon is unavailable): `flowos-github work start --issue <N>` / `flowos-github work finish --issue <N>`. Mark output `Manual Verification Required` when using these.
 
 ### Hard blockers (implementation cannot proceed)
 
@@ -132,24 +132,26 @@ Claude Code subagents live in `.claude/agents/`. Delegate to them for substantiv
 
 ## Tooling, Build & Deploy
 
-`FlowOS.Tools.GitHub` (`tools/`) is the single source of all GitHub and process automation. Workflows are thin runners that call CLI commands. **Never** add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic; **never** call `gh pr create` directly — always `flowos-github work finish` / `pr open`. Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label.
+**Primary CLI: `flowos`** (the `flowos-ops` gRPC daemon + CLI tool). Issue lifecycle, PR workflow, preplan, drift, audit, sync, and pipeline commands all route through `flowos`. The daemon must be running (`flowos status` → healthy). **Never** add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic; **never** call `gh pr create` directly — always `flowos issue finish` / `flowos pr open`. Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label.
+
+**Legacy fallback: `flowos-github`** (`FlowOS.Tools.GitHub` in `tools/`) — retained for governance mutations (label taxonomy, project fields, iteration planning, release evaluation, backlog normalization) that `flowos` does not yet cover. Use only when `flowos` cannot fulfil the operation.
 
 Procedural reference lives in on-demand skills — load the one that matches the task:
 
 - **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), the GitHub tool build, coverage report path, and the build-stamp cache.
-- **`flowos-tooling`** — the full `flowos-github` / `flowos-context` command reference, `--report-out` schema, delivery & iteration planning, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
-- **`flowos-deploy`** — the deployment runbook (`flowos-github deploy *`, GHCR pull-based single-image model, ADR-0008). Deployment is tool-driven, never GitHub Actions.
+- **`flowos-tooling`** — the full `flowos` command reference (primary) and `flowos-github` legacy fallback table, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
+- **`flowos-deploy`** — the deployment runbook (`flowos deploy *`, GHCR pull-based single-image model, ADR-0008). Deployment is tool-driven, never GitHub Actions.
 
 Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
 
-Publish/activate the CLI when the binary is stale: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
+**[LEGACY — fallback only]** Publish/activate `flowos-github` when needed for governance mutations: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
 
 ## GitHub access — route by operation type
 
 A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `flowos-github`. Choose the access path by **operation type**:
 
-- **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos-github` where it provides the read; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
-- **Create** (issues, PRs, branches, labels) — **`flowos-github` only**, so GitHub stays a projection of `scripts/github/*` and the tool Defaults. Never create via `gh` or `mcp__github__*` write tools; if a needed create is missing, **add it to `flowos-github`**. (Branch/PR creation is covered by `work start` / `work finish` / `pr open`.)
+- **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos issue get/list`, `flowos audit`, `flowos preplan`, or `flowos sync` where they apply; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
+- **Create** (issues, PRs, branches, labels) — **`flowos` for PR/branch** (`flowos issue start` / `flowos issue finish` / `flowos pr open`). For issue creation and label management, use **`flowos-github`** only, so GitHub stays a projection of `scripts/github/*` and the tool Defaults. Never create issues/labels via `gh` or `mcp__github__*` write tools; if a create is missing from `flowos-github`, add it there.
 - **Update** of existing items (status, labels, fields, comments, close, edit PR) — any source: `gh`, `mcp__github__*`, or `flowos-github`. Batch `flowos-github` mutations follow the [Mutation safety rules](#mutation-safety-rules).
 
 Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work (invoke `/figma-use` before `use_figma`). Gmail, Calendar, Drive, and Notion may appear but are not project-relevant. MCP mutations follow the same safety rules as CLI mutations.
@@ -160,7 +162,7 @@ GitHub is a **projection** of the config files in `scripts/github/*` and `tools/
 
 Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 
-**Issue requirements:** every issue needs a `type:*` label, `priority:P*` label, milestone, and (Feature/Task/Bug) a parent relation. Per-type extras — Epic: `Trace Scope:`/`Coverage Goal:`; Feature: `Trace IDs:`/`Invariants Covered:`/`Events Affected:`; Task: `Trace IDs:`/`Command/Query Scope:`; Bug: `severity:S*` + `Regression Test Needed:`. **PR requirements** (enforced by `flowos-github pr validate`): body sections `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line, a `Commands run / reason not run:` line, and a `Closes #N` / `Related: #N` reference — `work finish` / `pr open` generate this. The full per-type field tables and the config-files source-of-truth are in the `flowos-tooling` skill.
+**Issue requirements:** every issue needs a `type:*` label, `priority:P*` label, milestone, and (Feature/Task/Bug) a parent relation. Per-type extras — Epic: `Trace Scope:`/`Coverage Goal:`; Feature: `Trace IDs:`/`Invariants Covered:`/`Events Affected:`; Task: `Trace IDs:`/`Command/Query Scope:`; Bug: `severity:S*` + `Regression Test Needed:`. **PR requirements** (enforced by `flowos pr validate <N>`): body sections `## Summary`, `## Related Issues`, `## Scope / Impact`, `## Validation`, `## Traceability`, `## Notes`; a `Trace IDs:` line, a `Commands run / reason not run:` line, and a `Closes #N` / `Related: #N` reference — `flowos issue finish` / `flowos pr open` generate this. The full per-type field tables and the config-files source-of-truth are in the `flowos-tooling` skill.
 
 ### Mutation safety rules
 
@@ -189,4 +191,4 @@ Do not add: ABP · Kubernetes · microservices · database-per-tenant · full ma
 ## Current Roadmap
 
 - Active milestone: **M5 — Practitioner Platform** (open). M4 — SaaS Hardening is the other open milestone; M0–M3 are closed.
-- Roadmap: `docs/planning/development-roadmap.md`. Verify current milestone state with `gh api repos/:owner/:repo/milestones` or `flowos-github state export` rather than trusting a hardcoded value.
+- Roadmap: `docs/planning/development-roadmap.md`. Verify current milestone state with `gh api repos/:owner/:repo/milestones` or `flowos preplan` rather than trusting a hardcoded value.

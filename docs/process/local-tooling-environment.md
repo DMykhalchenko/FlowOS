@@ -2,6 +2,127 @@
 
 Trace ID: TRC-PROC-LOCAL-ENV-001
 
+## flowos-ops Setup
+
+`flowos-ops` is the H+A DevOps tooling daemon that replaces `flowos-github` as the primary agent-assisted
+development workflow tool. It runs as a containerised gRPC daemon backed by a local PostgreSQL instance.
+
+### Prerequisites
+
+- Podman (rootless) — `podman --version` must succeed
+- .NET SDK 10+ — for building the CLI tool
+- `gh` CLI authenticated (`gh auth status`)
+- `GH_TOKEN` or `GITHUB_TOKEN` env var, or `gh auth token` output available
+
+### Installation (one-time per machine)
+
+```powershell
+# 1. Clone the flowos-ops repo
+git clone https://github.com/Ligare-Method/flowos-ops.git "$env:USERPROFILE\flowos-ops"
+
+# 2. Build and install the flowos CLI as a global dotnet tool
+dotnet pack "$env:USERPROFILE\flowos-ops\src\FlowOS.Ops.CLI\FlowOS.Ops.CLI.csproj" `
+  -c Release --output "$env:USERPROFILE\flowos-ops\.nupkg"
+dotnet tool install --global FlowOS.Ops.CLI `
+  --add-source "$env:USERPROFILE\flowos-ops\.nupkg" --version 0.1.0
+
+# 3. Provision host directories and default config
+flowos host provision --repo-root "$env:USERPROFILE\flowos-ops"
+
+# 4. Edit compose/.env — set GITHUB_TOKEN, GITHUB_REPO_OWNER, GITHUB_REPO_NAME
+#    DOCS_ROOT_PATH, GIT_WORKING_DIR, PIPELINE_WORKING_DIR for full pipeline support
+notepad "$env:USERPROFILE\flowos-ops\compose\.env"
+```
+
+**`compose/.env` minimum settings for FlowOS:**
+
+```env
+POSTGRES_PASSWORD=devpassword
+GITHUB_TOKEN=<from gh auth token>
+GITHUB_REPO_OWNER=dmykhalchenko
+GITHUB_REPO_NAME=FlowOS
+DOCS_ROOT_PATH=/workspace/docs
+DOCS_CONTEXT_INDEX_PATH=/workspace/.tmp/flowos/context-index
+GIT_WORKING_DIR=/workspace
+PIPELINE_WORKING_DIR=/workspace
+PIPELINE_IMAGE_NAME=flowos
+PIPELINE_REGISTRY=ghcr.io
+DOCKER_EXE=podman
+```
+
+### Daemon startup (per session or on boot)
+
+The daemon requires Kestrel to be configured for HTTP/2 (for gRPC). This is set in
+`appsettings.json` (`Kestrel.EndpointDefaults.Protocols = Http2`). Start it with:
+
+```powershell
+# Option A — via flowos CLI (after flowos deploy config)
+flowos deploy config `
+  --compose-file "$env:USERPROFILE\flowos-ops\compose\docker-compose.dev.yml" `
+  --tool podman
+flowos deploy start --detach
+
+# Option B — directly via podman (if the CLI fails)
+$pgConn = "Host=compose-db-1;Port=5432;Database=flowos_ops;Username=ops;Password=devpassword"
+$ghToken = gh auth token
+podman compose -f "$env:USERPROFILE\flowos-ops\compose\docker-compose.dev.yml" build
+podman run -d --name compose-db-1 `
+  --network compose_default `
+  ... (see compose/docker-compose.dev.yml for full config)
+```
+
+### CLI configuration (one-time after daemon is running)
+
+```powershell
+# Set daemon URL and repo for this session (or set permanently in %APPDATA%\flowos-ops\config.json)
+$env:FLOWOS_DAEMON_URL = "http://localhost:5050"
+
+# Configure via flowos init
+flowos init --daemon-url http://localhost:5050 --repo-owner dmykhalchenko --repo-name FlowOS
+
+# Or edit config directly
+$config = Get-Content "$env:APPDATA\flowos-ops\config.json" | ConvertFrom-Json
+$config.daemonUrl = "http://localhost:5050"
+$config.repoOwner = "dmykhalchenko"
+$config.repoName  = "FlowOS"
+$config | ConvertTo-Json | Set-Content "$env:APPDATA\flowos-ops\config.json"
+```
+
+### Verify setup
+
+```powershell
+# All checks should pass (Telegram warning is expected/optional)
+flowos host check --repo-root "$env:USERPROFILE\flowos-ops"
+
+# Verify daemon health and sync status
+flowos status
+
+# Sync FlowOS backlog to local store
+flowos sync
+
+# Test event streaming (Ctrl+C to stop)
+flowos events subscribe
+```
+
+### Known gaps (as of 2026-06-20)
+
+- `flowos deploy start --detach` may fail on Windows (UseShellExecute + compose path issue).
+  **Workaround:** use `podman run` directly as shown in Option B above.
+- `flowos host provision` git-hooks step fails on Windows due to WSL bash path translation.
+  **Workaround:** manually run `bash scripts/setup-hooks.sh` from WSL.
+- Volume mount for `/workspace` (FlowOS git dir) is not in the upstream compose file.
+  **Workaround:** add a `docker-compose.override.yml` in `compose/` with the volume mount.
+  Without this, `Docs:RootPath` and `Git:WorkingDir` features are degraded.
+- **`flowos issue start N` / `flowos issue finish N` are non-functional** — `git` is not installed
+  in the daemon container image. Branch creation and push fail. See pilot gap log in #1471.
+  **Workaround:** use `flowos-github work start/finish --issue N` on the host machine.
+- `flowos plan create` / `flowos plan slices` fail on a fresh DB — `Capacity` and `ProcessPct`
+  columns are missing from the `slices` table. Apply manually:
+  `ALTER TABLE slices ADD COLUMN "Capacity" integer NOT NULL DEFAULT 0`
+  `ALTER TABLE slices ADD COLUMN "ProcessPct" integer NOT NULL DEFAULT 20`
+  A proper EF Core migration is tracked in Ligare-Method/flowos-ops.
+
+---
 
 ## Purpose
 
