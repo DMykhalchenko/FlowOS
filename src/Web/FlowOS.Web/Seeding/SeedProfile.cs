@@ -8,7 +8,18 @@ internal static class SeedProfile
 {
     public static IReadOnlyList<string> ScenariosFor(string? profile) => profile?.Trim().ToLowerInvariant() switch
     {
-        "demo" or "dev-rich" => ["content-hub-showcase"],
+        "demo" or "dev-rich" =>
+        [
+            "content-hub-showcase",
+            "demo-teacher-activation",
+            "demo-teacher-pre-host",
+            "demo-host-activation",
+            "demo-student-first-contact",
+            "demo-student-first-booking",
+            "demo-student-returning",
+            "demo-teacher-regular-cycle",
+            "demo-host-filling",
+        ],
         "multi-tenant" => ["content-hub-showcase"],
         _ => [],
     };

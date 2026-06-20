@@ -1,0 +1,72 @@
+using Bogus;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Modules.Platform.Domain.Tenants;
+using FlowOS.Modules.Practitioner.Application.Commands;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Web.Seeding;
+
+// S6 — Учитель → Хост / Перехід (TRC-VERIFY-SCENARIOS-001)
+// Seeds an active teacher with a single facet (Teacher only — no HostFacetActivation) so the
+// Transition walkthrough can verify the facet-switcher shows only Teacher before Host activation.
+// Idempotent: skips entirely if the demo-s6 tenant already exists.
+internal sealed class DemoTeacherPreHostScenario : ISeedScenario
+{
+    private const string TenantSlug = "demo-s6";
+    public const string TeacherEmail = "s6.teacher@demo.flowos.ua";
+    public const string DemoPassword = "Demo!S6#2026";
+
+    public string Name => "demo-teacher-pre-host";
+
+    public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var tenantRepository = services.GetRequiredService<ITenantRepository>();
+        if (await tenantRepository.FindBySlugAsync(TenantSlug, cancellationToken).ConfigureAwait(false) is not null)
+            return;
+
+        var tenantId = TenantId.New();
+        await tenantRepository.AddAsync(
+            Tenant.Create(tenantId, "Demo S6 — Перехід до хоста", TenantSlug),
+            cancellationToken).ConfigureAwait(false);
+        await tenantRepository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        var faker = new Faker("uk") { Random = new Randomizer(20260106) };
+        var userManager = services.GetRequiredService<UserManager<FlowOSUser>>();
+
+        var teacher = FlowOSUser.CreateTenantUser(TeacherEmail, tenantId);
+        teacher.EmailConfirmed = true;
+        ThrowIfFailed(await userManager.CreateAsync(teacher, DemoPassword).ConfigureAwait(false), "S6 teacher");
+
+        var teacherActorId = new PlatformActorId(teacher.Id);
+
+        var profileDto = await services.GetRequiredService<CreatePractitionerProfileHandler>()
+            .HandleAsync(new CreatePractitionerProfileCommand(teacherActorId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<ActivatePractitionerProfileHandler>()
+            .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<AddDisciplineHandler>()
+            .HandleAsync(new AddDisciplineCommand(new PractitionerProfileId(profileDto.Id), "Vinyasa", "Yoga"), cancellationToken)
+            .ConfigureAwait(false);
+
+        await services.GetRequiredService<OpenTrustLedgerHandler>()
+            .HandleAsync(new OpenTrustLedgerCommand(teacherActorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        // No ActivateHostFacetForEventCommand — walkthrough activates the second facet.
+    }
+
+    private static void ThrowIfFailed(IdentityResult result, string label)
+    {
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Demo seed failed ({label}): {string.Join("; ", result.Errors.Select(e => e.Description))}");
+    }
+}
