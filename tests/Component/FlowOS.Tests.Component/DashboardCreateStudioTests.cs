@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FlowOS.Web.Components.Pages;
+using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -20,6 +21,9 @@ public sealed class DashboardCreateStudioTests : BunitContext
         // DashboardPage now resolves IStringLocalizer (localized chrome, #1016).
         Services.AddLogging();
         Services.AddLocalization(options => options.ResourcesPath = "Resources");
+
+        // DashboardPage renders FlowIcon; register IIconRegistry to avoid injection errors.
+        Services.AddSingleton<IIconRegistry, IconRegistry>();
     }
 
     [Fact]

@@ -130,12 +130,12 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         var cut = RenderMembershipListPage(tenantId);
         SelectClientViaPicker(cut);
 
-        // Radzen <tr> rows have no @onclick; invoke FlowDataGrid.OnRowClick directly.
-        // This calls SelectMembershipAsync → NavigateTo("?id=...") → bUnit updates
+        // MembershipListPage renders each membership in a FlowCard; invoke OnOpen directly
+        // to trigger SelectMembershipAsync → NavigateTo("?id=...") → bUnit updates
         // [SupplyParameterFromQuery] Id → OnParametersSetAsync sets _selectedMembership.
         cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
-        var grid = cut.FindComponent<FlowDataGrid<MembershipDto>>();
-        await cut.InvokeAsync(() => grid.Instance.OnRowClick.InvokeAsync(membership));
+        var card = cut.FindComponent<FlowCard>();
+        await cut.InvokeAsync(() => card.Instance.OnOpen.InvokeAsync());
 
         cut.WaitForAssertion(() => Assert.Contains(cut.FindAll("button"), b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)));
         cut.FindAll("button").First(b => b.TextContent.Contains("Suspend", StringComparison.OrdinalIgnoreCase)).Click();
