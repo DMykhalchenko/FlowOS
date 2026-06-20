@@ -51,11 +51,15 @@
         </main>
     </div>
 
+    <div class="flow-dock-fade" aria-hidden="true"></div>
     <nav class="flow-nav-dock" aria-label="@Localizer["Nav.Primary"]">
         <a href="/me/feed"
            class="flow-nav-dock-btn @(IsActive("/me/feed") ? "is-active" : "")"
            aria-current="@(IsActive("/me/feed") ? "page" : null)">
-            <FlowIcon Name="feed" Size="24" />
+            <span class="flow-nav-dock-icon">
+                <FlowIcon Name="feed" Size="24" />
+                <span class="flow-nav-dock-dot" aria-hidden="true"></span>
+            </span>
             <span>@Localizer["Nav.Feed"]</span>
         </a>
         <a href="/calendar"
