@@ -316,14 +316,10 @@ function Invoke-Tools {
         throw "flowos-ops source not found. Set FLOWOS_OPS_PATH to the local flowos-ops checkout, or FLOWOS_CLI_SOURCE to a NuGet feed URL."
     }
 
-    Invoke-Step -Name "Init flowos CLI workspace" -Action {
-        & flowos init --repo-owner "DMykhalchenko" --repo-name "FlowOS" 2>$null
-        $global:LASTEXITCODE = 0
-    }
-
     Write-Host ""
-    Write-Host "flowos CLI ready. Activate in this session with:" -ForegroundColor Green
-    Write-Host "  . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    Write-Host "flowos CLI ready." -ForegroundColor Green
+    Write-Host "  Activate in this session: . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    Write-Host "  Then configure:           flowos init --repo-owner DMykhalchenko --repo-name FlowOS" -ForegroundColor White
 }
 
 function Invoke-ComposeUp {
