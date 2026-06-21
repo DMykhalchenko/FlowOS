@@ -51,6 +51,42 @@ One path, different radius:
 - small (≈30px, e.g. stack/type list icon) = thin arc in the **dominant discipline colour only**, no
   segments, no taper. Letter shrinks with it.
 
+## Aura glow behind the avatar — concentric tonal plateaus (owner 2026-06-21)
+
+Separate layer from the ouroboros ring. The ring is the lettering (contour + glyph); the **aura glow** is
+the soft light radiating from the avatar as a source, sitting BEHIND it (z-index below the disc). Two
+distinct things — don't conflate: ring = the drawn ligature, glow = the radiant field under it.
+
+**Principle — grain/edge via tone, not line (VS Code zone-join principle, see TRC-UI-LIGHTNESS-001).**
+The glow is built from **concentric tonal plateaus**, NOT from stroked circles. No `stroke`, no drawn
+rings. Light proves itself as a **shift of plane tone** dissolving into the paper. Likewise the avatar
+body is a **disc a shade off the background** (lighter on dark, deeper on light) with **no border** — the
+edge reads as a change of plane, not a drawn outline.
+
+**Target intensity = between "pure tonal" (A) and "pronounced shelves" (B), nearer A** (owner pick): soft
+tonal plateaus — rings are *felt*, not read as bands. Implemented as a single `radial-gradient` with
+paired stops (a short plateau then a gentle step). Pure rgba stops at fixed positions → renders reliably;
+this CLOSES the long-standing aura-render bug (the old mask+blur+opacity approach that wouldn't paint).
+
+Reference mockup: `docs/ui/avatar-aura-final.html` (also `-mid`, `-tonal`, `-rings` for the exploration).
+
+Tokens / values (washi):
+- disc (no border): dark `--disc:#1d1a13` on `--paper:#15130e`; light `--disc:#ded2b9` on `--paper:#e8ddc8`.
+- glow colour = the person's dominant discipline rgb (earth 182,133,47 / take 94,122,63 / water 63,107,143 /
+  fire 194,96,62 / metal 154,154,154). On dark use the brightened discipline rgb.
+- glow = `radial-gradient(circle, <c,a0> 0%, <c,a0'> 24%, <c,a1> 33%, <c,a1'> 44%, <c,a2> 54%, <c,a2'> 62%,
+  transparent ~75%)` where the paired alphas form soft plateaus.
+- **intensity = practice/light** (more practice → brighter, wider). Three reference sets:
+  - weak (початок): a0≈.14 → … → transparent 73%
+  - mid (практика, default): a0≈.22, .20/.13/.115/.06/.05, transparent 75%
+  - strong (майстер): a0≈.30, .27/.18/.16/.09/.07, transparent 78%
+- relationship to the two aura axes: glow brightness/width ← practice (glow axis); discipline hue ← which
+  disciplines. Saturation←Довіра still applies as the colour's saturation.
+
+Contrast floor (weak Android): the disc-vs-paper tonal step and the innermost glow plateau must stay
+above the visible threshold on a poor screen. If A-level pure-tonal disappears on device, step toward B
+(slightly stronger plateaus) rather than adding a line. Content/letter is always full contrast.
+
 ## CODE / IMPLEMENTATION FLAGS
 
 1. SVG component, props: first-letter, discipline-distribution (the aura data), size. Renders the
@@ -64,6 +100,10 @@ One path, different radius:
 5. Degrade to dominant-colour thin ring below ~36px. Never render 5 segments at icon size.
 6. Transparent centre + no shadow. Replaces the old gradient-cube avatar across feed-item, profile,
    list icons.
+7. **Aura glow is a SEPARATE layer** behind the disc (own element / pseudo-element), not part of the SVG
+   ring. Props: dominant-discipline rgb + intensity (weak/mid/strong from practice). Pure `radial-gradient`
+   tonal plateaus, no stroke; disc has no border (tone-only edge). Default intensity = mid. Honour the
+   weak-Android contrast floor. This is the canonical aura render — do NOT reintroduce mask+blur+opacity.
 
 ## Status
 Direction confirmed; canonical avatar treatment. Supersedes the
