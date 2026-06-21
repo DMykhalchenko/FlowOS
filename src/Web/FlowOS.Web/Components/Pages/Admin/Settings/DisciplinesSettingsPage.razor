@@ -1,0 +1,138 @@
+@page "/admin/settings/disciplines"
+@layout MainLayout
+@attribute [Authorize(Policy = AuthorizationPolicies.StudioStaff)]
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Security
+@using Microsoft.AspNetCore.Authorization
+@using System.Security.Claims
+@inject IStudioSettingsClient StudioSettings
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject AdminDisciplineGateState Gate
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
+
+@if (_loading)
+{
+    <div class="me-shell" aria-busy="true">
+        <p class="st-muted">@Localizer["Onboarding.Loading"]</p>
+    </div>
+}
+else
+{
+    <div class="me-shell disc-gate-shell">
+        <header class="me-header">
+            <h1 class="me-title">@Localizer["Disciplines.Title"]</h1>
+            <p class="disc-gate-subtitle">@Localizer["Disciplines.HostSubtitle"]</p>
+        </header>
+
+        <div class="disc-gate-groups">
+            @foreach (var group in _groups)
+            {
+                <div class="disc-gate-group">
+                    <p class="disc-gate-group-label st-section-eyebrow">@group.Key</p>
+                    <div class="disc-gate-options">
+                        @foreach (var entry in group)
+                        {
+                            var name = entry.Name;
+                            var element = entry.Element.ToLowerInvariant();
+                            var isChecked = _selected.Contains(name);
+                            <button type="button"
+                                    class="disc-gate-chip @(isChecked ? $"disc-gate-chip--sel disc-gate-chip--{element}" : "")"
+                                    @onclick="() => Toggle(name)"
+                                    aria-pressed="@isChecked.ToString().ToLowerInvariant()">
+                                @name
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <p class="disc-gate-error" role="alert">@_error</p>
+        }
+
+        <div class="disc-gate-actions">
+            <button class="flow-btn flow-btn--primary"
+                    disabled="@(!CanSubmit)"
+                    @onclick="SubmitAsync">
+                @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Disciplines.Save"].Value)
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+    private TenantId? _tenantId;
+    private string _actor = "system";
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
+
+    private bool CanSubmit => !_saving && _selected.Count > 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (tenantId, actor) = await GetTenantContextAsync();
+        if (tenantId is null) { Nav.NavigateTo("/"); return; }
+        _tenantId = tenantId;
+        _actor = actor;
+
+        var existing = await StudioSettings.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
+        foreach (var d in existing)
+            _selected.Add(d);
+
+        _groups = TaxonomyReader.GetAll()
+            .GroupBy(e => e.Element)
+            .OrderBy(g => g.Key);
+
+        _loading = false;
+    }
+
+    private void Toggle(string name)
+    {
+        if (!_selected.Add(name))
+            _selected.Remove(name);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (!CanSubmit || _tenantId is null) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            await StudioSettings.SetDisciplinesWelcomedAsync(
+                _tenantId.Value, _actor, [.._selected], CancellationToken.None);
+            Gate.MarkCleared();
+            Nav.NavigateTo("/admin/crm");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task<(TenantId? tenantId, string actor)> GetTenantContextAsync()
+    {
+        if (AuthState is null) return (null, "system");
+        var state = await AuthState;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var actor = state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "system";
+        return tenantValue is not null && Guid.TryParse(tenantValue, out var guid)
+            ? (new TenantId(guid), actor)
+            : (null, actor);
+    }
+}
