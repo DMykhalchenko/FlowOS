@@ -820,4 +820,7 @@
   <data name="Disciplines.SaveAndActivate" xml:space="preserve">
     <value>Зберегти і активувати</value>
   </data>
+  <data name="Disciplines.HostSubtitle" xml:space="preserve">
+    <value>Оберіть дисципліни, для яких підходить ваш простір.</value>
+  </data>
 </root>

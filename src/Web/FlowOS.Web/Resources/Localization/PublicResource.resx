@@ -820,4 +820,7 @@
   <data name="Disciplines.SaveAndActivate" xml:space="preserve">
     <value>Save and activate</value>
   </data>
+  <data name="Disciplines.HostSubtitle" xml:space="preserve">
+    <value>Choose the disciplines your studio space supports.</value>
+  </data>
 </root>
