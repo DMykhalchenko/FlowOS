@@ -58,27 +58,7 @@
         </main>
     </div>
 
-    <div class="flow-dock-fade" aria-hidden="true"></div>
-    <nav class="flow-nav-dock" aria-label="@Localizer["Nav.Primary"]">
-        <a href="/me/feed"
-           class="flow-nav-dock-btn @(IsActive("/me/feed") ? "is-active" : "")"
-           aria-current="@(IsActive("/me/feed") ? "page" : null)">
-            <FlowIcon Name="feed" Size="24" />
-            <span>@Localizer["Nav.Feed"]</span>
-        </a>
-        <a href="/calendar"
-           class="flow-nav-dock-btn @(IsActive("/calendar") ? "is-active" : "")"
-           aria-current="@(IsActive("/calendar") ? "page" : null)">
-            <FlowIcon Name="calendar" Size="24" />
-            <span>@Localizer["Nav.Calendar"]</span>
-        </a>
-        <a href="/practitioner/profile"
-           class="flow-nav-dock-btn @(IsActive("/practitioner/profile") ? "is-active" : "")"
-           aria-current="@(IsActive("/practitioner/profile") ? "page" : null)">
-            <FlowIcon Name="profile" Size="24" />
-            <span>@Localizer["Nav.Profile"]</span>
-        </a>
-    </nav>
+    <FlowDock />
 </div>
 
 @code {
