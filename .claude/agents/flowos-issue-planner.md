@@ -36,12 +36,12 @@ Do not load architecture documentation unless the issue type explicitly requires
 
 ## GitHub management boundary
 
-Use `flowos-github` commands for all GitHub mutations. Do not construct raw GraphQL for product-management operations.
+Use `flowos` commands for all GitHub mutations. Do not construct raw GraphQL for product-management operations.
 
-- Validate after creation: `flowos-github issue sync --issue <N> --project "FlowOS Roadmap"`
-- Ensure parent relation: `flowos-github relation ensure --parent <P> --child <N>`
+- Validate after creation: `flowos sync` (re-syncs local state from GitHub)
+- Ensure parent relation: set via `gh api` or GitHub UI (sub-issues)
 
-Mutations require a dry-run review first, then `--apply --confirm`.
+Mutations are managed through `flowos` or `gh api` as appropriate.
 
 ## Output format
 

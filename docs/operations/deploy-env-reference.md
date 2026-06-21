@@ -6,7 +6,7 @@ Status: Canonical inventory of the environment variables the deployed stack cons
 forwarded into the container). The per-integration setup guides below describe how to obtain each
 value; where their suggested key names differ from what the code reads, **this table wins** (drift
 noted). **Secrets never go in the repo** — set them in the host `.env` or the SOPS-encrypted
-`secrets/<env>.sops.env` (#1229), injected by `flowos-github deploy run`. GitHub/Cloudflare secret
+`secrets/<env>.sops.env` (#1229), decrypted with `sops -d` before `podman-compose up`. GitHub/Cloudflare secret
 managers do **not** fit (Actions-only / Workers-only).
 
 Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt__SigningKey` ⇄ `Auth:Jwt:SigningKey`).
@@ -40,9 +40,9 @@ have working defaults in `appsettings.json` and need no env override (the key/me
 
 | Env var | Kind | Used by |
 |---|---|---|
-| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BACKUP_BUCKET` | secret | `flowos-github deploy backup` (Postgres → R2). Separate from `Media__R2__*`. |
-| `SOPS_AGE_KEY_FILE` | secret path | `deploy run` decrypt + `sops` edit. Points at the age private key; host-only. |
-| `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` | runtime | set by `deploy run` itself — do not set by hand |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BACKUP_BUCKET` | secret | Nightly `pg_dump` → R2 cron (see `deployment.md`). Separate from `Media__R2__*`. |
+| `SOPS_AGE_KEY_FILE` | secret path | `sops -d secrets/<env>.sops.env` decrypt + `sops` edit. Points at the age private key; host-only. |
+| `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` | runtime | pass via env override at deploy time — `FLOWOS_IMAGE_TAG=... FLOWOS_APPLY_MIGRATIONS=true podman-compose up -d` |
 | `DevSeed__StudioOwner__Email` / `__Password` | dev secret | local/demo seed only — never staging/production |
 
 ## Ready-to-use dotenv (for `secrets/<env>.sops.env` or host `.env`)

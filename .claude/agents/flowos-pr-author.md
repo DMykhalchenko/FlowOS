@@ -16,7 +16,7 @@ flowos issue finish <N>   # push branch + open PR
 flowos pr open            # open PR for current branch
 ```
 
-These push the branch and open a PR pre-populated from issue metadata and `.github/pull_request_template.md`. Only draft a PR body manually as a fallback when the `flowos` daemon is unavailable — and mark the result `Manual Verification Required`. Legacy fallback: `flowos-github work finish --issue <N>`.
+These push the branch and open a PR pre-populated from issue metadata and `.github/pull_request_template.md`. Only draft a PR body manually as a fallback when the `flowos` daemon is unavailable — and mark the result `Manual Verification Required`.
 
 ## Pre-PR gate
 

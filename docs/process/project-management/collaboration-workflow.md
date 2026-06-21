@@ -104,13 +104,13 @@ Use existing quality-gate issues only; do not create overlapping implementation 
    - Purpose: catch build/test failures before PR
 3. PR process guard
    - Owning issue: `#46` (under `#40`)
-   - Command: `flowos-github pr validate --pr <N>`
+   - Command: `flowos pr validate <N>`
    - Purpose: reject incomplete PR body and missing process metadata
 4. Authoritative CI
    - Owning issue: `#46` (under `#40`)
    - Purpose: enforce restore/build/test/lint/analyzer quality gate
 5. Issue process feedback
-   - Command: `flowos-github issue audit --issue <N>`
+   - Command: `flowos audit <N>`
    - Purpose: early issue-readiness feedback before implementation begins
 6. Project health audit extension
    - Current state: documentation/planned only
@@ -123,12 +123,9 @@ Use existing quality-gate issues only; do not create overlapping implementation 
   - at least 1 approving review
   - resolved review conversations
 - Issue automation:
-  - `flowos-github daemon` polls GitHub every 60s and syncs issue metadata automatically
-  - `status:needs-info` is added when required issue fields are missing; to bulk re-evaluate stale labels, run:
-    ```sh
-    flowos-github process re-evaluate --apply --confirm
-    ```
-  - The daemon's daily schedule keeps labels in sync automatically via `backlog sync`
+  - the `flowos` daemon polls GitHub every 60s and syncs issue metadata automatically
+  - `status:needs-info` is added when required issue fields are missing; the daemon's daily schedule keeps labels in sync
+  - manual re-evaluation via `flowos sync` and `flowos normalize`
 
 ## Tooling Constraints and Fallbacks
 

@@ -198,7 +198,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/project-management/governance-documentation-review.md` — governance documentation review process
 - `process/project-management/issue-traceability-rules.md` — how issues/PRs must reference domain Trace IDs
 - `process/project-management/issue-type-selection-guidelines.md` — when to use Epic/Feature/Task/Bug issue types
-- `process/project-management/github-pr-automation.md` — PR creation, linking, and metadata sync automation rules (`flowos-github`)
+- `process/project-management/github-pr-automation.md` — PR creation, linking, and metadata sync automation rules (`flowos pr validate`, `flowos pr open`)
 - `process/project-management/github-management-automation.md` — GitHub management automation overview
 - `process/project-management/github-project-views.md` — GitHub Projects V2 views configuration
 - `process/project-management/github-projects-governance.md` — project field governance and sync rules

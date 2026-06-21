@@ -3,8 +3,8 @@
 # PreToolUse hook for Edit|Write|NotebookEdit.
 # Moves the lifecycle gate to the FIRST edit: blocks mutating a non-ignored repo file
 # while HEAD is a protected branch (main/master), so work begins only after
-# `flowos-github work start --issue <N>` has created the branch + work-context + commit
-# template. The block message teaches the next step in place (the front of the funnel),
+# `flowos issue start <N>` has created the branch and work-context.
+# The block message teaches the next step in place (the front of the funnel),
 # instead of relying on the agent recalling AGENTS.md.
 # Escape hatch: FLOWOS_ALLOW_MAIN_EDIT=1.
 
@@ -63,8 +63,8 @@ if printf '%s' "$current_branch" | grep -Eq '^(main|master)$'; then
   cat >&2 <<EOF
 BLOCKED: refusing to edit repo file '$rel' on protected branch '$current_branch'.
 Start work through the lifecycle first:
-  flowos-github work start --issue <N>
-It creates the branch, work-context, and commit template — then re-apply the edit.
+  flowos issue start <N>
+It creates the branch, work-context, and sets the active context — then re-apply the edit.
 (Deliberate one-off override: set FLOWOS_ALLOW_MAIN_EDIT=1.)
 EOF
   exit 2
@@ -75,7 +75,7 @@ fi
 # no trailing number is treated as manual and not warned, to avoid false positives.
 issue_num="$(printf '%s' "$current_branch" | grep -oE '[0-9]+$' || true)"
 if [ -n "$issue_num" ] && [ ! -f "$repo_root/.tmp/flowos/work-context/$issue_num.json" ]; then
-  echo "NOTE: no work-context for issue #$issue_num (.tmp/flowos/work-context/$issue_num.json missing). If you skipped 'flowos-github work start', the commit/PR template may be unset." >&2
+  echo "NOTE: no work-context for issue #$issue_num (.tmp/flowos/work-context/$issue_num.json missing). If you skipped 'flowos issue start', the commit/PR template may be unset." >&2
 fi
 
 exit 0

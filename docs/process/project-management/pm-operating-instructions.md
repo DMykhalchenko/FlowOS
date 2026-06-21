@@ -35,30 +35,21 @@ Required command mapping:
 - Sync GitHub backlog: `flowos sync`
 - PR validation: `flowos pr validate <pr>`
 - Issue readiness: `flowos issue validate <issue>`
-- Current GitHub state snapshot (legacy planning): `flowos-github state export`
-- Backlog/governance overview (legacy): `flowos-github backlog normalize`
-- Drift detection (legacy): `flowos-github drift detect`
-- Issue normalization preview (legacy): `flowos-github issue normalize --issue <issue> --dry-run`
-- Relation repair preview (legacy): `flowos-github relation repair`
-- Project sync preview (legacy): `flowos-github project sync --dry-run`
-- PR evidence (legacy): `flowos-github pr evidence --pr <pr> --out <path>`
-- Bulk metadata sync (legacy): `flowos-github backlog sync`
-
 Fallbacks (use only when `flowos` daemon is unavailable):
-- `flowos-github work start --issue <issue>` — branch setup + work context artifact
-- `flowos-github work finish --issue <issue>` — PR creation with git state validation
+- `git switch -c <prefix>/<slug>-<N>` — manual branch creation
+- `gh pr create` — manual PR creation; generate body from `.github/pull_request_template.md`
 - Mark any fallback output as `Manual Verification Required`.
 
 PR creation and automation conventions:
-- Never call `gh pr create` directly; always use `flowos issue finish` / `flowos pr open`.
+- Use `flowos issue finish` / `flowos pr open` as the primary path.
 - Branch naming, duplicate prevention, and body generation are enforced by the CLI.
 - Full rules: `docs/process/project-management/github-pr-automation.md`.
 
-Temporary gaps still tracked in `docs/process/project-management/github-script-migration.md`:
-- Planning reports: future `flowos-github report planning`; use the documented existing script only when the report is required and record `Manual Verification Required` if it cannot run.
-- Phase-specific readiness: future `flowos-github issue audit --phase`; use `flowos-github issue audit --issue <issue>` plus the linked issue/body/template review today.
-- Issue body generation: future `flowos-github issue body`; use `.github/ISSUE_TEMPLATE/*.yml` directly today.
-- Iteration candidate activation: future `flowos-github issue normalize --preset IterationCandidate`; do not mutate iteration/project fields without explicit owner confirmation.
+Temporary gaps in `flowos` coverage:
+- Planning reports: use `flowos metrics iteration` / `flowos drift` today; planning report command is planned.
+- Phase-specific readiness: use `flowos audit <N>` + issue/body/template review today.
+- Issue body generation: use `.github/ISSUE_TEMPLATE/*.yml` directly.
+- Iteration candidate activation: use `flowos plan next`; do not mutate iteration/project fields without explicit owner confirmation.
 
 ## Pre-Implementation Checks
 

@@ -93,8 +93,7 @@ disagree on look, the doc + the 13–19 package win.
    render offline (no CDN). Type icons sit in a squircle.
 8. **Hard rules still apply while fixing divergences:** no cross-module refs, ITenantOwned,
    no changes beyond the divergence (rule №6), new domain behaviour → unit test before PR,
-   `./dev.ps1 fast` before commit (never `--no-verify`), issues/PRs via `flowos-github` (never
-   raw `gh`).
+   `./dev.ps1 fast` before commit (never `--no-verify`), issues/PRs via `flowos issue start` / `flowos issue finish` / `flowos pr open`.
 9. **Stance the owner expects:** lead with where things BREAK, then what's good; don't be
    agreeable by default; verify against files, don't trust assumptions; communication in Russian.
 

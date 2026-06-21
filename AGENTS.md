@@ -31,7 +31,7 @@ Source-of-truth hierarchy for repository knowledge:
 
 For any non-trivial AI-assisted work:
 
-1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of broad folders. If missing, run `flowos-context index build && flowos-context guide build` (requires `./dev.ps1 tools` first). Use `docs/README.md` to find a doc by area.
+1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of broad folders. If missing, run `flowos sync` (requires the daemon running — `flowos deploy start -d`). Use `docs/README.md` to find a doc by area.
 2. Read this file.
 3. Consult `docs/process/context-routing.md` for command/task routing and knowledge ownership.
 4. Read only the repository documentation relevant to the requested task.
@@ -116,7 +116,7 @@ Every agent-driven implementation task follows this sequence:
 4. **Commit** — the pre-commit hook runs `./dev.ps1 fast` as the gate. Commit immediately once implementation is done; a build-stamp cache skips duplicate runs (detail in the `flowos-build` skill). Never use `--no-verify`.
 5. **`flowos issue finish <N>`** — pushes the branch and opens the PR via `flowos pr open`.
 
-**Legacy fallback** (use only when the `flowos` daemon is unavailable): `flowos-github work start --issue <N>` / `flowos-github work finish --issue <N>`. Mark output `Manual Verification Required` when using these.
+**Daemon unavailable fallback**: create a branch manually (`git switch -c <prefix>/<slug>-<N>`), implement, commit, and push. Open the PR via `gh pr create`. Mark output `Manual Verification Required`.
 
 ### Hard blockers (implementation cannot proceed)
 
@@ -132,33 +132,29 @@ Claude Code subagents live in `.claude/agents/`. Delegate to them for substantiv
 
 ## Tooling, Build & Deploy
 
-**Primary CLI: `flowos`** (the `flowos-ops` gRPC daemon + CLI tool). Issue lifecycle, PR workflow, preplan, drift, audit, sync, and pipeline commands all route through `flowos`. The daemon must be running (`flowos status` → healthy). **Never** add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic; **never** call `gh pr create` directly — always `flowos issue finish` / `flowos pr open`. Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label.
-
-**Legacy fallback: `flowos-github`** (`FlowOS.Tools.GitHub` in `tools/`) — retained for governance mutations (label taxonomy, project fields, iteration planning, release evaluation, backlog normalization) that `flowos` does not yet cover. Use only when `flowos` cannot fulfil the operation.
+**Primary CLI: `flowos`** (gRPC daemon + CLI). Issue lifecycle, PR workflow, drift, audit, sync, pipeline, planning, and deploy commands all route through `flowos`. The daemon must be running (`flowos status` → healthy). The CLI is a published global .NET tool (`FlowOS.Ops.CLI`); both CLI source and daemon source live in the private `flowos-ops` repo. Install/update with `./dev.ps1 tools` (installs or updates via `dotnet tool install/update --global FlowOS.Ops.CLI`); activate in the current session with `. ./scripts/tooling/activate.ps1`. Set `FLOWOS_CLI_SOURCE` to the private NuGet feed URL when installing a pre-release. **Never** add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic; **never** call `gh pr create` directly — always `flowos issue finish` / `flowos pr open`. Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label.
 
 Procedural reference lives in on-demand skills — load the one that matches the task:
 
-- **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), the GitHub tool build, coverage report path, and the build-stamp cache.
-- **`flowos-tooling`** — the full `flowos` command reference (primary) and `flowos-github` legacy fallback table, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
+- **`flowos-build`** — build/test commands (`./dev.ps1 fast|ci|coverage|integration`), coverage report path, and the build-stamp cache.
+- **`flowos-tooling`** — the full `flowos` command reference, daemon artifacts, local-state files, the issue/PR field tables, and the config-files source-of-truth.
 - **`flowos-deploy`** — the deployment runbook (`flowos deploy *`, GHCR pull-based single-image model, ADR-0008). Deployment is tool-driven, never GitHub Actions.
 
 Verbose build/test output is auto-trimmed by a `PreToolUse` hook; for full test sweeps or large log/doc processing, delegate to a subagent so only a summary returns to the main context (detail in the `flowos-build` skill).
 
-**[LEGACY — fallback only]** Publish/activate `flowos-github` when needed for governance mutations: `./dev.ps1 tools` then `. ./scripts/tooling/activate.ps1`. Config defaults live in `scripts/github/flowos-github.config.json` (override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`).
-
 ## GitHub access — route by operation type
 
-A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `flowos-github`. Choose the access path by **operation type**:
+A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `flowos`. Choose the access path by **operation type**:
 
-- **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos issue get/list`, `flowos audit`, `flowos preplan`, or `flowos sync` where they apply; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
-- **Create** (issues, PRs, branches, labels) — **`flowos` for PR/branch** (`flowos issue start` / `flowos issue finish` / `flowos pr open`). For issue creation and label management, use **`flowos-github`** only, so GitHub stays a projection of `scripts/github/*` and the tool Defaults. Never create issues/labels via `gh` or `mcp__github__*` write tools; if a create is missing from `flowos-github`, add it there.
-- **Update** of existing items (status, labels, fields, comments, close, edit PR) — any source: `gh`, `mcp__github__*`, or `flowos-github`. Batch `flowos-github` mutations follow the [Mutation safety rules](#mutation-safety-rules).
+- **Read** (issue/PR details, labels, milestones, comments, searches) — use `flowos issue get/list`, `flowos audit`, or `flowos sync` where they apply; otherwise `gh api` and/or `mcp__github__*` read tools (`issue_read`, `pull_request_read`, `list_*`, `search_*`).
+- **Create** (issues, PRs, branches) — **`flowos`** (`flowos issue start` / `flowos issue finish` / `flowos pr open`). For label and milestone management not yet in `flowos`, use `gh api` directly.
+- **Update** of existing items (status, labels, fields, comments, close, edit PR) — any source: `gh`, `mcp__github__*`, or `flowos`. Mutations follow the [Mutation safety rules](#mutation-safety-rules).
 
 Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work (invoke `/figma-use` before `use_figma`). Gmail, Calendar, Drive, and Notion may appear but are not project-relevant. MCP mutations follow the same safety rules as CLI mutations.
 
 ## GitHub Issue and PR Workflow
 
-GitHub is a **projection** of the config files in `scripts/github/*` and `tools/FlowOS.Tools.GitHub/Defaults/*.cs`. Never treat GitHub as the source of truth. Issue body links are not canonical hierarchy — GitHub Relations/Sub-issues are. PRs close the exact implementation issue, never parent epics unless the epic is complete.
+GitHub is a **projection** of the config files in `scripts/github/*`. Never treat GitHub as the source of truth. Issue body links are not canonical hierarchy — GitHub Relations/Sub-issues are. PRs close the exact implementation issue, never parent epics unless the epic is complete.
 
 Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 

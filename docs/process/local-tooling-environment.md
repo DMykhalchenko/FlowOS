@@ -17,21 +17,18 @@ development workflow tool. It runs as a containerised gRPC daemon backed by a lo
 ### Installation (one-time per machine)
 
 ```powershell
-# 1. Clone the flowos-ops repo
-git clone https://github.com/Ligare-Method/flowos-ops.git "$env:USERPROFILE\flowos-ops"
+# 1. Install the flowos CLI as a global dotnet tool
+#    Set FLOWOS_CLI_SOURCE to the private NuGet feed if not on NuGet.org yet:
+#    $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/Ligare-Method/index.json"
+. ./scripts/tooling/activate.ps1   # installs if missing, adds to PATH
 
-# 2. Build and install the flowos CLI as a global dotnet tool
-dotnet pack "$env:USERPROFILE\flowos-ops\src\FlowOS.Ops.CLI\FlowOS.Ops.CLI.csproj" `
-  -c Release --output "$env:USERPROFILE\flowos-ops\.nupkg"
-dotnet tool install --global FlowOS.Ops.CLI `
-  --add-source "$env:USERPROFILE\flowos-ops\.nupkg" --version 0.1.0
+# 2. Provision host directories and default config
+flowos host provision
 
-# 3. Provision host directories and default config
-flowos host provision --repo-root "$env:USERPROFILE\flowos-ops"
-
-# 4. Edit compose/.env — set GITHUB_TOKEN, GITHUB_REPO_OWNER, GITHUB_REPO_NAME
-#    DOCS_ROOT_PATH, GIT_WORKING_DIR, PIPELINE_WORKING_DIR for full pipeline support
-notepad "$env:USERPROFILE\flowos-ops\compose\.env"
+# 3. Configure the daemon compose/.env in the flowos-ops clone
+#    (the daemon container is private and runs separately from this repo)
+#    Set GITHUB_TOKEN, GITHUB_REPO_OWNER, GITHUB_REPO_NAME,
+#    DOCS_ROOT_PATH, GIT_WORKING_DIR, PIPELINE_WORKING_DIR
 ```
 
 **`compose/.env` minimum settings for FlowOS:**
@@ -115,7 +112,7 @@ flowos events subscribe
   Without this, `Docs:RootPath` and `Git:WorkingDir` features are degraded.
 - **`flowos issue start N` / `flowos issue finish N` are non-functional** — `git` is not installed
   in the daemon container image. Branch creation and push fail. See pilot gap log in #1471.
-  **Workaround:** use `flowos-github work start/finish --issue N` on the host machine.
+  **Workaround:** manually create the branch with `git switch -c <prefix>/<slug>-<N>` and open the PR with `gh pr create` after the issue is complete.
 - `flowos plan create` / `flowos plan slices` fail on a fresh DB — `Capacity` and `ProcessPct`
   columns are missing from the `slices` table. Apply manually:
   `ALTER TABLE slices ADD COLUMN "Capacity" integer NOT NULL DEFAULT 0`
@@ -184,38 +181,32 @@ Additional defaults:
 
 ## Git Hook Tool Actions
 
-Hooks are orchestration wrappers only. FlowOS process logic stays in `flowos-context`, `flowos-github`, and `dev.ps1`.
+Hooks are orchestration wrappers only. FlowOS process logic stays in `flowos` CLI and `dev.ps1`. The daemon maintains the context index via `flowos sync` — hooks no longer rebuild it.
 
 Pre-commit runs:
-- `flowos-context index build`
-- `flowos-context guide build`
-- `flowos-context index validate`
-- optional read-only GitHub metadata check when explicitly enabled
+- optional read-only GitHub metadata check when explicitly enabled (`flowos audit <N>` / `flowos pr validate <N>`)
 - staged C# formatting
 - `./dev.ps1 fast`
 
 Pre-push runs:
-- `flowos-context index validate`
 - optional read-only GitHub metadata check when explicitly enabled
 - `./dev.ps1 ci`
 
 Hook switches:
-- `FLOWOS_HOOK_CONTEXT_INDEX=0` skips context index/guide actions.
 - `FLOWOS_HOOK_GITHUB_CHECKS=1` opts in to network-dependent GitHub checks.
-- `FLOWOS_HOOK_ISSUE=<N>` runs `flowos-github issue audit --issue <N>` when GitHub checks are enabled.
-- `FLOWOS_HOOK_PR=<N>` runs `flowos-github pr validate --pr <N>` when GitHub checks are enabled.
+- `FLOWOS_HOOK_ISSUE=<N>` runs `flowos audit <N>` when GitHub checks are enabled.
+- `FLOWOS_HOOK_PR=<N>` runs `flowos pr validate <N>` when GitHub checks are enabled.
 
-Branch name auto-detection: when `FLOWOS_HOOK_GITHUB_CHECKS=1` and neither `FLOWOS_HOOK_ISSUE` nor `FLOWOS_HOOK_PR` is set, the hook extracts the issue number from the current branch name. Branches created with `flowos-github dev start --issue <N>` end with `-<N>`, so the audit runs automatically without any additional environment variable. Set `FLOWOS_HOOK_ISSUE` or `FLOWOS_HOOK_PR` explicitly to override.
+Branch name auto-detection: when `FLOWOS_HOOK_GITHUB_CHECKS=1` and neither `FLOWOS_HOOK_ISSUE` nor `FLOWOS_HOOK_PR` is set, the hook extracts the issue number from the current branch name. Branches created with `flowos issue start <N>` end with `-<N>`, so the audit runs automatically without any additional environment variable. Set `FLOWOS_HOOK_ISSUE` or `FLOWOS_HOOK_PR` explicitly to override.
 
 GitHub hook checks are read-only. Hooks must not close issues, edit PRs, apply project fields, repair relations, or run mutation-capable commands implicitly.
 
 ## Desktop Notifications
 
-`flowos-github` raises OS desktop notifications on lifecycle events — `work start` (whether the
-started issue has complete process metadata, and what is missing if not), `work finish` (PR opened),
-`ci test` (pass/fail), `deploy run` (success/fail + health), the daemon's consolidated per-poll
-issue/PR activity, and a twice-daily health-report summary. Notifications are ambient, glanceable,
-and never block the command.
+The `flowos` daemon raises OS desktop notifications on lifecycle events — `issue start` (metadata
+completeness), `issue finish` (PR opened), CI test results (pass/fail), deploy events (success/fail +
+health), consolidated per-poll issue/PR activity, and a twice-daily health-report summary.
+Notifications are ambient, glanceable, and never block the command.
 
 The `ci test` notification carries the stage detail: passed/failed/**skipped** counts, a per-suite
 breakdown (unit / integration / component / architecture, parsed from the trx — UI/E2E and container

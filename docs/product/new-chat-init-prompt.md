@@ -64,7 +64,7 @@ that in Claude Code if not already done.
   explanatory words are NOT model terms unless explicitly adopted.
 - Don't silently edit constitutional docs (product-constitution, constitution-
   governance) — flag as governance tasks.
-- Owner location: Kyiv. Task creation only via flowos-github CLI, never raw gh.
+- Owner location: Kyiv. Issue/PR lifecycle via `flowos issue start` / `flowos issue finish`; direct `gh issue create` for issue creation when needed.
 
 **Start by:** reading the entry-point docs, confirming the state above is current, then
 working the first open question — likely **student feed scope (platform vs tenant)**,
