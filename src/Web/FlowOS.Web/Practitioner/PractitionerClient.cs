@@ -13,6 +13,7 @@ public interface IPractitionerClient
     Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken);
+    Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken);
     IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy();
@@ -29,6 +30,7 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly GetOwnPractitionerProfileHandler _getOwnProfile;
     private readonly CreatePractitionerProfileHandler _create;
     private readonly ActivatePractitionerProfileHandler _activate;
+    private readonly SetPractitionerDisciplinesHandler _setDisciplines;
     private readonly AddDisciplineHandler _addDiscipline;
     private readonly RemoveDisciplineHandler _removeDiscipline;
     private readonly GetDisciplineTaxonomyHandler _getTaxonomy;
@@ -44,6 +46,7 @@ public sealed class PractitionerClient : IPractitionerClient
         GetOwnPractitionerProfileHandler getOwnProfile,
         CreatePractitionerProfileHandler create,
         ActivatePractitionerProfileHandler activate,
+        SetPractitionerDisciplinesHandler setDisciplines,
         AddDisciplineHandler addDiscipline,
         RemoveDisciplineHandler removeDiscipline,
         GetDisciplineTaxonomyHandler getTaxonomy,
@@ -58,6 +61,7 @@ public sealed class PractitionerClient : IPractitionerClient
         _getOwnProfile = getOwnProfile;
         _create = create;
         _activate = activate;
+        _setDisciplines = setDisciplines;
         _addDiscipline = addDiscipline;
         _removeDiscipline = removeDiscipline;
         _getTaxonomy = getTaxonomy;
@@ -78,6 +82,9 @@ public sealed class PractitionerClient : IPractitionerClient
 
     public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
         => _activate.HandleAsync(new ActivatePractitionerProfileCommand(profileId), cancellationToken);
+
+    public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
+        => _setDisciplines.HandleAsync(new SetPractitionerDisciplinesCommand(profileId, disciplines), cancellationToken);
 
     public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
         => _addDiscipline.HandleAsync(new AddDisciplineCommand(profileId, name, category), cancellationToken);

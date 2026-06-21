@@ -1,0 +1,34 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Components.Authorization
+@inject PractitionerGateState Gate
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Nav
+
+@if (_allowed)
+{
+    @Body
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _allowed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { _allowed = true; return; }
+        var state = await AuthState;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is null || !Guid.TryParse(value, out var guid)) { _allowed = true; return; }
+
+        var actorId = new PlatformActorId(guid);
+        var active = await Gate.IsGateActiveAsync(actorId, PractitionerClient, CancellationToken.None);
+        _allowed = !active;
+        if (active)
+            Nav.NavigateTo("/practitioner/settings/disciplines", replace: true);
+    }
+}

@@ -83,6 +83,9 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
         public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken ct)
             => Task.FromResult(EmptyProfile);
 
+        public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken ct)
+            => Task.FromResult(EmptyProfile);
+
         public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken ct)
             => Task.FromResult(EmptyProfile);
 

@@ -814,4 +814,10 @@
   <data name="Disciplines.Save" xml:space="preserve">
     <value>Зберегти і продовжити</value>
   </data>
+  <data name="Disciplines.TeacherSubtitle" xml:space="preserve">
+    <value>Оберіть дисципліни, які ви викладаєте. Після збереження профіль буде активовано.</value>
+  </data>
+  <data name="Disciplines.SaveAndActivate" xml:space="preserve">
+    <value>Зберегти і активувати</value>
+  </data>
 </root>
