@@ -1,5 +1,11 @@
 /* ── Unified auth screen (TRC-UI-AUTH-001, TRC-UI-CONTROLS-001) ── */
 
+.auth-view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
 .auth-error {
     padding: 10px 14px;
     border-radius: 8px;
@@ -24,6 +30,7 @@
 
 /* Dock key buttons inside FlowPlate */
 ::deep .auth-plate .adk {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
     display: flex;
@@ -39,6 +46,19 @@
     color: var(--sumi-3);
     transition: color .15s ease, background .12s ease;
     border-radius: 12px;
+}
+
+/* Vertical hairline between adjacent dock keys (cross-component scope, can't rely on FlowPlate's > * + *) */
+::deep .auth-plate .adk + .adk::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 54%;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 18%, var(--line-1) 82%, transparent);
+    pointer-events: none;
 }
 
 ::deep .auth-plate .adk:hover { color: var(--sumi-2); }
@@ -126,6 +146,13 @@
     color: var(--sumi-3);
     text-align: center;
     margin-bottom: 8px;
+}
+
+.auth-no-providers {
+    font-size: 13px;
+    color: var(--sumi-4);
+    text-align: center;
+    padding: 12px 0;
 }
 
 /* Provider rows */
