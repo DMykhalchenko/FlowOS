@@ -25,6 +25,16 @@
 .lf-input::-webkit-input-placeholder { color: transparent; }
 .lf-input::placeholder               { color: transparent; }
 
+/* Suppress Chrome/Safari autofill blue box */
+.lf-input:-webkit-autofill,
+.lf-input:-webkit-autofill:hover,
+.lf-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 100px var(--paper) inset;
+    box-shadow: 0 0 0 100px var(--paper) inset;
+    -webkit-text-fill-color: var(--sumi);
+    transition: background-color 5000s ease-in-out 0s;
+}
+
 /* Floating label */
 .lf-label {
     position: absolute;
