@@ -1,155 +1,28 @@
+@* /account/register redirects to the unified auth screen in register mode (TRC-UI-AUTH-001).
+   The /account/register POST endpoint still exists on the server; only the Blazor page route
+   is consolidated. Query parameters (error, email, fullname) are forwarded as-is. *@
+
 @page "/account/register"
 @layout AccountLayout
 @attribute [AllowAnonymous]
-@using Microsoft.AspNetCore.Authentication
-@using FlowOS.Web.Localization
-@inject IAuthenticationSchemeProvider SchemeProvider
-@inject IStringLocalizer<SharedResource> Shared
-@inject IStringLocalizer<PublicResource> Localizer
-
-<PageTitle>@Localizer["Register.PageTitle"] — FlowOS</PageTitle>
-
-<div class="register-form">
-    <h1 class="register-title">@Localizer["Register.Title"]</h1>
-
-    @if (Errors.Count > 0)
-    {
-        <ul class="register-errors" role="alert">
-            @foreach (var error in Errors)
-            {
-                <li>@error</li>
-            }
-        </ul>
-    }
-
-    <div class="auth-methods">
-        <details class="auth-email" open="@(Errors.Count > 0)">
-            <summary class="auth-method">
-                <FlowIcon Name="mail" Size="18" />
-                @Localizer["Register.ContinueWithEmail"]
-            </summary>
-            <form method="post" action="/account/register" class="register-fields auth-email-fields">
-                <label class="field-label">
-                    @Localizer["Register.FullName"]
-                    <input type="text"
-                           name="FullName"
-                           class="flow-field"
-                           value="@PrefilledFullName"
-                           placeholder="Maria Kovalenko"
-                           autocomplete="name"
-                           required />
-                </label>
-
-                <label class="field-label">
-                    @Shared["Common.Email"]
-                    <input type="email"
-                           name="Email"
-                           class="flow-field"
-                           value="@PrefilledEmail"
-                           placeholder="you@example.com"
-                           autocomplete="email"
-                           required />
-                </label>
-
-                <label class="field-label">
-                    @Shared["Common.Password"]
-                    <div class="field-password-wrapper">
-                        <input type="password"
-                               id="register-pwd"
-                               name="Password"
-                               class="flow-field"
-                               placeholder="••••••••••"
-                               autocomplete="new-password"
-                               required />
-                        <button type="button"
-                                class="field-toggle-btn"
-                                aria-label="Show password"
-                                aria-controls="register-pwd">
-                            <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
-                            <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
-                        </button>
-                    </div>
-                </label>
-
-                <label class="field-label">
-                    @Shared["Common.ConfirmPassword"]
-                    <div class="field-password-wrapper">
-                        <input type="password"
-                               id="register-cpwd"
-                               name="ConfirmPassword"
-                               class="flow-field"
-                               placeholder="••••••••••"
-                               autocomplete="new-password"
-                               required />
-                        <button type="button"
-                                class="field-toggle-btn"
-                                aria-label="Show password"
-                                aria-controls="register-cpwd">
-                            <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
-                            <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
-                        </button>
-                    </div>
-                </label>
-
-                <button type="submit" class="register-btn">@Localizer["Register.CreateAccount"]</button>
-            </form>
-        </details>
-
-        @if (_googleConfigured)
-        {
-            <a href="/account/google-challenge"
-               class="signin-btn-google">
-                <svg class="signin-google-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                </svg>
-                @Localizer["Register.ContinueWithGoogle"]
-            </a>
-        }
-
-        @if (_facebookConfigured)
-        {
-            <a href="/account/facebook-challenge"
-               class="signin-btn-facebook">
-                <svg class="signin-facebook-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path fill="#1877F2" d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.884v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
-                </svg>
-                @Localizer["Register.ContinueWithFacebook"]
-            </a>
-        }
-    </div>
-
-    <p class="register-footer">
-        @Localizer["Register.HaveAccount"]
-        <a href="/account/sign-in" class="register-link">@Shared["Common.SignIn"]</a>
-    </p>
-</div>
+@inject NavigationManager Nav
 
 @code {
     [SupplyParameterFromQuery(Name = "error")]
-    public string? RawErrors { get; set; }
-
-    [SupplyParameterFromQuery(Name = "fullname")]
-    public string? PrefilledFullName { get; set; }
+    public string? Error { get; set; }
 
     [SupplyParameterFromQuery(Name = "email")]
-    public string? PrefilledEmail { get; set; }
+    public string? Email { get; set; }
 
-    private bool _googleConfigured;
-    private bool _facebookConfigured;
+    [SupplyParameterFromQuery(Name = "fullname")]
+    public string? FullName { get; set; }
 
-    private List<string> Errors => string.IsNullOrWhiteSpace(RawErrors)
-        ? []
-        : RawErrors.Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
-
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        // Show a provider button only when its credentials are configured (its auth scheme is
-        // registered); otherwise the challenge would fail against an unregistered scheme.
-        var schemes = await SchemeProvider.GetAllSchemesAsync();
-        _googleConfigured = schemes.Any(s => s.Name == "Google");
-        _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
+        var qs = new List<string> { "mode=register" };
+        if (!string.IsNullOrWhiteSpace(Error))    qs.Add($"error={Uri.EscapeDataString(Error)}");
+        if (!string.IsNullOrWhiteSpace(Email))    qs.Add($"email={Uri.EscapeDataString(Email)}");
+        if (!string.IsNullOrWhiteSpace(FullName)) qs.Add($"fullname={Uri.EscapeDataString(FullName)}");
+        Nav.NavigateTo($"/account/sign-in?{string.Join("&", qs)}", replace: true);
     }
 }

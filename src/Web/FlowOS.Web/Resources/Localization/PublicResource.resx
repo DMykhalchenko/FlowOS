@@ -142,6 +142,21 @@
   <data name="Register.HaveAccount" xml:space="preserve">
     <value>Already have an account?</value>
   </data>
+  <data name="Auth.ModeToggleRegister" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="Auth.ModeToggleSignIn" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Auth.Social" xml:space="preserve">
+    <value>Socials</value>
+  </data>
+  <data name="Auth.SocialSheetTitle" xml:space="preserve">
+    <value>Continue with</value>
+  </data>
+  <data name="Auth.Footer" xml:space="preserve">
+    <value>By continuing, you accept the Terms and Privacy Policy</value>
+  </data>
   <data name="ForgotPassword.PageTitle" xml:space="preserve">
     <value>Forgot password</value>
   </data>
