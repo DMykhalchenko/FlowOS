@@ -116,30 +116,6 @@ public sealed class StudentProfileTests
     }
 
     [Fact]
-    public void SkipDisciplineOnboarding_SetsSkippedFlag_AndEmptyPreferences()
-    {
-        var profile = StudentProfile.Provision(PlatformActorId.New(), "Iris");
-
-        profile.SkipDisciplineOnboarding();
-
-        Assert.Empty(profile.DisciplinePreferences);
-        Assert.True(profile.OnboardingSkipped);
-        Assert.True(profile.IsOnboardingComplete);
-    }
-
-    [Fact]
-    public void SetDisciplinePreferences_AfterSkip_ResetsSkippedFlag()
-    {
-        var profile = StudentProfile.Provision(PlatformActorId.New(), "Jack");
-        profile.SkipDisciplineOnboarding();
-
-        profile.SetDisciplinePreferences(["Pilates"]);
-
-        Assert.False(profile.OnboardingSkipped);
-        Assert.Single(profile.DisciplinePreferences);
-    }
-
-    [Fact]
     public void Provision_DisciplinePreferencesIsEmpty_OnboardingNotComplete()
     {
         var profile = StudentProfile.Provision(PlatformActorId.New(), "Karen");

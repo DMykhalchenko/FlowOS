@@ -5,8 +5,7 @@ namespace FlowOS.Modules.Relationships.Application.Commands;
 
 public sealed record SetStudentDisciplinePreferencesCommand(
     PlatformActorId ActorId,
-    IReadOnlyList<string> Disciplines,
-    bool Skip = false);
+    IReadOnlyList<string> Disciplines);
 
 public sealed class SetStudentDisciplinePreferencesHandler
 {
@@ -22,10 +21,7 @@ public sealed class SetStudentDisciplinePreferencesHandler
         var profile = await _repository.FindByActorAsync(command.ActorId, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("student.profile_not_found");
 
-        if (command.Skip)
-            profile.SkipDisciplineOnboarding();
-        else
-            profile.SetDisciplinePreferences(command.Disciplines);
+        profile.SetDisciplinePreferences(command.Disciplines);
 
         await _repository.SaveChangesAsync(ct).ConfigureAwait(false);
         return StudentProfileDto.From(profile);

@@ -10,6 +10,8 @@ public sealed record StudentProfileDto(
     IReadOnlyList<string> DisciplinePreferences,
     bool OnboardingSkipped)
 {
+    public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
+
     internal static StudentProfileDto From(StudentProfile profile) => new(
         profile.Id.Value,
         profile.ActorId.Value,

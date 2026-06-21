@@ -802,4 +802,16 @@
   <data name="Calendar.OpenFeed" xml:space="preserve">
     <value>Open in feed</value>
   </data>
+  <data name="Disciplines.PageTitle" xml:space="preserve">
+    <value>Choose Your Disciplines — FlowOS</value>
+  </data>
+  <data name="Disciplines.Title" xml:space="preserve">
+    <value>Your learning focus</value>
+  </data>
+  <data name="Disciplines.Subtitle" xml:space="preserve">
+    <value>Choose at least one discipline to continue.</value>
+  </data>
+  <data name="Disciplines.Save" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
 </root>

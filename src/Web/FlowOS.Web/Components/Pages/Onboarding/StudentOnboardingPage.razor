@@ -51,10 +51,6 @@ else
         <button class="ob-btn ob-btn--primary" disabled="@(!CanSubmit)" @onclick="SubmitAsync">
             @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Onboarding.StartExploring"].Value)
         </button>
-
-        <button type="button" class="ob-btn ob-btn--ghost" disabled="@_saving" @onclick="SkipAsync">
-            @Localizer["Onboarding.Skip"]
-        </button>
     </div>
 }
 
@@ -80,9 +76,9 @@ else
         }
 
         var profile = await StudentClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-        if (profile is { OnboardingSkipped: true } or { DisciplinePreferences.Count: > 0 })
+        if (profile is { DisciplinePreferences.Count: > 0 })
         {
-            Navigation.NavigateTo("/dashboard");
+            Navigation.NavigateTo("/me/feed");
             return;
         }
 
@@ -110,27 +106,7 @@ else
             var actorId = await GetActorIdAsync();
             if (actorId is null) return;
             await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, [.._selected], CancellationToken.None);
-            Navigation.NavigateTo("/dashboard");
-        }
-        catch (InvalidOperationException ex)
-        {
-            _error = ex.Message;
-        }
-        finally { _saving = false; }
-    }
-
-    private async Task SkipAsync()
-    {
-        if (_saving) return;
-        _saving = true;
-        _error = null;
-
-        try
-        {
-            var actorId = await GetActorIdAsync();
-            if (actorId is null) return;
-            await StudentClient.SkipOnboardingAsync(actorId.Value, CancellationToken.None);
-            Navigation.NavigateTo("/dashboard");
+            Navigation.NavigateTo("/me/feed");
         }
         catch (InvalidOperationException ex)
         {
