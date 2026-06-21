@@ -264,25 +264,62 @@ function Invoke-CoverageReport {
 
 function Invoke-Tools {
     $packageId = "FlowOS.Ops.CLI"
-    $source = if ($env:FLOWOS_CLI_SOURCE) { @("--add-source", $env:FLOWOS_CLI_SOURCE) } else { @() }
-
     $installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
 
-    if ($installed) {
-        Invoke-Step -Name "Update flowos CLI" -Action {
-            & dotnet tool update --global $packageId @source
-            if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
+    # Resolve the ops source: local checkout -> FLOWOS_CLI_SOURCE NuGet feed -> error.
+    $opsPath = if ($env:FLOWOS_OPS_PATH) {
+        $env:FLOWOS_OPS_PATH
+    } else {
+        Join-Path $PSScriptRoot "../../Ligare-Method/flowos-ops"
+    }
+    $opsPath = if (Test-Path $opsPath) { (Resolve-Path $opsPath).Path } else { $null }
+
+    if ($opsPath) {
+        $nugetOut = Join-Path $PSScriptRoot ".tools/nuget"
+        $cliProj  = Join-Path $opsPath "src/FlowOS.Ops.CLI/FlowOS.Ops.CLI.csproj"
+
+        Invoke-Step -Name "Pack flowos CLI from local source" -Action {
+            & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
+            if ($LASTEXITCODE -ne 0) {
+                & dotnet build $cliProj -c Release -v q
+                if ($LASTEXITCODE -ne 0) { throw "Build of FlowOS.Ops.CLI failed." }
+                & dotnet pack $cliProj -c Release -o $nugetOut --no-build -v q
+                if ($LASTEXITCODE -ne 0) { throw "Pack of FlowOS.Ops.CLI failed." }
+            }
+        }
+
+        if ($installed) {
+            Invoke-Step -Name "Update flowos CLI" -Action {
+                & dotnet tool update --global $packageId --add-source $nugetOut
+                if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
+            }
+        } else {
+            Invoke-Step -Name "Install flowos CLI" -Action {
+                & dotnet tool install --global $packageId --add-source $nugetOut
+                if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
+            }
+        }
+    } elseif ($env:FLOWOS_CLI_SOURCE) {
+        $source = @("--add-source", $env:FLOWOS_CLI_SOURCE)
+        if ($installed) {
+            Invoke-Step -Name "Update flowos CLI" -Action {
+                & dotnet tool update --global $packageId @source
+                if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
+            }
+        } else {
+            Invoke-Step -Name "Install flowos CLI" -Action {
+                & dotnet tool install --global $packageId @source
+                if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed." }
+            }
         }
     } else {
-        Invoke-Step -Name "Install flowos CLI" -Action {
-            & dotnet tool install --global $packageId @source
-            if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed. Set FLOWOS_CLI_SOURCE to the NuGet feed if this is a private pre-release." }
-        }
+        throw "flowos-ops source not found. Set FLOWOS_OPS_PATH to the local flowos-ops checkout, or FLOWOS_CLI_SOURCE to a NuGet feed URL."
     }
 
     Write-Host ""
-    Write-Host "flowos CLI ready. Activate in this session with:" -ForegroundColor Green
-    Write-Host "  . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    Write-Host "flowos CLI ready." -ForegroundColor Green
+    Write-Host "  Activate in this session: . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    Write-Host "  Then configure:           flowos init --repo-owner DMykhalchenko --repo-name FlowOS" -ForegroundColor White
 }
 
 function Invoke-ComposeUp {
