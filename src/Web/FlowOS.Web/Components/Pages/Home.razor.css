@@ -86,7 +86,7 @@ p { margin: 0; }
 /* ── Hero ── */
 .lp-hero {
     position: relative;
-    padding: 52px 0 20px;
+    padding: 40px 0 16px;
     overflow: hidden;
 }
 
@@ -161,7 +161,7 @@ p { margin: 0; }
 .lp-hv-spray { fill: var(--wave);   opacity: .5; }
 
 /* ── Values ── */
-.lp-values { padding: 52px 0; }
+.lp-values { padding: 36px 0 40px; }
 
 .lp-section-inner > h2 {
     font-size: clamp(26px, 4vw, 34px);
@@ -194,7 +194,7 @@ p { margin: 0; }
 .lp-value-item p  { color: var(--sumi-2); line-height: 1.55; }
 
 /* ── Steps ── */
-.lp-steps { padding: 52px 0; }
+.lp-steps { padding: 36px 0 40px; }
 .lp-steps-list {
     list-style: none;
     margin: 28px 0 0;
@@ -222,7 +222,7 @@ p { margin: 0; }
 .lp-step-connector { display: none; }
 
 /* ── Final CTA band — no card, full-width tonal zone ── */
-.lp-final { padding: 56px 0 72px; }
+.lp-final { padding: 40px 0 56px; }
 .lp-final h2 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; }
 .lp-final-sub { margin-top: 12px; color: var(--sumi-2); font-size: var(--text-lg); }
 .lp-final .lp-hero-cta { margin-top: 24px; }
@@ -254,7 +254,7 @@ p { margin: 0; }
 
 /* ── Responsive ── */
 @media (min-width: 880px) {
-    .lp-hero { padding: 80px 0 44px; }
+    .lp-hero { padding: 56px 0 32px; }
     .lp-hero-inner { grid-template-columns: 1.15fr 0.85fr; gap: 48px; }
 
     .lp-grid { grid-template-columns: repeat(2, 1fr); }
