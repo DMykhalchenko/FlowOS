@@ -1,0 +1,43 @@
+/* ── FlowPlate: grouping container with dock-plate language (TRC-UI-CONTROLS-001) ── */
+
+.fp {
+    display: flex;
+    align-items: stretch;
+    background: var(--plate);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 16px;
+    padding: 4px;
+    /* No border. No shadow. Reads via its own translucent tone. */
+}
+
+/* Vertical hairline between side-by-side flex children — tapering gradient */
+.fp > * + * {
+    position: relative;
+}
+
+.fp > * + *::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 54%;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 18%, var(--line-1) 82%, transparent);
+    pointer-events: none;
+}
+
+/* Stacked layout variant — horizontal hairlines between rows */
+.fp-stack {
+    flex-direction: column;
+}
+
+.fp-stack > * + *::before {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--line-soft) 10%, var(--line-soft) 90%, transparent);
+}

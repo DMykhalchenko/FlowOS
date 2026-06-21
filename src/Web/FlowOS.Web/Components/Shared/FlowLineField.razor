@@ -1,0 +1,66 @@
+@* FlowLineField — bottom-line input with floating label and live grow-underline (TRC-UI-CONTROLS-001).
+   The underline grows scaleX 0→1 from centre on focus; label floats above on focus or when filled.
+   placeholder=" " (single space) is intentional — it enables :not(:placeholder-shown) detection
+   for the floating-label state without showing visible placeholder text. *@
+
+<div class="lf @(_showPassword ? "lf-revealed" : "")">
+    <input id="@_id"
+           type="@InputType"
+           name="@Name"
+           value="@Value"
+           autocomplete="@Autocomplete"
+           required="@Required"
+           placeholder=" "
+           class="lf-input"
+           @onchange="OnChange"
+           @attributes="AdditionalAttributes" />
+    <label for="@_id" class="lf-label">@Label</label>
+    <div class="lf-bar" aria-hidden="true"></div>
+    @if (Type == "password")
+    {
+        <button type="button"
+                class="lf-eye"
+                aria-label="@(_showPassword ? "Сховати пароль" : "Показати пароль")"
+                @onclick="TogglePassword">
+            @if (_showPassword)
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            }
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(ForgotLink))
+{
+    <a href="@ForgotLink" class="lf-forgot">@ForgotLabel</a>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? Autocomplete { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public string? ForgotLink { get; set; }
+    [Parameter] public string ForgotLabel { get; set; } = "Забули пароль?";
+    [Parameter] public EventCallback<ChangeEventArgs> OnValueChange { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private readonly string _id = $"lf-{Guid.NewGuid():N}";
+    private bool _showPassword;
+
+    private string InputType => Type == "password" && _showPassword ? "text" : Type;
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        Value = e.Value?.ToString();
+        await OnValueChange.InvokeAsync(e);
+    }
+
+    private void TogglePassword() => _showPassword = !_showPassword;
+}

@@ -1,0 +1,52 @@
+@* FlowDock — floating bottom pill, 3 fixed nav keys (TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
+   Piano-press feedback: --key-press tone on key + content sinks 1–1.5px via translateY.
+   Separators stay on .dk-wrap::before (non-moving layer). Fade is paper-tone, not blur. *@
+
+@using FlowOS.Web.Localization
+@using Microsoft.Extensions.Localization
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="dock-fade" aria-hidden="true"></div>
+<nav class="dock-wrap" aria-label="@Localizer["Nav.Primary"]">
+    <div class="dock">
+        <div class="dk-wrap">
+            <a href="/me/feed"
+               class="dk-key @(IsActive("/me/feed") ? "is-on" : "")"
+               aria-current="@(IsActive("/me/feed") ? "page" : null)">
+                <div class="dk-inner">
+                    <FlowIcon Name="feed" Size="22" />
+                    <span>@Localizer["Nav.Feed"]</span>
+                </div>
+            </a>
+        </div>
+        <div class="dk-wrap">
+            <a href="/calendar"
+               class="dk-key @(IsActive("/calendar") ? "is-on" : "")"
+               aria-current="@(IsActive("/calendar") ? "page" : null)">
+                <div class="dk-inner">
+                    <FlowIcon Name="calendar" Size="22" />
+                    <span>@Localizer["Nav.Calendar"]</span>
+                </div>
+            </a>
+        </div>
+        <div class="dk-wrap">
+            <a href="/practitioner/profile"
+               class="dk-key @(IsActive("/practitioner/profile") ? "is-on" : "")"
+               aria-current="@(IsActive("/practitioner/profile") ? "page" : null)">
+                <div class="dk-inner">
+                    <FlowIcon Name="profile" Size="22" />
+                    <span>@Localizer["Nav.Profile"]</span>
+                </div>
+            </a>
+        </div>
+    </div>
+</nav>
+
+@code {
+    private bool IsActive(string href)
+    {
+        var current = Nav.ToBaseRelativePath(Nav.Uri);
+        return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
+    }
+}

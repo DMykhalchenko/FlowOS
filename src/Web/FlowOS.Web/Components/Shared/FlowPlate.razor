@@ -1,0 +1,15 @@
+@* FlowPlate — grouping container that uses the dock-plate visual language (TRC-UI-CONTROLS-001).
+   Justified by semantic grouping, NOT decoration. Horizontal hairlines between stacked children
+   and vertical hairlines between inline children are added by the children themselves via ::before.
+   Example: the auth 3-button row, the provider list inside «Соцмережі». *@
+
+<div class="fp @Class" role="@Role" aria-label="@AriaLabel">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Role { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+}
