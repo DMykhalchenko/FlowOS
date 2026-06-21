@@ -31,6 +31,15 @@ public sealed class StudioInstructorRepository : IStudioInstructorRepository
         return candidates.Where(i => rawIds.Contains(i.LinkedActorId!.Value.Value)).ToList();
     }
 
+    public async Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(
+        IReadOnlyList<StudioInstructorId> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0) return [];
+        var rawIds = ids.Select(i => i.Value).ToHashSet();
+        var candidates = await _db.StudioInstructors.ToListAsync(cancellationToken).ConfigureAwait(false);
+        return candidates.Where(i => rawIds.Contains(i.Id.Value)).ToList();
+    }
+
     public Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken)
     {
         _db.StudioInstructors.Add(instructor);

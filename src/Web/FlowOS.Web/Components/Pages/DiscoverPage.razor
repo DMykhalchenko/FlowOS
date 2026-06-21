@@ -1,47 +1,29 @@
 @page "/discover"
 @attribute [Authorize]
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
-@inject IActiveFeedStore FeedStore
+@inject DiscoveryFeedSource DiscoverySource
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Discover.PageTitle"]</PageTitle>
 
 <div class="disc-shell">
-    @if (_actorId is null && _initialized)
-    {
-        <p class="disc-empty">@Localizer["Feed.NoContext"]</p>
-    }
-    else if (_actorId is not null)
-    {
-        <FlowCalendarGrid TItem="IEventFeedItem"
-                          LoadItems="FeedStore.GetLoader(_actorId.Value)"
-                          EmptyMessage="@Localizer["Discover.Empty"]" />
-    }
+    <FlowCalendarGrid TItem="DiscoverySlotFeedItemDto"
+                      LoadItems="LoadSlots"
+                      OnItemSelected="NavigateToBooking"
+                      EmptyMessage="@Localizer["Discover.Empty"]" />
 </div>
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+    private Task<IReadOnlyList<DiscoverySlotFeedItemDto>> LoadSlots(DateTimeOffset from, DateTimeOffset to)
+        => DiscoverySource.GetAsync(from, to, CancellationToken.None);
 
-    private PlatformActorId? _actorId;
-    private bool _initialized;
-
-    protected override async Task OnParametersSetAsync()
+    private void NavigateToBooking(DiscoverySlotFeedItemDto item)
     {
-        _actorId = await GetActorIdAsync();
-        _initialized = true;
-    }
-
-    private async Task<PlatformActorId?> GetActorIdAsync()
-    {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+        if (!string.IsNullOrEmpty(item.StudioSlug))
+            Nav.NavigateTo($"/s/{item.StudioSlug}/book/{item.SlotId}");
     }
 }
