@@ -68,6 +68,7 @@ Use `git rm` if tracked, plain delete if untracked. The canonical versions (no s
 - `docs/product/icon-adapter-solar-registry.md`
 - `docs/product/information-architecture-and-navigation.md`
 - `docs/product/trust-mutability-three-contributions.md`
+- `docs/product/ui-lightness-tonal-zones.md`
 - `docs/product/verification-scenarios-and-quality-matrix.md`
 - `docs/ai/prompts/ui-shell-feed-analysis-planning.md`
 - `docs/ai/prompts/demo-environment-bogus-seed.md`
