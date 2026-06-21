@@ -64,6 +64,7 @@ function Invoke-OptionalGitHubCheck {
 }
 
 function Invoke-SecretScan {
+    $exeSuffix = if ($IsWindows) { ".exe" } else { "" }
     $gitleaks = Join-Path $repoRoot ".flowos-tooling/bin/gitleaks$exeSuffix"
     if (-not (Test-Path -LiteralPath $gitleaks)) {
         $cmd = Get-Command "gitleaks$exeSuffix" -ErrorAction SilentlyContinue
