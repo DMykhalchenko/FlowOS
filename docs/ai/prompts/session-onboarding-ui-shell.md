@@ -50,6 +50,7 @@ Product docs in `docs/product/`:
 - `icon-adapter-solar-registry.md` — TRC-ICON-ADAPTER-001
 - `information-architecture-and-navigation.md` — TRC-IA-NAV-001
 - `trust-mutability-three-contributions.md` — TRC-TRUST-3CONTRIB-001
+- `ui-lightness-tonal-zones.md` — TRC-UI-LIGHTNESS-001 (lightness via tonal zone-joins, not paleness; contrast floor)
 - `customer-journey-map.md` — TRC-CJM-001 (the 5-stage spine, 3 roles)
 - `verification-scenarios-and-quality-matrix.md` — TRC-VERIFY-SCENARIOS-001 (scenarios + matrix)
 
