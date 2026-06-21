@@ -34,13 +34,25 @@ public static class PracticeQualitiesDeriver
         return entries
             .Where(e => e.DisciplineName is not null)
             .GroupBy(e => e.DisciplineName!)
-            .Select(g => new DisciplineQuality(
-                g.Key,
-                SaturationStep(g.Sum(e => e.EffectiveDelta)),
-                GlowStep(g.Count())))
+            .Select(g =>
+            {
+                var balance = g.Sum(e => e.EffectiveDelta);
+                var satStep = SaturationStep(balance);
+                return new DisciplineQuality(
+                    g.Key,
+                    satStep,
+                    GlowStep(g.Count()),
+                    balance > 0 && satStep == 0);
+            })
             .OrderBy(q => q.DisciplineName)
             .ToList();
     }
 }
 
-public sealed record DisciplineQuality(string DisciplineName, int SaturationStep, int GlowStep);
+// HasPartialBalance: balance > 0 but below SaturationThresholds[1] — renders a muted partial bar
+// without triggering the trust-light (which requires SaturationStep >= 1, i.e. balance >= 3).
+public sealed record DisciplineQuality(
+    string DisciplineName,
+    int SaturationStep,
+    int GlowStep,
+    bool HasPartialBalance);
