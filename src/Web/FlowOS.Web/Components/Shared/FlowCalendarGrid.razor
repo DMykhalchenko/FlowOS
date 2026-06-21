@@ -64,11 +64,22 @@
                     }
                     @foreach (var item in col.Items)
                     {
-                        <div class="cg-slot @SpineClass(item)" role="article">
-                            <span class="cg-slot-studio">@item.StudioName</span>
-                            <span class="cg-slot-title">@item.Title</span>
-                            <span class="cg-slot-time">@SlotTime(item)</span>
-                        </div>
+                        @if (OnItemSelected.HasDelegate)
+                        {
+                            <button type="button" class="cg-slot @SpineClass(item)" @onclick="() => OnItemSelected.InvokeAsync(item)">
+                                <span class="cg-slot-studio">@item.StudioName</span>
+                                <span class="cg-slot-title">@item.Title</span>
+                                <span class="cg-slot-time">@SlotTime(item)</span>
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="cg-slot @SpineClass(item)" role="article">
+                                <span class="cg-slot-studio">@item.StudioName</span>
+                                <span class="cg-slot-title">@item.Title</span>
+                                <span class="cg-slot-time">@SlotTime(item)</span>
+                            </div>
+                        }
                     }
                 </div>
             }
@@ -82,6 +93,9 @@
 
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<TItem> OnItemSelected { get; set; }
 
     private enum CalState { Loading, Loaded, Error }
 

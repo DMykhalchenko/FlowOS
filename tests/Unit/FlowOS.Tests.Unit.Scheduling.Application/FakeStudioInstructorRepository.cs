@@ -18,6 +18,11 @@ internal sealed class FakeStudioInstructorRepository : IStudioInstructorReposito
         => Task.FromResult<IReadOnlyList<StudioInstructor>>(
             _store.Where(i => i.LinkedActorId.HasValue && actorIds.Contains(i.LinkedActorId.Value)).ToList());
 
+    public Task<IReadOnlyList<StudioInstructor>> GetByIdsAsync(
+        IReadOnlyList<StudioInstructorId> ids, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<StudioInstructor>>(
+            _store.Where(i => ids.Contains(i.Id)).ToList());
+
     public Task AddAsync(StudioInstructor instructor, CancellationToken cancellationToken)
     {
         _store.Add(instructor);
