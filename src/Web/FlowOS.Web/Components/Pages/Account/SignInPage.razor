@@ -30,7 +30,9 @@
                        Required="true"
                        Value="@_email" />
 
-        @if (_mode == AuthMode.Register)
+<FlowPlate Class="auth-plate">
+    <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
+        @if (_mode == AuthMode.SignIn)
         {
             <FlowLineField Label="@Localizer["Register.FullName"]"
                            Name="FullName"
