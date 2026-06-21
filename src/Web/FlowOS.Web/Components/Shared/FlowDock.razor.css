@@ -1,0 +1,118 @@
+/* ── FlowDock: floating bottom pill nav (TRC-UI-CONTROLS-001) ── */
+
+/* Paper-tone fade above dock — no blur, no pointer events */
+.dock-fade {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    height: 150px;
+    background: linear-gradient(to bottom, rgba(var(--paper-rgb), 0), var(--paper) 75%);
+    pointer-events: none;
+    z-index: 29;
+}
+
+/* Outer nav wrapper — centres the pill horizontally */
+.dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    padding-bottom: max(env(safe-area-inset-bottom), 14px);
+    z-index: 30;
+}
+
+/* The pill itself — translucent, blur backdrop, no border, no shadow */
+.dock {
+    display: flex;
+    background: var(--dock);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 18px;
+    padding: 4px;
+}
+
+/* Key wrapper — non-moving; owns the separator pseudo-element */
+.dk-wrap {
+    position: relative;
+    display: flex;
+}
+
+/* Vertical hairline separator between keys — stays on the wrapper, never translates */
+.dk-wrap + .dk-wrap::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 54%;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 22%, var(--line-1) 78%, transparent);
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Nav link — carries the key background on active/pressed states */
+.dk-key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    border-radius: 14px;
+    text-decoration: none;
+    color: var(--sumi-3);
+    background: transparent;
+    transition: background .15s ease, color .15s ease;
+}
+
+.dk-key:hover {
+    color: var(--sumi-2);
+}
+
+.dk-key.is-on {
+    background: var(--key-press);
+    color: var(--sumi);
+}
+
+.dk-key:active {
+    background: var(--key-press);
+}
+
+/* Inner — icon + label that sinks on press (translateY only here, not on the separator) */
+.dk-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 4px;
+    transition: transform .08s ease;
+}
+
+.dk-key.is-on .dk-inner {
+    transform: translateY(1px);
+}
+
+.dk-key:active .dk-inner {
+    transform: translateY(1.5px);
+}
+
+/* Icon colour — green on active key */
+.dk-key.is-on ::deep svg {
+    stroke: var(--take);
+    color: var(--take);
+}
+
+/* Label */
+.dk-inner span {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dk-inner { transition: none; }
+}

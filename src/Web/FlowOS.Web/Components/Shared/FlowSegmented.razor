@@ -1,0 +1,32 @@
+@* FlowSegmented — toggle / segmented control with a moving underline (TRC-UI-CONTROLS-001).
+   State is shown by a line that slides to the active item (spring motion), NOT a filled pill.
+   Optional centred vertical hairline divider between two items (set Divided="true").
+   Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
+
+<div class="seg @(Divided ? "seg-divided" : "") @Class"
+     style="--seg-idx:@ActiveIndex;--seg-count:@Items.Length">
+    @for (var i = 0; i < Items.Length; i++)
+    {
+        var idx = i;
+        <button type="button"
+                class="seg-item @(ActiveIndex == idx ? "seg-on" : "")"
+                @onclick="() => SetActive(idx)">
+            @Items[idx]
+        </button>
+    }
+    <div class="seg-line" aria-hidden="true"></div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string[] Items { get; set; } = [];
+    [Parameter] public int ActiveIndex { get; set; }
+    [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
+    [Parameter] public bool Divided { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private async Task SetActive(int idx)
+    {
+        ActiveIndex = idx;
+        await ActiveIndexChanged.InvokeAsync(idx);
+    }
+}

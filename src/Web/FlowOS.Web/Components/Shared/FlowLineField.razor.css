@@ -1,0 +1,124 @@
+/* ── FlowLineField: live bottom-line field with floating label (TRC-UI-CONTROLS-001) ── */
+
+.lf {
+    position: relative;
+    padding-top: 18px; /* space for the floating label above the input */
+}
+
+/* Input — no box, only bottom border */
+.lf-input {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--line-1);
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    font-family: var(--sans);
+    font-size: var(--text-md, 15px);
+    color: var(--sumi);
+    padding: 5px 28px 5px 0; /* right padding for optional eye button */
+    line-height: 1.35;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lf-input::-webkit-input-placeholder { color: transparent; }
+.lf-input::placeholder               { color: transparent; }
+
+/* Floating label */
+.lf-label {
+    position: absolute;
+    left: 0;
+    top: 24px; /* resting position — vertically centred in the input area */
+    font-family: var(--sans);
+    font-size: var(--text-md, 15px);
+    color: var(--sumi-4);
+    pointer-events: none;
+    transform-origin: left top;
+    transition: top .25s ease, font-size .25s ease, color .25s ease;
+    white-space: nowrap;
+}
+
+/* Label floats when focused or filled */
+.lf-input:focus ~ .lf-label,
+.lf-input:not(:placeholder-shown) ~ .lf-label {
+    top: 2px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.lf-input:focus ~ .lf-label {
+    color: var(--take);
+}
+
+/* Live grow-underline — starts at scaleX(0), grows to 1 on focus */
+.lf-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--take);
+    box-shadow: 0 0 5px rgba(var(--take-rgb), .40);
+    transform: scaleX(0);
+    transform-origin: center bottom;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1);
+    pointer-events: none;
+}
+
+.lf-input:focus ~ .lf-bar {
+    transform: scaleX(1);
+}
+
+/* Password eye toggle — quiet, no volume */
+.lf-eye {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: var(--sumi-4);
+    transition: color .15s ease;
+}
+
+.lf-eye:hover { color: var(--sumi-2); }
+
+.lf-eye svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Revealed state — reposition right padding when showing plain text */
+.lf-revealed .lf-input {
+    padding-right: 28px;
+}
+
+/* Forgot-password quiet link */
+.lf-forgot {
+    display: block;
+    text-align: right;
+    margin-top: 6px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.lf-forgot:hover { color: var(--sumi-2); }
+
+@media (prefers-reduced-motion: reduce) {
+    .lf-label      { transition: none; }
+    .lf-bar        { transition: none; }
+}
