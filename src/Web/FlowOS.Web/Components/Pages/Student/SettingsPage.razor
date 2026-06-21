@@ -22,10 +22,7 @@
         <p id="st-spaces-hdr" class="st-section-eyebrow">@Shared["Space.Spaces"]</p>
         <nav class="st-space-nav" aria-label="@Shared["Space.Spaces"]">
             <a href="/me/feed" class="st-space-link">@Shared["Space.Student"]</a>
-            @if (_hasTeacher)
-            {
-                <a href="/practitioner/profile" class="st-space-link">@Shared["Space.Teacher"]</a>
-            }
+            <a href="@TeacherSpaceHref" class="st-space-link @(!_hasTeacher ? "st-space-link--locked" : "")">@Shared["Space.Teacher"]</a>
             @if (_hasHost)
             {
                 <a href="/admin/crm" class="st-space-link">@Shared["Space.Studio"]</a>
@@ -94,6 +91,8 @@
 
     private bool _hasTeacher;
     private bool _hasHost;
+
+    private string TeacherSpaceHref => _hasTeacher ? "/practitioner/profile" : "/activate";
 
     protected override async Task OnParametersSetAsync()
     {

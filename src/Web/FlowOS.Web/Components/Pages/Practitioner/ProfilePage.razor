@@ -242,7 +242,9 @@
                             <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesDepth"]">
                                 @for (var i = 1; i <= 5; i++)
                                 {
-                                    <span class="pq-step @(i <= q.SaturationStep ? "pq-step--filled" : "")" aria-hidden="true"></span>
+                                    var stepCls = i <= q.SaturationStep ? "pq-step--filled"
+                                                  : (i == 1 && q.HasPartialBalance ? "pq-step--partial" : "");
+                                    <span class="pq-step @stepCls" aria-hidden="true"></span>
                                 }
                             </div>
                             <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesPractice"]">
