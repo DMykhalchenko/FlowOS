@@ -21,6 +21,32 @@ public sealed class PracticeQualitiesDeriverTests
     }
 
     [Theory]
+    [InlineData(0.5)]
+    [InlineData(1.0)]
+    [InlineData(2.9)]
+    public void Derive_PositiveBalanceBelowFirstThreshold_HasPartialBalance(double balance)
+    {
+        var result = PracticeQualitiesDeriver.Derive([Entry((decimal)balance, "Hatha")]);
+        Assert.True(result[0].HasPartialBalance);
+        Assert.Equal(0, result[0].SaturationStep);
+    }
+
+    [Fact]
+    public void Derive_ZeroDelta_HasPartialBalanceFalse()
+    {
+        var result = PracticeQualitiesDeriver.Derive([Entry(0m, "Hatha")]);
+        Assert.False(result[0].HasPartialBalance);
+    }
+
+    [Fact]
+    public void Derive_BalanceAtFirstThreshold_HasPartialBalanceFalseAndStepOne()
+    {
+        var result = PracticeQualitiesDeriver.Derive([Entry(3m, "Hatha")]);
+        Assert.False(result[0].HasPartialBalance);
+        Assert.Equal(1, result[0].SaturationStep);
+    }
+
+    [Theory]
     [InlineData(3.0, 1)]
     [InlineData(10.0, 2)]
     [InlineData(25.0, 3)]

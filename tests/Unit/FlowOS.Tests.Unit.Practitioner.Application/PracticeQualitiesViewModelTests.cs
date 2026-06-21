@@ -7,8 +7,8 @@ public sealed class PracticeQualitiesViewModelTests
 {
     private static readonly PracticeQualitiesDto SomeData = new(
     [
-        new DisciplineQualityDto("Vinyasa", SaturationStep: 3, GlowStep: 2),
-        new DisciplineQualityDto("Yin", SaturationStep: 1, GlowStep: 1),
+        new DisciplineQualityDto("Vinyasa", SaturationStep: 3, GlowStep: 2, HasPartialBalance: false),
+        new DisciplineQualityDto("Yin", SaturationStep: 1, GlowStep: 1, HasPartialBalance: false),
     ]);
 
     [Fact]
