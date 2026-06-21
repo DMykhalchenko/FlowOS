@@ -814,4 +814,10 @@
   <data name="Disciplines.Save" xml:space="preserve">
     <value>Save and continue</value>
   </data>
+  <data name="Disciplines.TeacherSubtitle" xml:space="preserve">
+    <value>Choose the disciplines you teach. Saving will activate your teacher profile.</value>
+  </data>
+  <data name="Disciplines.SaveAndActivate" xml:space="preserve">
+    <value>Save and activate</value>
+  </data>
 </root>
