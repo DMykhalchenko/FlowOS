@@ -105,6 +105,18 @@ above the visible threshold on a poor screen. If A-level pure-tonal disappears o
    tonal plateaus, no stroke; disc has no border (tone-only edge). Default intensity = mid. Honour the
    weak-Android contrast floor. This is the canonical aura render — do NOT reintroduce mask+blur+opacity.
 
+## Wu Xing suppression rule
+
+The five-element system (Wood / Fire / Earth / Metal / Water) is an **internal token mechanism only**.
+Its names must never appear in user-facing text, labels, ARIA attributes, or any DOM-visible string.
+
+- CSS custom properties (`--wood`, `--fire`, `--earth`, `--metal`, `--water`) are named for developer
+  clarity; they are not UI vocabulary.
+- Discipline chips, aura colours, and ring segments are coloured by element silently — no label is shown.
+- When grouping disciplines for display (picker, profile), use only the discipline name itself.
+  Do not show element group headings ("Wood", "Fire", "Земля", "Вогонь", etc.).
+- Localization keys `Onboarding.Element.*` are deprecated and must not be added back.
+
 ## Status
 Direction confirmed; canonical avatar treatment. Supersedes the
 `linear-gradient(135deg,paper-deep,sumi-4)+box-shadow` avatar in earlier mockups.

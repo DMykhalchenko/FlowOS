@@ -119,6 +119,18 @@ public sealed class PractitionerProfile : IPlatformOwned
         AddDomainEvent(new DisciplineAdded(ActorId, Id, discipline, DateTimeOffset.UtcNow));
     }
 
+    public void SetDisciplines(IReadOnlyList<PractitionerDiscipline> disciplines)
+    {
+        EnsureNotDeleted();
+        if (disciplines.Count == 0)
+            throw new InvalidOperationException("practitioner.at_least_one_discipline_required");
+
+        _disciplines.Clear();
+        _disciplines.AddRange(disciplines);
+        foreach (var d in _disciplines)
+            AddDomainEvent(new DisciplineAdded(ActorId, Id, d, DateTimeOffset.UtcNow));
+    }
+
     public void RemoveDiscipline(string disciplineName)
     {
         EnsureNotDeleted();

@@ -11,7 +11,8 @@ public sealed record PracticeQualitiesDto(IReadOnlyList<DisciplineQualityDto> Di
 public sealed record DisciplineQualityDto(
     string DisciplineName,
     int SaturationStep,
-    int GlowStep);
+    int GlowStep,
+    bool HasPartialBalance);
 
 public sealed class GetPracticeQualitiesHandler
 {
@@ -30,7 +31,7 @@ public sealed class GetPracticeQualitiesHandler
         var qualities = PracticeQualitiesDeriver.Derive(ledger.Entries);
         return new PracticeQualitiesDto(
             qualities
-                .Select(q => new DisciplineQualityDto(q.DisciplineName, q.SaturationStep, q.GlowStep))
+                .Select(q => new DisciplineQualityDto(q.DisciplineName, q.SaturationStep, q.GlowStep, q.HasPartialBalance))
                 .ToList());
     }
 }

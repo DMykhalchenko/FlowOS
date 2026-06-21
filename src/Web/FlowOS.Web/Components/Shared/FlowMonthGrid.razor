@@ -127,7 +127,6 @@
                                     class="mg-type-entry"
                                     @onclick="() => OpenFeed(e.Element)">
                                 <span class="mg-type-dot mg-type-dot--@(e.Element ?? "default")" aria-hidden="true"></span>
-                                <span class="mg-type-name">@ElementName(e.Element)</span>
                                 <span class="mg-type-count">@e.Count</span>
                             </button>
                         }
@@ -299,16 +298,6 @@
             .OrderBy(e => e.Element is null ? 1 : 0)
             .ThenBy(e => e.Element)
             .ToList();
-
-    private static string ElementName(string? element) => element switch
-    {
-        "wood"  => "Wood",
-        "fire"  => "Fire",
-        "earth" => "Earth",
-        "metal" => "Metal",
-        "water" => "Water",
-        _       => "Other"
-    };
 
     private static string DotClass(TItem item) =>
         item.AccentElement?.ToLowerInvariant() switch

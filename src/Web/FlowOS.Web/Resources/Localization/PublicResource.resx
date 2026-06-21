@@ -757,21 +757,7 @@
   <data name="Onboarding.Skip" xml:space="preserve">
     <value>Not sure yet — skip for now</value>
   </data>
-  <data name="Onboarding.Element.Earth" xml:space="preserve">
-    <value>Earth</value>
-  </data>
-  <data name="Onboarding.Element.Fire" xml:space="preserve">
-    <value>Fire</value>
-  </data>
-  <data name="Onboarding.Element.Metal" xml:space="preserve">
-    <value>Metal</value>
-  </data>
-  <data name="Onboarding.Element.Water" xml:space="preserve">
-    <value>Water</value>
-  </data>
-  <data name="Onboarding.Element.Wood" xml:space="preserve">
-    <value>Wood</value>
-  </data>
+
   <data name="Discover.PageTitle" xml:space="preserve">
     <value>Discover — FlowOS</value>
   </data>
@@ -801,5 +787,26 @@
   </data>
   <data name="Calendar.OpenFeed" xml:space="preserve">
     <value>Open in feed</value>
+  </data>
+  <data name="Disciplines.PageTitle" xml:space="preserve">
+    <value>Choose Your Disciplines — FlowOS</value>
+  </data>
+  <data name="Disciplines.Title" xml:space="preserve">
+    <value>Your learning focus</value>
+  </data>
+  <data name="Disciplines.Subtitle" xml:space="preserve">
+    <value>Choose at least one discipline to continue.</value>
+  </data>
+  <data name="Disciplines.Save" xml:space="preserve">
+    <value>Save and continue</value>
+  </data>
+  <data name="Disciplines.TeacherSubtitle" xml:space="preserve">
+    <value>Choose the disciplines you teach. Saving will activate your teacher profile.</value>
+  </data>
+  <data name="Disciplines.SaveAndActivate" xml:space="preserve">
+    <value>Save and activate</value>
+  </data>
+  <data name="Disciplines.HostSubtitle" xml:space="preserve">
+    <value>Choose the disciplines your studio space supports.</value>
   </data>
 </root>
