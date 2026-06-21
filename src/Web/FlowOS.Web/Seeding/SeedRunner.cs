@@ -38,7 +38,14 @@ internal sealed class SeedRunner
             }
 
             _logger.LogInformation("Seeding scenario '{Scenario}' (profile '{Profile}').", name, profile);
-            await scenario.SeedAsync(services, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await scenario.SeedAsync(services, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Seed scenario '{Scenario}' failed; remaining scenarios will still run.", name);
+            }
         }
     }
 }
