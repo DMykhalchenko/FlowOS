@@ -142,6 +142,21 @@
   <data name="Register.HaveAccount" xml:space="preserve">
     <value>Вже маєте обліковий запис?</value>
   </data>
+  <data name="Auth.ModeToggleRegister" xml:space="preserve">
+    <value>Реєстрація</value>
+  </data>
+  <data name="Auth.ModeToggleSignIn" xml:space="preserve">
+    <value>Вхід</value>
+  </data>
+  <data name="Auth.Social" xml:space="preserve">
+    <value>Соцмережі</value>
+  </data>
+  <data name="Auth.SocialSheetTitle" xml:space="preserve">
+    <value>Продовжити через</value>
+  </data>
+  <data name="Auth.Footer" xml:space="preserve">
+    <value>Продовжуючи, ви приймаєте Умови та Політику приватності</value>
+  </data>
   <data name="ForgotPassword.PageTitle" xml:space="preserve">
     <value>Забули пароль</value>
   </data>

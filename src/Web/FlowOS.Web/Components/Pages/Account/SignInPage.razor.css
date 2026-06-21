@@ -1,157 +1,169 @@
-.signin-form {
-        display: flex;
-        flex-direction: column;
-        gap: 20px;
-    }
+/* ── Unified auth screen (TRC-UI-AUTH-001, TRC-UI-CONTROLS-001) ── */
 
-    .signin-title {
-        margin: 0;
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 22px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
-        text-align: center;
-    }
+.auth-error {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(180,35,24,.08);
+    border: 1px solid rgba(180,35,24,.22);
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.45;
+}
 
-    .signin-error {
-        padding: 10px 14px;
-        border-radius: 6px;
-        background: rgba(180,35,24,.08);
-        border: 1px solid rgba(180,35,24,.25);
-        color: #b42318;
-        font-size: 13px;
-    }
+/* Field column */
+.auth-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
 
-    .signin-fields {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-    }
+/* Auth plate — inherits FlowPlate glass; buttons styled below */
+.auth-plate {
+    width: 100%;
+}
 
-    .field-label {
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        font-weight: 600;
-        color: var(--sumi-2, #574f43);
-    }
+/* Dock key buttons inside FlowPlate */
+::deep .auth-plate .adk {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 11px 4px;
+    background: transparent;
+    border: none;
+    font-family: var(--sans);
+    cursor: pointer;
+    color: var(--sumi-3);
+    transition: color .15s ease, background .12s ease;
+    border-radius: 12px;
+}
 
-    .flow-field {
-        width: 100%;
-        min-height: 44px;
-        border-radius: 8px;
-        background: var(--paper-2, #f3ecdd);
-        border: 1px solid var(--line-1, rgba(42,38,32,.18));
-        color: var(--sumi, #2a2620);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 16px;
-        padding: 0 12px;
-        box-sizing: border-box;
-        transition: border-color 0.1s ease, box-shadow 0.1s ease;
-    }
+::deep .auth-plate .adk:hover { color: var(--sumi-2); }
 
-    .flow-field:focus {
-        outline: none;
-        border-color: var(--take, #5e7a3f);
-        box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.13));
-    }
+::deep .auth-plate .adk:active { background: var(--key-press); }
 
-    .flow-field::placeholder {
-        color: var(--sumi-4, #b3a68d);
-    }
+::deep .auth-plate .adk svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 
-    .forgot {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        align-self: flex-end;
-        font-size: 12px;
-    }
+::deep .auth-plate .adk span {
+    font-size: 10.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
 
-    .signin-btn {
-        width: 100%;
-        min-height: 48px;
-        border-radius: 8px;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
-        border: none;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.12s ease, box-shadow 0.12s ease;
-        margin-top: 4px;
-    }
+/* Confirm — take tone, no fill */
+::deep .auth-plate .adk-confirm {
+    color: var(--take);
+    font-weight: 700;
+}
 
-    .signin-btn:hover {
-        background: var(--take-hi, #6e8c4a);
-        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
-    }
+::deep .auth-plate .adk-confirm svg {
+    stroke: var(--take);
+}
 
-    .signin-link {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        color: var(--take, #5e7a3f);
-        font-size: 13px;
-        text-decoration: none;
-    }
+/* Footer caption */
+.auth-foot {
+    margin: 0;
+    text-align: center;
+    font-size: 10px;
+    color: var(--sumi-4);
+    line-height: 1.5;
+}
 
-    .signin-link:hover {
-        text-decoration: underline;
-    }
+/* ── Social providers bottom-sheet ── */
 
-    .signin-footer {
-        margin: 0;
-        text-align: center;
-        font-size: 13px;
-        color: var(--sumi-3, #897e6c);
-    }
+/* Scrim */
+.auth-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.18);
+    z-index: 40;
+}
 
-    .field-password-wrapper {
-        position: relative;
-        display: flex;
-        align-items: center;
-        margin-bottom: 22px;
-    }
+/* Sheet slides up from bottom */
+.auth-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--paper);
+    border-radius: 22px 22px 0 0;
+    padding: 10px 16px max(env(safe-area-inset-bottom, 18px), 18px);
+    box-shadow: 0 -16px 40px rgba(0,0,0,.18);
+    z-index: 41;
+    animation: sheet-up .22s ease forwards;
+}
 
-    /* Zero the field's own rhythm margin so the toggle button (top:0/bottom:0) centers on the
-       input box, not 22px below it; the wrapper owns the rhythm instead (mirrors the inline-search
-       rule in app.css). */
-    .field-password-wrapper .flow-field {
-        padding-right: 44px;
-        margin-bottom: 0;
-    }
+@keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+}
 
-    .field-toggle-btn {
-        position: absolute;
-        right: 0;
-        top: 0;
-        bottom: 0;
-        width: 44px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: var(--sumi-3, #897e6c);
-        padding: 0;
-        border-radius: 0 8px 8px 0;
-    }
+.auth-sheet-grip {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--sumi-4);
+    margin: 2px auto 10px;
+    opacity: .45;
+}
 
-    .field-toggle-btn:hover {
-        color: var(--sumi, #2a2620);
-    }
+.auth-sheet-title {
+    font-size: 12px;
+    color: var(--sumi-3);
+    text-align: center;
+    margin-bottom: 8px;
+}
 
-    .field-toggle-btn:focus-visible {
-        outline: 2px solid var(--take, #5e7a3f);
-        outline-offset: -2px;
-    }
+/* Provider rows */
+.auth-prov {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    background: transparent;
+    text-decoration: none;
+    padding: 12px 6px;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--sumi);
+    position: relative;
+    transition: color .12s ease;
+}
 
-    .field-toggle-btn .pwd-icon-show,
-    .field-toggle-btn.pwd-revealed .pwd-icon-hide { display: flex; align-items: center; justify-content: center; }
-    .field-toggle-btn .pwd-icon-hide,
-    .field-toggle-btn.pwd-revealed .pwd-icon-show { display: none; }
+.auth-prov:hover { color: var(--sumi-2); }
+
+.auth-prov + .auth-prov::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 6px;
+    right: 6px;
+    height: 1px;
+    background: var(--line-soft);
+}
+
+.auth-prov-ic {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-sheet { animation: none; }
+    ::deep .auth-plate .adk { transition: none; }
+}

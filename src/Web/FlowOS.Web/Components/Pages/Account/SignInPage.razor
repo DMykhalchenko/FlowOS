@@ -1,3 +1,8 @@
+@* Unified auth screen — sign-in and registration on one route (TRC-UI-AUTH-001).
+   Mode toggle switches sign-in ↔ register in-place (no navigation, Blazor state only).
+   Left button = "where to go" toggle. Middle = socials sheet. Right = confirm action.
+   Social provider buttons are conditionally rendered only when a scheme is registered. *@
+
 @page "/account/sign-in"
 @layout AccountLayout
 @attribute [AllowAnonymous]
@@ -7,138 +12,194 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>@Localizer["SignIn.PageTitle"] — FlowOS</PageTitle>
+<PageTitle>@PageTitle — FlowOS</PageTitle>
 
-<div class="signin-form">
-    <h1 class="signin-title">@Localizer["SignIn.Title"]</h1>
+@if (!string.IsNullOrWhiteSpace(ErrorMessage))
+{
+    <div class="auth-error" role="alert">@ErrorMessage</div>
+}
 
-    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+<form id="af" method="post" action="@FormAction" class="auth-fields">
+    <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+
+    <FlowLineField Label="@Shared["Common.Email"]"
+                   Name="Email"
+                   Type="email"
+                   Autocomplete="email"
+                   Required="true"
+                   Value="@_email" />
+
+    @if (_mode == AuthMode.Register)
     {
-        <div class="signin-error" role="alert">@ErrorMessage</div>
+        <FlowLineField Label="@Localizer["Register.FullName"]"
+                       Name="FullName"
+                       Type="text"
+                       Autocomplete="name"
+                       Required="true"
+                       Value="@_fullName" />
     }
 
-    <div class="auth-methods">
-        @if (_anyExternalProviderConfigured)
+    <FlowLineField Label="@Shared["Common.Password"]"
+                   Name="Password"
+                   Type="password"
+                   Autocomplete="@(_mode == AuthMode.Register ? "new-password" : "current-password")"
+                   Required="true"
+                   ForgotLink="@(_mode == AuthMode.SignIn ? "/account/forgot-password" : null)"
+                   ForgotLabel="@Localizer["SignIn.ForgotPassword"]" />
+
+    @if (_mode == AuthMode.Register)
+    {
+        <FlowLineField Label="@Shared["Common.ConfirmPassword"]"
+                       Name="ConfirmPassword"
+                       Type="password"
+                       Autocomplete="new-password"
+                       Required="true" />
+    }
+</form>
+
+<FlowPlate class="auth-plate">
+    <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
+        @if (_mode == AuthMode.SignIn)
         {
-            <details class="auth-email">
-                <summary class="auth-method">
-                    <FlowIcon Name="mail" Size="18" />
-                    @Localizer["SignIn.ContinueWithEmail"]
-                </summary>
-                @EmailForm
-            </details>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
         }
         else
         {
-            @EmailForm
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         }
+        <span>@ModeToggleLabel</span>
+    </button>
+
+    @if (_anyProviderConfigured)
+    {
+        <button type="button" class="adk" @onclick="ToggleSheet" aria-label="@Localizer["Auth.Social"]">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            <span>@Localizer["Auth.Social"]</span>
+        </button>
+    }
+
+    <button type="submit" form="af" class="adk adk-confirm">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <span>@ConfirmLabel</span>
+    </button>
+</FlowPlate>
+
+<p class="auth-foot">@Localizer["Auth.Footer"]</p>
+
+@if (_sheetOpen && _anyProviderConfigured)
+{
+    <div class="auth-scrim" @onclick="CloseSheet" aria-hidden="true"></div>
+    <div class="auth-sheet" role="dialog" aria-modal="true" aria-label="@Localizer["Auth.Social"]">
+        <div class="auth-sheet-grip" aria-hidden="true"></div>
+        <p class="auth-sheet-title">@Localizer["Auth.SocialSheetTitle"]</p>
 
         @if (_googleConfigured)
         {
-            <a href="/account/google-challenge?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? string.Empty)"
-               class="signin-btn-google">
-                <svg class="signin-google-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <a href="@GoogleChallengeUrl" class="auth-prov">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                @Localizer["SignIn.ContinueWithGoogle"]
+                <span>@Localizer["SignIn.ContinueWithGoogle"]</span>
             </a>
         }
 
         @if (_facebookConfigured)
         {
-            <a href="/account/facebook-challenge?returnUrl=@Uri.EscapeDataString(ReturnUrl ?? string.Empty)"
-               class="signin-btn-facebook">
-                <svg class="signin-facebook-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <a href="@FacebookChallengeUrl" class="auth-prov">
+                <svg class="auth-prov-ic" viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#1877F2" d="M24 12.073C24 5.404 18.627 0 12 0S0 5.404 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.884v2.25h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
                 </svg>
-                @Localizer["SignIn.ContinueWithFacebook"]
+                <span>@Localizer["SignIn.ContinueWithFacebook"]</span>
             </a>
         }
     </div>
-
-    <p class="signin-footer">
-        @Localizer["SignIn.NoAccount"]
-        <a href="/account/register" class="signin-link">@Shared["Common.Register"]</a>
-    </p>
-</div>
+}
 
 @code {
+    private enum AuthMode { SignIn, Register }
+
     [SupplyParameterFromQuery]
     public string? Error { get; set; }
 
     [SupplyParameterFromQuery]
     public string? ReturnUrl { get; set; }
 
+    [SupplyParameterFromQuery]
+    public string? Mode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "email")]
+    public string? PrefilledEmail { get; set; }
+
+    [SupplyParameterFromQuery(Name = "fullname")]
+    public string? PrefilledFullName { get; set; }
+
+    private AuthMode _mode = AuthMode.SignIn;
+    private bool _sheetOpen;
     private bool _googleConfigured;
     private bool _facebookConfigured;
-    private bool _anyExternalProviderConfigured;
+    private bool _anyProviderConfigured;
+    private string? _email;
+    private string? _fullName;
 
-    private RenderFragment EmailForm => @<form method="post" action="/account/login" class="signin-fields auth-email-fields">
-        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+    private string PageTitle => _mode == AuthMode.Register
+        ? Localizer["Register.PageTitle"].Value
+        : Localizer["SignIn.PageTitle"].Value;
 
-        <label class="field-label">
-            @Shared["Common.Email"]
-            <input type="email"
-                   name="Email"
-                   class="flow-field"
-                   placeholder="you@example.com"
-                   autocomplete="email"
-                   required />
-        </label>
+    private string FormAction => _mode == AuthMode.Register ? "/account/register" : "/account/login";
+    private string ModeToggleLabel => _mode == AuthMode.Register
+        ? Localizer["Auth.ModeToggleSignIn"].Value
+        : Localizer["Auth.ModeToggleRegister"].Value;
+    private string ConfirmLabel => _mode == AuthMode.Register
+        ? Shared["Common.Register"].Value
+        : Shared["Common.SignIn"].Value;
 
-        <label class="field-label">
-            @Shared["Common.Password"]
-            <div class="field-password-wrapper">
-                <input type="password"
-                       id="signin-pwd"
-                       name="Password"
-                       class="flow-field"
-                       placeholder="••••••••••"
-                       autocomplete="current-password"
-                       required />
-                <button type="button"
-                        class="field-toggle-btn"
-                        aria-label="Show password"
-                        aria-controls="signin-pwd">
-                    <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
-                    <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
-                </button>
-            </div>
-        </label>
-
-        <a href="/account/forgot-password" class="signin-link forgot">@Localizer["SignIn.ForgotPassword"]</a>
-
-        <button type="submit" class="signin-btn">@Shared["Common.SignIn"]</button>
-    </form>;
+    private string GoogleChallengeUrl =>
+        $"/account/google-challenge?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
+    private string FacebookChallengeUrl =>
+        $"/account/facebook-challenge?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}";
 
     protected override async Task OnInitializedAsync()
     {
-        // Show a provider button only when its credentials are configured (its auth scheme is
-        // registered); otherwise the challenge would fail against an unregistered scheme.
+        if (string.Equals(Mode, "register", StringComparison.OrdinalIgnoreCase))
+            _mode = AuthMode.Register;
+
+        _email = PrefilledEmail;
+        _fullName = PrefilledFullName;
+
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == "Google");
         _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
-        _anyExternalProviderConfigured = _googleConfigured || _facebookConfigured;
+        _anyProviderConfigured = _googleConfigured || _facebookConfigured;
     }
+
+    private void ToggleMode()
+    {
+        _mode = _mode == AuthMode.SignIn ? AuthMode.Register : AuthMode.SignIn;
+        _sheetOpen = false;
+    }
+
+    private void ToggleSheet() => _sheetOpen = !_sheetOpen;
+    private void CloseSheet() => _sheetOpen = false;
 
     private string? ErrorMessage => Error switch
     {
-        "invalid"           => Localizer["SignIn.Error.Invalid"].Value,
-        "locked"            => Localizer["SignIn.Error.Locked"],
-        "missing"           => Localizer["SignIn.Error.Missing"],
-        "google_failed"     => Localizer["SignIn.Error.GoogleFailed"],
-        "google_disabled"   => Localizer["SignIn.Error.GoogleDisabled"],
-        "google_no_email"   => Localizer["SignIn.Error.GoogleNoEmail"],
-        "google_link_failed" => Localizer["SignIn.Error.GoogleLinkFailed"],
-        "google_create_failed"    => Localizer["SignIn.Error.GoogleCreateFailed"],
-        "facebook_failed"         => Localizer["SignIn.Error.FacebookFailed"],
-        "facebook_disabled"       => Localizer["SignIn.Error.FacebookDisabled"],
-        "facebook_link_failed"    => Localizer["SignIn.Error.FacebookLinkFailed"],
-        "facebook_create_failed"  => Localizer["SignIn.Error.FacebookCreateFailed"],
-        "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"],
-        _ => null
+        "invalid"                  => Localizer["SignIn.Error.Invalid"].Value,
+        "locked"                   => Localizer["SignIn.Error.Locked"].Value,
+        "missing"                  => Localizer["SignIn.Error.Missing"].Value,
+        "google_failed"            => Localizer["SignIn.Error.GoogleFailed"].Value,
+        "google_disabled"          => Localizer["SignIn.Error.GoogleDisabled"].Value,
+        "google_no_email"          => Localizer["SignIn.Error.GoogleNoEmail"].Value,
+        "google_link_failed"       => Localizer["SignIn.Error.GoogleLinkFailed"].Value,
+        "google_create_failed"     => Localizer["SignIn.Error.GoogleCreateFailed"].Value,
+        "facebook_failed"          => Localizer["SignIn.Error.FacebookFailed"].Value,
+        "facebook_disabled"        => Localizer["SignIn.Error.FacebookDisabled"].Value,
+        "facebook_link_failed"     => Localizer["SignIn.Error.FacebookLinkFailed"].Value,
+        "facebook_create_failed"   => Localizer["SignIn.Error.FacebookCreateFailed"].Value,
+        "facebook_session_expired" => Localizer["SignIn.Error.FacebookSessionExpired"].Value,
+        not null                   => Error,
+        _                          => null,
     };
 }
