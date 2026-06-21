@@ -757,21 +757,7 @@
   <data name="Onboarding.Skip" xml:space="preserve">
     <value>Not sure yet — skip for now</value>
   </data>
-  <data name="Onboarding.Element.Earth" xml:space="preserve">
-    <value>Earth</value>
-  </data>
-  <data name="Onboarding.Element.Fire" xml:space="preserve">
-    <value>Fire</value>
-  </data>
-  <data name="Onboarding.Element.Metal" xml:space="preserve">
-    <value>Metal</value>
-  </data>
-  <data name="Onboarding.Element.Water" xml:space="preserve">
-    <value>Water</value>
-  </data>
-  <data name="Onboarding.Element.Wood" xml:space="preserve">
-    <value>Wood</value>
-  </data>
+
   <data name="Discover.PageTitle" xml:space="preserve">
     <value>Discover — FlowOS</value>
   </data>

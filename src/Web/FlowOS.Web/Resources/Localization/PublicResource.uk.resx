@@ -757,21 +757,7 @@
   <data name="Onboarding.Skip" xml:space="preserve">
     <value>Ще не вирішив — пропустити</value>
   </data>
-  <data name="Onboarding.Element.Earth" xml:space="preserve">
-    <value>Земля</value>
-  </data>
-  <data name="Onboarding.Element.Fire" xml:space="preserve">
-    <value>Вогонь</value>
-  </data>
-  <data name="Onboarding.Element.Metal" xml:space="preserve">
-    <value>Метал</value>
-  </data>
-  <data name="Onboarding.Element.Water" xml:space="preserve">
-    <value>Вода</value>
-  </data>
-  <data name="Onboarding.Element.Wood" xml:space="preserve">
-    <value>Дерево</value>
-  </data>
+
   <data name="Discover.PageTitle" xml:space="preserve">
     <value>Дослідити — FlowOS</value>
   </data>
