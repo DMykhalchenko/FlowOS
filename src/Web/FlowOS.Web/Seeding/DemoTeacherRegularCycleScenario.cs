@@ -15,12 +15,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace FlowOS.Web.Seeding;
 
 // S5 — Учитель / Постійний цикл (TRC-VERIFY-SCENARIOS-001)
-// Seeds an active teacher + two students with 2 SessionCompleted trust acts (teacher's balance=2,
-// below the 3-contribution gate at SaturationStep=1 / balance≥3). One open slot lets the walkthrough
-// run the third cycle and observe the gate open (trust-light on, mastery +1).
+// Seeds an active teacher + two students with 2 SessionCompleted trust acts (teacher balance=2).
+// One open slot lets the walkthrough run the third cycle and observe mastery +1.
 //
-// TRC-TRUST-3CONTRIB-001 doc is missing; gate is interpreted as: SaturationThresholds[1]=3m,
-// so 3 acts × delta 1.0 = balance 3 → SaturationStep=1 → trust-light appears.
+// TRC-TRUST-3CONTRIB-001 (confirmed v3): full trust-mutability requires THREE distinct contribution
+// NATURES — Умови (Host) · Знання (Teacher) · Допитливість (Student, independent). The domain
+// natures-gate is not yet implemented; AppendActEntry records ActRole as a tag, no eligibility
+// check on distinct natures. Balance=2 here; walkthrough adds act 3. Trust-light pending
+// natures-gate domain implementation (TRC-TRUST-3CONTRIB-001 impl flags 1–4).
 // Idempotent: skips entirely if the demo-s5 tenant already exists.
 internal sealed class DemoTeacherRegularCycleScenario : ISeedScenario
 {
