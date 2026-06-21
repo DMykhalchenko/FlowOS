@@ -154,6 +154,9 @@
   <data name="Auth.SocialSheetTitle" xml:space="preserve">
     <value>Continue with</value>
   </data>
+  <data name="Auth.SocialNoProviders" xml:space="preserve">
+    <value>No social sign-in providers are configured.</value>
+  </data>
   <data name="Auth.Footer" xml:space="preserve">
     <value>By continuing, you accept the Terms and Privacy Policy</value>
   </data>

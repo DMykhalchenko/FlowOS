@@ -11,21 +11,14 @@ Decision history: see docs/_archive/brand-mark-addendum-001-dragon-enso.md and
 
 ## Logo — SETTLED
 
-**The logo is the word "flow" — text only.**
+**The logo is the "flowOS" wordmark — canonical geometry in `docs/ui/brand-assets/wordmark-mono.svg`.**
 
-- **Just the word "flow".** No kanji. No separate badge/emblem. No "OS" in the mark. No figure of any kind.
-- **Accent on the "o"** — the `o` is the expressive letter, drawn as a fluid loop (the flow). One `o`, no doubling.
-- **One continuous monoline**, washi brush character: stroke varies in width/tone along its length (thick→thin, dry/かすれ terminals) — material life from the brush, NOT from shadows, glow, gradients, or a light source.
-- **Colour:** `--take` (bamboo) ink, themed for light/dark via currentColor.
-- **Static** by default; MAY draw-on once at first load on the landing hero only (transient); static in header/sidebar. Respects `prefers-reduced-motion`.
-- **Washi typography** — drawn in the spirit of our type (Zen Old Mincho / Zen Kaku), NOT a blue retro sans reference. Take the technique (monoline, flowing `o`), not that letterform.
-- **Legible** down to ~24px (sidebar); provide a small-size variant if the fluid `o` hurts legibility small (optical sizing, same principle as icon tiers).
-
-### Explicitly not the logo (voided explorations)
-- No 忍 kanji anywhere — logo, UI, marketing. Voided.
-- No dragon, no S-curve creature, no figurative element. Voided.
-- No badge/emblem, no circle mark, no green square seal. Voided.
-- No "OS" in the mark.
+- **"flowOS" as one mark.** The "flow" letterforms with "OS" as a lighter, smaller suffix — all in a single SVG (5 paths, viewBox `0 0 1024 672`).
+- **Source of truth:** `docs/ui/brand-assets/wordmark-mono.svg`. The `FlowWordmark` Blazor component (`src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor`) inlines these paths directly — do not modify paths without updating the SVG file too.
+- **Colour:** `--sumi` washi ink via `currentColor`, themed for light/dark with the app's `[data-theme]` toggle. Override via `--logo-color` CSS custom property.
+- **Static** in header, sidebar, auth screens. MAY draw-on once at first load on the landing hero only. Respects `prefers-reduced-motion`.
+- **No kanji.** No separate badge/emblem. No dragon, no S-curve creature, no figurative element. No circle mark, no green square seal. All voided.
+- **Usage:** `<FlowWordmark Size="FlowWordmarkSize.Header" />` (header/auth), `FlowWordmarkSize.Nav` (sidebar), `FlowWordmarkSize.Splash` (landing hero).
 
 ---
 

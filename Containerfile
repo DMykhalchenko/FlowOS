@@ -10,7 +10,7 @@ COPY Directory.Build.props ./
 COPY Directory.Packages.props ./
 COPY src/ ./src/
 COPY tests/ ./tests/
-COPY tools/ ./tools/
+
 # Governed runtime config (e.g. config/trust/weights.neutral-v1.json) — referenced by Web csproj
 # <Content Include> and packaged into the publish output (DEC-030 A).
 COPY config/ ./config/
