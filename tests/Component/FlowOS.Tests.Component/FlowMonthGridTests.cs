@@ -8,9 +8,43 @@ namespace FlowOS.Tests.Component;
 public sealed class FlowMonthGridTests : FlowOSTestContext
 {
     [Fact]
+    public async Task MonthGrid_ShowsSevenDayHeadersAndCellRange()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var item = MakeItem("Class", today);
+        var cut = RenderGrid([item]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-day-hdr").Count == 7);
+
+        Assert.Equal(7, cut.FindAll(".mg-day-hdr").Count);
+        var cells = cut.FindAll(".mg-cell").Count;
+        Assert.True(cells is >= 28 and <= 42, $"Expected 28–42 cells, got {cells}");
+    }
+
+    [Fact]
+    public async Task MonthGrid_PrevNav_TriggersReload()
+    {
+        int loadCount = 0;
+        var cut = Render<FlowMonthGrid<TestCalItem>>(p => p
+            .Add(c => c.LoadItems, (_, _) =>
+            {
+                loadCount++;
+                return Task.FromResult<IReadOnlyList<TestCalItem>>([]);
+            }));
+
+        await cut.WaitForStateAsync(() => loadCount >= 1);
+        var before = loadCount;
+
+        await cut.FindAll(".mg-nav-btn").First().ClickAsync(new());
+        await cut.WaitForStateAsync(() => loadCount > before);
+
+        Assert.True(loadCount > before);
+    }
+
+    [Fact]
     public async Task MonthGrid_DateWithItems_OpensMiniMenu()
     {
-        var today = DateTimeOffset.UtcNow.Date;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var item = MakeItem("Wood class", today);
 
         var cut = RenderGrid([item]);
@@ -28,7 +62,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     [Fact]
     public async Task MonthGrid_EmptyDate_DoesNotOpenPanel()
     {
-        var item = MakeItem("Wood class", DateTimeOffset.UtcNow.Date);
+        var item = MakeItem("Wood class", DateOnly.FromDateTime(DateTime.UtcNow));
 
         var cut = RenderGrid([item]);
 
@@ -50,7 +84,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     [Fact]
     public async Task MonthGrid_OnDateClick_FiredWhenDayOpened()
     {
-        var today = DateTimeOffset.UtcNow.Date;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var item = MakeItem("Fire class", today);
         DateOnly? received = null;
 
@@ -62,13 +96,13 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
         await todayCell.ClickAsync(new());
 
         Assert.NotNull(received);
-        Assert.Equal(DateOnly.FromDateTime(today), received.Value);
+        Assert.Equal(today, received.Value);
     }
 
     [Fact]
     public async Task MonthGrid_MultipleElements_GroupsTypeEntries()
     {
-        var today = DateTimeOffset.UtcNow.Date;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var items = new[]
         {
             MakeItem("Wood A", today, "wood"),
@@ -91,7 +125,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     [Fact]
     public async Task MonthGrid_BackdropClick_ClosesPanel()
     {
-        var item = MakeItem("Earth class", DateTimeOffset.UtcNow.Date);
+        var item = MakeItem("Earth class", DateOnly.FromDateTime(DateTime.UtcNow));
 
         var cut = RenderGrid([item]);
 
@@ -120,8 +154,11 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     }
 
     private static TestCalItem MakeItem(
-        string title, DateTimeOffset date, string? element = "wood") =>
-        new(Guid.NewGuid(), title, date, date.AddHours(1), "Studio", element, 0, null, null);
+        string title, DateOnly date, string? element = "wood")
+    {
+        var start = new DateTimeOffset(date.Year, date.Month, date.Day, 10, 0, 0, TimeSpan.Zero);
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Studio", element, 0, null, null);
+    }
 
     private sealed record TestCalItem(
         Guid Id, string Title,
