@@ -461,6 +461,13 @@
     .pq-row--metal .pq-step--filled { background: color-mix(in srgb, var(--metal) 70%, transparent); }
     .pq-row--water .pq-step--filled { background: color-mix(in srgb, var(--water) 70%, transparent); }
 
+    /* Partial first step — balance > 0 but below trust-light threshold (SaturationStep = 0) */
+    .pq-row--wood  .pq-step--partial { background: color-mix(in srgb, var(--wood) 25%, transparent); }
+    .pq-row--fire  .pq-step--partial { background: color-mix(in srgb, var(--fire) 25%, transparent); }
+    .pq-row--earth .pq-step--partial { background: color-mix(in srgb, var(--earth) 25%, transparent); }
+    .pq-row--metal .pq-step--partial { background: color-mix(in srgb, var(--metal) 25%, transparent); }
+    .pq-row--water .pq-step--partial { background: color-mix(in srgb, var(--water) 25%, transparent); }
+
     /* Glow dots — circles */
     .pq-dot {
         display: inline-block;

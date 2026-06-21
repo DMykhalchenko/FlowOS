@@ -344,8 +344,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 |---|---|---|---|
 | `.claude/skills/critic-lenses/SKILL.md` | TRC-SKILL-CRITIC-LENSES-001 | TRC-CONSTITUTION-001, TRC-TRUST-ECONOMY-001, TRC-HUMAN-FIRST-SPEC-001, TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001 | Review a proposed decision against FlowOS fixed standards before committing |
 | `.claude/skills/flowos-build/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | Build/test commands, build-stamp cache, verbose-output offload |
-| `.claude/skills/flowos-tooling/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | flowos-github / flowos-context CLI reference, daemon artifacts, config-files source-of-truth |
-| `.claude/skills/flowos-deploy/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001, TRC-ADR-0008 | Deployment runbook (flowos-github deploy *, GHCR pull-based model) |
+| `.claude/skills/flowos-tooling/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001 | `flowos` CLI reference, daemon artifacts, config-files source-of-truth |
+| `.claude/skills/flowos-deploy/SKILL.md` | TRC-PROC-AGENT-CONFIG-001 | TRC-PROC-AGENT-CONFIG-001, TRC-ADR-0008 | Deployment runbook (podman/podman-compose, GHCR pull-based model, ADR-0008) |
 | `.claude/skills/frontend-ux/SKILL.md` | TRC-SKILL-FRONTEND-UX-001 | TRC-UX-FOUNDATION-001, TRC-FLOWLINE-001, TRC-UI-SYSTEM-001 | UX discipline before any `src/Web/**` UI work — placement rationale, mobile-first ergonomics, canon check |
 
 > Invariant: every `.claude/skills/*/SKILL.md` on disk has exactly one row above — the set registered here equals the set on disk. Add the row in the same change that adds the skill.

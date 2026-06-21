@@ -1,6 +1,6 @@
 ---
 name: flowos-pr-reviewer
-description: Use to review a FlowOS pull request against repository rules — PR body sections, issue linkage, traceability, tenant/security boundaries, test coverage, and DoD. Runs flowos-github pr validate and returns a pass/fail checklist. Read-only verdict.
+description: Use to review a FlowOS pull request against repository rules — PR body sections, issue linkage, traceability, tenant/security boundaries, test coverage, and DoD. Runs flowos pr validate and returns a pass/fail checklist. Read-only verdict.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -32,14 +32,14 @@ Do not load architecture documents for areas not touched by the PR.
 Run before reviewing:
 
 ```sh
-flowos-github pr validate --pr <N>
+flowos pr validate <N>
 ```
 
 Exit code 0 = required sections present. Exit code 2 = missing sections — do not approve until fixed.
 
 ## Review checklist
 
-- [ ] Required PR body sections present (`flowos-github pr validate` passes).
+- [ ] Required PR body sections present (`flowos pr validate` passes).
 - [ ] `Closes #N` or `Related: #N` references valid, open issue(s).
 - [ ] Linked issue(s) have milestone assignment.
 - [ ] Trace IDs present or explicitly `none` with rationale.
@@ -70,4 +70,4 @@ Return exactly these sections:
 4. `## Risk and Rollback` — key risks, mitigations, rollback plan.
 5. `## Documentation Impact` — documents updated or explicit rationale for none.
 
-If `flowos-github pr validate` returns exit code 2, output only `## Blocking Issues` listing the missing sections and stop.
+If `flowos pr validate` returns exit code 2, output only `## Blocking Issues` listing the missing sections and stop.

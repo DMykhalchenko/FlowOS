@@ -1,7 +1,7 @@
 #Requires -Version 7
 # PreToolUse hook for Edit|Write|NotebookEdit — mirrors block-edit-on-main.sh.
 # Blocks mutating a non-ignored repo file while HEAD is a protected branch (main/master),
-# so work begins only after `flowos-github work start --issue <N>`.
+# so work begins only after `flowos issue start <N>`.
 # Escape hatch: FLOWOS_ALLOW_MAIN_EDIT=1.
 
 $ErrorActionPreference = 'Stop'
@@ -36,8 +36,8 @@ if ($currentBranch -match '^(main|master)$') {
     }
     [Console]::Error.WriteLine("BLOCKED: refusing to edit repo file '$rel' on protected branch '$currentBranch'.")
     [Console]::Error.WriteLine("Start work through the lifecycle first:")
-    [Console]::Error.WriteLine("  flowos-github work start --issue <N>")
-    [Console]::Error.WriteLine("It creates the branch, work-context, and commit template — then re-apply the edit.")
+    [Console]::Error.WriteLine("  flowos issue start <N>")
+    [Console]::Error.WriteLine("It creates the branch, work-context, and sets the active context — then re-apply the edit.")
     [Console]::Error.WriteLine("(Deliberate one-off override: set FLOWOS_ALLOW_MAIN_EDIT=1.)")
     exit 2
 }
@@ -47,7 +47,7 @@ if ($currentBranch -match '(\d+)$') {
     $issueNum = $Matches[1]
     $wc = Join-Path $repoRoot ".tmp/flowos/work-context/$issueNum.json"
     if (-not (Test-Path $wc)) {
-        [Console]::Error.WriteLine("NOTE: no work-context for issue #$issueNum ($wc missing). If you skipped 'flowos-github work start', the commit/PR template may be unset.")
+        [Console]::Error.WriteLine("NOTE: no work-context for issue #$issueNum ($wc missing). If you skipped 'flowos issue start', the commit/PR template may be unset.")
     }
 }
 

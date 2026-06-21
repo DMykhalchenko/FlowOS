@@ -18,49 +18,20 @@
     }
 
     <div class="auth-methods">
-        <details class="auth-email">
-            <summary class="auth-method">
-                <FlowIcon Name="mail" Size="18" />
-                @Localizer["SignIn.ContinueWithEmail"]
-            </summary>
-            <form method="post" action="/account/login" class="signin-fields auth-email-fields">
-                <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-
-                <label class="field-label">
-                    @Shared["Common.Email"]
-                    <input type="email"
-                           name="Email"
-                           class="flow-field"
-                           placeholder="you@example.com"
-                           autocomplete="email"
-                           required />
-                </label>
-
-                <label class="field-label">
-                    @Shared["Common.Password"]
-                    <div class="field-password-wrapper">
-                        <input type="password"
-                               id="signin-pwd"
-                               name="Password"
-                               class="flow-field"
-                               placeholder="••••••••••"
-                               autocomplete="current-password"
-                               required />
-                        <button type="button"
-                                class="field-toggle-btn"
-                                aria-label="Show password"
-                                aria-controls="signin-pwd">
-                            <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
-                            <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
-                        </button>
-                    </div>
-                </label>
-
-                <a href="/account/forgot-password" class="signin-link forgot">@Localizer["SignIn.ForgotPassword"]</a>
-
-                <button type="submit" class="signin-btn">@Shared["Common.SignIn"]</button>
-            </form>
-        </details>
+        @if (_anyExternalProviderConfigured)
+        {
+            <details class="auth-email">
+                <summary class="auth-method">
+                    <FlowIcon Name="mail" Size="18" />
+                    @Localizer["SignIn.ContinueWithEmail"]
+                </summary>
+                @EmailForm
+            </details>
+        }
+        else
+        {
+            @EmailForm
+        }
 
         @if (_googleConfigured)
         {
@@ -103,6 +74,45 @@
 
     private bool _googleConfigured;
     private bool _facebookConfigured;
+    private bool _anyExternalProviderConfigured;
+
+    private RenderFragment EmailForm => @<form method="post" action="/account/login" class="signin-fields auth-email-fields">
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+
+        <label class="field-label">
+            @Shared["Common.Email"]
+            <input type="email"
+                   name="Email"
+                   class="flow-field"
+                   placeholder="you@example.com"
+                   autocomplete="email"
+                   required />
+        </label>
+
+        <label class="field-label">
+            @Shared["Common.Password"]
+            <div class="field-password-wrapper">
+                <input type="password"
+                       id="signin-pwd"
+                       name="Password"
+                       class="flow-field"
+                       placeholder="••••••••••"
+                       autocomplete="current-password"
+                       required />
+                <button type="button"
+                        class="field-toggle-btn"
+                        aria-label="Show password"
+                        aria-controls="signin-pwd">
+                    <span class="pwd-icon-show"><FlowIcon Name="visibility" Size="18" /></span>
+                    <span class="pwd-icon-hide"><FlowIcon Name="visibility_off" Size="18" /></span>
+                </button>
+            </div>
+        </label>
+
+        <a href="/account/forgot-password" class="signin-link forgot">@Localizer["SignIn.ForgotPassword"]</a>
+
+        <button type="submit" class="signin-btn">@Shared["Common.SignIn"]</button>
+    </form>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -111,6 +121,7 @@
         var schemes = await SchemeProvider.GetAllSchemesAsync();
         _googleConfigured = schemes.Any(s => s.Name == "Google");
         _facebookConfigured = schemes.Any(s => s.Name == "Facebook");
+        _anyExternalProviderConfigured = _googleConfigured || _facebookConfigured;
     }
 
     private string? ErrorMessage => Error switch

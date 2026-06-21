@@ -17,8 +17,8 @@ This document is the specification for how AI agents (Claude Code and similar) p
 
 1. **AI proposes, humans decide.** AI output is a recommendation, not an action. Every planning output requires human review before it affects GitHub state.
 2. **Traceability is non-negotiable.** Any issue, PR body, or planning artefact produced with AI assistance must carry valid trace IDs, parent relations, and required metadata before being committed to GitHub.
-3. **Snapshot-first.** All AI planning that reads GitHub state must consume a `flowos-github state export` snapshot — never issue raw GitHub GraphQL queries.
-4. **Governance constraints are invariants.** AI may not bypass the `--confirm` protocol, skip `work start`/`work finish`, or create issues/PRs outside `flowos-github` tooling.
+3. **Snapshot-first.** All AI planning that reads GitHub state must consume the daemon-maintained snapshot at `.tmp/flowos/state/github-state.json` (refreshed via `flowos sync`) — never issue raw GitHub GraphQL queries.
+4. **Governance constraints are invariants.** AI may not bypass the `--confirm` protocol, skip `flowos issue start`/`flowos issue finish`, or create PRs outside `flowos` tooling.
 5. **Audit trail.** Every AI-assisted planning session that produces GitHub mutations must leave a PR or commit that is traceable to the originating issue.
 
 ---
@@ -28,17 +28,17 @@ This document is the specification for how AI agents (Claude Code and similar) p
 Documented in full in `[Task] Implement AI-assisted backlog refinement` (#138). Summary:
 
 **Workflow:**
-1. Export a fresh snapshot: `flowos-github state export --out <path> --project "FlowOS Roadmap"`
-2. Run `flowos-github health report` and `flowos-github trace audit` to identify readiness gaps
+1. Refresh snapshot: `flowos sync`
+2. Run `flowos drift --failing-only` and `flowos audit <N>` to identify readiness gaps
 3. AI reviews open issues against readiness criteria (type label, priority, milestone, parent relation, trace ID)
 4. AI proposes body updates, label additions, or milestone assignments as a dry-run diff
-5. Human reviews and approves — mutations applied via `flowos-github issue normalize --issue <N>` or manual edit
-6. Re-run health report to verify `Healthy` verdict before proceeding
+5. Human reviews and approves — mutations applied via `flowos normalize --issue <N>` or manual edit via `gh issue edit`
+6. Re-run `flowos drift` to verify zero blocking findings before proceeding
 
 **Governance constraints:**
 - AI must not move issues to `Ready` without all required fields present
 - Trace IDs must be real entries from `docs/domain/traceability-matrix.md`, not invented
-- Priority labels follow the taxonomy in `tools/FlowOS.Tools.GitHub/Defaults/`
+- Priority labels follow the taxonomy in `scripts/github/label-taxonomy.flowos.json`
 
 **Human review checkpoint:** Issue list proposed by AI must be reviewed before any `--confirm` mutations.
 
@@ -54,7 +54,7 @@ Feature decomposition is the process of breaking a Feature issue into Task issue
 3. AI identifies implementation tasks by walking the acceptance criteria and matching to domain layers (Domain → Application → Infrastructure → UI)
 4. AI drafts Task issue bodies following `.github/ISSUE_TEMPLATE/task.yml` — including `Trace IDs:`, `Command/Query Scope:`, `Parent relation:`, milestone, and labels
 5. Human reviews the task list and bodies
-6. Tasks created via `flowos-github issue create` (never `gh issue create`)
+6. Tasks created via `gh issue create` following the issue template — bodies reviewed against `.github/ISSUE_TEMPLATE/task.yml` before submission
 
 **Decomposition rules:**
 - One task per domain layer when layers require separate implementation work
@@ -63,7 +63,7 @@ Feature decomposition is the process of breaking a Feature issue into Task issue
 - Trace IDs on tasks must match or refine the Feature's trace ID — never introduce new TRC-TBDs
 - Tasks inherit the Feature's `domain:*` label and milestone
 
-**Human review checkpoint:** Full task list reviewed and approved before any `flowos-github issue create` calls.
+**Human review checkpoint:** Full task list reviewed and approved before any `gh issue create` calls.
 
 ---
 
@@ -72,8 +72,8 @@ Feature decomposition is the process of breaking a Feature issue into Task issue
 Dependency analysis identifies which issues must be completed before others can begin, and which cross-module or cross-layer dependencies exist in the planned work.
 
 **Workflow:**
-1. Export a snapshot with `flowos-github state export`
-2. AI reads `snapshot.Relations` to build the parent–child hierarchy
+1. Refresh snapshot: `flowos sync`
+2. AI reads `.tmp/flowos/state/github-state.json` `.Relations` to build the parent–child hierarchy
 3. AI reads issue bodies for `Invariants Covered:` and `Events Affected:` fields to identify cross-module event dependencies
 4. AI reads `docs/domain/context-map.md` and `docs/domain/events.md` to validate event chains
 5. AI produces a dependency report: blocking issues, shared event consumers, and cross-module contracts that must be stable before dependent work starts
@@ -119,8 +119,8 @@ Risk detection identifies issues or iteration plans that carry elevated delivery
 | Task with no `Command/Query Scope:` | `trace audit` — TRACE-006 | Low |
 
 **Workflow:**
-1. Run `flowos-github health report` and `flowos-github trace audit` on a fresh snapshot
-2. Run `flowos-github release evaluate --milestone <name>` for milestone-level risk
+1. Refresh snapshot: `flowos sync`, then run `flowos drift --failing-only`
+2. Run `flowos metrics milestone` for milestone-level risk
 3. AI synthesises the combined findings into a risk summary ranked by severity
 4. Human reviews the risk summary before finalising the iteration plan
 
@@ -150,24 +150,20 @@ Delivery forecasting uses snapshot-derived capacity data to project future deliv
 **Commands:**
 
 ```sh
-# Export fresh snapshot (required before any forecast)
-flowos-github state export --out .tmp/flowos/state/github-state.json --project "FlowOS Roadmap"
+# Refresh the daemon-maintained snapshot
+flowos sync
 
-# Current iteration capacity
-flowos-github capacity calculate --snapshot .tmp/flowos/state/github-state.json \
-  --out .tmp/flowos/reports/capacity.json
+# Current iteration metrics / capacity view
+flowos metrics iteration
 
-# Multi-iteration forecast (N = number of iterations ahead)
-flowos-github capacity forecast --snapshot .tmp/flowos/state/github-state.json \
-  --iterations 3 --out .tmp/flowos/reports/forecast.json
+# Drift findings and milestone health
+flowos drift
 
 # Ranked iteration candidate list
-flowos-github iteration candidates --snapshot .tmp/flowos/state/github-state.json \
-  --out .tmp/flowos/reports/candidates.json
+flowos plan next
 
-# Full iteration plan for capacity N
-flowos-github iteration plan --snapshot .tmp/flowos/state/github-state.json \
-  --capacity <N> --out .tmp/flowos/reports/iteration-plan.json
+# Create a full iteration plan
+flowos plan create --milestone <name>
 ```
 
 **AI role in forecasting:**
@@ -194,22 +190,20 @@ All AI-assisted planning outputs must satisfy these invariants before any GitHub
 
 | Invariant | Check |
 |-----------|-------|
-| Every new issue has a `type:*` label | Required by `flowos-github issue create` |
-| Every new issue has a `priority:P*` label | Required by `flowos-github issue create` |
-| Every new issue has a milestone | Required by `flowos-github issue create` |
-| Every Feature/Task/Bug has a `Parent relation: #N` | Verified by `flowos-github issue audit` |
-| Every issue has a valid `Trace IDs:` (not TRC-TBD) | Verified by `flowos-github trace audit` |
-| Every Feature has `Invariants Covered:` and `Events Affected:` | Verified by `flowos-github trace audit` — TRACE-004, TRACE-005 |
-| Every Task has `Command/Query Scope:` | Verified by `flowos-github trace audit` — TRACE-006 |
-| No issue is created via `gh issue create` or MCP write tools | Enforced by process rule — creates go through `flowos-github` only |
-| No PR is opened without `flowos-github work finish` or `pr open` | Enforced by process rule |
+| Every new issue has a `type:*` label | Required pre-submission — check `.github/ISSUE_TEMPLATE/` |
+| Every new issue has a `priority:P*` label | Required pre-submission — check `.github/ISSUE_TEMPLATE/` |
+| Every new issue has a milestone | Required pre-submission |
+| Every Feature/Task/Bug has a `Parent relation: #N` | Verified by `flowos audit <N>` |
+| Every issue has a valid `Trace IDs:` (not TRC-TBD) | Verified by `flowos audit <N>` |
+| Every Feature has `Invariants Covered:` and `Events Affected:` | Verified by `flowos audit <N>` |
+| Every Task has `Command/Query Scope:` | Verified by `flowos audit <N>` |
+| No PR is opened without `flowos issue finish` or `flowos pr open` | Enforced by process rule |
 
 **Pre-planning checklist (AI must run before proposing any plan):**
 
 ```sh
-flowos-github state export --out .tmp/flowos/state/github-state.json --project "FlowOS Roadmap"
-flowos-github health report --snapshot .tmp/flowos/state/github-state.json
-flowos-github trace audit  --snapshot .tmp/flowos/state/github-state.json
+flowos sync
+flowos drift --failing-only
 ```
 
 Both reports must show zero blocking findings before an iteration plan is proposed or assigned.
@@ -221,9 +215,9 @@ Both reports must show zero blocking findings before an iteration plan is propos
 | Activity | Checkpoint |
 |----------|-----------|
 | Backlog refinement proposals | Review issue diff list before any `--confirm` |
-| Feature decomposition | Review full task list and bodies before `issue create` |
+| Feature decomposition | Review full task list and bodies before `gh issue create` |
 | Dependency report | Review before finalising iteration sequence |
 | Risk summary | Review before iteration start sign-off |
-| Iteration plan | Review candidates and capacity before `iteration assign --confirm` |
+| Iteration plan | Review candidates and capacity before `flowos plan create --confirm` |
 | Delivery forecast | Review before milestone scope decisions |
 | Any governance mutation | Review dry-run output before `--confirm` |

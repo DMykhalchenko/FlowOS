@@ -1,6 +1,6 @@
 ---
 name: flowos-tooling
-description: FlowOS primary CLI reference for `flowos` (flowos-ops daemon) and legacy `flowos-github` / `flowos-context` — the full command table, daemon-maintained artifacts, local-state files, delivery & iteration planning, the issue/PR field tables, and the config-files source-of-truth. Load when running any flowos or flowos-github command, planning iterations and releases, or reasoning about tooling.
+description: FlowOS primary CLI reference for `flowos` (flowos-ops daemon) — the full command table, daemon-maintained artifacts, local-state files, delivery & iteration planning, the issue/PR field tables, and the config-files source-of-truth. Load when running any flowos command, planning iterations and releases, or reasoning about tooling.
 ---
 
 # FlowOS Tooling Reference
@@ -11,31 +11,74 @@ The `flowos` CLI routes through the local `flowos-ops` gRPC daemon. Verify the d
 
 Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup*. Start the daemon with `flowos deploy start -d` or the podman run script documented there.
 
+### Team lifecycle (iteration cadence)
+
 | Purpose | Command |
 |---------|---------|
-| Daemon health + sync status | `flowos status` |
-| **Start work on an issue** | `flowos issue start <N>` |
-| **Finish issue (push + PR)** | `flowos issue finish <N>` |
-| Open PR manually | `flowos pr open` |
-| Validate PR body | `flowos pr validate <N>` |
+| Daemon health + current context | `flowos status` |
+| List / get issues | `flowos issue list` · `flowos issue get <N> [--context] [--related]` |
 | Validate issue readiness | `flowos issue validate <N>` |
-| Audit issue governance | `flowos audit <N>` |
-| List / get issues | `flowos issue list` · `flowos issue get <N>` |
-| Report progress on current issue | `flowos issue report <progress>` |
+| **Start work on an issue** | `flowos issue start <N>` — creates branch, sets work context |
+| Report progress | `flowos issue report <progress>` |
+| Mark blocked / unblock | `flowos issue block <N> --by <M>` · `flowos issue unblock <N> --by <M>` |
+| Commit (tracked in context) | `flowos commit` |
+| Show commits in current context | `flowos changes` |
+| Push branch | `flowos push` |
+| List items awaiting review | `flowos review list [--type <issue\|pr>]` |
+| Take an item for review | `flowos review take <N>` |
+| Approve a review | `flowos review approve <N>` |
+| Request changes on a review | `flowos review request-changes <N>` |
+| Open PR for the current issue | `flowos pr open` |
+| Validate PR body structure | `flowos pr validate <N>` |
+| **Finish issue (push + update status)** | `flowos issue finish` |
+
+### Program / PI cadence
+
+| Purpose | Command |
+|---------|---------|
+| Pre-planning scan (drift, metrics, CI, TODOs) | `flowos preplan` |
 | Sync GitHub backlog to local store | `flowos sync` |
-| Pre-planning scan (drift, metrics, CI) | `flowos preplan` |
-| Governance drift detection | `flowos drift scan` |
+| Governance drift across backlog | `flowos drift [--milestone <name>] [--failing-only]` |
+| Audit one issue's governance completeness | `flowos audit <N>` |
+| Normalize legacy body metadata | `flowos normalize [--issue <N>] [--dry-run]` |
+| Create a planning slice | `flowos plan create [--milestone <name>]` |
+| List planning slices | `flowos plan slices` |
 | Next issue to work on (quota-aware) | `flowos plan next [--slice <name>]` |
-| Create a planning slice | `flowos plan create` |
-| Velocity history | `flowos plan velocity` |
-| Run CI/CD pipeline | `flowos pipeline run --type <ci\|cd>` |
-| Pipeline status | `flowos pipeline status <run-id>` |
-| Subscribe to live events | `flowos events subscribe` |
+| Velocity history from closed iterations | `flowos plan velocity` |
+| Iteration metrics | `flowos metrics iteration [--slice <name>]` |
+| Event log summary (retrospective data) | `flowos metrics events [--since <date>] [--type <t>]` |
+| Close iteration + snapshot velocity | `flowos metrics close [--slice <name>]` |
+
+### Release & governance
+
+| Purpose | Command |
+|---------|---------|
+| Generate release notes for a milestone | `flowos changelog --milestone <name>` |
+| Tool versions + recurring task schedule | `flowos hygiene scan [--milestone <name>]` |
+| Mark recurring task done | `flowos hygiene done <title>` |
+| Subscribe to live daemon events | `flowos events subscribe` |
 | Send test notification | `flowos notifications test` |
-| Code review | `flowos review start` |
+
+### CI/CD & pipeline
+
+| Purpose | Command |
+|---------|---------|
+| Run a pipeline | `flowos pipeline run --type <ci\|cd>` |
+| Pipeline run status | `flowos pipeline status <run-id>` |
+| List pipeline runs | `flowos pipeline list` |
+| Daemon deploy (start/stop/restart) | `flowos deploy start\|stop\|restart [--service <name>]` |
+| Stack status + daemon health | `flowos deploy status` |
+| Container logs | `flowos deploy logs [--service <name>]` |
+
+### Setup & session
+
+| Purpose | Command |
+|---------|---------|
+| Initial one-time setup | `flowos init --daemon-url <url> --repo-owner <o> --repo-name <n>` |
 | Host check / provision | `flowos host check` · `flowos host provision` |
-| Generate release notes | `flowos changelog --milestone <name>` |
-| Metrics | `flowos metrics` |
+| Clear current work context | `flowos context clear` |
+| Update CLI to latest version | `flowos update [--yes]` |
+| Registered agents | `flowos agents list` · `flowos agents heartbeat` |
 
 Branch naming: `<prefix>/<slug>-<issue-number>`, prefix = `task|feat|fix|chore|epic` by issue type label. Never call `gh pr create` directly — always `flowos issue finish` / `flowos pr open`.
 
@@ -43,73 +86,13 @@ Config: `$env:APPDATA\flowos-ops\config.json` (Windows) or `~/.config/flowos-ops
 
 ---
 
-## Legacy CLI — `flowos-github` (FlowOS.Tools.GitHub)
-
-`flowos-github` is retained for governance mutations and planning operations not yet covered by `flowos`. Workflows are thin runners; never add inline JavaScript, PowerShell, or raw `gh api graphql` for process logic.
-
-Publish and activate when the binary is stale:
-
-```powershell
-./dev.ps1 tools
-. ./scripts/tooling/activate.ps1   # adds .flowos-tooling/bin/ to PATH for the session
-```
-
-Config defaults live in `scripts/github/flowos-github.config.json`; override via `FLOWOS_REPO_OWNER`, `FLOWOS_REPO_NAME`, `FLOWOS_PROJECT_NODE_ID`, `FLOWOS_PROJECT_TITLE`.
-
-| Purpose | Command |
-|---------|---------|
-| Create an issue (validated, audited) | `flowos-github issue create --title <t> --label type:* --label priority:P* --label domain:* --milestone <m> --confirm` |
-| GitHub state snapshot (read-only) | `flowos-github state export` |
-| Backlog/governance overview | `flowos-github backlog normalize` |
-| Drift detection / classification | `flowos-github drift detect` · `flowos-github drift plan` |
-| Issue readiness / normalization preview | `flowos-github issue audit --issue <N>` · `flowos-github issue normalize --issue <N> --dry-run` |
-| Relation repair preview | `flowos-github relation repair` |
-| Project sync preview | `flowos-github project sync --dry-run` |
-| PR validation / evidence | `flowos-github pr validate --pr <N>` · `flowos-github pr evidence --pr <N> --out <path>` |
-| Delivery capacity (from snapshot) | `flowos-github capacity calculate --snapshot <path>` · `flowos-github capacity forecast --snapshot <path> --iterations <N>` |
-| Iteration planning (from snapshot) | `flowos-github iteration candidates --snapshot <path>` · `flowos-github iteration plan --snapshot <path> --capacity <N>` · `flowos-github iteration create --snapshot <path> --capacity <N> --milestone <name> [--dry-run \| --confirm]` |
-| Next iteration issue | `flowos-github iteration next [--milestone <name>] [--snapshot <path>] [--json]` |
-| Release readiness evaluation | `flowos-github release evaluate --snapshot <path> --milestone <name> [--drift <path>] [--out <path>]` |
-| Deployment (`deploy version\|build\|run\|backup`) | See the `flowos-deploy` skill |
-| Interactive guided menu | `flowos-github menu` |
-| **Legacy start/finish (when flowos daemon unavailable)** | `flowos-github work start --issue <N>` · `flowos-github work finish --issue <N>` |
-
-Daemon-invoked commands (do not call manually unless recovering from downtime): `flowos-github backlog sync`, `flowos-github state export`, `flowos-github health report`, `flowos-github iteration candidates`.
-
-### `--report-out <path>` — machine-readable execution summary
-
-Commands that support `--report-out`: `work start`, `work finish`, `backlog sync`, `backlog normalize`, `drift detect`, `issue audit`, `issue normalize`, `pr validate`, `state export`.
-
-Schema (camelCase JSON):
-
-```json
-{
-  "command": "backlog sync",
-  "startedAt": "2026-01-01T05:00:00Z",
-  "durationMs": 1234,
-  "exitCode": 0,
-  "processed": 42,
-  "warnings": 0,
-  "errors": 0,
-  "findings": [
-    { "severity": "Error", "code": "SYNC_ERR", "target": "#123", "message": "sync failed" }
-  ],
-  "outputArtifacts": [".tmp/flowos/state/github-state.json"]
-}
-```
-
-Exit codes: `0` = success, `1` = tool/runtime failure, `2` = findings remain.
-
----
-
 ## Delivery and iteration planning — when to use
 
 Use delivery and iteration commands when reasoning about scope, capacity, or planning — not as part of the implementation lifecycle gates. Typical workflows:
 
-- **Before starting a new iteration:** run `flowos-github state export`, then `capacity calculate` to understand available load, `capacity forecast --iterations 3` to project future bandwidth, and `iteration plan --capacity <N>` to produce a ranked candidate list.
-- **To create and assign the plan in one step:** run `iteration create --snapshot <path> --capacity <N> --milestone <name> --dry-run` to preview, then `--confirm` to assign and write the manifest to `.tmp/flowos/iterations/<slug>.json`.
-- **To pick the next issue to work on:** `flowos plan next [--slice <name>]` reads the local store (after `flowos sync`). `flowos-github iteration next [--snapshot <path>]` reads from a GitHub snapshot. Both print a `flowos issue start <N>` hint.
-- **Release readiness:** run `flowos-github release evaluate --snapshot <path> --milestone <name>` before closing a milestone.
+- **Before starting a new iteration:** run `flowos sync`, then `flowos plan create --milestone <name>` to generate a ranked candidate slice.
+- **To pick the next issue to work on:** `flowos plan next [--slice <name>]` reads the local store (after `flowos sync`).
+- **Release readiness:** review `docs/reports/release-readiness.md` (daemon-maintained) or run `flowos drift --milestone <name>` before closing a milestone.
 - **Capacity units:** size points (XS=1 S=2 M=3 L=5 XL=8). Missing size defaults to M=3 with a warning.
 
 ---
@@ -124,10 +107,10 @@ The `flowos-ops` daemon keeps the following files fresh. Read them at the start 
 | `.tmp/flowos/context-index/flowos-context-guide.md` | Daily + every commit | Ranked doc map for every workflow. Load rank-1 files for the relevant workflow. |
 | `docs/reports/project-health.md` | Weekly (Monday) | Open epics, feature/task breakdown, governance health, blocking gaps. |
 | `docs/reports/current-iteration.md` | Weekly (Monday) | Candidate issues for the current iteration, capacity estimate, recommended next actions. |
-| `docs/reports/release-readiness.md` | On demand (`flowos-github release evaluate`) | Gate status for the active milestone. |
+| `docs/reports/release-readiness.md` | On demand | Gate status for the active milestone. |
 | `.tmp/flowos/daemon-state.json` | Every poll tick | Daemon cursor and last-run timestamps. Read to understand data freshness. |
 
-**Staleness rule:** if `daemon-state.json` shows `last_state_export` older than 48 hours, run `flowos-github state export` manually before using snapshot-dependent commands.
+**Staleness rule:** if `daemon-state.json` shows `last_synced_at` older than 48 hours, run `flowos sync` manually before using any local-store commands.
 
 ---
 
@@ -158,11 +141,7 @@ PR requirements (enforced by `flowos pr validate <N>`): required body sections `
 
 | Artifact | Owner | Purpose |
 |----------|-------|---------|
-| `tools/FlowOS.Tools.GitHub/Defaults/*.cs` | Tool code | Canonical label taxonomy, milestone roadmap, project field schema |
-| `scripts/github/flowos-github.config.json` | Repo config | Legacy CLI defaults (owner, repo, project) |
 | `scripts/github/backlog-map.flowos.json` | Bootstrap seed only | One-time parent/child hierarchy seed; native relations canonical after seeding |
 | `.github/pull_request_template.md` | Repo config | PR body contract |
 | `.github/ISSUE_TEMPLATE/*.yml` | Repo config | Required fields per issue type |
 | `$env:APPDATA\flowos-ops\config.json` | Local machine | `flowos` CLI daemon URL, repo owner/name |
-
-`scripts/github/label-taxonomy.flowos.json`, `milestones.flowos.json`, and `project-fields.flowos.json` are optional override shims only — the tool uses embedded defaults when they are absent.

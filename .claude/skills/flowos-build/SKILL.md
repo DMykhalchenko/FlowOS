@@ -1,6 +1,6 @@
 ---
 name: flowos-build
-description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|coverage|integration), the GitHub automation tool build, the build-stamp cache, and how verbose build output is offloaded from context. Load when building, running tests or coverage, reasoning about the pre-commit / pre-push gates, or deciding when to delegate a verbose run to a subagent.
+description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|coverage|integration), the flowos CLI install/update, the build-stamp cache, and how verbose build output is offloaded from context. Load when building, running tests or coverage, reasoning about the pre-commit / pre-push gates, or deciding when to delegate a verbose run to a subagent.
 ---
 
 # FlowOS Build & Test Reference
@@ -19,11 +19,11 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # Requires Podman or Docker daemon running locally. Run before opening a PR that touches container-tested code.
 ./dev.ps1 integration
 
-# [LEGACY — fallback only] Build the GitHub automation tool
-# Use only when flowos-github is needed for governance mutations not in `flowos`.
-# Activate: . ./scripts/tooling/activate.ps1
-dotnet build tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj -c Debug --nologo
-dotnet test  tools/FlowOS.Tools.GitHub.Tests/FlowOS.Tools.GitHub.Tests.csproj -c Debug --nologo
+# Install or update the flowos CLI (global dotnet tool: FlowOS.Ops.CLI)
+# Set FLOWOS_CLI_SOURCE to the private NuGet feed if needed:
+# $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/Ligare-Method/index.json"
+./dev.ps1 tools
+. ./scripts/tooling/activate.ps1   # adds ~/.dotnet/tools to PATH for the session
 ```
 
 Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.

@@ -144,8 +144,8 @@ docs but do not rename existing code.
 ## Practical constraints
 
 - `./dev.ps1 fast` must pass before every commit (pre-commit hook enforces this)
-- `flowos-github work start --issue <N>` before starting any Feature/Task
-- `flowos-github work finish --issue <N>` to create PR (never `gh pr create` directly)
+- `flowos issue start <N>` before starting any Feature/Task
+- `flowos issue finish` to push and create PR (never `gh pr create` directly)
 - Mermaid diagrams mandatory in every blueprint (ADR-0006)
 - No negative Довіра — floor is 0 (DEC-017)
 - No decay — Довіра only changes via acts (DEC-017)

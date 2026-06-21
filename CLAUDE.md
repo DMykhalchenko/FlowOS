@@ -34,7 +34,7 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 ## MCP Servers
 
 - **Workspace config:** the project-scoped MCP servers live in the committed root `.mcp.json` (currently the `github` HTTP server; its token comes from the `GH_TOKEN` environment variable — never hardcode it). Project plugin enablement and marketplaces live in `.claude/settings.json` (`enabledPlugins`, `extraKnownMarketplaces`), so a fresh clone inherits the same MCP servers and plugins. Personal-only entries stay in the gitignored `.claude/settings.local.json`.
-- **GitHub MCP** (`mcp__github__*`) is available. Route GitHub work by operation type (see `AGENTS.md` → *GitHub access — route by operation type*): **reads** via `flowos` / `gh api` / `mcp__github__*` read tools; **creates** via `flowos` (branch/PR) or `flowos-github` (issues/labels) — never raw `gh`/`mcp__github__*` write tools; **updates** via any source.
+- **GitHub MCP** (`mcp__github__*`) is available. Route GitHub work by operation type (see `AGENTS.md` → *GitHub access — route by operation type*): **reads** via `flowos` / `gh api` / `mcp__github__*` read tools; **creates** via `flowos` (branch/PR/issue lifecycle) — never raw `gh`/`mcp__github__*` write tools for process operations; **updates** via any source.
 - **Figma** (`mcp__claude_ai_Figma__*`) is available for design-linked UI work: `get_design_context` / `get_screenshot` before implementing; `use_figma` to push layouts (invoke `/figma-use` first).
 - Other connectors (Gmail, Google Calendar, Drive, Notion) may appear but are not project-relevant.
 

@@ -32,6 +32,41 @@ public sealed class SettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void SettingsPage_StudentOnly_TeacherSpaceLinkHrefsActivate()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "student@example.com"),
+             new Claim(ClaimTypes.Role, FlowOSRoles.Student)], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(cp => cp.Value, authState)
+            .AddChildContent<SettingsPage>());
+
+        // Teacher space link is always rendered; href = /activate when no Teacher role.
+        Assert.NotNull(cut.Find("a[href='/activate'].st-space-link"));
+    }
+
+    [Fact]
+    public void SettingsPage_ActiveTeacher_TeacherSpaceLinkHrefsPractitionerProfile()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "teacher@example.com"),
+             new Claim(ClaimTypes.Role, FlowOSRoles.Student),
+             new Claim(ClaimTypes.Role, FlowOSRoles.Teacher)], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(p => p
+            .Add(cp => cp.Value, authState)
+            .AddChildContent<SettingsPage>());
+
+        // Teacher space link href = /practitioner/profile when Teacher role present.
+        Assert.NotNull(cut.Find("a[href='/practitioner/profile'].st-space-link"));
+        // Link does NOT carry the locked modifier.
+        Assert.DoesNotContain("st-space-link--locked", cut.Find("a[href='/practitioner/profile'].st-space-link").ClassName ?? "");
+    }
+
+    [Fact]
     public void SettingsPage_TeacherUser_ShowsTeacherCardAsActive()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
