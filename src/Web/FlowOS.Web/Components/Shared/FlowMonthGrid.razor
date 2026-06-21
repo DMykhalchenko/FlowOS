@@ -126,7 +126,10 @@
                             <button type="button"
                                     class="mg-type-entry"
                                     @onclick="() => OpenFeed(e.Element)">
-                                <span class="mg-type-dot mg-type-dot--@(e.Element ?? "default")" aria-hidden="true"></span>
+                                <span class="mg-type-squircle mg-type-squircle--@(e.Element ?? "default")" aria-hidden="true">
+                                    <FlowIcon Name="class" Size="16" />
+                                </span>
+                                <span class="mg-type-name">@string.Join(", ", e.Titles)</span>
                                 <span class="mg-type-count">@e.Count</span>
                             </button>
                         }
@@ -160,7 +163,7 @@
     private enum MgState { Loading, Loaded, Error }
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
-    private sealed record FeedTypeEntry(string? Element, int Count);
+    private sealed record FeedTypeEntry(string? Element, int Count, IReadOnlyList<string> Titles);
 
     private MgState _state = MgState.Loading;
     private int _year;
@@ -294,7 +297,10 @@
     private static List<FeedTypeEntry> ComputeTypes(List<TItem> items) =>
         items
             .GroupBy(i => i.AccentElement?.ToLowerInvariant())
-            .Select(g => new FeedTypeEntry(g.Key, g.Count()))
+            .Select(g => new FeedTypeEntry(
+                g.Key,
+                g.Count(),
+                g.Select(i => i.Title).Distinct().Take(2).ToList()))
             .OrderBy(e => e.Element is null ? 1 : 0)
             .ThenBy(e => e.Element)
             .ToList();

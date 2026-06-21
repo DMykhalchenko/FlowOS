@@ -364,19 +364,25 @@
 .mg-type-entry:hover { background: var(--take-lo); }
 .mg-type-entry:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
-.mg-type-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
+/* Squircle type icon — thin solid contour, element color (TRC-ICON-ADAPTER-001) */
+.mg-type-squircle {
+    width: 32px;
+    height: 32px;
+    border-radius: 33%;
+    border: 1.5px solid var(--sumi-3);
+    background: var(--paper-1);
     flex-shrink: 0;
-    background: var(--sumi-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sumi-2);
 }
 
-.mg-type-dot--wood  { background: var(--wood); }
-.mg-type-dot--fire  { background: var(--fire); }
-.mg-type-dot--earth { background: var(--earth); }
-.mg-type-dot--metal { background: var(--metal); }
-.mg-type-dot--water { background: var(--water); }
+.mg-type-squircle--wood  { border-color: var(--wood);  background: color-mix(in srgb, var(--wood)  10%, var(--paper)); color: var(--wood);  }
+.mg-type-squircle--fire  { border-color: var(--fire);  background: color-mix(in srgb, var(--fire)  10%, var(--paper)); color: var(--fire);  }
+.mg-type-squircle--earth { border-color: var(--earth); background: color-mix(in srgb, var(--earth) 10%, var(--paper)); color: var(--earth); }
+.mg-type-squircle--metal { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 10%, var(--paper)); color: var(--metal); }
+.mg-type-squircle--water { border-color: var(--water); background: color-mix(in srgb, var(--water) 10%, var(--paper)); color: var(--water); }
 
 .mg-type-name {
     flex: 1;
