@@ -87,8 +87,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Unit.Integrati
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Tests.Integration.Integrations.Domain", "tests\Integration\FlowOS.Tests.Integration.Integrations.Domain\FlowOS.Tests.Integration.Integrations.Domain.csproj", "{1307B9BE-FBE7-4B5E-B878-7929019C5ACF}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tools", "tools", "{07C2787E-EAC7-C090-1BA3-A61EC2A24D84}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Scheduling.Application", "src\Modules\Scheduling\FlowOS.Modules.Scheduling.Application\FlowOS.Modules.Scheduling.Application.csproj", "{7CC6B423-8401-4CF1-A4E5-DB21A48E2CD9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FlowOS.Modules.Scheduling.Infrastructure", "src\Modules\Scheduling\FlowOS.Modules.Scheduling.Infrastructure\FlowOS.Modules.Scheduling.Infrastructure.csproj", "{15BC2ABE-8AD1-4E0A-AA27-FAA56FC67CEB}"

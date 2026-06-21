@@ -3,26 +3,23 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $toolingEnvScript = Join-Path $repoRoot "scripts\tooling\flowos-local-env.ps1"
 $devScript = Join-Path $repoRoot "dev.ps1"
-$exeSuffix = if ($IsWindows) { ".exe" } else { "" }
-$flowosContext = Join-Path $repoRoot ".flowos-tooling/bin/flowos-context$exeSuffix"
-$flowosGitHub = Join-Path $repoRoot ".flowos-tooling/bin/flowos-github$exeSuffix"
+
+$flowosCmd = Get-Command "flowos" -ErrorAction SilentlyContinue
 
 function Invoke-FlowOSTool {
     param(
         [Parameter(Mandatory = $true)]
-        [string]$ToolPath,
-        [Parameter(Mandatory = $true)]
         [string[]]$Arguments
     )
 
-    if (-not (Test-Path -LiteralPath $ToolPath)) {
-        Write-Host "FlowOS pre-push: skipping $([IO.Path]::GetFileNameWithoutExtension($ToolPath)); run ./dev.ps1 tools to install local tools." -ForegroundColor Yellow
+    if (-not $flowosCmd) {
+        Write-Host "FlowOS pre-push: skipping flowos check; run ./dev.ps1 tools to install the CLI." -ForegroundColor Yellow
         return
     }
 
-    & $ToolPath @Arguments
+    & flowos @Arguments
     if ($LASTEXITCODE -ne 0) {
-        throw "FlowOS tool command failed: $ToolPath $($Arguments -join ' ')"
+        throw "FlowOS tool command failed: flowos $($Arguments -join ' ')"
     }
 }
 
@@ -54,11 +51,11 @@ function Invoke-OptionalGitHubCheck {
 
     if ($prNumber) {
         Write-Host "FlowOS pre-push: validating PR #$prNumber"
-        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("pr", "validate", "--pr", $prNumber)
+        Invoke-FlowOSTool -Arguments @("pr", "validate", $prNumber)
     }
     elseif ($issueNumber) {
         Write-Host "FlowOS pre-push: auditing issue #$issueNumber"
-        Invoke-FlowOSTool -ToolPath $flowosGitHub -Arguments @("issue", "audit", "--issue", $issueNumber)
+        Invoke-FlowOSTool -Arguments @("audit", $issueNumber)
     }
     else {
         Write-Host "FlowOS pre-push: GitHub metadata checks opted in but no issue or PR number available (set FLOWOS_HOOK_ISSUE=<N> or FLOWOS_HOOK_PR=<N>, or use a branch named *-<N>)." -ForegroundColor Yellow
@@ -74,14 +71,6 @@ if (-not (Test-Path -LiteralPath $devScript)) {
 
 . $toolingEnvScript
 $null = Initialize-FlowOSLocalToolingEnvironment -RepositoryRoot $repoRoot
-
-if ($env:FLOWOS_HOOK_CONTEXT_INDEX -ne "0") {
-    Write-Host "FlowOS pre-push: validating context index"
-    Invoke-FlowOSTool -ToolPath $flowosContext -Arguments @("index", "validate")
-}
-else {
-    Write-Host "FlowOS pre-push: context index validation skipped (FLOWOS_HOOK_CONTEXT_INDEX=0)." -ForegroundColor DarkGray
-}
 
 Invoke-OptionalGitHubCheck
 

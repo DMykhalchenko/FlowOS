@@ -92,7 +92,7 @@ Plan, then STOP for approval.
 - Each scenario independently approvable; stop after each for review.
 - Tests: scenario seeders are demo data, but any NEW domain behaviour they surface still needs a unit
   test before the PR (hard rule). Run `./dev.ps1 fast` before committing; never `--no-verify`.
-- Issues/PRs via `flowos-github` (work start/finish), never raw `gh`. PR body per the template.
+- Issues/PRs via `flowos issue start` / `flowos issue finish` / `flowos pr open`. PR body per the template.
 
 ## Guardrails
 

@@ -140,7 +140,7 @@ From the findings, produce a phased plan. Constraints:
   - ouroboros avatar geometry (gap-per-glyph, centring) — the accent slot uses a plain circle until then.
 - Map each phase to issues following the repo process (type/priority/milestone labels, parent
   relation, Trace IDs). Do NOT create issues in this run — just propose them. Task creation later goes
-  through `flowos-github`, never raw `gh`.
+  through `flowos issue start` / `flowos issue finish`, never raw `gh pr create`.
 
 Deliver Phase 2 as a plan (markdown), then STOP for approval.
 

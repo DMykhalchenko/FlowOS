@@ -5,8 +5,8 @@
 - Trace ID: TRC-ADR-0008
 - Amended: 2026-06-09 — delivery revised to **no GitHub Actions and no image registry**: the
   image is built on the VPS from source and all release/deploy logic lives in the
-  `flowos-github` tool (see §3, §4). GitHub Actions is avoided entirely (private-repo
-  minutes; "use the resource we already have"). Implementation: epic #715, starting #718.
+  `flowos` CLI / direct podman commands (see §3, §4). GitHub Actions is avoided entirely
+  (private-repo minutes; "use the resource we already have"). Implementation: epic #715, starting #718.
 - Amended: 2026-06-09 (§3/§4 registry reversal) — the 500 MB limit cited in original §3
   applies to **GitHub Packages** (NuGet/npm/Maven), **not** to GitHub Container Registry.
   GHCR image storage is currently free with no significant limit; on GitHub Pro this removes
@@ -71,7 +71,7 @@ GitHub Pro plan. The production VPS never runs the .NET SDK or build tooling: it
 the prod host. (Resolves `cd-spec.md` OPEN #2 — *pull-based, GHCR*.)
 
 **Registry model:**
-- `ghcr.io/<owner>/flowos-web:<version-tag>` — pushed after a successful `flowos-github deploy build`
+- `ghcr.io/<owner>/flowos-web:<version-tag>` — pushed after a successful `podman build` + `podman push`
 - Image tags follow the existing git-derived version scheme (see below)
 - **Promotion-by-digest**: the staging image is identified by its immutable digest
   (`sha256:…`); the same digest is used for the production deploy without a rebuild.
@@ -82,7 +82,7 @@ the prod host. (Resolves `cd-spec.md` OPEN #2 — *pull-based, GHCR*.)
   no significant storage limit for private images on GitHub Pro. Risk: GitHub may introduce
   billing with ≥30 days notice — see Consequences and Rollback for the contingency.
 - Image retention: keep the last 10 tags per environment; older tags pruned by
-  `flowos-github deploy prune` (to be added) or a GitHub Actions retention policy (read-only
+  `podman image prune` / GHCR UI, or a GitHub Actions retention policy (read-only
   housekeeping, not a deploy workflow).
 
 Image **versioning** is git-derived and embedded at build time: an exact, clean semver tag
@@ -90,17 +90,20 @@ Image **versioning** is git-derived and embedded at build time: an exact, clean 
 `sha-<short>` + `dev`. The version is stamped into the image (OCI labels + `FLOWOS_VERSION`
 env + `InformationalVersion`) so the running app can report it.
 
-### 4. Delivery — `flowos-github` tool commands, no GitHub Actions
+### 4. Delivery — `flowos` CLI + direct podman commands, no GitHub Actions
 
-There are **no GitHub Actions / workflows**. Per AGENTS.md ("FlowOS.Tools.GitHub is the single
-source of all process automation"), build and deploy are **commands in the `flowos-github`
-tool**: `flowos-github deploy version` / `deploy build` (runs on the **developer machine**,
-builds the OCI image and pushes to GHCR) and `deploy run --env <staging|production>` (runs on
-the **VPS**: pull the pushed image by digest → `pg_dump` backup → migrate → `podman compose up`
-→ health check → release record). No .NET SDK or build tooling is required on the VPS.
-Production uses `--image-digest <sha256:…>` to promote the exact staging image without a
-rebuild. (Resolves OPEN #3 — *tool-driven, no Actions*; supersedes the earlier
-self-hosted-runner idea.)
+There are **no GitHub Actions / workflows**. Build and deploy are command-driven on the
+developer machine / VPS:
+
+- **Build** (developer machine): `podman build -t ghcr.io/<owner>/flowos-web:<tag> -f Containerfile .`
+- **Push**: `podman push ghcr.io/<owner>/flowos-web:<tag>`
+- **Deploy to staging / prod** (VPS): `podman-compose -f compose.<env>.yaml pull && podman-compose -f compose.<env>.yaml up -d`
+- Pre-deploy backup: `pg_dump` → R2 before `podman-compose up`
+
+No .NET SDK or build tooling is required on the VPS. Production promotes the exact staging
+image by digest (`sha256:…`) — no rebuild race, no tag mutation. Issue lifecycle (`flowos issue
+start` / `flowos issue finish`) remains the process CLI; deploy is raw podman. (Resolves OPEN
+#3 — *tool-driven, no Actions*; supersedes the earlier self-hosted-runner idea.)
 
 ### 5. PostgreSQL — self-hosted with pg_dump → R2
 
@@ -128,7 +131,7 @@ flagged paid option, not required for MVP. (Addresses OPEN #6.)
 | Direct public ingress + Traefik/Nginx + Let's Encrypt | Rejected for now — exposes origin ports; Cloudflare Tunnel hides origin with less config |
 | Build on the VPS from source (no registry) | Rejected (amended) — original objection (500 MB limit) was a factual error: that limit is GitHub Packages (NuGet/npm), not GHCR; build-on-VPS removed in favour of off-prod build + GHCR pull |
 | **GHCR private registry (`ghcr.io`)** | **Accepted (amended)** — GHCR image storage currently free on GitHub Pro, no significant limit; chiseled images ~150 MB; enables promotion-by-digest and keeps prod VPS build-tool-free |
-| GitHub Actions (incl. self-hosted runner) | Rejected (amended) — private-repo minutes; AGENTS.md puts process automation in the `flowos-github` tool, not workflow YAML |
+| GitHub Actions (incl. self-hosted runner) | Rejected (amended) — private-repo minutes; AGENTS.md puts process automation in the `flowos` CLI + direct podman commands, not workflow YAML |
 | SSH-push delivery | Rejected — secret sprawl; tool command run on the host is simpler |
 
 ## Consequences

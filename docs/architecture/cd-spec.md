@@ -4,7 +4,7 @@ Trace ID: TRC-CD-001
 Related: deployment.md (TRC-DEPLOY-001), developer-workflow.md, definition-of-done.md
 Status: Phase 1 (local) actionable · Phase 2 (cloud) structure + OPEN
 Amended 2026-06-09 ([ADR-0008](../adr/0008-cloud-hosting-and-cloudflare-edge.md), §3/§4 registry
-reversal): delivery uses **no GitHub Actions** — build/deploy are `flowos-github` tool commands —
+reversal): delivery uses **no GitHub Actions** — build/deploy are direct `podman` / `podman-compose` commands —
 and the image is **built off-prod and pushed to a single GHCR package**
 (`ghcr.io/dmykhalchenko/flowos-web`); the VPS **only pulls** it (by tag, or by digest for
 promotion) and never builds. Sections that mention GitHub Actions runners / `workflow_dispatch` or
@@ -91,45 +91,11 @@ cost-shaping expectations:
 - Architecture tests (module boundaries, no cross-context EF nav, append-only
   ledger) run here — they're cheap and catch hard-rule violations early.
 
-### CI routing (`flowos-github ci route`)
+### CI routing
 
-The `ci route` command derives a routing decision from git diff and `domain:*`
-labels before running tests. This keeps the per-PR CI lean when only part of
-the codebase changed.
-
-**Inputs:**
-- `--diff-base <ref>` — the merge base to diff against (e.g. `origin/main`).
-- `--label <l>` — repeatable; accepts `domain:scheduling`, bare `scheduling`, etc.
-- `--format text|json` — `json` is machine-readable; `text` is for humans.
-
-**Routing rules:**
-1. **Docs-only** — if every changed file is in `docs/`, `*.md`, `.github/ISSUE_TEMPLATE/`,
-   or similar non-code paths, `skipTests: true` is returned and the test run is
-   skipped entirely. Format check still runs.
-2. **Broad change** — `src/BuildingBlocks/`, `src/Web/`, or cross-cutting labels
-   (`domain:platform`, `domain:architecture`) expand scope to all modules (no filter).
-3. **Module-scoped** — `src/Modules/<Name>/` diffs and `domain:<name>` labels map to
-   specific test project globs. Architecture tests always run regardless.
-
-**Local usage:**
-```powershell
-# Show routing decision for the current branch
-./dev.ps1 route
-
-# Run CI with test filtering enabled (diff base defaults to main)
-$env:FLOWOS_CI_ROUTE = "1"
-./dev.ps1 ci
-
-# Override the diff base (useful on CI where HEAD~1 is not meaningful)
-$env:FLOWOS_CI_DIFF_BASE = "origin/main"
-$env:FLOWOS_CI_ROUTE = "1"
-./dev.ps1 ci
-```
-
-**GitHub Actions (future):** when GitHub Actions workflows are added, pass
-`--diff-base origin/main` and `--label` values from the PR's `domain:*` labels,
-then consume the JSON output to conditionally set step `if:` conditions or pass
-`--filter` expressions to `dotnet test`.
+CI routing optimization (running only the tests affected by a PR's diff) is not yet implemented.
+`./dev.ps1 ci` always runs the full test suite. Routing may be added in a future iteration via
+git diff + `domain:*` label inspection without requiring an external tool.
 
 CD assumes a commit that passed this is safe to ship; it will not re-run it.
 
@@ -143,10 +109,9 @@ environment. Minimal external cost.
 ### 3.1 Trigger
 - `workflow_dispatch` with inputs: `ref` (commit/tag, default current main) and
   `environment` (only `local` in Phase 1).
-- Runs on the host via the tool — **`flowos-github deploy run --env <env>`** (build →
-  backup → migrate → up → health → record). No GitHub Actions and no deploy script
-  (ADR-0008 amendment). This avoids GH-hosted minutes entirely; the operator runs the
-  command on the box.
+- Runs on the host — **`podman build` / `podman push` / `podman-compose up`** (build →
+  backup → migrate → up → health check). No GitHub Actions (ADR-0008 amendment). The
+  operator runs the commands on the box.
 
 ### 3.2 Steps
 1. **Checkout** the chosen `ref`.
@@ -210,12 +175,11 @@ Cloudflare Edge); implementation tracked in epic #715.
 2. ~~Image registry + auth~~ → **GHCR pull-based** — build off-prod and `podman push` to a single
    package `ghcr.io/dmykhalchenko/flowos-web`; the VPS pulls by tag or digest; promotion-by-digest
    staging→prod; minimal tag set + bounded retention. (ADR-0008 §3, amended)
-3. ~~Delivery mechanism~~ → **`flowos-github` tool commands on the host, no GitHub Actions**
-   (`flowos-github deploy build` / `deploy run --env`). (ADR-0008 §4)
-4. ~~Staging trigger~~ → **operator runs `flowos-github deploy run --env staging` on the host**
+3. ~~Delivery mechanism~~ → **direct `podman build` / `podman push` / `podman-compose` commands on the host, no GitHub Actions**. (ADR-0008 §4)
+4. ~~Staging trigger~~ → **operator runs `podman-compose -f compose.staging.yaml pull && up -d`**
    (no GitHub Actions). (ADR-0008 §4)
-5. ~~Production trigger~~ → **operator runs `flowos-github deploy run --env production`**;
-   approval is an operator gate, not a GitHub Environment. (ADR-0008 §4)
+5. ~~Production trigger~~ → **operator runs `podman-compose -f compose.prod.yaml pull && up -d`**
+   with the staging digest; approval is an operator gate, not a GitHub Environment. (ADR-0008 §4)
 6. Observability → **reuse existing Serilog/OTLP/health** into a cheap sink; managed APM flagged paid. (ADR-0008 §6)
 7. Staging data → **isolated DB**, seeded via the ADR-0007 demo profile; self-hosted Postgres
    with nightly `pg_dump` → R2 + pre-migration dump (no managed PITR for MVP). (ADR-0008 §5)
@@ -245,9 +209,8 @@ Cloudflare Edge); implementation tracked in epic #715.
 ---
 
 ## 7. Follow-up tasks
-- ~~deploy command (build → backup → migrate → up → health → release record)~~ —
-  **done**: `flowos-github deploy run` (epic #715). Replaces the earlier deploy/health/backup
-  scripts; the release-record format ships with it.
+- ~~deploy command (build → backup → migrate → up → health)~~ —
+  **done**: direct `podman build` / `podman push` / `podman-compose` commands (ADR-0008 §4, epic #715).
 - Backup → R2 upload + restore runbook — #732.
 - Live VPS verification — #731.
 - Required deployment-secret keys documented in `deployment.md`; app config in `appsettings*.json` — done.

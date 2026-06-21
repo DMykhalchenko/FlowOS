@@ -107,7 +107,7 @@ that happens during shell/feed implementation; here we only relocate + commit.
 One commit, docs-only, message e.g.:
 `docs(ui): dedupe restored mockups; add shell/feed UI package + verification prompts`
 Do not push unless the workflow normally does; follow the repo's branch/PR convention
-(`flowos-github` if a tracked issue is appropriate, otherwise a docs branch).
+(`flowos issue start <N>` / `flowos issue finish` if a tracked issue is appropriate, otherwise a docs branch).
 
 ## Guardrails
 - Delete ONLY the suffixed duplicates listed (after confirming in discovery). Never delete a

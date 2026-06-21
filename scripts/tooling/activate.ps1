@@ -1,66 +1,50 @@
 <#
 .SYNOPSIS
-    Activates the FlowOS legacy tooling environment in the current PowerShell session.
+    Installs or updates the flowos CLI and activates it in the current PowerShell session.
 
 .DESCRIPTION
-    [LEGACY — fallback only]
-    Adds .flowos-tooling/bin/ to $env:PATH so that flowos-github and flowos-context
-    can be invoked by name without a full path.
+    The flowos CLI is published as a global .NET tool (package ID: FlowOS.Ops.CLI) by the
+    flowos-ops repo. This script ensures the tool is installed and on PATH.
 
-    As of Epic #1468, the primary CLI is `flowos` (the flowos-ops global dotnet tool).
-    Install it via: docs/process/local-tooling-environment.md → flowos-ops Setup
+    Install source is resolved in order:
+      1. $env:FLOWOS_CLI_SOURCE  — explicit NuGet source override
+      2. NuGet.org (fallback for public releases)
 
-    This script remains available as a fallback for governance mutations and operations
-    not yet covered by `flowos` (label taxonomy, iteration planning, release evaluation).
+    For private pre-release builds, set FLOWOS_CLI_SOURCE to the GitHub Packages NuGet feed:
+      $env:FLOWOS_CLI_SOURCE = "https://nuget.pkg.github.com/Ligare-Method/index.json"
 
 .EXAMPLE
     . ./scripts/tooling/activate.ps1
-
-    After dot-sourcing, fallback commands are available:
-      flowos-github --help
-      flowos-context --help
+    flowos status
 #>
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
-$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "../..")).Path
-$binDir = Join-Path $repoRoot ".flowos-tooling\bin"
-$nugetConfigPath = Join-Path $repoRoot ".nuget\NuGet.Config"
+$packageId = "FlowOS.Ops.CLI"
 
-function Publish-Tool {
-    param(
-        [string]$ProjectPath,
-        [string]$ExpectedExe
-    )
+$installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
+$source = if ($env:FLOWOS_CLI_SOURCE) { @("--add-source", $env:FLOWOS_CLI_SOURCE) } else { @() }
 
-    $fullProject = Join-Path $repoRoot $ProjectPath
-    $exePath = Join-Path $binDir $ExpectedExe
-
-    if (-not (Test-Path -LiteralPath $exePath)) {
-        Write-Host "Publishing $ExpectedExe..." -ForegroundColor Cyan
-        & dotnet publish $fullProject -c Release --output $binDir --nologo --configfile $nugetConfigPath -v minimal
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to publish $ProjectPath."
-        }
+if (-not $installed) {
+    Write-Host "Installing $packageId..." -ForegroundColor Cyan
+    & dotnet tool install --global $packageId @source
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to install $packageId. Set FLOWOS_CLI_SOURCE to the NuGet feed URL if this is a private pre-release."
     }
+    Write-Host "$packageId installed." -ForegroundColor Green
+} else {
+    Write-Host "$packageId already installed." -ForegroundColor DarkGray
 }
 
-# Ensure bin directory exists
-if (-not (Test-Path -LiteralPath $binDir)) {
-    New-Item -ItemType Directory -Path $binDir -Force | Out-Null
-}
-
-Publish-Tool -ProjectPath "tools\FlowOS.Tools.GitHub\FlowOS.Tools.GitHub.csproj" -ExpectedExe "flowos-github.exe"
-Publish-Tool -ProjectPath "tools\FlowOS.Tools.ContextIndex\FlowOS.Tools.ContextIndex.csproj" -ExpectedExe "flowos-context.exe"
-
-# Add bin dir to PATH for this session if not already present
+# Ensure the global tool path is on PATH (dotnet tool install adds it, but dot-sourcing a script
+# in a fresh session may not have it yet).
+$toolPath = Join-Path ([System.Environment]::GetFolderPath("UserProfile")) ".dotnet\tools"
 $pathEntries = $env:PATH -split [System.IO.Path]::PathSeparator
-if ($pathEntries -notcontains $binDir) {
-    $env:PATH = "$binDir$([System.IO.Path]::PathSeparator)$env:PATH"
-    Write-Host "Added to PATH: $binDir" -ForegroundColor Green
+if ($pathEntries -notcontains $toolPath) {
+    $env:PATH = "$toolPath$([System.IO.Path]::PathSeparator)$env:PATH"
+    Write-Host "Added to PATH: $toolPath" -ForegroundColor Green
 }
 
-Write-Host "[LEGACY] FlowOS fallback tools activated. Use 'flowos' (global tool) as primary CLI." -ForegroundColor Yellow
-Write-Host "  flowos-github --help   # governance mutations, iteration planning" -ForegroundColor DarkGray
-Write-Host "  flowos-context --help  # context index commands" -ForegroundColor DarkGray
+Write-Host "flowos ready." -ForegroundColor Green
+Write-Host "  flowos --help" -ForegroundColor DarkGray

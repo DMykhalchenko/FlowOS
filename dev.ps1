@@ -1,6 +1,6 @@
 param(
     [Parameter(Position = 0)]
-    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "route", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
+    [ValidateSet("fast", "build", "test", "coverage", "integration", "e2e", "ci", "format", "setup", "tools", "local", "local-up", "local-down", "demo", "demo-up", "demo-down", "demo-reset")]
     [string]$Stage = "fast",
 
     [ValidateSet("Debug", "Release")]
@@ -116,79 +116,6 @@ function Invoke-Format {
     }
 }
 
-function Get-CiRouteDecision {
-    # Returns the parsed ci route JSON object, or $null when routing is disabled or unavailable.
-    # Opt-in via FLOWOS_CI_ROUTE=1. Set FLOWOS_CI_DIFF_BASE to override the merge base (default: main).
-    if (-not $env:FLOWOS_CI_ROUTE) { return $null }
-
-    $binary = Get-Command "flowos-github" -ErrorAction SilentlyContinue
-    if (-not $binary) {
-        Write-Host "  [ci route] flowos-github not on PATH — running all tests." -ForegroundColor DarkGray
-        return $null
-    }
-
-    $diffBase = if ($env:FLOWOS_CI_DIFF_BASE) { $env:FLOWOS_CI_DIFF_BASE } else { "main" }
-    $routeJson = & flowos-github ci route --diff-base $diffBase --format json 2>$null
-    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($routeJson)) {
-        Write-Host "  [ci route] Routing failed — running all tests." -ForegroundColor DarkGray
-        return $null
-    }
-
-    try {
-        return $routeJson | ConvertFrom-Json
-    } catch {
-        Write-Host "  [ci route] Could not parse route output — running all tests." -ForegroundColor DarkGray
-        return $null
-    }
-}
-
-function Resolve-CiTestTargets {
-    # Returns $null (run all), an empty array (skip all), or a string[] of .csproj paths (filtered run).
-    param($Route)
-
-    if ($null -eq $Route) { return $null }
-
-    if ($Route.skipTests) {
-        Write-Host "  [ci route] Docs-only change — skipping tests. ($($Route.skipReason))" -ForegroundColor DarkGray
-        return @()
-    }
-
-    $globs = @($Route.testProjectGlobs)
-    if ($globs.Count -eq 0) {
-        Write-Host "  [ci route] Broad change — running all tests." -ForegroundColor DarkGray
-        return $null
-    }
-
-    Write-Host "  [ci route] Affected modules: $($Route.affectedModules -join ', ')" -ForegroundColor DarkGray
-
-    $projects = [System.Collections.Generic.List[string]]::new()
-    foreach ($glob in $globs) {
-        # Glob shape: "tests/Unit/FlowOS.Tests.Unit.Scheduling.*"
-        $segments = $glob -split '/'
-        $searchDir = ($segments[0..($segments.Count - 2)] -join [IO.Path]::DirectorySeparatorChar)
-        $nameGlob = $segments[-1]  # e.g. "FlowOS.Tests.Unit.Scheduling.*"
-
-        if (Test-Path -LiteralPath $searchDir) {
-            Get-ChildItem -Path $searchDir -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue |
-                Where-Object { $_.Directory.Name -like $nameGlob } |
-                ForEach-Object { $projects.Add($_.FullName) }
-        }
-    }
-
-    # Architecture tests are cheap and always run — they catch cross-module violations.
-    Get-ChildItem -Path "tests\Architecture" -Filter "*.csproj" -Recurse -ErrorAction SilentlyContinue |
-        ForEach-Object { if (-not $projects.Contains($_.FullName)) { $projects.Add($_.FullName) } }
-
-    if ($projects.Count -eq 0) {
-        Write-Host "  [ci route] No matching test projects found — running all tests." -ForegroundColor DarkGray
-        return $null
-    }
-
-    Write-Host "  [ci route] Running $($projects.Count) project(s):" -ForegroundColor DarkGray
-    $projects | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
-    return $projects.ToArray()
-}
-
 function Test-PodmanAvailable {
     if (-not (Get-Command "podman" -ErrorAction SilentlyContinue)) { return $false }
     # On Windows check the Docker API named pipe first (7 ms) — podman compose uses it,
@@ -213,15 +140,6 @@ function Invoke-Test {
         [switch]$CollectCoverage
     )
 
-    $route = Get-CiRouteDecision
-    $targets = Resolve-CiTestTargets -Route $route
-
-    # Docs-only: skip tests entirely.
-    if ($null -ne $targets -and $targets.Count -eq 0) {
-        Write-Host "==> Test — skipped (docs-only change)" -ForegroundColor Cyan
-        return
-    }
-
     $coverageArgs = @()
     if ($CollectCoverage) {
         if (-not (Test-Path -LiteralPath $coverageResultsDir)) {
@@ -237,8 +155,6 @@ function Invoke-Test {
     $noBuildArg = if ($NoBuild) { @("--no-build") } else { @() }
     $stepName = if ($CollectCoverage) { "Test+Coverage ($Configuration)" } else { "Test ($Configuration)" }
 
-    # RequiresContainer tests run when Podman is available — matches CiTestOperation.TestCategoryFilter
-    # so the two never drift (#909). Graceful fallback excludes them with a warning when Podman is not running.
     $podmanAvailable = Test-PodmanAvailable
     $testFilter = if ($podmanAvailable) {
         "Category!=RequiresDocker&Category!=RequiresE2E"
@@ -248,33 +164,9 @@ function Invoke-Test {
     }
 
     Invoke-Step -Name $stepName -Action {
-        if ($null -ne $targets) {
-            # Filtered run: invoke dotnet test per project (solution-level --filter can't scope projects).
-            foreach ($proj in $targets) {
-                $dotnetArgs = @("test", $proj, "-c", $Configuration, "--nologo", "-v", "minimal",
-                                "--filter", $testFilter) + $noBuildArg + $coverageArgs
-                Invoke-DotNet -Arguments $dotnetArgs
-            }
-        } else {
-            # Full run.
-            $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
-                            "--filter", $testFilter) + $noBuildArg + $coverageArgs
-            Invoke-DotNet -Arguments $dotnetArgs
-        }
-    }
-}
-
-function Invoke-CiRoute {
-    $binary = Get-Command "flowos-github" -ErrorAction SilentlyContinue
-    if (-not $binary) {
-        Write-Host "flowos-github not found on PATH. Run './dev.ps1 tools' and '. ./scripts/tooling/activate.ps1' first." -ForegroundColor Yellow
-        return
-    }
-
-    $diffBase = if ($env:FLOWOS_CI_DIFF_BASE) { $env:FLOWOS_CI_DIFF_BASE } else { "main" }
-
-    Invoke-Step -Name "CI Route (diff-base: $diffBase)" -Action {
-        & flowos-github ci route --diff-base $diffBase
+        $dotnetArgs = @("test", $solutionPath, "-c", $Configuration, "--nologo", "-v", "minimal",
+                        "--filter", $testFilter) + $noBuildArg + $coverageArgs
+        Invoke-DotNet -Arguments $dotnetArgs
     }
 }
 
@@ -371,51 +263,41 @@ function Invoke-CoverageReport {
 }
 
 function Invoke-Tools {
-    $binDir = Join-Path $repoRoot ".flowos-tooling\bin"
-    $activateScript = Join-Path $repoRoot "scripts\tooling\activate.ps1"
+    $packageId = "FlowOS.Ops.CLI"
+    $source = if ($env:FLOWOS_CLI_SOURCE) { @("--add-source", $env:FLOWOS_CLI_SOURCE) } else { @() }
 
-    Invoke-Step -Name "Publish CLI tools to .flowos-tooling/bin" -Action {
-        $tools = @(
-            @{ Project = "tools\FlowOS.Tools.GitHub\FlowOS.Tools.GitHub.csproj"; Exe = "flowos-github.exe" },
-            @{ Project = "tools\FlowOS.Tools.ContextIndex\FlowOS.Tools.ContextIndex.csproj"; Exe = "flowos-context.exe" }
-        )
+    $installed = dotnet tool list --global 2>$null | Where-Object { $_ -match "flowos\.ops\.cli" }
 
-        foreach ($tool in $tools) {
-            $projectPath = Join-Path $repoRoot $tool.Project
-            Invoke-DotNet -Arguments @("publish", $projectPath, "-c", "Release", "--output", $binDir, "--nologo", "--configfile", $nugetConfigPath, "-v", "minimal")
-            Write-Host "  Published: $($tool.Exe)" -ForegroundColor DarkGray
+    if ($installed) {
+        Invoke-Step -Name "Update flowos CLI" -Action {
+            & dotnet tool update --global $packageId @source
+            if ($LASTEXITCODE -ne 0) { throw "dotnet tool update failed." }
         }
-
-        Write-Host ""
-        Write-Host "Tools published to: $binDir" -ForegroundColor Green
-        Write-Host "To use without full path, run:" -ForegroundColor Cyan
-        Write-Host "  . ./scripts/tooling/activate.ps1" -ForegroundColor White
+    } else {
+        Invoke-Step -Name "Install flowos CLI" -Action {
+            & dotnet tool install --global $packageId @source
+            if ($LASTEXITCODE -ne 0) { throw "dotnet tool install failed. Set FLOWOS_CLI_SOURCE to the NuGet feed if this is a private pre-release." }
+        }
     }
+
+    Write-Host ""
+    Write-Host "flowos CLI ready. Activate in this session with:" -ForegroundColor Green
+    Write-Host "  . ./scripts/tooling/activate.ps1" -ForegroundColor White
 }
 
-# The compose lifecycle (run/down/reset for local & demo) lives in the `flowos-github deploy` tool
-# (ADR-0008: deployment is tool-driven; dev.ps1 holds no orchestration logic). These stages are thin
-# wrappers that shell out to the published tool, preserving the familiar `./dev.ps1 <stage>` muscle memory.
-function Invoke-Deploy {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string[]]$DeployArgs
-    )
-
-    $exe = if ($IsWindows) { "flowos-github.exe" } else { "flowos-github" }
-    $tool = Join-Path $repoRoot ".flowos-tooling/bin/$exe"
-    if (-not (Test-Path -LiteralPath $tool)) {
-        throw "flowos-github not found at '$tool'. Run ./dev.ps1 tools to publish the local tools first."
-    }
-
-    & $tool @DeployArgs
-    if ($LASTEXITCODE -ne 0) {
-        throw "flowos-github $($DeployArgs -join ' ') failed."
-    }
+function Invoke-ComposeUp {
+    param([string]$ComposeFile)
+    & podman-compose -f $ComposeFile up -d --build
+    if ($LASTEXITCODE -ne 0) { throw "podman-compose up failed." }
 }
 
-# The compose stack (Postgres + app) needs a running container runtime. Without this preflight,
-# `deploy run` fails deep inside compose with an opaque error when Podman/Docker is not up (#1200).
+function Invoke-ComposeDown {
+    param([string]$ComposeFile, [switch]$RemoveVolumes)
+    $volArg = if ($RemoveVolumes) { @("-v") } else { @() }
+    & podman-compose -f $ComposeFile down @volArg
+    if ($LASTEXITCODE -ne 0) { throw "podman-compose down failed." }
+}
+
 function Wait-PodmanSocket {
     param([int]$TimeoutSeconds)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -465,34 +347,35 @@ function Assert-ContainerRuntimeReady {
 
 function Invoke-LocalUp {
     Assert-ContainerRuntimeReady -Stage "local-up"
-    Invoke-Step -Name "Start local stack (flowos-github deploy run --env local)" -Action {
-        Invoke-Deploy @("deploy", "run", "--env", "local")
+    Invoke-Step -Name "Start local stack (podman-compose up)" -Action {
+        Invoke-ComposeUp -ComposeFile "compose.yaml"
     }
 }
 
 function Invoke-LocalDown {
-    Invoke-Step -Name "Stop local stack (flowos-github deploy down --env local)" -Action {
-        Invoke-Deploy @("deploy", "down", "--env", "local")
+    Invoke-Step -Name "Stop local stack (podman-compose down)" -Action {
+        Invoke-ComposeDown -ComposeFile "compose.yaml"
     }
 }
 
 function Invoke-DemoUp {
     Assert-ContainerRuntimeReady -Stage "demo-up"
-    Invoke-Step -Name "Start demo stack (flowos-github deploy run --env demo)" -Action {
-        Invoke-Deploy @("deploy", "run", "--env", "demo")
+    Invoke-Step -Name "Start demo stack (podman-compose -f compose.demo.yaml up)" -Action {
+        Invoke-ComposeUp -ComposeFile "compose.demo.yaml"
     }
 }
 
 function Invoke-DemoDown {
-    Invoke-Step -Name "Stop demo stack (flowos-github deploy down --env demo)" -Action {
-        Invoke-Deploy @("deploy", "down", "--env", "demo")
+    Invoke-Step -Name "Stop demo stack (podman-compose -f compose.demo.yaml down)" -Action {
+        Invoke-ComposeDown -ComposeFile "compose.demo.yaml"
     }
 }
 
 function Invoke-DemoReset {
     Assert-ContainerRuntimeReady -Stage "demo-reset"
-    Invoke-Step -Name "Reset & reseed demo stack (flowos-github deploy reset --env demo)" -Action {
-        Invoke-Deploy @("deploy", "reset", "--env", "demo")
+    Invoke-Step -Name "Reset demo stack (down -v + up)" -Action {
+        Invoke-ComposeDown -ComposeFile "compose.demo.yaml" -RemoveVolumes
+        Invoke-ComposeUp -ComposeFile "compose.demo.yaml"
     }
 }
 
@@ -728,9 +611,6 @@ switch ($Stage) {
         Invoke-Test -NoBuild -CollectCoverage
         Invoke-Format -VerifyOnly
         Write-BuildStamp -Stage "ci"
-    }
-    "route" {
-        Invoke-CiRoute
     }
     "format" {
         Invoke-Format

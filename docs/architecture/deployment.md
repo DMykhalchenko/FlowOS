@@ -7,9 +7,9 @@ Trace ID: TRC-DEPLOY-001
 > (Cloud Hosting & Cloudflare Edge, amended §3/§4 2026-06-09): single VPS + Podman Compose
 > (isolated staging/prod), **Cloudflare Tunnel** at the edge (no inbound ports; WebSocket for
 > Blazor Server), **GHCR private registry — image built off-prod, VPS pull-based deploy**,
-> **no GitHub Actions — build/deploy are `flowos-github` tool commands**, and self-hosted
-> Postgres with nightly `pg_dump` → Cloudflare R2. Traefik is not required while a single web
-> container sits behind the tunnel. Implementation: epic #715.
+> **no GitHub Actions — build/deploy are direct `podman` / `podman-compose` commands**, and
+> self-hosted Postgres with nightly `pg_dump` → Cloudflare R2. Traefik is not required while
+> a single web container sits behind the tunnel. Implementation: epic #715.
 
 ## Stack
 
@@ -42,28 +42,21 @@ connection strings and `Auth__*` come from the host `.env` (template: `.env.exam
 
 ## Local Development
 
-The compose lifecycle for the build-from-source environments (`local`, `demo`) is owned by the
-`flowos-github deploy` command surface — the tool is the single owner of run/deploy orchestration
-(ADR-0008: deployment is tool-driven; `dev.ps1` holds no process logic).
+The compose lifecycle for the build-from-source environments (`local`, `demo`) is driven by
+`dev.ps1` commands (ADR-0008: deployment is command-driven, no GitHub Actions):
 
 ```sh
-flowos-github deploy run   --env local         # build + start the local stack (web on :8080)
-flowos-github deploy down  --env local         # stop (containers + network; DB volume kept)
-flowos-github deploy run   --env demo          # build + start the seeded demo stack (web on :8081)
-flowos-github deploy down  --env demo          # stop the demo stack
-flowos-github deploy reset --env <local|demo>  # down -v (drop DB volume) + rebuild + reseed
+./dev.ps1 local-up    # build + start the local stack (web on :8080)
+./dev.ps1 local-down  # stop (containers + network; DB volume kept)
+./dev.ps1 demo-up     # build + start the seeded demo stack (web on :8081)
+./dev.ps1 demo-down   # stop the demo stack
+./dev.ps1 demo-reset  # down -v (drop DB volume) + rebuild + reseed
 ```
 
-- `run`/`reset` for `local`/`demo` build from source via each compose file's `build:` directive
-  (`up -d --build`); migrations apply on web start. `reset` drops the database volume and is **refused**
-  for `staging`/`production` (a typed `deploy.reset_refused_for_registry_env` error).
-- Each command accepts `--dry-run` to print the ordered plan without executing.
-- `dev.ps1` keeps `local-up` / `local-down` / `demo-up` / `demo-down` / `demo-reset` as **thin wrappers**
-  over these commands (muscle memory preserved; logic lives in the tool); `local` and `demo` are accepted
-  as aliases for `local-up` / `demo-up`. The compose-up wrappers preflight the container runtime and fail
-  with an actionable message when Podman/Docker is not running, rather than failing deep inside compose.
-  The build/test/hook stages (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`, `setup`,
-  `tools`) stay in `dev.ps1`.
+Internally `dev.ps1` calls `podman-compose -f <compose-file> up -d --build` (up) and
+`podman-compose -f <compose-file> down [-v]` (down/reset); migrations apply on web start.
+The build/test/hook stages (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`,
+`setup`, `tools`) also live in `dev.ps1`.
 
 ### Observability dashboard (local / demo only)
 
@@ -128,26 +121,17 @@ volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudfl
    (`loginctl enable-linger <user>` so containers survive logout).
 2. Firewall: allow SSH only. **No inbound app/DB ports** — egress-only Cloudflare Tunnel fronts
    the app; Postgres is internal to the compose network (prod has no host port).
-3. **Get the repo and the tool onto the host — the VPS has no .NET SDK, so it never builds the
-   tool either.** Two pieces must sit in the deploy working dir:
-   - The **repo working tree including `.git`** — `deploy run` reads the compose files and derives
-     the image version from git history. Clone it, or `rsync` it from the dev/CI host (the latter
-     avoids putting a GitHub credential on the VPS). Excluding `bin/`, `obj/`, and
-     `.flowos-tooling/` keeps the transfer small; `.git` must be kept.
-   - The **`flowos-github` binary, published self-contained off-host** (on the dev/CI host) and
-     copied over. `./dev.ps1 tools` / `activate.ps1` need the .NET SDK and must **not** run on the
-     VPS:
+3. **Get the repo and the compose files onto the host — the VPS has no .NET SDK and never
+   builds anything.** Clone the FlowOS repo (or `rsync` the working tree from the dev host —
+   avoid a GitHub credential on the VPS). Excluding `bin/`, `obj/`, and `.flowos-tooling/`
+   keeps the transfer small; `.git` is only needed if you want git-derived tags.
 
-     ```sh
-     # on the dev/CI host (has the SDK):
-     dotnet publish tools/FlowOS.Tools.GitHub/FlowOS.Tools.GitHub.csproj \
-       -c Release -r linux-x64 --self-contained true \
-       -p:PublishSingleFile=true -p:PackAsTool=false -o out/
-     scp out/flowos-github <user>@<vps>:~/bin/flowos-github   # then: chmod +x ~/bin/flowos-github
-     ```
+   ```sh
+   # on the VPS — minimal clone for compose files only:
+   git clone --depth 1 https://github.com/dmykhalchenko/FlowOS.git /srv/flowos
+   ```
 
-   Run every `flowos-github deploy …` command **from the repo working dir** — its `.git` and
-   compose files are required (or pass `--image-digest` to deploy a promoted image without git).
+   Run all `podman-compose` commands **from the repo root** (where the compose files live).
 4. Authenticate Podman to GHCR so the VPS can pull the private image:
 
    ```sh
@@ -177,7 +161,7 @@ volumes and DB), and nothing binds to a public port: Cloudflare Tunnel (`cloudfl
 > hold **non-secret** config only — Serilog log levels, `AllowedHosts`, `Security:AllowedOrigins`.
 > The host `.env` holds **only** the deployment secrets (template: `.env.example`) — values
 > consumed by compose/cloudflared and the `Auth__*` / `ConnectionStrings__*` / payment-provider
-> overrides, never committed. The CLI's `GITHUB_TOKEN` (for `flowos-github`/`gh`) is a
+> overrides, never committed. `GITHUB_TOKEN` (for the `gh` CLI on the dev machine) is a
 > dev-machine env var. On the VPS a separate `GITHUB_TOKEN` with **`read:packages` scope only**
 > is required for `podman pull` from GHCR — store it in the host `.env` (gitignored, never
 > committed).
@@ -205,13 +189,11 @@ monobank invoice creation unconfigured — the endpoint returns a domain error o
 ### Tool-managed secrets (SOPS + age) — optional, recommended over plaintext `.env`
 
 Instead of (or alongside) the plaintext host `.env`, secrets can be **versioned encrypted-in-repo**
-with [SOPS](https://github.com/getsops/sops) + age. `flowos-github deploy run` decrypts them on the
-host at deploy time and injects the values into the `podman compose up` environment, so the compose
-`${VAR}` substitutions resolve. The age **private** key lives only on the host
-(`SOPS_AGE_KEY_FILE`), never in the repo. Decryption is **graceful**: if `secrets/<env>.sops.env`
-is absent, the host `.env` remains the fallback (no behaviour change). GitHub Actions secrets
-(Actions-only) and Cloudflare Workers secrets (Workers-only) do **not** fit this VPS + Podman-pull
-model — SOPS is the in-repo, tool-decrypted alternative.
+with [SOPS](https://github.com/getsops/sops) + age. Decryption runs manually on the host before
+each deploy: `sops -d secrets/<env>.sops.env > .env` (or export each key). The age **private**
+key lives only on the host (`SOPS_AGE_KEY_FILE`), never in the repo. If `secrets/<env>.sops.env`
+is absent, the host `.env` is used directly. GitHub Actions secrets and Cloudflare Workers secrets
+do **not** fit this VPS + Podman-pull model — SOPS is the in-repo alternative.
 
 **One-time per deploy host:**
 1. Install `sops` + `age`; generate a key: `age-keygen -o ~/.config/sops/age/keys.txt` and
@@ -226,48 +208,54 @@ model — SOPS is the in-repo, tool-decrypted alternative.
 
 **Author / validate (values are never printed):**
 ```sh
-flowos-github deploy secrets edit     --env <env>   # opens secrets/<env>.sops.env in $EDITOR via sops
-flowos-github deploy secrets validate --env <env>   # decrypts + lists key NAMES only
+sops secrets/<env>.sops.env       # opens in $EDITOR with encryption/decryption transparent
+sops -d secrets/<env>.sops.env | grep -o '^[^=]*'   # list key NAMES only
 ```
 
 The dotenv file uses `Key__Sub` = .NET config `Key:Sub`. The full, authoritative list of every
-deploy variable (secrets vs settings, container vs host-tool, and a ready-to-paste dotenv block) is
+deploy variable (secrets vs settings, container vs host, and a ready-to-paste dotenv block) is
 in [`operations/deploy-env-reference.md`](../operations/deploy-env-reference.md) — including the
 payment (`LiqPay__PrivateKey`, `Monobank__Token`), Telegram (`Telegram__WebhookBaseUrl`), and SEO
-keys. Do **not** set `FLOWOS_IMAGE_TAG` / `FLOWOS_APPLY_MIGRATIONS` — `deploy run` computes those and
-they win. **Only the SOPS-encrypted `secrets/<env>.sops.env` is committed; never a plaintext secrets
-file.**
+keys. **Only the SOPS-encrypted `secrets/<env>.sops.env` is committed; never a plaintext secrets file.**
 
 ### Deploy (build off-prod → GHCR → VPS pull)
 
 **Step 1 — build and push (run on developer machine, not on the VPS):**
 
 ```sh
-flowos-github deploy build                 # builds chiseled OCI image, pushes to ghcr.io/<owner>/flowos-web:<version>
-                                           # prints the image digest (sha256:…) — record it for promotion
+# derive tag from git
+TAG=$(git describe --tags --dirty 2>/dev/null || git rev-parse --short HEAD)
+podman build -t ghcr.io/dmykhalchenko/flowos-web:$TAG -f Containerfile .
+podman push ghcr.io/dmykhalchenko/flowos-web:$TAG
+# record the digest printed by push for promotion:
+podman inspect --format '{{index .RepoDigests 0}}' ghcr.io/dmykhalchenko/flowos-web:$TAG
 ```
 
 **Step 2 — deploy to staging (run on VPS):**
 
 ```sh
-# deploy run pulls the image by tag, runs pg_dump backup, migrates, compose up, health check
-flowos-github deploy run --env staging
-```
+# pre-deploy backup (skip on first-ever deploy — no DB yet):
+pg_dump -U flowos -h localhost flowos | gzip > backup-$(date +%Y%m%d-%H%M%S).sql.gz
 
-On the **first-ever** deploy to a fresh host the database container does not exist yet, so the
-pre-migration `pg_dump` has nothing to dump — run the first deploy with `--skip-backup`. Every
-subsequent deploy runs the backup normally.
+# pull latest and restart:
+podman-compose -f compose.staging.yaml pull
+FLOWOS_APPLY_MIGRATIONS=true podman-compose -f compose.staging.yaml up -d
+
+# verify health:
+curl -f http://localhost:<web-port>/health/ready
+```
 
 **Step 3 — promote staging digest to production (run on VPS):**
 
 ```sh
-# promotion-by-digest: pass the sha256 digest recorded in Step 1 — same image, no rebuild
-flowos-github deploy run --env production --image-digest sha256:<digest>
+# promotion-by-digest: the same image, no rebuild — guaranteed identity
+podman pull ghcr.io/dmykhalchenko/flowos-web@sha256:<digest>
+FLOWOS_IMAGE_TAG=ghcr.io/dmykhalchenko/flowos-web@sha256:<digest> \
+  FLOWOS_APPLY_MIGRATIONS=true \
+  podman-compose -f compose.prod.yaml up -d
 ```
 
-The VPS has no .NET SDK; `deploy run` only does `podman pull ghcr.io/<owner>/flowos-web@sha256:<digest>` and `podman compose up`.
-
-Validate a compose file locally without deploying: `podman compose -f compose.prod.yaml config`.
+Validate a compose file locally without deploying: `podman-compose -f compose.prod.yaml config`.
 
 ## Cloudflare edge
 
@@ -325,7 +313,7 @@ Configure these once in the Cloudflare dashboard — zone `mykhalchenko.org` —
 ### R2 (backups, and later media)
 
 - Create an **R2 bucket** (e.g. `flowos-backups`) and a scoped API token; put the keys in `.env`
-  (`R2_*`). Consumed by `flowos-github deploy backup` / `deploy run` (see **Backups & restore**).
+  (`R2_*`). Used by the nightly backup cron (see **Backups & restore**).
   R2 has no egress fee.
 
 ### Verify
@@ -402,23 +390,24 @@ Sign-off: <name>
 
 ## Backups & restore (Postgres → R2)
 
-Backups are tool-driven (`flowos-github`), uploaded to Cloudflare R2 when `R2_*` is set in the
-host `.env`; otherwise they stay local under `.flowos-tooling/backups/`. Object key:
-`backups/<env>/<env>-<yyyyMMdd-HHmmss>-<sha>.sql`.
+Backups use `pg_dump` and upload to Cloudflare R2 via `rclone` or `aws s3 cp` (with R2
+endpoint) when `R2_*` is set in the host `.env`. Object key:
+`backups/<env>/<env>-<yyyyMMdd-HHmmss>.sql.gz`.
 
-- **Pre-deploy:** `deploy run` takes a `pg_dump` before migrating (skippable with `--skip-backup`).
-- **Nightly:** schedule `flowos-github deploy backup --env <env> --keep <N>` via host cron. It
-  dumps, uploads to R2, and prunes to the newest `N` per environment (default 14). Example crontab:
+- **Pre-deploy:** take a `pg_dump` before each deploy (skip only on the very first deploy to a fresh host).
+- **Nightly:** schedule via host cron. Example crontab:
 
   ```cron
-  30 3 * * *  cd /srv/flowos && . scripts/tooling/activate.ps1 && flowos-github deploy backup --env production --keep 14
+  30 3 * * *  cd /srv/flowos && pg_dump -U flowos -h localhost flowos | gzip | \
+    aws s3 cp - s3://flowos-backups/backups/production/production-$(date +%Y%m%d-%H%M%S).sql.gz \
+    --endpoint-url https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com
   ```
 
-  (R2 upload is best-effort: a failed upload keeps the local dump and is logged, never aborts a deploy.)
+  (R2 upload is best-effort: a failed upload keeps the local dump, never aborts a deploy.)
 
 ### Restore
 
-1. Identify the dump: `flowos-github` lists R2 keys, or pull from the R2 bucket / a local file.
+1. Identify the dump: list R2 keys via `aws s3 ls s3://flowos-backups/backups/<env>/` or pull a local file.
 2. Bring the DB up (without the web app): `podman compose -f compose.<env>.yaml up -d db`.
 3. Restore (plain SQL dump): `cat <dump>.sql | podman compose -f compose.<env>.yaml exec -T db psql -U flowos -d flowos`.
 4. Start the app: `podman compose -f compose.<env>.yaml up -d`; verify `/health/ready`.
