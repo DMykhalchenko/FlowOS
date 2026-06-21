@@ -145,56 +145,7 @@ a {
     position: relative;
 }
 
-/* ── OS nav-dock — 3-button fixed bottom bar ── */
-/* Replaces the former island + mobile-expand-panel. Always visible on all breakpoints. */
-.flow-nav-dock {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    display: flex;
-    align-items: stretch;
-    background: var(--paper-deep);
-    border-top: 1px solid var(--line-1);
-    box-shadow: 0 -2px 12px rgba(20, 18, 14, .10);
-    padding-bottom: env(safe-area-inset-bottom);
-}
-
-.flow-nav-dock-btn {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    min-height: 56px;
-    padding: var(--space-2) var(--space-1);
-    text-decoration: none;
-    color: var(--sumi-2);
-    font-family: var(--sans);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: .02em;
-    border-bottom: 2px solid transparent;
-    transition: background .1s ease, color .1s ease;
-}
-
-.flow-nav-dock-btn:hover {
-    background: var(--take-lo);
-    color: var(--take);
-}
-
-.flow-nav-dock-btn.is-active,
-.flow-nav-dock-btn[aria-current="page"] {
-    color: var(--take);
-    border-bottom-color: var(--take);
-}
-
-.flow-nav-dock-btn:focus-visible {
-    outline: 2px solid var(--take);
-    outline-offset: -2px;
-}
+/* Nav-dock — see FlowDock.razor.css (floating pill, TRC-UI-CONTROLS-001) */
 
 /* Active-feed live-dot badge — shown beside wordmark when user is not on /me/feed */
 @keyframes feed-dot-pulse {
@@ -214,17 +165,7 @@ a {
     animation: feed-dot-pulse 2.4s ease-in-out infinite;
 }
 
-/* Fade gradient above dock — masks content scrolling under the nav */
-.flow-dock-fade {
-    position: fixed;
-    bottom: calc(56px + env(safe-area-inset-bottom));
-    left: 0;
-    right: 0;
-    height: 40px;
-    background: linear-gradient(to bottom, transparent, var(--paper-deep));
-    pointer-events: none;
-    z-index: 29;
-}
+/* Dock fade — see FlowDock.razor.css (.dock-fade) */
 
 /* ── Main area ── */
 .flow-main {
@@ -339,10 +280,10 @@ a {
     margin: 0;
 }
 
-/* Reserve space so content is never hidden behind the fixed nav-dock (56px + safe area). */
+/* Reserve space so content is never hidden behind the floating dock pill (~76px + safe area). */
 .flow-content {
     padding: var(--space-6);
-    padding-bottom: calc(var(--space-6) + 56px + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--space-6) + 76px + env(safe-area-inset-bottom));
     overflow-y: auto;
     min-height: 0;
 }
@@ -699,7 +640,7 @@ a {
 
     .flow-content {
         padding: var(--space-4);
-        padding-bottom: calc(var(--space-4) + 56px + env(safe-area-inset-bottom));
+        padding-bottom: calc(var(--space-4) + 76px + env(safe-area-inset-bottom));
     }
 
     .flow-admin-page-header {
@@ -1505,9 +1446,9 @@ a {
 }
 
 @media (max-width: 759px) {
-    /* clear bottom nav on mobile */
+    /* clear floating dock pill on mobile */
     .flow-app-master {
-        padding-bottom: calc(var(--space-4, 16px) + 56px + env(safe-area-inset-bottom));
+        padding-bottom: calc(var(--space-4, 16px) + 76px + env(safe-area-inset-bottom));
     }
 }
 
