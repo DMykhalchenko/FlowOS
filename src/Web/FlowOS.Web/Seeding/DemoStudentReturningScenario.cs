@@ -106,6 +106,13 @@ internal sealed class DemoStudentReturningScenario : ISeedScenario
             .HandleAsync(new LinkInstructorActorCommand(tenantId, new StudioInstructorId(instructorDto.Id), teacherActorId), cancellationToken)
             .ConfigureAwait(false);
 
+        await services.GetRequiredService<ProvisionStudentProfileHandler>()
+            .HandleAsync(new ProvisionStudentProfileCommand(studentActorId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<SetStudentDisciplinePreferencesHandler>()
+            .HandleAsync(new SetStudentDisciplinePreferencesCommand(studentActorId, ["Yin"]), cancellationToken)
+            .ConfigureAwait(false);
+
         await services.GetRequiredService<EstablishStudentEdgeHandler>()
             .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);

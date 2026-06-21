@@ -12,7 +12,6 @@ public interface IStudentClient
 {
     Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
-    Task<StudentProfileDto> SkipOnboardingAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
@@ -31,9 +30,9 @@ public sealed record StudentFeedItemDto(
     Guid? BookingId = null,
     string? DisciplineElement = null) : IEventFeedItem
 {
-    Guid IFeedItem.Id           => SlotId;
-    DateTimeOffset IFeedItem.FeedTime    => StartUtc;
-    string? IFeedItem.AccentElement      => DisciplineElement;
+    Guid IFeedItem.Id => SlotId;
+    DateTimeOffset IFeedItem.FeedTime => StartUtc;
+    string? IFeedItem.AccentElement => DisciplineElement;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
 }
 
@@ -64,9 +63,6 @@ public sealed class StudentClient : IStudentClient
 
     public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
         => _setPreferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, disciplines), cancellationToken);
-
-    public Task<StudentProfileDto> SkipOnboardingAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _setPreferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, [], Skip: true), cancellationToken);
 
     public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

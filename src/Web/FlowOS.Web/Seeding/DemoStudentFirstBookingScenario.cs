@@ -79,6 +79,14 @@ internal sealed class DemoStudentFirstBookingScenario : ISeedScenario
             .ConfigureAwait(false);
 
         var studentActorId = new PlatformActorId(student.Id);
+
+        await services.GetRequiredService<ProvisionStudentProfileHandler>()
+            .HandleAsync(new ProvisionStudentProfileCommand(studentActorId, faker.Name.FullName()), cancellationToken)
+            .ConfigureAwait(false);
+        await services.GetRequiredService<SetStudentDisciplinePreferencesHandler>()
+            .HandleAsync(new SetStudentDisciplinePreferencesCommand(studentActorId, ["Vinyasa"]), cancellationToken)
+            .ConfigureAwait(false);
+
         await services.GetRequiredService<EstablishStudentEdgeHandler>()
             .HandleAsync(new EstablishStudentEdgeCommand(studentActorId, teacherActorId), cancellationToken)
             .ConfigureAwait(false);
