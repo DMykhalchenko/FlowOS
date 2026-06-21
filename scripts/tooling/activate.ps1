@@ -63,7 +63,7 @@ if ($opsPath) {
 }
 
 # Ensure the global tool path is on PATH.
-$toolPath = Join-Path ([System.Environment]::GetFolderPath("UserProfile")) ".dotnet/tools"
+$toolPath = Join-Path ([System.Environment]::GetFolderPath("UserProfile")) ".dotnet" "tools"
 $pathEntries = $env:PATH -split [System.IO.Path]::PathSeparator
 if ($pathEntries -notcontains $toolPath) {
     $env:PATH = "$toolPath$([System.IO.Path]::PathSeparator)$env:PATH"
