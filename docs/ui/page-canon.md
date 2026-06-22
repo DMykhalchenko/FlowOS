@@ -21,7 +21,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 ```
 
 - **Top-bar** = system minimum: **facet-switcher** (one person, several roles), **context / active-feed** label (where am I — Стрічка / a launched feed / Календар), **bell** (Сповіщення + unread badge), **gear** (settings). It indicates; it is **not** section navigation.
-- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), **identical on all devices** (only width adapts: mobile = card width, desktop = proportional; never switches to a horizontal pill). Пошук was removed (may return later as pinned shortcuts). Dock visual = tonal plane + **fade (not blur)** at its edge; sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001).
+- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), **identical on all devices** (only width adapts: mobile = card width, desktop = proportional; never switches to a horizontal pill). **The dock is identical for all facets** — one person has several roles, but role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock or nav items. Пошук was removed (may return later as pinned shortcuts). Dock visual = tonal plane + **fade (not blur)** at its edge; sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001).
 - **Header path** (`flow › crm › …`) is a **decorative position indicator** for now — overflow/collapse on narrow, **no clickable transitions** yet (route tree doesn't exist). It replaces a duplicated title.
 - **Where things live:** settings + facet-switcher = top-bar (gear / facet). Notifications = bell (top-bar). Profile = the **Профіль** dock button. Logout = inside settings/profile (not a top-level chrome button).
 
@@ -59,16 +59,25 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 
 The split: **user-facing "what's available to me now" → the feed** (structured by projection rules: facet + state); **admin/operational management → dedicated route screens**.
 
-## 7. The projection contract (architectural keystone)
+### Public profiles (teacher & studio)
 
-For "modules = providers" to hold inside the modular monolith (no cross-module references), the projection is a **contract in `BuildingBlocks`**, implemented per module; the feed/calendar host hydrates and renders projections without knowing the source module.
+Teacher (practitioner) and studio (host) each have a **public page** (`/p/{slug}`, `/s/{slug}`) on `LandingLayout`, anonymous, with **cross-navigation**: a teacher's page links to the studios where they have held slots, and a studio's page lists its teachers — and back. This is the public discovery graph (person ↔ place). It also reconciles the sitemap inconsistency: public pages belong on `LandingLayout`, not the authenticated `MainLayout`.
 
-- **Feed-item base** (shared shape): `Id` · `Title/Essence` · `OccurredAt`/**feed-time** (the item's own presentation time, not necessarily the source's) · `accent` (person | type + colour) · `status` · `primary-action` (the next move) · `source-ref`. An **event-flavoured** variant adds `StartUtc/EndUtc/Capacity/…`.
-- **Relevance predicate** (deferred): each projection decides **when it surfaces** (time reached / condition arose) — this is the "lazy/deferred" behaviour, both technical (don't materialise all) and semantic (appear when apt).
-- **Availability is computed server-side per facet/state** (CQRS read-model): e.g. an unpaid balance makes the payments feed available; new students make their feed available. The UI renders what's available, structured by type-stack (the iOS-notification `FlowFeedGroup`).
-- **Detail = the same feed-item expanded** (master-detail per §2), not a separate screen per module.
+## 7. The projection contract (as implemented — verified against code)
 
-> This is the bridge between "feed = projection" and DDD/modular-monolith: a module exposes projections + their relevance, never a UI screen or a sibling-module reference. (Domain shape decisions belong with the domain designer; this canon fixes the UI-facing contract.)
+The projection lives in the **Web layer** (the composition root — the only layer that sees every module; modules stay isolated and are never referenced by siblings). The feed/calendar host renders projections without knowing the source module.
+
+- **Contract:** `IFeedItem` (`src/Web/FlowOS.Web/Components/Shared/IFeedItem.cs`) — base shape `Id · Title · FeedTime · AccentElement`; **`IEventFeedItem`** extends it with event fields (`StartUtc/EndUtc · Instructor/Studio · Location · Capacity · BookingId`). `FeedTime` is the item's own presentation time (an event item maps `FeedTime = StartUtc`).
+- **Per-module adapters:** `Web/<Module>/*FeedItem.cs` adapt a module's Application-query DTO to `IFeedItem` (`ScheduleSlotFeedItem(ScheduleSlotDto) : IEventFeedItem`, plus `ContentPageFeedItem`, `MembershipFeedItem`, `PaymentFeedItem`). The adapter (Web) is where module data becomes a feed-item — modules expose DTOs, never feed-items.
+- **Feed sources:** `Web/Feed/*FeedSource.cs` (`StudentFeedSource`, `DiscoveryFeedSource`) fetch via a client and return `IReadOnlyList<IEventFeedItem>`; the active feed is held by `DefaultActiveFeedStore`.
+- **Host:** `FlowFeed<TItem>` (`Components/Shared/FlowFeed.razor`) — generic over the item type, lazy `LoadItems(from,to)`, `OnOpenDetail`, day-grouping. Detail = the same item expanded.
+
+**Gaps vs the full "feed = projection" vision (forward work, not yet built):**
+- `FlowFeed<TItem>` currently constrains `TItem : IEventFeedItem` — event-centric. Generalising so non-event sources (CRM contact, payment, membership) are first-class **non-event** feed-items needs the host to accept `IFeedItem`, not only `IEventFeedItem`.
+- **Status** and **next-move / primary-action** are carried ad-hoc today (e.g. `ScheduleSlotFeedItem` stuffs status into `StudioName`); formalising them as `IFeedItem` members is pending.
+- The **relevance predicate** (deferred "surface when apt") and **per-facet availability read-models** are conceptual — current loading is date-range lazy via `LoadItems`, not predicate-driven.
+
+> The contract exists and is sound (base vs event-flavoured, Web-layer adapters, generic host), but it is **event-centric**; the "any source → assisting next-move, surfaced when relevant" model is the next increment. Formalising it is domain/architecture work (ADR + `flowos-domain-designer`), not a UI-only change.
 
 ## 8. Page archetypes & required states
 
