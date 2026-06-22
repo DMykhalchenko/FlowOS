@@ -21,6 +21,17 @@ public sealed class NotificationRepository : INotificationRepository
               .ToListAsync(cancellationToken)
               .ContinueWith(t => (IReadOnlyList<NotificationRequest>)t.Result, TaskScheduler.Default);
 
+    public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);
+
+    public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
+        => _db.Notifications
+              .Where(n => n.TenantId == tenantId && !n.IsRead)
+              .ExecuteUpdateAsync(s => s
+                  .SetProperty(n => n.IsRead, true)
+                  .SetProperty(n => n.ReadAtUtc, readAtUtc),
+                  cancellationToken);
+
     public Task AddAsync(NotificationRequest notification, CancellationToken cancellationToken)
     {
         _db.Notifications.Add(notification);

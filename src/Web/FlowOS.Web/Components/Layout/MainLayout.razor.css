@@ -94,6 +94,29 @@
     }
 }
 
+/* Notification bell badge wrapper */
+.flow-header-badge-wrap {
+    position: relative;
+    display: inline-flex;
+}
+
+.flow-notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--take);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+}
+
 /* Active space label — kept for possible re-use */
 .flow-active-feed {
     font-size: 13px;
