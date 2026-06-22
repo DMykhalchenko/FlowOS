@@ -54,10 +54,13 @@ The **Account** (settings, via the gear) is private — email, security, prefere
 - **Gallery:** a horizontal feed-drum (same perspective behaviour as Стрічка — see component-canon §6a).
 - **Grouped actions (FlowPlate → menu):** Practitioner → Заняття (events with them) · Студії · Поділитись; Host → Події · **Місце** (venue + map link, inside the menu) · Викладачі · Поділитись.
 - From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Public profiles*).
+- **The Account screen** (`brand-assets/pages/settings.html`, reached via the gear): the account header is the **human** — **neutral avatar (no aura)** + email; settings are **navigation-toward rows** (master-detail on web) — Безпека (email · password) · Роль і студії (role/studio switch) · Дисципліни · **Контент-хаб** (role-specific — teacher & host each their own) · Вигляд (theme · language) · **Вийти**. Trimmed to features that exist; brand-tinted thin scrollbar where a scroll is unavoidable.
 
 ## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
 
 The **feed + calendar is the universal operational surface**. Domain modules (CRM, Bookings, Payments, Memberships, Notifications) are **projection providers** into the feed — **not** standalone table screens. Everything is an event (something in time); a feed-item is a projection of that event into a specific feed (a CQRS read-model row), carrying its **next move** (assist / forward-navigation). The item surfaces **when relevant** (deferred): a client who hasn't shown up raises a "давно не був" item; an expiring membership raises a "продовжити" item. CRM stops being a place you go to and becomes a stream that suggests.
+
+**The triad as an OS:** **Стрічка** = quick access to what's *actual* — **flow-feed groups** (a flow-feed = a subscription to role-related events; the page is a horizontal **ring** of feeds with one active, the rest displaced, default **«Актуальне» (week ±)**; an **empty feed offers a relevant action**; see component-canon §6a). **Календар** = the *desktop* — higher-level planning over a longer span: a date carries feed **indicators**, and selecting it surfaces that date's available **flows** (actions). **Профіль** = how *colleagues* see you (§5a). Other feeds (Оплати, Нові учні, Бронювання, CRM-нагадування) are **separate subscriptions**, not rows mixed into one list.
 
 ### route → flow collapse
 
