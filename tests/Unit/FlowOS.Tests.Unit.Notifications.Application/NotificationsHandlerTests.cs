@@ -15,6 +15,14 @@ file sealed class FakeNotificationRepository : INotificationRepository
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(
             _store.Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested).ToList());
+    public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct)
+        => Task.FromResult(_store.Count(n => n.TenantId == tenantId && !n.IsRead));
+    public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct)
+    {
+        foreach (var n in _store.Where(n => n.TenantId == tenantId && !n.IsRead))
+            n.MarkRead(readAtUtc);
+        return Task.CompletedTask;
+    }
     public Task AddAsync(NotificationRequest n, CancellationToken ct) { _store.Add(n); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

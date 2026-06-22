@@ -162,6 +162,16 @@ public sealed class NotificationsPageTests : FlowOSTestContext
             bool isEnabled,
             CancellationToken cancellationToken)
             => throw new NotSupportedException("SetPreference is not used by these tests.");
+
+        public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
+            Guid tenantId,
+            CancellationToken cancellationToken)
+            => Task.FromResult(NotificationsAdminResult<int>.Success(0));
+
+        public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(
+            Guid tenantId,
+            CancellationToken cancellationToken)
+            => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
     }
 
     private sealed class StubCrmAdminClient : ICrmAdminClient

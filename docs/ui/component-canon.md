@@ -55,11 +55,10 @@ The single authoritative reference for **how a FlowOS control/component looks an
 | **Toast / inline feedback** | A tonal plane (`--paper-1`), dot + text, dismiss ×. No shadow. |
 | **Loading** | Spinner (take ring) for async; skeletons reserve exact final dimensions (zero layout shift), 150ms show-delay. |
 | **Group / collapse** | A group header is a collapse toggle: **expanded shows `−`, collapsed shows `+`** (muted glyph, not a coloured tick). Feed groups collapse as the iOS-notification stack (`FlowFeedGroup`), not via a decorative mark. |
-| **Grouped actions** | When a surface would otherwise need full-width action buttons or a long scroll of labelled sections, **group the actions into a FlowPlate** (tonal plate + hairline slits, sunken keys) whose key **invokes a menu** of actions (like the calendar day → menu). **No full-width single-action buttons**; **no obvious section eyebrows** for self-evident content (a gallery needs no "Галерея" label). |
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
-- Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **event lines stack vertically** (one line per event, coloured per feed-type: class `--take` · payment `--ouchre/--el` · students `--ai`), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
+- Month grid; each day cell = number + **type-spines** (bars on desktop, dots on mobile) coloured per feed-type (class `--take` · payment `--ouchre/--el` · students `--ai`). Today = take number; selected day = `--sel` tonal plane (no shadow).
 - Drill-in is **separate steps**: date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Menu/feed placement follows the layout law (narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow).
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)

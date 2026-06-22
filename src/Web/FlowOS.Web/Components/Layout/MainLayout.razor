@@ -1,45 +1,52 @@
 @inherits LayoutComponentBase
+@implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject INotificationsAdminClient NotificationsClient
+@using FlowOS.Web.Notifications
+@using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
     <div class="flow-main">
         <header class="flow-header">
             <a class="flow-brand" href="/dashboard">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
-                @if (!IsActive("/me/feed"))
-                {
-                    <span class="flow-brand-dot" aria-hidden="true"></span>
-                }
             </a>
-            @if (ActiveSpaceLabel is { } label)
-            {
-                <span class="flow-active-feed" aria-label="@Localizer["Space.Active"]">@label</span>
-            }
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <a href="/admin/notifications"
-                           class="flow-header-icon"
-                           aria-label="@Localizer["Nav.Notifications"]">
-                            <FlowIcon Name="bell" Size="22" />
-                        </a>
+                        <span class="flow-header-badge-wrap">
+                            <a href="/admin/notifications"
+                               class="flow-hact"
+                               aria-label="@Localizer["Nav.Notifications"]">
+                                <FlowIcon Name="bell" Size="18" />
+                                <span>@Localizer["Nav.Notifications"]</span>
+                            </a>
+                            @if (_unreadCount > 0)
+                            {
+                                <span class="flow-notification-badge" aria-label="@_unreadCount">
+                                    @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
+                                </span>
+                            }
+                        </span>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
                         <a href="/me/settings"
-                           class="flow-header-icon"
+                           class="flow-hact"
                            aria-label="@Localizer["Nav.Settings"]">
-                            <FlowIcon Name="settings" Size="22" />
+                            <FlowIcon Name="settings" Size="18" />
+                            <span>@Localizer["Nav.Settings"]</span>
                         </a>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
                         <form method="post" action="/account/logout" class="flow-logout-form">
                             <button type="submit"
-                                    class="flow-logout-btn"
+                                    class="flow-hact"
                                     aria-label="@Localizer["Header.SignOut"]">
-                                <FlowIcon Name="exit_to_app" Size="20" />
+                                <FlowIcon Name="exit_to_app" Size="18" />
+                                <span>@Localizer["Header.SignOut"]</span>
                             </button>
                         </form>
                     </Authorized>
                 </AuthorizeView>
-                <FlowLanguageSwitcher />
-                <FlowThemeSwitch />
             </div>
         </header>
 
@@ -62,24 +69,104 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private Guid? _tenantId;
+    private int _unreadCount;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+
+        var user = await GetUserAsync();
+        if (TryGetTenantId(user, out var tenantId))
+        {
+            _tenantId = tenantId;
+            await RefreshUnreadCountAsync();
+            _ = StartPollingAsync();
+        }
+    }
+
+    private async Task StartPollingAsync()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await _timer.WaitForNextTickAsync(_cts.Token))
+            {
+                await RefreshUnreadCountAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RefreshUnreadCountAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            var result = await NotificationsClient.GetUnreadCountAsync(_tenantId.Value, CancellationToken.None);
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _unreadCount = result.Value;
+        }
+        catch { }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_tenantId.HasValue
+            && e.Location.Contains("/admin/notifications", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = MarkReadAsync();
+        }
+    }
+
+    private async Task MarkReadAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            await NotificationsClient.MarkAllReadAsync(_tenantId.Value, CancellationToken.None);
+            _unreadCount = 0;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch { }
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return Guid.TryParse(value, out tenantId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        if (_cts is not null)
+        {
+            await _cts.CancelAsync();
+            _cts.Dispose();
+        }
+        _timer?.Dispose();
+    }
+
     private bool IsActive(string href)
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private string? ActiveSpaceLabel
-    {
-        get
-        {
-            var path = Nav.ToBaseRelativePath(Nav.Uri);
-            if (path is "" or "dashboard" || path.StartsWith("me", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Student"];
-            if (path.StartsWith("practitioner", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Teacher"];
-            if (path.StartsWith("admin", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Studio"];
-            return null;
-        }
     }
 }

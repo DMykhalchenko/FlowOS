@@ -1,8 +1,12 @@
 using System.Security.Claims;
 using Bunit;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Notifications.Application.Commands;
+using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
+using FlowOS.Web.Notifications;
 using FlowOS.Web.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +35,26 @@ public abstract class FlowOSTestContext : BunitContext
         // DiscoverPage and FlowFeed inject IActiveFeedStore; register a no-op stub so
         // components render without requiring the real StudentFeedSource → IStudentClient chain.
         Services.AddScoped<IActiveFeedStore, NullActiveFeedStore>();
+
+        // MainLayout injects INotificationsAdminClient for the unread badge; register a no-op
+        // stub so any test that renders MainLayout doesn't require the full notifications stack.
+        Services.AddScoped<INotificationsAdminClient, NullNotificationsAdminClient>();
+    }
+
+    private sealed class NullNotificationsAdminClient : INotificationsAdminClient
+    {
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationDto>>.Success([]));
+        public Task<NotificationsAdminResult<NotificationDto>> RequestAsync(Guid tenantId, NotificationRequestInput input, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>> GetPreferencesAsync(Guid tenantId, string recipientId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<IReadOnlyList<NotificationPreferenceDto>>.Success([]));
+        public Task<NotificationsAdminResult<NotificationPreferenceDto>> SetPreferenceAsync(Guid tenantId, string recipientId, string notificationType, NotificationChannel channel, bool isEnabled, CancellationToken ct)
+            => throw new NotSupportedException();
+        public Task<NotificationsAdminResult<int>> GetUnreadCountAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<int>.Success(0));
+        public Task<NotificationsAdminResult<bool>> MarkAllReadAsync(Guid tenantId, CancellationToken ct)
+            => Task.FromResult(NotificationsAdminResult<bool>.Success(true));
     }
 
     private sealed class NullActiveFeedStore : IActiveFeedStore

@@ -263,6 +263,9 @@
     --line:   rgba(42,38,32,.10);
     --line-1: rgba(42,38,32,.18);
 
+    /* Button press feedback */
+    --key-press: rgba(42,38,32,.07);
+
     /* 竹 take — bamboo green — primary action */
     --take:      #5e7a3f;
     --take-hi:   #6e8c4a;
@@ -404,6 +407,9 @@
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);
+
+    /* Button press feedback */
+    --key-press: rgba(0,0,0,.22);
 
     /* Bamboo lightens at night */
     --take:      #88a55f;

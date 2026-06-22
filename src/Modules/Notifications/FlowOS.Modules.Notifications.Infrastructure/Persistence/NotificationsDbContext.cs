@@ -38,11 +38,15 @@ public sealed class NotificationsDbContext : DbContext
             b.Property(n => n.FailureCode).HasColumnName("failure_code").HasMaxLength(128);
             b.Property(n => n.ProviderMessageId).HasColumnName("provider_message_id").HasMaxLength(256);
             b.Property(n => n.RetryCount).HasColumnName("retry_count");
+            b.Property(n => n.IsRead).HasColumnName("is_read").HasDefaultValue(false);
+            b.Property(n => n.ReadAtUtc).HasColumnName("read_at_utc");
             b.Ignore(n => n.DomainEvents);
 
             b.HasIndex(nameof(NotificationRequest.TenantId)).HasDatabaseName("ix_notification_requests_tenant_id");
             b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.CorrelationKey))
              .HasDatabaseName("ix_notification_requests_tenant_correlation");
+            b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.IsRead))
+             .HasDatabaseName("ix_notification_requests_tenant_unread");
         });
 
         builder.Entity<NotificationPreference>(b =>
