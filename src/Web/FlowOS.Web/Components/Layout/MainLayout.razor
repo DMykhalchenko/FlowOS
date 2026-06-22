@@ -1,6 +1,10 @@
 @inherits LayoutComponentBase
+@implements IAsyncDisposable
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject INotificationsAdminClient NotificationsClient
+@using FlowOS.Web.Notifications
+@using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
     <div class="flow-main">
@@ -11,12 +15,20 @@
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <a href="/admin/notifications"
-                           class="flow-hact"
-                           aria-label="@Localizer["Nav.Notifications"]">
-                            <FlowIcon Name="bell" Size="18" />
-                            <span>@Localizer["Nav.Notifications"]</span>
-                        </a>
+                        <span class="flow-header-badge-wrap">
+                            <a href="/admin/notifications"
+                               class="flow-hact"
+                               aria-label="@Localizer["Nav.Notifications"]">
+                                <FlowIcon Name="bell" Size="18" />
+                                <span>@Localizer["Nav.Notifications"]</span>
+                            </a>
+                            @if (_unreadCount > 0)
+                            {
+                                <span class="flow-notification-badge" aria-label="@_unreadCount">
+                                    @(_unreadCount > 99 ? "99+" : _unreadCount.ToString())
+                                </span>
+                            }
+                        </span>
                         <span class="flow-hact-sep" aria-hidden="true"></span>
                         <a href="/me/settings"
                            class="flow-hact"
@@ -57,6 +69,101 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private Guid? _tenantId;
+    private int _unreadCount;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+
+        var user = await GetUserAsync();
+        if (TryGetTenantId(user, out var tenantId))
+        {
+            _tenantId = tenantId;
+            await RefreshUnreadCountAsync();
+            _ = StartPollingAsync();
+        }
+    }
+
+    private async Task StartPollingAsync()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        try
+        {
+            while (await _timer.WaitForNextTickAsync(_cts.Token))
+            {
+                await RefreshUnreadCountAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task RefreshUnreadCountAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            var result = await NotificationsClient.GetUnreadCountAsync(_tenantId.Value, CancellationToken.None);
+            if (result.Kind == NotificationsAdminResultKind.Success)
+                _unreadCount = result.Value;
+        }
+        catch { }
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (_tenantId.HasValue
+            && e.Location.Contains("/admin/notifications", StringComparison.OrdinalIgnoreCase))
+        {
+            _ = MarkReadAsync();
+        }
+    }
+
+    private async Task MarkReadAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            await NotificationsClient.MarkAllReadAsync(_tenantId.Value, CancellationToken.None);
+            _unreadCount = 0;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch { }
+    }
+
+    private async Task<ClaimsPrincipal> GetUserAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return new ClaimsPrincipal(new ClaimsIdentity());
+        var state = await AuthenticationStateTask;
+        return state.User;
+    }
+
+    private static bool TryGetTenantId(ClaimsPrincipal user, out Guid tenantId)
+    {
+        var value = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        return Guid.TryParse(value, out tenantId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+        if (_cts is not null)
+        {
+            await _cts.CancelAsync();
+            _cts.Dispose();
+        }
+        _timer?.Dispose();
+    }
+
     private bool IsActive(string href)
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);

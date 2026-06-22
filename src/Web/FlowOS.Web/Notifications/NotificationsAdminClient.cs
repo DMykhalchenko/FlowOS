@@ -28,6 +28,14 @@ public interface INotificationsAdminClient
         NotificationChannel channel,
         bool isEnabled,
         CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken);
+
+    Task<NotificationsAdminResult<bool>> MarkAllReadAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken);
 }
 
 public sealed class NotificationsAdminClient : INotificationsAdminClient
@@ -36,17 +44,23 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
     private readonly RequestNotificationHandler _requestNotification;
     private readonly GetNotificationPreferencesQueryHandler _getPreferences;
     private readonly SetNotificationPreferenceHandler _setPreference;
+    private readonly GetUnreadNotificationCountQueryHandler _getUnreadCount;
+    private readonly MarkNotificationsReadHandler _markRead;
 
     public NotificationsAdminClient(
         GetPendingNotificationsQueryHandler getPending,
         RequestNotificationHandler requestNotification,
         GetNotificationPreferencesQueryHandler getPreferences,
-        SetNotificationPreferenceHandler setPreference)
+        SetNotificationPreferenceHandler setPreference,
+        GetUnreadNotificationCountQueryHandler getUnreadCount,
+        MarkNotificationsReadHandler markRead)
     {
         _getPending = getPending;
         _requestNotification = requestNotification;
         _getPreferences = getPreferences;
         _setPreference = setPreference;
+        _getUnreadCount = getUnreadCount;
+        _markRead = markRead;
     }
 
     public async Task<NotificationsAdminResult<IReadOnlyList<NotificationDto>>> GetPendingAsync(
@@ -132,6 +146,28 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
             return NotificationsAdminResult<NotificationPreferenceDto>.ValidationError(
                 "This notification type is mandatory and cannot be disabled.");
         }
+    }
+
+    public async Task<NotificationsAdminResult<int>> GetUnreadCountAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        var count = await _getUnreadCount.HandleAsync(
+            new GetUnreadNotificationCountQuery(new TenantId(tenantId)),
+            cancellationToken).ConfigureAwait(false);
+
+        return NotificationsAdminResult<int>.Success(count);
+    }
+
+    public async Task<NotificationsAdminResult<bool>> MarkAllReadAsync(
+        Guid tenantId,
+        CancellationToken cancellationToken)
+    {
+        await _markRead.HandleAsync(
+            new MarkNotificationsReadCommand(new TenantId(tenantId), DateTimeOffset.UtcNow),
+            cancellationToken).ConfigureAwait(false);
+
+        return NotificationsAdminResult<bool>.Success(true);
     }
 }
 
