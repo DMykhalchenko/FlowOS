@@ -3,8 +3,7 @@
    Optional centred vertical hairline divider between two items (set Divided="true").
    Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
 
-<div class="seg @(Divided ? "seg-divided" : "") @Class"
-     style="--seg-idx:@ActiveIndex;--seg-count:@Items.Length">
+<div class="seg @(Divided ? "seg-divided" : "") @Class">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;

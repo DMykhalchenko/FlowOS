@@ -40,20 +40,20 @@ internal sealed class BadgeWebFactory(HealthStatus status) : WebApplicationFacto
 {
     private static readonly Dictionary<string, string?> FakeConnectionStrings = new()
     {
-        ["ConnectionStrings:Platform"]      = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Attendance"]    = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Booking"]       = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:CRM"]           = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:ContentHub"]    = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Gamification"]  = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Integrations"]  = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Platform"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Attendance"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Booking"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:CRM"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:ContentHub"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Gamification"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Integrations"] = "Host=localhost;Database=test;Username=test;Password=test",
         ["ConnectionStrings:LearningPaths"] = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Memberships"]   = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Memberships"] = "Host=localhost;Database=test;Username=test;Password=test",
         ["ConnectionStrings:Notifications"] = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Payments"]      = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Scheduling"]    = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Shop"]          = "Host=localhost;Database=test;Username=test;Password=test",
-        ["ConnectionStrings:Telegram"]      = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Payments"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Scheduling"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Shop"] = "Host=localhost;Database=test;Username=test;Password=test",
+        ["ConnectionStrings:Telegram"] = "Host=localhost;Database=test;Username=test;Password=test",
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

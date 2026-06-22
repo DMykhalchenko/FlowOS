@@ -8,18 +8,18 @@ namespace FlowOS.Web.Scheduling;
 // AccentElement is null until discipline info is attached to schedule slots.
 public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot) : IEventFeedItem
 {
-    Guid IFeedItem.Id                        => Slot.Id;
-    string IFeedItem.Title                   => Slot.Title;
-    DateTimeOffset IFeedItem.FeedTime        => Slot.StartUtc;
-    string? IFeedItem.AccentElement          => null;
-    DateTimeOffset IEventFeedItem.StartUtc   => Slot.StartUtc;
-    DateTimeOffset IEventFeedItem.EndUtc     => Slot.EndUtc;
-    string? IEventFeedItem.InstructorName    => null;
+    Guid IFeedItem.Id => Slot.Id;
+    string IFeedItem.Title => Slot.Title;
+    DateTimeOffset IFeedItem.FeedTime => Slot.StartUtc;
+    string? IFeedItem.AccentElement => null;
+    DateTimeOffset IEventFeedItem.StartUtc => Slot.StartUtc;
+    DateTimeOffset IEventFeedItem.EndUtc => Slot.EndUtc;
+    string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
-    string? IEventFeedItem.StudioPhotoUrl    => null;
-    string IEventFeedItem.StudioName         => Slot.Status;
-    string? IEventFeedItem.Location          => null;
-    int IEventFeedItem.CapacityTotal         => Slot.Capacity;
-    int? IEventFeedItem.CapacityBooked       => null;
-    Guid? IEventFeedItem.BookingId           => null;
+    string? IEventFeedItem.StudioPhotoUrl => null;
+    string IEventFeedItem.StudioName => Slot.Status;
+    string? IEventFeedItem.Location => null;
+    int IEventFeedItem.CapacityTotal => Slot.Capacity;
+    int? IEventFeedItem.CapacityBooked => null;
+    Guid? IEventFeedItem.BookingId => null;
 }

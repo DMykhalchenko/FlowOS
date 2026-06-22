@@ -11,8 +11,9 @@ public sealed class SystemPageTouchTargetGuardTests
     private const string Pages = "src/Web/FlowOS.Web/Components/Pages";
 
     [Theory]
-    [InlineData("Account/SignInPage.razor.css", ".signin-link")]
-    [InlineData("Account/SignInPage.razor.css", ".forgot")]
+    // Unified auth (#1518, TRC-UI-AUTH-001): the old in-page text links (.signin-link / .forgot) were
+    // replaced by the dock-plate keys (.adk) — mode toggle, providers, confirm. Guard those instead.
+    [InlineData("Account/SignInPage.razor.css", ".auth-plate .adk")]
     [InlineData("Account/RegisterPage.razor.css", ".register-link")]
     [InlineData("Account/ForgotPasswordPage.razor.css", ".forgot-link")]
     [InlineData("Account/ResetPasswordPage.razor.css", ".reset-link")]

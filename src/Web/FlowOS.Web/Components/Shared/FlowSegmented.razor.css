@@ -26,19 +26,36 @@
 
 .seg-item.seg-on { color: var(--sumi); font-weight: 600; }
 
-/* Moving underline — slides to the active item via CSS custom properties */
+/* Moving underline — slides to the active item.
+   Width (segment count) and offset (active index) are derived CSP-safely via :has() + :nth-of-type()
+   instead of an inline style="--seg-idx;--seg-count" attribute (blocked by style-src 'self', #602).
+   translateX is relative to the line's own width, so translateX(idx * 100%) lands on slot `idx`.
+   Supports 2–6 segments; FlowSegmented is a small toggle/segmented control. */
 .seg-line {
     position: absolute;
     bottom: 0;
     left: 0;
-    width: calc(100% / var(--seg-count, 2));
+    width: 50%;
     height: 2px;
     background: var(--take);
     border-radius: 1px;
-    transform: translateX(calc(var(--seg-idx, 0) * 100%));
     transition: transform .22s cubic-bezier(.34, 1.3, .64, 1);
     pointer-events: none;
 }
+
+/* Width by segment count (the trailing .seg-line div is not a button, so count buttons by type) */
+.seg:has(.seg-item:nth-of-type(3)):not(:has(.seg-item:nth-of-type(4))) .seg-line { width: 33.3333%; }
+.seg:has(.seg-item:nth-of-type(4)):not(:has(.seg-item:nth-of-type(5))) .seg-line { width: 25%; }
+.seg:has(.seg-item:nth-of-type(5)):not(:has(.seg-item:nth-of-type(6))) .seg-line { width: 20%; }
+.seg:has(.seg-item:nth-of-type(6)) .seg-line { width: 16.6667%; }
+
+/* Offset by active segment */
+.seg:has(.seg-item:nth-of-type(1).seg-on) .seg-line { transform: translateX(0%); }
+.seg:has(.seg-item:nth-of-type(2).seg-on) .seg-line { transform: translateX(100%); }
+.seg:has(.seg-item:nth-of-type(3).seg-on) .seg-line { transform: translateX(200%); }
+.seg:has(.seg-item:nth-of-type(4).seg-on) .seg-line { transform: translateX(300%); }
+.seg:has(.seg-item:nth-of-type(5).seg-on) .seg-line { transform: translateX(400%); }
+.seg:has(.seg-item:nth-of-type(6).seg-on) .seg-line { transform: translateX(500%); }
 
 /* Optional centred vertical hairline divider (Divided="true") */
 .seg-divided {

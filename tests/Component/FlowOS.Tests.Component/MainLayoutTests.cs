@@ -32,7 +32,7 @@ public sealed class MainLayoutTests : FlowOSTestContext
 
         Assert.Contains("Page body", cut.Markup);
         Assert.Contains("flow-shell", cut.Markup);
-        Assert.Contains("flow-nav-dock", cut.Markup);
+        Assert.Contains("dock-wrap", cut.Markup);
     }
 
     [Fact]
@@ -53,10 +53,10 @@ public sealed class MainLayoutTests : FlowOSTestContext
 
         var cut = RenderShell();
 
-        var feed = cut.FindAll("a.flow-nav-dock-btn")
+        var feed = cut.FindAll("a.dk-key")
             .Single(a => a.GetAttribute("href") == "/me/feed");
 
-        Assert.Contains("is-active", feed.GetAttribute("class") ?? string.Empty);
+        Assert.Contains("is-on", feed.GetAttribute("class") ?? string.Empty);
         Assert.Equal("page", feed.GetAttribute("aria-current"));
     }
 
@@ -68,10 +68,10 @@ public sealed class MainLayoutTests : FlowOSTestContext
 
         var cut = RenderShell();
 
-        var feed = cut.FindAll("a.flow-nav-dock-btn")
+        var feed = cut.FindAll("a.dk-key")
             .Single(a => a.GetAttribute("href") == "/me/feed");
 
-        Assert.DoesNotContain("is-active", feed.GetAttribute("class") ?? string.Empty);
+        Assert.DoesNotContain("is-on", feed.GetAttribute("class") ?? string.Empty);
         Assert.NotEqual("page", feed.GetAttribute("aria-current"));
     }
 
@@ -80,10 +80,10 @@ public sealed class MainLayoutTests : FlowOSTestContext
     {
         var cut = RenderShell();
 
-        var dock = cut.Find("nav.flow-nav-dock");
+        var dock = cut.Find("nav.dock-wrap");
         Assert.NotNull(dock);
 
-        var items = cut.FindAll("a.flow-nav-dock-btn");
+        var items = cut.FindAll("a.dk-key");
         Assert.Equal(3, items.Count);
     }
 
