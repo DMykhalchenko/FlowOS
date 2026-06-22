@@ -12,9 +12,9 @@ Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated el
 |---|---|
 | ✅ [`sitemap.md`](sitemap.md) | Every route, its layout, auth gate, and known issues — the real UI surface. |
 | ✅ [`component-canon.md`](component-canon.md) | Display rules for every control/component/icon/avatar (no-fills, boundaries-by-tone, line-fields, dock-keys, segment, calendar, feed-item z2, avatar aura, Solar icons) — derived from the эталon, with guard linkage. Supersedes `component-catalog.md` + the component sections of `ui-system-spec.md`. |
-| 🚧 `page-canon.md` *(planned)* | Page archetypes, required states, layout-selection matrix, placement/Hoober rules, role→visibility. The display rules for pages. |
+| ✅ [`page-canon.md`](page-canon.md) | OS shell (top-bar · calendar · nav-dock), the layout law (narrow=sheet / wide=master-detail), navigation-toward, onboarding gate, page archetypes + required states + layout matrix, and the **projection contract** (modules → feed-items). |
 
-> The two canon docs are the agreed place to **lock display rules** (so they stop drifting) and will be tied to the architecture-guard tests (`tests/Architecture/.../Web/*`). Until they exist, the rules live scattered across the system/foundation docs below — see each row.
+> The two canon docs (`component-canon.md`, `page-canon.md`) are the place where display rules are **locked** (so they stop drifting), tied to the architecture-guard tests (`tests/Architecture/.../Web/*`). They derive from the эталon (`docs/product/` TRC-* + foundation/system docs below) and supersede the scattered component/page sections for display rules.
 
 ## Layer 0 — Foundation (method & research; rarely changes)
 

@@ -1,0 +1,98 @@
+# Page Canon — shell, layout law, navigation, onboarding & the projection contract
+
+Trace IDs: TRC-SHELL-001 · TRC-IA-NAV-001 · TRC-CALENDAR-001 · TRC-FEED-PROJECTION-001 · TRC-UI-LIGHTNESS-001
+Related: #1414, #1539
+
+The authoritative reference for **how a FlowOS page/screen is assembled** — the shell, the layout law, navigation, onboarding, and how domain modules reach the UI. Derived from the эталон docs in `docs/product/` (TRC-* above); the эталон wins on conflict. Companion to [`component-canon.md`](component-canon.md) (per-control look) and [`sitemap.md`](sitemap.md) (the route surface). Builders read this before adding a page or layout under `src/Web/**`.
+
+**Visual canon (illustrations):** `brand-assets/pages/15-calendar.html` (shell + calendar + dock), `brand-assets/washi-mobile.html`, the auth render. Doc wins over mockup (e.g. the dock is **3** buttons per spec, even where a mockup draws 4).
+
+---
+
+## 1. The OS shell (TRC-SHELL-001) — three layers
+
+```
+┌ top-bar ───────────────────────────────────────────┐  system strip (not section nav)
+│  [facet ▾]        «context / active feed»     [bell] [gear]
+├ content ───────────────────────────────────────────┤  feed / master-detail
+│                                                     │
+│            ⌂ floating nav-dock ⌂                    │  Стрічка · Календар · Профіль
+└─────────────────────────────────────────────────────┘
+```
+
+- **Top-bar** = system minimum: **facet-switcher** (one person, several roles), **context / active-feed** label (where am I — Стрічка / a launched feed / Календар), **bell** (Сповіщення + unread badge), **gear** (settings). It indicates; it is **not** section navigation.
+- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), **identical on all devices** (only width adapts: mobile = card width, desktop = proportional; never switches to a horizontal pill). Пошук was removed (may return later as pinned shortcuts). Dock visual = tonal plane + **fade (not blur)** at its edge; sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001).
+- **Header path** (`flow › crm › …`) is a **decorative position indicator** for now — overflow/collapse on narrow, **no clickable transitions** yet (route tree doesn't exist). It replaces a duplicated title.
+- **Where things live:** settings + facet-switcher = top-bar (gear / facet). Notifications = bell (top-bar). Profile = the **Профіль** dock button. Logout = inside settings/profile (not a top-level chrome button).
+
+## 2. The layout law (single, cross-cutting)
+
+- **Narrow → extra information expands compactly at the BOTTOM** (sheet / layer).
+- **Wider → MASTER-DETAIL** (master + detail side by side). **Master width is fixed (~400px, a comfortable reading column); detail is elastic (`flex:1`)** — do not stretch feed-items on large screens.
+- Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same detail component on both.
+- Spine consistency: full mode (desktop) = bars; collapsed (mobile) = dots. A launched feed never coexists with the calendar on narrow.
+
+## 3. Navigation = movement TOWARD (TRC-FEED-PROJECTION-001 F2)
+
+- Correct navigation is movement **toward a named destination** ("До списку клієнтів", "До розкладу") — **not** a "← Назад" back-arrow.
+- Three distinct movements: (1) through **time** — prev/next week/month is `FlowFeed` GoBack/GoForward, **not** navigation; (2) **inward** — list → detail; (3) **toward-parent** — a named TOWARD link.
+
+## 4. Calendar as home (TRC-CALENDAR-001)
+
+The calendar is the "desktop with links": a month grid where each day cell carries **type-spines** (feed-type indicators). Drill-in is separate steps: **date → mini-menu (squircle type-icons + text + count) → launch the typed feed**, placed by the layout law (narrow = bottom-sheet, wide = master-detail). It is a projection of the feed, not a parallel calendar component.
+
+## 5. Onboarding gate (TRC-IA-NAV-001)
+
+Onboarding happens **on the user's own page for the role being activated** — not a separate wizard flow. After first registration / role (teacher / studio) activation the user lands on that role's **settings page** and must choose **disciplines**; until a discipline is chosen the user **cannot see the other pages** (enforced by `PractitionerGateLayout` / `AdminDisciplineGateLayout`). A teacher has no separate discipline page beyond settings.
+
+## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
+
+The **feed + calendar is the universal operational surface**. Domain modules (CRM, Bookings, Payments, Memberships, Notifications) are **projection providers** into the feed — **not** standalone table screens. Everything is an event (something in time); a feed-item is a projection of that event into a specific feed (a CQRS read-model row), carrying its **next move** (assist / forward-navigation). The item surfaces **when relevant** (deferred): a client who hasn't shown up raises a "давно не був" item; an expiring membership raises a "продовжити" item. CRM stops being a place you go to and becomes a stream that suggests.
+
+### route → flow collapse
+
+| Survives as a route | Becomes a feed/calendar projection |
+|---|---|
+| Shell home (calendar) · `Стрічка` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→menu→feed, with next-move actions |
+| Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
+| **`/admin/*` stays** — direct management / admin-only operations (slot scheduling, bulk actions, configuration) keep dedicated screens (TRC-IA-NAV-001 §4–5) | Operationally the same entities also live in the feed for "what's available now" |
+
+The split: **user-facing "what's available to me now" → the feed** (structured by projection rules: facet + state); **admin/operational management → dedicated route screens**.
+
+## 7. The projection contract (architectural keystone)
+
+For "modules = providers" to hold inside the modular monolith (no cross-module references), the projection is a **contract in `BuildingBlocks`**, implemented per module; the feed/calendar host hydrates and renders projections without knowing the source module.
+
+- **Feed-item base** (shared shape): `Id` · `Title/Essence` · `OccurredAt`/**feed-time** (the item's own presentation time, not necessarily the source's) · `accent` (person | type + colour) · `status` · `primary-action` (the next move) · `source-ref`. An **event-flavoured** variant adds `StartUtc/EndUtc/Capacity/…`.
+- **Relevance predicate** (deferred): each projection decides **when it surfaces** (time reached / condition arose) — this is the "lazy/deferred" behaviour, both technical (don't materialise all) and semantic (appear when apt).
+- **Availability is computed server-side per facet/state** (CQRS read-model): e.g. an unpaid balance makes the payments feed available; new students make their feed available. The UI renders what's available, structured by type-stack (the iOS-notification `FlowFeedGroup`).
+- **Detail = the same feed-item expanded** (master-detail per §2), not a separate screen per module.
+
+> This is the bridge between "feed = projection" and DDD/modular-monolith: a module exposes projections + their relevance, never a UI screen or a sibling-module reference. (Domain shape decisions belong with the domain designer; this canon fixes the UI-facing contract.)
+
+## 8. Page archetypes & required states
+
+- **Archetypes:** Tenant-Mobile (375px+, single column, sticky CTA in thumb-zone) · Tenant-Desktop (same content, wider, master-detail) · Admin (tablet/laptop-first, must not break mobile) · Public-Marketing (landing, generous rhythm).
+- **Every page declares its states:** loading (skeleton, zero layout shift) · empty (message + the one relevant action) · error (retry) · forbidden · mutation (in-flight) · success/failure feedback. No raw status text, no exposed GUIDs/ISO datetimes.
+- **Auth default:** all pages require authentication (`_Imports.razor [Authorize]`); public pages declare `[AllowAnonymous]`. Navigation visibility is **not** authorization — direct routes still hit server-side policy.
+
+### Layout-selection matrix
+
+| Area | Layout |
+|---|---|
+| `/` , public `/p` `/s` `/pages` | `LandingLayout` |
+| Account / errors / onboarding | `AccountLayout` |
+| Top-level authenticated (calendar home, discover) | `MainLayout` |
+| `/me/*` (student) | `StudentMeLayout` |
+| `/practitioner/*` | `PractitionerGateLayout` (discipline-gated) |
+| `/admin/*` | `AdminDisciplineGateLayout` (settings pages override to `MainLayout`) |
+
+> ⚠️ From `sitemap.md`: several public pages (`/pages/…`, `/s/{slug}/classes`, `/s/{slug}/book`) currently fall back to `MainLayout` and `/s/.../book` is `[Authorize]` — reconcile the public funnel to `LandingLayout` + a consistent auth stance.
+
+## 9. Themes, motion, accessibility
+
+light + dark one law; one component per form-factor (overflow → bottom-sheet on mobile); `prefers-reduced-motion` → static; `prefers-contrast` → deepen tone, no lines. AA contrast on content/actions in both themes.
+
+## 10. Enforcement
+
+`tests/Architecture/.../Web/` guards the markup-checkable rules (auth chooser, touch targets, CSP). Shell/layout-law rules (dock = 3, layout by CSS not C#, navigation-toward) are **conventions** today — flag candidates: a guard that fails on `if (IsMobile)` / `if (isMobile)` in `src/Web/**` razor/cs (layout must be CSS-decided), and a guard asserting the nav-dock renders exactly three items. A rule without a guard is a convention; mark it so.
