@@ -610,6 +610,9 @@
   <data name="Settings.Notifications.ComingSoon" xml:space="preserve">
     <value>Налаштування сповіщень незабаром.</value>
   </data>
+  <data name="Settings.EyebrowAppearance" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Стрічка — FlowOS</value>
   </data>
