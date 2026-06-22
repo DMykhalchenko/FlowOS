@@ -1,68 +1,100 @@
 /* MainLayout scoped styles — shell-level component overrides.
    Global layout grid and nav-dock CSS live in wwwroot/css/app.css. */
 
-/* Header action cluster */
+/* Override global: 54px, no box border, relative for ::after line */
+.flow-header {
+    min-height: 54px;
+    padding: 0 16px;
+    gap: 0;
+    border-bottom: none;
+    position: relative;
+}
+
+/* Fade-at-edges bottom separator — VS Code style */
+.flow-header::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--line-1) 12%, var(--line-1) 88%, transparent);
+    pointer-events: none;
+}
+
+/* iPhone safe-area top padding */
+@supports (padding-top: env(safe-area-inset-top)) {
+    .flow-header {
+        padding-top: env(safe-area-inset-top);
+        min-height: calc(54px + env(safe-area-inset-top));
+    }
+}
+
+/* ── Action buttons ────────────────────────────────────────────────── */
+
 .flow-header-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 0;
     margin-left: auto;
     flex-shrink: 0;
 }
 
-/* Icon-link buttons in the header (bell, gear) */
-.flow-header-icon {
+/* Shared style: icon + label button / link */
+.flow-hact {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--line-1);
-    border-radius: 9px;
-    background: transparent;
+    gap: 6px;
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
     color: var(--sumi-2);
+    cursor: pointer;
+    padding: 8px 12px;
+    border-radius: 9px;
     text-decoration: none;
-    cursor: pointer;
-    transition: background .12s ease, color .12s ease, border-color .12s ease;
+    transition: color .15s, background .15s;
+    white-space: nowrap;
 }
 
-.flow-header-icon:hover,
-.flow-header-icon:focus-visible {
-    background: var(--take-lo);
-    color: var(--take);
-    border-color: var(--take);
-    outline: none;
+.flow-hact:hover {
+    color: var(--sumi);
 }
 
-/* Sign-out icon button */
+.flow-hact:active {
+    background: var(--key-press);
+}
+
+/* Hairline vertical separator between actions */
+.flow-hact-sep {
+    display: block;
+    width: 1px;
+    height: 22px;
+    flex-shrink: 0;
+    background: linear-gradient(to bottom, transparent, var(--line-1), transparent);
+}
+
+/* Logout form transparent to flex */
 .flow-logout-form {
+    display: inline-flex;
     margin: 0;
-    display: inline-flex;
 }
 
-.flow-logout-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border: 1px solid var(--line-1);
-    border-radius: 9px;
-    background: transparent;
-    color: var(--sumi-2);
-    cursor: pointer;
-    transition: background .12s ease, color .12s ease, border-color .12s ease;
+/* Mobile: hide labels, tighter padding */
+@media (max-width: 640px) {
+    .flow-hact span {
+        display: none;
+    }
+
+    .flow-hact {
+        padding: 8px 9px;
+    }
 }
 
-.flow-logout-btn:hover,
-.flow-logout-btn:focus-visible {
-    background: var(--take-lo);
-    color: var(--take);
-    border-color: var(--take);
-    outline: none;
-}
-
-/* Active space label in header — replaces the FlowSpaceSwitcher tabs */
+/* Active space label — kept for possible re-use */
 .flow-active-feed {
     font-size: 13px;
     font-weight: 500;

@@ -7,39 +7,34 @@
         <header class="flow-header">
             <a class="flow-brand" href="/dashboard">
                 <FlowWordmark Size="FlowWordmarkSize.Nav" />
-                @if (!IsActive("/me/feed"))
-                {
-                    <span class="flow-brand-dot" aria-hidden="true"></span>
-                }
             </a>
-            @if (ActiveSpaceLabel is { } label)
-            {
-                <span class="flow-active-feed" aria-label="@Localizer["Space.Active"]">@label</span>
-            }
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
                         <a href="/admin/notifications"
-                           class="flow-header-icon"
+                           class="flow-hact"
                            aria-label="@Localizer["Nav.Notifications"]">
-                            <FlowIcon Name="bell" Size="22" />
+                            <FlowIcon Name="bell" Size="18" />
+                            <span>@Localizer["Nav.Notifications"]</span>
                         </a>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
                         <a href="/me/settings"
-                           class="flow-header-icon"
+                           class="flow-hact"
                            aria-label="@Localizer["Nav.Settings"]">
-                            <FlowIcon Name="settings" Size="22" />
+                            <FlowIcon Name="settings" Size="18" />
+                            <span>@Localizer["Nav.Settings"]</span>
                         </a>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
                         <form method="post" action="/account/logout" class="flow-logout-form">
                             <button type="submit"
-                                    class="flow-logout-btn"
+                                    class="flow-hact"
                                     aria-label="@Localizer["Header.SignOut"]">
-                                <FlowIcon Name="exit_to_app" Size="20" />
+                                <FlowIcon Name="exit_to_app" Size="18" />
+                                <span>@Localizer["Header.SignOut"]</span>
                             </button>
                         </form>
                     </Authorized>
                 </AuthorizeView>
-                <FlowLanguageSwitcher />
-                <FlowThemeSwitch />
             </div>
         </header>
 
@@ -66,20 +61,5 @@
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
-    }
-
-    private string? ActiveSpaceLabel
-    {
-        get
-        {
-            var path = Nav.ToBaseRelativePath(Nav.Uri);
-            if (path is "" or "dashboard" || path.StartsWith("me", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Student"];
-            if (path.StartsWith("practitioner", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Teacher"];
-            if (path.StartsWith("admin", StringComparison.OrdinalIgnoreCase))
-                return Localizer["Space.Studio"];
-            return null;
-        }
     }
 }

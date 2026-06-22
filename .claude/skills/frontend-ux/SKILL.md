@@ -71,6 +71,8 @@ Load the relevant references above. Key rules:
 
 Render and actually look (screenshot at 1440px and 390px, both themes), then verify each line. Quote the checklist in the PR with ✓/✗:
 
+> **How to take screenshots**: load the `/verify` skill — it has the Playwright template, dev server startup command, and login credentials. The Chrome DevTools MCP cannot reach the app; Playwright is the only working method.
+
 **Layout & hierarchy**
 - [ ] One clear primary action; secondaries don't compete
 - [ ] No full-width inputs/buttons on desktop; forms ≤ 640px
