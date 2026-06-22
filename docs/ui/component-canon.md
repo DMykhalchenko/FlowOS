@@ -1,0 +1,102 @@
+# Component Canon — display rules for controls, components, icons, avatars
+
+Trace IDs: TRC-UI-CONTROLS-001 · TRC-UI-LIGHTNESS-001 · TRC-FEED-VOCAB-001 · TRC-AVATAR-OUROBOROS-001 · TRC-ICON-ADAPTER-001
+Related: #1414, #1537
+
+The single authoritative reference for **how a FlowOS control/component looks and behaves**. Derived from the эталон docs in `docs/product/` (the TRC-* above) — where this doc and a mockup disagree, the эталон wins; where the эталon is silent, this doc is the rule. Builders read this before touching `src/Web/**` UI.
+
+**Visual canon (illustrations, not the law):** `brand-assets/pages/controls-showcase.html` (controls + states), `brand-assets/pages/icons-avatars.html` (icons + avatars), `brand-assets/pages/feed-barrel-z2.html` (feed-item), `brand-assets/pages/15-calendar.html` (calendar), `brand-assets/washi-mobile.html` (avatar aura), the auth render. Tokens: `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` (`:root`) — see also `washi-tokens` in the `frontend-ux` skill.
+
+---
+
+## 0. The two load-bearing laws
+
+1. **Lines, not boxes (TRC-UI-CONTROLS-001).** A control is expressed by a line where adjacency requires one — never a frame around a control for its own sake. The line is **alive**: state is the line's behaviour (a field's underline grows `scaleX 0→1`; a feed-item's line width tracks the barrel), held as a controlled value (state / CSS var), not a static `border`. A line may carry **minimal glow** by depth (raised → faint glow on the line); soft volume by light, not by form.
+
+2. **Boundaries by tone, like VS Code (TRC-UI-LIGHTNESS-001).** Zones/planes are separated by a **quiet step of tone**, never by a divider line, frame, or drop-shadow. Ladder: `--paper-deep → --paper → --paper-1 → --paper-2 → --sel / --take-lo`. **No `box-shadow` for depth, no inner borders.** The only permitted decorative line is the focus underline. Translucent/raised surfaces use **frosted glass** (translucency + `backdrop-filter: blur`), not shadow. Curved edges/auras = tonal gradients, never strokes. **Contrast floor:** decoration may dissolve; structure is a soft step; **content & actions always hold full contrast** (deepen tone on weak screens, never add a line).
+
+> Consequence: **no fills.** A solid `--take` fill подложка is not used on controls. Primary/confirm = lit text + take-line + glow (see Buttons). Status/selection = tonal plane or coloured text, not a filled pill.
+
+---
+
+## 1. Press / interaction model
+
+- **Press = sunken key** everywhere: tone shifts inward (`--key-press`) and the content sinks `1–1.5px`. No shadow, no frame; **separators do not move**.
+- Every interactive element implements: default · hover · focus-visible · active · disabled (+ loading where async). `prefers-reduced-motion` → alive lines/animations become static. Touch target ≥ 44px hit-area (48px primary). Body/input ≥ 16px on mobile (no iOS auto-zoom).
+
+---
+
+## 2. Fields & selection
+
+| Control | Rule |
+|---|---|
+| **Line field** (`FlowLineField`) | Bottom line only, **no box**. Floating label (`:not(:placeholder-shown)` / `:focus`, not `:valid`). On focus the take underline grows `scaleX 0→1` from centre + minimal glow. Resting line = `1px --line` (quiet); never a heavy 1.5px `--line-1` slab. **Search** = same field with a leading line-icon. **Error** = line + label in `--err` + message; **disabled** = reduced opacity, no interaction. Input ≥ 16px. |
+| **Select** | Line + chevron, no box; label small above. |
+| **Checkbox / radio** | Native, `accent-color: --take`. No custom box chrome. |
+| **Switch** | Track = tone (`--paper-deep` off / `--take-lo` on); knob = tone (`--sumi-4` → `--take`). No fill slab. |
+| **Chips** (multi-select) | Selected = `--take-lo` tonal plane + `--take` text; unselected = `--paper-1`. (Tonal selection, not a fill button.) |
+| **Segment** | State = **moving line** (spring), not a filled pill. Centre hairline divider; if the divider sits on the semantic axis (page centre) → `grid: 1fr auto 1fr`, divider centred. No solid base line unless adjacency requires it. |
+| **Tabs** | Line-underline on the active tab (take, with minimal glow); the underline moves between tabs. |
+| **Stepper / slider** | Stepper: `− value +`, ghost keys. Slider: line track (`--line-1`) + take fill + take handle (tone dot). |
+
+## 3. Buttons (NO fill)
+
+- **Primary / confirm = a lit key**, not a filled button: take-coloured bold text with a **text glow** (`text-shadow` with `--take-glow`) + a take underline (line glow). No background подложка. Press = sunken.
+- **Dock-plate keys** (`FlowDock` / `FlowPlate`): keys on a grouping plate, **no fill**; the accent (confirm) key stands out by **tone + line + glow** only (like an active key). Vertical hairline slits between keys (static, fading to the ends). The plate is a tonal plane (`--paper-1`), not a shadowed island. Press = sunken; slits don't move.
+- **Ghost / secondary** = transparent, `--sumi-2`; tone-on-press only.
+- One primary action per surface; everything else is secondary/ghost.
+
+## 4. Status, feedback, grouping
+
+| Element | Rule |
+|---|---|
+| **Status** | Coloured **dot + text** in the status tone (`--take` ok · `--ouchre` warn · `--ai` info · `--sumi-3` neutral). **No pill background (no подложка).** Status = colour **and** dot/text, never colour alone. |
+| **Empty state** | Line-icon (empty tier) + message + the one relevant action (primary key). |
+| **Toast / inline feedback** | A tonal plane (`--paper-1`), dot + text, dismiss ×. No shadow. |
+| **Loading** | Spinner (take ring) for async; skeletons reserve exact final dimensions (zero layout shift), 150ms show-delay. |
+| **Group / collapse** | A group header is a collapse toggle: **expanded shows `−`, collapsed shows `+`** (muted glyph, not a coloured tick). Feed groups collapse as the iOS-notification stack (`FlowFeedGroup`), not via a decorative mark. |
+
+## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
+
+- Month grid; each day cell = number + **type-spines** (bars on desktop, dots on mobile) coloured per feed-type (class `--take` · payment `--ouchre/--el` · students `--ai`). Today = take number; selected day = `--sel` tonal plane (no shadow).
+- Drill-in is **separate steps**: date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Menu/feed placement follows the layout law (narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow).
+
+## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
+
+- **One unified grid, not N cards per type.** **Accent = the tuning-fork**: the graphic slot is the tallest object and **sets the row height**; every other size is `calc()`-derived from `--accent` — never per-breakpoint absolutes (essence stays ~15px, not scaled from the accent).
+- **Accent shape distinguishes the entity** (both thin-contour, one light family): **person = circle** (interim; → ouroboros ring) · **feed-type = squircle** (`border-radius:33%`, no fill, type icon inside in type colour).
+- Rectangle beside accent: **left 2/3 = Контекст · Суть · Подробиці** stacked (canonical order, a stripe renders iff data present); **right 1/3 = same role-stripes, reorderable**. Roles are **semantic** — that is why an event, a payment and a CRM contact fit one frame.
+- Between items = the **alive line** only (`--lw`, width by barrel/proximity), no frame around the card. **Focus card = `--sel` tone + take line** (+ avatar aura). Barrel motion (translateZ/rotateX by distance from centre) animates `transform`+`opacity` only; `prefers-reduced-motion` → flat fade.
+- **Feed = projection, not a list.** Sources project into this vocabulary; the item carries its **next move** (assist / forward-navigation). **Detail = the same feed-item expanded**, not a separate component. (CRM/Bookings/Payments are projection providers — see `page-canon.md`.)
+
+## 7. Avatar (default) — TRC-AVATAR-OUROBOROS-001
+
+- **Default = circle + initial** (serif), interim until the ouroboros ring geometry is finished. The disc is **frosted glass**: translucent (`rgba(--paper2-rgb, ~.5)`) + `backdrop-filter: blur` — **not a solid fill**; the glow shows through. Edge by tone (no border, no shadow). Initial holds full contrast.
+- **Glow = aura-disc of discipline-light**: a radial gradient of the person's **discipline colours** (wood/fire/earth/metal/water), **diffuse with no defined outer edge** (soft falloff + blur, dissolving into paper). **Intensity ← practice** (novice faint → master strong); **hue ← disciplines**; saturation ← Довіра. Shows accumulated light across disciplines, not the current event's discipline.
+- **Future:** ouroboros open ring (tapered arc, gap per glyph, arc length & colour by mastery) layered over the aura. The card never depends on the ring being finished.
+
+## 8. Icons (`FlowIcon`, TRC-ICON-ADAPTER-001)
+
+- Geometric **line** icons, `stroke: currentColor`, viewBox `0 0 24 24`. Requested by **semantic name** (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …) via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.
+- **Optical tiers**, sized to context: inline ~14 · nav ~18–20 · card/summary ~22 · empty-state ~34. Stroke-width context-driven; one accent fill permitted, otherwise no fills.
+- **Type icons sit in a squircle** (thin contour, type colour). **Person = ouroboros/circle, not from the icon set.** Icons may carry an optional take-glow when they ARE the accent; never colour-as-meaning alone.
+
+---
+
+## 9. Themes, motion, accessibility
+
+- **light + dark, one law** (token sets only; text in dark is warm `--sumi`, never pure white).
+- One component per form-factor; only what doesn't fit changes (mobile overflow → bottom-sheet). Layout decided by CSS breakpoint / container query, **never** a C# `if(IsMobile)`.
+- `prefers-reduced-motion` → alive lines/animations static. `prefers-contrast` → deepen tone, **don't add lines**. AA contrast for content/labels/placeholders in both themes.
+
+## 10. Enforcement (architecture guards)
+
+Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architecture/Web/`:
+
+| Rule | Guard |
+|---|---|
+| Interactive elements ≥ 44px touch target | `SystemPageTouchTargetGuardTests` (CSS `min-height: 44px`) |
+| No inline `style="…"` (CSP `style-src 'self'`) — use scoped CSS | `InlineStyleCspGuardTests` |
+| Auth inputs ≥ 44px / ≥ 16px; OAuth brand colours; provider deferral | `AuthMethodChooserGuardTests` |
+
+To add when the canon stabilises (flag, don't silently skip): **no solid `--take` fill on buttons** (assert no `background:var(--take)` on `.key-*`/`.adk`), **status has no pill background**, **input font-size ≥ 16px on `.lf input` / `.lf-input`** (the #1533 follow-up). A rule without a guard is a convention; note it as such.
