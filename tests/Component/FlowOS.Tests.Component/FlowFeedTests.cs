@@ -114,12 +114,12 @@ public sealed class FlowFeedTests : FlowOSTestContext
         int? CapacityBooked,
         Guid? BookingId) : IEventFeedItem
     {
-        DateTimeOffset IFeedItem.FeedTime       => StartUtc;
-        string? IFeedItem.AccentElement         => DisciplineElement;
-        string? IEventFeedItem.InstructorName   => null;
+        DateTimeOffset IFeedItem.FeedTime => StartUtc;
+        string? IFeedItem.AccentElement => DisciplineElement;
+        string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
-        string? IEventFeedItem.StudioPhotoUrl   => null;
-        string? IEventFeedItem.Location         => null;
+        string? IEventFeedItem.StudioPhotoUrl => null;
+        string? IEventFeedItem.Location => null;
     }
 
 }

@@ -29,8 +29,8 @@ internal static class MigrationHistoryBackfill
         await conn.OpenAsync();
 
         // Schema names are compile-time constants, not user input — no injection risk.
-        await BackfillAsync(conn, "crm",           crm.Database.GetMigrations().ToList(),           "clients");
-        await BackfillAsync(conn, "attendance",    attendance.Database.GetMigrations().ToList(),    "attendance_records");
+        await BackfillAsync(conn, "crm", crm.Database.GetMigrations().ToList(), "clients");
+        await BackfillAsync(conn, "attendance", attendance.Database.GetMigrations().ToList(), "attendance_records");
         await BackfillAsync(conn, "notifications", notifications.Database.GetMigrations().ToList(), "notification_requests");
     }
 

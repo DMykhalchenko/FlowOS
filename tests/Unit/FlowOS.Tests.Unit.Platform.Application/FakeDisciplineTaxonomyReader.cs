@@ -7,8 +7,8 @@ internal sealed class FakeDisciplineTaxonomyReader : IDisciplineTaxonomyReader
     private static readonly Dictionary<string, string> Entries = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Hatha Yoga"] = "Earth",
-        ["Vinyasa"]    = "Wood",
-        ["Yin"]        = "Metal",
+        ["Vinyasa"] = "Wood",
+        ["Yin"] = "Metal",
     };
 
     public bool TryGetElement(string disciplineName, out string element) =>

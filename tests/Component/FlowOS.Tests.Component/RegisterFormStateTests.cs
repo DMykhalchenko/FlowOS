@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace FlowOS.Tests.Component;
 
-// Regression guards for #1330: validation error must not collapse the email disclosure or clear fields.
+// Regression guards for #1330, retargeted to the unified auth screen (#1518): a validation error must
+// surface without hiding or clearing the register form fields. The old <details.auth-email> disclosure
+// was removed — the email/password form is always rendered directly; the error shows in .auth-error.
 public sealed class RegisterFormStateTests : FlowOSTestContext
 {
     public RegisterFormStateTests()
@@ -14,40 +16,44 @@ public sealed class RegisterFormStateTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RegisterPage_WithError_OpensEmailDisclosure()
+    public void RegisterMode_WithError_ShowsErrorAndKeepsFormVisible()
     {
-        Navigate("/account/register?error=Passwords+do+not+match.");
-        var cut = Render<RegisterPage>();
+        Navigate("/account/sign-in?mode=register&error=Passwords+do+not+match.");
+        var cut = Render<SignInPage>();
 
-        var details = cut.Find("details.auth-email");
-        Assert.NotNull(details.GetAttribute("open"));
+        var error = cut.Find(".auth-error");
+        Assert.Contains("Passwords do not match.", error.TextContent);
+
+        Assert.NotNull(cut.Find("input[name=FullName]"));
+        Assert.NotNull(cut.Find("input[name=Email]"));
     }
 
     [Fact]
-    public void RegisterPage_WithoutError_DoesNotForceOpenDisclosure()
+    public void RegisterMode_WithoutError_RendersFormWithNoError()
     {
-        Navigate("/account/register");
-        var cut = Render<RegisterPage>();
+        Navigate("/account/sign-in?mode=register");
+        var cut = Render<SignInPage>();
 
-        var details = cut.Find("details.auth-email");
-        Assert.Null(details.GetAttribute("open"));
+        Assert.Empty(cut.FindAll(".auth-error"));
+        Assert.NotNull(cut.Find("input[name=FullName]"));
+        Assert.NotNull(cut.Find("input[name=Email]"));
     }
 
     [Fact]
-    public void RegisterPage_WithPrefilledFields_SetsInputValues()
+    public void RegisterMode_WithPrefilledFields_SetsInputValues()
     {
-        Navigate("/account/register?error=Passwords+do+not+match.&fullname=Daria+Koval&email=daria%40example.com");
-        var cut = Render<RegisterPage>();
+        Navigate("/account/sign-in?mode=register&error=Passwords+do+not+match.&fullname=Daria+Koval&email=daria%40example.com");
+        var cut = Render<SignInPage>();
 
         Assert.Equal("Daria Koval", cut.Find("input[name=FullName]").GetAttribute("value"));
         Assert.Equal("daria@example.com", cut.Find("input[name=Email]").GetAttribute("value"));
     }
 
     [Fact]
-    public void RegisterPage_WithoutPrefilledFields_InputsHaveNoValue()
+    public void RegisterMode_WithoutPrefilledFields_InputsHaveNoValue()
     {
-        Navigate("/account/register");
-        var cut = Render<RegisterPage>();
+        Navigate("/account/sign-in?mode=register");
+        var cut = Render<SignInPage>();
 
         var nameVal = cut.Find("input[name=FullName]").GetAttribute("value");
         var emailVal = cut.Find("input[name=Email]").GetAttribute("value");

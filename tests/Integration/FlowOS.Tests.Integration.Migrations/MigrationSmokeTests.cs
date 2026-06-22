@@ -160,8 +160,8 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         await using (var attCtx = new AttendanceDbContext(attOpts))
         await using (var notifCtx = new NotificationsDbContext(notifOpts))
         {
-            crmIds   = crmCtx.Database.GetMigrations().ToArray();
-            attIds   = attCtx.Database.GetMigrations().ToArray();
+            crmIds = crmCtx.Database.GetMigrations().ToArray();
+            attIds = attCtx.Database.GetMigrations().ToArray();
             notifIds = notifCtx.Database.GetMigrations().ToArray();
 
             // Step 1: Migrate with per-schema history to create all tables without the
@@ -203,14 +203,14 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
         await using (var conn = new NpgsqlConnection(cs))
         {
             await conn.OpenAsync();
-            await BackfillFromPublicAsync(conn, "crm",           crmIds,   "clients");
-            await BackfillFromPublicAsync(conn, "attendance",    attIds,   "attendance_records");
+            await BackfillFromPublicAsync(conn, "crm", crmIds, "clients");
+            await BackfillFromPublicAsync(conn, "attendance", attIds, "attendance_records");
             await BackfillFromPublicAsync(conn, "notifications", notifIds, "notification_requests");
         }
 
         // Step 4: MigrateAsync must be a no-op — no 42P07 collision with existing tables.
-        await using var crmCtx2   = new CrmDbContext(crmOpts);
-        await using var attCtx2   = new AttendanceDbContext(attOpts);
+        await using var crmCtx2 = new CrmDbContext(crmOpts);
+        await using var attCtx2 = new AttendanceDbContext(attOpts);
         await using var notifCtx2 = new NotificationsDbContext(notifOpts);
 
         await crmCtx2.Database.MigrateAsync();

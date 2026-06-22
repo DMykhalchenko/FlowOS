@@ -25,7 +25,7 @@ public sealed class MainLayoutLocalizationTests : FlowOSTestContext
 
             var cut = RenderShell();
 
-            var links = cut.FindAll("a.flow-nav-dock-btn").Select(a => a.TextContent.Trim()).ToList();
+            var links = cut.FindAll("a.dk-key").Select(a => a.TextContent.Trim()).ToList();
             Assert.Contains(links, t => t.Contains(feed, StringComparison.Ordinal));
             Assert.Contains(links, t => t.Contains(calendar, StringComparison.Ordinal));
         }

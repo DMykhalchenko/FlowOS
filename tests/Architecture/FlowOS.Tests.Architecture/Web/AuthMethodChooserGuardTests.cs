@@ -1,10 +1,11 @@
 namespace FlowOS.Tests.Architecture.Web;
 
 /// <summary>
-/// Guard for #862 (epic #838 auth chooser): the sign-in / register screens present login methods as a
-/// single set of "Continue with …" choices and hide the credential fields behind a native &lt;details&gt;
-/// disclosure. Regressing to "Sign in with X" labels or always-visible fields repeats the action verb
-/// and shows the full form up front again.
+/// Guard for #862 (epic #838 auth chooser), updated for the unified auth screen (#1518, TRC-UI-AUTH-001):
+/// the single /account/sign-in screen offers login providers as "Continue with …" choices (no "Sign in
+/// with X" action-verb repetition) and defers the social providers behind a bottom-sheet rather than
+/// showing every method flat. RegisterPage.razor now only redirects to the unified screen, so the
+/// markup guards target SignInPage.
 /// </summary>
 public sealed class AuthMethodChooserGuardTests
 {
@@ -12,9 +13,6 @@ public sealed class AuthMethodChooserGuardTests
 
     private static readonly string SignIn = File.ReadAllText(Path.Combine(
         RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "SignInPage.razor"));
-
-    private static readonly string Register = File.ReadAllText(Path.Combine(
-        RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Pages", "Account", "RegisterPage.razor"));
 
     [Fact]
     public void SignIn_HasNoSignInWithProviderLabel()
@@ -25,13 +23,12 @@ public sealed class AuthMethodChooserGuardTests
     [Fact]
     public void BothScreens_UseContinueWithProviders()
     {
-        // Post-i18n (#1017): the labels moved into PublicResource. The screens reference the provider
-        // keys (so both still offer Google + Facebook) and the EN resource keeps the "Continue with …"
+        // Post-i18n (#1017): the labels moved into PublicResource. The unified screen references the
+        // provider keys (so it offers Google + Facebook) and the EN resource keeps the "Continue with …"
         // wording — preserving the #862 intent (no "Sign in with X" action-verb repetition).
+        // RegisterPage redirects to the unified screen (#1518), so only SignInPage carries the markup.
         Assert.Contains("ContinueWithGoogle", SignIn);
         Assert.Contains("ContinueWithFacebook", SignIn);
-        Assert.Contains("ContinueWithGoogle", Register);
-        Assert.Contains("ContinueWithFacebook", Register);
 
         var publicResx = File.ReadAllText(Path.Combine(
             RepoRoot, "src", "Web", "FlowOS.Web", "Resources", "Localization", "PublicResource.resx"));
@@ -40,18 +37,19 @@ public sealed class AuthMethodChooserGuardTests
     }
 
     [Fact]
-    public void BothScreens_HideCredentialFieldsBehindDetailsDisclosure()
+    public void AuthScreen_DefersProvidersBehindSheet()
     {
-        // Match class without requiring the exact closing '>' — the element may carry additional
-        // attributes (e.g. open="@expr") that do not change the architectural intent.
-        Assert.Contains("<details class=\"auth-email\"", SignIn);
-        Assert.Contains("<details class=\"auth-email\"", Register);
+        // #1518 (TRC-UI-AUTH-001) superseded #862's <details class="auth-email"> disclosure: the unified
+        // screen keeps credentials as the primary form and defers the social providers into a bottom-sheet
+        // revealed on demand, instead of showing every auth method flat. Guard the sheet's presence so a
+        // regression to an always-flat provider list is caught.
+        Assert.Contains("auth-sheet", SignIn);
     }
 
     // #940 DoD: OAuth icons retain their brand colors — not monochrome currentColor.
+    // RegisterPage redirects to the unified screen (#1518); the OAuth icons live on SignInPage.
     [Theory]
     [InlineData("SignInPage.razor")]
-    [InlineData("RegisterPage.razor")]
     public void OAuthIcons_UseBrandColors_NotCurrentColor(string page)
     {
         var content = File.ReadAllText(Path.Combine(
@@ -63,8 +61,9 @@ public sealed class AuthMethodChooserGuardTests
     }
 
     // #940 DoD: auth inputs are ≥44px touch targets at ≥16px (no iOS focus auto-zoom).
+    // The unified SignInPage (#1518) renders inputs via the shared FlowLineField component (.lf-input),
+    // so its scoped CSS no longer defines .flow-field — these pages still use the legacy form fields.
     [Theory]
-    [InlineData("SignInPage.razor.css")]
     [InlineData("RegisterPage.razor.css")]
     [InlineData("ForgotPasswordPage.razor.css")]
     [InlineData("ResetPasswordPage.razor.css")]

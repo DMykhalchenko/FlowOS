@@ -21,7 +21,7 @@ keywords = ["password", "pwd"]
 [rules.allowlist]
 regexTarget = "secret"
 regexes = [
-  '''(?i)^(flowos_dev|postgres|changeme|replace_me|example|placeholder|secret|password)$''',
+  '''(?i)^(flowos_dev|postgres|changeme|replace_me|example|placeholder|secret|password|test)$''',
 ]
 
 # --- Global allowlist ---------------------------------------------------------------------------

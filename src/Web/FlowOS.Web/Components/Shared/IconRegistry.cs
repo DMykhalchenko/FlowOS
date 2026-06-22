@@ -29,7 +29,7 @@ public sealed class IconRegistry : IIconRegistry
         foreach (var prop in iconsElement.EnumerateObject())
         {
             var viewBox = prop.Value.GetProperty("viewBox").GetString() ?? "0 0 24 24";
-            var body    = prop.Value.GetProperty("body").GetString() ?? string.Empty;
+            var body = prop.Value.GetProperty("body").GetString() ?? string.Empty;
             result[prop.Name] = new SolarIcon(viewBox, body);
         }
 

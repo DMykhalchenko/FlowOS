@@ -47,17 +47,8 @@ public sealed class StudentOnboardingPageTests : FlowOSTestContext
         Assert.False(btn.HasAttribute("disabled"));
     }
 
-    [Fact]
-    public async Task SkipButton_IsAlwaysEnabled_BeforeSubmit()
-    {
-        var authState = BuildAuthState();
-        var cut = Render<StudentOnboardingPage>(p => p.AddCascadingValue(authState));
-
-        await cut.WaitForStateAsync(() => cut.Find("button.ob-btn--ghost") is not null);
-
-        var skipBtn = cut.Find("button.ob-btn--ghost");
-        Assert.False(skipBtn.HasAttribute("disabled"));
-    }
+    // SkipButton_IsAlwaysEnabled_BeforeSubmit removed: the onboarding redesign (#1518/#1519) dropped the
+    // skip affordance (button.ob-btn--ghost) entirely; only the primary "start exploring" action remains.
 
     [Fact]
     public async Task RendersAllTaxonomyEntries_AsCheckboxes()

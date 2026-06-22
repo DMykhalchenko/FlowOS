@@ -1,3 +1,4 @@
+using FlowOS.Modules.ContentHub.Domain.ValueObjects;
 using FlowOS.Modules.ContentHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
@@ -69,8 +70,13 @@ public sealed class ContentHubMigrationTests : IAsyncLifetime
         // Step 3: assert the content_blocks table has one RichText block for the seeded page.
         await using (var ctx = new ContentHubDbContext(optionsV1))
         {
+            // Query via the typed shadow property + a captured value so EF parameterizes it. Comparing
+            // EF.Property<Guid> against an inlined Guid literal makes EF generate a SQL literal through the
+            // ContentPageId↔Guid converter, which throws InvalidCastException on EF 10 (the struct is not
+            // IConvertible).
+            var pageId = new ContentPageId(Guid.Parse("a1b2c3d4-0000-0000-0000-000000000001"));
             var blocks = await ctx.ContentBlocks
-                .Where(b => EF.Property<Guid>(b, "ContentPageId") == Guid.Parse("a1b2c3d4-0000-0000-0000-000000000001"))
+                .Where(b => EF.Property<ContentPageId>(b, "ContentPageId") == pageId)
                 .ToListAsync();
 
             Assert.Single(blocks);
@@ -112,8 +118,9 @@ public sealed class ContentHubMigrationTests : IAsyncLifetime
 
         await using (var ctx = new ContentHubDbContext(options))
         {
+            var pageId = new ContentPageId(Guid.Parse("b1b2c3d4-0000-0000-0000-000000000002"));
             var blocks = await ctx.ContentBlocks
-                .Where(b => EF.Property<Guid>(b, "ContentPageId") == Guid.Parse("b1b2c3d4-0000-0000-0000-000000000002"))
+                .Where(b => EF.Property<ContentPageId>(b, "ContentPageId") == pageId)
                 .ToListAsync();
 
             Assert.Empty(blocks);
