@@ -22,6 +22,8 @@ public sealed class NotificationRequest : ITenantOwned
     public string? FailureCode { get; private set; }
     public string? ProviderMessageId { get; private set; }
     public int RetryCount { get; private set; }
+    public bool IsRead { get; private set; }
+    public DateTimeOffset? ReadAtUtc { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -109,6 +111,13 @@ public sealed class NotificationRequest : ITenantOwned
 
         AddDomainEvent(new NotificationFailed(TenantId, Id, Channel, failureCode, failedAtUtc, attemptKey, RetryCount, willRetry));
         return true;
+    }
+
+    public void MarkRead(DateTimeOffset readAtUtc)
+    {
+        if (IsRead) return;
+        IsRead = true;
+        ReadAtUtc = readAtUtc;
     }
 
     private void AddDomainEvent(object domainEvent) => _domainEvents.Add(domainEvent);

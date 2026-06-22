@@ -46,6 +46,30 @@ internal static class NotificationEndpoints
             return Results.Created($"/notifications/{notification.Id}", notification);
         });
 
+        group.MapGet("/unread-count", async (
+            ClaimsPrincipal user,
+            GetUnreadNotificationCountQueryHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            var count = await handler.HandleAsync(new GetUnreadNotificationCountQuery(tenantId), ct);
+            return Results.Ok(new { count });
+        });
+
+        group.MapPost("/mark-read", async (
+            ClaimsPrincipal user,
+            MarkNotificationsReadHandler handler,
+            CancellationToken ct) =>
+        {
+            if (!TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tenantId))
+                return Results.BadRequest(new { error = "tenant.context_required" });
+
+            await handler.HandleAsync(new MarkNotificationsReadCommand(tenantId, DateTimeOffset.UtcNow), ct);
+            return Results.NoContent();
+        });
+
         group.MapGet("/preferences", async (
             [FromQuery] string recipientId,
             ClaimsPrincipal user,

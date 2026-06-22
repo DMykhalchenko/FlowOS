@@ -90,10 +90,20 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("failure_code");
 
+                    b.Property<bool>("IsRead")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_read");
+
                     b.Property<string>("ProviderMessageId")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)")
                         .HasColumnName("provider_message_id");
+
+                    b.Property<DateTimeOffset?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at_utc");
 
                     b.Property<string>("RecipientRef")
                         .IsRequired()
@@ -130,6 +140,9 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CorrelationKey")
                         .HasDatabaseName("ix_notification_requests_tenant_correlation");
+
+                    b.HasIndex("TenantId", "IsRead")
+                        .HasDatabaseName("ix_notification_requests_tenant_unread");
 
                     b.ToTable("notification_requests", "notifications");
                 });

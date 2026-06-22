@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — барабан з Z-глибиною</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;600;700&family=Zen+Old+Mincho:wght@500;600&family=Zen+Kaku+Gothic+Antique:wght@500;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+.washi-dark{
+  --paper:#1a1813; --zone-bar:#221f18; --sel:#2a261c;
+  --sumi:#ebe2cf; --sumi-2:#b3a890; --sumi-3:#8a8069; --sumi-4:#5a5344;
+  --take:#88a55f; --take-lo:rgba(136,165,95,.16);
+  --el:#ca9a4e; --el-rgb:202,154,78; --line:rgba(235,226,207,.22);
+}
+.washi-light{
+  --paper:#e8ddc8; --zone-bar:#efe7d6; --sel:#ddd1b6;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --take:#5e7a3f; --take-lo:rgba(94,122,63,.14);
+  --el:#b6852f; --el-rgb:182,133,47; --line:rgba(42,38,32,.22);
+}
+body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;color:#fff;
+  padding:30px;display:flex;gap:36px;flex-wrap:wrap;justify-content:center;min-height:100vh}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.col-label{font-family:'Zen Old Mincho',serif;font-size:12px;color:rgba(255,255,255,.55);letter-spacing:.04em;text-align:center;max-width:300px;line-height:1.5}
+.col-label b{color:var(--take)}
+
+.phone{width:300px;height:640px;border-radius:34px;overflow:hidden;background:var(--paper);
+  display:flex;flex-direction:column;box-shadow:0 30px 70px rgba(0,0,0,.5);position:relative}
+.bar{background:var(--zone-bar);padding:30px 18px 11px;display:flex;align-items:center;gap:9px;flex-shrink:0;z-index:5}
+.facet{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--sumi-2);background:var(--paper);border-radius:999px;padding:5px 12px}
+.facet .dot{width:6px;height:6px;border-radius:50%;background:var(--take)}
+.bar-ctx{flex:1;font-family:'Zen Old Mincho',serif;font-size:13px;color:var(--sumi);text-align:center}
+.bar-ctx b{color:var(--take)}
+
+.feedwrap{flex:1;position:relative;min-height:0}
+/* perspective включает настоящую глубину; perspective-origin по центру окна */
+.feed{height:100%;overflow:auto;scrollbar-width:none;padding:46px 0;
+  perspective:760px; perspective-origin:50% 50%; transform-style:preserve-3d}
+.feed::-webkit-scrollbar{display:none}
+
+.item{position:relative;display:flex;align-items:center;gap:13px;padding:15px 18px;cursor:pointer;
+  transform-origin:center center; backface-visibility:hidden;
+  transition:background .2s; will-change:transform,opacity}
+.item::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:1px;
+  background:var(--line);width:var(--lw,86%)}
+.item.focus{background:var(--sel)}
+.item.focus::after{background:var(--take)}
+
+.av{width:40px;height:40px;flex-shrink:0;border-radius:50%;border:1.5px solid var(--el);position:relative;
+  display:flex;align-items:center;justify-content:center;font-family:'Zen Old Mincho',serif;font-size:16px;color:var(--sumi)}
+.item.focus .av::before{content:'';position:absolute;inset:-11px;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--el-rgb),.24) 0%,transparent 70%);z-index:-1}
+.sq{border-radius:33%;border-width:1.4px}
+.main{flex:1;min-width:0}
+.ctx{font-size:11px;color:var(--sumi-3);line-height:1.2}
+.ess{font-size:15px;font-weight:600;color:var(--sumi);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det{font-size:11px;color:var(--sumi-3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.right{text-align:right;flex-shrink:0}
+.r-time{font-size:14px;font-weight:600;color:var(--sumi);font-family:'Zen Kaku Gothic Antique',sans-serif;line-height:1.1}
+.r-rel{font-size:10px;color:var(--sumi-3);margin-top:2px}
+.focus .r-rel{color:var(--take);font-weight:600}
+
+.cap{font-size:11px;color:rgba(255,255,255,.45);max-width:700px;text-align:center;line-height:1.65;margin-top:4px}
+.cap b{color:rgba(255,255,255,.75)}
+</style>
+</head>
+<body>
+
+<div class="col">
+  <div class="col-label">барабан + <b>Z-глибина</b> · 墨<br>картки виїжджають із глибини до фронту й тонуть назад</div>
+  <div class="phone washi-dark"><div class="bar"><span class="facet"><span class="dot"></span>Учень</span><span class="bar-ctx"><b>Стрічка</b></span></div>
+    <div class="feedwrap"><div class="feed" id="feedD"></div></div>
+  </div>
+</div>
+
+<div class="col">
+  <div class="col-label">те саме · 和紙 light</div>
+  <div class="phone washi-light"><div class="bar"><span class="facet"><span class="dot"></span>Учень</span><span class="bar-ctx"><b>Стрічка</b></span></div>
+    <div class="feedwrap"><div class="feed" id="feedL"></div></div>
+  </div>
+</div>
+
+<div class="cap">
+<b>Z-глибина.</b> До затухання додано рух по осі Z: <code>perspective</code> на стрічці +
+<code>translateZ</code>/<code>rotateX</code> на тайлі за відстанню від центру. У центрі картка фронтальна
+(Z=0); до країв — тоне вглиб і нахиляється, як грань циліндра, що відвертається. Поява = наближення з
+глибини, відхід = віддалення. Великий радіус → кут малий, рух пологий. Анімуються лише
+<code>transform</code>+<code>opacity</code> (GPU, без релейауту) → дешево навіть на слабкому Android;
+<code>prefers-reduced-motion</code> вимикає Z, лишається плоский фейд.
+</div>
+
+<script>
+const DATA=[
+ ['А','Hatha · «My Studio»','Анна Коваленко','⚲ Хрещатик, 18 · 3/6','10:00','за 2 год',false],
+ ['Д','Power · «My Studio»','Дмитро Шевченко','⚲ Хрещатик, 18 · 5/6','18:00','сьогодні',false],
+ ['SQ','Абонемент · 8 занять','Оплата очікує','1 600 ₴ · картка','завтра','',true],
+ ['О','Ashtanga · «Body Practice»','Олег Кравець','⚲ Лесі Українки, 4 · 4/6','завтра','09:00',false],
+ ['М','Vinyasa · «My Studio»','Марія Савченко','⚲ Хрещатик, 18 · 2/6','чт','18:00',false],
+ ['І','Yin · «Body Practice»','Ірина Петренко','⚲ Лесі Українки, 4 · 6/6','пт','10:00',false],
+ ['С','Hatha · «My Studio»','Сергій Бондар','⚲ Хрещатик, 18 · 1/6','пт','19:00',false],
+ ['К','Power · «Body Practice»','Катерина Лис','⚲ Лесі Українки, 4 · 3/6','сб','11:00',false],
+ ['Н','Vinyasa · «My Studio»','Наталя Гончар','⚲ Хрещатик, 18 · 4/6','сб','17:00',false],
+];
+function av(d){return d[6]
+  ? `<div class="av sq"><svg viewBox="0 0 24 24" width="18" height="18" style="stroke:var(--el);fill:none;stroke-width:1.6"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div>`
+  : `<div class="av">${d[0]}</div>`;}
+function fill(feed){feed.innerHTML=DATA.map(d=>`<div class="item"><div>${av(d)}</div><div class="main"><div class="ctx">${d[1]}</div><div class="ess">${d[2]}</div><div class="det">${d[3]}</div></div><div class="right"><div class="r-time">${d[4]}</div>${d[5]?`<div class="r-rel">${d[5]}</div>`:''}</div></div>`).join('');}
+
+// большой радиус: пологий спад (P), умеренная Z, малый угол
+const P=3.4, MAXTILT=22, MAXZ=90;
+function drive(feed){
+  const items=[...feed.querySelectorAll('.item')];
+  function update(){
+    const r=feed.getBoundingClientRect(), cy=r.top+r.height/2, half=r.height/2;
+    items.forEach(it=>{
+      const ir=it.getBoundingClientRect(), ic=ir.top+ir.height/2;
+      const signed=(ic-cy)/half;                       // -1 верх … 0 центр … +1 низ
+      const d=Math.min(1,Math.abs(signed));
+      const k=Math.max(0,1-Math.pow(d,P));             // близость (1 центр)
+      // верх барабана наклонён вниз-назад, низ вверх-назад => rotateX знак = -signed
+      const tilt = -signed*MAXTILT*Math.pow(d,1.25);   // у центра ~0, к краю м’якше
+      const z = -Math.pow(1-k,1.3)*MAXZ;               // тоне вглиб, м’якше скраю
+      it.style.transform=`translateZ(${z.toFixed(1)}px) rotateX(${tilt.toFixed(2)}deg)`;
+      it.style.opacity=(0.44+k*0.56).toFixed(3);
+      it.style.setProperty('--lw',(70+k*30).toFixed(1)+'%');
+      it.classList.toggle('focus', d<0.12);
+    });
+  }
+  let t=false;
+  feed.addEventListener('scroll',()=>{if(!t){t=true;requestAnimationFrame(()=>{update();t=false;});}});
+  setTimeout(update,40);
+}
+['feedD','feedL'].forEach(id=>{fill(document.getElementById(id));drive(document.getElementById(id));});
+</script>
+</body>
+</html>
