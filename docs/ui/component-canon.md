@@ -71,14 +71,17 @@ The single authoritative reference for **how a FlowOS control/component looks an
 - Between items = the **alive line** only (`--lw`, width by barrel/proximity), no frame around the card. **Focus card = `--sel` tone + take line** (+ avatar aura). Barrel motion (translateZ/rotateX by distance from centre) animates `transform`+`opacity` only; `prefers-reduced-motion` → flat fade.
 - **Feed = projection, not a list.** Sources project into this vocabulary; the item carries its **next move** (assist / forward-navigation). **Detail = the same feed-item expanded**, not a separate component. (CRM/Bookings/Payments are projection providers — see `page-canon.md`.)
 
-## 6a. Feed as a drum (Стрічка) + the gallery drum
+## 6a. Стрічка — flow-feed groups (ring of feeds + active drum)
 
-- **The feed is a drum/barrel.** Items roll **toward and away from the observer** along the scroll axis (depth via `perspective` + `translateZ` — *not* a vertical lift). The in-focus item comes **toward the viewer** (largest, full contrast, take line + glow); others recede with **atmospheric fade** + a soft **depth shadow**. Focus/hover = **motion** (coming forward), never a background fill.
-- **Lines make the perspective.** Each item's separator line **converges** (narrower) and **thins** (less weight) as the item recedes — linear-perspective by line, reinforced by scale gradation and fade. The drum **edges roll off** via a soft mask.
-- **Ordering (Стрічка):** newest/future on top → focus = nearest upcoming → history descending. **Future ≠ completed:** past items are desaturated, carry a **✓** and the **attendance** count (who came), not the booked ratio. History ends with a **«в календар»** terminus (arrow → calendar at the last historical date), not infinite scroll.
-- **Toolbar** (navbar-style tonal plate + slit): a **search** field (on the right) + a **ratchet** — scroll-mode radios (по одному / вільно: snap with a revolver-like detent vs free scroll).
-- **The gallery is the same drum, horizontal** (profile): same toward/away depth, converging+thinning lines, edge roll-off; the centre tile is in focus.
-- `prefers-reduced-motion` → the drum flattens (no depth/parallax; plain list/strip).
+Visual canon: `brand-assets/pages/flow-feeds.html` (supersedes the intermediate `strichka.html` / `feed-projections.html`).
+
+- **Стрічка = flow-feed GROUPS.** A flow-feed is a **subscription to role-related events** (a lens on the system's event stream). The page shows the groups as a **horizontal RING of feed tabs** at the top — a tonal panel **separated from the feed by tone + a soft shadow**: the active tab is **centred and full**, neighbours **peek**, the ring **wraps** (after the last comes the first), with a **snap ratchet** (по одному by default), **stripe separators** that **narrow/widen to show movement**; label + count only (no sub-text). **Default active = «Актуальне» (week ±)**. Activating a tab **displaces the current** — exactly one feed is active at a time.
+- The **active feed expands into the vertical drum** below (edge-to-edge): items roll **toward and away from the observer** (`perspective` + `translateZ` — *not* a vertical lift). The in-focus item comes **toward the viewer** (largest, full contrast, take line + glow); others recede with **atmospheric fade** + a soft **depth shadow**. Focus/hover = **motion** (coming forward), never a background fill.
+- **Lines make the perspective.** Each item's separator line **converges** (narrower) and **thins** (less weight) as it recedes; the drum **edges roll off** via a soft mask. The horizontal ring uses the same line/perspective language (stripe separators narrowing).
+- **Ordering:** newest/future on top → focus = nearest upcoming → history descending. **Future ≠ completed:** past items are desaturated and carry a **✓ зроблено** + the **attendance** count (who came), not the booked ratio. History ends with a **«в календар»** terminus, not infinite scroll.
+- **Empty feed → a suggested action** (assist — the feed offers what is relevant in it when it has nothing; future: prediction), never a blank state.
+- **The gallery (profile) is the same drum, horizontal** — centre tile in focus.
+- `prefers-reduced-motion` → both drums flatten (no depth/parallax; plain list/strip).
 
 ## 7. Avatar (default) — TRC-AVATAR-OUROBOROS-001
 

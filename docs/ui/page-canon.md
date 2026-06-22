@@ -60,6 +60,8 @@ The **Account** (settings, via the gear) is private — email, security, prefere
 
 The **feed + calendar is the universal operational surface**. Domain modules (CRM, Bookings, Payments, Memberships, Notifications) are **projection providers** into the feed — **not** standalone table screens. Everything is an event (something in time); a feed-item is a projection of that event into a specific feed (a CQRS read-model row), carrying its **next move** (assist / forward-navigation). The item surfaces **when relevant** (deferred): a client who hasn't shown up raises a "давно не був" item; an expiring membership raises a "продовжити" item. CRM stops being a place you go to and becomes a stream that suggests.
 
+**The triad as an OS:** **Стрічка** = quick access to what's *actual* — **flow-feed groups** (a flow-feed = a subscription to role-related events; the page is a horizontal **ring** of feeds with one active, the rest displaced, default **«Актуальне» (week ±)**; an **empty feed offers a relevant action**; see component-canon §6a). **Календар** = the *desktop* — higher-level planning over a longer span: a date carries feed **indicators**, and selecting it surfaces that date's available **flows** (actions). **Профіль** = how *colleagues* see you (§5a). Other feeds (Оплати, Нові учні, Бронювання, CRM-нагадування) are **separate subscriptions**, not rows mixed into one list.
+
 ### route → flow collapse
 
 | Survives as a route | Becomes a feed/calendar projection |
