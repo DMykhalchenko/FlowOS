@@ -29,7 +29,7 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 | Security-sensitive changes | `/security-review` |
 | Cleanup / refactor | `/simplify` |
 | PR inline review findings | `/code-review --comment` |
-| App validation | `/run`, `/verify` |
+| App validation / UI screenshots | `/verify` — dev server startup, Playwright screenshot template, login credentials |
 
 ## MCP Servers
 
