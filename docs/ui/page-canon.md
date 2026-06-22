@@ -54,6 +54,7 @@ The **Account** (settings, via the gear) is private — email, security, prefere
 - **Gallery:** a horizontal feed-drum (same perspective behaviour as Стрічка — see component-canon §6a).
 - **Grouped actions (FlowPlate → menu):** Practitioner → Заняття (events with them) · Студії · Поділитись; Host → Події · **Місце** (venue + map link, inside the menu) · Викладачі · Поділитись.
 - From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Public profiles*).
+- **The Account screen** (`brand-assets/pages/settings.html`, reached via the gear): the account header is the **human** — **neutral avatar (no aura)** + email; settings are **navigation-toward rows** (master-detail on web) — Безпека (email · password) · Роль і студії (role/studio switch) · Дисципліни · **Контент-хаб** (role-specific — teacher & host each their own) · Вигляд (theme · language) · **Вийти**. Trimmed to features that exist; brand-tinted thin scrollbar where a scroll is unavoidable.
 
 ## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
 
