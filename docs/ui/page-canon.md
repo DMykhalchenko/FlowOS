@@ -13,24 +13,25 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 ```
 ┌ top-bar ───────────────────────────────────────────┐  system strip (not section nav)
-│  [facet ▾]        «context / active feed»     [bell] [gear]
+│  flowOS · роль ▾                       [bell][gear][logout]
 ├ content ───────────────────────────────────────────┤  feed / master-detail
 │                                                     │
 │            ⌂ floating nav-dock ⌂                    │  Стрічка · Календар · Профіль
 └─────────────────────────────────────────────────────┘
 ```
 
-- **Top-bar** = system minimum: **facet-switcher** (one person, several roles), **context / active-feed** label (where am I — Стрічка / a launched feed / Календар), **bell** (Сповіщення + unread badge), **gear** (settings). It indicates; it is **not** section navigation.
-- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), **identical on all devices** (only width adapts: mobile = card width, desktop = proportional; never switches to a horizontal pill). **The dock is identical for all facets** — one person has several roles, but role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock or nav items. Пошук was removed (may return later as pinned shortcuts). Dock visual = tonal plane + **fade (not blur)** at its edge; sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001).
+- **Top-bar** = system minimum. **Left:** the **wordmark** (`FlowWordmark`, themed via `--sumi`) + the **current role** (facet switcher — one person, several roles). **Centre:** empty for now (no context label). **Right, in this order:** **bell** (Сповіщення + unread badge) · **gear** (Налаштування) · **logout** (Вихід — the rightmost button). It indicates; it is **not** section navigation. (A small live/connection indicator next to the mark is optional.)
+- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), a **fixed-width pill** (content-sized; only minor mobile adaptation — never edge-to-edge, never a horizontal section bar). **Identical for all facets** — role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock/nav items. **On mobile** the dock **floats over** the content with a **fade (not blur)** above it. **On large screens** the dock sits **below** the floating window, separated by a **fading line + light** (not a tonal band) — the window "floats". Sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001). Пошук was removed (may return later as pinned shortcuts). **Implementation:** give the dock an **explicit width** — an absolutely-positioned dock with `overflow:hidden` and auto width shrink-to-fits against `left:50%` and clips the last key. **Destinations:** Стрічка = the drum feed; Календар = the home; Профіль = the role profile (§5a).
 - **Header path** (`flow › crm › …`) is a **decorative position indicator** for now — overflow/collapse on narrow, **no clickable transitions** yet (route tree doesn't exist). It replaces a duplicated title.
 - **Where things live:** settings + facet-switcher = top-bar (gear / facet). Notifications = bell (top-bar). Profile = the **Профіль** dock button. Logout = inside settings/profile (not a top-level chrome button).
 
 ## 2. The layout law (single, cross-cutting)
 
 - **Narrow → extra information expands compactly at the BOTTOM** (sheet / layer).
-- **Wider → MASTER-DETAIL** (master + detail side by side). **Master width is fixed (~400px, a comfortable reading column); detail is elastic (`flex:1`)** — do not stretch feed-items on large screens.
-- Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same detail component on both.
-- Spine consistency: full mode (desktop) = bars; collapsed (mobile) = dots. A launched feed never coexists with the calendar on narrow.
+- **Wider → MASTER-DETAIL.** On large screens the content "floats": panels are separated by a **fading line + light**, not panel-boxes or drop-shadow; the dock sits below the window with a gap.
+- **The feed gives one experience everywhere.** A feed is always **one mobile column wide (~375–400px)** — on mobile it is the full screen; on web it is a **fixed mobile-width column**, never stretched. The **non-feed pane is elastic** (`flex:1`); e.g. on the calendar home the calendar is elastic and the day-feed is the fixed feed column.
+- Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same feed/detail component on both.
+- A launched feed never coexists with the calendar on narrow.
 
 ## 3. Navigation = movement TOWARD (TRC-FEED-PROJECTION-001 F2)
 
@@ -44,6 +45,15 @@ The calendar is the "desktop with links": a month grid where each day cell carri
 ## 5. Onboarding gate (TRC-IA-NAV-001)
 
 Onboarding happens **on the user's own page for the role being activated** — not a separate wizard flow. After first registration / role (teacher / studio) activation the user lands on that role's **settings page** and must choose **disciplines**; until a discipline is chosen the user **cannot see the other pages** (enforced by `PractitionerGateLayout` / `AdminDisciplineGateLayout`). A teacher has no separate discipline page beyond settings.
+
+## 5a. Profile (the dock) vs Account (settings)
+
+The **Account** (settings, via the gear) is private — email, security, preferences; one per human. The **Profile** (the Профіль dock button) is a **role projection**: how other actors see this person in a role; one human has several role-profiles (Practitioner, Host). Built with the canon's restraint — **no full-width buttons, no obvious section labels**; secondary actions grouped into a **FlowPlate → menu**:
+
+- **Hero:** frosted avatar over a **nebula aura** (uneven discipline-colour clouds), name, role, disciplines, location, **practice time + classes conducted**. **Довіра (trust) is never shown publicly or numerically; there are no reviews.**
+- **Gallery:** a horizontal feed-drum (same perspective behaviour as Стрічка — see component-canon §6a).
+- **Grouped actions (FlowPlate → menu):** Practitioner → Заняття (events with them) · Студії · Поділитись; Host → Події · **Місце** (venue + map link, inside the menu) · Викладачі · Поділитись.
+- From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Public profiles*).
 
 ## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
 

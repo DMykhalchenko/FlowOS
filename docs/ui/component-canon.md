@@ -69,11 +69,21 @@ The single authoritative reference for **how a FlowOS control/component looks an
 - Between items = the **alive line** only (`--lw`, width by barrel/proximity), no frame around the card. **Focus card = `--sel` tone + take line** (+ avatar aura). Barrel motion (translateZ/rotateX by distance from centre) animates `transform`+`opacity` only; `prefers-reduced-motion` → flat fade.
 - **Feed = projection, not a list.** Sources project into this vocabulary; the item carries its **next move** (assist / forward-navigation). **Detail = the same feed-item expanded**, not a separate component. (CRM/Bookings/Payments are projection providers — see `page-canon.md`.)
 
+## 6a. Feed as a drum (Стрічка) + the gallery drum
+
+- **The feed is a drum/barrel.** Items roll **toward and away from the observer** along the scroll axis (depth via `perspective` + `translateZ` — *not* a vertical lift). The in-focus item comes **toward the viewer** (largest, full contrast, take line + glow); others recede with **atmospheric fade** + a soft **depth shadow**. Focus/hover = **motion** (coming forward), never a background fill.
+- **Lines make the perspective.** Each item's separator line **converges** (narrower) and **thins** (less weight) as the item recedes — linear-perspective by line, reinforced by scale gradation and fade. The drum **edges roll off** via a soft mask.
+- **Ordering (Стрічка):** newest/future on top → focus = nearest upcoming → history descending. **Future ≠ completed:** past items are desaturated, carry a **✓** and the **attendance** count (who came), not the booked ratio. History ends with a **«в календар»** terminus (arrow → calendar at the last historical date), not infinite scroll.
+- **Toolbar** (navbar-style tonal plate + slit): a **search** field (on the right) + a **ratchet** — scroll-mode radios (по одному / вільно: snap with a revolver-like detent vs free scroll).
+- **The gallery is the same drum, horizontal** (profile): same toward/away depth, converging+thinning lines, edge roll-off; the centre tile is in focus.
+- `prefers-reduced-motion` → the drum flattens (no depth/parallax; plain list/strip).
+
 ## 7. Avatar (default) — TRC-AVATAR-OUROBOROS-001
 
 - **Default = circle + initial** (serif), interim until the ouroboros ring geometry is finished. The disc is **frosted glass**: translucent (`rgba(--paper2-rgb, ~.5)`) + `backdrop-filter: blur` — **not a solid fill**; the glow shows through. Edge by tone (no border, no shadow). Initial holds full contrast.
 - **Glow = aura-disc of discipline-light**: a radial gradient of the person's **discipline colours** (wood/fire/earth/metal/water), **diffuse with no defined outer edge** (soft falloff + blur, dissolving into paper). **Intensity ← practice** (novice faint → master strong); **hue ← disciplines**; saturation ← Довіра. Shows accumulated light across disciplines, not the current event's discipline.
 - **Future:** ouroboros open ring (tapered arc, gap per glyph, arc length & colour by mastery) layered over the aura. The card never depends on the ring being finished.
+- **Profile hero variant:** on the profile page the aura is a **nebula background** — uneven, wispy clouds of the person's discipline colours behind/through the frosted avatar (not a neat radial). Ambient identity, not a metric; trust is never rendered as a number.
 
 ## 8. Icons (`FlowIcon`, TRC-ICON-ADAPTER-001)
 
