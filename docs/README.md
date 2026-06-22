@@ -130,7 +130,8 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 ## UI
 
-- `ui/README.md` — UI documentation ownership map and Web UI blueprint index
+- `ui/README.md` — **authoritative frontend documentation index** (start here): all UI docs by layer, authoritative vs superseded, links to sitemap & canon
+- `ui/sitemap.md` — routable UI surface: every route with its layout, auth gate, and known issues (TRC-UI-PLAN-001)
 - `ui/design-system.md` — initial UI design system direction for website and admin
 - `ui/information-architecture.md` — UI shell and route guard guidance derived from product IA
 - `ui/page-specifications.md` — page inventory and page behavior blueprint (routes, roles, states, data dependencies)
