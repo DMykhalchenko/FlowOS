@@ -11,7 +11,7 @@ Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated el
 | Doc | What it answers |
 |---|---|
 | ✅ [`sitemap.md`](sitemap.md) | Every route, its layout, auth gate, and known issues — the real UI surface. |
-| 🚧 `component-canon.md` *(planned, #1534 follow-up)* | The build table for every `Flow*` control/component: tokens → metrics → states → tap-target → Radzen-vs-custom. The display rules for controls & components. |
+| ✅ [`component-canon.md`](component-canon.md) | Display rules for every control/component/icon/avatar (no-fills, boundaries-by-tone, line-fields, dock-keys, segment, calendar, feed-item z2, avatar aura, Solar icons) — derived from the эталon, with guard linkage. Supersedes `component-catalog.md` + the component sections of `ui-system-spec.md`. |
 | 🚧 `page-canon.md` *(planned)* | Page archetypes, required states, layout-selection matrix, placement/Hoober rules, role→visibility. The display rules for pages. |
 
 > The two canon docs are the agreed place to **lock display rules** (so they stop drifting) and will be tied to the architecture-guard tests (`tests/Architecture/.../Web/*`). Until they exist, the rules live scattered across the system/foundation docs below — see each row.

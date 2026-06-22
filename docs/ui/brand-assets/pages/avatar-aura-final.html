@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — аватар + аура (фінал)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;600&family=Zen+Kaku+Gothic+New:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+.washi-dark{
+  --paper:#15130e; --sumi:#ebe2cf; --sumi-3:#8a8069; --disc:#1d1a13;
+  --take-rgb:136,165,95; --earth-rgb:202,162,78; --water-rgb:111,160,200;
+}
+.washi-light{
+  --paper:#e8ddc8; --sumi:#2a2620; --sumi-3:#897e6c; --disc:#ded2b9;
+  --take-rgb:94,122,63; --earth-rgb:182,133,47; --water-rgb:63,107,143;
+}
+body{font-family:'Zen Kaku Gothic New',sans-serif;background:#0a0907;color:#fff;
+  padding:30px;display:flex;gap:30px;flex-wrap:wrap;justify-content:center;min-height:100vh}
+.panel{background:var(--paper);border-radius:24px;padding:38px 30px;display:flex;flex-direction:column;gap:30px;align-items:center}
+.panel-l{font-family:'Zen Old Mincho',serif;font-size:12px;color:var(--sumi-3);letter-spacing:.05em;text-align:center}
+.row{display:flex;gap:38px;flex-wrap:wrap;justify-content:center}
+.cell{display:flex;flex-direction:column;align-items:center;gap:11px;width:140px}
+.stage{position:relative;width:140px;height:140px;display:flex;align-items:center;justify-content:center}
+
+/* ── аура: цільовий A–B — м’які тональні плато; чистий radial-gradient, без stroke ──
+   intensity керується змінною --i (0.6 / 1 / 1.4): множник альфи через color-mix не треба,
+   беремо три готові набори нижче. ── */
+.aura{position:absolute;inset:0;border-radius:50%}
+/* аватар: диск тоном, без обведення */
+.av{position:relative;z-index:2;width:62px;height:62px;border-radius:50%;background:var(--disc);
+  display:flex;align-items:center;justify-content:center;font-family:'Zen Old Mincho',serif;font-size:25px;color:var(--sumi)}
+.lbl{font-size:12px;color:var(--sumi-3);text-align:center;line-height:1.4}
+.lbl b{color:var(--sumi);font-weight:600;display:block;font-size:13px;margin-bottom:2px}
+
+/* три інтенсивності для кольору TAKE (повторюємо патерн зміною кінцевих альф) */
+.aura.weak{background:radial-gradient(circle,
+  rgba(var(--c),.14) 0%, rgba(var(--c),.13) 24%, rgba(var(--c),.08) 33%,
+  rgba(var(--c),.07) 44%, rgba(var(--c),.035) 54%, rgba(var(--c),.03) 62%, transparent 73%)}
+.aura.mid{background:radial-gradient(circle,
+  rgba(var(--c),.22) 0%, rgba(var(--c),.20) 24%, rgba(var(--c),.13) 33%,
+  rgba(var(--c),.115) 44%, rgba(var(--c),.06) 54%, rgba(var(--c),.05) 62%, transparent 75%)}
+.aura.strong{background:radial-gradient(circle,
+  rgba(var(--c),.30) 0%, rgba(var(--c),.27) 24%, rgba(var(--c),.18) 34%,
+  rgba(var(--c),.16) 45%, rgba(var(--c),.09) 56%, rgba(var(--c),.07) 64%, transparent 78%)}
+</style>
+</head>
+<body>
+
+<div class="panel washi-dark">
+  <div class="panel-l">墨 · інтенсивність = більше практики, більше світла</div>
+  <div class="row">
+    <div class="cell"><div class="stage"><div class="aura weak"   style="--c:var(--take-rgb)"></div><div class="av">А</div></div><div class="lbl"><b>початок</b>слабке</div></div>
+    <div class="cell"><div class="stage"><div class="aura mid"    style="--c:var(--take-rgb)"></div><div class="av">Д</div></div><div class="lbl"><b>практика</b>рівне</div></div>
+    <div class="cell"><div class="stage"><div class="aura strong" style="--c:var(--take-rgb)"></div><div class="av">О</div></div><div class="lbl"><b>майстер</b>повне</div></div>
+  </div>
+</div>
+
+<div class="panel washi-light">
+  <div class="panel-l">和紙 · три дисципліни (earth · take · water), інтенсивність «практика»</div>
+  <div class="row">
+    <div class="cell"><div class="stage"><div class="aura mid" style="--c:var(--earth-rgb)"></div><div class="av">М</div></div><div class="lbl">earth</div></div>
+    <div class="cell"><div class="stage"><div class="aura mid" style="--c:var(--take-rgb)"></div><div class="av">І</div></div><div class="lbl">take</div></div>
+    <div class="cell"><div class="stage"><div class="aura mid" style="--c:var(--water-rgb)"></div><div class="av">С</div></div><div class="lbl">water</div></div>
+  </div>
+</div>
+
+<div style="flex-basis:100%;text-align:center;font-size:11px;color:rgba(255,255,255,.5);max-width:660px;margin:0 auto;line-height:1.65">
+Фінал. Аватар-диск — без обведення (грань тоном). Аура — м’які тональні плато (цільовий A–B), чистий
+radial-gradient. Інтенсивність (слабке/рівне/повне) = зростання альфи й радіусу. Колір = дисципліна.
+Це закриває давній баг аури — рендериться надійно, без mask/blur.
+</div>
+
+</body>
+</html>
