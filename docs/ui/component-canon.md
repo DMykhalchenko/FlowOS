@@ -58,7 +58,7 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
-- Month grid; each day cell = number + **type-spines** (bars on desktop, dots on mobile) coloured per feed-type (class `--take` · payment `--ouchre/--el` · students `--ai`). Today = take number; selected day = `--sel` tonal plane (no shadow).
+- Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **event lines stack vertically** (one line per event, coloured per feed-type: class `--take` · payment `--ouchre/--el` · students `--ai`), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
 - Drill-in is **separate steps**: date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Menu/feed placement follows the layout law (narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow).
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
