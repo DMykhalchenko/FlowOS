@@ -196,3 +196,9 @@
 @media (max-width: 480px) {
     .me-shell { padding: 20px 16px max(20px, env(safe-area-inset-bottom)); }
 }
+
+.st-appearance-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
