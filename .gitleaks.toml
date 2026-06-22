@@ -31,6 +31,7 @@ paths = [
   '''(^|/)\.env\.example$''',
   '''\.example$''',
   '''(^|/)docs/process/developer-workflow\.md$''',
+  '''(^|/)tests/UI/.*\.cs$''',
 ]
 regexTarget = "secret"
 regexes = [

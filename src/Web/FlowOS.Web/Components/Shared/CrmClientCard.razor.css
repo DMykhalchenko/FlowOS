@@ -61,7 +61,7 @@
     flex-shrink: 0;
     font: 600 var(--text-xs)/1 var(--sans);
     padding: 3px 8px;
-    border-radius: 99px;
+    border-radius: 4px;
     border: 1px solid transparent;
 }
 

@@ -14,7 +14,7 @@
     background: transparent;
     outline: none;
     font-family: var(--sans);
-    font-size: var(--text-md, 15px);
+    font-size: 1rem; /* ≥16px — prevents iOS Safari auto-zoom on focus (#1533) */
     color: var(--sumi);
     padding: 5px 28px 5px 0; /* right padding for optional eye button */
     line-height: 1.35;
