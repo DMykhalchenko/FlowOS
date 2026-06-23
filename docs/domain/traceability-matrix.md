@@ -271,7 +271,7 @@ Platform-level governance, architecture compliance, and delivery automation rows
 - Events: QualityEvaluationStarted, QualityEvaluationCompleted, QualityGateBlocked, QualityGatePassed
 - Test Focus: gate blocking on critical findings, release readiness verdict accuracy, report export format
 - Milestone: M4 SaaS Hardening, M5 Practitioner Platform
-- Notes: implemented as `flowos-github quality evaluate` and `release evaluate`; #131 defines the feature; #141 defines the evaluation model
+- Notes: implemented as `flowos audit <number>` and `flowos drift`; #131 defines the feature; #141 defines the evaluation model
 
 ### TRC-GOV-005
 - Workflow: AI-Assisted Planning and Delivery Automation
