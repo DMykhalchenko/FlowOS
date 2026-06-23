@@ -54,6 +54,18 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .rr .tx{flex:1;min-width:0;font-size:13px;color:var(--sumi-2)}.rr .tx b{color:var(--sumi);font-weight:600}
 .rr .rt{font-size:12px;color:var(--sumi-3);white-space:nowrap}.rr .rt.ok{color:var(--take);display:inline-flex;align-items:center;gap:4px}.rr .rt.ok svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
 .condensed{font-size:12px;color:var(--sumi-3);padding:4px 20px 0}.condensed b{color:var(--sumi)}
+/* event photo (avatar) in the recap window */
+.ehero{position:relative;height:144px;flex-shrink:0;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2));overflow:hidden}
+.ehero .pht{position:absolute;inset:0}
+.ehero .scrim{position:absolute;inset:0;background:linear-gradient(to top, var(--paper) 6%, rgba(var(--paper-rgb),0) 58%)}
+.ehero .ttl{position:absolute;left:20px;right:20px;bottom:11px}
+.ehero .eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-2)}
+.ehero .nm{font-family:'Zen Old Mincho',serif;font-size:21px;color:var(--sumi);line-height:1.15;margin-top:2px}
+.chead{display:flex;align-items:center;gap:12px;padding:16px 20px 2px}
+.chead .cthumb{width:48px;height:48px;border-radius:12px;flex-shrink:0;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--paper-deep),var(--paper-2))}
+.chead .cthumb .pht{position:absolute;inset:0}
+.chead .ct{flex:1;min-width:0}.chead .ct .eyebrow{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sumi-3)}
+.chead .ct .nm{font-family:'Zen Old Mincho',serif;font-size:17px;color:var(--sumi);line-height:1.1;margin-top:1px}
 
 /* unobtrusive question */
 .qask{margin:16px 20px 0;padding-top:16px;position:relative;text-align:center}
@@ -113,8 +125,9 @@ const I={
  later:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>',
  save:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 6"/></svg>'};
 function topbar(){return `<div class="tb"><span class="brand">${LOGO}<span class="role">Учень</span></span><span class="tb-ctx"></span><span class="tb-sys"><span class="tbb">${I.close}</span></span></div><div class="tb-edge"></div>`;}
-function recap(full){if(!full) return `<div class="rhd"><div class="eyebrow">Подія завершилась</div><div class="nm">Ранкова практика</div></div><div class="condensed">Hatha · вчора 08:00 · Зал 2 «Камерний» · Олена · <b>8 присутніх</b></div>`;
-  return `<div class="rhd"><div class="eyebrow">Подія завершилась · вчора</div><div class="nm">Ранкова практика</div></div>`+
+const PHT='radial-gradient(circle at 38% 30%, rgba(187,138,62,.32), transparent 72%)';
+function recap(full){if(!full) return `<div class="chead"><span class="cthumb"><span class="pht" style="background:${PHT}"></span></span><span class="ct"><span class="eyebrow">Подія завершилась</span><span class="nm">Ранкова практика</span></span></div><div class="condensed">Hatha · вчора 08:00 · Зал 2 «Камерний» · Олена · <b>8 присутніх</b></div>`;
+  return `<div class="ehero"><span class="pht" style="background:${PHT}"></span><span class="scrim"></span><div class="ttl"><div class="eyebrow">Подія завершилась · вчора</div><div class="nm">Ранкова практика</div></div></div>`+
   `<div class="recap">`+
   `<div class="rr"><span class="ic">${I.clock}</span><span class="tx"><b>08:00 – 09:00</b></span><span class="rt">60 хв</span></div>`+
   `<div class="rr"><span class="ic">${I.disc}</span><span class="tx">Дисципліна</span><span class="rt">Hatha</span></div>`+
