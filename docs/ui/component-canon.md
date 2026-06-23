@@ -58,15 +58,21 @@ The single authoritative reference for **how a FlowOS control/component looks an
 | **Grouped actions** | When a surface would otherwise need full-width action buttons or a long scroll of labelled sections, **group the actions into a FlowPlate** (tonal plate + hairline slits, sunken keys) whose key **invokes a menu** of actions (like the calendar day → menu). **No full-width single-action buttons**; **no obvious section eyebrows** for self-evident content (a gallery needs no "Галерея" label). |
 | **Scrollbar** | Where a scroll is unavoidable, the scrollbar is **thin and brand-tinted** (`--take-lo` thumb on a transparent track; `--take` on hover; `scrollbar-width:thin`). Prefer grouping/menus over long scroll so it rarely shows. |
 
-## 4a. Settings surface (category drum + contextual dock + Guide)
+## 4a. Editing surface (drum + contextual dock + Guide)
 
-The **settings page is the same surface as a feed**, not a master-detail list:
+One surface serves **settings, the onboarding-gate, and every create/edit form** — never a master-detail list and never a long scrolling column:
 
-- **Category drum on top.** Categories (Дисципліни · Роль і студії · Безпека · Контент-хаб · Вигляд) are a **horizontal drum** — the feed-ring component turned sideways: active category **centred**, neighbours displaced and dimmed, **wrap-around ring** (±1 window), stripe slits between. The active category's **detail** renders below.
-- **Contextual dock.** While settings is open, the nav-dock keys (Стрічка/Календар/Профіль) are **replaced by settings actions**, three keys: **Закрити (left) · Guide (centre) · Зберегти (right)**. **Зберегти is the lit key** (take + glow); Закрити is neutral (disabled during a hard gate); Guide toggles the help panel.
-- **Guide panel — no inline clutter.** The small explanatory/help text is **hidden by default** and revealed by the **Guide** key as a tonal strip (`--paper-2`) **under the top panel**, labelled "Guide". The detail itself carries **only controls** (chips, line-fields) — never paragraphs of hint text.
+- **Drum on top.** The feed-ring component turned sideways: active cell **centred**, neighbours displaced and dimmed, **wrap-around ring** (±1 window), stripe slits between, detail below. Cells are **categories** (settings) or **form blocks/tabs** (create/edit — e.g. Опис · Учасники · Час). A filled block shows a **✓**; never numbered steps. The drum distributes a form into even blocks instead of one tall scroll.
+- **Contextual dock.** While the surface is open, the nav-dock keys (Стрічка/Календар/Профіль) are **replaced by three actions**: **Закрити (left) · Guide (centre) · Зберегти/Створити (right)**. The save key is the **lit key** (take + glow); Закрити is neutral (disabled during a hard gate); Guide toggles the help panel.
+- **Guide panel — no inline clutter.** Explanatory/help text is **hidden by default**, revealed by **Guide** as a tonal strip (`--paper-2`) **under the top panel**. The detail carries **only controls** (chips, line-fields, slider) — never paragraphs of hint text.
+- **Validation.** Per-field, inline (line + label in `--err` + message — never a toast-only). A consequential conflict (e.g. a time overlap on save) raises a **confirmation bottom-sheet** (Змінити / Все одно …), not a silent accept.
 
-Canonical render: `brand-assets/pages/onboarding-gate.html`. The onboarding-gate is a mode of this surface (page-canon §5).
+Form-specific controls (TRC-UI-CONTROLS-001, §2):
+- **Duration / range = a full-width slider** (line track `--line-1` + take fill + take handle + value), not a segment of fixed options.
+- **Recurrence picker = a Тиждень/Місяць toggle** over the same data: **Тиждень** = a vertical **feed-barrel** day list (perspective, selected days toned); **Місяць** = the **`FlowCalendar`** grid (selected dates toned). Same language, two representations.
+- **Calendar clears the dock.** A fixed interactive surface (a calendar, a picker) **reserves space above the floating dock** and is never overlapped by it — only flowing **feed** content fades under the dock. On mobile, size/compact the grid so the last row sits above the dock.
+
+Canonical renders: `brand-assets/pages/onboarding-gate.html` (settings / gate — page-canon §5), `brand-assets/pages/create-session.html` (create form).
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
