@@ -50,8 +50,15 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .body::-webkit-scrollbar{width:6px}.body::-webkit-scrollbar-thumb{background:var(--take-lo);border-radius:3px}
 .web .form{max-width:440px;margin:0 auto}
 
-.seg{display:flex;margin:6px 20px 4px;background:var(--paper-1);border-radius:11px;padding:3px}
-.seg span{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--sumi-3);padding:8px;border-radius:9px;cursor:pointer}.seg span.on{color:var(--take)}
+/* control group — one plate (подложка for a control group): mode segment + search/name together */
+.cgroup{margin:8px 20px 4px;background:var(--paper-1);border-radius:14px;overflow:hidden}
+.cgroup .seg{display:flex}
+.cgroup .seg span{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--sumi-3);padding:11px 8px;cursor:pointer;position:relative}
+.cgroup .seg span.on{color:var(--take)}.cgroup .seg span.on::after{content:'';position:absolute;left:22%;right:22%;bottom:0;height:1.5px;border-radius:1px;background:var(--take);box-shadow:0 0 5px var(--take-glow)}
+.cgroup .gdiv{height:1px;background:var(--line)}
+.cgroup .grow{display:flex;align-items:center;gap:9px;padding:11px 14px}
+.cgroup .grow svg{width:17px;height:17px;stroke:var(--sumi-3);fill:none;stroke-width:1.7;flex-shrink:0}
+.cgroup .grow input{flex:1;border:none;background:transparent;font-size:15px;color:var(--sumi);outline:none;font-family:inherit;min-width:0}.cgroup .grow input::placeholder{color:var(--sumi-4)}
 
 .fld{padding:12px 20px 4px;position:relative}.fld>label{display:block;font-size:11px;color:var(--sumi-3);margin-bottom:6px}
 .ctl{position:relative;padding-bottom:9px;display:flex;align-items:flex-end;gap:8px}
@@ -98,27 +105,26 @@ const I={
  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8 2 2 0 11-2.8 2.8 1.6 1.6 0 00-2.7 1.1 2 2 0 11-4 0 1.6 1.6 0 00-2.7-1.1 2 2 0 11-2.8-2.8A1.6 1.6 0 004 15a2 2 0 110-4 1.6 1.6 0 001.1-2.7 2 2 0 112.8-2.8A1.6 1.6 0 009 6a2 2 0 114 0 1.6 1.6 0 002.7 1.1 2 2 0 112.8 2.8A1.6 1.6 0 0020 11a2 2 0 010 4z"/></svg>',
  out:'<svg viewBox="0 0 24 24"><path d="M15 4h3a1 1 0 011 1v14a1 1 0 01-1 1h-3M10 8l-4 4 4 4M6 12h9"/></svg>',
  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>',
  sel:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-5"/></svg>'};
 const dots=(arr)=>`<span class="dd">${arr.map(c=>`<i style="background:var(${c})"></i>`).join('')}</span>`;
 
 function topbar(){return `<div class="tb"><span class="brand">${LOGO}<span class="role">Хост ▾</span></span><span class="tb-ctx"></span><span class="tb-sys"><span class="tbb">${I.bell}</span><span class="tbb">${I.gear}</span><span class="tbb">${I.out}</span></span></div><div class="tb-edge"></div>`;}
 function htitle(){return `<div class="htitle"><span class="tt">Запросити викладача</span></div>`;}
-function seg(mode){return `<div class="seg"><span class="${mode==='reg'?'on':''}">Зареєстрований</span><span class="${mode==='ext'?'on':''}">Поза системою</span></div>`;}
+function group(mode,rowHtml){return `<div class="cgroup"><div class="seg"><span class="${mode==='reg'?'on':''}">Зареєстрований</span><span class="${mode==='ext'?'on':''}">Поза системою</span></div><div class="gdiv"></div><div class="grow">${rowHtml}</div></div>`;}
 
 function pres(av,name,subHtml,on,pending){return `<div class="pres ${on?'on':''}"><span class="av">${av}</span><span class="pn"><b>${name}</b><s>${subHtml}</s></span>${pending?`<span class="badge"><span class="bd"></span>очікує</span>`:`<span class="pk">${on?I.sel:''}</span>`}</div>`;}
 
-function regForm(){return `<div class="form">`+seg('reg')+
-  `<div class="fld focus"><div class="ctl"><span class="ic">${I.search}</span><input value="мар"></div><div class="ln"></div></div>`+
+function regForm(){return `<div class="form">`+group('reg',`${I.search}<input value="мар" placeholder="знайти практика…">`)+
   `<div class="lbl-s">Практики платформи</div>`+
   pres('М','Марія Савченко',dots(['--earth','--water'])+' Hatha · Yin',true)+
   pres('М','Максим Дорош',dots(['--wood','--fire'])+' Vinyasa · Ashtanga',false)+
   pres('М','Марта Кравець',dots(['--metal'])+' Iyengar',false)+
   `</div>`;}
-function extForm(){return `<div class="form">`+seg('ext')+
-  `<div class="fld focus"><label>Ім'я викладача</label><div class="ctl"><input value="Олег Кравець" placeholder="як показувати учням"><div class="ln"></div></div></div>`+
+function extForm(){return `<div class="form">`+group('ext',`${I.user}<input value="Олег Кравець" placeholder="ім'я викладача — як показувати учням">`)+
   `<div class="note">Додається у ростер студії <b>без облікового запису</b>. Зможе вести заняття; довіра не нараховується, доки не зареєструється та не прийме співпрацю.</div>`+
   `</div>`;}
-function sentForm(){return `<div class="form">`+seg('reg')+
+function sentForm(){return `<div class="form">`+group('reg',`${I.search}<input placeholder="знайти практика…">`)+
   `<div class="lbl-s">Запрошено</div>`+
   pres('М','Марія Савченко',dots(['--earth','--water'])+' Hatha · Yin',false,true)+
   `<div class="note">Запрошення надіслано. Практик <b>підтверджує</b> співпрацю зі свого боку (consent) — до того в ростері як «очікує».</div>`+
