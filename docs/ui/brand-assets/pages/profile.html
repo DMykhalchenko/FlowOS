@@ -137,7 +137,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 <body>
 <div class="head">
   <h1>Профіль — особистість і світло</h1>
-  <p>Третя кнопка нав-дока — <b>профіль ролі</b> (як актори бачать одне одного; обліковий запис із поштою/безпекою живе окремо в налаштуваннях). Один профіль, <b>різний для ролей</b>. <b>Герой</b>: аватар + <b>аура-туманність</b> (нерівномірні кольори дисциплін, фон) · ім'я · роль · дисципліни · локація · <b>час практики + к-сть занять</b>. Довіра — не публічна й не в числах. Відгуків ще немає. <b>Галерея</b> (учитель і хост). <b>Хост</b> — інфо про місце. Перехід на <b>події з ними</b>.</p>
+  <p>Третя кнопка нав-дока — <b>профіль ролі</b> (як актори бачать одне одного; обліковий запис із поштою/безпекою живе окремо в налаштуваннях). Один профіль, <b>різний для ролей: Учень · Практик · Хост</b>. <b>Герой</b>: аватар + <b>аура-туманність</b> (нерівномірні кольори дисциплін, фон) · ім'я · роль · дисципліни · локація · <b>час практики + к-сть занять</b> (учень — відвідано). Довіра — не публічна й не в числах. Відгуків ще немає. <b>Галерея</b> — практик і хост (учень споживає → без галереї). Дії (FlowPlate→меню): практик — Заняття·Студії; хост — Події·<b>Місце</b>·Викладачі; учень — Заняття·Викладачі. Перехід на <b>події з ними</b>.</p>
 </div>
 <div class="stage" id="stage"></div>
 <div class="cap"><b>Аура = накопичене світло практик</b> (відтінок ← дисципліни, інтенсивність ← практика). «Світло дисциплін» розкриває її лініями. Жодних боксів/заливок — тон, лінії, світло.</div>
@@ -166,7 +166,9 @@ const ROLES={
  teacher:{name:'Марія Савченко',role:'Практик',disc:'Hatha · Vinyasa · Yin',loc:'Київ',init:'М',m1:'практикує 8 років',m2:'320 занять',
    neb:[['--wood',.50,'30% 34%','44% 36%'],['--fire',.42,'70% 30%','34% 40%'],['--water',.40,'52% 70%','50% 36%'],['--wood',.26,'40% 82%','28% 26%']]},
  host:{name:'Олександр Лесь',role:'Хост',disc:'«My Studio»',loc:'Київ',init:'О',m1:'хостить 3 роки',m2:'8 викладачів',
-   neb:[['--fire',.46,'34% 32%','42% 36%'],['--wood',.40,'66% 36%','38% 38%'],['--water',.30,'50% 74%','46% 34%'],['--fire',.24,'40% 80%','26% 26%']]}
+   neb:[['--fire',.46,'34% 32%','42% 36%'],['--wood',.40,'66% 36%','38% 38%'],['--water',.30,'50% 74%','46% 34%'],['--fire',.24,'40% 80%','26% 26%']]},
+ student:{name:'Іван Лесь',role:'Учень',disc:'Hatha · Yin',loc:'Київ',init:'І',m1:'практикує 2 роки',m2:'відвідано 86 занять',
+   neb:[['--water',.48,'32% 34%','44% 36%'],['--wood',.38,'68% 32%','36% 38%'],['--fire',.22,'50% 74%','46% 34%'],['--water',.22,'40% 80%','26% 26%']]}
 };
 function nebula(neb){return neb.map(n=>`radial-gradient(ellipse ${n[3]} at ${n[2]}, rgba(var(${n[0]}),${n[1]}) 0%, transparent 62%)`).join(',');}
 function topbar(lbl){return `<div class="tb"><span class="brand">${LOGO}<span class="role">${lbl||'Хост'}</span></span><span class="tb-ctx"></span><span class="tb-sys"><span class="tbb"><span class="bdot"></span>${sysB.bell}</span><span class="tbb">${sysB.gear}</span><span class="tbb">${sysB.logout}</span></span></div><div class="tb-edge"></div>`;}
@@ -186,21 +188,25 @@ const SHARE='<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx
 const AKIC={cal:navI.cal,map:ICN.map,people:ICN.people,home:ICN.home,share:SHARE};
 function actKeys(key){return key==='host'
   ?[['cal','Події'],['map','Місце'],['people','Викладачі'],['share','Поділитись']]
+  :key==='student'
+  ?[['cal','Заняття'],['people','Викладачі'],['share','Поділитись']]
   :[['cal','Заняття'],['home','Студії'],['share','Поділитись']];}
 function actplate(key){return `<div class="actwrap"><div class="aplate">${actKeys(key).map(a=>`<span class="ak">${AKIC[a[0]]}<span>${a[1]}</span></span>`).join('')}</div></div>`;}
 function placeMenu(){return `<div class="scrim"></div><div class="sheet"><div class="grip"></div>`+
   `<div class="mi">${ICN.pin}<span class="mt"><b>«My Studio»</b><s>вул. Сагайдачного 12, Київ</s></span></div>`+
   `<div class="mi link">${ICN.map}<span class="mt"><b>Переглянути на карті</b><s>Поділ · 5 хв від метро</s></span><span class="ext">${ICN.ext}</span></div>`+
   `<div class="mi">${ICN.clock}<span class="mt"><b>Пн–Нд · 7:00–22:00</b><s>2 зали · 40 занять на тиждень</s></span></div></div>`;}
-function content(key){const r=ROLES[key];return `${hero(r)}${actplate(key)}${gallery()}`;}
+function content(key){const r=ROLES[key];return `${hero(r)}${actplate(key)}${key==='student'?'':gallery()}`;}
 function mob(key,theme,label,menu){const r=ROLES[key];return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${topbar(r.role)}<div class="body">${content(key)}</div>${dock()}${menu?placeMenu():''}</div></div>`;}
 function web(key,theme,label){const r=ROLES[key];return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${topbar(r.role)}<div class="body">${content(key)}</div>${dockBar()}</div></div>`;}
 
 document.getElementById('stage').innerHTML =
-  mob('teacher','light','和紙 · Учитель') +
+  mob('student','light','和紙 · Учень') +
+  mob('teacher','light','和紙 · Практик') +
   mob('host','light','和紙 · Хост') +
   mob('host','light','和紙 · Хост — «Місце» → меню',true) +
-  web('teacher','light','和紙 · Учитель · веб');
+  web('teacher','light','和紙 · Практик · веб') +
+  mob('student','dark','墨 · Учень');
 </script>
 </body>
 </html>
