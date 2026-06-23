@@ -94,6 +94,18 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .mobv .b2{flex-direction:column;padding:18px 0 22px}.mobv .b2-wheel{flex:none;width:100%;height:250px}.mobv .wstack{padding-left:14px;align-items:center}.mobv .b2-text{padding:14px 20px 0;text-align:center}.mobv .b2-text .eyebrow{text-align:center}.mobv .b2-text h2{font-size:21px}
 .mobv .roles{flex-direction:column;gap:0}.mobv .rc{padding:14px 4px;position:relative}.mobv .rc + .rc::before{left:0;right:0;top:0;bottom:auto;width:auto;height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 12% 88%,transparent)}
 .cap{max-width:1000px;margin:22px auto 0;font-size:12px;color:rgba(255,255,255,.5);text-align:center;line-height:1.7}.cap b{color:rgba(255,255,255,.78)}
+/* how it works — three steps */
+.how{padding:26px 24px 8px;position:relative}
+.how::before{content:'';position:absolute;left:8%;right:8%;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 16% 84%,transparent)}
+.how h2{font-family:'Zen Old Mincho',serif;font-size:19px;color:var(--sumi);text-align:center;margin:22px 0 20px}
+.steps{display:flex;gap:14px}
+.stp{flex:1;text-align:center;position:relative;padding:0 8px}
+.stp + .stp::before{content:'';position:absolute;left:-1px;top:18%;bottom:18%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 16% 84%,transparent)}
+.stp .si{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--sc,var(--take));color:var(--sc,var(--take));display:grid;place-items:center;margin:0 auto 10px}.stp .si svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+.stp .sn{font-family:'Zen Kaku Gothic Antique',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--sumi-4)}
+.stp .stt{font-family:'Zen Old Mincho',serif;font-size:15px;color:var(--sumi);margin:3px 0 6px}
+.stp .spp{font-size:12px;color:var(--sumi-2);line-height:1.5}
+.mobv .steps{flex-direction:column;gap:0}.mobv .stp{padding:16px 4px;position:relative}.mobv .stp + .stp::before{left:0;right:0;top:0;bottom:auto;width:auto;height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 12% 88%,transparent)}
 </style>
 </head>
 <body>
@@ -140,8 +152,16 @@ function block3(){return `<div class="b3"><h2>Чим корисний — кож
   RV.map(r=>`<div class="rc" style="--rc:var(${r[0]})"><div class="rrole">${r[1]}</div><div class="ress">${r[2]}</div>${r[3].map(l=>`<div class="rl"><span class="dt"></span><span>${l}</span></div>`).join('')}</div>`).join('')+
   `</div></div><div class="foot">flowOS · довіра · намір · відповідальність</div>`;}
 
-function page(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="web t-${theme} ${theme==='dark'?'dark':''}">${topbar()}${hero()}${block2()}${block3()}</div></div>`;}
-function pageM(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="mobv t-${theme} ${theme==='dark'?'dark':''}">${topbar()}${hero()}${block2()}${block3()}</div></div>`;}
+const HOWIC={disc:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',flow:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg>',shield:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9.2 12l2 2 3.6-4"/></svg>'};
+const STEPS=[
+ ['--fire','disc','01','Обери свій шлях','Активуй роль і дисципліни — учень, викладач або хост.'],
+ ['--wood','flow','02','Зустрічайся у потоці','Знаходь заняття за дисциплінами й записуйся; ведеш — створюй.'],
+ ['--water','shield','03','Зростай у довірі','Присутність робить акт; довіра накопичується — приватно, без чисел.']];
+function blockHow(){return `<div class="how"><h2>Як це працює</h2><div class="steps">`+
+  STEPS.map(s=>`<div class="stp" style="--sc:var(${s[0]})"><div class="si">${HOWIC[s[1]]}</div><div class="sn">${s[2]}</div><div class="stt">${s[3]}</div><div class="spp">${s[4]}</div></div>`).join('')+
+  `</div></div>`;}
+function page(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="web t-${theme} ${theme==='dark'?'dark':''}">${topbar()}${hero()}${block2()}${blockHow()}${block3()}</div></div>`;}
+function pageM(theme,label){return `<div class="col"><div class="cl">${label}</div><div class="mobv t-${theme} ${theme==='dark'?'dark':''}">${topbar()}${hero()}${block2()}${blockHow()}${block3()}</div></div>`;}
 
 document.getElementById('stage').innerHTML =
   page('light','和紙 · десктоп') +
