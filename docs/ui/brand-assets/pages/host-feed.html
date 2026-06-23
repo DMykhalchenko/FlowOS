@@ -61,7 +61,7 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .ftoolbar .mk{display:inline-flex;align-items:center;gap:5px;height:44px;padding:0 13px;color:var(--take);font-size:13px;font-weight:700;text-shadow:0 0 7px var(--take-glow);cursor:pointer;white-space:nowrap}.ftoolbar .mk svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;filter:drop-shadow(0 0 5px var(--take-glow))}
 
 .feedwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:2px 0 92px;perspective:760px;perspective-origin:center center;-webkit-mask:linear-gradient(to bottom,transparent,#000 4%,#000 94%,transparent);mask:linear-gradient(to bottom,transparent,#000 4%,#000 94%,transparent)}
-.feed{display:flex;flex-direction:column;gap:24px;transform-style:preserve-3d}
+.feed{display:flex;flex-direction:column;flex:1;justify-content:space-between;gap:14px;transform-style:preserve-3d}
 .card{display:flex;align-items:center;gap:12px;padding:11px 20px;position:relative;background:transparent;border-radius:14px;cursor:pointer}
 .card::after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);height:1px;width:var(--lw,72%);background:var(--line)}
 .card:last-child::after{display:none}
