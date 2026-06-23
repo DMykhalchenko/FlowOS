@@ -17,6 +17,8 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 > Consequence: **no fills.** A solid `--take` fill подложка is not used on controls. Primary/confirm = lit text + take-line + glow (see Buttons). Status/selection = tonal plane or coloured text, not a filled pill.
 
+3. **Perspective & lines, not cards (the default for everything).** Any **list, suggestion, empty-state, or grouped content** is the **feed barrel** (perspective depth — `translateZ` + alive **converging/thinning** lines, a focused item, others receding) or plain tonal line-rows — **never stacked rounded boxes/cards**. A rounded `--paper-1` plane is reserved for the **dock / FlowPlate button-group** and the **Guide strip** only; it is never a content card. **Empty-states fill the screen**, with the **active action lowest** (front, thumb zone) and the rest receding **upward behind it** — nothing below the active. New surface, unsure how to render it? **Lines + tone + perspective. If you reach for a box, stop.** Canonical render: `brand-assets/pages/feed-empty-roles.html`.
+
 ---
 
 ## 1. Press / interaction model
