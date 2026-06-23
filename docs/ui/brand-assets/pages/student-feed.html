@@ -61,8 +61,8 @@ body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;c
 .ftoolbar .fs input{flex:1;min-width:0;border:none;background:transparent;font-size:14px;color:var(--sumi);outline:none;font-family:inherit}.ftoolbar .fs input::placeholder{color:var(--sumi-4)}
 .fdet{font-size:11px;font-weight:600;color:var(--take);text-shadow:0 0 6px var(--take-glow)}
 
-.feedwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:2px 0 96px;perspective:680px;perspective-origin:center center;-webkit-mask:linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent);mask:linear-gradient(to bottom,transparent,#000 10%,#000 86%,transparent)}
-.feed{display:flex;flex-direction:column;gap:13px;transform-style:preserve-3d}
+.feedwrap{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:2px 0 92px;perspective:760px;perspective-origin:center center;-webkit-mask:linear-gradient(to bottom,transparent,#000 4%,#000 94%,transparent);mask:linear-gradient(to bottom,transparent,#000 4%,#000 94%,transparent)}
+.feed{display:flex;flex-direction:column;gap:24px;transform-style:preserve-3d}
 .card{display:flex;align-items:center;gap:12px;padding:11px 20px;position:relative;background:transparent;border-radius:14px;cursor:pointer}
 .card::after{content:'';position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);height:1px;width:var(--lw,72%);background:var(--line)}
 .card:last-child::after{display:none}
@@ -115,7 +115,7 @@ function ring(active){const idx=GROUPS.indexOf(active);const n=GROUPS.length;let
 function toolbar(){return `<div class="ftoolbar"><span class="mode"><span class="sw on"><i></i></span><span class="swl on">по одному</span></span><span class="tdiv"></span><div class="fs">${I.search}<input placeholder="Пошук"></div></div>`;}
 function acc(it){return it.k==='person'?`<span class="acc person" style="--ac:var(${it.el})">${it.av}</span>`:`<span class="acc type" style="--ac:var(${it.el})">${I[it.ic]}</span>`;}
 function det(it){const dot=it.disc?`<span class="dd" style="background:var(${it.el})"></span>`:'';return `<div class="det">${dot}${it.det}${it.book?` · <span class="bk">записатися</span>`:''}</div>`;}
-function barrel(items){const focus=items.findIndex(x=>x.focus);return `<div class="feedwrap"><div class="feed">`+items.map((it,i)=>{const d=i-focus;const ad=Math.abs(d);const z=-(ad*30);const sc=(1-ad*0.05).toFixed(3);const op=(1-ad*0.26).toFixed(2);const lw=(78-ad*11)+'%';
+function barrel(items){items=items.slice().reverse();const focus=items.findIndex(x=>x.focus);return `<div class="feedwrap"><div class="feed">`+items.map((it,i)=>{const d=i-focus;const ad=Math.abs(d);const z=-(ad*30);const sc=(1-ad*0.05).toFixed(3);const op=(1-ad*0.26).toFixed(2);const lw=(78-ad*11)+'%';
   return `<div class="card ${it.focus?'focus':''} ${it.past?'past':''}" style="transform:translateZ(${z}px) scale(${sc});opacity:${op};--lw:${lw}">${acc(it)}<div class="cbody"><div class="ctx">${it.ctx}</div><div class="ess">${it.ess}</div>${det(it)}</div><div class="cmeta"><span class="ct">${it.t}</span>${it.focus?`<span class="fdet">детальніше ›</span>`:it.done?`<span class="done">${I.done}відвідано</span>`:it.booked?`<span class="bdg"><span class="bd"></span>записані</span>`:''}</div></div>`;}).join('')+`</div></div>`;}
 function dock(){const k=(ic,l,on)=>`<span class="dk ${on?'on':''}">${I[ic]}<span class="lbl">${l}</span></span>`;return `${k('feed','Стрічка',1)}${k('cal','Календар')}${k('prof','Профіль')}`;}
 
