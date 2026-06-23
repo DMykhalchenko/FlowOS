@@ -34,7 +34,7 @@ The single authoritative reference for **how a FlowOS control/component looks an
 | **Select** | Line + chevron, no box; label small above. |
 | **Checkbox / radio** | Native, `accent-color: --take`. No custom box chrome. |
 | **Switch** | Track = tone (`--paper-deep` off / `--take-lo` on); knob = tone (`--sumi-4` → `--take`). No fill slab. |
-| **Chips** (multi-select) | Selected = `--take-lo` tonal plane + `--take` text; unselected = `--paper-1`. (Tonal selection, not a fill button.) |
+| **Chips** (multi-select) | **No per-chip подложка** — a tonal plane is reserved for *button groups* (dock-plate, FlowPlate→menu), never one fill per control. Unselected = plain text (a tap target, no box); selected = tonal plane + text **in the item's semantic colour**. For disciplines (`DisciplinePicker`): a flat, logically-ordered wrap; each selected discipline tones in **its у-сін element colour** (`--wood/--fire/--earth/--metal/--water`), and the element itself is **never labelled** — colour is the only signal. |
 | **Segment** | State = **moving line** (spring), not a filled pill. Centre hairline divider; if the divider sits on the semantic axis (page centre) → `grid: 1fr auto 1fr`, divider centred. No solid base line unless adjacency requires it. |
 | **Tabs** | Line-underline on the active tab (take, with minimal glow); the underline moves between tabs. |
 | **Stepper / slider** | Stepper: `− value +`, ghost keys. Slider: line track (`--line-1`) + take fill + take handle (tone dot). |
@@ -57,6 +57,16 @@ The single authoritative reference for **how a FlowOS control/component looks an
 | **Group / collapse** | A group header is a collapse toggle: **expanded shows `−`, collapsed shows `+`** (muted glyph, not a coloured tick). Feed groups collapse as the iOS-notification stack (`FlowFeedGroup`), not via a decorative mark. |
 | **Grouped actions** | When a surface would otherwise need full-width action buttons or a long scroll of labelled sections, **group the actions into a FlowPlate** (tonal plate + hairline slits, sunken keys) whose key **invokes a menu** of actions (like the calendar day → menu). **No full-width single-action buttons**; **no obvious section eyebrows** for self-evident content (a gallery needs no "Галерея" label). |
 | **Scrollbar** | Where a scroll is unavoidable, the scrollbar is **thin and brand-tinted** (`--take-lo` thumb on a transparent track; `--take` on hover; `scrollbar-width:thin`). Prefer grouping/menus over long scroll so it rarely shows. |
+
+## 4a. Settings surface (category drum + contextual dock + Guide)
+
+The **settings page is the same surface as a feed**, not a master-detail list:
+
+- **Category drum on top.** Categories (Дисципліни · Роль і студії · Безпека · Контент-хаб · Вигляд) are a **horizontal drum** — the feed-ring component turned sideways: active category **centred**, neighbours displaced and dimmed, **wrap-around ring** (±1 window), stripe slits between. The active category's **detail** renders below.
+- **Contextual dock.** While settings is open, the nav-dock keys (Стрічка/Календар/Профіль) are **replaced by settings actions**, three keys: **Закрити (left) · Guide (centre) · Зберегти (right)**. **Зберегти is the lit key** (take + glow); Закрити is neutral (disabled during a hard gate); Guide toggles the help panel.
+- **Guide panel — no inline clutter.** The small explanatory/help text is **hidden by default** and revealed by the **Guide** key as a tonal strip (`--paper-2`) **under the top panel**, labelled "Guide". The detail itself carries **only controls** (chips, line-fields) — never paragraphs of hint text.
+
+Canonical render: `brand-assets/pages/onboarding-gate.html`. The onboarding-gate is a mode of this surface (page-canon §5).
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 
