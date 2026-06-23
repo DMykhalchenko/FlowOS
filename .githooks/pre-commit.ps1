@@ -154,3 +154,7 @@ if ($fastStamp -and (Test-Path -LiteralPath $fastStamp)) {
         throw "FlowOS pre-commit checks failed."
     }
 }
+
+# Rebuild context index so guide.md stays fresh (daemon may be offline — non-blocking)
+try { Invoke-FlowOSTool @("context", "rebuild") }
+catch { Write-Host "FlowOS pre-commit: context index rebuild skipped — $($_.Exception.Message)" -ForegroundColor DarkGray }
