@@ -42,9 +42,14 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 The calendar is the "desktop with links": a month grid where each day cell carries **type-spines** (feed-type indicators). Drill-in is separate steps: **date → mini-menu (squircle type-icons + text + count) → launch the typed feed**, placed by the layout law (narrow = bottom-sheet, wide = master-detail). It is a projection of the feed, not a parallel calendar component.
 
-## 5. Onboarding gate (TRC-IA-NAV-001)
+## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
 
-Onboarding happens **on the user's own page for the role being activated** — not a separate wizard flow. After first registration / role (teacher / studio) activation the user lands on that role's **settings page** and must choose **disciplines**; until a discipline is chosen the user **cannot see the other pages** (enforced by `PractitionerGateLayout` / `AdminDisciplineGateLayout`). A teacher has no separate discipline page beyond settings.
+Onboarding is **not a separate wizard flow**. The "wizard" is just **filling the fields mandatory to activate a role**, done **on the settings surface** (the category-drum + contextual-dock surface — component-canon §4a). Canonical render: `brand-assets/pages/onboarding-gate.html`; enforced in code by `DisciplinePicker` + `PractitionerGateLayout` / `AdminDisciplineGateLayout`.
+
+- **First-run (hard gate).** After registration the user has an account and lands in **settings** with the **«Дисципліни»** category active. Until disciplines are **saved**, every other category **and the nav-dock are locked** (shown, not hidden — lock glyph in the drum, dimmed dock). Saving activates access and **the feed forms by the chosen disciplines**.
+- **Role activation (soft gate).** To become a teacher / host, the user opens the **«Роль і студії»** category, fills that role's mandatory fields + disciplines, and saves to activate the role. The user already has base access, so other categories stay reachable; only the new role is gated. Same story for both teacher and host.
+- **Field placement.** Disciplines are the activation gate. A teacher's **name lives in the «Профіль» tab** and **experience on the teacher profile page** — *not* in the gate. A host's **studio name + address** are host-activation fields. The detail shows only controls; the "why" lives behind the **Guide** key (component-canon §4a).
+- **Save / Guide / Close** are the contextual dock keys for the whole settings surface (Зберегти is the lit key; Закрити disabled during the hard gate).
 
 ## 5a. Profile (the dock) vs Account (settings)
 
