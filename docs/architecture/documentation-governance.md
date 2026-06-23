@@ -42,7 +42,7 @@ Coverage evaluation checks whether the current repository state has documentatio
 | Trace ID coverage | `flowos-github trace audit` — TRACE-001, TRACE-002 | ✅ Automated |
 | Feature field completeness | `flowos-github trace audit` — TRACE-004, TRACE-005 | ✅ Automated |
 | Task field completeness | `flowos-github trace audit` — TRACE-006 | ✅ Automated |
-| Context index freshness | Pre-commit hook (`flowos-context index build`) | ✅ Automated |
+| Context index freshness | Pre-commit hook (`flowos context rebuild`) | ✅ Automated |
 | Bounded context coverage | Manual review | 🔲 Planned |
 | Events/commands/invariants cross-reference | Manual review | 🔲 Planned |
 
