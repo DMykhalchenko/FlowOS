@@ -7,9 +7,9 @@ Related issues: #131 (Feature), #141 (this task), #119 (Epic)
 
 ## Purpose
 
-Define the quality evaluation model used by `flowos-github quality evaluate` and `flowos-github release evaluate`: rule categories, gate structure, state machine, pass/fail thresholds, evidence requirements, and output schema.
+Define the quality evaluation model used by `flowos audit <number>` and `flowos drift`: rule categories, gate structure, state machine, pass/fail thresholds, evidence requirements, and output schema.
 
-This model is the specification that drives `EvaluateReleaseQualityOperation` and `EvaluateReleaseReadinessOperation` in `tools/FlowOS.Tools.GitHub/`.
+This model is the specification that drives `EvaluateReleaseQualityOperation` and `EvaluateReleaseReadinessOperation` in the flowos-ops daemon.
 
 ---
 
@@ -36,11 +36,11 @@ Every gate and the overall verdict follows a five-state model:
 
 ## Quality Evaluation Dimensions
 
-`flowos-github quality evaluate` evaluates three gates. Each gate consumes a pre-generated report as input.
+`flowos audit <number>` evaluates three gates. Each gate consumes a pre-generated report as input.
 
 ### Gate 1 — Backlog Drift
 
-**Input:** drift report from `flowos-github drift detect --json-out <path>`
+**Input:** drift report from `flowos drift`
 
 **Rule categories:**
 
@@ -57,7 +57,7 @@ Every gate and the overall verdict follows a five-state model:
 
 ### Gate 2 — Release Readiness
 
-**Input:** release readiness report from `flowos-github release evaluate --out <path>`
+**Input:** release readiness report from `flowos audit <number>`
 
 **Rule categories:**
 
@@ -143,13 +143,13 @@ Quality evaluation does not use numeric scoring. It uses a **categorical severit
 
 ## Evidence Requirements
 
-Before `flowos-github quality evaluate` can produce a fully `Passed` verdict, all three input reports must be present:
+Before `flowos audit <number>` can produce a fully `Passed` verdict, all three input reports must be present:
 
 | Report | Command to generate | Flag |
 |--------|--------------------|----|
-| Drift report | `flowos-github drift detect --json-out <path>` | `--drift <path>` |
-| Release readiness report | `flowos-github release evaluate --snapshot <path> --milestone <name> --out <path>` | `--release-readiness <path>` |
-| PR evidence report | `flowos-github pr evidence --pr <N> --out <path>` | `--pr-evidence <path>` |
+| Drift report | `flowos drift` | `--drift <path>` |
+| Release readiness report | `flowos audit <number>` | `--release-readiness <path>` |
+| PR evidence report | `flowos audit <number>` | `--pr-evidence <path>` |
 
 A missing report always produces `ManualVerificationRequired` for that gate — it does not default to `Passed`.
 
@@ -157,7 +157,7 @@ A missing report always produces `ManualVerificationRequired` for that gate — 
 
 ## Output Schema
 
-`flowos-github quality evaluate` produces a `QualityReport`.
+`flowos audit <number>` produces a `QualityReport`.
 
 ```
 QualityReport {
@@ -194,25 +194,12 @@ QualityReport {
 ## Usage
 
 ```sh
-# 1. Export snapshot
-flowos-github state export --out .tmp/flowos/state/github-state.json --project "FlowOS Roadmap"
+# 1. Sync GitHub state to local store
+flowos sync
 
-# 2. Generate input reports
-flowos-github drift detect \
-  --json-out .tmp/flowos/reports/drift.json
+# 2. Check drift across backlog
+flowos drift
 
-flowos-github release evaluate \
-  --snapshot .tmp/flowos/state/github-state.json \
-  --milestone "M5 - Practitioner Platform" \
-  --out .tmp/flowos/reports/release-readiness.json
-
-flowos-github pr evidence \
-  --pr <N> --out .tmp/flowos/reports/pr-evidence.json
-
-# 3. Run quality evaluation
-flowos-github quality evaluate \
-  --drift        .tmp/flowos/reports/drift.json \
-  --release-readiness .tmp/flowos/reports/release-readiness.json \
-  --pr-evidence  .tmp/flowos/reports/pr-evidence.json \
-  --out          .tmp/flowos/reports/quality-report.json
+# 3. Audit a specific issue (governance + quality gates)
+flowos audit <number>
 ```

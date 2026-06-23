@@ -42,12 +42,12 @@ Cross-context relationships:
 
 | Context | Relationship |
 |---------|-------------|
-| GitHub Process State (`flowos-github`) | **Upstream supplier** — exports issue, PR, milestone, and relation data consumed by governance checks |
-| CI / GitHub Actions | **Execution environment** — runs checks; receives exit codes; publishes job summaries |
+| GitHub Process State (`flowos sync`) | **Upstream supplier** — syncs issue, PR, milestone, and relation data consumed by governance checks |
+| CI / flowos-ops daemon | **Execution environment** — runs checks; receives exit codes; publishes job summaries |
 | Architecture Governance | **Sub-domain** — specialisation of Governance Management scoped to architecture rules (see `docs/architecture/architecture-governance-domain-model.md`) |
-| Traceability (`flowos-github trace audit`) | **Sub-domain** — specialisation scoped to trace ID and coverage rules |
-| Quality Gate (`flowos-github quality evaluate`) | **Downstream consumer** — aggregates governance check results into gate verdicts |
-| Release Readiness (`flowos-github release evaluate`) | **Downstream consumer** — uses gate verdicts as release blockers |
+| Traceability (`flowos audit`) | **Sub-domain** — specialisation scoped to trace ID and coverage rules |
+| Quality Gate (`flowos audit <number>`) | **Downstream consumer** — aggregates governance check results into gate verdicts |
+| Release Readiness (`flowos drift`) | **Downstream consumer** — uses gate verdicts as release blockers |
 
 ---
 
