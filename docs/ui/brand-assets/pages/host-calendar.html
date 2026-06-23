@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowOS — OS shell · календар-дім</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;600;700&family=Zen+Old+Mincho:wght@500;600&family=Zen+Kaku+Gothic+Antique:wght@500;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+.t-light{
+  --paper:#e8ddc8; --zone-bar:#efe7d6; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+  --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+  --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+  --take:#5e7a3f; --take-lo:rgba(94,122,63,.14); --take-glow:rgba(94,122,63,.30);
+  --el:#b6852f; --ai:#3a5466; --sel:#ddd1b6; --key-press:rgba(42,38,32,.07);
+  --paper-rgb:232,221,200; --paper1-rgb:238,229,211;
+}
+.t-dark{
+  --paper:#181712; --zone-bar:#221f18; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+  --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+  --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.14);
+  --take:#88a55f; --take-lo:rgba(136,165,95,.16); --take-glow:rgba(136,165,95,.30);
+  --el:#ca9a4e; --ai:#6a8aa0; --sel:#2a261c; --key-press:rgba(235,226,207,.06);
+  --paper-rgb:24,23,18; --paper1-rgb:32,29,23;
+}
+body{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:#0a0907;color:#fff;padding:26px 18px 60px}
+.head{max-width:1200px;margin:0 auto 18px}
+.head h1{font-family:'Zen Old Mincho',serif;font-weight:600;font-size:22px;color:#f3ecdd}
+.head p{font-size:12.5px;color:rgba(255,255,255,.55);line-height:1.6;margin-top:6px;max-width:920px}.head b{color:#88a55f}
+.stage{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:9px;align-items:center}
+.cl{font-family:'Zen Old Mincho',serif;font-size:12px;color:rgba(255,255,255,.6);text-align:center}.cl b{color:#88a55f}
+
+/* device — single outer frame; zones differ by TONE, no inner borders/shadows */
+.dev{position:relative;overflow:hidden;background:var(--paper);color:var(--sumi);display:flex;flex-direction:column}
+.mob{width:330px;height:710px;border-radius:34px;border:7px solid #211e17}
+.web{width:720px;height:540px;border-radius:16px;border:1px solid var(--line-1)}
+
+/* top-bar: zone plane (--zone-bar), tone step, hairline fade under */
+.tb{background:var(--zone-bar);display:flex;align-items:center;gap:9px;padding:13px 14px 11px;flex-shrink:0;z-index:6}
+.facet{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--sumi-2);cursor:pointer}
+.facet .dot{width:7px;height:7px;border-radius:50%;background:var(--take)}
+.facet svg{width:11px;height:11px;stroke:var(--sumi-3);fill:none;stroke-width:2}
+.brand{display:flex;align-items:center;gap:8px;min-width:0;color:var(--sumi)}
+.logo{height:19px;width:auto;display:block}
+.role{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--sumi-3);cursor:pointer}.role svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2}
+.tb-ctx{flex:1;font-family:'Zen Old Mincho',serif;font-size:13px;color:var(--sumi);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-sys{display:flex;gap:2px}
+.tbb{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--sumi-3);border-radius:8px;cursor:pointer;position:relative}
+.tbb:active{background:var(--key-press)}.tbb svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+.tbb .bdot{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--take)}
+.tb-edge{height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 16% 84%,transparent);flex-shrink:0}
+
+.body{flex:1;min-height:0;display:flex;position:relative}
+.calpane{flex:1;padding:16px 16px 84px;overflow:auto;display:flex;flex-direction:column}
+.detail{width:300px;flex-shrink:0;background:var(--paper-1);padding:16px 16px 84px;overflow:auto}  /* detail zone = tone step */
+
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.calhd .mn{font-family:'Zen Old Mincho',serif;font-size:17px;color:var(--sumi)}
+.calhd .nv{display:flex;gap:5px}.calhd button{width:27px;height:27px;border:none;background:transparent;color:var(--sumi-3);border-radius:8px;cursor:pointer;font-size:15px}.calhd button:active{background:var(--key-press)}
+.dow{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:5px}.dow span{text-align:center;font-size:9px;font-weight:700;text-transform:uppercase;color:var(--sumi-4)}
+/* calendar like the reference: rounded cells + gap (no hairline grid); active date LIFTED BY TONE */
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:1;grid-auto-rows:1fr}
+.cc{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;position:relative;border-radius:10px;padding:9px 3px 6px}
+.cc:hover{background:var(--paper-deep)}.cc .nn{font-size:13px;color:var(--sumi-2);line-height:1}.cc.out .nn{opacity:.3}
+.cc.today .nn{color:var(--take);font-weight:700}
+.cc.sel{background:var(--paper-2)}.cc.sel .nn{color:var(--take);font-weight:700}
+/* event lines STACKED vertically, up to 5, overflow = small number (per reference) */
+.cc .spn{display:flex;flex-direction:column;gap:2px;align-items:center;width:100%;margin-top:1px}
+.cc .spn i{width:60%;max-width:26px;height:3px;border-radius:2px}
+.cc .spn em{font-style:normal;font-size:8px;font-weight:700;color:var(--sumi-3);line-height:1;margin-top:1px}
+
+/* nav-dock: floating island; tone plane + FADE (not blur), no border/shadow; 3 sunken keys + slits */
+.dockfade{position:absolute;left:0;right:0;bottom:0;height:96px;pointer-events:none;z-index:8;
+  background:linear-gradient(to top, var(--paper) 16%, rgba(var(--paper-rgb),0));}
+.dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;display:flex;width:234px;background:var(--paper-1);border-radius:18px;overflow:hidden}
+/* dock = fixed-width pill (content-sized), centred — same on all, only minor mobile adaptation */
+.dk{flex:0 0 78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:8px 6px;color:var(--sumi-3);cursor:pointer;position:relative}
+.dk + .dk::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:1px;height:52%;background:linear-gradient(to bottom,transparent,var(--line-1) 20% 80%,transparent)}
+.dk svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7}.dk .lbl{font-size:10px;font-weight:600}
+.dk:active{background:var(--key-press)}.dk:active svg,.dk:active .lbl{transform:translateY(1.5px)}
+.dk.on{color:var(--take)}.dk.on .lbl{font-weight:700;text-shadow:0 0 8px var(--take-glow)}
+.dk.on::after{content:'';position:absolute;left:28%;right:28%;bottom:5px;height:1.5px;border-radius:1px;background:var(--take);box-shadow:0 0 6px var(--take-glow)}
+
+/* large screens: window FLOATS — panels are tone-planes on a deeper page tone with gaps; dock sits BELOW the window (not over it), with a gap above. Same floating idea reused for master-detail. */
+/* one plane; zones split by a FADING LINE + light, not boxes; dock below, gap above */
+.web .body{background:var(--paper)}
+.web .calpane{flex:1;padding:16px}
+.web .detail{width:418px;flex-shrink:0;padding:16px;position:relative}   /* host: hall lanes timetable */
+.web .detail::before{content:'';position:absolute;left:0;top:8%;bottom:8%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 14% 86%,transparent)}
+.webdockwrap{flex-shrink:0;background:transparent;padding:13px 0 15px;display:flex;justify-content:center;position:relative}
+.webdockwrap::before{content:'';position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,var(--line-1) 18% 82%,transparent)}
+.web .dockfade{display:none}
+.web .dock{position:static;transform:none;left:auto;bottom:auto}
+
+/* day menu + feed (detail / sheet) */
+.mh{font-family:'Zen Old Mincho',serif;font-size:15px;color:var(--sumi);margin-bottom:11px}
+.mi{display:flex;align-items:center;gap:11px;padding:11px 4px;cursor:pointer;position:relative}
+.mi + .mi::after,.mi::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line)}
+.mi:last-child::after{display:none}
+.mi:active{background:var(--key-press);border-radius:10px}
+.sq{width:38px;height:38px;border-radius:33%;border:1.4px solid;display:grid;place-items:center;flex-shrink:0}
+.sq svg{width:19px;height:19px;fill:none;stroke-width:1.7}
+.mi .mt{flex:1;min-width:0}.mi .mt b{display:block;font-size:14px;font-weight:600;color:var(--sumi)}.mi .mt s{display:block;text-decoration:none;font-size:11px;color:var(--sumi-3)}
+.mi .cnt{font-family:'Zen Kaku Gothic Antique',sans-serif;font-size:13px;font-weight:600;color:var(--sumi-3)}
+
+.fi{display:flex;align-items:center;gap:12px;padding:13px 0;position:relative}
+.fi::after{content:'';position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:1px;width:84%;background:var(--line)}
+.fi:last-child::after{display:none}
+.av{width:38px;height:38px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;font-family:'Zen Old Mincho',serif;font-size:15px;color:var(--sumi);position:relative;background:rgba(var(--paper1-rgb),.5)}
+.av .au{position:absolute;inset:-9px;border-radius:50%;filter:blur(7px);z-index:-1}
+.fess{font-size:14px;font-weight:600;color:var(--sumi);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fctx{font-size:10px;color:var(--sumi-3)}.fdet{font-size:10px;color:var(--sumi-3)}
+.ftime{font-family:'Zen Kaku Gothic Antique',sans-serif;font-size:13px;font-weight:600;color:var(--sumi);text-align:right}
+
+/* mobile bottom-sheet (narrow = expand at bottom) */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.16);z-index:10}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--paper-1);border-radius:20px 20px 0 0;padding:14px 16px 24px;z-index:11;max-height:64%;overflow:auto}
+.grip{width:36px;height:4px;border-radius:2px;background:var(--sumi-4);opacity:.5;margin:0 auto 12px}
+.dt{font-family:'Zen Old Mincho',serif;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--sumi-3);margin-bottom:3px}
+.cap{max-width:1100px;margin:22px auto 0;font-size:12px;color:rgba(255,255,255,.5);text-align:center;line-height:1.7}.cap b{color:rgba(255,255,255,.78)}
+/* host: hall/staff filter */
+.fbar{display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap}
+.fchip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;background:var(--paper-1);font-size:12px;font-weight:600;color:var(--sumi-2);cursor:pointer}
+.fchip svg{width:13px;height:13px;stroke:var(--sumi-3);fill:none;stroke-width:2}
+/* create row in day menu */
+.mi.mk .sq{border-color:var(--take);color:var(--take)}.mi.mk .mt b{color:var(--take);text-shadow:0 0 7px var(--take-glow)}.mi.mk .cnt{color:var(--take)}
+.mi .sq.hallic{color:var(--sumi-3)}.mi .sq.hallic svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+/* web: hall lanes (timetable) */
+.lanes-h{font-family:'Zen Old Mincho',serif;font-size:15px;color:var(--sumi);margin-bottom:12px}
+.lanes{display:flex;gap:0;align-items:stretch}
+.lane{flex:1;min-width:0;padding:0 9px;position:relative}
+.lane + .lane::before{content:'';position:absolute;left:0;top:2%;bottom:2%;width:1px;background:linear-gradient(to bottom,transparent,var(--line-1) 12% 88%,transparent)}
+.lane .lh2{font-size:11px;font-weight:700;color:var(--lc,var(--sumi-2));text-align:center;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev{padding:8px 4px;position:relative;margin-bottom:9px}
+.ev::after{content:'';position:absolute;left:0;bottom:-5px;height:1px;width:70%;background:var(--line)}
+.ev .et2{font-family:'Zen Kaku Gothic Antique',sans-serif;font-size:11px;font-weight:600;color:var(--lc,var(--take))}
+.ev .en{font-family:'Zen Old Mincho',serif;font-size:13px;color:var(--sumi);line-height:1.15;margin:1px 0}
+.ev .ei{font-size:10.5px;color:var(--sumi-3)}
+.lane .free{font-size:10.5px;color:var(--sumi-4);text-align:center;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>Календар хоста — фокус на зали і штат</h1>
+  <p>Той самий календар-дім, але host-зріз: <b>фільтр зал / викладачів</b> над сіткою. День → меню <b>по залах</b> (Зал 1 · N занять → розклад зала) + «Створити заняття». На вебі деталь дня = <b>таймтейбл по залах</b> (доріжки: Зал 1 · Зал 2 · Тиша) із заняттями (час · дисципліна · викладач). Видно завантаження студії й хто де веде. <b>Вузько → bottom-sheet, широко → master-detail.</b></p>
+</div>
+<div class="stage" id="stage"></div>
+<div class="cap"><b>Зали і штат — у фокусі хоста.</b> День розкривається не загальним фідом, а розкладкою по залах; фільтр звужує до одного зала чи викладача. Звідси — «Створити заняття» (зал + викладач уже в контексті).</div>
+
+<script>
+const T={class:['var(--take)','<svg viewBox="0 0 24 24" style="stroke:var(--take)"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>','Заняття','розклад дня'],
+  pay:['var(--el)','<svg viewBox="0 0 24 24" style="stroke:var(--el)"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 11h18"/></svg>','Платежі','проведені'],
+  stud:['var(--ai)','<svg viewBox="0 0 24 24" style="stroke:#4a6075"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/></svg>','Нові учні','приєднались']};
+const DAYS={4:['class'],7:['class','pay'],9:['class','class','stud'],11:['class','class','pay','stud','class','pay','class'],12:['pay'],15:['class','class'],18:['class','pay','stud'],19:['class','class'],23:['stud'],26:['class','pay']};
+const sysB={bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8 2 2 0 11-2.8 2.8 1.6 1.6 0 00-2.7 1.1 2 2 0 11-4 0 1.6 1.6 0 00-2.7-1.1 2 2 0 11-2.8-2.8A1.6 1.6 0 004 15a2 2 0 110-4 1.6 1.6 0 001.1-2.7 2 2 0 112.8-2.8A1.6 1.6 0 009 6a2 2 0 114 0 1.6 1.6 0 002.7 1.1 2 2 0 112.8 2.8A1.6 1.6 0 0020 11a2 2 0 010 4z"/></svg>',
+  logout:'<svg viewBox="0 0 24 24"><path d="M15 4h3a1 1 0 011 1v14a1 1 0 01-1 1h-3M10 8l-4 4 4 4M6 12h9"/></svg>'};
+// real app wordmark (flowOS), cropped viewBox like FlowWordmark.razor; fill=currentColor → themes with --sumi
+const LOGO='<svg class="logo" viewBox="155 205 730 260" role="img" aria-label="flowOS">'+
+'<path fill="currentColor" d="M659.229980,374.302917 C661.747742,368.445221 664.028931,362.899139 666.463135,357.421082 C671.095886,346.995148 679.528870,341.865997 690.586975,341.925751 C701.592285,341.985199 709.652222,347.789062 714.017578,357.808441 C723.927002,380.552094 733.588196,403.405884 743.131104,426.306244 C746.784607,435.073792 752.675903,441.218292 762.297974,441.435394 C771.459045,441.642090 777.598694,436.136108 781.573547,427.914764 C793.899353,402.420959 806.395569,377.009583 818.835754,351.571136 C819.640442,349.925873 820.455200,348.277069 821.396790,346.708893 C824.111938,342.186951 828.303833,340.817291 832.366638,343.046478 C836.375610,345.246124 837.817200,349.653992 835.638733,354.242798 C830.638916,364.774872 825.469971,375.226837 820.354675,385.703979 C811.878235,403.065369 803.656372,420.557648 794.839661,437.744659 C783.564331,459.724548 755.696106,464.339783 737.656006,447.591797 C732.865906,443.144836 730.226440,437.413269 727.739990,431.577148 C718.406067,409.668793 709.072266,387.760162 699.809143,365.821808 C697.889465,361.275452 695.001099,358.126953 689.772644,358.313080 C684.797485,358.490173 682.110352,361.795044 680.308228,366.036346 C670.539490,389.026764 660.999512,412.118256 650.909119,434.966644 C644.940552,448.481812 634.496094,456.717865 619.277893,457.309753 C602.937134,457.945282 591.627136,449.722687 584.739014,435.511627 C579.515320,424.734497 575.224426,413.505249 570.518982,402.476929 C569.806274,400.806427 569.096497,399.134644 568.290955,397.241608 C566.567078,398.185669 566.544250,399.745453 566.110229,401.057281 C554.450012,436.298584 525.615967,457.202759 488.522583,457.224854 C447.031860,457.249542 405.541046,457.256348 364.050415,457.186707 C353.573792,457.169128 343.575012,454.907959 334.277954,449.897095 C318.455902,441.369507 310.181396,427.737335 309.953674,410.168854 C309.441864,370.684174 309.758484,331.188538 309.786774,291.697357 C309.790924,285.897095 312.549255,282.434631 317.114258,282.041199 C321.784332,281.638702 325.132324,284.923798 325.687897,290.974915 C326.052185,294.942902 325.930939,298.960419 325.933685,302.955811 C325.957458,337.281372 326.528015,371.619568 325.763580,405.927887 C325.276154,427.805145 340.713226,439.474060 357.090698,440.408386 C384.193085,441.954498 411.386444,440.968231 438.541779,440.783142 C438.813690,440.781281 439.083679,440.487183 439.359222,440.326813 C439.576477,439.253448 438.654572,438.935760 438.081177,438.423462 C413.497986,416.459564 402.802765,389.492035 412.015381,357.245300 C421.174316,325.186462 443.256500,305.451599 476.017181,298.836609 C509.473816,292.081055 544.883240,309.646515 560.711548,340.328735 C568.960815,356.319458 574.949097,373.343048 582.259460,389.770508 C587.810730,402.245148 593.126343,414.824493 598.642090,427.315155 C602.271851,435.534973 608.307922,441.392212 617.536011,441.427979 C626.748718,441.463654 633.002869,435.743195 636.577454,427.509460 C644.203003,409.944733 651.582275,392.273071 659.229980,374.302917 M476.394348,314.892853 C469.617004,316.233521 463.409729,319.046387 457.431427,322.382751 C435.380005,334.689453 421.593414,362.328461 425.498932,385.999268 C431.724609,423.732452 466.462097,444.411743 497.389038,440.901489 C540.890198,435.964020 567.307678,387.511200 547.155945,348.682800 C536.429443,328.014862 510.213074,308.254242 476.394348,314.892853 z"/>'+
+'<path fill="currentColor" d="M208.304749,453.594177 C205.874237,450.045990 205.946808,446.359680 205.946991,442.688538 C205.948898,405.363831 205.952423,368.039124 205.953217,330.714417 C205.953384,323.413788 205.948883,323.415161 198.460480,323.410278 C189.295914,323.404266 180.130753,323.457214 170.967026,323.365448 C165.339478,323.309113 162.590988,320.662048 162.646011,315.680756 C162.699020,310.881683 165.713699,307.829773 171.000015,307.755188 C180.662552,307.618866 190.334335,307.511780 199.990143,307.799225 C204.528671,307.934326 206.058105,306.543213 206.056030,301.883789 C206.050919,290.404114 205.637573,278.931183 206.554031,267.431122 C208.781021,239.485825 230.914673,214.742691 258.718262,209.704346 C275.439667,206.674194 291.155304,209.576218 306.047455,217.562119 C308.959625,219.123749 311.282898,221.102280 312.002045,224.507950 C313.207672,230.217438 308.079956,235.236755 302.388184,233.740799 C300.490417,233.242020 298.718903,232.195053 296.950989,231.280273 C264.189209,214.328018 228.356934,231.802124 222.900162,268.198486 C221.115356,280.103058 222.438126,292.473938 222.346527,304.631653 C222.321671,307.931580 224.717651,307.692871 226.905426,307.694824 C241.235474,307.707520 255.565659,307.674286 269.895508,307.732330 C275.208954,307.753845 278.524780,310.160736 279.208893,314.210510 C280.100037,319.485992 276.707916,323.332031 270.807068,323.370758 C256.810822,323.462646 242.813644,323.398468 228.816910,323.427002 C222.330643,323.440247 222.317642,323.471619 222.317200,330.127411 C222.314697,368.618622 222.301880,407.109863 222.347061,445.601013 C222.351578,449.451935 221.906311,453.019012 218.218826,455.119171 C214.774017,457.081116 211.501862,456.553406 208.304749,453.594177 z"/>'+
+'<path fill="currentColor" d="M703.485291,333.683868 C662.662354,328.513916 624.568787,315.905975 587.925049,298.547943 C560.030029,285.334198 534.041870,268.637390 506.860352,254.121841 C486.244598,243.112579 465.161438,233.166656 442.102417,228.338928 C399.580627,219.436401 361.272034,229.419510 326.444885,254.578094 C324.065186,256.297150 321.744385,258.097687 319.335358,259.906006 C318.067566,257.836700 319.537750,256.998474 320.227722,256.031769 C333.621216,237.265686 352.685547,226.795258 373.958435,219.773407 C414.652435,206.340912 453.746765,212.923523 492.069153,229.420258 C518.803528,240.928650 543.372498,256.362823 568.307617,271.111877 C609.634644,295.556732 653.185486,314.220856 700.577332,323.146790 C734.937561,329.618347 769.384583,329.912750 803.885498,324.216339 C828.699951,320.119232 852.470947,312.844940 874.781250,301.079376 C875.510925,300.694550 876.305664,300.412964 877.098450,300.179962 C877.347595,300.106720 877.689758,300.350250 879.082947,300.808411 C852.806274,318.083282 824.608215,327.710297 794.482910,332.616638 C764.318054,337.529419 734.161255,337.395111 703.485291,333.683868 z"/>'+
+'<path fill="currentColor" d="M775.920776,244.101440 C794.367554,265.907867 788.209412,297.710419 763.562378,309.448944 C738.568237,321.352722 708.506470,303.032806 707.636047,275.366913 C706.938904,253.210434 718.607483,236.982346 739.267090,232.512558 C753.279846,229.480850 765.569580,233.539703 775.920776,244.101440 M715.095581,277.183624 C715.590210,283.536774 718.049805,289.133881 722.006775,294.015259 C730.889954,304.973755 745.495850,308.847595 758.534241,303.869781 C771.175171,299.043701 779.918884,285.716919 779.378174,272.100586 C778.309631,245.191742 752.490967,230.109665 730.227051,243.703079 C718.237671,251.023285 713.967285,262.545654 715.095581,277.183624 z"/>'+
+'<path fill="currentColor" d="M811.694458,309.578247 C808.020996,307.806763 804.932678,305.846313 802.441895,303.086975 C800.676758,301.131531 799.145386,298.809448 801.674744,296.588684 C803.932434,294.606384 805.934204,296.150085 807.705750,297.944214 C814.187683,304.508606 821.881348,306.985352 830.920105,304.551300 C838.018005,302.639862 842.567566,297.212097 842.960144,290.336456 C843.338013,283.717987 839.991272,278.813049 832.770935,276.005341 C827.657288,274.016846 822.332214,272.570312 817.225525,270.566040 C807.460327,266.733490 802.220520,259.411957 803.004028,251.143295 C803.944214,241.222595 810.294739,234.274384 820.724182,232.219742 C828.760803,230.636475 836.295166,232.238205 843.110901,236.838989 C845.255066,238.286346 847.465820,240.129623 845.536804,242.927368 C843.795105,245.453384 841.419739,244.293320 839.391602,242.881805 C834.330383,239.359314 828.693359,238.492111 822.715515,239.231339 C816.135498,240.045059 811.497192,244.398651 810.528809,250.599442 C809.730957,255.708374 812.481812,260.391113 818.535889,263.039917 C823.091797,265.033234 827.931335,266.378876 832.646179,268.008118 C847.266174,273.060272 853.405151,284.097443 848.939575,297.306091 C845.401123,307.772400 832.458069,314.308716 819.702026,311.943085 C817.101807,311.460907 814.591919,310.491547 811.694458,309.578247 z"/>'+
+'</svg>';
+const navI={feed:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg>',
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  prof:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>'};
+function spn(d){const a=DAYS[d];if(!a||!a.length)return '';const max=5;const show=a.slice(0,max);
+  const bars=show.map(t=>`<i style="background:${T[t][0]}"></i>`).join('');
+  const extra=a.length>max?`<em>+${a.length-max}</em>`:'';
+  return `<div class="spn">${bars}${extra}</div>`;}
+function topbar(){return `<div class="tb"><span class="brand">${LOGO}<span class="role">Хост<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></span><span class="tb-ctx"></span><span class="tb-sys"><span class="tbb"><span class="bdot"></span>${sysB.bell}</span><span class="tbb">${sysB.gear}</span><span class="tbb">${sysB.logout}</span></span></div><div class="tb-edge"></div>`;}
+function cal(sel,web){let h='';const off=5;for(let i=0;i<35;i++){const d=i-off+1;const out=d<1||d>30;const c=['cc'];if(out)c.push('out');if(d===19)c.push('today');if(d===sel)c.push('sel');
+  h+=`<div class="${c.join(' ')}"><span class="nn">${out?(d<1?30+d:d-30):d}</span>${out?'':spn(d,web)}</div>`;}
+  return `<div class="calhd"><span class="mn">Червень 2026</span><div class="nv"><button>‹</button><button>›</button></div></div><div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="cg">${h}</div>`;}
+function dockKeys(active){const k=(id,ic,lbl)=>`<span class="dk ${id===active?'on':''}">${navI[ic]}<span class="lbl">${lbl}</span></span>`;return k('feed','feed','Стрічка')+k('cal','cal','Календар')+k('prof','prof','Профіль');}
+function dock(active){return `<div class="dockfade"></div><div class="dock">${dockKeys(active)}</div>`;}      // mobile: floats over content, fade
+function dockBar(active){return `<div class="webdockwrap"><div class="dock">${dockKeys(active)}</div></div>`;} // web: sits below the floating window
+const HICN={hall:'<svg viewBox="0 0 24 24"><path d="M3 21V8l9-5 9 5v13"/><path d="M3 21h18M9 21v-6h6v6"/></svg>',plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'};
+const HALLDAY={18:[['Зал 1 «Великий»','3 заняття · 08:00–19:00','var(--take)'],['Зал 2 «Камерний»','2 заняття · 18:00–20:00','var(--ai)'],['Зал «Тиша»','1 заняття · 08:00','var(--el)']]};
+function filterbar(){return `<div class="fbar"><span class="fchip">Усі зали ${HICN.chev}</span><span class="fchip">Усі викладачі ${HICN.chev}</span></div>`;}
+function menu(d){const halls=HALLDAY[d]||[];
+  return halls.map(h=>`<div class="mi"><span class="sq hallic" style="border-color:${h[2]};color:${h[2]}">${HICN.hall}</span><span class="mt"><b>${h[0]}</b><s>${h[1]}</s></span><span class="cnt">→</span></div>`).join('')+
+  `<div class="mi mk"><span class="sq" style="border-color:var(--take)">${HICN.plus}</span><span class="mt"><b>Створити заняття</b><s>на цю дату</s></span><span class="cnt">→</span></div>`;}
+const LANES=[
+ ['Зал 1','var(--take)',[['08:00','Hatha','Олена'],['12:00','Vinyasa','Ігор'],['19:00','Yin','Марія']]],
+ ['Зал 2','var(--ai)',[['18:00','Ashtanga','Дмитро'],['20:00','Power','Анна']]],
+ ['Тиша','var(--el)',[['08:00','Медитація','Олена']]]];
+function hallLanes(){return `<div class="lanes-h">18 черв · по залах</div><div class="lanes">`+
+  LANES.map(l=>`<div class="lane" style="--lc:${l[1]}"><div class="lh2">${l[0]}</div>`+
+    (l[2].length?l[2].map(e=>`<div class="ev"><div class="et2">${e[0]}</div><div class="en">${e[1]}</div><div class="ei">${e[2]}</div></div>`).join(''):`<div class="free">вільний</div>`)+
+    `</div>`).join('')+`</div>`;}
+
+function mobile(theme,label,mode){ // mode: 'cal' | 'sheet'
+  const sheet = mode==='sheet'
+    ? `<div class="scrim"></div><div class="sheet"><div class="grip"></div>${menu(18)}</div>` : '';
+  return `<div class="col"><div class="cl">${label}</div><div class="dev mob t-${theme}">${topbar()}<div class="body"><div class="calpane">${filterbar()}${cal(mode==='sheet'?18:19,false)}</div></div>${dock('cal')}${sheet}</div></div>`;}
+function web(theme,label){
+  return `<div class="col"><div class="cl">${label}</div><div class="dev web t-${theme}">${topbar()}<div class="body"><div class="calpane">${filterbar()}${cal(18,true)}</div><div class="detail">${hallLanes()}</div></div>${dockBar('cal')}</div></div>`;}
+
+document.getElementById('stage').innerHTML =
+  mobile('light','和紙 · мобіл — календар','cal') +
+  mobile('light','和紙 · мобіл — день → лист','sheet') +
+  web('light','和紙 · веб — master-detail') +
+  mobile('dark','墨 · мобіл — календар','cal');
+</script>
+</body>
+</html>
+</content>
