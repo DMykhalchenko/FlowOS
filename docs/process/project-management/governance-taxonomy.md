@@ -4,15 +4,13 @@
 **Related:** #181 (feature), #180 (epic)
 **Status:** Canonical — supersedes draft policies in issue comments.
 
-This document is the single authoritative reference for FlowOS governance taxonomy and backlog normalization policy. All governance tooling and workflows are derived from the definitions here and the local config files listed in the [Required Config Files](#required-local-governance-config-files) section.
+This document is the single authoritative reference for FlowOS governance taxonomy and backlog normalization policy. All governance tooling and workflows are derived from the definitions here.
 
 ---
 
 ## Canonical Label Taxonomy
 
-**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/LabelDefaults.cs` (tool-embedded)
-**Optional override shim:** `scripts/github/label-taxonomy.flowos.json` (used only when present; tool defaults apply when absent)
-**Human reference:** `docs/process/project-management/label-taxonomy.md`
+**Canonical source:** `docs/process/project-management/label-taxonomy.md`
 
 ### Format rule
 
@@ -32,7 +30,7 @@ All canonical labels use compact format: `type:feature`, `priority:P1`, `severit
 
 ### Color and description standard
 
-The tool's embedded defaults in `Defaults/LabelDefaults.cs` are canonical for colors and descriptions. The `flowos-github label sync` command applies them to GitHub. The `label-taxonomy.flowos.json` file is an optional override shim — if absent, the tool uses its embedded defaults. Future label additions must be made in `Defaults/LabelDefaults.cs` first (and optionally mirrored to the shim), then synced.
+Future label additions must be defined in `docs/process/project-management/label-taxonomy.md` first, then applied to GitHub via `gh label create` or `gh label edit`.
 
 ---
 
@@ -67,9 +65,7 @@ The following legacy labels are present in the repository for historical reasons
 
 ## Milestone Roadmap Configuration Policy
 
-**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` (tool-embedded)
-**Optional override shim:** `scripts/github/milestones.flowos.json` (used only when present; tool defaults apply when absent)
-**Human reference:** `docs/process/project-management/milestones-roadmap.md`
+**Canonical source:** `docs/process/project-management/milestones-roadmap.md`
 
 ### Canonical milestones
 
@@ -85,7 +81,7 @@ The following legacy labels are present in the repository for historical reasons
 
 - Every issue must be assigned to a milestone.
 - Milestone dates are planning targets and may be revised via an explicit update with owner approval.
-- Milestone configuration is updated in `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` first (and optionally mirrored to `milestones.flowos.json`); GitHub milestone is then synced via `flowos-github milestone normalize --apply --confirm` after owner review.
+- Milestone configuration is updated in `docs/process/project-management/milestones-roadmap.md` first; GitHub milestone is then created or updated via `gh api repos/{owner}/{repo}/milestones` after owner review.
 - Do not create ad-hoc GitHub milestones outside this config.
 
 ---
@@ -99,14 +95,11 @@ The following legacy labels are present in the repository for historical reasons
 1. Every active issue must be assigned to the FlowOS Roadmap project.
 2. Issues #174 and #175 are the only known exceptions as of 2026-06-02 (tool gap — `project assign` command not yet implemented).
 3. No scheduled workflow may automatically assign issues to projects.
-4. Assignment is performed manually via GitHub UI or via a future `flowos-github project assign` CLI command (not yet implemented — tracked in #174).
+4. Assignment is performed manually via GitHub UI.
 
 ---
 
 ## Project Field Policy
-
-**Canonical source:** `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` (tool-embedded)
-**Optional override shim:** `scripts/github/project-fields.flowos.json` (used only when present; tool defaults apply when absent)
 
 ### Canonical field mapping
 
@@ -134,7 +127,7 @@ The following legacy labels are present in the repository for historical reasons
 ### Mutation policy
 
 1. Project fields are never set automatically or on event-driven triggers.
-2. Sequence: `flowos-github project fields detect` → `project fields plan` → dry-run review → `project fields apply --plan ... --confirm`.
+2. Field updates are applied via GitHub Projects v2 UI or `gh api graphql` after owner review.
 3. The `--confirm` flag is always required for apply.
 4. Phase 2A (Work Type, Priority, Domain, Size) is complete as of 2026-06-01 (#192).
 5. Phase 2B (Target Milestone, Trace IDs, remaining ManualOnly fields) is deferred pending owner decisions.
@@ -143,22 +136,19 @@ The following legacy labels are present in the repository for historical reasons
 
 ## Parent Relation and Body Mirror Policy
 
-**Config file (authoritative):** `scripts/github/backlog-map.flowos.json`
-
 ### Two-tier relation model
 
 | Tier | Mechanism | Status |
 |------|-----------|--------|
-| Primary | GitHub native sub-issue links (first-class `Sub-issues` relation) | Created by `flowos-github relation ensure` / `relation repair` (default `--relation-mode NativePreferred`) and treated as the source of truth by `relation audit` (#1199) |
-| Fallback | Body mirror: `Parent relation: #N` line in issue body | Human-readable mirror only; never satisfies the relation on its own |
+| Primary | GitHub native sub-issue links (first-class `Sub-issues` relation) | Canonical — managed via GitHub UI |
+| Fallback | Body mirror: `Parent relation: #N` line in issue body | Human-readable reference only; never satisfies the relation on its own |
 
 ### Policy
 
-1. `backlog-map.flowos.json` is the local source of truth for all parent/child hierarchy.
-2. Native sub-issue links are the canonical relation. `relation audit` reports a pair as `Missing` (repairable) when only a body mirror exists — a body mirror alone no longer counts as present (#1199).
-3. Body mirror is a human-readable fallback only. `relation ensure` / `repair` default to `NativePreferred`: they create the native sub-issue link and fall back to a body mirror only when the native call cannot be made (`NativeOnly` fails hard instead; `BodyMirrorOnly` keeps the legacy text-only behaviour).
-4. New parent/child relations must be added to `backlog-map.flowos.json` first, then applied via `flowos-github relation repair --apply --confirm`.
-5. Never mutate body mirrors or sub-issue links without first consulting the backlog-map config.
+1. GitHub native sub-issue links are the canonical parent/child hierarchy. GitHub is the source of truth.
+2. A body mirror alone does not count as a present relation.
+3. New parent/child relations are created via GitHub UI (`Sub-issues` panel on the parent issue).
+4. Never remove sub-issue links or body mirrors without owner approval.
 
 ---
 
@@ -169,16 +159,15 @@ The following legacy labels are present in the repository for historical reasons
 GitHub state is a projection. All governance decisions begin with a report, not a mutation.
 
 ```text
-flowos-github [command]           → produces report/artifact (no mutation)
+flowos audit / flowos drift       → produces report/artifact (no mutation)
 Human / AI reviews report         → decides what to apply
-flowos-github [command] --apply --confirm  → applies exactly the approved set
+gh api / GitHub UI                → applies exactly the approved set
 ```
 
 ### Scheduled workflows
 
 - Scheduled workflows are report-only by default.
-- Scheduled workflows must not call `--apply`, `--confirm`, label edits, or project field writes.
-- Exception: `flowos-governance-audit.yml` runs `process re-evaluate --apply --confirm` for stale `status:needs-info` label removal only. This is non-destructive and idempotent.
+- Scheduled workflows must not trigger label edits or project field writes.
 
 ### Event-driven workflows
 
@@ -201,8 +190,9 @@ Every governance report run must emit:
 |----------|----------------|----------|-------|
 | `pr-ci.yml` | **Blocking** | No | Protects build/test/format; must pass for merge |
 | `podman-smoke.yml` | **Blocking** | No | Guards container runtime baseline |
-| `flowos-governance-audit.yml` | **Advisory** | Safe (stale label removal only) | Scheduled; report-first; `issues: write` for label removal only |
-| `issue-process.yml` | **Advisory** (owner decision pending) | Yes (`issues: write`) | Mutation on event trigger — pending owner decision to split into read-only validate + explicit apply |
+| `bug-severity-label.yml` | **Advisory** | Safe (severity label only) | Event-driven; label mutation on bug issue open/edit |
+| `lighthouse-ci.yml` | **Advisory** | No | Lighthouse performance audit on PR |
+| `ui-ci.yml` | **Advisory** | No | UI-specific CI checks |
 
 ### Policy rules
 
@@ -216,7 +206,7 @@ Every governance report run must emit:
 
 All mutations follow this sequence:
 
-1. **Detect** — run the appropriate `flowos-github` detect/audit command. No changes made.
+1. **Detect** — run `flowos audit <number>` or `flowos drift`. No changes made.
 2. **Plan** — run the plan command to classify each finding as `SafeToApply`, `RequiresConfirmation`, or `ManualOnly`.
 3. **Dry-run** — run the apply command without `--confirm`. Verify the planned changes match expectations.
 4. **Review** — owner (or authorized reviewer) reviews the dry-run output.
@@ -231,36 +221,29 @@ All mutations follow this sequence:
 
 ---
 
-## Required Local Governance Config Files
+## Governance Reference Documents
 
-| Artifact | Purpose | Authoritative for |
-|----------|---------|-------------------|
-| `tools/FlowOS.Tools.GitHub/Defaults/LabelDefaults.cs` | Canonical label definitions (name, color, description) | All label sync operations |
-| `tools/FlowOS.Tools.GitHub/Defaults/MilestoneDefaults.cs` | M0–M4 milestone roadmap | Milestone normalization |
-| `tools/FlowOS.Tools.GitHub/Defaults/ProjectFieldDefaults.cs` | FlowOS Roadmap project field definitions and valid options | Project field detect/plan/apply |
-| `scripts/github/backlog-map.flowos.json` | Canonical parent/child hierarchy | Relation repair and drift detection |
-| `scripts/github/flowos-github.config.json` | CLI global config (owner, repo, project) | All `flowos-github` commands |
-| `scripts/github/label-taxonomy.flowos.json` | Optional override shim for label definitions | Override only — absent = tool defaults apply |
-| `scripts/github/milestones.flowos.json` | Optional override shim for milestone roadmap | Override only — absent = tool defaults apply |
-| `scripts/github/project-fields.flowos.json` | Optional override shim for project field definitions | Override only — absent = tool defaults apply |
+| Document | Purpose |
+|----------|---------|
+| `docs/process/project-management/label-taxonomy.md` | Canonical label list (human-readable) |
+| `docs/process/project-management/milestones-roadmap.md` | M0–M4 milestone roadmap and scope |
+| `docs/process/project-management/github-workflow-policy-audit.md` | Per-workflow classification detail |
 
-These files must be kept in sync with the corresponding GitHub state. Config is the source of truth; GitHub is the projection.
+GitHub is the canonical source of truth. These documents define policy; GitHub state is authoritative.
 
 ---
 
-## Follow-Up Implementation Tasks
+## Follow-Up Tasks
 
 | ID | Task | Tracking issue | Priority |
 |----|------|----------------|----------|
-| FU-1 | Implement `flowos-github project assign` command | #174 | P2 |
 | FU-2 | Assign issues #174 and #175 to FlowOS Roadmap project (manual) | #174 | P2 |
 | FU-3 | Decide Target Milestone field type (Text vs SingleSelect) and apply | #174 | P2 |
-| FU-4 | Resolve `TRC-TBD-*` placeholder Trace IDs according to `issue-traceability-rules.md`; apply Trace IDs field | #174 | P2 |
+| FU-4 | Resolve `TRC-TBD-*` placeholder Trace IDs per `issue-traceability-rules.md`; apply Trace IDs field | #174 | P2 |
 | FU-5 | Define inference rules for Readiness, Risk, Owner Role, Team fields | #174 | P3 |
-| FU-6 | Implement `flowos-github relation apply --native` for native sub-issue links | deferred | P3 |
 | FU-7 | Decide `issue-process.yml` mutation model (keep inline or split report/apply) | #183 | P2 |
 | FU-8 | Delete legacy repository labels after zero-usage verification (`type: *`, `priority:high/medium`) | dedicated PR | P3 |
-| FU-9 | Implement Phase 2B project field apply for deferred ManualOnly fields | #174 | P3 |
+| FU-9 | Apply Phase 2B project fields for deferred ManualOnly fields | #174 | P3 |
 
 ---
 
