@@ -220,6 +220,11 @@ keys. **Only the SOPS-encrypted `secrets/<env>.sops.env` is committed; never a p
 
 ### Deploy (build off-prod → GHCR → VPS pull)
 
+> **Staging deploys are automated.** The flowos-ops daemon (`MainBranchDeployService`) triggers a
+> `deploy-staging` pipeline on every merge to `main`: builds the image, pushes to GHCR, pulls on
+> the VPS, and restarts the web container. No manual steps 1–2 are needed for staging.
+> Production promotion (step 3) remains manual.
+
 **Step 1 — build and push (run on developer machine, not on the VPS):**
 
 ```sh
@@ -231,18 +236,24 @@ podman push ghcr.io/dmykhalchenko/flowos-web:$TAG
 podman inspect --format '{{index .RepoDigests 0}}' ghcr.io/dmykhalchenko/flowos-web:$TAG
 ```
 
-**Step 2 — deploy to staging (run on VPS):**
+**Step 2 — deploy to staging (automated; manual fallback below):**
 
 ```sh
 # pre-deploy backup (skip on first-ever deploy — no DB yet):
 pg_dump -U flowos -h localhost flowos | gzip > backup-$(date +%Y%m%d-%H%M%S).sql.gz
 
-# pull latest and restart:
-podman-compose -f compose.staging.yaml pull
-FLOWOS_APPLY_MIGRATIONS=true podman-compose -f compose.staging.yaml up -d
+# stop and remove web + cloudflared (podman-compose doesn't support --force-recreate):
+docker stop flowos_cloudflared_1 flowos_web_1 2>/dev/null
+docker rm flowos_cloudflared_1 flowos_web_1 2>/dev/null
+
+# pull latest image (FLOWOS_IMAGE_TAG must be set in ~/flowos/.env):
+docker pull ghcr.io/dmykhalchenko/flowos-web:latest
+
+# bring the stack back up:
+cd ~/flowos && FLOWOS_APPLY_MIGRATIONS=true docker compose -f compose.staging.yaml up -d
 
 # verify health:
-curl -f http://localhost:<web-port>/health/ready
+curl -f http://localhost:8080/health/ready
 ```
 
 **Step 3 — promote staging digest to production (run on VPS):**
