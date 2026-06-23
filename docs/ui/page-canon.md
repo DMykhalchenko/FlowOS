@@ -116,6 +116,22 @@ The projection lives in the **Web layer** (the composition root — the only lay
 
 > ⚠️ From `sitemap.md`: several public pages (`/pages/…`, `/s/{slug}/classes`, `/s/{slug}/book`) currently fall back to `MainLayout` and `/s/.../book` is `[Authorize]` — reconcile the public funnel to `LandingLayout` + a consistent auth stance.
 
+## 8a. Transactional, management & marketing surfaces (visual canon)
+
+Patterns locked from `brand-assets/pages/*` (illustrations, not the law; where an эталон disagrees it wins). All obey §0–§4a (lines/tone, no card-fills, editing-surface = drum + contextual dock + Guide).
+
+- **Event detail + registration** (`event-detail.html`): the «детальніше»/«записатися» destination — hero photo · info line-rows · capacity meter · contextual dock primary by state. **Booking ≠ payment** (presence constitutes the act): «Записатися» creates a Booking; the register sheet offers pay-timing — **візит з абонемента / оплатити зараз / оплатити після**. **From registration the student is a trust actor**: the cancel sheet warns that cancelling without a reason may affect trust and offers to notify the teacher with a reason. States: free → Записатися · booked → Оплатити/Скасувати · full → waitlist.
+- **Payment & accept** (`payment.html`): studio client payment, **separate from platform billing** (platform holds no funds — records a fact). Student pays **now (card)** or **after (terminal/cash)**; payment is not required to book. Host accepts via **Термінал (POS) / Онлайн-посилання / Готівка** (recorded-fact) → проведено. **Refund** only for a completed payment, with a reason, same method. UAH (kopecks storage); status = dot+text.
+- **Post-act trust decision** (`trust-reflection.html`): appears **only for events that occurred** (presence confirmed; ~24h window). An **event recap window** (time · discipline · hall · teacher · attendees, with the event photo) → an **unobtrusive** «Чи змінила ця подія вашу довіру?» → only after «Так», a per-role choice **«Зміцнила / Послабила»** on the triad edges (→ teacher, → space/host; **never** student↔student). Direction only — weight is system config. **Never numeric, never stars/reviews, one-sided & private** (recipient never sees it). Neutral = not answering.
+- **Content Hub management** (`content-hub.html`): role-specific (teacher and above), via gear → «Контент-хаб». Self-presentation; optional assist (templates/hints). Pages list (status Чернетка/Опубліковано/Архів) → **block editor** (editing-surface §4a: ordered blocks Heading·Text·CTA·Embed·Image·Gallery + «Додати блок» bottom-sheet) + slug (change = URL-change warning) + **edit-live** notice (no draft-of-published). Web master-detail. Not a feed.
+- **Host calendar** (`host-calendar.html`): host-scoped FlowCalendar — **hall/staff filter**; day grouped **by hall**; web day-detail = **per-hall timetable lanes** (time · discipline · instructor). Sees studio load + who teaches where.
+- **CRM client card** (`crm-client.html`): the studio's record of a person (where «Нові учні» leads). Header + stat strip + **FlowPlate actions on top** (Написати·Абонемент·Записати·Оплата) + line-row sections (membership · activity · contact · **private note**). **Довіра is never shown.** Web master-detail.
+- **Studio venues** (`studio-venues.html`): hall management — list with **hall photos** → editing-surface (photo «Замінити фото» + Назва + Місткість slider + Обладнання) + contextual dock. Feeds the venue picker on session-create; hall capacity caps class capacity.
+- **«Нові учні»** (`new-students-feed.html`): a **relationship feed** (not a time-axis) — newest joiners on top; next action «Привітати»; welcomed sink with ✓.
+- **Landing** (`landing.html`, Public-Marketing): hero = the **enlarged barrel** cycling the three-role promise (гостинність · знання · допитливість); a **zoomed/cropped event-wheel** block (focus card sharp, periphery blurred — studios/teachers showing through) + side text; a **per-role value** block; a **language switcher** in the top bar (the in-app nav-dock is app-only); on narrow the wheel/devices collapse to one phone.
+
+**Brand mark / favicon** (`brand-assets/components/favicon/*`): the **triskelion** (triad — three roles, one flow; three eyes), **take-on-washi** with a dark pair; sizes 16/32/180/512 + transparent mark.
+
 ## 9. Themes, motion, accessibility
 
 light + dark one law; one component per form-factor (overflow → bottom-sheet on mobile); `prefers-reduced-motion` → static; `prefers-contrast` → deepen tone, no lines. AA contrast on content/actions in both themes.
