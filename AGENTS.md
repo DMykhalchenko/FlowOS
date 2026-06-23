@@ -154,7 +154,7 @@ Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work 
 
 ## GitHub Issue and PR Workflow
 
-GitHub is a **projection** of the config files in `scripts/github/*`. Never treat GitHub as the source of truth. Issue body links are not canonical hierarchy — GitHub Relations/Sub-issues are. PRs close the exact implementation issue, never parent epics unless the epic is complete.
+GitHub is the **canonical source of truth** for issue state, hierarchy, and project fields. GitHub native sub-issues are the authoritative parent/child relation — body mirror text (`Parent relation: #N`) is a human-readable fallback only. PRs close the exact implementation issue, never parent epics unless the epic is complete.
 
 Before creating, updating, reviewing, or planning any Epic/Feature/Task/Bug/PR: inspect `.github/ISSUE_TEMPLATE/*`, `.github/pull_request_template.md`, and recent issues/PRs of the same type, then follow the current format exactly.
 
