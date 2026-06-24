@@ -9,6 +9,7 @@
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -24,20 +25,34 @@
                           ActiveId="@_activeGroupId"
                           OnActivate="@OnGroupActivate"
                           AriaLabel="@Localizer["Feed.PageTitle"]" />
+        @if (_tabs.Count > 0)
+        {
+            <FlowFeedGroupBar Tabs="_tabs" ActiveId="_activeId" OnActivate="ActivateAsync" />
+        }
 
         @if (_feedState == FeedState.Loading)
         {
             <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
-                <div class="me-skel me-skel--hdr"></div>
                 <div class="me-skel me-skel--card"></div>
                 <div class="me-skel me-skel--card"></div>
-                <div class="me-skel me-skel--hdr"></div>
                 <div class="me-skel me-skel--card"></div>
             </div>
         }
         else if (_feedState == FeedState.Error)
         {
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
+            <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
+        }
+        else if (Visible.Count == 0)
+        {
+            @* Empty feed → a suggested action, no toolbar (component-canon §6a). *@
+            <div class="fd-empty">
+                <p class="fd-empty-msg">@Localizer["Feed.Empty"]</p>
+                @if (_active?.AllowsCreate == true)
+                {
+                    <button type="button" class="fd-empty-action" @onclick="@(() => OnCreateType("class"))">@CreateLabel</button>
+                }
+            </div>
         }
         else
         {
@@ -63,6 +78,23 @@
                     }
                 </div>
             }
+            <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
+                             IsHost="@(_active?.Role == FeedRole.Host)"
+                             ScrollFree="_scrollFree"
+                             ScrollFreeChanged="OnScrollFreeChanged"
+                             SearchText="_query"
+                             OnSearch="OnSearch"
+                             OnCreateType="OnCreateType" />
+
+            <div class="fd @(_scrollFree ? "fd-free" : "")">
+                @for (var i = 0; i < Visible.Count; i++)
+                {
+                    var it = Visible[i];
+                    <div class="fd-item" style="--d:@i">
+                        <FlowCard Item="@it" OnOpen="@(() => OpenItem(it))" />
+                    </div>
+                }
+            </div>
         }
     }
 </div>
@@ -72,6 +104,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PlatformActorId? _actorId;
+    private TenantId? _tenantId;
     private bool _initialized;
 
     private IReadOnlyList<FeedGroup> _groups = [];
@@ -90,11 +123,31 @@
         string.IsNullOrWhiteSpace(_searchText)
             ? _items
             : _items.Where(i => i.Title.Contains(_searchText, StringComparison.OrdinalIgnoreCase));
+    private IReadOnlyList<FeedGroup> _groups = [];
+    private IReadOnlyList<FlowFeedTab> _tabs = [];
+    private string? _activeId;
+    private FeedGroup? _active;
+
+    private List<IEventFeedItem> _items = [];
+    private string _query = string.Empty;
+    private bool _scrollFree;
+
+    private string CreateLabel => Localizer["Feed.Create"];
+
+    // Client-side search over the loaded window — title / studio / instructor.
+    private IReadOnlyList<IEventFeedItem> Visible =>
+        string.IsNullOrWhiteSpace(_query)
+            ? _items
+            : [.. _items.Where(i =>
+                i.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase))];
 
     protected override async Task OnParametersSetAsync()
     {
         var prev = _actorId;
         (_actorId, var tenantId, var roles) = await GetContextAsync();
+        await ResolveIdentityAsync();
         _initialized = true;
 
         if (_actorId is not null && _actorId != prev)
@@ -114,11 +167,35 @@
         _activeGroup   = _groups.FirstOrDefault(g => g.Id == groupId);
         _searchText    = string.Empty;
         await LoadFeedAsync();
+            _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+            _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
+            _active = _groups.Count > 0 ? _groups[0] : null;
+            _activeId = _active?.Id;
+            await LoadActiveAsync();
+        }
     }
 
-    private async Task LoadFeedAsync()
+    private async Task ActivateAsync(string id)
     {
         if (_activeGroup is null) return;
+        var next = _groups.FirstOrDefault(g => g.Id == id);
+        if (next is null || next.Id == _activeId)
+            return;
+        _active = next;
+        _activeId = next.Id;
+        _query = string.Empty;
+        await LoadActiveAsync();
+    }
+
+    private async Task LoadActiveAsync()
+    {
+        if (_active is null)
+        {
+            _feedState = FeedState.Loaded;
+            _items = [];
+            return;
+        }
+
         _feedState = FeedState.Loading;
         StateHasChanged();
         try
@@ -128,6 +205,9 @@
             _items = [.. items.OrderBy(i => i.FeedTime)];
             _tabs = [.. _tabs.Select(t =>
                 t.Id == _activeGroupId ? t with { Count = _items.Count > 0 ? _items.Count : null } : t)];
+            var items = await _active.Loader(now, now.AddDays(90));
+            // Nearest upcoming first → that is the drum focus (top); later items recede below.
+            _items = [.. items.OrderBy(i => i.FeedTime)];
             _feedState = FeedState.Loaded;
         }
         catch
@@ -171,4 +251,48 @@
 
         return (actorId, tenantId, roles);
     }
+    private void OnScrollFreeChanged(bool free) => _scrollFree = free;
+
+    private void OnSearch(string q) => _query = q ?? string.Empty;
+
+    private void OnCreateType(string type) => Nav.NavigateTo("/admin/schedule/new");
+
+    private void OpenItem(IEventFeedItem item)
+    {
+        // Event-detail route lands with F2/T1; no-op until then.
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+        var user = (await AuthenticationStateTask).User;
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actorId = actor is not null && Guid.TryParse(actor, out var ag) ? new PlatformActorId(ag) : null;
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+    }
+
+    private IReadOnlyList<string> ResolveRoles()
+    {
+        var user = AuthenticationStateTask is null ? null : AuthenticationStateTask.Result.User;
+        // Everyone is a consumer (Актуальне); creator surfaces are added by facet role.
+        var roles = new List<string> { FlowOSRoles.Student };
+        if (user is not null)
+        {
+            if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
+            if (user.IsInRole(FlowOSRoles.Host)) roles.Add(FlowOSRoles.Host);
+        }
+        return roles;
+    }
+
+    private string GroupLabel(string id) => id switch
+    {
+        FeedGroupPolicy.ActualId => Localizer["Feed.GroupActual"],
+        FeedGroupPolicy.ScheduleId => Localizer["Feed.GroupSchedule"],
+        FeedGroupPolicy.StudioId => Localizer["Feed.GroupStudio"],
+        _ => id,
+    };
 }
