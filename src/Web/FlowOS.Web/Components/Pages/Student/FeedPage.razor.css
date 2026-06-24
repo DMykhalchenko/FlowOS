@@ -37,96 +37,11 @@
 .me-skel--hdr  { height: 36px; width: 60%; }
 .me-skel--card { height: 80px; }
 
-/* Accordion section */
-.me-section {
-    border: 1px solid var(--line-1);
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--paper);
-}
-
-.me-section-hdr {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    background: var(--paper-1);
-    transition: background .1s ease;
-}
-
-.me-section-hdr::-webkit-details-marker { display: none; }
-
-.me-section-hdr:hover { background: var(--take-lo); }
-.me-section:focus-within > .me-section-hdr { outline: 2px solid var(--take); outline-offset: -2px; }
-
-.me-section-title {
-    flex: 1;
-    font-family: var(--sans);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .06em;
-    text-transform: uppercase;
-    color: var(--sumi-2);
-}
-
-.me-section-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 var(--space-1);
-    border-radius: 10px;
-    background: var(--take);
-    color: var(--paper);
-    font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-}
-
-/* Chevron rotates on open */
-.me-section-chevron {
-    width: 16px;
-    height: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--sumi-3);
-    transition: transform .15s ease;
-}
-
-.me-section-chevron::after {
-    content: '';
-    display: block;
-    width: 7px;
-    height: 7px;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-2px);
-}
-
-.me-section[open] > .me-section-hdr .me-section-chevron::after {
-    transform: rotate(-135deg) translateY(-2px);
-}
-
-.me-section-body {
+/* Drum feed — flat ordered list, future-on-top (sorted by FeedTime asc) */
+.me-drum {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-3);
-}
-
-.me-section-empty {
-    margin: 0;
-    font-family: var(--sans);
-    font-size: 13px;
-    color: var(--sumi-3);
-    text-align: center;
-    padding: var(--space-3) 0;
 }
 
 @media (max-width: 480px) {

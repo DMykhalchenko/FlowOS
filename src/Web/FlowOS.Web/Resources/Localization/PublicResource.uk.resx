@@ -682,6 +682,15 @@
   <data name="Feed.SectionLater" xml:space="preserve">
     <value>Далі</value>
   </data>
+  <data name="Feed.GroupActual" xml:space="preserve">
+    <value>Актуальне</value>
+  </data>
+  <data name="Feed.GroupSchedule" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="Feed.GroupStudio" xml:space="preserve">
+    <value>Студія</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>
