@@ -50,11 +50,6 @@
 
 .me-skel--card { height: 80px; }
 
-/* Drum feed — flat ordered list, future-on-top (sorted by FeedTime asc) */
-.me-drum {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
 /* The active feed = a vertical drum. Nearest-upcoming is the focus (top, full); later items recede
    toward the observer's distance via perspective (component-canon §6a) — motion, never a fill. */
 .fd {
@@ -73,6 +68,21 @@
     opacity: max(.42, calc(1 - var(--d, 0) * .12));
     transition: transform .2s ease, opacity .2s ease;
 }
+
+/* Recede depth by position (CSP-safe — no inline style; #602). Nearest-upcoming (top) = focus. */
+.fd-item:nth-child(1) { --d: 0; }
+.fd-item:nth-child(2) { --d: 1; }
+.fd-item:nth-child(3) { --d: 2; }
+.fd-item:nth-child(4) { --d: 3; }
+.fd-item:nth-child(5) { --d: 4; }
+.fd-item:nth-child(6) { --d: 5; }
+.fd-item:nth-child(7) { --d: 6; }
+.fd-item:nth-child(8) { --d: 7; }
+.fd-item:nth-child(9) { --d: 8; }
+.fd-item:nth-child(10) { --d: 9; }
+.fd-item:nth-child(11) { --d: 10; }
+.fd-item:nth-child(12) { --d: 11; }
+.fd-item:nth-child(n+13) { --d: 12; }
 
 .fd-item:hover,
 .fd-item:focus-within {
