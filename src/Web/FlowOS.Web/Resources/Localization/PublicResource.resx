@@ -655,6 +655,18 @@
   <data name="Feed.Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
+  <data name="Feed.GroupActual" xml:space="preserve">
+    <value>Latest</value>
+  </data>
+  <data name="Feed.GroupSchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Feed.GroupStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
+  <data name="Feed.Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
   <data name="Feed.Booked" xml:space="preserve">
     <value>You have a booking</value>
   </data>
