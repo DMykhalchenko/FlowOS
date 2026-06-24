@@ -97,7 +97,7 @@ public sealed class ActOccurrence : ITenantOwned
     }
 
     // Optional per-participant, per-edge signal → drives M6 AppendActEntry via TrustSignalIssued (DEC-044).
-    public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind)
+    public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment)
     {
         if (Status != OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.presence_key_not_assembled");
@@ -118,7 +118,7 @@ public sealed class ActOccurrence : ITenantOwned
         if (subjectPart.Role != edgeKind)
             throw new InvalidOperationException("act.edge_nature_mismatch");
 
-        _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, DateTimeOffset.UtcNow));
+        _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, sentiment, DateTimeOffset.UtcNow));
     }
 
     private void EmitEdgeEligibilities()

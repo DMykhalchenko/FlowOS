@@ -148,7 +148,7 @@ public sealed class ActOccurrenceTests
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), ASubject(), ActRole.Teacher));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), ASubject(), ActRole.Teacher, TrustSentiment.Strengthened));
         Assert.Equal("act.presence_key_not_assembled", ex.Message);
     }
 
@@ -163,7 +163,7 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(student2, host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student1, student2, ActRole.Student));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student1, student2, ActRole.Student, TrustSentiment.Strengthened));
         Assert.Equal("act.student_student_edge_forbidden", ex.Message);
     }
 
@@ -175,7 +175,7 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), host, ActRole.Host));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), host, ActRole.Host, TrustSentiment.Strengthened));
         Assert.Equal("act.signaller_not_participant", ex.Message);
     }
 
@@ -191,7 +191,7 @@ public sealed class ActOccurrenceTests
         occ.Seal(AlwaysAssembled);
 
         // Student signals towards teacher but claims edgeKind = Host (mismatch)
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, teacher, ActRole.Host));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, teacher, ActRole.Host, TrustSentiment.Strengthened));
         Assert.Equal("act.edge_nature_mismatch", ex.Message);
     }
 
@@ -206,12 +206,13 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        occ.IssueTrustSignal(student, teacher, ActRole.Teacher);
+        occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Weakened);
 
         var signal = Assert.Single(occ.DomainEvents.OfType<TrustSignalIssued>());
         Assert.Equal(student, signal.Signaller);
         Assert.Equal(teacher, signal.Subject);
         Assert.Equal(ActRole.Teacher, signal.EdgeKind);
+        Assert.Equal(TrustSentiment.Weakened, signal.Sentiment);
         Assert.Equal(occ.Id.Value, signal.OccurrenceCorrelationId);
     }
 
