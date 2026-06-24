@@ -4,7 +4,10 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @inject INotificationsAdminClient NotificationsClient
 @inject FlowOS.Web.Components.ShellGateState ShellGate
+@inject FlowOS.Web.Components.ActiveFacetState ActiveFacet
+@using FlowOS.Web.Components
 @using FlowOS.Web.Notifications
+@using FlowOS.Modules.Platform.Domain.Identity
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="flow-shell">
@@ -16,6 +19,7 @@
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
+                        <RoleFacetMenu Items="_facets" Active="_activeFacet" OnSelect="OnFacetSelect" />
                         <span class="flow-header-badge-wrap">
                             <a href="/admin/notifications"
                                class="flow-hact"
@@ -78,12 +82,16 @@
     private PeriodicTimer? _timer;
     private CancellationTokenSource? _cts;
 
+    private List<FacetOption> _facets = [];
+    private AppFacet _activeFacet;
+
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
         ShellGate.Changed += OnGateChanged;
 
         var user = await GetUserAsync();
+        BuildFacets(user);
         if (TryGetTenantId(user, out var tenantId))
         {
             _tenantId = tenantId;
@@ -156,6 +164,31 @@
     }
 
     private void OnGateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private void BuildFacets(ClaimsPrincipal user)
+    {
+        var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
+        if (user.IsInRole(FlowOSRoles.Teacher)) held.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
+        if (user.IsInRole(FlowOSRoles.Host)) held.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
+        _facets = held;
+        _activeFacet = ActiveFacet.Active ?? held[0].Facet;
+        if (ActiveFacet.Active is null)
+            ActiveFacet.SetFacet(_activeFacet);
+    }
+
+    private void OnFacetSelect(AppFacet facet)
+    {
+        _activeFacet = facet;
+        ActiveFacet.SetFacet(facet);
+        Nav.NavigateTo(FacetHome(facet));
+    }
+
+    private static string FacetHome(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher => "/practitioner/profile",
+        AppFacet.Host => "/dashboard",
+        _ => "/me/feed",
+    };
 
     public async ValueTask DisposeAsync()
     {

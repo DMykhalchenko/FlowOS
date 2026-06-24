@@ -316,4 +316,13 @@
   <data name="Space.Active" xml:space="preserve">
     <value>Поточний простір</value>
   </data>
+  <data name="Facet.Student" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Facet.Teacher" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Facet.Host" xml:space="preserve">
+    <value>Хост</value>
+  </data>
 </root>
