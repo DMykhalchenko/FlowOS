@@ -829,6 +829,16 @@ a {
     .flow-select {
         font-size: 16px;
     }
+
+    /* Every focusable text control — including component-scoped ones that don't use the canonical
+       Flow* inputs (.ftb-input, .pp-input, .cl-input, .ob-text-input, .ev-reason, …) — must be ≥16px
+       on touch so iOS never zooms on focus. !important overrides the per-component desktop densities
+       (whose scoped selectors otherwise win on specificity). Excludes non-text controls. */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="file"]):not([type="color"]),
+    textarea,
+    select {
+        font-size: 16px !important;
+    }
 }
 
 /* Blazor validation message — washi ouchre, under the input */
