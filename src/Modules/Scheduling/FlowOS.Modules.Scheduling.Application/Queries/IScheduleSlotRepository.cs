@@ -7,6 +7,8 @@ namespace FlowOS.Modules.Scheduling.Application.Queries;
 public interface IScheduleSlotRepository
 {
     Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken);
+    // Cross-tenant by-id lookup (event detail opened from a platform-scoped feed).
+    Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken);
     Task<int> CountByTenantAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);

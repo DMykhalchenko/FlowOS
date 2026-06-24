@@ -41,6 +41,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetStudentFeedHandler>();
         services.AddScoped<GetTeacherFeedHandler>();
         services.AddScoped<GetHostFeedHandler>();
+        services.AddScoped<GetEventDetailHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
 
         return services;
