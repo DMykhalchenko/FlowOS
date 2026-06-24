@@ -37,6 +37,18 @@ internal sealed class EfEdgeRepository : IEdgeRepository
         return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
     }
 
+    public async Task<IReadOnlyList<RecentStudentEdge>> GetRecentStudentsForTeacherAsync(PlatformActorId teacherId, int take, CancellationToken cancellationToken)
+    {
+        var rows = await _db.TeacherStudentEdges
+            .Where(e => e.TeacherId == teacherId)
+            .OrderByDescending(e => e.EstablishedAt)
+            .Take(take)
+            .Select(e => new { e.StudentId.Value, e.EstablishedAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return rows.Select(r => new RecentStudentEdge(new PlatformActorId(r.Value), r.EstablishedAt)).ToList().AsReadOnly();
+    }
+
     public Task AddTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken)
     {
         _db.TeacherStudentEdges.Add(edge);

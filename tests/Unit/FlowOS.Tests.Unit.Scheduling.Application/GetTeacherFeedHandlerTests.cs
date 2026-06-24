@@ -1,0 +1,76 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+public sealed class GetTeacherFeedHandlerTests
+{
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2025, 6, 1, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Later = Now.AddHours(1);
+    private static readonly DateTimeOffset WindowEnd = Now.AddDays(30);
+
+    [Fact]
+    public async Task GetFeed_ReturnsTheTeachersOwnOpenSlots()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Olena");
+        instructor.LinkActor(teacher);
+
+        var open = ScheduleSlot.Create(Studio, "Morning Hatha", new TimeRange(Now, Later), 8, instructor.Id);
+        open.OpenBooking();
+        var draft = ScheduleSlot.Create(Studio, "Draft", new TimeRange(Later, Later.AddHours(1)), 8, instructor.Id);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(open, CancellationToken.None);
+        await slots.AddAsync(draft, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetTeacherFeedHandler(instructors, slots);
+        var result = await handler.HandleAsync(new GetTeacherFeedQuery(teacher, Now, WindowEnd), CancellationToken.None);
+
+        Assert.Single(result);
+        Assert.Equal(open.Id.Value, result[0].Id);
+        Assert.Equal("Olena", result[0].InstructorDisplayName);
+        Assert.Equal(Studio.Value, result[0].TenantId);
+        Assert.Equal(8, result[0].CapacityTotal);
+    }
+
+    [Fact]
+    public async Task GetFeed_ActorNotAnInstructor_ReturnsEmpty()
+    {
+        var handler = new GetTeacherFeedHandler(new FakeStudioInstructorRepository(), new FakeScheduleSlotRepository());
+        var result = await handler.HandleAsync(
+            new GetTeacherFeedQuery(new PlatformActorId(Guid.NewGuid()), Now, WindowEnd), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetFeed_ExcludesAnotherInstructorsSlots()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var mine = StudioInstructor.Create(Studio, "Olena");
+        mine.LinkActor(teacher);
+        var other = StudioInstructor.Create(Studio, "Ihor");
+
+        var otherSlot = ScheduleSlot.Create(Studio, "Not Mine", new TimeRange(Now, Later), 8, other.Id);
+        otherSlot.OpenBooking();
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(otherSlot, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(mine, CancellationToken.None);
+        await instructors.AddAsync(other, CancellationToken.None);
+
+        var handler = new GetTeacherFeedHandler(instructors, slots);
+        var result = await handler.HandleAsync(new GetTeacherFeedQuery(teacher, Now, WindowEnd), CancellationToken.None);
+
+        Assert.Empty(result);
+    }
+}

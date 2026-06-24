@@ -33,6 +33,7 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<RevokeRelationshipChannelHandler>();
         services.AddScoped<GetTeachersForStudentHandler>();
         services.AddScoped<GetStudentsForTeacherHandler>();
+        services.AddScoped<GetNewStudentsForTeacherHandler>();
         services.AddScoped<AddEventParticipantToClientBaseHandler>();
 
         return services;
