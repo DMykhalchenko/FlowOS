@@ -42,14 +42,14 @@
             <button type="button" class="cg-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
         </div>
     }
-    else if (_columns.All(c => c.Items.Count == 0))
-    {
-        <div class="cg-empty">
-            <p class="cg-empty-msg">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
-        </div>
-    }
     else
     {
+        @* The week grid always renders so the calendar keeps its shape and navigation when empty;
+           the empty message is a quiet note above it, not a replacement for the grid. *@
+        @if (_columns.All(c => c.Items.Count == 0))
+        {
+            <p class="cg-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+        }
         <div class="cg-grid">
             @foreach (var col in _columns)
             {

@@ -212,6 +212,15 @@
     color: var(--sumi-3);
 }
 
+/* quiet note shown above the (still-rendered) grid when the month has no events */
+.mg-empty-note {
+    margin: 0 0 var(--space-3);
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
 .mg-retry {
     margin-top: var(--space-3);
     padding: var(--space-2) var(--space-4);
