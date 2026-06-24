@@ -1,0 +1,84 @@
+/* Стрічка ring — tonal panel separated from the drum by tone + a soft shadow. Active centred and
+   full; neighbours peek and recede; stripes between. No fills — state is contrast + coming forward. */
+.fr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 10px 14px;
+    background: var(--paper-1);
+    border-radius: 16px;
+    box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .35);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    overflow: hidden;
+}
+
+.fr-active {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 2px 14px;
+    flex: 0 0 auto;
+}
+
+.fr-active-label {
+    font-family: 'Zen Old Mincho', serif;
+    font-size: 18px;
+    color: var(--sumi);
+    white-space: nowrap;
+    text-shadow: 0 0 14px var(--take-glow);
+}
+
+.fr-count {
+    font-family: 'Zen Kaku Gothic Antique', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--take);
+}
+
+/* peeking neighbours — recede via scale + atmospheric fade */
+.fr-peek {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    padding: 2px 6px;
+    max-width: 33%;
+    transform: scale(.86);
+    opacity: .42;
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.fr-peek:hover,
+.fr-peek:focus-visible {
+    opacity: .7;
+    transform: scale(.92);
+    outline: none;
+}
+
+.fr-peek-label {
+    font-family: 'Zen Old Mincho', serif;
+    font-size: 14px;
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+}
+
+/* stripe separators — narrow line, widen toward the active centre to read as movement */
+.fr-stripe {
+    flex: 0 0 auto;
+    width: 1px;
+    height: 18px;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 30% 70%, transparent);
+}
+
+:global(.t-dark) .fr {
+    box-shadow: 0 6px 18px -12px rgba(0, 0, 0, .6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fr-peek { transition: none; }
+}

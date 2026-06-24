@@ -1,0 +1,121 @@
+@* FlowFeedToolbar — sits between the ring and the drum, only when the feed has items (the caller
+   decides). Tonal plate holding: scroll-mode тумблер (canon Switch) · adaptive search · «Створити».
+   Consumer feeds keep the full search and omit «Створити»; creator feeds collapse search to an icon
+   and carry «Створити», which opens a role-specific bottom-sheet of event types (component-canon §6a). *@
+
+<div class="ftb">
+    <FlowSegmented Items="@(new[] { ByOneLabel, FreeLabel })"
+                   ActiveIndex="@(ScrollFree ? 1 : 0)"
+                   ActiveIndexChanged="OnScrollChanged"
+                   Divided="true"
+                   Class="ftb-seg" />
+
+    <div class="ftb-search @(SearchOpen ? "is-open" : "")">
+        @if (SearchOpen)
+        {
+            <span class="ftb-lupa" aria-hidden="true"><FlowIcon Name="search" Size="16" /></span>
+            <input class="ftb-input" type="search" value="@_query"
+                   placeholder="@SearchPlaceholder" aria-label="@SearchPlaceholder"
+                   @oninput="OnInput" />
+            @if (AllowsCreate)
+            {
+                <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetLabel">✕</button>
+                <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmLabel">✓</button>
+            }
+        }
+        else
+        {
+            <button type="button" class="ftb-icon" @onclick="ExpandSearch" aria-label="@SearchPlaceholder">
+                <FlowIcon Name="search" Size="18" />
+            </button>
+        }
+    </div>
+
+    @if (AllowsCreate)
+    {
+        <button type="button" class="ftb-create" @onclick="ToggleCreate" aria-haspopup="dialog" aria-expanded="@_createOpen">
+            <span class="ftb-plus" aria-hidden="true">+</span>@CreateLabel
+        </button>
+    }
+</div>
+
+@if (_createOpen)
+{
+    <div class="ftb-scrim" @onclick="CloseCreate"></div>
+    <div class="ftb-sheet" role="dialog" aria-label="@CreateLabel">
+        <div class="ftb-grip" aria-hidden="true"></div>
+        <div class="ftb-sheet-hint">@(IsHost ? HostHint : TeacherHint)</div>
+        @foreach (var t in EventTypes)
+        {
+            var type = t;
+            <button type="button" class="ftb-type" @onclick="() => ChooseType(type.Key)">
+                <span class="ftb-type-label">@type.Label</span>
+                <span class="ftb-type-go" aria-hidden="true">→</span>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public bool AllowsCreate { get; set; }
+    [Parameter] public bool IsHost { get; set; }
+    [Parameter] public bool ScrollFree { get; set; }
+    [Parameter] public EventCallback<bool> ScrollFreeChanged { get; set; }
+    [Parameter] public string? SearchText { get; set; }
+    [Parameter] public EventCallback<string> OnSearch { get; set; }
+    [Parameter] public EventCallback<string> OnCreateType { get; set; }
+
+    [Parameter] public string SearchPlaceholder { get; set; } = "Пошук";
+    [Parameter] public string CreateLabel { get; set; } = "Створити";
+    [Parameter] public string ByOneLabel { get; set; } = "по одному";
+    [Parameter] public string FreeLabel { get; set; } = "вільно";
+    [Parameter] public string ConfirmLabel { get; set; } = "Застосувати";
+    [Parameter] public string ResetLabel { get; set; } = "Скинути";
+    [Parameter] public string HostHint { get; set; } = "Зал і викладач — у наступному кроці";
+    [Parameter] public string TeacherHint { get; set; } = "Ти — викладач цього заняття";
+
+    private static readonly (string Key, string Label)[] EventTypes =
+    [
+        ("class", "Заняття"),
+        ("series", "Серія занять"),
+        ("masterclass", "Майстер-клас"),
+    ];
+
+    private string _query = string.Empty;
+    private bool _searchExpanded;
+    private bool _createOpen;
+
+    // Consumer feeds keep search always open; creator feeds collapse it behind the лупа.
+    private bool SearchOpen => !AllowsCreate || _searchExpanded;
+
+    protected override void OnParametersSet() => _query = SearchText ?? _query;
+
+    private Task OnScrollChanged(int index) => ScrollFreeChanged.InvokeAsync(index == 1);
+
+    private void ExpandSearch() => _searchExpanded = true;
+
+    private async Task OnInput(ChangeEventArgs e)
+    {
+        _query = e.Value?.ToString() ?? string.Empty;
+        if (!AllowsCreate)
+            await OnSearch.InvokeAsync(_query);
+    }
+
+    private Task ConfirmSearch() => OnSearch.InvokeAsync(_query);
+
+    private async Task ResetSearch()
+    {
+        _query = string.Empty;
+        _searchExpanded = false;
+        await OnSearch.InvokeAsync(string.Empty);
+    }
+
+    private void ToggleCreate() => _createOpen = !_createOpen;
+    private void CloseCreate() => _createOpen = false;
+
+    private async Task ChooseType(string key)
+    {
+        _createOpen = false;
+        await OnCreateType.InvokeAsync(key);
+    }
+}

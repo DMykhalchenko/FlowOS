@@ -1,0 +1,66 @@
+@* FlowFeedGroupBar — the Стрічка ring of feed groups (component-canon §6a, TRC-FEED-PROJECTION-001).
+   Active group is centred and full; neighbours peek (faded, recede); the ring WRAPS (after the last
+   comes the first); a по-одному ratchet steps by one. Label + count only — no sub-text. State is the
+   active group coming forward (motion/contrast), never a background fill. *@
+
+@if (Tabs.Count > 0)
+{
+    <div class="fr" role="tablist" aria-label="@AriaLabel">
+        @if (Tabs.Count > 1)
+        {
+            <button type="button" class="fr-peek fr-prev" @onclick="GoPrev" aria-label="@PrevLabel">
+                <span class="fr-peek-label">@PrevTab.Label</span>
+            </button>
+            <span class="fr-stripe" aria-hidden="true"></span>
+        }
+
+        <div class="fr-active" role="tab" aria-selected="true">
+            <span class="fr-active-label">@Active.Label</span>
+            @if (Active.Count is > 0)
+            {
+                <span class="fr-count">@Active.Count</span>
+            }
+        </div>
+
+        @if (Tabs.Count > 1)
+        {
+            <span class="fr-stripe" aria-hidden="true"></span>
+            <button type="button" class="fr-peek fr-next" @onclick="GoNext" aria-label="@NextLabel">
+                <span class="fr-peek-label">@NextTab.Label</span>
+            </button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FlowFeedTab> Tabs { get; set; } = [];
+    [Parameter] public string? ActiveId { get; set; }
+    [Parameter] public EventCallback<string> OnActivate { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Стрічки";
+    [Parameter] public string PrevLabel { get; set; } = "Попередня стрічка";
+    [Parameter] public string NextLabel { get; set; } = "Наступна стрічка";
+
+    private int ActiveIndex
+    {
+        get
+        {
+            if (Tabs.Count == 0) return 0;
+            var i = ActiveId is null ? -1 : IndexOf(ActiveId);
+            return i < 0 ? 0 : i;
+        }
+    }
+
+    private FlowFeedTab Active => Tabs[ActiveIndex];
+    private FlowFeedTab PrevTab => Tabs[(ActiveIndex - 1 + Tabs.Count) % Tabs.Count];
+    private FlowFeedTab NextTab => Tabs[(ActiveIndex + 1) % Tabs.Count];
+
+    private int IndexOf(string id)
+    {
+        for (var i = 0; i < Tabs.Count; i++)
+            if (Tabs[i].Id == id) return i;
+        return -1;
+    }
+
+    private Task GoPrev() => OnActivate.InvokeAsync(PrevTab.Id);
+    private Task GoNext() => OnActivate.InvokeAsync(NextTab.Id);
+}
