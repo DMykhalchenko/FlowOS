@@ -1,0 +1,159 @@
+using System.Security.Claims;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Student;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class TrustReflectionPageTests : FlowOSTestContext
+{
+    private readonly FakeTrustReflectionClient _client = new();
+
+    public TrustReflectionPageTests()
+    {
+        Services.AddSingleton<ITrustReflectionClient>(_client);
+    }
+
+    private static readonly Guid TeacherSubject = Guid.NewGuid();
+    private static readonly Guid HostSubject = Guid.NewGuid();
+
+    private void SeedTwoEdges(Guid occurrenceId)
+    {
+        _client.Model = new TrustReflectionViewModel(
+            occurrenceId,
+            "Ранкова практика",
+            DateTimeOffset.UtcNow.AddHours(-3),
+            DateTimeOffset.UtcNow.AddHours(-2),
+            "My Studio",
+            "Олена Кравець",
+            8,
+            [
+                new ReflectionEdgeView(TeacherSubject, ActRole.Teacher, "Олена Кравець", "знання й практика"),
+                new ReflectionEdgeView(HostSubject, ActRole.Host, "My Studio", "умови й безпека"),
+            ]);
+    }
+
+    [Fact]
+    public void Renders_Recap_And_The_Unobtrusive_Question()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+
+        var cut = RenderPage(occurrenceId);
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("Ранкова практика", cut.Markup);
+            Assert.Contains("Олена Кравець", cut.Markup);
+            Assert.Contains("Чи змінила ця подія вашу довіру?", cut.Markup);
+            Assert.Contains("Так, змінила", cut.Markup);
+            Assert.Contains("Ні, без змін", cut.Markup);
+        });
+        // Direction choices are hidden until the student says "Так".
+        Assert.DoesNotContain("Зміцнила", cut.Markup);
+    }
+
+    [Fact]
+    public void Yes_Reveals_Per_Role_Direction_Choices()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var cut = RenderPage(occurrenceId);
+
+        ClickText(cut, "Так, змінила");
+
+        cut.WaitForAssertion(() =>
+        {
+            // One row per pending edge (teacher + host), each with both directions.
+            Assert.Equal(2, cut.FindAll(".tr-edge").Count);
+            Assert.Contains("Зміцнила", cut.Markup);
+            Assert.Contains("Послабила", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Save_Issues_Strengthened_Signal_For_The_Chosen_Edge()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var cut = RenderPage(occurrenceId);
+
+        ClickText(cut, "Так, змінила");
+        // First "Зміцнила" belongs to the teacher row (rendered first).
+        cut.FindAll("button").First(b => b.TextContent.Contains("Зміцнила", StringComparison.Ordinal)).Click();
+        ClickText(cut, "Зберегти");
+
+        cut.WaitForAssertion(() =>
+        {
+            var issued = Assert.Single(_client.Issued);
+            Assert.Equal(TeacherSubject, issued.Subject);
+            Assert.Equal(ActRole.Teacher, issued.EdgeKind);
+            Assert.Equal(TrustSentiment.Strengthened, issued.Sentiment);
+            Assert.Contains("збережено", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void No_Change_Writes_No_Signal()
+    {
+        var occurrenceId = Guid.NewGuid();
+        SeedTwoEdges(occurrenceId);
+        var cut = RenderPage(occurrenceId);
+
+        ClickText(cut, "Ні, без змін");
+
+        cut.WaitForAssertion(() => Assert.Contains("нічого не записано", cut.Markup));
+        Assert.Empty(_client.Issued);
+    }
+
+    [Fact]
+    public void Nothing_Pending_Shows_Already_Handled_State()
+    {
+        _client.Model = null;
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("вже оцінено або вікно зачинене", cut.Markup));
+    }
+
+    private static void ClickText(IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string text)
+        => cut.FindAll("button").First(b => b.TextContent.Contains(text, StringComparison.Ordinal)).Click();
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid occurrenceId)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Student"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Student),
+            new Claim("tenant_id", Guid.NewGuid().ToString()),
+            new Claim("platform_actor_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<TrustReflectionPage>(child => child
+                .Add(c => c.OccurrenceId, occurrenceId)));
+    }
+
+    private sealed record IssuedSignal(Guid Subject, ActRole EdgeKind, TrustSentiment Sentiment);
+
+    private sealed class FakeTrustReflectionClient : ITrustReflectionClient
+    {
+        public TrustReflectionViewModel? Model { get; set; }
+        public List<IssuedSignal> Issued { get; } = [];
+
+        public Task<TrustReflectionViewModel?> GetAsync(Guid tenantId, Guid selfActor, Guid occurrenceId, CancellationToken cancellationToken)
+            => Task.FromResult(Model);
+
+        public Task IssueAsync(Guid tenantId, Guid occurrenceId, Guid selfActor, Guid subject, ActRole edgeKind, TrustSentiment sentiment, CancellationToken cancellationToken)
+        {
+            Issued.Add(new IssuedSignal(subject, edgeKind, sentiment));
+            return Task.CompletedTask;
+        }
+    }
+}
