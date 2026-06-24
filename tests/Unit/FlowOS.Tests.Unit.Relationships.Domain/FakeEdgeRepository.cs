@@ -25,6 +25,14 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         => Task.FromResult<IReadOnlyList<PlatformActorId>>(
             _teacherEdges.Where(e => e.TeacherId == teacherId).Select(e => e.StudentId).ToList());
 
+    public Task<IReadOnlyList<RecentStudentEdge>> GetRecentStudentsForTeacherAsync(PlatformActorId teacherId, int take, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<RecentStudentEdge>>(
+            _teacherEdges.Where(e => e.TeacherId == teacherId)
+                .OrderByDescending(e => e.EstablishedAt)
+                .Take(take)
+                .Select(e => new RecentStudentEdge(e.StudentId, e.EstablishedAt))
+                .ToList());
+
     public Task AddTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken ct)
     {
         _teacherEdges.Add(edge);
