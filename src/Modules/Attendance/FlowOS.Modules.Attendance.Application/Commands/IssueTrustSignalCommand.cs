@@ -23,7 +23,7 @@ public sealed class IssueTrustSignalHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.IssueTrustSignal(command.Signaller, command.Subject, command.EdgeKind, command.Sentiment);
+        occurrence.IssueTrustSignal(command.Signaller, command.Subject, command.EdgeKind, command.Sentiment, DateTimeOffset.UtcNow);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

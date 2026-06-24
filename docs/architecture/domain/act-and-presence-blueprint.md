@@ -315,7 +315,7 @@ Commands (Attendance context):
 | `RecordStudentPresentCommand(ActOccurrenceId, TrustSubjectRef student, TrustSubjectRef recordedBy, CommitKind)` | Booked student or walk-in present part. |
 | `RecordPartNotFulfilledCommand(ActOccurrenceId, ActRole role, TrustSubjectRef subject)` | Record a contract non-fulfilment fact. |
 | `SealActOccurrenceCommand(ActOccurrenceId)` | Run `IPresenceProof`, freeze parts, emit `OccurrenceSealed` + per-edge eligibilities, republish `AttendanceMarked`. |
-| `IssueTrustSignalCommand(ActOccurrenceId, TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind)` | Optional per-participant weighted act → drives M6 append via `TrustSignalIssued`. Rejects non-nature-matched / student↔student. |
+| `IssueTrustSignalCommand(ActOccurrenceId, TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment)` | Optional per-participant directional signal → drives M6 append via `TrustSignalIssued`. Rejects non-nature-matched / student↔student. Accepted only inside the **24h reflection window** from `SealedAt` (`ActOccurrence.ReflectionWindow`); the issued edge is **persisted** and deduped — **one signal per (signaller, subject, edge)**. |
 
 Queries:
 
@@ -323,6 +323,7 @@ Queries:
 |---|---|
 | `GetActOccurrenceQuery(ActOccurrenceId)` | Occurrence + parts (admin/Host roster view, tenant-scoped). |
 | `GetOccurrenceEligibilitiesQuery(ActOccurrenceId, TrustSubjectRef self)` | Signals *this* participant may still issue (self-only). |
+| `GetOccurrencesAwaitingReflectionQuery(TrustSubjectRef self, DateTimeOffset now)` | **Reflection inbox (self-only):** sealed acts where `self` was present, the 24h window is still open, and at least one edge is unsignalled — with the pending `(subject, edgeKind)` edges. Self-participation is filtered in SQL; per-edge eligibility/dedup decided by the aggregate. |
 | `GetTrustByRoleQuery(PlatformActorId)` | **Platform self-only** per-role projection over the M6 ledger (#452, §7). |
 
 No quality/score query is exposed; no public occurrence surface (constitutional —
@@ -342,7 +343,7 @@ after persistence):
 | `PartNotFulfilled(ActOccurrenceId, ActRole, TrustSubjectRef subject, DateTimeOffset)` | contract non-fulfilment recorded | affected-participant prompt (optional) |
 | `OccurrenceSealed(ActOccurrenceId, SlotId, TenantId, bool presenceKeyAssembled, DateTimeOffset)` | seal | Memberships (republishes `AttendanceMarked`), Gamification |
 | `TrustEdgeEligibilityRaised(ActOccurrenceId, TrustSubjectRef from, TrustSubjectRef to, ActRole edgeKind)` | per nature-matched edge at seal | enables `IssueTrustSignal` UI |
-| `TrustSignalIssued(occurrenceCorrelationId, TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustActType)` | participant issues an optional weighted act | **M6 `Practitioner` ledger** (the tenant→platform seam — opaque IDs only, no `TenantId`) |
+| `TrustSignalIssued(occurrenceCorrelationId, TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment, DateTimeOffset occurredAtUtc)` | participant issues an optional directional signal (within the 24h window) | **M6 `Practitioner` ledger** (the tenant→platform seam — opaque IDs only, no `TenantId`; the consumer maps `(edgeKind, sentiment)` → act-type) |
 
 Events carry **only opaque `TrustSubjectRef`** across the platform seam
 (DEC-022/029); never `TenantId`, never a person-joinable key. `TrustSignalIssued` is
@@ -361,7 +362,10 @@ Typed errors (`InvalidOperationException`, dot-namespaced, prefix `act.`):
 | `act.presence_key_not_assembled` | issuing a signal before the act occurred |
 | `act.occurrence_already_sealed` | mutation after seal |
 | `act.occurrence_already_open` | duplicate occurrence per slot |
-| `act.signaller_not_participant` | optional signal from a non-participant |
+| `act.signaller_not_participant` | optional signal from a non-participant signaller |
+| `act.subject_not_participant` | signal aimed at a subject who was not a present participant |
+| `act.reflection_window_closed` | signal issued after the 24h reflection window from `SealedAt` |
+| `act.trust_signal_already_issued` | duplicate signal on an already-signalled (signaller, subject, edge) |
 
 ---
 
