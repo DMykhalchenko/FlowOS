@@ -65,7 +65,11 @@
         </div>
 
         <div class="ev-dock">
-            @if (_model.IsFull)
+            @if (_myBookingId is not null)
+            {
+                <button type="button" class="ev-cancel" disabled="@_busy" @onclick="OpenCancel">Скасувати</button>
+            }
+            else if (_model.IsFull)
             {
                 <button type="button" class="ev-primary" disabled="@_busy" @onclick="OnWaitlist">У список очікування</button>
             }
@@ -97,6 +101,23 @@
                 </button>
             </div>
         }
+
+        @if (_cancelOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseCancel"></div>
+            <div class="ev-sheet" role="dialog" aria-label="Скасувати запис">
+                <div class="ev-grip" aria-hidden="true"></div>
+                <p class="ev-cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
+                <input class="ev-reason" type="text" maxlength="200" placeholder="Причина скасування"
+                       value="@_cancelReason" @oninput="@(e => _cancelReason = e.Value?.ToString() ?? string.Empty)" />
+                <label class="ev-notify">
+                    <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
+                    <span>Повідомити викладача</span>
+                </label>
+                <button type="button" class="ev-primary ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
+                        @onclick="ConfirmCancel">Підтвердити скасування</button>
+            </div>
+        }
     }
 </div>
 
@@ -115,6 +136,11 @@
     private bool _sheetOpen;
     private bool _busy;
     private string? _notice;
+
+    private Guid? _myBookingId;
+    private bool _cancelOpen;
+    private string _cancelReason = string.Empty;
+    private bool _notify = true;
 
     // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
     // hooks onto (ev-cap-fill--N).
@@ -143,6 +169,9 @@
         try
         {
             _model = await Client.GetAsync(SlotId, CancellationToken.None);
+            _myBookingId = _model is not null && _actor is not null
+                ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
+                : null;
             _state = ViewState.Loaded;
         }
         catch
@@ -182,6 +211,32 @@
         var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
         _busy = false;
         _notice = outcome == RegisterOutcome.Waitlisted ? "Ви у списку очікування." : "Не вдалося.";
+        await LoadAsync();
+    }
+
+    private void OpenCancel()
+    {
+        _notice = null;
+        _cancelReason = string.Empty;
+        _notify = true;
+        _cancelOpen = true;
+    }
+
+    private void CloseCancel() => _cancelOpen = false;
+
+    private async Task ConfirmCancel()
+    {
+        if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
+        _cancelOpen = false;
+        _busy = true;
+        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            CancelOutcome.Cancelled => _notify ? "Запис скасовано, викладача повідомлено." : "Запис скасовано.",
+            CancelOutcome.WindowClosed => "Вікно скасування зачинене.",
+            _ => "Не вдалося скасувати.",
+        };
         await LoadAsync();
     }
 }
