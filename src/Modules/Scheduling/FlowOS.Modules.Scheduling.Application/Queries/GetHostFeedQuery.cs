@@ -1,0 +1,57 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// Host Feed (F1a, #1624): the studio's (tenant's) own upcoming booking-open slots, across all
+// instructors. Tenant-scoped — a host sees only their studio's schedule.
+public sealed record GetHostFeedQuery(
+    TenantId TenantId,
+    DateTimeOffset From,
+    DateTimeOffset To);
+
+public sealed class GetHostFeedHandler
+{
+    private readonly IScheduleSlotRepository _slots;
+    private readonly IStudioInstructorRepository _instructors;
+
+    public GetHostFeedHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors)
+    {
+        _slots = slots;
+        _instructors = instructors;
+    }
+
+    public async Task<IReadOnlyList<FeedSlotDto>> HandleAsync(
+        GetHostFeedQuery query,
+        CancellationToken cancellationToken)
+    {
+        var slots = await _slots
+            .GetBookingOpenByDateRangeAsync(query.TenantId, query.From, query.To, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (slots.Count == 0)
+            return [];
+
+        var instructorIds = slots
+            .Where(s => s.InstructorId.HasValue)
+            .Select(s => s.InstructorId!.Value)
+            .Distinct()
+            .ToList();
+
+        var instructors = instructorIds.Count > 0
+            ? await _instructors.GetByIdsAsync(instructorIds, cancellationToken).ConfigureAwait(false)
+            : [];
+        var instructorMap = instructors.ToDictionary(i => i.Id);
+
+        return slots
+            .Select(s => new FeedSlotDto(
+                s.Id.Value,
+                s.Title,
+                s.TimeRange.StartUtc,
+                s.TimeRange.EndUtc,
+                s.TenantId.Value,
+                s.InstructorId.HasValue && instructorMap.TryGetValue(s.InstructorId.Value, out var inst) ? inst.DisplayName : string.Empty,
+                s.Capacity))
+            .OrderBy(s => s.StartUtc)
+            .ToList();
+    }
+}
