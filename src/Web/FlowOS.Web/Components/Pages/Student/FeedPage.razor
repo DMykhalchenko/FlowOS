@@ -1,12 +1,15 @@
 @page "/me/feed"
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
+@inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
@@ -18,96 +21,54 @@
     }
     else if (_actorId is not null)
     {
+        @if (_tabs.Count > 0)
+        {
+            <FlowFeedGroupBar Tabs="_tabs" ActiveId="_activeId" OnActivate="ActivateAsync" />
+        }
+
         @if (_feedState == FeedState.Loading)
         {
             <div class="me-loading" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
-                <div class="me-skel me-skel--hdr"></div>
                 <div class="me-skel me-skel--card"></div>
                 <div class="me-skel me-skel--card"></div>
-                <div class="me-skel me-skel--hdr"></div>
                 <div class="me-skel me-skel--card"></div>
             </div>
         }
         else if (_feedState == FeedState.Error)
         {
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
+            <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
+        }
+        else if (Visible.Count == 0)
+        {
+            @* Empty feed → a suggested action, no toolbar (component-canon §6a). *@
+            <div class="fd-empty">
+                <p class="fd-empty-msg">@Localizer["Feed.Empty"]</p>
+                @if (_active?.AllowsCreate == true)
+                {
+                    <button type="button" class="fd-empty-action" @onclick="@(() => OnCreateType("class"))">@CreateLabel</button>
+                }
+            </div>
         }
         else
         {
-            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count > 0)">
-                <summary class="me-section-hdr">
-                    <span class="me-section-title">@Localizer["Feed.SectionNearest"]</span>
-                    @if (_nearest.Count > 0)
-                    {
-                        <span class="me-section-count">@_nearest.Count</span>
-                    }
-                    <span class="me-section-chevron" aria-hidden="true"></span>
-                </summary>
-                <div class="me-section-body">
-                    @if (_nearest.Count == 0)
-                    {
-                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
-                    }
-                    else
-                    {
-                        @foreach (var item in _nearest)
-                        {
-                            var it = item;
-                            <FlowCard Item="@it" OnOpen="@(() => { })" />
-                        }
-                    }
-                </div>
-            </details>
+            <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
+                             IsHost="@(_active?.Role == FeedRole.Host)"
+                             ScrollFree="_scrollFree"
+                             ScrollFreeChanged="OnScrollFreeChanged"
+                             SearchText="_query"
+                             OnSearch="OnSearch"
+                             OnCreateType="OnCreateType" />
 
-            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count == 0 && _thisWeek.Count > 0)">
-                <summary class="me-section-hdr">
-                    <span class="me-section-title">@Localizer["Feed.SectionThisWeek"]</span>
-                    @if (_thisWeek.Count > 0)
-                    {
-                        <span class="me-section-count">@_thisWeek.Count</span>
-                    }
-                    <span class="me-section-chevron" aria-hidden="true"></span>
-                </summary>
-                <div class="me-section-body">
-                    @if (_thisWeek.Count == 0)
-                    {
-                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
-                    }
-                    else
-                    {
-                        @foreach (var item in _thisWeek)
-                        {
-                            var it = item;
-                            <FlowCard Item="@it" OnOpen="@(() => { })" />
-                        }
-                    }
-                </div>
-            </details>
-
-            <details class="me-section" @attributes="@SectionAttrs(_nearest.Count == 0 && _thisWeek.Count == 0)">
-                <summary class="me-section-hdr">
-                    <span class="me-section-title">@Localizer["Feed.SectionLater"]</span>
-                    @if (_later.Count > 0)
-                    {
-                        <span class="me-section-count">@_later.Count</span>
-                    }
-                    <span class="me-section-chevron" aria-hidden="true"></span>
-                </summary>
-                <div class="me-section-body">
-                    @if (_later.Count == 0)
-                    {
-                        <p class="me-section-empty">@Localizer["Feed.Empty"]</p>
-                    }
-                    else
-                    {
-                        @foreach (var item in _later)
-                        {
-                            var it = item;
-                            <FlowCard Item="@it" OnOpen="@(() => { })" />
-                        }
-                    }
-                </div>
-            </details>
+            <div class="fd @(_scrollFree ? "fd-free" : "")">
+                @for (var i = 0; i < Visible.Count; i++)
+                {
+                    var it = Visible[i];
+                    <div class="fd-item" style="--d:@i">
+                        <FlowCard Item="@it" OnOpen="@(() => OpenItem(it))" />
+                    </div>
+                }
+            </div>
         }
     }
 </div>
@@ -117,41 +78,76 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PlatformActorId? _actorId;
+    private TenantId? _tenantId;
     private bool _initialized;
 
     private enum FeedState { Loading, Loaded, Error }
     private FeedState _feedState = FeedState.Loading;
 
-    private List<IEventFeedItem> _nearest = [];
-    private List<IEventFeedItem> _thisWeek = [];
-    private List<IEventFeedItem> _later = [];
+    private IReadOnlyList<FeedGroup> _groups = [];
+    private IReadOnlyList<FlowFeedTab> _tabs = [];
+    private string? _activeId;
+    private FeedGroup? _active;
+
+    private List<IEventFeedItem> _items = [];
+    private string _query = string.Empty;
+    private bool _scrollFree;
+
+    private string CreateLabel => Localizer["Feed.Create"];
+
+    // Client-side search over the loaded window — title / studio / instructor.
+    private IReadOnlyList<IEventFeedItem> Visible =>
+        string.IsNullOrWhiteSpace(_query)
+            ? _items
+            : [.. _items.Where(i =>
+                i.Title.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
+                (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase))];
 
     protected override async Task OnParametersSetAsync()
     {
         var prev = _actorId;
-        _actorId = await GetActorIdAsync();
+        await ResolveIdentityAsync();
         _initialized = true;
+
         if (_actorId is not null && _actorId != prev)
-            await LoadFeedAsync();
+        {
+            _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+            _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
+            _active = _groups.Count > 0 ? _groups[0] : null;
+            _activeId = _active?.Id;
+            await LoadActiveAsync();
+        }
     }
 
-    private async Task LoadFeedAsync()
+    private async Task ActivateAsync(string id)
     {
+        var next = _groups.FirstOrDefault(g => g.Id == id);
+        if (next is null || next.Id == _activeId)
+            return;
+        _active = next;
+        _activeId = next.Id;
+        _query = string.Empty;
+        await LoadActiveAsync();
+    }
+
+    private async Task LoadActiveAsync()
+    {
+        if (_active is null)
+        {
+            _feedState = FeedState.Loaded;
+            _items = [];
+            return;
+        }
+
         _feedState = FeedState.Loading;
         StateHasChanged();
         try
         {
             var now = DateTimeOffset.UtcNow;
-            var cutNearest = now.AddHours(48);
-            var cutWeek    = now.AddDays(7);
-            var cutLater   = now.AddDays(28);
-
-            var items = await FeedStore.GetLoader(_actorId!.Value)(now, cutLater);
-
-            _nearest  = [.. items.Where(i => i.FeedTime <= cutNearest).OrderBy(i => i.FeedTime)];
-            _thisWeek = [.. items.Where(i => i.FeedTime > cutNearest && i.FeedTime <= cutWeek).OrderBy(i => i.FeedTime)];
-            _later    = [.. items.Where(i => i.FeedTime > cutWeek).OrderBy(i => i.FeedTime)];
-
+            var items = await _active.Loader(now, now.AddDays(90));
+            // Nearest upcoming first → that is the drum focus (top); later items recede below.
+            _items = [.. items.OrderBy(i => i.FeedTime)];
             _feedState = FeedState.Loaded;
         }
         catch
@@ -161,14 +157,48 @@
         StateHasChanged();
     }
 
-    private async Task<PlatformActorId?> GetActorIdAsync()
+    private void OnScrollFreeChanged(bool free) => _scrollFree = free;
+
+    private void OnSearch(string q) => _query = q ?? string.Empty;
+
+    private void OnCreateType(string type) => Nav.NavigateTo("/admin/schedule/new");
+
+    private void OpenItem(IEventFeedItem item)
     {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+        // Event-detail route lands with F2/T1; no-op until then.
     }
 
-    private static Dictionary<string, object>? SectionAttrs(bool open) =>
-        open ? new Dictionary<string, object> { ["open"] = "" } : null;
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null)
+            return;
+        var user = (await AuthenticationStateTask).User;
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actorId = actor is not null && Guid.TryParse(actor, out var ag) ? new PlatformActorId(ag) : null;
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+    }
+
+    private IReadOnlyList<string> ResolveRoles()
+    {
+        var user = AuthenticationStateTask is null ? null : AuthenticationStateTask.Result.User;
+        // Everyone is a consumer (Актуальне); creator surfaces are added by facet role.
+        var roles = new List<string> { FlowOSRoles.Student };
+        if (user is not null)
+        {
+            if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
+            if (user.IsInRole(FlowOSRoles.Host)) roles.Add(FlowOSRoles.Host);
+        }
+        return roles;
+    }
+
+    private string GroupLabel(string id) => id switch
+    {
+        FeedGroupPolicy.ActualId => Localizer["Feed.GroupActual"],
+        FeedGroupPolicy.ScheduleId => Localizer["Feed.GroupSchedule"],
+        FeedGroupPolicy.StudioId => Localizer["Feed.GroupStudio"],
+        _ => id,
+    };
 }
