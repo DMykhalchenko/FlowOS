@@ -68,6 +68,9 @@ public sealed class DiscoverPageTests : FlowOSTestContext
         public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
             => Task.FromResult<ScheduleSlot?>(null);
 
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
+            => Task.FromResult<ScheduleSlot?>(null);
+
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>([]);
 

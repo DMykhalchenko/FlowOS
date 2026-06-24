@@ -1,0 +1,45 @@
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// Event detail (F2 #1614 / shared with T1): the full view of one slot, resolved cross-tenant by id
+// (opened from a platform-scoped feed or a calendar day). Returns null when the slot does not exist.
+public sealed record GetEventDetailQuery(ScheduleSlotId SlotId);
+
+public sealed class GetEventDetailHandler
+{
+    private readonly IScheduleSlotRepository _slots;
+    private readonly IStudioInstructorRepository _instructors;
+
+    public GetEventDetailHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors)
+    {
+        _slots = slots;
+        _instructors = instructors;
+    }
+
+    public async Task<EventDetailDto?> HandleAsync(GetEventDetailQuery query, CancellationToken cancellationToken)
+    {
+        var slot = await _slots.FindByIdAsync(query.SlotId, cancellationToken).ConfigureAwait(false);
+        if (slot is null)
+            return null;
+
+        var instructorName = string.Empty;
+        if (slot.InstructorId.HasValue)
+        {
+            var instructors = await _instructors
+                .GetByIdsAsync([slot.InstructorId.Value], cancellationToken)
+                .ConfigureAwait(false);
+            instructorName = instructors.Count > 0 ? instructors[0].DisplayName : string.Empty;
+        }
+
+        return new EventDetailDto(
+            slot.Id.Value,
+            slot.Title,
+            slot.TimeRange.StartUtc,
+            slot.TimeRange.EndUtc,
+            slot.TenantId.Value,
+            instructorName,
+            slot.Capacity,
+            slot.Status.ToString());
+    }
+}
