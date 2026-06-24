@@ -1,0 +1,9 @@
+namespace FlowOS.Web.Feed;
+
+// Which facet a feed group belongs to. Drives both the loader binding and the create-sheet.
+public enum FeedRole
+{
+    Student,
+    Teacher,
+    Host,
+}
