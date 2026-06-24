@@ -76,5 +76,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
             => Task.FromResult(RegisterOutcome.Booked);
         public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
             => Task.FromResult(RegisterOutcome.Waitlisted);
+        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken ct)
+            => Task.FromResult<Guid?>(null);
+        public Task<CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken ct)
+            => Task.FromResult(CancelOutcome.Cancelled);
     }
 }
