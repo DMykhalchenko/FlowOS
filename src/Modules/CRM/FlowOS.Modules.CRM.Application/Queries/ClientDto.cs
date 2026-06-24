@@ -10,8 +10,9 @@ public sealed record ClientDto(
     string? Phone,
     string Status,
     bool GdprConsentGiven,
-    bool IsErased)
+    bool IsErased,
+    string? PrivateNote = null)
 {
     public static ClientDto From(Client c) =>
-        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased);
+        new(c.Id.Value, c.FirstName, c.LastName, c.Email, c.Phone, c.Status.ToString(), c.GdprConsentGiven, c.IsErased, c.PrivateNote);
 }

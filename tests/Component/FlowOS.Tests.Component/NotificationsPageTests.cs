@@ -182,6 +182,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => Task.FromResult<ClientDto?>(null);
 
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => Task.FromResult<ClientCardModel?>(null);
+
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
@@ -189,6 +192,9 @@ public sealed class NotificationsPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
             => throw new NotSupportedException();
     }
 }

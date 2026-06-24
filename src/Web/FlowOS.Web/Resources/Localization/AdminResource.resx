@@ -241,6 +241,39 @@
   <data name="ClientDetail.ClientInactivated" xml:space="preserve">
     <value>Client inactivated.</value>
   </data>
+  <data name="ClientCard.SectionMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ClientCard.SectionContact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="ClientCard.SectionNote" xml:space="preserve">
+    <value>Private note</value>
+  </data>
+  <data name="ClientCard.NoteEmpty" xml:space="preserve">
+    <value>No note yet</value>
+  </data>
+  <data name="ClientCard.NoteSave" xml:space="preserve">
+    <value>Save note</value>
+  </data>
+  <data name="ClientCard.NoteEditing" xml:space="preserve">
+    <value>Edit note</value>
+  </data>
+  <data name="ClientCard.NoteSaved" xml:space="preserve">
+    <value>Note saved.</value>
+  </data>
+  <data name="ClientCard.StatBookings" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
+    <value>Visits left</value>
+  </data>
+  <data name="ClientCard.NoMembership" xml:space="preserve">
+    <value>No membership</value>
+  </data>
+  <data name="ClientCard.MembershipValid" xml:space="preserve">
+    <value>Valid until</value>
+  </data>
   <data name="CreateClient.PageTitle" xml:space="preserve">
     <value>New Client</value>
   </data>
