@@ -694,6 +694,15 @@
   <data name="Feed.SectionLater" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="Feed.GroupActual" xml:space="preserve">
+    <value>Current</value>
+  </data>
+  <data name="Feed.GroupSchedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Feed.GroupStudio" xml:space="preserve">
+    <value>Studio</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>

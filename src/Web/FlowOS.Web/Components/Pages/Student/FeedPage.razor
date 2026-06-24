@@ -19,8 +19,12 @@
     {
         <p class="me-empty">@Localizer["Feed.NoContext"]</p>
     }
-    else if (_actorId is not null)
+    else if (_groups.Count > 0)
     {
+        <FlowFeedGroupBar Tabs="@_tabs"
+                          ActiveId="@_activeGroupId"
+                          OnActivate="@OnGroupActivate"
+                          AriaLabel="@Localizer["Feed.PageTitle"]" />
         @if (_tabs.Count > 0)
         {
             <FlowFeedGroupBar Tabs="_tabs" ActiveId="_activeId" OnActivate="ActivateAsync" />
@@ -52,6 +56,28 @@
         }
         else
         {
+            <FlowFeedToolbar AllowsCreate="@_activeGroup!.AllowsCreate"
+                             IsHost="@(_activeGroup.Role == FeedRole.Host)"
+                             ScrollFree="@_scrollFree"
+                             ScrollFreeChanged="@OnScrollFreeChanged"
+                             SearchText="@_searchText"
+                             OnSearch="@OnSearch"
+                             OnCreateType="@OnCreateType" />
+
+            @if (_items.Count == 0)
+            {
+                <p class="me-empty">@Localizer["Feed.Empty"]</p>
+            }
+            else
+            {
+                <div class="me-drum">
+                    @foreach (var item in _visibleItems)
+                    {
+                        var it = item;
+                        <FlowCard Item="@it" OnOpen="@(() => { })" />
+                    }
+                </div>
+            }
             <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
                              IsHost="@(_active?.Role == FeedRole.Host)"
                              ScrollFree="_scrollFree"
@@ -81,9 +107,22 @@
     private TenantId? _tenantId;
     private bool _initialized;
 
+    private IReadOnlyList<FeedGroup> _groups = [];
+    private IReadOnlyList<FlowFeedTab> _tabs = [];
+    private string? _activeGroupId;
+    private FeedGroup? _activeGroup;
+
     private enum FeedState { Loading, Loaded, Error }
     private FeedState _feedState = FeedState.Loading;
 
+    private List<IEventFeedItem> _items = [];
+    private bool _scrollFree;
+    private string _searchText = string.Empty;
+
+    private IEnumerable<IEventFeedItem> _visibleItems =>
+        string.IsNullOrWhiteSpace(_searchText)
+            ? _items
+            : _items.Where(i => i.Title.Contains(_searchText, StringComparison.OrdinalIgnoreCase));
     private IReadOnlyList<FeedGroup> _groups = [];
     private IReadOnlyList<FlowFeedTab> _tabs = [];
     private string? _activeId;
@@ -107,11 +146,27 @@
     protected override async Task OnParametersSetAsync()
     {
         var prev = _actorId;
+        (_actorId, var tenantId, var roles) = await GetContextAsync();
         await ResolveIdentityAsync();
         _initialized = true;
 
         if (_actorId is not null && _actorId != prev)
         {
+            _groups = FeedStore.GetGroups(_actorId.Value, tenantId, roles);
+            _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, Localizer[g.LabelKey]))];
+            _activeGroupId = _groups.Count > 0 ? _groups[0].Id : null;
+            _activeGroup   = _groups.Count > 0 ? _groups[0] : null;
+            await LoadFeedAsync();
+        }
+    }
+
+    private async Task OnGroupActivate(string groupId)
+    {
+        if (groupId == _activeGroupId) return;
+        _activeGroupId = groupId;
+        _activeGroup   = _groups.FirstOrDefault(g => g.Id == groupId);
+        _searchText    = string.Empty;
+        await LoadFeedAsync();
             _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
             _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
             _active = _groups.Count > 0 ? _groups[0] : null;
@@ -122,6 +177,7 @@
 
     private async Task ActivateAsync(string id)
     {
+        if (_activeGroup is null) return;
         var next = _groups.FirstOrDefault(g => g.Id == id);
         if (next is null || next.Id == _activeId)
             return;
@@ -145,6 +201,10 @@
         try
         {
             var now = DateTimeOffset.UtcNow;
+            var items = await _activeGroup.Loader(now, now.AddDays(28));
+            _items = [.. items.OrderBy(i => i.FeedTime)];
+            _tabs = [.. _tabs.Select(t =>
+                t.Id == _activeGroupId ? t with { Count = _items.Count > 0 ? _items.Count : null } : t)];
             var items = await _active.Loader(now, now.AddDays(90));
             // Nearest upcoming first → that is the drum focus (top); later items recede below.
             _items = [.. items.OrderBy(i => i.FeedTime)];
@@ -157,6 +217,40 @@
         StateHasChanged();
     }
 
+    private Task OnScrollFreeChanged(bool free)
+    {
+        _scrollFree = free;
+        return Task.CompletedTask;
+    }
+
+    private Task OnSearch(string text)
+    {
+        _searchText = text;
+        return Task.CompletedTask;
+    }
+
+    private Task OnCreateType(string type) => Task.CompletedTask;
+
+    private async Task<(PlatformActorId? actorId, TenantId? tenantId, IReadOnlyList<string> roles)> GetContextAsync()
+    {
+        if (AuthenticationStateTask is null) return (null, null, []);
+        var state = await AuthenticationStateTask;
+        var user  = state.User;
+
+        var actorValue = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        var actorId = actorValue is not null && Guid.TryParse(actorValue, out var ag) ? new PlatformActorId(ag) : (PlatformActorId?)null;
+
+        var tenantValue = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+                       ?? user.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var tenantId = tenantValue is not null && Guid.TryParse(tenantValue, out var tg) ? new TenantId(tg) : (TenantId?)null;
+
+        var roles = new List<string>(3);
+        if (user.IsInRole(FlowOSRoles.Student)) roles.Add(FlowOSRoles.Student);
+        if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
+        if (user.IsInRole(FlowOSRoles.Host))    roles.Add(FlowOSRoles.Host);
+
+        return (actorId, tenantId, roles);
+    }
     private void OnScrollFreeChanged(bool free) => _scrollFree = free;
 
     private void OnSearch(string q) => _query = q ?? string.Empty;
