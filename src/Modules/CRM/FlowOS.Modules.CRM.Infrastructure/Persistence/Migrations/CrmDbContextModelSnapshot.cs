@@ -71,6 +71,9 @@ namespace FlowOS.Modules.CRM.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("phone");
 
+                    b.Property<string>("PrivateNote")
+                        .HasColumnType("text");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");

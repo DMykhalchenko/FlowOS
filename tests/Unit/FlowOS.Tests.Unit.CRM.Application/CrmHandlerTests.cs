@@ -193,4 +193,63 @@ public sealed class CrmHandlerTests
         Assert.Equal(1, result.TotalCount);
         Assert.Equal("ana@example.com", result.Items[0].Email);
     }
+
+    [Fact]
+    public async Task SetClientNote_SetsAndReturnsNote()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        var dto = await new SetClientNoteHandler(repo).HandleAsync(
+            new SetClientNoteCommand(Tenant, new ClientId(created.Id), "Переважає ранки"), CancellationToken.None);
+
+        Assert.Equal("Переважає ранки", dto.PrivateNote);
+    }
+
+    [Fact]
+    public async Task SetClientNote_BlankNote_ClearsNote()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        await new SetClientNoteHandler(repo).HandleAsync(
+            new SetClientNoteCommand(Tenant, new ClientId(created.Id), "note"), CancellationToken.None);
+        var dto = await new SetClientNoteHandler(repo).HandleAsync(
+            new SetClientNoteCommand(Tenant, new ClientId(created.Id), "   "), CancellationToken.None);
+
+        Assert.Null(dto.PrivateNote);
+    }
+
+    [Fact]
+    public async Task SetClientNote_ErasedClient_Throws()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        await new EraseClientDataHandler(repo).HandleAsync(
+            new EraseClientDataCommand(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new SetClientNoteHandler(repo).HandleAsync(
+                new SetClientNoteCommand(Tenant, new ClientId(created.Id), "note"), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task ClientDto_IncludesPrivateNote()
+    {
+        var repo = new FakeClientRepository();
+        var created = await new CreateClientHandler(repo).HandleAsync(
+            new CreateClientCommand(Tenant, "Ana", "Koval", "ana@example.com", null, GdprConsentGiven: true), CancellationToken.None);
+
+        await new SetClientNoteHandler(repo).HandleAsync(
+            new SetClientNoteCommand(Tenant, new ClientId(created.Id), "VIP"), CancellationToken.None);
+
+        var dto = await new GetClientQueryHandler(repo).HandleAsync(
+            new GetClientQuery(Tenant, new ClientId(created.Id)), CancellationToken.None);
+
+        Assert.Equal("VIP", dto!.PrivateNote);
+    }
 }

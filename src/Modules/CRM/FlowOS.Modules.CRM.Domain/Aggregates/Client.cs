@@ -20,6 +20,7 @@ public sealed class Client : ITenantOwned
     public string Email { get; private set; } = string.Empty;
     public string? Phone { get; private set; }
     public ClientStatus Status { get; private set; } = ClientStatus.Active;
+    public string? PrivateNote { get; private set; }
     public bool GdprConsentGiven { get; private set; }
     public DateTimeOffset? GdprConsentAt { get; private set; }
     public bool IsErased { get; private set; }
@@ -126,6 +127,14 @@ public sealed class Client : ITenantOwned
             throw new InvalidOperationException("crm.client_phone_invalid");
 
         return parsed.Value;
+    }
+
+    public void SetNote(string? note)
+    {
+        if (IsErased)
+            throw new InvalidOperationException("crm.client_erased");
+
+        PrivateNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
     }
 
     public void Block()

@@ -1,8 +1,12 @@
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.CRM.Application.Commands;
 using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.CRM.Domain.ValueObjects;
+using FlowOS.Modules.Memberships.Application.Queries;
+using FlowOS.Modules.Memberships.Domain.ValueObjects;
+using BookingClientId = FlowOS.Modules.Booking.Domain.ValueObjects.ClientId;
 
 namespace FlowOS.Web.CRM;
 
@@ -10,9 +14,11 @@ public interface ICrmAdminClient
 {
     Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken);
     Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
     Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken);
     Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken);
+    Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken);
 }
 
 public sealed class CrmAdminClient : ICrmAdminClient
@@ -22,19 +28,28 @@ public sealed class CrmAdminClient : ICrmAdminClient
     private readonly CreateClientHandler _create;
     private readonly UpdateClientProfileHandler _update;
     private readonly InactivateClientHandler _inactivate;
+    private readonly SetClientNoteHandler _setNote;
+    private readonly GetClientMembershipsQueryHandler _memberships;
+    private readonly GetClientBookingCountsQueryHandler _bookingCounts;
 
     public CrmAdminClient(
         SearchClientsQueryHandler search,
         GetClientQueryHandler get,
         CreateClientHandler create,
         UpdateClientProfileHandler update,
-        InactivateClientHandler inactivate)
+        InactivateClientHandler inactivate,
+        SetClientNoteHandler setNote,
+        GetClientMembershipsQueryHandler memberships,
+        GetClientBookingCountsQueryHandler bookingCounts)
     {
         _search = search;
         _get = get;
         _create = create;
         _update = update;
         _inactivate = inactivate;
+        _setNote = setNote;
+        _memberships = memberships;
+        _bookingCounts = bookingCounts;
     }
 
     public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
@@ -42,6 +57,41 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
     public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
         => _get.HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken);
+
+    public async Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+    {
+        var client = await _get.HandleAsync(new GetClientQuery(tenantId, new ClientId(clientId)), cancellationToken).ConfigureAwait(false);
+        if (client is null) return null;
+
+        var membershipsPage = await _memberships.HandleAsync(
+            new GetClientMembershipsQuery(tenantId, new MembershipClientId(clientId), PageRequest.Of(1, 10)),
+            cancellationToken).ConfigureAwait(false);
+
+        var activeMembership = membershipsPage.Items
+            .Where(m => m.Status == "Active")
+            .OrderByDescending(m => m.ValidUntil)
+            .FirstOrDefault()
+            ?? membershipsPage.Items
+                .OrderByDescending(m => m.ValidUntil)
+                .FirstOrDefault();
+
+        var counts = await _bookingCounts.HandleAsync(
+            new GetClientBookingCountsQuery(tenantId, new BookingClientId(clientId)),
+            cancellationToken).ConfigureAwait(false);
+
+        return new ClientCardModel(
+            client.Id,
+            client.FirstName,
+            client.LastName,
+            client.Email,
+            client.Phone,
+            client.Status,
+            client.IsErased,
+            client.PrivateNote,
+            counts.Total,
+            counts.Confirmed,
+            activeMembership);
+    }
 
     public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
         => _create.HandleAsync(new CreateClientCommand(tenantId, firstName, lastName, email, phone, GdprConsentGiven: true), cancellationToken);
@@ -51,4 +101,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
 
     public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
         => _inactivate.HandleAsync(new InactivateClientCommand(tenantId, new ClientId(clientId)), cancellationToken);
+
+    public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+        => _setNote.HandleAsync(new SetClientNoteCommand(tenantId, new ClientId(clientId), note), cancellationToken);
 }
