@@ -1,0 +1,85 @@
+/* Top-bar facet switcher — current facet + a menu of the others. No fill; the menu is a tonal plate. */
+.rfm {
+    position: relative;
+    display: inline-flex;
+}
+
+.rfm-toggle {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+    border-radius: 9px;
+}
+
+.rfm-toggle:hover,
+.rfm-toggle:focus-visible { color: var(--sumi); outline: none; }
+
+.rfm-current {
+    font-family: 'Zen Old Mincho', serif;
+}
+
+.rfm-chev {
+    display: inline-flex;
+    color: var(--sumi-3);
+    transition: transform .15s ease;
+}
+
+.rfm.is-open .rfm-chev { transform: rotate(180deg); }
+
+/* scrim closes the menu on outside tap (transparent) */
+.rfm-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 38;
+}
+
+.rfm-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 39;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    padding: 5px;
+    background: var(--paper-1);
+    border-radius: 12px;
+    box-shadow: 0 10px 26px -16px rgba(0, 0, 0, .45);
+}
+
+.rfm-item {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--sumi-2);
+    position: relative;
+}
+
+.rfm-item:hover,
+.rfm-item:focus-visible { color: var(--sumi); outline: none; }
+
+/* active facet — tonal plane + take text (selection by tone/colour, not a filled pill) */
+.rfm-item.is-on {
+    background: var(--sel);
+    color: var(--take);
+    text-shadow: 0 0 7px var(--take-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rfm-chev { transition: none; }
+}
