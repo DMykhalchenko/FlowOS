@@ -50,11 +50,6 @@
 
 .me-skel--card { height: 80px; }
 
-/* Drum feed — flat ordered list, future-on-top (sorted by FeedTime asc) */
-.me-drum {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
 /* The active feed = a vertical drum. Nearest-upcoming is the focus (top, full); later items recede
    toward the observer's distance via perspective (component-canon §6a) — motion, never a fill. */
 .fd {
