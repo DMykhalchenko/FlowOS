@@ -39,6 +39,9 @@ public abstract class FlowOSTestContext : BunitContext
         // MainLayout injects INotificationsAdminClient for the unread badge; register a no-op
         // stub so any test that renders MainLayout doesn't require the full notifications stack.
         Services.AddScoped<INotificationsAdminClient, NullNotificationsAdminClient>();
+
+        // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
+        Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
     }
 
     private sealed class NullNotificationsAdminClient : INotificationsAdminClient

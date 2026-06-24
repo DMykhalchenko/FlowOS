@@ -3,6 +3,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject INotificationsAdminClient NotificationsClient
+@inject FlowOS.Web.Components.ShellGateState ShellGate
 @using FlowOS.Web.Notifications
 @using Microsoft.AspNetCore.Components.Authorization
 
@@ -65,7 +66,7 @@
         </main>
     </div>
 
-    <FlowDock />
+    <FlowDock Locked="@ShellGate.HardGateActive" />
 </div>
 
 @code {
@@ -80,6 +81,7 @@
     protected override async Task OnInitializedAsync()
     {
         Nav.LocationChanged += OnLocationChanged;
+        ShellGate.Changed += OnGateChanged;
 
         var user = await GetUserAsync();
         if (TryGetTenantId(user, out var tenantId))
@@ -153,9 +155,12 @@
         return Guid.TryParse(value, out tenantId);
     }
 
+    private void OnGateChanged() => _ = InvokeAsync(StateHasChanged);
+
     public async ValueTask DisposeAsync()
     {
         Nav.LocationChanged -= OnLocationChanged;
+        ShellGate.Changed -= OnGateChanged;
         if (_cts is not null)
         {
             await _cts.CancelAsync();
