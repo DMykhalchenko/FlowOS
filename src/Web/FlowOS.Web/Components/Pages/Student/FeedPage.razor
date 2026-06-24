@@ -61,11 +61,11 @@
                              OnCreateType="OnCreateType" />
 
             <div class="fd @(_scrollFree ? "fd-free" : "")">
-                @for (var i = 0; i < Visible.Count; i++)
+                @foreach (var it in Visible)
                 {
-                    var it = Visible[i];
-                    <div class="fd-item" style="--d:@i">
-                        <FlowCard Item="@it" OnOpen="@(() => OpenItem(it))" />
+                    var item = it;
+                    <div class="fd-item">
+                        <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" />
                     </div>
                 }
             </div>
