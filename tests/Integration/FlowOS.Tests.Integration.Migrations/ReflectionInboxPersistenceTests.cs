@@ -1,0 +1,103 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Attendance.Domain;
+using FlowOS.Modules.Attendance.Domain.Entities;
+using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Attendance.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Migrations;
+
+// T3b: exercises the reflection-inbox query over the REAL EF path that the in-memory unit fake cannot
+// cover — the SQL self-participation filter (p.Subject == self translation) and the owned
+// _issuedSignals collection auto-loading, on which the per-edge dedup depends.
+[Trait("Category", "RequiresContainer")]
+public sealed class ReflectionInboxPersistenceTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_reflection_inbox_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    private DbContextOptions<AttendanceDbContext> Options() =>
+        new DbContextOptionsBuilder<AttendanceDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString())
+            .Options;
+
+    private static TrustSubjectRef ASubject() => TrustSubjectRef.From(PlatformActorId.New());
+
+    [Fact]
+    public async Task ReflectionInbox_SelfFilterAndOwnedSignalDedup_RoundTripViaRealEf()
+    {
+        await using (var ctx = new AttendanceDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var tenant = TenantId.New();
+        var host = ASubject();
+        var teacher = ASubject();
+        var student = ASubject();
+        var slot = SlotId.New();
+        ActOccurrenceId occurrenceId;
+        DateTimeOffset sealedAt;
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var occ = ActOccurrence.Open(tenant, slot, host);
+            occ.RecordTeacherPresent(teacher, host);
+            occ.RecordStudentPresent(student, host, CommitKind.Booked);
+            occ.Seal(new AlwaysAssembled());
+            occurrenceId = occ.Id;
+            sealedAt = occ.SealedAt!.Value;
+            ctx.ActOccurrences.Add(occ);
+            await ctx.SaveChangesAsync();
+        }
+
+        // Self-filter (real SQL) + owned _issuedSignals auto-load: student sees both edges, a
+        // non-participant sees nothing.
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var repo = new ActOccurrenceRepository(ctx);
+
+            var forStudent = await repo.FindSealedWithinReflectionWindowAsync(tenant, student, sealedAt, CancellationToken.None);
+            var act = Assert.Single(forStudent);
+            var edges = act.PendingReflectionEdgesFor(student, sealedAt);
+            Assert.Equal(2, edges.Count);
+
+            var forStranger = await repo.FindSealedWithinReflectionWindowAsync(tenant, ASubject(), sealedAt, CancellationToken.None);
+            Assert.Empty(forStranger);
+        }
+
+        // Persist one edge, then re-query: owned _issuedSignals must auto-load so dedup drops that edge.
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var repo = new ActOccurrenceRepository(ctx);
+            var occ = await repo.FindAsync(occurrenceId, tenant, CancellationToken.None);
+            occ!.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, sealedAt);
+            await repo.SaveChangesAsync(CancellationToken.None);
+        }
+
+        await using (var ctx = new AttendanceDbContext(Options()))
+        {
+            var repo = new ActOccurrenceRepository(ctx);
+            var act = Assert.Single(await repo.FindSealedWithinReflectionWindowAsync(tenant, student, sealedAt, CancellationToken.None));
+
+            var persisted = Assert.Single(act.IssuedSignals);
+            Assert.Equal(teacher, persisted.Subject);
+
+            var remaining = act.PendingReflectionEdgesFor(student, sealedAt);
+            Assert.Equal(ActRole.Host, Assert.Single(remaining).EdgeKind);
+        }
+    }
+
+    private sealed class AlwaysAssembled : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+}

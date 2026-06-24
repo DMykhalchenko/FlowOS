@@ -14,13 +14,30 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
 
     public Task<ActOccurrence?> FindAsync(ActOccurrenceId id, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ActOccurrences
-            .Include("_parts")
+            .Include(o => o.Parts)
             .FirstOrDefaultAsync(o => o.Id == id && o.TenantId == tenantId, cancellationToken);
 
     public Task<ActOccurrence?> FindBySlotAsync(SlotId slotId, TenantId tenantId, CancellationToken cancellationToken)
         => _db.ActOccurrences
-            .Include("_parts")
+            .Include(o => o.Parts)
             .FirstOrDefaultAsync(o => o.SlotId == slotId && o.TenantId == tenantId, cancellationToken);
+
+    // Self-scoped: only acts where the caller was present reach the result, so the inbox load grows
+    // with the caller's own attendance, not total studio throughput. Owned _issuedSignals load
+    // automatically; only _parts needs an explicit Include. The window and per-edge eligibility are
+    // decided by the aggregate (PendingReflectionEdgesFor).
+    public async Task<IReadOnlyList<ActOccurrence>> FindSealedWithinReflectionWindowAsync(TenantId tenantId, TrustSubjectRef self, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var windowOpensAfter = now - ActOccurrence.ReflectionWindow;
+        return await _db.ActOccurrences
+            .Include(o => o.Parts)
+            .Where(o => o.TenantId == tenantId
+                && o.Status == OccurrenceStatus.Sealed
+                && o.SealedAt >= windowOpensAfter
+                && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
