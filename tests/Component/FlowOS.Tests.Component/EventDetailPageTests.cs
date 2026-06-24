@@ -1,3 +1,4 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Web.Components.Pages.Student;
 using FlowOS.Web.Scheduling;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,21 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Book_OpensPayTimingSheet()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", 8, 4, "BookingOpen"));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+        cut.Find(".ev-primary").Click();
+
+        Assert.Contains("ev-sheet", cut.Markup);
+        Assert.Contains("Візит з абонемента", cut.Markup);
+        Assert.Contains("Оплатити зараз", cut.Markup);
+        Assert.Contains("Оплатити після", cut.Markup);
+    }
+
+    [Fact]
     public void Missing_RendersNotFound()
     {
         UseClient(null);
@@ -56,5 +72,9 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         private readonly EventDetailViewModel? _model;
         public FakeEventDetailClient(EventDetailViewModel? model) => _model = model;
         public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
+        public Task<RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, BookingPayTiming timing, CancellationToken ct)
+            => Task.FromResult(RegisterOutcome.Booked);
+        public Task<RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken ct)
+            => Task.FromResult(RegisterOutcome.Waitlisted);
     }
 }
