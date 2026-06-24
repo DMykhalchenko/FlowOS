@@ -8,6 +8,7 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IPractitionerClient PractitionerClient
 @inject PractitionerGateState Gate
+@inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -125,6 +126,7 @@ else
             await PractitionerClient.SetDisciplinesAsync(_profileId.Value, disciplines, CancellationToken.None);
             await PractitionerClient.ActivateProfileAsync(_profileId.Value, CancellationToken.None);
             Gate.MarkCleared();
+            ShellGate.SetHardGate(false);
             Nav.NavigateTo("/practitioner/profile");
         }
         catch (InvalidOperationException ex)

@@ -6,6 +6,7 @@
 @inject PractitionerGateState Gate
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Nav
+@inject FlowOS.Web.Components.ShellGateState ShellGate
 
 @if (_allowed)
 {
@@ -28,6 +29,7 @@
         var actorId = new PlatformActorId(guid);
         var active = await Gate.IsGateActiveAsync(actorId, PractitionerClient, CancellationToken.None);
         _allowed = !active;
+        ShellGate.SetHardGate(active);
         if (active)
             Nav.NavigateTo("/practitioner/settings/disciplines", replace: true);
     }
