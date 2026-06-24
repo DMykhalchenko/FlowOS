@@ -1,0 +1,55 @@
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Feed;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Web.Account;
+
+public sealed class FeedGroupPolicyTests
+{
+    [Fact]
+    public void Resolve_StudentOnly_YieldsActualConsumerFeed()
+    {
+        var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
+
+        Assert.Single(groups);
+        Assert.Equal(FeedGroupPolicy.ActualId, groups[0].Id);
+        Assert.False(groups[0].AllowsCreate);
+        Assert.Equal(FeedRole.Student, groups[0].Role);
+    }
+
+    [Fact]
+    public void Resolve_Teacher_YieldsScheduleWithCreate()
+    {
+        var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Teacher]);
+
+        Assert.Single(groups);
+        Assert.Equal(FeedGroupPolicy.ScheduleId, groups[0].Id);
+        Assert.True(groups[0].AllowsCreate);
+    }
+
+    [Fact]
+    public void Resolve_Host_YieldsStudioWithCreate()
+    {
+        var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Host]);
+
+        Assert.Single(groups);
+        Assert.Equal(FeedGroupPolicy.StudioId, groups[0].Id);
+        Assert.True(groups[0].AllowsCreate);
+    }
+
+    [Fact]
+    public void Resolve_AllFacets_YieldsCanonicalOrder()
+    {
+        var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
+
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.StudioId],
+            groups.Select(g => g.Id).ToArray());
+    }
+
+    [Fact]
+    public void Resolve_NoFacetRoles_YieldsEmpty()
+    {
+        Assert.Empty(FeedGroupPolicy.Resolve([]));
+    }
+}
