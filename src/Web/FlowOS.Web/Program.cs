@@ -156,6 +156,7 @@ builder.Services.AddScoped<IScheduleAdminClient, ScheduleAdminClient>();
 builder.Services.AddScoped<IPublicScheduleClient, PublicScheduleClient>();
 builder.Services.AddScoped<IStudentBookingClient, StudentBookingClient>();
 builder.Services.AddScoped<IBookingAdminClient, BookingAdminClient>();
+builder.Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient, FlowOS.Web.Scheduling.EventDetailClient>();
 builder.Services.AddScoped<IMembershipAdminClient, MembershipAdminClient>();
 builder.Services.AddScoped<IStudentMembershipClient, StudentMembershipClient>();
 builder.Services.AddScoped<IPaymentAdminClient, PaymentAdminClient>();

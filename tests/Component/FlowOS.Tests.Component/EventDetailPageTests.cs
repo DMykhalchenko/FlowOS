@@ -1,0 +1,60 @@
+using FlowOS.Web.Components.Pages.Student;
+using FlowOS.Web.Scheduling;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// T1a — the event-detail page renders the slot view + capacity + a state-based primary.
+public sealed class EventDetailPageTests : FlowOSTestContext
+{
+    private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
+
+    private void UseClient(EventDetailViewModel? model)
+        => Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model));
+
+    [Fact]
+    public void Free_RendersHeroCapacityAndBookPrimary()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", 8, 4, "BookingOpen"));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("Ранкова Hatha", cut.Markup);
+        Assert.Contains("My Studio", cut.Markup);
+        Assert.Contains("Олена", cut.Markup);
+        Assert.Contains("Записатися", cut.Markup);
+        Assert.Contains("ev-cap-fill--50", cut.Markup);   // 4/8 = 50%
+    }
+
+    [Fact]
+    public void Full_RendersWaitlistPrimary()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", "Марія", 6, 6, "BookingOpen"));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("У список очікування", cut.Markup);
+        Assert.DoesNotContain("Записатися", cut.Markup);
+        Assert.Contains("ev-cap-fill--100", cut.Markup);
+    }
+
+    [Fact]
+    public void Missing_RendersNotFound()
+    {
+        UseClient(null);
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
+
+        Assert.Contains("не знайдено", cut.Markup);
+    }
+
+    private sealed class FakeEventDetailClient : IEventDetailClient
+    {
+        private readonly EventDetailViewModel? _model;
+        public FakeEventDetailClient(EventDetailViewModel? model) => _model = model;
+        public Task<EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken ct) => Task.FromResult(_model);
+    }
+}
