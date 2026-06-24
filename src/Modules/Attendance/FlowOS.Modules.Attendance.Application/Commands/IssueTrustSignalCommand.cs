@@ -9,7 +9,8 @@ public sealed record IssueTrustSignalCommand(
     ActOccurrenceId OccurrenceId,
     TrustSubjectRef Signaller,
     TrustSubjectRef Subject,
-    ActRole EdgeKind);
+    ActRole EdgeKind,
+    TrustSentiment Sentiment);
 
 public sealed class IssueTrustSignalHandler
 {
@@ -22,7 +23,7 @@ public sealed class IssueTrustSignalHandler
         var occurrence = await _repository.FindAsync(command.OccurrenceId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("act.occurrence_not_found");
 
-        occurrence.IssueTrustSignal(command.Signaller, command.Subject, command.EdgeKind);
+        occurrence.IssueTrustSignal(command.Signaller, command.Subject, command.EdgeKind, command.Sentiment);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
