@@ -42,6 +42,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         // MainLayout injects ShellGateState (drives the dock hard-gate lock). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ShellGateState>();
+
+        // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
+        Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
     }
 
     private sealed class NullNotificationsAdminClient : INotificationsAdminClient
