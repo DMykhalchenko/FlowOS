@@ -8,7 +8,15 @@
 @inject IStringLocalizer<SharedResource> Localizer
 
 <div class="dock-fade" aria-hidden="true"></div>
-<nav class="dock-wrap" aria-label="@Localizer["Nav.Primary"]">
+<nav class="dock-wrap @(Locked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(Locked ? "true" : null)">
+    @if (Locked)
+    {
+        <span class="dock-lock" aria-hidden="true" title="@LockedHint">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+        </span>
+    }
     <div class="dock">
         <div class="dk-wrap">
             <a href="/me/feed"
@@ -44,6 +52,11 @@
 </nav>
 
 @code {
+    // Hard-gate lock (component-canon §4a, page-canon §5): the three keys are non-navigable and the
+    // dock dims with a lock glyph until the mandatory gate is satisfied.
+    [Parameter] public bool Locked { get; set; }
+    [Parameter] public string LockedHint { get; set; } = "Спочатку завершіть налаштування";
+
     private bool IsActive(string href)
     {
         var current = Nav.ToBaseRelativePath(Nav.Uri);

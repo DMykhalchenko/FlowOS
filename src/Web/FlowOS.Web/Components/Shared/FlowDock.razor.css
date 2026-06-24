@@ -116,3 +116,28 @@
 @media (prefers-reduced-motion: reduce) {
     .dk-inner { transition: none; }
 }
+
+/* ── Hard-gate lock: dock dims, keys non-navigable, a lock glyph rides the pill ── */
+.dock-wrap.is-locked .dock {
+    opacity: .5;
+}
+
+.dock-wrap.is-locked .dk-key {
+    pointer-events: none;
+}
+
+.dock-lock {
+    position: absolute;
+    bottom: calc(100% - 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 31;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--paper-1);
+    color: var(--sumi-3);
+}
