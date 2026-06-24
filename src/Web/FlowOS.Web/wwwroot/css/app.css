@@ -80,18 +80,27 @@ a {
     text-overflow: ellipsis;
 }
 
-/* ── Action buttons ── */
+/* ── Action buttons — primary = a lit key, no solid fill (control-language §3) ── */
 .flow-btn-publish,
 .rz-button-primary {
-    background-color: var(--take) !important;
-    color: var(--ink-on-take) !important;
+    background-color: var(--take-lo) !important;
+    color: var(--take) !important;
     border-color: transparent !important;
+    font-weight: 700 !important;
+    text-shadow: 0 0 8px var(--take-glow);
+    box-shadow: inset 0 -2px 0 -1px var(--take) !important;
 }
 
 .flow-btn-publish:hover,
 .rz-button-primary:hover {
-    background-color: var(--take-hi) !important;
-    box-shadow: 0 2px 8px var(--take-glow) !important;
+    background-color: var(--take-lo) !important;
+    text-shadow: 0 0 13px var(--take-glow);
+    box-shadow: inset 0 -2px 0 0 var(--take) !important;
+}
+
+.flow-btn-publish:active,
+.rz-button-primary:active {
+    transform: translateY(1px);
 }
 
 /* ── Active nav highlights ── */
