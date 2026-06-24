@@ -1,0 +1,204 @@
+@* CrmClientCard detail panel — M2 (#1620).
+   Shows: hero + stats + membership/contact/note sections.
+   Trust is NEVER shown (invariant: довіра never exposed on client card). *@
+@using FlowOS.Web.CRM
+@inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@if (Card is not null)
+{
+    @* Hero *@
+    <div class="cc-hero">
+        <span class="cc-avatar" aria-hidden="true">@_initial</span>
+        <div class="cc-hero-info">
+            <span class="cc-name">@Card.FirstName @Card.LastName</span>
+            <span class="cc-status @StatusClass">@Card.Status</span>
+        </div>
+    </div>
+
+    @* Stats row *@
+    <div class="cc-stats" aria-label="Stats">
+        <div class="cc-stat">
+            <span class="cc-stat-val">@Card.ConfirmedBookings</span>
+            <span class="cc-stat-lbl">@Localizer["ClientCard.StatBookings"]</span>
+        </div>
+        @if (Card.ActiveMembership is not null)
+        {
+            <div class="cc-stat">
+                <span class="cc-stat-val">@Card.ActiveMembership.RemainingVisits</span>
+                <span class="cc-stat-lbl">@Localizer["ClientCard.StatMembershipVisits"]</span>
+            </div>
+        }
+    </div>
+
+    @* Actions *@
+    <div class="cc-actions">
+        @if (!Card.IsErased && Card.Status == "Active")
+        {
+            <FlowButton Text="@Localizer["ClientDetail.EditProfile"]"
+                        Icon="edit"
+                        Style="FlowButtonStyle.Secondary"
+                        Click="@(async _ => await OnEditClick.InvokeAsync())" />
+            <FlowButton Text="@Localizer["ClientDetail.Inactivate"]"
+                        Icon="person_off"
+                        Style="FlowButtonStyle.Destructive"
+                        Click="@(async _ => await OnInactivateClick.InvokeAsync())" />
+        }
+    </div>
+
+    @* Membership section *@
+    <div class="cc-section">
+        <span class="cc-section-label">@Localizer["ClientCard.SectionMembership"]</span>
+        @if (Card.ActiveMembership is not null)
+        {
+            <div class="cc-row">
+                <span class="cc-row-key">@Card.ActiveMembership.PlanName</span>
+                <span class="cc-row-val cc-row-val--ok">@Card.ActiveMembership.Status</span>
+            </div>
+            <div class="cc-row">
+                <span class="cc-row-key">@Localizer["ClientCard.MembershipValid"]</span>
+                <span class="cc-row-val">@Card.ActiveMembership.ValidUntil.ToString("dd MMM yyyy")</span>
+            </div>
+        }
+        else
+        {
+            <p class="cc-empty">@Localizer["ClientCard.NoMembership"]</p>
+        }
+    </div>
+
+    @* Contact section *@
+    <div class="cc-section">
+        <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
+        <div class="cc-row">
+            <FlowIcon Name="mail" Size="16" />
+            <span class="cc-row-val">@Card.Email</span>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Card.Phone))
+        {
+            <div class="cc-row">
+                <FlowIcon Name="phone" Size="16" />
+                <span class="cc-row-val">@Card.Phone</span>
+            </div>
+        }
+    </div>
+
+    @* Private note section (studio-only) *@
+    <div class="cc-section">
+        <span class="cc-section-label">@Localizer["ClientCard.SectionNote"]</span>
+        @if (_editingNote)
+        {
+            <textarea class="cc-note-input"
+                      rows="4"
+                      maxlength="1000"
+                      @bind="_noteText"
+                      @bind:event="oninput"
+                      placeholder="@Localizer["ClientCard.NoteEmpty"]"></textarea>
+            <div class="cc-note-actions">
+                <FlowButton Text="@(_savingNote ? Shared["Common.Saving"] : Localizer["ClientCard.NoteSave"])"
+                            Icon="save"
+                            Disabled="@_savingNote"
+                            Click="@SaveNoteAsync" />
+                <FlowButton Text="@Shared["Common.Cancel"]"
+                            Icon="close"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@_savingNote"
+                            Click="@CancelNote" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(_noteMessage))
+            {
+                <p class="cc-note-msg" role="status">@_noteMessage</p>
+            }
+        }
+        else
+        {
+            <div class="cc-note-display" role="button" tabindex="0"
+                 @onclick="StartEditNote"
+                 @onkeydown="HandleNoteKeyDown"
+                 aria-label="@Localizer["ClientCard.NoteEditing"]">
+                @if (string.IsNullOrWhiteSpace(Card.PrivateNote))
+                {
+                    <span class="cc-note-empty">@Localizer["ClientCard.NoteEmpty"]</span>
+                }
+                else
+                {
+                    <span class="cc-note-text">@Card.PrivateNote</span>
+                }
+                <FlowIcon Name="edit" Size="14" />
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
+    [Parameter] public EventCallback OnEditClick { get; set; }
+    [Parameter] public EventCallback OnInactivateClick { get; set; }
+    [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
+
+    private string _initial = "?";
+    private bool _editingNote;
+    private bool _savingNote;
+    private string _noteText = string.Empty;
+    private string? _noteMessage;
+
+    private string StatusClass => Card?.Status?.ToLowerInvariant() switch
+    {
+        "active"   => "cc-status--active",
+        "inactive" => "cc-status--inactive",
+        _          => "cc-status--default"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (Card is null) return;
+        var name = $"{Card.FirstName} {Card.LastName}".Trim();
+        _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+        // Reset note editing when card changes
+        _editingNote = false;
+        _noteMessage = null;
+        _noteText = Card.PrivateNote ?? string.Empty;
+    }
+
+    private void StartEditNote()
+    {
+        _noteText = Card?.PrivateNote ?? string.Empty;
+        _noteMessage = null;
+        _editingNote = true;
+    }
+
+    private void CancelNote()
+    {
+        _editingNote = false;
+        _noteMessage = null;
+    }
+
+    private async Task SaveNoteAsync(MouseEventArgs _)
+    {
+        if (SaveNote is null) return;
+        _savingNote = true;
+        _noteMessage = null;
+        try
+        {
+            var error = await SaveNote(_noteText);
+            if (error is null)
+            {
+                _noteMessage = Localizer["ClientCard.NoteSaved"];
+                _editingNote = false;
+            }
+            else
+            {
+                _noteMessage = error;
+            }
+        }
+        finally
+        {
+            _savingNote = false;
+        }
+    }
+
+    private async Task HandleNoteKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") StartEditNote();
+        await Task.CompletedTask;
+    }
+}

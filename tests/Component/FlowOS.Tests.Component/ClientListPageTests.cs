@@ -111,6 +111,9 @@ public sealed class ClientListPageTests : FlowOSTestContext
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Detail reads are not used by this test.");
 
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Card reads are not used by this test.");
+
         public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
             => throw new NotSupportedException("Create mutation is not used by this test.");
 
@@ -119,5 +122,8 @@ public sealed class ClientListPageTests : FlowOSTestContext
 
         public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Inactivate mutation is not used by this test.");
+
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Note mutation is not used by this test.");
     }
 }

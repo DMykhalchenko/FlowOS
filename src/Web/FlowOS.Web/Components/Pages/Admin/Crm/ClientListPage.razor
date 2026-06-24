@@ -139,96 +139,83 @@ else
                                 Click="@RetryInspectorAsync" />
                 </section>
             }
-            else if (_selectedClient is not null)
+            else if (_selectedCard is not null)
+            {
+                @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
                 {
-                    @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
-                    {
-                        <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
-                    }
+                    <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
+                }
 
-                    <section class="flow-panel" aria-label="@Localizer["ClientDetail.InfoAria"]">
-                        <dl class="flow-detail-list">
-                            <div><dt>@Shared["Table.Name"]</dt><dd>@_selectedClient.FirstName @_selectedClient.LastName</dd></div>
-                            <div><dt>@Shared["Table.Email"]</dt><dd>@_selectedClient.Email</dd></div>
-                            <div><dt>@Localizer["ClientDetail.Phone"]</dt><dd>@(_selectedClient.Phone ?? "—")</dd></div>
-                            <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedClient.Status)">@_selectedClient.Status</span></dd></div>
-                            <div><dt>@Localizer["ClientDetail.GdprConsent"]</dt><dd>@(_selectedClient.GdprConsentGiven ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
-                            <div><dt>@Localizer["ClientDetail.Erased"]</dt><dd>@(_selectedClient.IsErased ? Localizer["ClientDetail.Yes"] : Localizer["ClientDetail.No"])</dd></div>
-                        </dl>
+                <CrmClientDetail Card="@_selectedCard"
+                                 OnEditClick="@EventCallback.Factory.Create(this, () => ToggleEditForm(new MouseEventArgs()))"
+                                 OnInactivateClick="@EventCallback.Factory.Create(this, () => ShowInactivateConfirmation(new MouseEventArgs()))"
+                                 SaveNote="@HandleSaveNoteAsync" />
 
-                        @if (!_selectedClient.IsErased && _selectedClient.Status == "Active")
-                        {
-                            <div class="flow-action-row">
-                                <FlowButton Text="@(_showEditForm ? Localizer["ClientDetail.CancelEdit"] : Localizer["ClientDetail.EditProfile"])"
-                                            Icon="@(_showEditForm ? "close" : "edit")"
-                                            Style="FlowButtonStyle.Secondary"
-                                            Click="@ToggleEditForm" />
-                                <FlowButton Text="@(_inspectorLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.Inactivate"])"
-                                            Icon="person_off"
-                                            Style="FlowButtonStyle.Destructive"
-                                            Disabled="@_inspectorLoading"
-                                            Click="@ShowInactivateConfirmation" />
-                            </div>
-                        }
+                @if (_showInactivateConfirmation && _selectedCard.Status == "Active")
+                {
+                    <section class="flow-panel flow-state-panel" role="alert"
+                             aria-label="@Localizer["ClientDetail.ConfirmInactivationAria"]">
+                        <h2>@Localizer["ClientDetail.InactivateConfirmTitle", _selectedCard.FirstName, _selectedCard.LastName]</h2>
+                        <p>@Localizer["ClientDetail.InactivateConfirmBody"]</p>
+                        <div class="flow-action-row">
+                            <FlowButton Text="@(_inspectorLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.InactivateClient"])"
+                                        Icon="person_off"
+                                        Style="FlowButtonStyle.Destructive"
+                                        Disabled="@_inspectorLoading"
+                                        Click="@InactivateAsync" />
+                            <FlowButton Text="@Localizer["ClientDetail.KeepActive"]"
+                                        Icon="close"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@_inspectorLoading"
+                                        Click="@CancelInactivateConfirmation" />
+                        </div>
                     </section>
+                }
 
-                    @if (_showInactivateConfirmation && _selectedClient.Status == "Active")
-                    {
-                        <section class="flow-panel flow-state-panel" role="alert" aria-label="@Localizer["ClientDetail.ConfirmInactivationAria"]">
-                            <h2>@Localizer["ClientDetail.InactivateConfirmTitle", _selectedClient.FirstName, _selectedClient.LastName]</h2>
-                            <p>@Localizer["ClientDetail.InactivateConfirmBody"]</p>
+                @if (_showEditForm)
+                {
+                    <section class="flow-panel" aria-label="@Localizer["ClientDetail.EditAria"]">
+                        <h2>@Localizer["ClientDetail.EditProfile"]</h2>
+                        <div class="flow-form-col">
+                            <label>
+                                @Localizer["ClientDetail.FirstName"]
+                                <FlowInput Name="edit-first-name"
+                                           @bind-Value="_editFirstName"
+                                           Placeholder="@Localizer["ClientDetail.FirstName"]" />
+                            </label>
+                            <label>
+                                @Localizer["ClientDetail.LastName"]
+                                <FlowInput Name="edit-last-name"
+                                           @bind-Value="_editLastName"
+                                           Placeholder="@Localizer["ClientDetail.LastName"]" />
+                            </label>
+                            <label>
+                                @Shared["Table.Email"]
+                                <FlowInput Name="edit-email"
+                                           @bind-Value="_editEmail"
+                                           Placeholder="@Shared["Table.Email"]" />
+                            </label>
+                            <label>
+                                @Localizer["ClientDetail.Phone"]
+                                <FlowInput Name="edit-phone"
+                                           @bind-Value="_editPhone"
+                                           Placeholder="@Localizer["ClientDetail.PhoneOptionalPlaceholder"]" />
+                            </label>
                             <div class="flow-action-row">
-                                <FlowButton Text="@(_inspectorLoading ? Localizer["ClientDetail.Inactivating"] : Localizer["ClientDetail.InactivateClient"])"
-                                            Icon="person_off"
-                                            Style="FlowButtonStyle.Destructive"
-                                            Disabled="@_inspectorLoading"
-                                            Click="@InactivateAsync" />
-                                <FlowButton Text="@Localizer["ClientDetail.KeepActive"]"
-                                            Icon="close"
-                                            Style="FlowButtonStyle.Secondary"
-                                            Disabled="@_inspectorLoading"
-                                            Click="@CancelInactivateConfirmation" />
-                            </div>
-                        </section>
-                    }
-
-                    @if (_showEditForm)
-                    {
-                        <section class="flow-panel" aria-label="@Localizer["ClientDetail.EditAria"]">
-                            <h2>@Localizer["ClientDetail.EditProfile"]</h2>
-                            <div class="flow-form-col">
-                                <label>
-                                    @Localizer["ClientDetail.FirstName"]
-                                    <FlowInput Name="edit-first-name"
-                                               @bind-Value="_editFirstName"
-                                               Placeholder="@Localizer["ClientDetail.FirstName"]" />
-                                </label>
-                                <label>
-                                    @Localizer["ClientDetail.LastName"]
-                                    <FlowInput Name="edit-last-name"
-                                               @bind-Value="_editLastName"
-                                               Placeholder="@Localizer["ClientDetail.LastName"]" />
-                                </label>
-                                <label>
-                                    @Shared["Table.Email"]
-                                    <FlowInput Name="edit-email"
-                                               @bind-Value="_editEmail"
-                                               Placeholder="@Shared["Table.Email"]" />
-                                </label>
-                                <label>
-                                    @Localizer["ClientDetail.Phone"]
-                                    <FlowInput Name="edit-phone"
-                                               @bind-Value="_editPhone"
-                                               Placeholder="@Localizer["ClientDetail.PhoneOptionalPlaceholder"]" />
-                                </label>
                                 <FlowButton Text="@(_inspectorLoading ? Shared["Common.Saving"] : Localizer["ClientDetail.SaveChanges"])"
                                             Icon="save"
                                             Disabled="@(!CanSaveEdit || _inspectorLoading)"
                                             Click="@SaveEditAsync" />
+                                <FlowButton Text="@Localizer["ClientDetail.CancelEdit"]"
+                                            Icon="close"
+                                            Style="FlowButtonStyle.Secondary"
+                                            Disabled="@_inspectorLoading"
+                                            Click="@ToggleEditForm" />
                             </div>
-                        </section>
-                    }
+                        </div>
+                    </section>
                 }
+            }
         </Inspector>
 
     </FlowAppView>
@@ -255,7 +242,7 @@ else
 
     // ── Inspector state ──────────────────────────────────────────────────────
     private Guid? _selectedId;
-    private ClientDto? _selectedClient;
+    private ClientCardModel? _selectedCard;
     private bool _inspectorLoading;
     private string? _inspectorMessage;
     private bool _inspectorSuccess;
@@ -276,9 +263,6 @@ else
         !string.IsNullOrWhiteSpace(_editFirstName) &&
         !string.IsNullOrWhiteSpace(_editLastName) &&
         !string.IsNullOrWhiteSpace(_editEmail);
-
-    private static string BadgeClass(string status) =>
-        $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
     // ── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -306,7 +290,7 @@ else
         {
             _selectedId = Id;
             ResetInspectorForm();
-            await LoadSelectedClientAsync();
+            await LoadSelectedCardAsync();
         }
         else if (!Id.HasValue && _selectedId.HasValue)
         {
@@ -385,14 +369,14 @@ else
     private void ClearSelection()
     {
         _selectedId = null;
-        _selectedClient = null;
+        _selectedCard = null;
         _inspectorState = InspectorDetailState.Empty;
         ResetInspectorForm();
     }
 
     // ── Inspector data ───────────────────────────────────────────────────────
 
-    private async Task LoadSelectedClientAsync()
+    private async Task LoadSelectedCardAsync()
     {
         if (_tenantId is null || _selectedId is null) return;
 
@@ -402,9 +386,9 @@ else
 
         try
         {
-            _selectedClient = await CrmClient.GetClientAsync(
+            _selectedCard = await CrmClient.GetClientCardAsync(
                 _tenantId.Value, _selectedId.Value, CancellationToken.None);
-            _inspectorState = _selectedClient is null
+            _inspectorState = _selectedCard is null
                 ? InspectorDetailState.NotFound
                 : InspectorDetailState.Ready;
         }
@@ -426,7 +410,7 @@ else
         }
     }
 
-    private Task RetryInspectorAsync(MouseEventArgs _) => LoadSelectedClientAsync();
+    private Task RetryInspectorAsync(MouseEventArgs _) => LoadSelectedCardAsync();
 
     // ── Inspector form ───────────────────────────────────────────────────────
 
@@ -445,12 +429,12 @@ else
     private Task ToggleEditForm(MouseEventArgs _)
     {
         _showEditForm = !_showEditForm;
-        if (_showEditForm && _selectedClient is not null)
+        if (_showEditForm && _selectedCard is not null)
         {
-            _editFirstName = _selectedClient.FirstName;
-            _editLastName = _selectedClient.LastName;
-            _editEmail = _selectedClient.Email;
-            _editPhone = _selectedClient.Phone ?? string.Empty;
+            _editFirstName = _selectedCard.FirstName;
+            _editLastName = _selectedCard.LastName;
+            _editEmail = _selectedCard.Email;
+            _editPhone = _selectedCard.Phone ?? string.Empty;
             _showInactivateConfirmation = false;
         }
 
@@ -473,22 +457,25 @@ else
 
     private async Task SaveEditAsync(MouseEventArgs _)
     {
-        if (_tenantId is null || _selectedClient is null || _selectedId is null) return;
+        if (_tenantId is null || _selectedCard is null || _selectedId is null) return;
 
         _inspectorLoading = true;
         _inspectorMessage = null;
 
         try
         {
-            _selectedClient = await CrmClient.UpdateClientAsync(
+            var updated = await CrmClient.UpdateClientAsync(
                 _tenantId.Value, _selectedId.Value,
                 _editFirstName, _editLastName, _editEmail,
                 string.IsNullOrWhiteSpace(_editPhone) ? null : _editPhone,
                 CancellationToken.None);
 
-            // Refresh the list row to reflect name/status change.
+            // Refresh list row name.
             var idx = _clients.FindIndex(c => c.Id == _selectedId.Value);
-            if (idx >= 0 && _selectedClient is not null) _clients[idx] = _selectedClient;
+            if (idx >= 0) _clients[idx] = updated;
+
+            // Reload full card to reflect changes.
+            await LoadSelectedCardAsync();
 
             _inspectorSuccess = true;
             _inspectorMessage = Localizer["ClientDetail.ProfileUpdated"];
@@ -519,12 +506,15 @@ else
 
         try
         {
-            _selectedClient = await CrmClient.InactivateClientAsync(
+            var updated = await CrmClient.InactivateClientAsync(
                 _tenantId.Value, _selectedId.Value, CancellationToken.None);
 
-            // Refresh the list row.
+            // Refresh list row status.
             var idx = _clients.FindIndex(c => c.Id == _selectedId.Value);
-            if (idx >= 0 && _selectedClient is not null) _clients[idx] = _selectedClient;
+            if (idx >= 0) _clients[idx] = updated;
+
+            // Reload full card.
+            await LoadSelectedCardAsync();
 
             _inspectorSuccess = true;
             _inspectorMessage = Localizer["ClientDetail.ClientInactivated"];
@@ -543,6 +533,29 @@ else
         finally
         {
             _inspectorLoading = false;
+        }
+    }
+
+    // ── Note ─────────────────────────────────────────────────────────────────
+
+    private async Task<string?> HandleSaveNoteAsync(string? note)
+    {
+        if (_tenantId is null || _selectedId is null) return Shared["Common.UnexpectedError"];
+
+        try
+        {
+            await CrmClient.SetClientNoteAsync(_tenantId.Value, _selectedId.Value, note, CancellationToken.None);
+            // Reload card to reflect saved note.
+            await LoadSelectedCardAsync();
+            return null; // null = success
+        }
+        catch (InvalidOperationException ex)
+        {
+            return DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            return Shared["Common.UnexpectedError"];
         }
     }
 

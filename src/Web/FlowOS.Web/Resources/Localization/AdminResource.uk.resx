@@ -241,6 +241,39 @@
   <data name="ClientDetail.ClientInactivated" xml:space="preserve">
     <value>Клієнта деактивовано.</value>
   </data>
+  <data name="ClientCard.SectionMembership" xml:space="preserve">
+    <value>Членство</value>
+  </data>
+  <data name="ClientCard.SectionContact" xml:space="preserve">
+    <value>Контакт</value>
+  </data>
+  <data name="ClientCard.SectionNote" xml:space="preserve">
+    <value>Приватна нотатка</value>
+  </data>
+  <data name="ClientCard.NoteEmpty" xml:space="preserve">
+    <value>Нотатки ще немає</value>
+  </data>
+  <data name="ClientCard.NoteSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="ClientCard.NoteEditing" xml:space="preserve">
+    <value>Редагувати нотатку</value>
+  </data>
+  <data name="ClientCard.NoteSaved" xml:space="preserve">
+    <value>Нотатку збережено.</value>
+  </data>
+  <data name="ClientCard.StatBookings" xml:space="preserve">
+    <value>Сесії</value>
+  </data>
+  <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
+    <value>Візити</value>
+  </data>
+  <data name="ClientCard.NoMembership" xml:space="preserve">
+    <value>Без членства</value>
+  </data>
+  <data name="ClientCard.MembershipValid" xml:space="preserve">
+    <value>Діє до</value>
+  </data>
   <data name="CreateClient.PageTitle" xml:space="preserve">
     <value>Новий клієнт</value>
   </data>

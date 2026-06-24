@@ -21,6 +21,13 @@ public sealed class BookingRepository : IBookingRepository
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(b => b.TenantId == tenantId && b.ClientId == clientId, cancellationToken);
 
+    public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
+        => _db.Bookings.CountAsync(
+            b => b.TenantId == tenantId
+              && b.ClientId == clientId
+              && b.Status == Domain.Entities.BookingStatus.Confirmed,
+            cancellationToken);
+
     public Task<bool> HasActiveBookingForSlotAsync(TenantId tenantId, ClientId clientId, SlotId slotId, CancellationToken cancellationToken)
         => _db.Bookings.AnyAsync(
             b => b.TenantId == tenantId
