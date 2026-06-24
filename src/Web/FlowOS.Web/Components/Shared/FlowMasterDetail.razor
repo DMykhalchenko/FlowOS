@@ -1,0 +1,25 @@
+@* FlowMasterDetail — the layout law as a primitive (page-canon §2, TRC-SHELL-001).
+   Narrow → a single column: the master list; opening an item shows the detail in its place
+   (DetailOpen). Wide → master-detail: a fixed-width master beside a flexible detail pane, divided
+   by a tonal fading separator. The breakpoint is CSS-only — never a C# IsMobile branch. *@
+
+<div class="fmd @(DetailOpen ? "fmd-detail-open" : "")">
+    <div class="fmd-master">
+        @Master
+    </div>
+    @if (Detail is not null)
+    {
+        <div class="fmd-detail">
+            @Detail
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Master { get; set; } = default!;
+    [Parameter] public RenderFragment? Detail { get; set; }
+
+    // On narrow, whether the detail replaces the master (an item is open). Ignored on wide, where
+    // both panes always show. Decided by the caller's selection state, not by viewport.
+    [Parameter] public bool DetailOpen { get; set; }
+}
