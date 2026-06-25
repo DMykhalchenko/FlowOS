@@ -261,6 +261,8 @@ curl -f http://localhost:8080/health/ready
 ```sh
 # promotion-by-digest: the same image, no rebuild — guaranteed identity
 podman pull ghcr.io/dmykhalchenko/flowos-web@sha256:<digest>
+# stop + remove web + cloudflared first, else `up -d` keeps the old image (deploy-lag):
+podman stop flowos_web_1 flowos_cloudflared_1 2>/dev/null; podman rm flowos_web_1 flowos_cloudflared_1 2>/dev/null
 FLOWOS_IMAGE_TAG=ghcr.io/dmykhalchenko/flowos-web@sha256:<digest> \
   FLOWOS_APPLY_MIGRATIONS=true \
   podman-compose -f compose.prod.yaml up -d

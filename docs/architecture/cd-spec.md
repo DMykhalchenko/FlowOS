@@ -10,6 +10,12 @@ and the image is **built off-prod and pushed to a single GHCR package**
 promotion) and never builds. Sections that mention GitHub Actions runners / `workflow_dispatch` or
 build-on-VPS below describe the superseded shape; the OPEN resolutions in §4 are current.
 
+> **Current trigger (implemented):** the **flowos-ops daemon** auto-deploys on merge to `main`
+> (`MainBranchDeployService` → build → push GHCR → ssh VPS → `pull web && down && up -d`), with
+> nodes coordinating via the `flowos/deploy` commit-status. There is **no `workflow_dispatch`** —
+> wherever the legacy sections below say it, read "flowos-ops orchestrator". See flowos-ops
+> `docs/runbooks/deploy-and-secrets.md`.
+
 ---
 
 ## Purpose
