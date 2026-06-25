@@ -9,12 +9,18 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly StudentFeedSource _student;
     private readonly TeacherFeedSource _teacher;
     private readonly HostFeedSource _host;
+    private readonly NewStudentsFeedSource _newStudents;
 
-    public DefaultActiveFeedStore(StudentFeedSource student, TeacherFeedSource teacher, HostFeedSource host)
+    public DefaultActiveFeedStore(
+        StudentFeedSource student,
+        TeacherFeedSource teacher,
+        HostFeedSource host,
+        NewStudentsFeedSource newStudents)
     {
         _student = student;
         _teacher = teacher;
         _host = host;
+        _newStudents = newStudents;
     }
 
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -36,6 +42,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     break;
                 case FeedRole.Host when tenantId.HasValue:
                     groups.Add(Bind(d, (from, to) => _host.GetAsync(tenantId.Value, from, to)));
+                    break;
+                case FeedRole.NewStudents:
+                    // Window params unused — relationship feed is not time-windowed.
+                    groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
                     break;
             }
         }

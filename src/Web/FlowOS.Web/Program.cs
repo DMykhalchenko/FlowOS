@@ -183,6 +183,7 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
