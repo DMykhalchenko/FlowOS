@@ -10,6 +10,7 @@
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
+@inject StudentOnboardingState Gate
 
 <PageTitle>@Localizer["Onboarding.PageTitle"]</PageTitle>
 
@@ -105,6 +106,7 @@ else
             var actorId = await GetActorIdAsync();
             if (actorId is null) return;
             await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, [.._selected], CancellationToken.None);
+            Gate.MarkComplete();
             Navigation.NavigateTo("/me/feed");
         }
         catch (InvalidOperationException ex)

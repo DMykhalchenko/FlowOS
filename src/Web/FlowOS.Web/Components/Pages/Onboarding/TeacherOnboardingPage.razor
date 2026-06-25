@@ -11,6 +11,7 @@
 @inject IPractitionerClient PractitionerClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject NavigationManager Navigation
+@inject PractitionerGateState Gate
 
 <PageTitle>What do you teach? — FlowOS</PageTitle>
 
@@ -124,6 +125,7 @@ else
                 await PractitionerClient.AddDisciplineAsync(
                     _profileId, name, element ?? name, CancellationToken.None);
             }
+            Gate.MarkCleared();
             Navigation.NavigateTo("/practitioner/profile");
         }
         catch (InvalidOperationException ex)
