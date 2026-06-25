@@ -17,6 +17,12 @@ FlowOS delivery is organized by vertical slices and business capabilities, not t
 - M3 Engagement, Shop, Analytics
 - M4 SaaS Hardening
 - M5 Practitioner Platform — practitioner-first brand/identity surfaces (Media, ContentHub v2, public page); separate track from the trust-hardening milestones M6–M9 (see `docs/product/trust-hardening-milestones.md`).
+- M6 Довіра Foundation — trust-economy foundation (trust-hardening track).
+- M7 Acts & Proof of Participation — trust-hardening track.
+- M8 Open Core & Legal Contour — trust-hardening track.
+- M9 Governance Transfer — trust-hardening track.
+
+> This list is the planning intent, not live state — milestones are added/closed over time. Resolve the current set with `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan`.
 
 ---
 

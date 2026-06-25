@@ -186,5 +186,5 @@ Do not add: ABP · Kubernetes · microservices · database-per-tenant · full ma
 
 ## Current Roadmap
 
-- Active milestone: **M5 — Practitioner Platform** (open). M4 — SaaS Hardening is the other open milestone; M0–M3 are closed.
-- Roadmap: `docs/planning/development-roadmap.md`. Verify current milestone state with `gh api repos/:owner/:repo/milestones` or `flowos preplan` rather than trusting a hardcoded value.
+- **Milestones drift — never hardcode or assume which milestone is active or how many exist.** Always resolve the live set before planning or assigning: `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan`. (A stale "M5 active, M0–M3 closed" snapshot once lived here and led agents to assume only ~5 milestones exist — there are more, and the set keeps growing.)
+- Roadmap *phases* (design intent, not live state): `docs/planning/development-roadmap.md`.
