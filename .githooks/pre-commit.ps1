@@ -138,6 +138,17 @@ if ($stagedCsFiles) {
     }
 }
 
+$allStagedFiles = & git diff --cached --name-only 2>$null
+$compilableExts = @('.cs', '.razor', '.csproj', '.props', '.targets')
+$hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.Path]::GetExtension($_).ToLower() }
+
+if (-not $hasCompilable) {
+    Write-Host "FlowOS pre-commit: no compilable files staged — skipping build." -ForegroundColor DarkGray
+    try { Invoke-FlowOSTool @("context", "rebuild") }
+    catch { Write-Host "FlowOS pre-commit: context index rebuild skipped — $($_.Exception.Message)" -ForegroundColor DarkGray }
+    exit 0
+}
+
 $stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
 $stagedTreeHash = (& git write-tree 2>$null).Trim()
 $fastStamp = if (-not [string]::IsNullOrWhiteSpace($stagedTreeHash)) {
