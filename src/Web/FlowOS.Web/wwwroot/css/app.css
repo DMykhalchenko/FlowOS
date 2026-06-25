@@ -694,17 +694,6 @@ a {
     cursor: not-allowed;
 }
 
-/* A disabled primary is still the dominant action of the view — just not yet available. The bare
-   0.5 opacity above washes the olive fill into a sickly, broken-looking translucent shape that an
-   outline secondary then visually outranks (audit F4/F5). Give it a solid muted fill instead so the
-   primary slot keeps its weight over secondary/ghost. Disabled controls are exempt from AA contrast. */
-.flow-button-primary:disabled {
-    opacity: 1;
-    background: var(--paper-deep, #dccdb2);
-    color: var(--sumi-3, #897e6c);
-    border-color: var(--line-1, rgba(42,38,32,.18));
-}
-
 /* sizes */
 .flow-button-md {
     min-height: 40px;
@@ -717,15 +706,21 @@ a {
     font-size: var(--text-xs, 12px);
 }
 
-/* primary — the single filled action per view */
+/* primary — text-glow, no fill (component-canon: no fills on primary controls, TRC-SHELL-001) */
 .flow-button-primary {
-    background: var(--take, #5e7a3f);
-    color: var(--ink-on-take, #181712);
+    background: transparent;
+    color: var(--take, #5e7a3f);
+    text-shadow: 0 0 8px var(--take-glow, rgba(94,122,63,.30));
 }
 
 .flow-button-primary:hover:not(:disabled) {
-    background: var(--take-hi, #6e8c4a);
-    box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
+    background: var(--take-lo, rgba(94,122,63,.13));
+    text-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.40));
+    box-shadow: none;
+}
+
+.flow-button-primary:disabled {
+    text-shadow: none;
 }
 
 /* secondary — quiet hairline outline */
