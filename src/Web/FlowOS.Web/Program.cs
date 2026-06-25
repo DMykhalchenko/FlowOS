@@ -71,6 +71,12 @@ using Radzen;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// CreateBuilder auto-loads the static-web-assets manifest only in Development; without this the
+// build-generated scoped-CSS bundle (FlowOS.Web.styles.css) 404s when the app runs from source in
+// any other environment (e.g. staging), leaving every component unstyled (#1670). No-op for a
+// published deployment where the assets are already copied into wwwroot.
+builder.WebHost.UseStaticWebAssets();
+
 builder.Host.UseSerilog((ctx, cfg) =>
 {
     cfg.ReadFrom.Configuration(ctx.Configuration)
