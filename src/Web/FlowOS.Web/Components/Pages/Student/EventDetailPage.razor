@@ -1,0 +1,242 @@
+@page "/me/event/{SlotId:guid}"
+@attribute [Authorize]
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IEventDetailClient Client
+@inject NavigationManager Nav
+
+<PageTitle>@(_model?.Title ?? "Подія")</PageTitle>
+
+<div class="ev-shell">
+    @if (_state == ViewState.Loading)
+    {
+        <div class="ev-skel ev-skel--hero" aria-busy="true"></div>
+        <div class="ev-skel ev-skel--row"></div>
+        <div class="ev-skel ev-skel--row"></div>
+    }
+    else if (_state == ViewState.Error)
+    {
+        <p class="ev-msg" role="alert">Не вдалося завантажити подію.</p>
+        <button type="button" class="ev-retry" @onclick="LoadAsync">Спробувати знову</button>
+    }
+    else if (_model is null)
+    {
+        <p class="ev-msg">Подію не знайдено.</p>
+    }
+    else
+    {
+        <header class="ev-hero">
+            <div class="ev-hero-ctx">@_model.StudioName</div>
+            <h1 class="ev-hero-title">@_model.Title</h1>
+            @if (!string.IsNullOrEmpty(_model.InstructorDisplayName))
+            {
+                <div class="ev-hero-sub">@_model.InstructorDisplayName</div>
+            }
+        </header>
+
+        <div class="ev-rows">
+            <div class="ev-row">
+                <span class="ev-row-ic"><FlowIcon Name="calendar" Size="18" /></span>
+                <span class="ev-row-tx">@_model.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
+                <span class="ev-row-rt">@_model.StartUtc.ToLocalTime().ToString("HH:mm")–@_model.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+            </div>
+            @if (!string.IsNullOrEmpty(_model.InstructorDisplayName))
+            {
+                <div class="ev-row">
+                    <span class="ev-row-ic"><FlowIcon Name="profile" Size="18" /></span>
+                    <span class="ev-row-tx">@_model.InstructorDisplayName</span>
+                </div>
+            }
+        </div>
+
+        <div class="ev-cap">
+            <div class="ev-cap-head">
+                <span class="ev-cap-label">@(_model.IsFull ? "Немає вільних місць" : $"Вільно {_model.Remaining} з {_model.Capacity}")</span>
+                <span class="ev-cap-count">@_model.Booked / @_model.Capacity</span>
+            </div>
+            <div class="ev-cap-track" role="progressbar" aria-valuenow="@_model.Booked" aria-valuemax="@_model.Capacity">
+                <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
+            </div>
+        </div>
+
+        <div class="ev-dock">
+            @if (_myBookingId is not null)
+            {
+                <button type="button" class="ev-cancel" disabled="@_busy" @onclick="OpenCancel">Скасувати</button>
+            }
+            else if (_model.IsFull)
+            {
+                <button type="button" class="ev-primary" disabled="@_busy" @onclick="OnWaitlist">У список очікування</button>
+            }
+            else
+            {
+                <button type="button" class="ev-primary" disabled="@_busy" @onclick="OpenSheet">Записатися</button>
+            }
+        </div>
+
+        @if (_notice is not null)
+        {
+            <p class="ev-notice" role="status">@_notice</p>
+        }
+
+        @if (_sheetOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseSheet"></div>
+            <div class="ev-sheet" role="dialog" aria-label="Запис на подію">
+                <div class="ev-grip" aria-hidden="true"></div>
+                <div class="ev-sheet-hint">Бронь не вимагає оплати — присутність робить акт.</div>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.FromMembership))">
+                    <span class="ev-opt-tx">Візит з абонемента</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayNow))">
+                    <span class="ev-opt-tx">Оплатити зараз</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayAfter))">
+                    <span class="ev-opt-tx">Оплатити після</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+            </div>
+        }
+
+        @if (_cancelOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseCancel"></div>
+            <div class="ev-sheet" role="dialog" aria-label="Скасувати запис">
+                <div class="ev-grip" aria-hidden="true"></div>
+                <p class="ev-cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
+                <input class="ev-reason" type="text" maxlength="200" placeholder="Причина скасування"
+                       value="@_cancelReason" @oninput="@(e => _cancelReason = e.Value?.ToString() ?? string.Empty)" />
+                <label class="ev-notify">
+                    <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
+                    <span>Повідомити викладача</span>
+                </label>
+                <button type="button" class="ev-primary ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
+                        @onclick="ConfirmCancel">Підтвердити скасування</button>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid SlotId { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum ViewState { Loading, Loaded, Error }
+    private ViewState _state = ViewState.Loading;
+    private EventDetailViewModel? _model;
+
+    private PlatformActorId? _actor;
+    private string _email = string.Empty;
+    private bool _sheetOpen;
+    private bool _busy;
+    private string? _notice;
+
+    private Guid? _myBookingId;
+    private bool _cancelOpen;
+    private string _cancelReason = string.Empty;
+    private bool _notify = true;
+
+    // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
+    // hooks onto (ev-cap-fill--N).
+    private int FillBucket => _model is null || _model.Capacity == 0
+        ? 0
+        : Math.Clamp((int)Math.Round(_model.Booked * 10.0 / _model.Capacity) * 10, 0, 100);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await ResolveIdentityAsync();
+        await LoadAsync();
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var user = (await AuthenticationStateTask).User;
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
+        _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = ViewState.Loading;
+        try
+        {
+            _model = await Client.GetAsync(SlotId, CancellationToken.None);
+            _myBookingId = _model is not null && _actor is not null
+                ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
+                : null;
+            _state = ViewState.Loaded;
+        }
+        catch
+        {
+            _state = ViewState.Error;
+        }
+    }
+
+    private void OpenSheet()
+    {
+        _notice = null;
+        _sheetOpen = true;
+    }
+
+    private void CloseSheet() => _sheetOpen = false;
+
+    private async Task Choose(BookingPayTiming timing)
+    {
+        _sheetOpen = false;
+        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        _busy = true;
+        var outcome = await Client.RegisterAsync(SlotId, _actor.Value, _email, timing, CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            RegisterOutcome.Booked => "Готово — ви записані.",
+            RegisterOutcome.Failed => "Не вдалося записатися.",
+            _ => "Подію не знайдено.",
+        };
+        await LoadAsync();
+    }
+
+    private async Task OnWaitlist()
+    {
+        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        _busy = true;
+        var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
+        _busy = false;
+        _notice = outcome == RegisterOutcome.Waitlisted ? "Ви у списку очікування." : "Не вдалося.";
+        await LoadAsync();
+    }
+
+    private void OpenCancel()
+    {
+        _notice = null;
+        _cancelReason = string.Empty;
+        _notify = true;
+        _cancelOpen = true;
+    }
+
+    private void CloseCancel() => _cancelOpen = false;
+
+    private async Task ConfirmCancel()
+    {
+        if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
+        _cancelOpen = false;
+        _busy = true;
+        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            CancelOutcome.Cancelled => _notify ? "Запис скасовано, викладача повідомлено." : "Запис скасовано.",
+            CancelOutcome.WindowClosed => "Вікно скасування зачинене.",
+            _ => "Не вдалося скасувати.",
+        };
+        await LoadAsync();
+    }
+}

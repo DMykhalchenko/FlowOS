@@ -41,7 +41,7 @@ public sealed class DiscoverPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void DiscoverPage_ShowsEmptyState_WhenNoSlots()
+    public void DiscoverPage_WhenNoSlots_StillRendersGridWithEmptyNote()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "Alice")], "test"));
@@ -49,7 +49,13 @@ public sealed class DiscoverPageTests : FlowOSTestContext
 
         var cut = Render<DiscoverPage>(p => p.AddCascadingValue(authState));
 
-        cut.WaitForAssertion(() => Assert.Contains("cg-empty", cut.Markup));
+        cut.WaitForAssertion(() =>
+        {
+            // The grid scaffold stays rendered when empty (keeps calendar shape + navigation)...
+            Assert.Contains("cg-grid", cut.Markup);
+            // ...with the empty message as a quiet note, not a full-screen replacement.
+            Assert.Contains("cg-empty-note", cut.Markup);
+        });
     }
 
     private static Task<AuthenticationState> BuildAuthState(Guid actorId)
@@ -66,6 +72,9 @@ public sealed class DiscoverPageTests : FlowOSTestContext
     private sealed class FakeScheduleSlotRepository : IScheduleSlotRepository
     {
         public Task<ScheduleSlot?> FindAsync(ScheduleSlotId id, TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<ScheduleSlot?>(null);
+
+        public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
             => Task.FromResult<ScheduleSlot?>(null);
 
         public Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)

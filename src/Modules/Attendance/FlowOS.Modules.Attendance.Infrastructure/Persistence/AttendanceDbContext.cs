@@ -62,6 +62,27 @@ public sealed class AttendanceDbContext : DbContext
              .OnDelete(DeleteBehavior.Cascade);
             b.Navigation(o => o.Parts).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+            b.OwnsMany(o => o.IssuedSignals, s =>
+            {
+                s.ToTable("occurrence_issued_signals", "attendance");
+                s.WithOwner().HasForeignKey("occurrence_id");
+                s.Property(x => x.Signaller)
+                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasColumnName("signaller");
+                s.Property(x => x.Subject)
+                 .HasConversion(sub => sub.Opaque, raw => TrustSubjectRef.FromStored(raw))
+                 .HasColumnName("subject");
+                s.Property(x => x.EdgeKind).HasColumnName("edge_kind");
+                s.Property(x => x.Sentiment).HasColumnName("sentiment");
+                s.Property(x => x.IssuedAtUtc).HasColumnName("issued_at");
+
+                // One signal per (signaller, subject, edge) — dedup enforced in the aggregate and at the DB.
+                s.HasIndex("occurrence_id", nameof(IssuedTrustSignal.Signaller), nameof(IssuedTrustSignal.Subject), nameof(IssuedTrustSignal.EdgeKind))
+                 .IsUnique()
+                 .HasDatabaseName("uq_occurrence_issued_signal_edge");
+            });
+            b.Navigation(o => o.IssuedSignals).UsePropertyAccessMode(PropertyAccessMode.Field);
+
             b.HasIndex(nameof(ActOccurrence.TenantId)).HasDatabaseName("ix_act_occurrences_tenant_id");
             b.HasIndex(nameof(ActOccurrence.TenantId), nameof(ActOccurrence.SlotId))
              .IsUnique()

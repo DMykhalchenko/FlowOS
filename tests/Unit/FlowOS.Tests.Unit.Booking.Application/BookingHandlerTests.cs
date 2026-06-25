@@ -29,6 +29,46 @@ public sealed class BookingHandlerTests
     }
 
     [Fact]
+    public async Task CreateBooking_EligibleMembership_CreatesBooking()
+    {
+        var repo = new FakeBookingRepository();
+        var handler = new CreateBookingHandler(repo, new FakeMembershipValidationPort(eligible: true));
+
+        var dto = await handler.HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, MembershipId: Guid.NewGuid()),
+            CancellationToken.None);
+
+        Assert.Equal("Confirmed", dto.Status);
+    }
+
+    [Fact]
+    public async Task CreateBooking_ExhaustedMembership_ThrowsBeforeBooking()
+    {
+        var repo = new FakeBookingRepository();
+        var handler = new CreateBookingHandler(repo, new FakeMembershipValidationPort(eligible: false));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => handler.HandleAsync(
+            new CreateBookingCommand(Tenant, Client, Slot, SlotCapacity: 10, TenantSuspended: false, MembershipId: Guid.NewGuid()),
+            CancellationToken.None));
+
+        Assert.Equal(0, await repo.CountByClientAsync(Tenant, Client, CancellationToken.None));
+    }
+
+    private sealed class FakeMembershipValidationPort : IMembershipValidationPort
+    {
+        private readonly bool _eligible;
+        public FakeMembershipValidationPort(bool eligible) => _eligible = eligible;
+
+        public Task<bool> ValidateForBookingAsync(TenantId tenantId, Guid? membershipId, CancellationToken ct)
+            => _eligible
+                ? Task.FromResult(true)
+                : throw new InvalidOperationException("membership.no_visits_remaining");
+
+        public Task<bool> IsMembershipValidAsync(TenantId tenantId, Guid clientId, CancellationToken ct)
+            => Task.FromResult(_eligible);
+    }
+
+    [Fact]
     public async Task CreateBooking_TenantSuspended_Throws()
     {
         var repo = new FakeBookingRepository();

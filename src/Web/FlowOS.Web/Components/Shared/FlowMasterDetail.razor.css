@@ -1,0 +1,55 @@
+/* Layout law (page-canon §2) — CSS decides the form, never C#.
+   Narrow: one column; when an item is open the detail takes the master's place.
+   Wide (≥880px): master-detail — fixed master + flexible detail, tonal fading separator. */
+.fmd {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+}
+
+.fmd-master {
+    min-width: 0;
+}
+
+.fmd-detail {
+    min-width: 0;
+}
+
+/* narrow: opening an item swaps the master out for the detail */
+.fmd.fmd-detail-open .fmd-master {
+    display: none;
+}
+
+@media (min-width: 880px) {
+    .fmd {
+        flex-direction: row;
+        align-items: stretch;
+    }
+
+    .fmd-master {
+        flex: 0 0 340px;
+    }
+
+    /* both panes always visible on wide — the narrow swap does not apply */
+    .fmd.fmd-detail-open .fmd-master {
+        display: block;
+    }
+
+    .fmd-detail {
+        flex: 1;
+        position: relative;
+        padding-left: 24px;
+    }
+
+    /* tonal fading separator (no hard border) */
+    .fmd-detail::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 8%;
+        bottom: 8%;
+        width: 1px;
+        background: linear-gradient(to bottom, transparent, var(--line-1) 14% 86%, transparent);
+    }
+}

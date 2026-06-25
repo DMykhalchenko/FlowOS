@@ -34,6 +34,10 @@ internal sealed class MembershipValidationAdapter : IMembershipValidationPort
         if (membership is null)
             throw new InvalidOperationException("membership.expired");
 
+        // Eligibility (T1d): an active, non-expired membership must still have a visit left to draw.
+        if (membership.RemainingVisits <= 0)
+            throw new InvalidOperationException("membership.no_visits_remaining");
+
         return true;
     }
 

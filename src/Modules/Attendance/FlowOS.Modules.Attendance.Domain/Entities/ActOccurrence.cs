@@ -10,8 +10,13 @@ namespace FlowOS.Modules.Attendance.Domain.Entities;
 // happens inside a studio and is income-relevant to the Host (DEC-039).
 public sealed class ActOccurrence : ITenantOwned
 {
+    // Reflection stays meaningful only while the act is fresh; after this window the inbox
+    // closes and no new signal may be issued (T3b).
+    public static readonly TimeSpan ReflectionWindow = TimeSpan.FromHours(24);
+
     private readonly List<object> _domainEvents = [];
     private readonly List<ParticipantPart> _parts = [];
+    private readonly List<IssuedTrustSignal> _issuedSignals = [];
 
     public ActOccurrenceId Id { get; private set; }
     public TenantId TenantId { get; private set; }
@@ -20,6 +25,7 @@ public sealed class ActOccurrence : ITenantOwned
     public DateTimeOffset? SealedAt { get; private set; }
 
     public IReadOnlyList<ParticipantPart> Parts => _parts.AsReadOnly();
+    public IReadOnlyList<IssuedTrustSignal> IssuedSignals => _issuedSignals.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
     private ActOccurrence() { }
@@ -97,10 +103,14 @@ public sealed class ActOccurrence : ITenantOwned
     }
 
     // Optional per-participant, per-edge signal → drives M6 AppendActEntry via TrustSignalIssued (DEC-044).
-    public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind)
+    // Persists the issued edge for dedup + the reflection inbox, and is only accepted inside the 24h window.
+    public void IssueTrustSignal(TrustSubjectRef signaller, TrustSubjectRef subject, ActRole edgeKind, TrustSentiment sentiment, DateTimeOffset now)
     {
         if (Status != OccurrenceStatus.Sealed)
             throw new InvalidOperationException("act.presence_key_not_assembled");
+
+        if (!IsReflectionWindowOpen(now))
+            throw new InvalidOperationException("act.reflection_window_closed");
 
         var signallerPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == signaller && p.Fulfilment == PartFulfilment.Present);
         if (signallerPart is null)
@@ -108,7 +118,7 @@ public sealed class ActOccurrence : ITenantOwned
 
         var subjectPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == subject && p.Fulfilment == PartFulfilment.Present);
         if (subjectPart is null)
-            throw new InvalidOperationException("act.signaller_not_participant");
+            throw new InvalidOperationException("act.subject_not_participant");
 
         // Hard anti-gaming invariant (DEC-042).
         if (signallerPart.Role == ActRole.Student && subjectPart.Role == ActRole.Student)
@@ -118,7 +128,39 @@ public sealed class ActOccurrence : ITenantOwned
         if (subjectPart.Role != edgeKind)
             throw new InvalidOperationException("act.edge_nature_mismatch");
 
-        _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, DateTimeOffset.UtcNow));
+        // One signal per (signaller, subject, edge) — reflection is a single judgement, not a tally.
+        if (_issuedSignals.Any(s => s.Signaller == signaller && s.Subject == subject && s.EdgeKind == edgeKind))
+            throw new InvalidOperationException("act.trust_signal_already_issued");
+
+        _issuedSignals.Add(new IssuedTrustSignal(signaller, subject, edgeKind, sentiment, now));
+        _domainEvents.Add(new TrustSignalIssued(Id.Value, signaller, subject, edgeKind, sentiment, now));
+    }
+
+    // Self-only reflection-inbox projection: the edges this participant may still appraise here —
+    // sealed, inside the 24h window, self present, co-participant present, never student↔student
+    // (DEC-042), and not already signalled. Empty when nothing is pending.
+    public IReadOnlyList<ReflectionEdge> PendingReflectionEdgesFor(TrustSubjectRef self, DateTimeOffset now)
+    {
+        if (!IsReflectionWindowOpen(now))
+            return [];
+
+        var selfPart = _parts.FirstOrDefault(p => p.Subject.HasValue && p.Subject.Value == self && p.Fulfilment == PartFulfilment.Present);
+        if (selfPart is null)
+            return [];
+
+        var edges = new List<ReflectionEdge>();
+        foreach (var part in _parts)
+        {
+            if (!part.Subject.HasValue || part.Fulfilment != PartFulfilment.Present || part.Subject.Value == self)
+                continue;
+            if (selfPart.Role == ActRole.Student && part.Role == ActRole.Student)
+                continue;
+            if (_issuedSignals.Any(s => s.Signaller == self && s.Subject == part.Subject.Value && s.EdgeKind == part.Role))
+                continue;
+            edges.Add(new ReflectionEdge(part.Subject.Value, part.Role));
+        }
+
+        return edges;
     }
 
     private void EmitEdgeEligibilities()
@@ -138,6 +180,10 @@ public sealed class ActOccurrence : ITenantOwned
         if (teacher is not null)
             _domainEvents.Add(new TrustEdgeEligibilityRaised(Id, teacher.Subject!.Value, host.Subject!.Value, ActRole.Host));
     }
+
+    // Single source of truth for the reflection window: sealed and within ReflectionWindow of SealedAt.
+    private bool IsReflectionWindowOpen(DateTimeOffset now)
+        => Status == OccurrenceStatus.Sealed && SealedAt is not null && now <= SealedAt.Value + ReflectionWindow;
 
     private void EnsureOpen()
     {

@@ -123,6 +123,54 @@ namespace FlowOS.Modules.Attendance.Infrastructure.Persistence.Migrations
                     b.ToTable("occurrence_parts", "attendance");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", b =>
+                {
+                    b.OwnsMany("FlowOS.Modules.Attendance.Domain.Entities.IssuedTrustSignal", "IssuedSignals", b1 =>
+                        {
+                            b1.Property<Guid>("occurrence_id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("integer");
+
+                            NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b1.Property<int>("Id"));
+
+                            b1.Property<int>("EdgeKind")
+                                .HasColumnType("integer")
+                                .HasColumnName("edge_kind");
+
+                            b1.Property<DateTimeOffset>("IssuedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("issued_at");
+
+                            b1.Property<int>("Sentiment")
+                                .HasColumnType("integer")
+                                .HasColumnName("sentiment");
+
+                            b1.Property<Guid>("Signaller")
+                                .HasColumnType("uuid")
+                                .HasColumnName("signaller");
+
+                            b1.Property<Guid>("Subject")
+                                .HasColumnType("uuid")
+                                .HasColumnName("subject");
+
+                            b1.HasKey("occurrence_id", "Id");
+
+                            b1.HasIndex("occurrence_id", "Signaller", "Subject", "EdgeKind")
+                                .IsUnique()
+                                .HasDatabaseName("uq_occurrence_issued_signal_edge");
+
+                            b1.ToTable("occurrence_issued_signals", "attendance");
+
+                            b1.WithOwner()
+                                .HasForeignKey("occurrence_id");
+                        });
+
+                    b.Navigation("IssuedSignals");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Attendance.Domain.Entities.ParticipantPart", b =>
                 {
                     b.HasOne("FlowOS.Modules.Attendance.Domain.Entities.ActOccurrence", null)

@@ -148,7 +148,7 @@ public sealed class ActOccurrenceTests
     {
         var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), ASubject(), ActRole.Teacher));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), ASubject(), ActRole.Teacher, TrustSentiment.Strengthened, DateTimeOffset.UtcNow));
         Assert.Equal("act.presence_key_not_assembled", ex.Message);
     }
 
@@ -163,7 +163,7 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(student2, host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student1, student2, ActRole.Student));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student1, student2, ActRole.Student, TrustSentiment.Strengthened, occ.SealedAt!.Value));
         Assert.Equal("act.student_student_edge_forbidden", ex.Message);
     }
 
@@ -175,8 +175,22 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(ASubject(), host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), host, ActRole.Host));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(ASubject(), host, ActRole.Host, TrustSentiment.Strengthened, occ.SealedAt!.Value));
         Assert.Equal("act.signaller_not_participant", ex.Message);
+    }
+
+    [Fact]
+    public void IssueTrustSignal_SubjectNotInOccurrence_ThrowsSubjectKey()
+    {
+        var host = ASubject();
+        var student = ASubject();
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        // Signaller (student) IS present; subject (an absent teacher) is not — the error must point at the subject.
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, ASubject(), ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value));
+        Assert.Equal("act.subject_not_participant", ex.Message);
     }
 
     [Fact]
@@ -191,7 +205,7 @@ public sealed class ActOccurrenceTests
         occ.Seal(AlwaysAssembled);
 
         // Student signals towards teacher but claims edgeKind = Host (mismatch)
-        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, teacher, ActRole.Host));
+        var ex = Assert.Throws<InvalidOperationException>(() => occ.IssueTrustSignal(student, teacher, ActRole.Host, TrustSentiment.Strengthened, occ.SealedAt!.Value));
         Assert.Equal("act.edge_nature_mismatch", ex.Message);
     }
 
@@ -206,13 +220,125 @@ public sealed class ActOccurrenceTests
         occ.RecordStudentPresent(student, host, CommitKind.Booked);
         occ.Seal(AlwaysAssembled);
 
-        occ.IssueTrustSignal(student, teacher, ActRole.Teacher);
+        occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Weakened, occ.SealedAt!.Value);
 
         var signal = Assert.Single(occ.DomainEvents.OfType<TrustSignalIssued>());
         Assert.Equal(student, signal.Signaller);
         Assert.Equal(teacher, signal.Subject);
         Assert.Equal(ActRole.Teacher, signal.EdgeKind);
+        Assert.Equal(TrustSentiment.Weakened, signal.Sentiment);
         Assert.Equal(occ.Id.Value, signal.OccurrenceCorrelationId);
+
+        var persisted = Assert.Single(occ.IssuedSignals);
+        Assert.Equal(student, persisted.Signaller);
+        Assert.Equal(teacher, persisted.Subject);
+        Assert.Equal(ActRole.Teacher, persisted.EdgeKind);
+        Assert.Equal(TrustSentiment.Weakened, persisted.Sentiment);
+    }
+
+    [Fact]
+    public void IssueTrustSignal_SameEdgeTwice_Throws()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+        occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Weakened, occ.SealedAt!.Value));
+        Assert.Equal("act.trust_signal_already_issued", ex.Message);
+        Assert.Single(occ.IssuedSignals);
+    }
+
+    [Fact]
+    public void IssueTrustSignal_AfterReflectionWindow_Throws()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var afterWindow = occ.SealedAt!.Value + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, afterWindow));
+        Assert.Equal("act.reflection_window_closed", ex.Message);
+    }
+
+    [Fact]
+    public void PendingReflectionEdgesFor_PresentStudent_ReturnsTeacherAndHostEdges()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value);
+
+        Assert.Equal(2, edges.Count);
+        Assert.Contains(edges, e => e.Subject == teacher && e.EdgeKind == ActRole.Teacher);
+        Assert.Contains(edges, e => e.Subject == host && e.EdgeKind == ActRole.Host);
+    }
+
+    [Fact]
+    public void PendingReflectionEdgesFor_ExcludesAlreadySignalledEdge()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+        occ.IssueTrustSignal(student, teacher, ActRole.Teacher, TrustSentiment.Strengthened, occ.SealedAt!.Value);
+
+        var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value);
+
+        Assert.Equal(ActRole.Host, Assert.Single(edges).EdgeKind);
+    }
+
+    [Fact]
+    public void PendingReflectionEdgesFor_NeverYieldsStudentToStudentEdge()
+    {
+        var (host, student1, student2) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordStudentPresent(student1, host, CommitKind.Booked);
+        occ.RecordStudentPresent(student2, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var edges = occ.PendingReflectionEdgesFor(student1, occ.SealedAt!.Value);
+
+        Assert.Equal(ActRole.Host, Assert.Single(edges).EdgeKind);
+    }
+
+    [Fact]
+    public void PendingReflectionEdgesFor_AfterWindow_ReturnsEmpty()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var edges = occ.PendingReflectionEdgesFor(student, occ.SealedAt!.Value + ActOccurrence.ReflectionWindow + TimeSpan.FromMinutes(1));
+
+        Assert.Empty(edges);
+    }
+
+    [Fact]
+    public void PendingReflectionEdgesFor_WhenSelfNotPresent_ReturnsEmpty()
+    {
+        var (host, teacher, student) = (ASubject(), ASubject(), ASubject());
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(AlwaysAssembled);
+
+        var edges = occ.PendingReflectionEdgesFor(ASubject(), occ.SealedAt!.Value);
+
+        Assert.Empty(edges);
     }
 
     [Fact]

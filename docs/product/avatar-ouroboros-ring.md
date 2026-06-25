@@ -117,6 +117,37 @@ Its names must never appear in user-facing text, labels, ARIA attributes, or any
   Do not show element group headings ("Wood", "Fire", "Земля", "Вогонь", etc.).
 - Localization keys `Onboarding.Element.*` are deprecated and must not be added back.
 
+## Transient cooperative glow boost (concept — DEFERRED, owner 2026-06-24)
+
+A future aura layer, distinct from the two permanent axes (glow←practice, hue←disciplines,
+saturation←Довіра) and from the Довіра ledger. **Records the gap; not yet specced for build.**
+
+Idea (owner): trust is used *as a motivator and a safety-fuse, kept within the actors of the act* —
+surfaced only through the aura, never as a public number. On top of the permanent mastery glow:
+
+- **Base minimum** glow from the start; **+1 mastery increment per completed event** in a discipline
+  (the permanent practice axis — already canon above).
+- **Event as an accumulator:** an event is created with a number = Σ of participants' contributions;
+  it grows with the **outcome**, and settles when **all actors complete it** or the **close-deadline**
+  passes. Within the event the colour is **held**, then granted as a **temporary** glow boost that
+  **decays over time** and is **sustained by continued participation**. Cooperative collaboration for
+  the participants' benefit yields a **bigger** shared result («3 + 3 ++++»), making positive-sum
+  collaboration visibly rewarding.
+- **Trust direction stays a separate axis.** A trust **decrease** is surfaced as a **one-time signal
+  from the event** («this event changed someone's trust») — **anonymised, not attributed** to a named
+  participant. The recipient never sees who.
+
+**Constitutional boundary (no change here):** this is a transient *visual/ambient* layer. It does NOT
+touch `trust-economy.md` invariants — the Довіра ledger stays **acts-only, no time-based decay (§1),
+non-negative (§5), immutable (§6)**. Decay applies only to this transient glow boost, never to the
+ledger balance. The strengthen/weaken **multiplier remains forced-neutral (M=1.0) pre-community**
+(INV-TRUST-008 / DEC-027), so today the direction is **recorded intent**, not a balance change.
+
+Open knobs for the future spec: decay horizon / half-life; exact «++++» amplification formula;
+whether a decrease withholds part of the cooperative boost vs only emits the anonymised signal;
+storage of the transient boost (derived vs persisted).
+
 ## Status
 Direction confirmed; canonical avatar treatment. Supersedes the
 `linear-gradient(135deg,paper-deep,sumi-4)+box-shadow` avatar in earlier mockups.
+The transient cooperative glow boost above is a **deferred concept** (recorded, not yet built).

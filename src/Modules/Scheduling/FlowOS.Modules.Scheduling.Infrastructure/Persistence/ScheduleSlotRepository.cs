@@ -16,6 +16,9 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
         => _db.ScheduleSlots
               .FirstOrDefaultAsync(s => s.Id == id && s.TenantId == tenantId, cancellationToken);
 
+    public Task<ScheduleSlot?> FindByIdAsync(ScheduleSlotId id, CancellationToken cancellationToken)
+        => _db.ScheduleSlots.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<ScheduleSlot>> GetByTenantAsync(TenantId tenantId, int skip, int take, CancellationToken cancellationToken)
         => await _db.ScheduleSlots.Where(s => s.TenantId == tenantId).OrderBy(s => s.Id).Skip(skip).Take(take).ToListAsync(cancellationToken);
 

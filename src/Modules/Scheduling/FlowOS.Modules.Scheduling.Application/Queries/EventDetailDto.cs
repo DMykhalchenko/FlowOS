@@ -1,0 +1,13 @@
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// The full view of a single event (slot). Booked count / payment state are stitched by the caller
+// from the Booking module — this DTO is the scheduling-owned core.
+public sealed record EventDetailDto(
+    Guid SlotId,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    Guid TenantId,
+    string InstructorDisplayName,
+    int Capacity,
+    string Status);

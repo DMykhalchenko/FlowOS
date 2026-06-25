@@ -35,6 +35,7 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<RecordPartNotFulfilledHandler>();
         services.AddScoped<SealActOccurrenceHandler>();
         services.AddScoped<IssueTrustSignalHandler>();
+        services.AddScoped<GetOccurrencesAwaitingReflectionQueryHandler>();
 
         return services;
     }
