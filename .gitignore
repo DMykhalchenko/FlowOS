@@ -26,8 +26,8 @@ TestResults/
 coverage/
 coverage-report/
 
-# UI visual-audit screenshots (#782) — local-only deliverable, report lives in docs/ui/
-artifacts/ui-audit/
+# Local build/test/coverage artifacts — generated, never committed
+artifacts/
 
 # Logs
 *.log
