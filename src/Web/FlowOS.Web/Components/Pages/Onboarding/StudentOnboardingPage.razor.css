@@ -53,7 +53,7 @@
         gap: 6px;
         padding: 7px 14px;
         border-radius: 100px;
-        border: 1px solid var(--line-1, rgba(42,38,32,.18));
+        border: 1.5px solid var(--sumi-4, #b3a68d);
         background: var(--paper, #f7f0e3);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
