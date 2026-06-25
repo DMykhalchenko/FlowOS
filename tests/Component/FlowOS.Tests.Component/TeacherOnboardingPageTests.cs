@@ -19,6 +19,7 @@ public sealed class TeacherOnboardingPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
         Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeTaxonomyReader());
+        Services.AddScoped<PractitionerGateState>();
     }
 
     [Fact]

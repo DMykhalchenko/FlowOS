@@ -18,6 +18,7 @@ public sealed class StudentOnboardingPageTests : FlowOSTestContext
     {
         Services.AddSingleton<IStudentClient>(new FakeStudentClient());
         Services.AddSingleton<IDisciplineTaxonomyReader>(new FakeTaxonomyReader());
+        Services.AddScoped<StudentOnboardingState>();
     }
 
     [Fact]
