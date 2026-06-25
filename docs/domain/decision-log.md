@@ -1591,6 +1591,81 @@ Use this log to prevent implicit decisions and silent drift.
 
 ---
 
+## DEC-066
+- Title: Meta Lead Ads normalisation — canonical CRM contact + metadata bag
+- Status: Decided
+- Priority: P2
+- Owner: CRM Domain Lead (Integrations)
+- Decision Deadline: before Meta Lead Ads ingestion implementation (#1311)
+- Context: Meta Lead Ads webhook payloads contain `field_data: [{name, values}]` arrays with Meta standard
+  field names (e.g. `email`, `phone_number`, `full_name`) or arbitrary custom question labels from the form
+  creator. The CRM intake must normalise these into FlowOS contact fields without silently dropping custom data.
+- Options:
+  - A: Strict mapping — only standard Meta fields map to CRM contact fields; custom questions are dropped.
+  - B: Canonical field mapping + metadata bag — standard Meta fields map to CRM contact fields; all remaining
+    `field_data` entries are stored as a `metadata: Dictionary<string,string>` keyed by Meta field name.
+    Nothing is dropped. (Selected.)
+- Decision (variant B): The normaliser maps `full_name` → `ContactName`, `email` → `Email`,
+  `phone_number` → `PhoneNumber`, `city`/`zip_code` to address fields. All remaining entries land in a
+  structured `Metadata` bag. A `MetaLeadSource` value object captures `AdId`, `FormId`, `LeadId`, and
+  `CampaignId` as provenance. Dedup: if an existing CRM contact shares the same `email`, the lead is linked
+  to that contact (no duplicate created); phone-only dedup is advisory (creates a link candidate, not an
+  automatic merge). The normaliser is an anti-corruption layer in the CRM application layer — not a domain
+  service — separating Meta's schema from the FlowOS CRM domain model.
+- Impacted Docs: `docs/architecture/meta-integration-blueprint.md`
+- Risks if Delayed: ad-hoc normalisation per implementation; data loss on custom form fields.
+- Next Action: implement `MetaLeadNormaliser` in CRM Application during Lead Ads ingestion feature.
+
+## DEC-065
+- Title: Meta webhook verification — HMAC-SHA256 on X-Hub-Signature-256
+- Status: Decided
+- Priority: P1
+- Owner: Platform Domain Lead (Integrations / Security)
+- Decision Deadline: before any Meta webhook endpoint is deployed (#1311)
+- Context: Meta delivers webhooks (Lead Ads leads, Messenger, Page updates) as HTTP POST to a registered
+  endpoint. Payload authenticity must be verified before processing to prevent spoofed deliveries.
+- Options:
+  - A: Verify `X-Hub-Signature-256` header (HMAC-SHA256 of raw request body keyed by platform app secret);
+    reject with 403 if absent or invalid. (Selected.)
+  - B: Accept all POSTs to the endpoint and rely on URL secrecy.
+- Decision (variant A): The webhook handler reads the raw body before JSON deserialization, computes
+  HMAC-SHA256 against the encrypted platform app secret, and compares with the header value using a
+  timing-safe comparison. Deliveries without a valid signature are rejected with 403 and audited.
+  The subscription challenge uses `hub.verify_token` (a random platform-generated token in platform config).
+  The endpoint path contains no per-tenant secret — tenant dispatch happens after signature verification
+  via `leadgen_id` → `form_id` → `TenantId` mapping. B is rejected: URL secrecy is not a security control.
+- Impacted Docs: `docs/architecture/meta-integration-blueprint.md`, `docs/architecture/security.md`
+- Risks if Delayed: spoofed lead ingestion, replay attacks on webhook endpoint.
+- Next Action: implement `MetaWebhookVerificationMiddleware` before any webhook handler is wired.
+
+## DEC-064
+- Title: Meta Graph API rate-limit model — shared FlowOS app with per-token natural isolation
+- Status: Decided
+- Priority: P2
+- Owner: Platform Domain Lead (Integrations)
+- Decision Deadline: before Meta integration feature decomposition (#1311)
+- Context: Meta Graph API rate limits are primarily scoped by access token (user or page token) for most
+  endpoints. FlowOS registers one Meta App. The question is whether studios need isolated app-level quota or
+  whether per-token natural isolation is sufficient.
+- Options:
+  - A: Shared FlowOS Meta App — all studios/practitioners use one App ID; per-token calls are naturally
+    isolated by access token; app-level limits monitored centrally. (Selected.)
+  - B: Per-studio Meta App — each studio registers its own app and passes Meta App Review independently.
+    Full app-level quota isolation but operationally prohibitive for MVP.
+- Decision (variant A): Meta's rate limits for Graph API calls made with page or user access tokens are
+  per-token, providing natural per-tenant isolation by default. The shared-app model avoids requiring each
+  studio to independently pass Meta App Review (a multi-week gated process with no guaranteed timeline).
+  App-level limits are monitored centrally; per-tenant throttle events (HTTP 429) surface as Degraded state
+  in `StudioIntegration` with observable alerts and bounded retry-with-backoff. The switchover path to
+  per-studio apps is preserved by holding `AppId` on `StudioIntegration` — if the shared model proves
+  insufficient at scale, each studio can supply their own App ID without a schema migration.
+- Impacted Docs: `docs/architecture/meta-integration-blueprint.md`,
+  `docs/architecture/domain/integration-ownership-blueprint.md`
+- Risks if Delayed: implementation may assume per-studio app and over-engineer OAuth flows.
+- Next Action: close the Open Question in TRC-INTEGRATIONS-OWNERSHIP-001; update blueprint.
+
+---
+
 ## DEC-060
 - Title: Cancellation-policy authority — two-tier (base) and three-tier (Pro) notice-window stack
 - Status: Decided

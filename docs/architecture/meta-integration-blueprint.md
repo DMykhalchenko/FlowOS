@@ -46,6 +46,39 @@ Define the Meta (Facebook/Instagram) integration capability: identity linking, P
 - Expired/revoked tokens move the connection to "needs reconnect" with data preserved; dependent features (lead sync, posting) pause rather than lose data.
 - Rate-limit/permission-revocation errors back off and retry; persistent failure raises an observable alert and prompts reconnect.
 
+## Decided: Quota Model, Webhook Verification, Lead Normalisation (DEC-064 – DEC-066)
+
+### Quota model — DEC-064 (Decided)
+
+FlowOS uses a **single shared Meta App** for all studios and practitioners. Meta's Graph API rate limits are scoped per access token (page access token or user access token), so natural per-tenant isolation applies at the token level without requiring each studio to register and pass Meta App Review.
+
+App-level limits are monitored centrally. Per-tenant throttle responses (HTTP 429) transition the relevant `StudioIntegration` or `PractitionerIntegration` to `Degraded` with observable alerts and bounded retry-with-backoff. `StudioIntegration` holds an optional `AppId` field — the switchover to per-studio apps requires no schema migration if the shared model proves insufficient at scale.
+
+### Webhook verification — DEC-065 (Decided)
+
+Every inbound Meta webhook POST is verified before processing:
+
+1. Read the raw request body before JSON deserialization.
+2. Compute HMAC-SHA256 of the raw body keyed by the encrypted platform app secret.
+3. Compare the result with `X-Hub-Signature-256` header value using a timing-safe comparison.
+4. Reject with HTTP 403 and audit the delivery if the signature is absent or does not match.
+
+Subscription challenge (GET from Meta): validate `hub.verify_token` against the platform-stored token, then echo `hub.challenge`. The endpoint path contains no per-tenant secret. Tenant dispatch happens after verification via `leadgen_id` → `form_id` → `TenantId` lookup.
+
+### Lead normalisation — DEC-066 (Decided)
+
+Meta Lead Ads deliver `field_data: [{name, values}]` arrays mixing Meta standard field names and arbitrary custom question labels. The normaliser (an anti-corruption layer in the CRM application layer) applies:
+
+| Meta field name | CRM field |
+|---|---|
+| `full_name` | `ContactName` |
+| `email` | `Email` |
+| `phone_number` | `PhoneNumber` |
+| `city` / `zip_code` | Address sub-fields |
+| All others | `Metadata` bag (`Dictionary<string,string>`) |
+
+A `MetaLeadSource` value object captures `LeadId`, `FormId`, `AdId`, and `CampaignId` as provenance. Dedup: matching `Email` links the lead to the existing CRM contact (no duplicate); phone-only match creates a link candidate for manual review.
+
 ## Follow-Up Implementation Tasks
 
 - Implement incremental Meta permission requests per enabled feature.

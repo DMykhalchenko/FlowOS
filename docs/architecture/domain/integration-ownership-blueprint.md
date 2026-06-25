@@ -302,7 +302,7 @@ The resolution rule:
 |---|---|
 | Minimum OAuth scopes for Google Calendar (read-only vs read-write) | Before Google Calendar feature |
 | ~~Telegram: platform-level bot (practitioner DMs) vs tenant-level bot (studio broadcast) — are these the same bot instance?~~ | **Decided — DEC-063.** Separate instances: platform bot (FlowOS-operated, `PlatformActorId`-scoped) + per-studio tenant bots (ADR-0005). |
-| Meta Graph API rate limits — shared quota across practitioners or per-practitioner? | Before Meta integration feature |
+| ~~Meta Graph API rate limits — shared quota across practitioners or per-practitioner?~~ | **Decided — DEC-064.** Shared FlowOS Meta App; per-token natural isolation; `AppId` field on `StudioIntegration` preserves per-studio switchover path. |
 | Sync frequency: practitioner calendar sync interval (near-real-time vs periodic) | Before Google Calendar feature |
 | Conflict resolution UX when external calendar event conflicts with FlowOS session | Before Google Calendar feature |
 
