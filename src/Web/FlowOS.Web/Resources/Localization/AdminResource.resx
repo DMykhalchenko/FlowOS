@@ -274,6 +274,36 @@
   <data name="ClientCard.MembershipValid" xml:space="preserve">
     <value>Valid until</value>
   </data>
+  <data name="ClientCard.StatsAria" xml:space="preserve">
+    <value>Client statistics</value>
+  </data>
+  <data name="ClientCard.PlateAria" xml:space="preserve">
+    <value>Quick actions</value>
+  </data>
+  <data name="ClientCard.ActionMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="ClientCard.ActionMembership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ClientCard.ActionBook" xml:space="preserve">
+    <value>Book</value>
+  </data>
+  <data name="ClientCard.ActionPayment" xml:space="preserve">
+    <value>Payment</value>
+  </data>
+  <data name="ClientCard.SectionActivity" xml:space="preserve">
+    <value>Activity</value>
+  </data>
+  <data name="ClientCard.ActivityVisits" xml:space="preserve">
+    <value>Sessions attended</value>
+  </data>
+  <data name="ClientCard.TrustPrivate" xml:space="preserve">
+    <value>Trust is private — not shown to clients.</value>
+  </data>
+  <data name="ClientCard.TrustAria" xml:space="preserve">
+    <value>Trust privacy note</value>
+  </data>
   <data name="CreateClient.PageTitle" xml:space="preserve">
     <value>New Client</value>
   </data>

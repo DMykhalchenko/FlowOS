@@ -149,6 +149,7 @@ else
                 <CrmClientDetail Card="@_selectedCard"
                                  OnEditClick="@EventCallback.Factory.Create(this, () => ToggleEditForm(new MouseEventArgs()))"
                                  OnInactivateClick="@EventCallback.Factory.Create(this, () => ShowInactivateConfirmation(new MouseEventArgs()))"
+                                 OnMembershipClick="@EventCallback.Factory.Create(this, HandleMembershipAction)"
                                  SaveNote="@HandleSaveNoteAsync" />
 
                 @if (_showInactivateConfirmation && _selectedCard.Status == "Active")
@@ -411,6 +412,12 @@ else
     }
 
     private Task RetryInspectorAsync(MouseEventArgs _) => LoadSelectedCardAsync();
+
+    private void HandleMembershipAction()
+    {
+        if (_selectedId.HasValue)
+            Navigation.NavigateTo($"/admin/memberships/new?clientId={_selectedId.Value}");
+    }
 
     // ── Inspector form ───────────────────────────────────────────────────────
 
