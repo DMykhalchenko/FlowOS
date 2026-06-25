@@ -22,6 +22,21 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task MonthGrid_WhenEmpty_StillRendersGridWithQuietNote()
+    {
+        var cut = RenderGrid([]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-day-hdr").Count == 7);
+
+        // The grid scaffold (headers + day cells) stays rendered even with no events...
+        Assert.Equal(7, cut.FindAll(".mg-day-hdr").Count);
+        Assert.True(cut.FindAll(".mg-cell").Count >= 28);
+        // ...and the empty message is a quiet note, not a full-screen replacement of the grid.
+        Assert.Single(cut.FindAll(".mg-empty-note"));
+        Assert.Empty(cut.FindAll(".mg-empty"));
+    }
+
+    [Fact]
     public async Task MonthGrid_PrevNav_TriggersReload()
     {
         int loadCount = 0;

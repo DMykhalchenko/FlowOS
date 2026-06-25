@@ -44,14 +44,14 @@
             <button type="button" class="mg-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
         </div>
     }
-    else if (_cells.All(c => c.Items.Count == 0))
-    {
-        <div class="mg-empty">
-            <p class="mg-empty-msg">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
-        </div>
-    }
     else
     {
+        @* The month grid always renders so the calendar keeps its shape and navigation when empty;
+           the empty message is a quiet note above it, not a replacement for the grid. *@
+        @if (_cells.All(c => c.Items.Count == 0))
+        {
+            <p class="mg-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+        }
         <div class="mg-grid">
             @foreach (var hdr in DayHeaders)
             {
