@@ -9,7 +9,8 @@
 .lf-input {
     width: 100%;
     border: none;
-    border-bottom: 1.5px solid var(--line-1);
+    /* faint resting line (--line) so the lit --take grow-bar clearly reads as the active state */
+    border-bottom: 1.5px solid var(--line);
     border-radius: 0;
     background: transparent;
     outline: none;
