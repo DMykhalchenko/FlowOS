@@ -60,15 +60,42 @@
                              OnSearch="OnSearch"
                              OnCreateType="OnCreateType" />
 
-            <div class="fd @(_scrollFree ? "fd-free" : "")">
-                @foreach (var it in Visible)
-                {
-                    var item = it;
-                    <div class="fd-item">
-                        <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" />
-                    </div>
-                }
-            </div>
+            @if (_active?.Role == FeedRole.NewStudents)
+            {
+                <div class="fd fd-people">
+                    @foreach (var it in Visible)
+                    {
+                        if (it is not FlowOS.Web.Feed.NewStudentFeedItem ns) continue;
+                        <div class="fd-person">
+                            <FlowOuroborosAvatar FirstLetter="@_PersonInitial(ns.DisplayName)"
+                                                 Disciplines="@_PersonDisciplines(ns.PrimaryElement)"
+                                                 Size="40" />
+                            <div class="fd-person-body">
+                                <div class="fd-person-name">@ns.DisplayName</div>
+                                @if (!string.IsNullOrEmpty(ns.PrimaryDiscipline))
+                                {
+                                    <div class="fd-person-disc">@ns.PrimaryDiscipline</div>
+                                }
+                            </div>
+                            <div class="fd-person-meta">
+                                <span class="fd-person-date">@ns.EstablishedAt.ToLocalTime().ToString("d MMM")</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="fd @(_scrollFree ? "fd-free" : "")">
+                    @foreach (var it in Visible)
+                    {
+                        var item = it;
+                        <div class="fd-item">
+                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" />
+                        </div>
+                    }
+                </div>
+            }
         }
     }
 </div>
@@ -199,6 +226,15 @@
         FeedGroupPolicy.ActualId => Localizer["Feed.GroupActual"],
         FeedGroupPolicy.ScheduleId => Localizer["Feed.GroupSchedule"],
         FeedGroupPolicy.StudioId => Localizer["Feed.GroupStudio"],
+        FeedGroupPolicy.NewStudentsId => Localizer["Feed.GroupNewStudents"],
         _ => id,
     };
+
+    private static string _PersonInitial(string name)
+        => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+
+    private static IReadOnlyDictionary<string, double> _PersonDisciplines(string? element)
+        => element is null
+            ? new Dictionary<string, double>()
+            : new Dictionary<string, double> { [element] = 1.0 };
 }

@@ -664,6 +664,12 @@
   <data name="Feed.GroupStudio" xml:space="preserve">
     <value>Studio</value>
   </data>
+  <data name="Feed.GroupNewStudents" xml:space="preserve">
+    <value>New Students</value>
+  </data>
+  <data name="Feed.JoinedOn" xml:space="preserve">
+    <value>Joined</value>
+  </data>
   <data name="Feed.Create" xml:space="preserve">
     <value>Create</value>
   </data>
