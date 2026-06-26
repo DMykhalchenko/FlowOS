@@ -3,6 +3,7 @@
    Абонемент + Активність + Контакт + Нотатка sections + trust disclaimer.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
+@using FlowOS.Modules.Booking.Application.Queries
 @inject IStringLocalizer<AdminResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
 
@@ -82,6 +83,19 @@
             <span class="cc-row-key">@Localizer["ClientCard.ActivityVisits"]</span>
             <span class="cc-row-val">@Card.ConfirmedBookings</span>
         </div>
+        @if (Card.RecentActivity.Count > 0)
+        {
+            <ul class="cc-activity-list" aria-label="@Localizer["ClientCard.ActivityListAria"]">
+                @foreach (var b in Card.RecentActivity)
+                {
+                    <li class="cc-activity-item cc-activity-item--@b.Status.ToLower()">
+                        <FlowIcon Name="@BookingStatusIcon(b.Status)" Size="14" />
+                        <span class="cc-activity-date">@b.RequestedAtUtc.ToLocalTime().ToString("dd MMM")</span>
+                        <span class="cc-activity-status">@b.Status</span>
+                    </li>
+                }
+            </ul>
+        }
     </div>
 
     @* Контакт section *@
@@ -244,4 +258,12 @@
         if (e.Key is "Enter" or " ") StartEditNote();
         await Task.CompletedTask;
     }
+
+    private static string BookingStatusIcon(string status) => status.ToLower() switch
+    {
+        "confirmed" => "check",
+        "cancelled" => "close",
+        "pending"   => "schedule",
+        _           => "circle"
+    };
 }

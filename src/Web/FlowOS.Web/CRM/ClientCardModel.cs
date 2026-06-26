@@ -1,3 +1,4 @@
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Memberships.Application.Queries;
 
 namespace FlowOS.Web.CRM;
@@ -13,4 +14,5 @@ public sealed record ClientCardModel(
     string? PrivateNote,
     int TotalBookings,
     int ConfirmedBookings,
-    MembershipDto? ActiveMembership);
+    MembershipDto? ActiveMembership,
+    IReadOnlyList<BookingDto> RecentActivity);

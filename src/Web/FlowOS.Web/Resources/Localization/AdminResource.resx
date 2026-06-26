@@ -298,6 +298,9 @@
   <data name="ClientCard.ActivityVisits" xml:space="preserve">
     <value>Sessions attended</value>
   </data>
+  <data name="ClientCard.ActivityListAria" xml:space="preserve">
+    <value>Recent bookings</value>
+  </data>
   <data name="ClientCard.TrustPrivate" xml:space="preserve">
     <value>Trust is private — not shown to clients.</value>
   </data>
