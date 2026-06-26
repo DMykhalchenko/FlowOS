@@ -1,4 +1,6 @@
+using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -26,6 +28,7 @@ public interface IHostCalendarClient
     Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
     Task UpdateHallAsync(Guid tenantId, Guid hallId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
     Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken);
+    Task<string> UploadHallPhotoAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken);
 }
 
 public sealed class HostCalendarClient : IHostCalendarClient
@@ -35,19 +38,22 @@ public sealed class HostCalendarClient : IHostCalendarClient
     private readonly CreateHallHandler _create;
     private readonly UpdateHallHandler _update;
     private readonly DeleteHallHandler _delete;
+    private readonly MediaUploadService _uploads;
 
     public HostCalendarClient(
         GetHostCalendarHandler calendar,
         GetHallsHandler halls,
         CreateHallHandler create,
         UpdateHallHandler update,
-        DeleteHallHandler delete)
+        DeleteHallHandler delete,
+        MediaUploadService uploads)
     {
         _calendar = calendar;
         _halls = halls;
         _create = create;
         _update = update;
         _delete = delete;
+        _uploads = uploads;
     }
 
     public async Task<HostCalendarDay> GetCalendarAsync(Guid tenantId, DateOnly date, CancellationToken cancellationToken)
@@ -86,4 +92,15 @@ public sealed class HostCalendarClient : IHostCalendarClient
 
     public Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken)
         => _delete.HandleAsync(new DeleteHallCommand(new TenantId(tenantId), new HallId(hallId)), cancellationToken);
+
+    public async Task<string> UploadHallPhotoAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+    {
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        var mediaRef = await _uploads.UploadAsync(
+            new MediaContent(buffer.ToArray(), contentType),
+            MediaScope.ForTenant(new TenantId(tenantId)),
+            cancellationToken).ConfigureAwait(false);
+        return $"/media/{mediaRef}";
+    }
 }
