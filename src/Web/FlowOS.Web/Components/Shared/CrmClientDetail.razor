@@ -18,19 +18,20 @@
         </div>
     </div>
 
-    @* Stats strip *@
+    @* Stats strip — visits · last seen · membership *@
     <div class="cc-stats" aria-label="@Localizer["ClientCard.StatsAria"]">
         <div class="cc-stat">
             <span class="cc-stat-val">@Card.ConfirmedBookings</span>
             <span class="cc-stat-lbl">@Localizer["ClientCard.StatBookings"]</span>
         </div>
-        @if (Card.ActiveMembership is not null)
-        {
-            <div class="cc-stat">
-                <span class="cc-stat-val">@Card.ActiveMembership.RemainingVisits</span>
-                <span class="cc-stat-lbl">@Localizer["ClientCard.StatMembershipVisits"]</span>
-            </div>
-        }
+        <div class="cc-stat">
+            <span class="cc-stat-val">@(_lastSeenFormatted ?? Localizer["ClientCard.StatLastSeenNever"])</span>
+            <span class="cc-stat-lbl">@Localizer["ClientCard.StatLastSeen"]</span>
+        </div>
+        <div class="cc-stat">
+            <span class="cc-stat-val @_membershipStatClass">@_membershipStatLabel</span>
+            <span class="cc-stat-lbl">@Localizer["ClientCard.StatMembershipStatus"]</span>
+        </div>
     </div>
 
     @* FlowPlate — quick actions (Написати · Абонемент · Записати · Оплата) *@
@@ -197,6 +198,9 @@
     private bool _savingNote;
     private string _noteText = string.Empty;
     private string? _noteMessage;
+    private string? _lastSeenFormatted;
+    private string _membershipStatLabel = string.Empty;
+    private string _membershipStatClass = string.Empty;
 
     private string StatusClass => Card?.Status?.ToLowerInvariant() switch
     {
@@ -210,10 +214,15 @@
         if (Card is null) return;
         var name = $"{Card.FirstName} {Card.LastName}".Trim();
         _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
-        // Reset note editing when card changes
         _editingNote = false;
         _noteMessage = null;
         _noteText = Card.PrivateNote ?? string.Empty;
+        _lastSeenFormatted = Card.LastSeenAt?.ToLocalTime().ToString("d MMM");
+        var isActiveMembership = Card.ActiveMembership?.Status?.Equals("Active", StringComparison.OrdinalIgnoreCase) is true;
+        _membershipStatLabel = isActiveMembership
+            ? Localizer["ClientCard.MembershipActive"]
+            : Localizer["ClientCard.NoMembership"];
+        _membershipStatClass = isActiveMembership ? "cc-stat-val--ok" : string.Empty;
     }
 
     private void StartEditNote()

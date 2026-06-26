@@ -265,6 +265,18 @@
   <data name="ClientCard.StatBookings" xml:space="preserve">
     <value>Sessions</value>
   </data>
+  <data name="ClientCard.StatLastSeen" xml:space="preserve">
+    <value>Last seen</value>
+  </data>
+  <data name="ClientCard.StatLastSeenNever" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="ClientCard.StatMembershipStatus" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+  <data name="ClientCard.MembershipActive" xml:space="preserve">
+    <value>Active</value>
+  </data>
   <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
     <value>Visits left</value>
   </data>

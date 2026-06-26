@@ -265,6 +265,18 @@
   <data name="ClientCard.StatBookings" xml:space="preserve">
     <value>Сесії</value>
   </data>
+  <data name="ClientCard.StatLastSeen" xml:space="preserve">
+    <value>Остання візита</value>
+  </data>
+  <data name="ClientCard.StatLastSeenNever" xml:space="preserve">
+    <value>Ніколи</value>
+  </data>
+  <data name="ClientCard.StatMembershipStatus" xml:space="preserve">
+    <value>Абонемент</value>
+  </data>
+  <data name="ClientCard.MembershipActive" xml:space="preserve">
+    <value>Активний</value>
+  </data>
   <data name="ClientCard.StatMembershipVisits" xml:space="preserve">
     <value>Візити</value>
   </data>

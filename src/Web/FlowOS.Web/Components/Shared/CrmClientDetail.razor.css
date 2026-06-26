@@ -54,28 +54,42 @@
 /* Stats */
 .cc-stats {
     display: flex;
-    padding: var(--space-3) var(--space-5);
+    padding: var(--space-3) 0 var(--space-2);
     border-bottom: 1px solid var(--line);
-    gap: var(--space-5);
 }
 
 .cc-stat {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    flex: 1;
+    text-align: center;
+    position: relative;
+    padding: 4px var(--space-2);
+}
+
+.cc-stat + .cc-stat::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 14%;
+    bottom: 14%;
+    width: 1px;
+    background: var(--line-1);
 }
 
 .cc-stat-val {
-    font: 700 20px/1 var(--sans-antique);
+    display: block;
+    font: 700 18px/1 var(--num);
     color: var(--sumi);
 }
 
+.cc-stat-val--ok { color: var(--take); }
+
 .cc-stat-lbl {
+    display: block;
     font: var(--text-xs)/1 var(--sans);
     color: var(--sumi-3);
     text-transform: uppercase;
     letter-spacing: .04em;
+    margin-top: 2px;
 }
 
 /* FlowPlate action bar */
