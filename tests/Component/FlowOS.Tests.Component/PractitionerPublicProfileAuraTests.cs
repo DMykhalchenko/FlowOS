@@ -71,7 +71,7 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            var img = cut.Find("img.pub-avatar-img");
+            var img = cut.Find("img.pub-av-img");
             Assert.Equal("/media/p.abc.def", img.GetAttribute("src"));
         });
     }

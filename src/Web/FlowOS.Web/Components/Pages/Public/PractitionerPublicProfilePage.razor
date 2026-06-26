@@ -44,7 +44,11 @@ else
 
         @* Hero — nebula aura + ouroboros avatar, centred *@
         <div class="pub-hero">
-            <div class="pub-nebula" style="@NebulaCss" aria-hidden="true"></div>
+            <div class="pub-nebula" @attributes="@_nebulaAttrs" aria-hidden="true"></div>
+            @foreach (var entry in AuraEntries())
+            {
+                <div class="pub-aura pub-aura--@entry.element" aria-hidden="true"></div>
+            }
             <div class="pub-av-wrap">
                 @if (Profile.AvatarRef is not null)
                 {
@@ -115,11 +119,17 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
+    private Dictionary<string, object> _nebulaAttrs = [];
+
     private PublicPractitionerProfileDto? Profile { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
         Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
+        var css = NebulaCss;
+        _nebulaAttrs = css.Length > 0
+            ? new Dictionary<string, object> { ["style"] = css }
+            : [];
     }
 
     private string Initials => Profile is null ? "?"

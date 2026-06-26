@@ -235,6 +235,10 @@ p { margin: 0; }
     font-weight: 600;
     flex-shrink: 0;
 }
+.lp-ec-av--water { --lp-ec-ac: var(--water); }
+.lp-ec-av--wood  { --lp-ec-ac: var(--wood); }
+.lp-ec-av--fire  { --lp-ec-ac: var(--fire); }
+.lp-ec-av--take  { --lp-ec-ac: var(--take); }
 .lp-ec-body { min-width: 0; }
 .lp-ec-ctx  {
     font-size: var(--text-xs);

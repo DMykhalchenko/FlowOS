@@ -75,7 +75,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task MonthGrid_EmptyDate_DoesNotOpenPanel()
+    public async Task MonthGrid_EmptyDate_OpensEmptyPanel()
     {
         var item = MakeItem("Wood class", DateOnly.FromDateTime(DateTime.UtcNow));
 
@@ -93,7 +93,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
 
         await emptyCell.ClickAsync(new());
 
-        Assert.Empty(cut.FindAll(".mg-panel"));
+        Assert.NotEmpty(cut.FindAll(".mg-panel"));
     }
 
     [Fact]
