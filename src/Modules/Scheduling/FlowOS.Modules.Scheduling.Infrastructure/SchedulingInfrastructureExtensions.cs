@@ -26,6 +26,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IScheduleSlotRepository, ScheduleSlotRepository>();
         services.AddScoped<IStudioInstructorRepository, StudioInstructorRepository>();
         services.AddScoped<IRecurringScheduleRepository, RecurringScheduleRepository>();
+        services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
         services.AddScoped<OpenSlotForBookingHandler>();
         services.AddScoped<CancelSlotHandler>();
@@ -43,6 +44,11 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<GetHostFeedHandler>();
         services.AddScoped<GetEventDetailHandler>();
         services.AddScoped<GetPublicOpenSlotsHandler>();
+        services.AddScoped<GetHallsHandler>();
+        services.AddScoped<GetHostCalendarHandler>();
+        services.AddScoped<CreateHallHandler>();
+        services.AddScoped<UpdateHallHandler>();
+        services.AddScoped<DeleteHallHandler>();
 
         return services;
     }

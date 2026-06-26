@@ -1,0 +1,89 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Web.Practitioner;
+
+public sealed record HostCalendarDay(
+    DateOnly Date,
+    IReadOnlyList<HostCalendarLane> Lanes,
+    IReadOnlyList<HallView> AllHalls);
+
+public sealed record HostCalendarLane(Guid? HallId, string? HallName, IReadOnlyList<HostCalendarSlot> Slots);
+
+public sealed record HostCalendarSlot(
+    Guid Id, string Title,
+    DateTimeOffset StartUtc, DateTimeOffset EndUtc,
+    int Capacity, string Status, Guid? HallId, string? InstructorName);
+
+public sealed record HallView(Guid Id, string Name, int Capacity, string? Equipment, string? PhotoUrl);
+
+public interface IHostCalendarClient
+{
+    Task<HostCalendarDay> GetCalendarAsync(Guid tenantId, DateOnly date, CancellationToken cancellationToken);
+    Task<IReadOnlyList<HallView>> GetHallsAsync(Guid tenantId, CancellationToken cancellationToken);
+    Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
+    Task UpdateHallAsync(Guid tenantId, Guid hallId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken);
+    Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken);
+}
+
+public sealed class HostCalendarClient : IHostCalendarClient
+{
+    private readonly GetHostCalendarHandler _calendar;
+    private readonly GetHallsHandler _halls;
+    private readonly CreateHallHandler _create;
+    private readonly UpdateHallHandler _update;
+    private readonly DeleteHallHandler _delete;
+
+    public HostCalendarClient(
+        GetHostCalendarHandler calendar,
+        GetHallsHandler halls,
+        CreateHallHandler create,
+        UpdateHallHandler update,
+        DeleteHallHandler delete)
+    {
+        _calendar = calendar;
+        _halls = halls;
+        _create = create;
+        _update = update;
+        _delete = delete;
+    }
+
+    public async Task<HostCalendarDay> GetCalendarAsync(Guid tenantId, DateOnly date, CancellationToken cancellationToken)
+    {
+        var dto = await _calendar
+            .HandleAsync(new GetHostCalendarQuery(new TenantId(tenantId), date), cancellationToken)
+            .ConfigureAwait(false);
+        return new HostCalendarDay(
+            dto.Date,
+            dto.Lanes.Select(l => new HostCalendarLane(
+                l.HallId, l.HallName,
+                l.Slots.Select(s => new HostCalendarSlot(
+                    s.Id, s.Title, s.StartUtc, s.EndUtc,
+                    s.Capacity, s.Status, s.HallId, s.InstructorName)).ToList())).ToList(),
+            dto.AllHalls.Select(h => new HallView(h.Id, h.Name, h.Capacity, h.Equipment, h.PhotoUrl)).ToList());
+    }
+
+    public async Task<IReadOnlyList<HallView>> GetHallsAsync(Guid tenantId, CancellationToken cancellationToken)
+    {
+        var dtos = await _halls.HandleAsync(new GetHallsQuery(new TenantId(tenantId)), cancellationToken).ConfigureAwait(false);
+        return dtos.Select(h => new HallView(h.Id, h.Name, h.Capacity, h.Equipment, h.PhotoUrl)).ToList();
+    }
+
+    public async Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)
+    {
+        var id = await _create.HandleAsync(
+            new CreateHallCommand(new TenantId(tenantId), name, capacity, equipment, photoUrl),
+            cancellationToken).ConfigureAwait(false);
+        return id.Value;
+    }
+
+    public Task UpdateHallAsync(Guid tenantId, Guid hallId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)
+        => _update.HandleAsync(
+            new UpdateHallCommand(new TenantId(tenantId), new HallId(hallId), name, capacity, equipment, photoUrl),
+            cancellationToken);
+
+    public Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken)
+        => _delete.HandleAsync(new DeleteHallCommand(new TenantId(tenantId), new HallId(hallId)), cancellationToken);
+}

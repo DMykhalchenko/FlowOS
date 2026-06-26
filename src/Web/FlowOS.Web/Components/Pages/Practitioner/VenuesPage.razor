@@ -1,0 +1,232 @@
+@page "/practitioner/venues"
+@attribute [Authorize]
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IHostCalendarClient Client
+@inject NavigationManager Nav
+
+<PageTitle>Зали</PageTitle>
+
+<div class="ven-shell">
+    <header class="ven-hero">
+        <div class="ven-hero-txt">
+            <h1 class="ven-title">Зали</h1>
+            <p class="ven-sub">Управляйте просторами студії</p>
+        </div>
+        <button type="button" class="ven-add" @onclick="OpenCreate">
+            <FlowIcon Name="add" Size="16" />Додати
+        </button>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="ven-skel"></div>
+        <div class="ven-skel"></div>
+    }
+    else if (_halls.Count == 0)
+    {
+        <div class="ven-empty">
+            <p>Залів ще немає.</p>
+            <button type="button" class="ven-add-cta" @onclick="OpenCreate">Додати зал</button>
+        </div>
+    }
+    else
+    {
+        <div class="ven-list">
+            @foreach (var h in _halls)
+            {
+                var hall = h;
+                <div class="ven-card">
+                    @if (hall.PhotoUrl is not null)
+                    {
+                        <div class="ven-card-photo" style="background-image:url('@hall.PhotoUrl')"></div>
+                    }
+                    <div class="ven-card-body">
+                        <span class="ven-card-name">@hall.Name</span>
+                        <span class="ven-card-cap">@hall.Capacity ос.</span>
+                        @if (!string.IsNullOrWhiteSpace(hall.Equipment))
+                        {
+                            <span class="ven-card-eq">@hall.Equipment</span>
+                        }
+                    </div>
+                    <div class="ven-card-acts">
+                        <button type="button" class="ven-card-btn" @onclick="@(() => OpenEdit(hall))">
+                            <FlowIcon Name="edit" Size="16" />
+                        </button>
+                        <button type="button" class="ven-card-btn ven-card-btn--del" @onclick="@(() => OpenDelete(hall))">
+                            <FlowIcon Name="delete" Size="16" />
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@* Create / Edit sheet *@
+@if (_formOpen)
+{
+    <div class="ven-scrim" @onclick="CloseForm"></div>
+    <div class="ven-sheet" role="dialog" aria-label="@(_editHall is null ? "Новий зал" : "Редагувати зал")">
+        <div class="ven-grip" aria-hidden="true"></div>
+        <div class="ven-sheet-title">@(_editHall is null ? "Новий зал" : "Редагувати зал")</div>
+
+        <label class="ven-label">Назва <span class="ven-req">*</span></label>
+        <input class="ven-input" type="text" maxlength="120" placeholder="Головний зал"
+               value="@_fName" @oninput="@(e => _fName = e.Value?.ToString() ?? string.Empty)" />
+
+        <label class="ven-label">Місткість <span class="ven-req">*</span></label>
+        <input class="ven-input" type="number" min="1" max="9999"
+               value="@_fCapacity" @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
+
+        <label class="ven-label">Обладнання</label>
+        <input class="ven-input" type="text" maxlength="500" placeholder="Дзеркала, килимки, поручні…"
+               value="@_fEquipment" @oninput="@(e => _fEquipment = e.Value?.ToString() ?? string.Empty)" />
+
+        <label class="ven-label">Фото URL</label>
+        <input class="ven-input" type="url" maxlength="2048" placeholder="https://…"
+               value="@_fPhotoUrl" @oninput="@(e => _fPhotoUrl = e.Value?.ToString() ?? string.Empty)" />
+
+        @if (_notice is not null)
+        {
+            <p class="ven-notice" role="alert">@_notice</p>
+        }
+
+        <div class="ven-sheet-acts">
+            <button type="button" class="ven-ghost" @onclick="CloseForm">Скасувати</button>
+            <button type="button" class="ven-confirm" disabled="@(!CanSubmit)" @onclick="SubmitFormAsync">
+                @(_busy ? "…" : (_editHall is null ? "Створити" : "Зберегти"))
+            </button>
+        </div>
+    </div>
+}
+
+@* Delete confirmation *@
+@if (_deleteHall is not null)
+{
+    <div class="ven-scrim" @onclick="CloseDelete"></div>
+    <div class="ven-sheet" role="dialog" aria-label="Видалити зал">
+        <div class="ven-grip" aria-hidden="true"></div>
+        <div class="ven-sheet-title">Видалити «@_deleteHall.Name»?</div>
+        <p class="ven-sheet-body">Цю дію не можна скасувати. Заняття, що були в цьому залі, збережуться без прив'язки до залу.</p>
+
+        @if (_notice is not null)
+        {
+            <p class="ven-notice" role="alert">@_notice</p>
+        }
+
+        <div class="ven-sheet-acts">
+            <button type="button" class="ven-ghost" @onclick="CloseDelete">Скасувати</button>
+            <button type="button" class="ven-danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
+                @(_busy ? "…" : "Видалити")
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Guid? _tenantId;
+    private readonly List<HallView> _halls = [];
+    private bool _loading = true;
+    private bool _busy;
+    private string? _notice;
+
+    // Form
+    private bool _formOpen;
+    private HallView? _editHall;
+    private string _fName = string.Empty;
+    private int _fCapacity = 20;
+    private string _fEquipment = string.Empty;
+    private string _fPhotoUrl = string.Empty;
+    private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;
+
+    // Delete
+    private HallView? _deleteHall;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ResolveIdentityAsync();
+        await LoadAsync();
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthState is null) return;
+        var user = (await AuthState).User;
+        var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true; _halls.Clear();
+        try
+        {
+            if (_tenantId is null) { _loading = false; return; }
+            var list = await Client.GetHallsAsync(_tenantId.Value, CancellationToken.None);
+            _halls.AddRange(list);
+        }
+        catch { }
+        finally { _loading = false; }
+    }
+
+    private void OpenCreate()
+    {
+        _editHall = null; _fName = string.Empty; _fCapacity = 20;
+        _fEquipment = string.Empty; _fPhotoUrl = string.Empty;
+        _notice = null; _formOpen = true;
+    }
+
+    private void OpenEdit(HallView h)
+    {
+        _editHall = h;
+        _fName = h.Name; _fCapacity = h.Capacity;
+        _fEquipment = h.Equipment ?? string.Empty;
+        _fPhotoUrl = h.PhotoUrl ?? string.Empty;
+        _notice = null; _formOpen = true;
+    }
+
+    private void CloseForm() { _formOpen = false; _notice = null; }
+
+    private async Task SubmitFormAsync()
+    {
+        if (!CanSubmit || _tenantId is null) return;
+        _busy = true; _notice = null;
+        var name = _fName.Trim();
+        var equipment = string.IsNullOrWhiteSpace(_fEquipment) ? null : _fEquipment.Trim();
+        var photo = string.IsNullOrWhiteSpace(_fPhotoUrl) ? null : _fPhotoUrl.Trim();
+        try
+        {
+            if (_editHall is null)
+                await Client.CreateHallAsync(_tenantId.Value, name, _fCapacity, equipment, photo, CancellationToken.None);
+            else
+                await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
+            _formOpen = false;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex) { _notice = ex.Message; }
+        finally { _busy = false; }
+    }
+
+    private void OpenDelete(HallView h) { _deleteHall = h; _notice = null; }
+    private void CloseDelete() { _deleteHall = null; _notice = null; }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (_deleteHall is null || _tenantId is null) return;
+        _busy = true; _notice = null;
+        try
+        {
+            await Client.DeleteHallAsync(_tenantId.Value, _deleteHall.Id, CancellationToken.None);
+            _deleteHall = null;
+            await LoadAsync();
+        }
+        catch (InvalidOperationException ex) { _notice = ex.Message; }
+        finally { _busy = false; }
+    }
+}

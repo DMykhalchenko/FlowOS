@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using HallId = FlowOS.Modules.Scheduling.Domain.ValueObjects.HallId;
 
 namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 
@@ -13,6 +14,7 @@ public sealed class SchedulingDbContext : DbContext
     public DbSet<ScheduleSlot> ScheduleSlots => Set<ScheduleSlot>();
     public DbSet<StudioInstructor> StudioInstructors => Set<StudioInstructor>();
     public DbSet<RecurringSchedule> RecurringSchedules => Set<RecurringSchedule>();
+    public DbSet<Hall> Halls => Set<Hall>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,6 +39,11 @@ public sealed class SchedulingDbContext : DbContext
                  raw => raw.HasValue ? new StudioInstructorId(raw.Value) : (StudioInstructorId?)null)
              .HasColumnName("instructor_id");
             b.Property(s => s.RecurrenceGroupId).HasColumnName("recurrence_group_id");
+            b.Property(s => s.HallId)
+             .HasConversion(
+                 id => id.HasValue ? id.Value.Value : (Guid?)null,
+                 raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
+             .HasColumnName("hall_id");
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {
@@ -95,6 +102,26 @@ public sealed class SchedulingDbContext : DbContext
             b.Ignore(r => r.DomainEvents);
 
             b.HasIndex(nameof(RecurringSchedule.TenantId)).HasDatabaseName("ix_recurring_schedules_tenant_id");
+        });
+
+        builder.Entity<Hall>(b =>
+        {
+            b.ToTable("halls", "scheduling");
+            b.HasKey(h => h.Id);
+            b.Property(h => h.Id)
+             .HasConversion(id => id.Value, raw => new HallId(raw))
+             .HasColumnName("id");
+            b.Property(h => h.TenantId)
+             .HasConversion(id => id.Value, raw => new TenantId(raw))
+             .HasColumnName("tenant_id");
+            b.Property(h => h.Name).HasColumnName("name").HasMaxLength(120);
+            b.Property(h => h.Capacity).HasColumnName("capacity");
+            b.Property(h => h.Equipment).HasColumnName("equipment").HasMaxLength(500);
+            b.Property(h => h.PhotoUrl).HasColumnName("photo_url").HasMaxLength(2048);
+
+            b.Ignore(h => h.DomainEvents);
+
+            b.HasIndex(nameof(Hall.TenantId)).HasDatabaseName("ix_halls_tenant_id");
         });
     }
 }
