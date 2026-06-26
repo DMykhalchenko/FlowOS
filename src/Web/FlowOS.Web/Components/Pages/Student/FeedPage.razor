@@ -62,27 +62,75 @@
 
             @if (_active?.Role == FeedRole.NewStudents)
             {
-                <div class="fd fd-people">
-                    @foreach (var it in Visible)
-                    {
-                        if (it is not FlowOS.Web.Feed.NewStudentFeedItem ns) continue;
-                        <div class="fd-person">
-                            <FlowOuroborosAvatar FirstLetter="@_PersonInitial(ns.DisplayName)"
-                                                 Disciplines="@_PersonDisciplines(ns.PrimaryElement)"
-                                                 Size="40" />
-                            <div class="fd-person-body">
-                                <div class="fd-person-name">@ns.DisplayName</div>
-                                @if (!string.IsNullOrEmpty(ns.PrimaryDiscipline))
-                                {
-                                    <div class="fd-person-disc">@ns.PrimaryDiscipline</div>
-                                }
+                var nsAll = _items.OfType<NewStudentFeedItem>().ToList();
+                var nsNew = nsAll.Where(x => !_welcomed.Contains(x.StudentId)).ToList();
+                var nsDone = nsAll.Where(x => _welcomed.Contains(x.StudentId)).ToList();
+
+                if (nsNew.Count == 0)
+                {
+                    <div class="fd-empty">
+                        <p class="fd-empty-msg">@Localizer["NewStudents.AllWelcomed"]</p>
+                        <a href="/admin/crm" class="fd-empty-action">@Localizer["NewStudents.GoToCrm"]</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="fd-ns" role="list" aria-label="@Localizer["Feed.GroupNewStudents"]">
+                        @foreach (var ns in nsNew)
+                        {
+                            var studentId = ns.StudentId;
+                            <div class="fd-ns-card" role="listitem">
+                                <div class="fd-ns-av fd-ns-av--@(ns.PrimaryElement?.ToLowerInvariant() ?? "neutral")" aria-hidden="true">
+                                    @_PersonInitial(ns.DisplayName)
+                                </div>
+                                <div class="fd-ns-body">
+                                    @if (!string.IsNullOrEmpty(ns.PrimaryDiscipline))
+                                    {
+                                        <div class="fd-ns-ctx">@ns.PrimaryDiscipline</div>
+                                    }
+                                    <div class="fd-ns-name">@ns.DisplayName</div>
+                                    <div class="fd-ns-det">@FormatJoinDate(ns.EstablishedAt)</div>
+                                </div>
+                                <div class="fd-ns-meta">
+                                    <button class="fd-ns-greet" type="button"
+                                            @onclick="@(() => WelcomeStudent(studentId))"
+                                            aria-label="@Localizer["NewStudents.GreetAria", ns.DisplayName]">
+                                        @Localizer["NewStudents.Greet"] ›
+                                    </button>
+                                </div>
                             </div>
-                            <div class="fd-person-meta">
-                                <span class="fd-person-date">@ns.EstablishedAt.ToLocalTime().ToString("d MMM")</span>
-                            </div>
+                        }
+                    </div>
+                }
+
+                @if (nsDone.Count > 0)
+                {
+                    <details class="fd-ns-welcomed" open="@(nsNew.Count == 0)">
+                        <summary class="fd-ns-welcomed-hd">
+                            @Localizer["NewStudents.WelcomedSection"] (@nsDone.Count)
+                        </summary>
+                        <div class="fd-ns" role="list">
+                            @foreach (var ns in nsDone)
+                            {
+                                <div class="fd-ns-card fd-ns-card--done" role="listitem">
+                                    <div class="fd-ns-av fd-ns-av--@(ns.PrimaryElement?.ToLowerInvariant() ?? "neutral") fd-ns-av--done" aria-hidden="true">
+                                        @_PersonInitial(ns.DisplayName)
+                                    </div>
+                                    <div class="fd-ns-body">
+                                        <div class="fd-ns-name">@ns.DisplayName</div>
+                                        <div class="fd-ns-det">@FormatJoinDate(ns.EstablishedAt)</div>
+                                    </div>
+                                    <div class="fd-ns-meta">
+                                        <span class="fd-ns-done-mark" aria-label="@Localizer["NewStudents.Greeted"]">
+                                            <FlowIcon Name="check" Size="13" />
+                                            @Localizer["NewStudents.Greeted"]
+                                        </span>
+                                    </div>
+                                </div>
+                            }
                         </div>
-                    }
-                </div>
+                    </details>
+                }
             }
             else
             {
@@ -119,6 +167,7 @@
     private List<IEventFeedItem> _items = [];
     private string _query = string.Empty;
     private bool _scrollFree;
+    private readonly HashSet<Guid> _welcomed = [];
 
     private string CreateLabel => Localizer["Feed.Create"];
 
@@ -155,6 +204,7 @@
         _active = next;
         _activeId = next.Id;
         _query = string.Empty;
+        _welcomed.Clear();
         await LoadActiveAsync();
     }
 
@@ -173,8 +223,11 @@
         {
             var now = DateTimeOffset.UtcNow;
             var items = await _active.Loader(now, now.AddDays(90));
-            // Nearest upcoming first → that is the drum focus (top); later items recede below.
-            _items = [.. items.OrderBy(i => i.FeedTime)];
+            // Relationship feeds (NewStudents): newest-first so most-recent joiners appear at top.
+            // Event feeds: nearest upcoming first → drum focus (top); later items recede below.
+            _items = _active.Role == FeedRole.NewStudents
+                ? [.. items.OrderByDescending(i => i.FeedTime)]
+                : [.. items.OrderBy(i => i.FeedTime)];
             _feedState = FeedState.Loaded;
         }
         catch
@@ -229,6 +282,25 @@
         FeedGroupPolicy.NewStudentsId => Localizer["Feed.GroupNewStudents"],
         _ => id,
     };
+
+    private void WelcomeStudent(Guid studentId)
+    {
+        _welcomed.Add(studentId);
+    }
+
+    private static string FormatJoinDate(DateTimeOffset dt)
+    {
+        var days = (DateTimeOffset.UtcNow - dt).TotalDays;
+        return days switch
+        {
+            < 1    => "сьогодні",
+            < 2    => "учора",
+            < 7    => $"{(int)days} дн тому",
+            < 14   => "тиждень тому",
+            < 30   => $"{(int)(days / 7)} тиж тому",
+            _      => dt.ToLocalTime().ToString("d MMM"),
+        };
+    }
 
     private static string _PersonInitial(string name)
         => name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";

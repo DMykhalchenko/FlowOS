@@ -904,6 +904,24 @@
   <data name="Feed.SectionLater" xml:space="preserve">
     <value>Далі</value>
   </data>
+  <data name="NewStudents.Greet" xml:space="preserve">
+    <value>Привітати</value>
+  </data>
+  <data name="NewStudents.GreetAria" xml:space="preserve">
+    <value>Привітати {0}</value>
+  </data>
+  <data name="NewStudents.Greeted" xml:space="preserve">
+    <value>привітано</value>
+  </data>
+  <data name="NewStudents.WelcomedSection" xml:space="preserve">
+    <value>Привітані</value>
+  </data>
+  <data name="NewStudents.AllWelcomed" xml:space="preserve">
+    <value>Усіх нових учнів привітано.</value>
+  </data>
+  <data name="NewStudents.GoToCrm" xml:space="preserve">
+    <value>Перейти до CRM</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>
