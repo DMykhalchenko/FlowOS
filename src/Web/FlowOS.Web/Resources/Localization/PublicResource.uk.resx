@@ -1049,6 +1049,12 @@
   <data name="Calendar.OpenFeed" xml:space="preserve">
     <value>Відкрити у стрічці</value>
   </data>
+  <data name="Calendar.DayMenuSub" xml:space="preserve">
+    <value>Запустити фід</value>
+  </data>
+  <data name="Calendar.DayTypeSchedule" xml:space="preserve">
+    <value>розклад дня</value>
+  </data>
   <data name="Disciplines.PageTitle" xml:space="preserve">
     <value>Оберіть дисципліни — FlowOS</value>
   </data>

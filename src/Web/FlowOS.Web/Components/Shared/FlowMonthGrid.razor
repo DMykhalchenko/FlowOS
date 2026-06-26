@@ -3,7 +3,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 
-<div class="mg-shell">
+<div class="mg-shell @(_panelDay is not null ? "mg-shell--has-panel" : "")">
     <div class="mg-toolbar">
         <div class="mg-nav">
             <button type="button"
@@ -106,7 +106,8 @@
                  @ref="_panelRef"
                  @onkeydown="OnPanelKeyDown">
                 <div class="mg-panel-hdr">
-                    <span class="mg-panel-date">@_panelDay.Date.ToString("dddd, d MMMM")</span>
+                    <div class="mg-panel-hdr-sub">@Localizer["Calendar.DayMenuSub"]</div>
+                    <span class="mg-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
                     <button type="button"
                             class="mg-panel-close"
                             @onclick="ClosePanel"
@@ -127,24 +128,17 @@
                                     class="mg-type-entry"
                                     @onclick="() => OpenFeed(e.Element)">
                                 <span class="mg-type-squircle mg-type-squircle--@(e.Element ?? "default")" aria-hidden="true">
-                                    <FlowIcon Name="class" Size="16" />
+                                    <FlowIcon Name="schedule" Size="16" />
                                 </span>
-                                <span class="mg-type-name">@string.Join(", ", e.Titles)</span>
+                                <span class="mg-type-info">
+                                    <span class="mg-type-name">@ElementLabel(e.Element)</span>
+                                    <span class="mg-type-sub">@Localizer["Calendar.DayTypeSchedule"]</span>
+                                </span>
                                 <span class="mg-type-count">@e.Count</span>
                             </button>
                         }
                     }
                 </div>
-
-                @if (_panelTypes.Count > 0)
-                {
-                    <div class="mg-panel-footer">
-                        <a href="/me/feed" class="mg-panel-feed-link">
-                            @Localizer["Calendar.OpenFeed"]
-                            <FlowIcon Name="chevron-right" Size="14" />
-                        </a>
-                    </div>
-                }
             </div>
         }
     }
@@ -218,8 +212,6 @@
 
     private async Task ToggleDay(DayCell cell)
     {
-        if (cell.Items.Count == 0) return;
-
         if (_panelDay?.Date == cell.Date)
         {
             ClosePanel();
@@ -247,9 +239,24 @@
 
     private void OpenFeed(string? element)
     {
+        if (_panelDay is null) return;
+        var date = _panelDay.Date;
         ClosePanel();
-        Nav.NavigateTo("/me/feed");
+        var url = string.IsNullOrEmpty(element)
+            ? $"/me/feed?date={date:yyyy-MM-dd}"
+            : $"/me/feed?date={date:yyyy-MM-dd}&element={element}";
+        Nav.NavigateTo(url);
     }
+
+    private static string ElementLabel(string? element) => element?.ToLowerInvariant() switch
+    {
+        "wood"  => "Дерево",
+        "fire"  => "Вогонь",
+        "water" => "Вода",
+        "earth" => "Земля",
+        "metal" => "Метал",
+        _       => "Заняття",
+    };
 
     private async Task LoadMonthAsync()
     {
