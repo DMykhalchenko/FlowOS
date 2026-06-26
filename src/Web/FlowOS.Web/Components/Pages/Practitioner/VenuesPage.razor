@@ -4,6 +4,7 @@
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
 @inject NavigationManager Nav
 
@@ -25,7 +26,7 @@
         <div class="ven-skel"></div>
         <div class="ven-skel"></div>
     }
-    else if (_halls.Count == 0)
+    else if (_halls.Count == 0 && !_formOpen)
     {
         <div class="ven-empty">
             <p>Залів ще немає.</p>
@@ -38,10 +39,16 @@
             @foreach (var h in _halls)
             {
                 var hall = h;
-                <div class="ven-card">
+                <div class="ven-card @(_editHall?.Id == hall.Id && _formOpen ? "ven-card--active" : "")">
                     @if (hall.PhotoUrl is not null)
                     {
-                        <div class="ven-card-photo" style="background-image:url('@hall.PhotoUrl')"></div>
+                        <img src="@hall.PhotoUrl" alt="@hall.Name" class="ven-card-photo" />
+                    }
+                    else
+                    {
+                        <div class="ven-card-photo ven-card-photo--placeholder" aria-hidden="true">
+                            <FlowIcon Name="image" Size="22" />
+                        </div>
                     }
                     <div class="ven-card-body">
                         <span class="ven-card-name">@hall.Name</span>
@@ -52,11 +59,14 @@
                         }
                     </div>
                     <div class="ven-card-acts">
-                        <button type="button" class="ven-card-btn" @onclick="@(() => OpenEdit(hall))">
-                            <FlowIcon Name="edit" Size="16" />
+                        <button type="button" class="ven-card-btn" @onclick="@(() => OpenEdit(hall))"
+                                aria-label="Редагувати @hall.Name">
+                            <FlowIcon Name="settings" Size="16" />
                         </button>
-                        <button type="button" class="ven-card-btn ven-card-btn--del" @onclick="@(() => OpenDelete(hall))">
-                            <FlowIcon Name="delete" Size="16" />
+                        <button type="button" class="ven-card-btn ven-card-btn--del"
+                                @onclick="@(() => OpenDelete(hall))"
+                                aria-label="Видалити @hall.Name">
+                            <FlowIcon Name="remove" Size="16" />
                         </button>
                     </div>
                 </div>
@@ -69,37 +79,95 @@
 @if (_formOpen)
 {
     <div class="ven-scrim" @onclick="CloseForm"></div>
-    <div class="ven-sheet" role="dialog" aria-label="@(_editHall is null ? "Новий зал" : "Редагувати зал")">
+    <div class="ven-sheet" role="dialog"
+         aria-label="@(_editHall is null ? "Новий зал" : "Редагувати зал")">
         <div class="ven-grip" aria-hidden="true"></div>
         <div class="ven-sheet-title">@(_editHall is null ? "Новий зал" : "Редагувати зал")</div>
 
+        @* Photo *@
+        <div class="ven-photo-wrap">
+            @if (_fPhotoPreview is not null)
+            {
+                <img src="@_fPhotoPreview" alt="Фото залу" class="ven-photo-preview" />
+            }
+            else
+            {
+                <div class="ven-photo-placeholder" aria-hidden="true">
+                    <FlowIcon Name="image" Size="28" />
+                </div>
+            }
+            <label class="ven-photo-btn" for="ven-photo-input">
+                <FlowIcon Name="image" Size="14" />
+                Замінити фото
+            </label>
+            <InputFile id="ven-photo-input" class="ven-photo-input"
+                       accept="image/*"
+                       OnChange="HandlePhotoFileAsync" />
+        </div>
+
+        @* Name *@
         <label class="ven-label">Назва <span class="ven-req">*</span></label>
         <input class="ven-input" type="text" maxlength="120" placeholder="Головний зал"
-               value="@_fName" @oninput="@(e => _fName = e.Value?.ToString() ?? string.Empty)" />
+               value="@_fName"
+               @oninput="@(e => _fName = e.Value?.ToString() ?? string.Empty)" />
 
-        <label class="ven-label">Місткість <span class="ven-req">*</span></label>
-        <input class="ven-input" type="number" min="1" max="9999"
-               value="@_fCapacity" @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
+        @* Capacity slider *@
+        <label class="ven-label">
+            Місткість <span class="ven-req">*</span>
+            <span class="ven-cap-val">@_fCapacity ос.</span>
+        </label>
+        <input class="ven-slider" type="range" min="1" max="500" step="1"
+               value="@_fCapacity"
+               @oninput="@(e => { if (int.TryParse(e.Value?.ToString(), out var v)) _fCapacity = v; })" />
+        <div class="ven-slider-marks" aria-hidden="true">
+            <span>1</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
+        </div>
 
+        @* Equipment tags *@
         <label class="ven-label">Обладнання</label>
-        <input class="ven-input" type="text" maxlength="500" placeholder="Дзеркала, килимки, поручні…"
-               value="@_fEquipment" @oninput="@(e => _fEquipment = e.Value?.ToString() ?? string.Empty)" />
-
-        <label class="ven-label">Фото URL</label>
-        <input class="ven-input" type="url" maxlength="2048" placeholder="https://…"
-               value="@_fPhotoUrl" @oninput="@(e => _fPhotoUrl = e.Value?.ToString() ?? string.Empty)" />
+        @if (_fTags.Count > 0)
+        {
+            <div class="ven-tags" role="list">
+                @foreach (var tag in _fTags)
+                {
+                    var t = tag;
+                    <span class="ven-tag" role="listitem">
+                        @t
+                        <button type="button" class="ven-tag-rm"
+                                @onclick="@(() => RemoveTag(t))"
+                                aria-label="Видалити @t">×</button>
+                    </span>
+                }
+            </div>
+        }
+        <div class="ven-tag-row">
+            <input class="ven-input ven-tag-input" type="text" maxlength="80"
+                   placeholder="Дзеркала, килимки…"
+                   value="@_tagInput"
+                   @oninput="@(e => _tagInput = e.Value?.ToString() ?? string.Empty)"
+                   @onkeydown="OnTagKeyDown" />
+            <button type="button" class="ven-tag-add"
+                    disabled="@string.IsNullOrWhiteSpace(_tagInput)"
+                    @onclick="CommitTag">+</button>
+        </div>
 
         @if (_notice is not null)
         {
             <p class="ven-notice" role="alert">@_notice</p>
         }
 
-        <div class="ven-sheet-acts">
-            <button type="button" class="ven-ghost" @onclick="CloseForm">Скасувати</button>
-            <button type="button" class="ven-confirm" disabled="@(!CanSubmit)" @onclick="SubmitFormAsync">
-                @(_busy ? "…" : (_editHall is null ? "Створити" : "Зберегти"))
+        @* Contextual dock *@
+        <FlowPlate Class="ven-dock">
+            <button type="button" class="ven-dk-btn ven-dk-btn--close" @onclick="CloseForm">
+                <FlowIcon Name="close" Size="17" /><span>Закрити</span>
             </button>
-        </div>
+            <button type="button" class="ven-dk-btn ven-dk-btn--save"
+                    disabled="@(!CanSubmit)"
+                    @onclick="SubmitFormAsync">
+                <FlowIcon Name="save" Size="17" />
+                <span>@(_busy ? "…" : "Зберегти")</span>
+            </button>
+        </FlowPlate>
     </div>
 }
 
@@ -136,13 +204,17 @@
     private bool _busy;
     private string? _notice;
 
-    // Form
+    // Form state
     private bool _formOpen;
     private HallView? _editHall;
     private string _fName = string.Empty;
     private int _fCapacity = 20;
-    private string _fEquipment = string.Empty;
-    private string _fPhotoUrl = string.Empty;
+    private readonly List<string> _fTags = [];
+    private string _tagInput = string.Empty;
+    private string? _fPhotoPreview;
+    private byte[]? _fPendingPhotoBytes;
+    private string? _fPendingPhotoContentType;
+
     private bool CanSubmit => !_busy && !string.IsNullOrWhiteSpace(_fName) && _fCapacity >= 1;
 
     // Delete
@@ -177,8 +249,10 @@
 
     private void OpenCreate()
     {
-        _editHall = null; _fName = string.Empty; _fCapacity = 20;
-        _fEquipment = string.Empty; _fPhotoUrl = string.Empty;
+        _editHall = null;
+        _fName = string.Empty; _fCapacity = 20;
+        _fTags.Clear(); _tagInput = string.Empty;
+        _fPhotoPreview = null; _fPendingPhotoBytes = null; _fPendingPhotoContentType = null;
         _notice = null; _formOpen = true;
     }
 
@@ -186,26 +260,80 @@
     {
         _editHall = h;
         _fName = h.Name; _fCapacity = h.Capacity;
-        _fEquipment = h.Equipment ?? string.Empty;
-        _fPhotoUrl = h.PhotoUrl ?? string.Empty;
+        _fTags.Clear();
+        _fTags.AddRange(
+            (h.Equipment ?? string.Empty)
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+        _tagInput = string.Empty;
+        _fPhotoPreview = h.PhotoUrl; _fPendingPhotoBytes = null; _fPendingPhotoContentType = null;
         _notice = null; _formOpen = true;
     }
 
     private void CloseForm() { _formOpen = false; _notice = null; }
+
+    private void OnTagKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or ",") CommitTag();
+    }
+
+    private void CommitTag()
+    {
+        var t = _tagInput.Trim().Trim(',');
+        if (!string.IsNullOrEmpty(t) && !_fTags.Contains(t, StringComparer.OrdinalIgnoreCase))
+            _fTags.Add(t);
+        _tagInput = string.Empty;
+    }
+
+    private void RemoveTag(string tag) => _fTags.Remove(tag);
+
+    private async Task HandlePhotoFileAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        _notice = null;
+        if (file.Size > 5 * 1024 * 1024)
+        {
+            _notice = "Файл надто великий (макс. 5 МБ).";
+            return;
+        }
+        try
+        {
+            using var ms = new MemoryStream();
+            await file.OpenReadStream(5 * 1024 * 1024).CopyToAsync(ms);
+            _fPendingPhotoBytes = ms.ToArray();
+            _fPendingPhotoContentType = file.ContentType;
+            _fPhotoPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(_fPendingPhotoBytes)}";
+        }
+        catch
+        {
+            _notice = "Не вдалося завантажити фото. Спробуйте інший файл.";
+        }
+    }
 
     private async Task SubmitFormAsync()
     {
         if (!CanSubmit || _tenantId is null) return;
         _busy = true; _notice = null;
         var name = _fName.Trim();
-        var equipment = string.IsNullOrWhiteSpace(_fEquipment) ? null : _fEquipment.Trim();
-        var photo = string.IsNullOrWhiteSpace(_fPhotoUrl) ? null : _fPhotoUrl.Trim();
+        var equipment = _fTags.Count > 0 ? string.Join(", ", _fTags) : null;
         try
         {
+            string? photo = null;
+            if (_fPendingPhotoBytes is not null && _fPendingPhotoContentType is not null)
+            {
+                using var ms = new MemoryStream(_fPendingPhotoBytes);
+                photo = await Client.UploadHallPhotoAsync(
+                    _tenantId.Value, _fPendingPhotoContentType, ms, CancellationToken.None);
+            }
+            else if (_editHall is not null)
+            {
+                photo = _editHall.PhotoUrl;
+            }
+
             if (_editHall is null)
                 await Client.CreateHallAsync(_tenantId.Value, name, _fCapacity, equipment, photo, CancellationToken.None);
             else
                 await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
+
             _formOpen = false;
             await LoadAsync();
         }
