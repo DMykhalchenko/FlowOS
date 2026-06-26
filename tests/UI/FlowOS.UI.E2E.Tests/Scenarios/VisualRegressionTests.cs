@@ -34,12 +34,13 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
     public async Task PublicPage_MatchesBaseline(string path, string name, BrowserProfile profile, Theme theme)
     {
         await using var context = await _pw.BrowserFor(profile).NewContextAsync(BrowserProfiles.ForProfile(profile, theme));
-        var page = await context.NewPageAsync();
-
-        await page.GotoAsync($"{_pw.BaseUrl}{path}");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        await VisualRegressionHelper.AssertMatchesBaselineAsync(page, name, profile, theme);
+        await TraceHelper.RunAsync(context, name, profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{_pw.BaseUrl}{path}");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await VisualRegressionHelper.AssertMatchesBaselineAsync(page, name, profile, theme);
+        });
     }
 
     // Authenticated pages — 3 pages × 5 profiles × 2 themes = 30 baselines
@@ -80,10 +81,12 @@ public sealed class VisualRegressionTests : IClassFixture<PlaywrightFixture>
         if (context is null) return;
         await using var _ = context;
 
-        var page = await context.NewPageAsync();
-        await page.GotoAsync($"{_pw.BaseUrl}{path}");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        await VisualRegressionHelper.AssertMatchesBaselineAsync(page, name, profile, theme);
+        await TraceHelper.RunAsync(context, name, profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            await page.GotoAsync($"{_pw.BaseUrl}{path}");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await VisualRegressionHelper.AssertMatchesBaselineAsync(page, name, profile, theme);
+        });
     }
 }
