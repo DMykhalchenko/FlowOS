@@ -14,5 +14,6 @@ public sealed record ClientCardModel(
     string? PrivateNote,
     int TotalBookings,
     int ConfirmedBookings,
+    DateTimeOffset? LastSeenAt,
     MembershipDto? ActiveMembership,
     IReadOnlyList<BookingDto> RecentActivity);

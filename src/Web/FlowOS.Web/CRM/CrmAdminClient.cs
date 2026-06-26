@@ -86,6 +86,10 @@ public sealed class CrmAdminClient : ICrmAdminClient
             new GetClientBookingsQuery(tenantId, new BookingClientId(clientId), PageRequest.Of(1, 5)),
             cancellationToken).ConfigureAwait(false);
 
+        DateTimeOffset? lastSeen = recentPage.Items.Count > 0
+            ? recentPage.Items.Max(b => b.ConfirmedAtUtc ?? b.RequestedAtUtc)
+            : null;
+
         return new ClientCardModel(
             client.Id,
             client.FirstName,
@@ -97,6 +101,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
             client.PrivateNote,
             counts.Total,
             counts.Confirmed,
+            lastSeen,
             activeMembership,
             recentPage.Items);
     }
