@@ -1,5 +1,6 @@
-@* CrmClientCard detail panel — M2 (#1620).
-   Shows: hero + stats + membership/contact/note sections.
+@* CrmClientCard detail panel — M2c (#1631).
+   Shows: hero + stats + FlowPlate (Написати·Абонемент·Записати·Оплата) +
+   Абонемент + Активність + Контакт + Нотатка sections + trust disclaimer.
    Trust is NEVER shown (invariant: довіра never exposed on client card). *@
 @using FlowOS.Web.CRM
 @inject IStringLocalizer<AdminResource> Localizer
@@ -16,8 +17,8 @@
         </div>
     </div>
 
-    @* Stats row *@
-    <div class="cc-stats" aria-label="Stats">
+    @* Stats strip *@
+    <div class="cc-stats" aria-label="@Localizer["ClientCard.StatsAria"]">
         <div class="cc-stat">
             <span class="cc-stat-val">@Card.ConfirmedBookings</span>
             <span class="cc-stat-lbl">@Localizer["ClientCard.StatBookings"]</span>
@@ -31,22 +32,29 @@
         }
     </div>
 
-    @* Actions *@
-    <div class="cc-actions">
-        @if (!Card.IsErased && Card.Status == "Active")
-        {
-            <FlowButton Text="@Localizer["ClientDetail.EditProfile"]"
-                        Icon="edit"
-                        Style="FlowButtonStyle.Secondary"
-                        Click="@(async _ => await OnEditClick.InvokeAsync())" />
-            <FlowButton Text="@Localizer["ClientDetail.Inactivate"]"
-                        Icon="person_off"
-                        Style="FlowButtonStyle.Destructive"
-                        Click="@(async _ => await OnInactivateClick.InvokeAsync())" />
-        }
+    @* FlowPlate — quick actions (Написати · Абонемент · Записати · Оплата) *@
+    <div class="cc-plate-wrap">
+        <FlowPlate Class="cc-plate" Role="toolbar" AriaLabel="@Localizer["ClientCard.PlateAria"]">
+            <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
+                <FlowIcon Name="mail" Size="19" />
+                <span>@Localizer["ClientCard.ActionMessage"]</span>
+            </button>
+            <button class="cc-ak" @onclick="@(async () => await OnMembershipClick.InvokeAsync())">
+                <FlowIcon Name="membership" Size="19" />
+                <span>@Localizer["ClientCard.ActionMembership"]</span>
+            </button>
+            <button class="cc-ak" @onclick="@(async () => await OnBookClick.InvokeAsync())">
+                <FlowIcon Name="schedule" Size="19" />
+                <span>@Localizer["ClientCard.ActionBook"]</span>
+            </button>
+            <button class="cc-ak" @onclick="@(async () => await OnPaymentClick.InvokeAsync())">
+                <FlowIcon Name="payment" Size="19" />
+                <span>@Localizer["ClientCard.ActionPayment"]</span>
+            </button>
+        </FlowPlate>
     </div>
 
-    @* Membership section *@
+    @* Абонемент section *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionMembership"]</span>
         @if (Card.ActiveMembership is not null)
@@ -66,7 +74,17 @@
         }
     </div>
 
-    @* Contact section *@
+    @* Активність section *@
+    <div class="cc-section">
+        <span class="cc-section-label">@Localizer["ClientCard.SectionActivity"]</span>
+        <div class="cc-row">
+            <FlowIcon Name="check" Size="16" />
+            <span class="cc-row-key">@Localizer["ClientCard.ActivityVisits"]</span>
+            <span class="cc-row-val">@Card.ConfirmedBookings</span>
+        </div>
+    </div>
+
+    @* Контакт section *@
     <div class="cc-section">
         <span class="cc-section-label">@Localizer["ClientCard.SectionContact"]</span>
         <div class="cc-row">
@@ -127,12 +145,37 @@
             </div>
         }
     </div>
+
+    @* Trust disclaimer — always last, never shows the score *@
+    <div class="cc-trust" role="note" aria-label="@Localizer["ClientCard.TrustAria"]">
+        <FlowIcon Name="trust" Size="14" />
+        <span>@Localizer["ClientCard.TrustPrivate"]</span>
+    </div>
+
+    @* Management actions — secondary, below content *@
+    @if (!Card.IsErased && Card.Status == "Active")
+    {
+        <div class="cc-manage">
+            <FlowButton Text="@Localizer["ClientDetail.EditProfile"]"
+                        Icon="edit"
+                        Style="FlowButtonStyle.Secondary"
+                        Click="@(async _ => await OnEditClick.InvokeAsync())" />
+            <FlowButton Text="@Localizer["ClientDetail.Inactivate"]"
+                        Icon="person_off"
+                        Style="FlowButtonStyle.Destructive"
+                        Click="@(async _ => await OnInactivateClick.InvokeAsync())" />
+        </div>
+    }
 }
 
 @code {
     [Parameter, EditorRequired] public ClientCardModel? Card { get; set; }
     [Parameter] public EventCallback OnEditClick { get; set; }
     [Parameter] public EventCallback OnInactivateClick { get; set; }
+    [Parameter] public EventCallback OnMessageClick { get; set; }
+    [Parameter] public EventCallback OnMembershipClick { get; set; }
+    [Parameter] public EventCallback OnBookClick { get; set; }
+    [Parameter] public EventCallback OnPaymentClick { get; set; }
     [Parameter] public Func<string?, Task<string?>>? SaveNote { get; set; }
 
     private string _initial = "?";

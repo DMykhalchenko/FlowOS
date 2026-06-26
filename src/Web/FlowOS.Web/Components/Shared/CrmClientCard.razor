@@ -1,6 +1,5 @@
-@* CrmClientCard — clickable card for CRM client list, TRC-FEED-VOCAB-001 Phase 7a.
-   Shows: client name (essence), email (detail), status badge (context).
-   Selection handled via OnSelect callback; IsSelected drives visual state. *@
+@* CrmClientCard — clickable row for CRM client list, M2c (#1631).
+   Shows: avatar (outlined, --ai) + name + email subtitle. Selection via OnSelect callback. *@
 @using FlowOS.Modules.CRM.Application.Queries
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -14,10 +13,8 @@
     <span class="crm-card-avatar" aria-hidden="true">@_initial</span>
     <div class="crm-card-body">
         <span class="crm-card-name">@Client.FirstName @Client.LastName</span>
-        <span class="crm-card-email">@Client.Email</span>
+        <span class="crm-card-sub">@Client.Email</span>
     </div>
-    <span class="crm-card-status @StatusClass">@Client.Status</span>
-    <span class="crm-card-chev" aria-hidden="true">›</span>
 </div>
 
 @code {
@@ -26,14 +23,6 @@
     [Parameter] public EventCallback OnSelect { get; set; }
 
     private string _initial = "?";
-
-    private string StatusClass => Client.Status?.ToLowerInvariant() switch
-    {
-        "active"   => "crm-status--active",
-        "inactive" => "crm-status--inactive",
-        "pending"  => "crm-status--pending",
-        _          => "crm-status--default"
-    };
 
     protected override void OnParametersSet()
     {
