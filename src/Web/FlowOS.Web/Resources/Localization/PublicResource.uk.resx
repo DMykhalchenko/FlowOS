@@ -323,7 +323,7 @@
     <value>Почати</value>
   </data>
   <data name="Home.HeroEyebrow" xml:space="preserve">
-    <value>Платформа насамперед для практиків</value>
+    <value>Простір сталої взаємодії</value>
   </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
     <value>Ваша практика.</value>
@@ -408,6 +408,123 @@
   </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Створено насамперед для практиків</value>
+  </data>
+  <data name="Home.BarrelAriaLabel" xml:space="preserve">
+    <value>Три ролі: Хост, Викладач, Учень</value>
+  </data>
+  <data name="Home.BarrelRole1" xml:space="preserve">
+    <value>Хост</value>
+  </data>
+  <data name="Home.BarrelEssence1" xml:space="preserve">
+    <value>Твоя гостинність</value>
+  </data>
+  <data name="Home.BarrelRole2" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Home.BarrelEssence2Pre" xml:space="preserve">
+    <value>Твої </value>
+  </data>
+  <data name="Home.BarrelEssence2Accent" xml:space="preserve">
+    <value>знання</value>
+  </data>
+  <data name="Home.BarrelRole3" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Home.BarrelEssence3" xml:space="preserve">
+    <value>Твоя допитливість</value>
+  </data>
+  <data name="Home.HeroPromise" xml:space="preserve">
+    <value>Одна платформа. Три ролі.</value>
+  </data>
+  <data name="Home.B2Eyebrow" xml:space="preserve">
+    <value>Жива стрічка</value>
+  </data>
+  <data name="Home.B2Title" xml:space="preserve">
+    <value>Усе важливе — у фокусі</value>
+  </data>
+  <data name="Home.B2Body" xml:space="preserve">
+    <value>Заняття твоїх викладачів і студій, без шуму. Те, що зараз — попереду; решта тихо відступає.</value>
+  </data>
+  <data name="Home.B2Far1Ctx" xml:space="preserve">
+    <value>Yin · «Тиша»</value>
+  </data>
+  <data name="Home.B2Far1Ess" xml:space="preserve">
+    <value>Вечірня Yin</value>
+  </data>
+  <data name="Home.B2Near1Ctx" xml:space="preserve">
+    <value>Виньяса · «Flow Studio»</value>
+  </data>
+  <data name="Home.B2Near1Ess" xml:space="preserve">
+    <value>Потік середній</value>
+  </data>
+  <data name="Home.B2FocusCtx" xml:space="preserve">
+    <value>Хатха · «Моя Студія»</value>
+  </data>
+  <data name="Home.B2FocusEss" xml:space="preserve">
+    <value>Ранкова практика</value>
+  </data>
+  <data name="Home.B2FocusDet" xml:space="preserve">
+    <value>Олена · завтра 08:00 · вільно 4</value>
+  </data>
+  <data name="Home.B2Near2Ctx" xml:space="preserve">
+    <value>Аштанга · «Простір»</value>
+  </data>
+  <data name="Home.B2Near2Ess" xml:space="preserve">
+    <value>Динаміка</value>
+  </data>
+  <data name="Home.B2Far2Ctx" xml:space="preserve">
+    <value>Power · «Дім»</value>
+  </data>
+  <data name="Home.B2Far2Ess" xml:space="preserve">
+    <value>Сила</value>
+  </data>
+  <data name="Home.B3Title" xml:space="preserve">
+    <value>Чим корисний — кожному</value>
+  </data>
+  <data name="Home.B3Role1" xml:space="preserve">
+    <value>Хост</value>
+  </data>
+  <data name="Home.B3Essence1" xml:space="preserve">
+    <value>Гостинність</value>
+  </data>
+  <data name="Home.B3Role1Point1" xml:space="preserve">
+    <value>Зали, штат і розклад студії</value>
+  </data>
+  <data name="Home.B3Role1Point2" xml:space="preserve">
+    <value>Оплати та нові учні</value>
+  </data>
+  <data name="Home.B3Role1Point3" xml:space="preserve">
+    <value>Усе в одному потоці</value>
+  </data>
+  <data name="Home.B3Role2" xml:space="preserve">
+    <value>Викладач</value>
+  </data>
+  <data name="Home.B3Essence2" xml:space="preserve">
+    <value>Знання</value>
+  </data>
+  <data name="Home.B3Role2Point1" xml:space="preserve">
+    <value>Заняття за кілька кроків</value>
+  </data>
+  <data name="Home.B3Role2Point2" xml:space="preserve">
+    <value>Учні й жива репутація</value>
+  </data>
+  <data name="Home.B3Role2Point3" xml:space="preserve">
+    <value>Портативний профіль і сторінки</value>
+  </data>
+  <data name="Home.B3Role3" xml:space="preserve">
+    <value>Учень</value>
+  </data>
+  <data name="Home.B3Essence3" xml:space="preserve">
+    <value>Допитливість</value>
+  </data>
+  <data name="Home.B3Role3Point1" xml:space="preserve">
+    <value>Заняття за твоїми дисциплінами</value>
+  </data>
+  <data name="Home.B3Role3Point2" xml:space="preserve">
+    <value>Запис і оплата як зручно</value>
+  </data>
+  <data name="Home.B3Role3Point3" xml:space="preserve">
+    <value>Довіра, що подорожує з тобою</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Не знайдено — FlowOS</value>

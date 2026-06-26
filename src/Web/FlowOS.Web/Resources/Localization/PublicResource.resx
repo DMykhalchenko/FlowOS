@@ -323,7 +323,7 @@
     <value>Get started</value>
   </data>
   <data name="Home.HeroEyebrow" xml:space="preserve">
-    <value>Practitioner-first platform</value>
+    <value>Space for lasting connection</value>
   </data>
   <data name="Home.HeroTitleLine1" xml:space="preserve">
     <value>Your practice.</value>
@@ -408,6 +408,123 @@
   </data>
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Practitioner-first by design</value>
+  </data>
+  <data name="Home.BarrelAriaLabel" xml:space="preserve">
+    <value>Three roles: Host, Practitioner, Student</value>
+  </data>
+  <data name="Home.BarrelRole1" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="Home.BarrelEssence1" xml:space="preserve">
+    <value>Your warmth</value>
+  </data>
+  <data name="Home.BarrelRole2" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Home.BarrelEssence2Pre" xml:space="preserve">
+    <value>Your </value>
+  </data>
+  <data name="Home.BarrelEssence2Accent" xml:space="preserve">
+    <value>knowledge</value>
+  </data>
+  <data name="Home.BarrelRole3" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Home.BarrelEssence3" xml:space="preserve">
+    <value>Your curiosity</value>
+  </data>
+  <data name="Home.HeroPromise" xml:space="preserve">
+    <value>One platform. Every role.</value>
+  </data>
+  <data name="Home.B2Eyebrow" xml:space="preserve">
+    <value>Live feed</value>
+  </data>
+  <data name="Home.B2Title" xml:space="preserve">
+    <value>Everything important — in focus</value>
+  </data>
+  <data name="Home.B2Body" xml:space="preserve">
+    <value>Your teachers' events and studios, without the noise. What matters is clear; the rest quietly steps back.</value>
+  </data>
+  <data name="Home.B2Far1Ctx" xml:space="preserve">
+    <value>Yin · The Silence Studio</value>
+  </data>
+  <data name="Home.B2Far1Ess" xml:space="preserve">
+    <value>Evening Yin</value>
+  </data>
+  <data name="Home.B2Near1Ctx" xml:space="preserve">
+    <value>Vinyasa · Flow Studio</value>
+  </data>
+  <data name="Home.B2Near1Ess" xml:space="preserve">
+    <value>Flow — Intermediate</value>
+  </data>
+  <data name="Home.B2FocusCtx" xml:space="preserve">
+    <value>Hatha · My Studio</value>
+  </data>
+  <data name="Home.B2FocusEss" xml:space="preserve">
+    <value>Morning Practice</value>
+  </data>
+  <data name="Home.B2FocusDet" xml:space="preserve">
+    <value>Elena · tomorrow 08:00 · 4 spots</value>
+  </data>
+  <data name="Home.B2Near2Ctx" xml:space="preserve">
+    <value>Ashtanga · The Space</value>
+  </data>
+  <data name="Home.B2Near2Ess" xml:space="preserve">
+    <value>Dynamics</value>
+  </data>
+  <data name="Home.B2Far2Ctx" xml:space="preserve">
+    <value>Power · Home Studio</value>
+  </data>
+  <data name="Home.B2Far2Ess" xml:space="preserve">
+    <value>Strength Flow</value>
+  </data>
+  <data name="Home.B3Title" xml:space="preserve">
+    <value>What it means for you</value>
+  </data>
+  <data name="Home.B3Role1" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="Home.B3Essence1" xml:space="preserve">
+    <value>Hospitality</value>
+  </data>
+  <data name="Home.B3Role1Point1" xml:space="preserve">
+    <value>Rooms, team, and studio schedule</value>
+  </data>
+  <data name="Home.B3Role1Point2" xml:space="preserve">
+    <value>Payments and new students</value>
+  </data>
+  <data name="Home.B3Role1Point3" xml:space="preserve">
+    <value>Everything in one flow</value>
+  </data>
+  <data name="Home.B3Role2" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="Home.B3Essence2" xml:space="preserve">
+    <value>Knowledge</value>
+  </data>
+  <data name="Home.B3Role2Point1" xml:space="preserve">
+    <value>Sessions in a few steps</value>
+  </data>
+  <data name="Home.B3Role2Point2" xml:space="preserve">
+    <value>Students and live reputation</value>
+  </data>
+  <data name="Home.B3Role2Point3" xml:space="preserve">
+    <value>Portable profile and pages</value>
+  </data>
+  <data name="Home.B3Role3" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Home.B3Essence3" xml:space="preserve">
+    <value>Curiosity</value>
+  </data>
+  <data name="Home.B3Role3Point1" xml:space="preserve">
+    <value>Sessions by your disciplines</value>
+  </data>
+  <data name="Home.B3Role3Point2" xml:space="preserve">
+    <value>Book and pay your way</value>
+  </data>
+  <data name="Home.B3Role3Point3" xml:space="preserve">
+    <value>Trust that travels with you</value>
   </data>
   <data name="StudioClasses.NotFoundPageTitle" xml:space="preserve">
     <value>Not found — FlowOS</value>

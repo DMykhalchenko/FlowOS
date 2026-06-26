@@ -37,65 +37,115 @@
 
 <main id="lp-main">
     <section class="lp-hero" aria-labelledby="lp-hero-title">
-        <div class="lp-wave-bg" aria-hidden="true">
-            <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <path class="lp-wbg-1" d="M-20,180 C120,90 260,250 380,150 S560,60 640,150" />
-                <path class="lp-wbg-2" d="M-20,260 C140,180 250,320 400,230 S580,150 650,230" />
-                <path class="lp-wbg-3" d="M-20,340 C120,280 280,400 400,320 S580,250 650,320" />
-            </svg>
-        </div>
-        <div class="lp-hero-inner">
-            <div class="lp-hero-copy">
-                <p class="lp-eyebrow lp-reveal lp-d1">@Localizer["Home.HeroEyebrow"]</p>
-                <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
-                <p class="lp-lede lp-reveal lp-d2">
-                    @Localizer["Home.HeroLede"]
-                </p>
-                <div class="lp-hero-cta lp-reveal lp-d3">
-                    <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
-                    <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+        <div class="lp-section-inner lp-hero-center">
+            <p class="lp-eyebrow lp-reveal lp-d1">@Localizer["Home.HeroEyebrow"]</p>
+            <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
+            <p class="lp-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"]</p>
+            <div class="lp-barrel lp-reveal lp-d2" aria-label="@Localizer["Home.BarrelAriaLabel"]">
+                <div class="lp-bi" data-pos="near">
+                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole1"]</span>
+                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence1"]</span>
                 </div>
-                <p class="lp-hero-note lp-reveal lp-d4">@Localizer["Home.HeroNote"]</p>
+                <div class="lp-bi" data-pos="focus">
+                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole2"]</span>
+                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence2Pre"]<em class="lp-accent">@Localizer["Home.BarrelEssence2Accent"]</em></span>
+                </div>
+                <div class="lp-bi" data-pos="far">
+                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole3"]</span>
+                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence3"]</span>
+                </div>
             </div>
-            <div class="lp-hero-visual lp-reveal lp-d2" aria-hidden="true">
-                <svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
-                    <circle class="lp-hv-sun" cx="270" cy="150" r="46"/>
-                    <path class="lp-hv-crest lp-hv1" d="M10,300 C70,250 110,330 170,280 C230,230 250,160 320,170 C370,177 380,230 360,270"/>
-                    <path class="lp-hv-crest lp-hv2" d="M20,350 C90,300 130,370 200,320 C260,278 290,210 350,225"/>
-                    <path class="lp-hv-crest lp-hv3" d="M30,250 C80,210 120,270 165,235 C210,200 235,150 290,158"/>
-                    <circle class="lp-hv-spray" cx="175" cy="278" r="3"/>
-                    <circle class="lp-hv-spray" cx="250" cy="200" r="2.4"/>
-                    <circle class="lp-hv-spray" cx="120" cy="318" r="2.2"/>
-                    <circle class="lp-hv-spray" cx="320" cy="172" r="2.6"/>
-                </svg>
+            <p class="lp-hero-promise lp-reveal lp-d3">@Localizer["Home.HeroPromise"]</p>
+            <div class="lp-hero-cta lp-reveal lp-d3">
+                <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
+                <a class="lp-btn lp-btn-ghost lp-btn-lg" href="/account/sign-in">@Localizer["Home.SignIn"]</a>
+            </div>
+            <p class="lp-hero-note lp-reveal lp-d4">@Localizer["Home.HeroNote"]</p>
+        </div>
+    </section>
+
+    <section class="lp-b2 lp-zone-raised" aria-labelledby="lp-b2-title">
+        <div class="lp-b2-inner">
+            <div class="lp-b2-wheel" aria-hidden="true">
+                <div class="lp-wstack">
+                    <div class="lp-ec lp-ec-far">
+                        <span class="lp-ec-av" style="--lp-ec-ac:var(--water)">M</span>
+                        <div class="lp-ec-body">
+                            <div class="lp-ec-ctx">@Localizer["Home.B2Far1Ctx"]</div>
+                            <div class="lp-ec-ess">@Localizer["Home.B2Far1Ess"]</div>
+                        </div>
+                    </div>
+                    <div class="lp-ec lp-ec-near">
+                        <span class="lp-ec-av" style="--lp-ec-ac:var(--wood)">I</span>
+                        <div class="lp-ec-body">
+                            <div class="lp-ec-ctx">@Localizer["Home.B2Near1Ctx"]</div>
+                            <div class="lp-ec-ess">@Localizer["Home.B2Near1Ess"]</div>
+                        </div>
+                    </div>
+                    <div class="lp-ec lp-ec-focus">
+                        <span class="lp-ec-av" style="--lp-ec-ac:var(--take)">E</span>
+                        <div class="lp-ec-body">
+                            <div class="lp-ec-ctx">@Localizer["Home.B2FocusCtx"]</div>
+                            <div class="lp-ec-ess">@Localizer["Home.B2FocusEss"]</div>
+                            <div class="lp-ec-det">@Localizer["Home.B2FocusDet"]</div>
+                        </div>
+                    </div>
+                    <div class="lp-ec lp-ec-near">
+                        <span class="lp-ec-av" style="--lp-ec-ac:var(--fire)">D</span>
+                        <div class="lp-ec-body">
+                            <div class="lp-ec-ctx">@Localizer["Home.B2Near2Ctx"]</div>
+                            <div class="lp-ec-ess">@Localizer["Home.B2Near2Ess"]</div>
+                        </div>
+                    </div>
+                    <div class="lp-ec lp-ec-far">
+                        <span class="lp-ec-av" style="--lp-ec-ac:var(--water)">A</span>
+                        <div class="lp-ec-body">
+                            <div class="lp-ec-ctx">@Localizer["Home.B2Far2Ctx"]</div>
+                            <div class="lp-ec-ess">@Localizer["Home.B2Far2Ess"]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="lp-b2-text">
+                <p class="lp-eyebrow lp-scroll">@Localizer["Home.B2Eyebrow"]</p>
+                <h2 id="lp-b2-title" class="lp-scroll">@Localizer["Home.B2Title"]</h2>
+                <p class="lp-section-lede lp-scroll">@Localizer["Home.B2Body"]</p>
             </div>
         </div>
     </section>
 
-    <section class="lp-values lp-zone-raised" aria-labelledby="lp-values-title">
+    <section class="lp-b3" aria-labelledby="lp-b3-title">
         <div class="lp-section-inner">
-            <h2 id="lp-values-title" class="lp-scroll">@Localizer["Home.ValuesTitle"]</h2>
-            <p class="lp-section-lede lp-scroll">
-                @Localizer["Home.ValuesLede"]
-            </p>
-            <ul class="lp-grid" role="list">
-                <li class="lp-value-item lp-scroll">
-                    <h3>@Localizer["Home.Value1Title"]</h3>
-                    <p>@Localizer["Home.Value1Body"]</p>
-                </li>
-                <li class="lp-value-item lp-scroll">
-                    <h3>@Localizer["Home.Value2Title"]</h3>
-                    <p>@Localizer["Home.Value2Body"]</p>
-                </li>
-                <li class="lp-value-item lp-scroll">
-                    <h3>@Localizer["Home.Value3Title"]</h3>
-                    <p>@Localizer["Home.Value3Body"]</p>
-                </li>
-                <li class="lp-value-item lp-scroll">
-                    <h3>@Localizer["Home.Value4Title"]</h3>
-                    <p>@Localizer["Home.Value4Body"]</p>
-                </li>
-            </ul>
+            <h2 id="lp-b3-title" class="lp-scroll">@Localizer["Home.B3Title"]</h2>
+            <div class="lp-roles">
+                <div class="lp-rc lp-rc-fire lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role1"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence1"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role1Point3"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-wood lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role2"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence2"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role2Point3"]</li>
+                    </ul>
+                </div>
+                <div class="lp-rc lp-rc-water lp-scroll">
+                    <div class="lp-rrole">@Localizer["Home.B3Role3"]</div>
+                    <p class="lp-ress">@Localizer["Home.B3Essence3"]</p>
+                    <ul class="lp-rl" role="list">
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point1"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point2"]</li>
+                        <li class="lp-rl-dot">@Localizer["Home.B3Role3Point3"]</li>
+                    </ul>
+                </div>
+            </div>
         </div>
     </section>
 
