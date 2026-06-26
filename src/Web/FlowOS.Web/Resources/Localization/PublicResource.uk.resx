@@ -550,6 +550,21 @@
   <data name="PractitionerPublic.GalleryPhotoAlt" xml:space="preserve">
     <value>Фото портфоліо {0}</value>
   </data>
+  <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
+    <value>Практик</value>
+  </data>
+  <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
+    <value>Швидкі дії</value>
+  </data>
+  <data name="PractitionerPublic.ActionClasses" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="PractitionerPublic.ActionStudios" xml:space="preserve">
+    <value>Студії</value>
+  </data>
+  <data name="PractitionerPublic.ActionShare" xml:space="preserve">
+    <value>Поділитись</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>Мої записи — FlowOS</value>
   </data>

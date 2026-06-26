@@ -5,6 +5,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
+@using System.Globalization
 @inject IPractitionerClient Practitioner
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -40,41 +41,59 @@
 else
 {
     <div class="pub-shell">
-        <header class="pub-header">
-            <div class="pub-avatar-wrap">
-                @foreach (var entry in AuraEntries())
+
+        @* Hero — nebula aura + ouroboros avatar, centred *@
+        <div class="pub-hero">
+            <div class="pub-nebula" style="@NebulaCss" aria-hidden="true"></div>
+            <div class="pub-av-wrap">
+                @if (Profile.AvatarRef is not null)
                 {
-                    <div class="pub-aura pub-aura--@entry.element pub-aura--@AuraOpacityClass(entry.weight)"
-                         aria-hidden="true"></div>
-                }
-                @if (Profile!.AvatarRef is not null)
-                {
-                    <img src="/media/@Profile.AvatarRef" class="pub-avatar-img"
-                         alt="@Profile.DisplayName" loading="lazy" />
+                    <div class="pub-av-ring">
+                        <FlowOuroborosAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
+                    </div>
+                    <img src="/media/@Profile.AvatarRef"
+                         class="pub-av-img"
+                         alt="@Profile.DisplayName"
+                         loading="lazy" />
                 }
                 else
                 {
-                    <div class="pub-avatar" aria-hidden="true">@Initials</div>
+                    <FlowOuroborosAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
                 }
             </div>
-            <div class="pub-identity">
-                <h1 class="pub-name">@Profile.DisplayName</h1>
+            <h1 class="pub-name">@Profile.DisplayName</h1>
+            <div class="pub-who">
+                <span class="pub-role-badge">@Localizer["PractitionerPublic.RolePractitioner"]</span>
                 @if (Profile.Disciplines.Count > 0)
                 {
-                    <div class="pub-disciplines" role="list">
-                        @foreach (var d in Profile.Disciplines)
-                        {
-                            <span class="pub-pill pub-pill--@d.Element.ToLower()" role="listitem">@d.Name</span>
-                        }
-                    </div>
+                    <span class="pub-who-sep" aria-hidden="true">·</span>
+                    <span class="pub-who-disc">@string.Join(" · ", Profile.Disciplines.Select(d => d.Name))</span>
                 }
             </div>
-        </header>
+        </div>
 
+        @* FlowPlate — quick actions: Заняття · Студії · Поділитись *@
+        <div class="pub-plate-wrap">
+            <FlowPlate Class="pub-plate" Role="toolbar" AriaLabel="@Localizer["PractitionerPublic.ActionsAria"]">
+                <button class="pub-ak" disabled>
+                    <FlowIcon Name="schedule" Size="19" />
+                    <span>@Localizer["PractitionerPublic.ActionClasses"]</span>
+                </button>
+                <button class="pub-ak" disabled>
+                    <FlowIcon Name="studio-collaboration" Size="19" />
+                    <span>@Localizer["PractitionerPublic.ActionStudios"]</span>
+                </button>
+                <button class="pub-ak pub-ak-prim">
+                    <FlowIcon Name="share" Size="19" />
+                    <span>@Localizer["PractitionerPublic.ActionShare"]</span>
+                </button>
+            </FlowPlate>
+        </div>
+
+        @* Gallery *@
         @if (Profile.GalleryRefs.Count > 0)
         {
-            <section class="pub-section pub-gallery-section">
-                <h2 class="pub-section-title">@Localizer["PractitionerPublic.Gallery"]</h2>
+            <section class="pub-gallery-section" aria-label="@Localizer["PractitionerPublic.Gallery"]">
                 <div class="pub-gallery" role="list">
                     @for (var i = 0; i < Profile.GalleryRefs.Count; i++)
                     {
@@ -90,10 +109,6 @@ else
             </section>
         }
 
-        <section class="pub-section">
-            <h2 class="pub-section-title">@Localizer["PractitionerPublic.UpcomingClasses"]</h2>
-            <p class="pub-empty">@Localizer["PractitionerPublic.NoUpcomingClasses"]</p>
-        </section>
     </div>
 }
 
@@ -107,11 +122,66 @@ else
         Profile = await Practitioner.GetPublicProfileBySlugAsync(Slug, CancellationToken.None);
     }
 
-    private string Initials => string.Concat(
-        Profile!.DisplayName
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2)
-            .Select(w => char.ToUpperInvariant(w[0])));
+    private string Initials => Profile is null ? "?"
+        : string.Concat(
+            Profile.DisplayName
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Take(2)
+                .Select(w => char.ToUpperInvariant(w[0])));
+
+    private IReadOnlyDictionary<string, double> DisciplineWeights
+    {
+        get
+        {
+            if (Profile is null) return new Dictionary<string, double>();
+            var groups = Profile.Disciplines
+                .GroupBy(d => d.Element.ToLower())
+                .ToDictionary(g => g.Key, g => (double)g.Count());
+            var total = groups.Values.Sum();
+            if (total == 0) return groups;
+            return groups.ToDictionary(kv => kv.Key, kv => kv.Value / total);
+        }
+    }
+
+    private string NebulaCss
+    {
+        get
+        {
+            var entries = AuraEntries();
+            if (entries.Count == 0) return string.Empty;
+
+            var positions = new Dictionary<string, (string pos, double scale)>
+            {
+                ["wood"]  = ("30% 34%", 0.55),
+                ["fire"]  = ("70% 30%", 0.45),
+                ["water"] = ("52% 70%", 0.45),
+                ["earth"] = ("60% 45%", 0.40),
+                ["metal"] = ("40% 55%", 0.40),
+            };
+
+            var gradients = entries
+                .Where(e => positions.ContainsKey(e.element))
+                .Select(e =>
+                {
+                    var (pos, scale) = positions[e.element];
+                    var alpha = (e.weight * scale).ToString("F2", CultureInfo.InvariantCulture);
+                    var (r, g, b) = ElementRgb(e.element);
+                    return $"radial-gradient(ellipse 60% 45% at {pos}, rgba({r},{g},{b},{alpha}) 0%, transparent 65%)";
+                });
+
+            return $"background: {string.Join(", ", gradients)};";
+        }
+    }
+
+    private static (int r, int g, int b) ElementRgb(string element) => element switch
+    {
+        "wood"  => (94, 122, 63),
+        "fire"  => (178, 90, 66),
+        "water" => (74, 96, 117),
+        "earth" => (187, 138, 62),
+        "metal" => (138, 144, 152),
+        _       => (94, 122, 63),
+    };
 
     private static string AuraOpacityClass(double weight) => weight switch
     {
@@ -119,7 +189,7 @@ else
         <= 0.4 => "op-2",
         <= 0.6 => "op-3",
         <= 0.8 => "op-4",
-        _ => "op-5",
+        _      => "op-5",
     };
 
     private IReadOnlyList<(string element, double weight)> AuraEntries()

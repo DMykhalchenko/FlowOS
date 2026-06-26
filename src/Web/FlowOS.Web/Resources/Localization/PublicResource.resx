@@ -550,6 +550,21 @@
   <data name="PractitionerPublic.GalleryPhotoAlt" xml:space="preserve">
     <value>Portfolio photo by {0}</value>
   </data>
+  <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
+    <value>Practitioner</value>
+  </data>
+  <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
+    <value>Quick actions</value>
+  </data>
+  <data name="PractitionerPublic.ActionClasses" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="PractitionerPublic.ActionStudios" xml:space="preserve">
+    <value>Studios</value>
+  </data>
+  <data name="PractitionerPublic.ActionShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>My bookings — FlowOS</value>
   </data>
