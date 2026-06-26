@@ -79,3 +79,7 @@ forge/brand/preview.html
 
 # flowos CLI local NuGet pack artifacts
 .tools/nuget/
+
+# E2E test artifacts (traces and diffs are local only)
+tests/UI/**/playwright-traces/
+tests/UI/**/baselines/diffs/
