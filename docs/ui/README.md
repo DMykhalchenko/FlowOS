@@ -2,19 +2,20 @@
 
 Trace ID: TRC-UI-BLUEPRINT-001 · Related: #320, #1534
 
-**This is the single entry point for FlowOS frontend docs.** The folder is large (~50 files across four layers) and historically duplicated; this index says **which doc is authoritative**, what each is for, and what is being consolidated or archived. Start here, then open the rank-1 doc for your task.
+**This is the single entry point for FlowOS frontend docs.** The folder is large (~50 files across four layers) and historically duplicated; this index says **which doc is authoritative**, what each is for, and what has been consolidated or archived. Start here, then open the rank-1 doc for your task.
 
-Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated elsewhere) · 🚧 active brief / WIP · 🗄️ archive candidate (superseded/declined).
+Status legend: ✅ authoritative · ⚠️ partially superseded (valid context, not primary) · 🚧 active brief / WIP · 🗄️ archived (moved to `_archive/`).
 
 ## Start here
 
 | Doc | What it answers |
 |---|---|
 | ✅ [`sitemap.md`](sitemap.md) | Every route, its layout, auth gate, and known issues — the real UI surface. |
-| ✅ [`component-canon.md`](component-canon.md) | Display rules for every control/component/icon/avatar (no-fills, boundaries-by-tone, line-fields, dock-keys, segment, calendar, feed-item z2, avatar aura, Solar icons) — derived from the эталon, with guard linkage. Supersedes `component-catalog.md` + the component sections of `ui-system-spec.md`. |
+| ✅ [`component-canon.md`](component-canon.md) | Display rules for every control/component/icon/avatar (no-fills, boundaries-by-tone, line-fields, dock-keys, segment, calendar, feed-item z2, avatar aura, Solar icons) + Blazor/Razor conventions. Supersedes `_archive/component-catalog.md` and the component sections of `ui-system-spec.md`. |
 | ✅ [`page-canon.md`](page-canon.md) | OS shell (top-bar · calendar · nav-dock), the layout law (narrow=sheet / wide=master-detail), navigation-toward, onboarding gate, page archetypes + required states + layout matrix, and the **projection contract** (modules → feed-items). |
+| ✅ [`design-tokens.md`](design-tokens.md) | All CSS custom property tokens — washi primitives (paper/sumi/take/…), type scale, spacing, dark overrides, semantic aliases. Source of truth: `radzen-theme.css :root`. Supersedes the token sections of `design-system.md` and `docs/product/design-concept.md`. |
 
-> The two canon docs (`component-canon.md`, `page-canon.md`) are the place where display rules are **locked** (so they stop drifting), tied to the architecture-guard tests (`tests/Architecture/.../Web/*`). They derive from the эталon (`docs/product/` TRC-* + foundation/system docs below) and supersede the scattered component/page sections for display rules.
+> The canon docs (`component-canon.md`, `page-canon.md`) lock display rules so they stop drifting. They derive from the эталон (`docs/product/` TRC-* + foundation/system docs below) and are tied to architecture-guard tests (`tests/Architecture/.../Web/*`). When this doc and a mockup disagree, the canon doc wins; when the canon is silent, the эталон wins.
 
 ## Layer 0 — Foundation (method & research; rarely changes)
 
@@ -27,15 +28,13 @@ Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated el
 
 ## Layer 1 — Design system (tokens, components, archetypes)
 
-> ⚠️ Token/component values are currently split across `design-system.md`, `design-concept.md`, `ui-system-spec.md`, and `radzen-theme.css`. Authoritative runtime tokens live in **`src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css`** (`:root`). These will be consolidated into `design-tokens.md` + `component-canon.md`.
-
 | Doc | Trace | Status |
 |---|---|---|
+| ✅ [`design-tokens.md`](design-tokens.md) — all CSS tokens, light + dark, semantic aliases | TRC-DESIGN-SYSTEM-001 | ✅ |
 | [`ui-system-spec.md`](ui-system-spec.md) — applied washi build system: spacing/radii/type scale, component & page archetypes, breakpoints | TRC-UI-SYSTEM-001 | ✅ (hands-on system spec) |
-| [`design-system.md`](design-system.md) — token names, Radzen-vs-custom strategy | TRC-DESIGN-SYSTEM-001 | ⚠️ → design-tokens |
-| `docs/product/design-concept.md` (+ `design-concept-addendum-palette-logo.md`) — washi palette & token values | — | ⚠️ → design-tokens |
+| [`design-system.md`](design-system.md) — Radzen-vs-custom strategy (token values superseded by design-tokens.md) | TRC-DESIGN-SYSTEM-001 | ⚠️ context only |
+| `docs/product/design-concept.md` (+ `design-concept-addendum-palette-logo.md`) — washi palette rationale (token values superseded by design-tokens.md) | — | ⚠️ context only |
 | [`icon-system-spec.md`](icon-system-spec.md) — geometric line icons, sizes, required set | TRC-ICON-SYSTEM-001 | ✅ |
-| [`component-catalog.md`](component-catalog.md) — component family inventory + state contract | TRC-UI-BLUEPRINT-001 | ⚠️ → component-canon |
 | [`brand-mark-wordmark-and-spinner.md`](brand-mark-wordmark-and-spinner.md) | TRC-BRAND-WORDMARK-001 | ✅ |
 | [`brand-assets-salvage-map.md`](brand-assets-salvage-map.md) — keep/archive decisions, approved techniques | TRC-UI-BRANDASSETS-SALVAGE-001 | ✅ (decisions) |
 | `docs/product/branding.md` — platform vs tenant brand boundaries | TRC-BRANDING-001 | ✅ |
@@ -45,9 +44,9 @@ Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated el
 | Doc | Trace | Status |
 |---|---|---|
 | [`sitemap.md`](sitemap.md) — routes/layouts/auth (authoritative) | TRC-UI-PLAN-001 | ✅ |
-| [`page-specifications.md`](page-specifications.md) — per-page behaviour template (required states) | TRC-UI-BLUEPRINT-001 | ✅ (template) → page-canon |
-| [`ui-page-map-and-plan.md`](ui-page-map-and-plan.md) — rollout status + known issues | TRC-UI-PLAN-001 | ⚠️ status tracker; route list superseded by sitemap |
-| [`ui-page-element-inventory.md`](ui-page-element-inventory.md) — control placement per page group | TRC-UI-ELEMENT-INVENTORY-001 | ✅ → page-canon |
+| [`page-specifications.md`](page-specifications.md) — per-page behaviour template (required states, page groups) | TRC-UI-BLUEPRINT-001 | ✅ (template; required-states section is the unique content) |
+| [`ui-page-map-and-plan.md`](ui-page-map-and-plan.md) — rollout status + known issues (status tracker only; route list superseded by sitemap) | TRC-UI-PLAN-001 | ⚠️ status tracker |
+| [`ui-page-element-inventory.md`](ui-page-element-inventory.md) — verified control placement per page/archetype (feeds `analysis/ui-fitness-analysis.md`) | TRC-UI-ELEMENT-INVENTORY-001 | ✅ |
 | [`information-architecture.md`](information-architecture.md) — IA (UI translation of TRC-UX-IA-001) | TRC-UI-BLUEPRINT-001 | ✅ |
 | [`mobile-navigation.md`](mobile-navigation.md) — icon rail + drawer / bottom nav | TRC-UI-MOBILE-NAV-001 | ✅ |
 | [`accessibility-responsive.md`](accessibility-responsive.md) — a11y + responsive baseline | TRC-UI-BLUEPRINT-001 | ✅ |
@@ -92,22 +91,24 @@ Status legend: ✅ authoritative · ⚠️ to-consolidate (content duplicated el
 | [`landing-modernization-fix-brief.md`](landing-modernization-fix-brief.md) | 🚧 |
 | [`ui-forms-fix-brief.md`](ui-forms-fix-brief.md) | 🚧 |
 | [`ui-normalization-and-feed-plan.md`](ui-normalization-and-feed-plan.md) | 🚧 |
-| [`analysis/ui-fitness-analysis.md`](analysis/ui-fitness-analysis.md) | 🚧 |
+| [`analysis/ui-fitness-analysis.md`](analysis/ui-fitness-analysis.md) | 🚧 pending — inventory complete; fitness pass not yet run |
 
 ## Archive / declined
 
 | Doc | Status |
 |---|---|
-| [`_archive/flow-line-system-spec_declined.md`](_archive/flow-line-system-spec_declined.md) | 🗄️ declined (decorative flow-line system; not implemented) |
-| [`_mockups-index.md`](_mockups-index.md) | 🗄️ internal mockup inventory |
+| [`_archive/flow-line-system-spec_declined.md`](_archive/flow-line-system-spec_declined.md) | 🗄️ declined — decorative flow-line system; not implemented |
+| [`_archive/component-catalog.md`](_archive/component-catalog.md) | 🗄️ superseded — Blazor conventions merged into `component-canon.md §10`; family inventory was a useful list |
 
-## Consolidation plan (#1534 and follow-ups)
+## Consolidation status (#1534)
 
-1. **Phase 1 (this task):** this index + `sitemap.md`.
-2. **component-canon.md** — fold `component-catalog.md` + the component rows of `ui-system-spec.md` into one build table; mark those sections superseded.
-3. **page-canon.md** — fold `page-specifications.md` (template) + `ui-page-element-inventory.md` + layout matrix + role→visibility; demote `ui-page-map-and-plan.md` to a pure status tracker.
-4. **design-tokens.md** — single token reference (names + light/dark values + intent) sourced from `radzen-theme.css`; mark the token sections of `design-system.md` / `design-concept.md` superseded.
-5. **Archive** duplicated/stale docs once their content has a new home. Stale decisions to verify against code: deprecated Щаблі/numeric trust badges, gamification leaderboard, declined flow-line.
+| Phase | Status |
+|---|---|
+| 1 — README index + sitemap.md | ✅ done |
+| 2 — `component-canon.md` folds component-catalog (Blazor conventions merged, catalog archived) | ✅ done |
+| 3 — `page-canon.md` folds page-specifications + element-inventory + layout matrix | 🔜 pending — `page-specifications.md` still standalone; merge required-states section into page-canon |
+| 4 — `design-tokens.md` as single token reference | ✅ done |
+| 5 — Archive duplicated/stale docs | 🔜 partial — `component-catalog.md` archived; `design-system.md` marked superseded; `page-specifications.md` pending |
 
 ---
 

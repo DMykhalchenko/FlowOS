@@ -1,5 +1,7 @@
 # Design System
 
+> **SUPERSEDED for token values** by [`design-tokens.md`](design-tokens.md) (TRC-DESIGN-SYSTEM-001). The Radzen-vs-custom strategy section below is still valid context; all token names and values now live in `design-tokens.md`. When they conflict, `design-tokens.md` wins (and its source of truth is `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css`).
+
 Trace IDs: FLOWOS-UI-M0-FOUNDATION, FLOWOS-BRANDING-THEMING, TRC-DESIGN-SYSTEM-001
 Related: #163, #164, #324
 

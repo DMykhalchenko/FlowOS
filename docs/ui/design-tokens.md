@@ -1,0 +1,259 @@
+# Design Tokens
+
+Trace IDs: TRC-DESIGN-SYSTEM-001 · TRC-UI-CONTROLS-001
+Related: #1534
+
+Single authoritative reference for FlowOS CSS custom property tokens. **Source of truth is `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` `:root` / `[data-theme]` blocks** — the values there win if this doc drifts. Update this doc in the same PR when tokens change.
+
+Supersedes the token sections of `design-system.md` and `docs/product/design-concept.md`. The semantic-alias names (`--color-surface-*`, `--color-text-*`, etc.) defined in `design-system.md` are still valid but map onto the primitive tokens below.
+
+---
+
+## The washi (和紙) system — light theme
+
+### Surface — paper tones
+
+| Token | Value | Intent |
+|---|---|---|
+| `--paper` | `#e8ddc8` | Page background — quiet warm stone |
+| `--paper-1` | `#eee5d3` | Raised surfaces — cards, panels, dock plate |
+| `--paper-2` | `#f3ecdd` | Overlay surfaces — tooltips, popovers |
+| `--paper-deep` | `#dccdb2` | Sidebar, recessed containers |
+
+> **Tone ladder** (darkest → lightest): `--paper-deep → --paper → --paper-1 → --paper-2`. Zone separation is always a step on this ladder — never a border or shadow.
+
+### Sumi ink — text scale
+
+| Token | Value | Intent |
+|---|---|---|
+| `--sumi` | `#2a2620` | Primary text — near-black warm |
+| `--sumi-2` | `#574f43` | Secondary text |
+| `--sumi-3` | `#897e6c` | Disabled / muted text |
+| `--sumi-4` | `#b3a68d` | Placeholder / faint |
+
+### Hairline borders
+
+| Token | Value | Intent |
+|---|---|---|
+| `--line` | `rgba(42,38,32,.10)` | Default separator (very quiet) |
+| `--line-1` | `rgba(42,38,32,.18)` | Control border, slightly stronger |
+| `--line-soft` | `rgba(42,38,32,.12)` | Soft separator mid-range |
+
+### Interaction
+
+| Token | Value | Intent |
+|---|---|---|
+| `--key-press` | `rgba(42,38,32,.07)` | Button press feedback — tonal inward shift |
+
+### 竹 take — bamboo green (primary action)
+
+| Token | Value | Intent |
+|---|---|---|
+| `--take` | `#5e7a3f` | Primary action colour, take underline |
+| `--take-hi` | `#6e8c4a` | Hover state |
+| `--take-lo` | `rgba(94,122,63,.13)` | Selection tonal plane, chip selected |
+| `--take-glow` | `rgba(94,122,63,.22)` | Text-shadow glow on primary key |
+| `--take-rgb` | `94,122,63` | For `rgba(var(--take-rgb), α)` composition |
+
+### 水 wave — water blue (brand motif)
+
+| Token | Value | Intent |
+|---|---|---|
+| `--wave` | `#4a6075` | Brand flow motif, links |
+| `--wave-lo` | `rgba(74,96,117,.14)` | Selection tint |
+
+### Washi discipline elements (mastery-map palette)
+
+| Token | Value | Discipline |
+|---|---|---|
+| `--wood` | `#6f8a4e` | 木 wood |
+| `--fire` | `#b25a42` | 火 fire |
+| `--earth` | `#bb8a3e` | 土 earth |
+| `--metal` | `#9a958c` | 金 metal |
+| `--water` | `#4a6075` | 水 water |
+
+Used by `DisciplinePicker` chips and avatar aura gradients. Never labelled — colour is the only signal (see `component-canon.md §2`).
+
+### 黄土 ouchre — warm secondary / warning
+
+| Token | Value | Intent |
+|---|---|---|
+| `--ouchre` | `#b87333` | Warning state, attention |
+| `--ouchre-hi` | `#c9843f` | Warning hover |
+| `--ouchre-lo` | `rgba(184,115,51,.13)` | Warning tint |
+
+### Accent — rare / reserved
+
+| Token | Value | Intent |
+|---|---|---|
+| `--ai` | `#3a5466` | AI / informational indicators |
+| `--ai-lo` | `rgba(58,84,102,.10)` | AI info tint |
+| `--sakura` | `#c08a7a` | Accent — seasonal/emotional (rarely used) |
+
+### Dock & plate interaction
+
+| Token | Value | Intent |
+|---|---|---|
+| `--dock` | `rgba(220,205,178,.55)` | Nav-dock frosted plate background |
+| `--plate` | `rgba(220,205,178,.55)` | FlowPlate frosted plate background |
+
+### Typography
+
+| Token | Value | Intent |
+|---|---|---|
+| `--sans` | `'Zen Kaku Gothic New', system-ui, sans-serif` | Body, UI labels |
+| `--serif` | `'Zen Old Mincho', Georgia, serif` | Display text, headings |
+| `--num` | `'Zen Kaku Gothic Antique', system-ui, sans-serif` | Numerics, tabular data |
+
+### Type scale
+
+| Token | Value |
+|---|---|
+| `--text-xs` | `11px` |
+| `--text-sm` | `13px` |
+| `--text-base` | `14px` |
+| `--text-md` | `15px` |
+| `--text-lg` | `17px` |
+| `--text-xl` | `20px` |
+| `--text-2xl` | `26px` |
+| `--text-3xl` | `32px` |
+
+> Mobile floor: input / body ≥ `16px` (prevents iOS auto-zoom). Use `--text-base` (14px) for desktop-only controls; lift to `--text-md` (15px) or native `16px` on mobile inputs.
+
+### Spacing scale
+
+| Token | Value |
+|---|---|
+| `--space-1` | `4px` |
+| `--space-2` | `8px` |
+| `--space-3` | `12px` |
+| `--space-4` | `16px` |
+| `--space-5` | `20px` |
+| `--space-6` | `24px` |
+| `--space-8` | `32px` |
+| `--space-10` | `40px` |
+| `--space-12` | `48px` |
+| `--space-16` | `64px` |
+
+### Shadows
+
+Shadows are soft tone-step depths only — no dramatic drop shadows (see `component-canon.md §0` law 2):
+
+| Token | Value |
+|---|---|
+| `--shadow-sm` | `0 1px 2px rgba(42,38,32,.06)` |
+| `--shadow-md` | `0 2px 8px rgba(42,38,32,.10)` |
+| `--shadow-lg` | `0 4px 16px rgba(42,38,32,.14)` |
+| `--shadow-xl` | `0 8px 32px rgba(42,38,32,.18)` |
+
+---
+
+## Dark theme overrides — 墨 (sumi ink)
+
+Only tokens that change in dark mode are listed. Typography and spacing do not change.
+
+### Surfaces
+
+| Token | Light | Dark |
+|---|---|---|
+| `--paper` | `#e8ddc8` | `#181712` |
+| `--paper-1` | `#eee5d3` | `#201d17` |
+| `--paper-2` | `#f3ecdd` | `#28241d` |
+| `--paper-deep` | `#dccdb2` | `#12100c` |
+
+### Sumi text (warm paper-tone, never pure white)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--sumi` | `#2a2620` | `#ebe2cf` |
+| `--sumi-2` | `#574f43` | `#aea48c` |
+| `--sumi-3` | `#897e6c` | `#7b7261` |
+| `--sumi-4` | `#b3a68d` | `#504a3e` |
+
+### Borders
+
+| Token | Light | Dark |
+|---|---|---|
+| `--line` | `rgba(42,38,32,.10)` | `rgba(235,226,207,.08)` |
+| `--line-1` | `rgba(42,38,32,.18)` | `rgba(235,226,207,.14)` |
+| `--line-soft` | `rgba(42,38,32,.12)` | `rgba(235,226,207,.12)` |
+
+### Take (bamboo lightens at night)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--take` | `#5e7a3f` | `#88a55f` |
+| `--take-hi` | `#6e8c4a` | `#9bb872` |
+| `--take-lo` | `rgba(94,122,63,.13)` | `rgba(136,165,95,.14)` |
+| `--take-glow` | `rgba(94,122,63,.22)` | `rgba(136,165,95,.20)` |
+
+### Ouchre
+
+| Token | Light | Dark |
+|---|---|---|
+| `--ouchre` | `#b87333` | `#c98843` |
+| `--ouchre-hi` | `#c9843f` | `#d89a52` |
+| `--ouchre-lo` | `rgba(184,115,51,.13)` | `rgba(201,136,67,.14)` |
+
+### Wave, AI, discipline elements (lightened)
+
+| Token | Light | Dark |
+|---|---|---|
+| `--wave` | `#4a6075` | `#6a86a0` |
+| `--wave-lo` | `rgba(74,96,117,.14)` | `rgba(106,134,160,.16)` |
+| `--ai` | `#3a5466` | `#6a8aa0` |
+| `--ai-lo` | `rgba(58,84,102,.10)` | `rgba(106,138,160,.12)` |
+| `--wood` | `#6f8a4e` | `#8ba566` |
+| `--fire` | `#b25a42` | `#ca6e54` |
+| `--earth` | `#bb8a3e` | `#cf9f54` |
+| `--metal` | `#9a958c` | `#b0aaa0` |
+| `--water` | `#4a6075` | `#6a86a0` |
+
+### Dock / plate / key-press
+
+| Token | Light | Dark |
+|---|---|---|
+| `--key-press` | `rgba(42,38,32,.07)` | `rgba(0,0,0,.22)` |
+| `--dock` | `rgba(220,205,178,.55)` | `rgba(44,40,32,.55)` |
+| `--plate` | `rgba(220,205,178,.55)` | `rgba(44,40,32,.55)` |
+
+---
+
+## Semantic aliases
+
+These are defined in radzen-theme.css and used by existing Flow* components. They resolve to the primitive tokens above and are the recommended way to reference tokens in component CSS:
+
+| Alias | Resolves to |
+|---|---|
+| `--color-surface-page` | `var(--paper)` |
+| `--color-surface-raised` | `var(--paper-1)` |
+| `--color-surface-overlay` | `var(--paper-2)` |
+| `--color-surface-sidebar` | `var(--paper-deep)` |
+| `--color-text-primary` | `var(--sumi)` |
+| `--color-text-secondary` | `var(--sumi-2)` |
+| `--color-text-disabled` | `var(--sumi-3)` |
+| `--color-text-inverse` | `var(--paper-2)` |
+| `--color-text-link` | `var(--take)` |
+| `--color-border-default` | `var(--line)` |
+| `--color-border-focus` | `var(--take)` |
+| `--color-border-error` | `#b42318` |
+| `--color-action-primary` | `var(--take)` |
+| `--color-action-primary-hover` | `var(--take-hi)` |
+| `--color-action-primary-disabled` | `var(--sumi-4)` |
+| `--color-action-secondary` | `var(--take-lo)` |
+| `--color-action-destructive` | `#b42318` |
+| `--color-feedback-success` | `var(--take-lo)` |
+| `--color-feedback-success-text` | `var(--take)` |
+| `--color-feedback-warning` | `var(--ouchre-lo)` |
+| `--color-feedback-warning-text` | `var(--ouchre)` |
+| `--color-feedback-error` | `#b42318` |
+| `--color-feedback-info` | `var(--ai-lo)` |
+| `--font-family-base` | `var(--sans)` |
+| `--font-family-mono` | `'JetBrains Mono', 'Fira Code', monospace` |
+| `--ink-on-take` | `#181712` — text on bamboo-green buttons |
+
+---
+
+## Radzen bridge
+
+Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi system. Do not reference `--rz-*` tokens in custom components — use the semantic aliases or primitives above.
