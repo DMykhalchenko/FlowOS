@@ -18,6 +18,7 @@
 
 - [ ] Tests pass
 - [ ] Manually verified
+- [ ] E2E tests pass — or N/A (reason):
 - Commands run / reason not run:
 
 ## Traceability

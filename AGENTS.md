@@ -105,6 +105,7 @@ Layering: Domain → Application → Infrastructure → UI.
 - Never leave a newly added test commented out or `[Skip]`-ed without a tracking issue.
 - Run relevant tests or state explicitly why they were not run.
 - Tests that require a running container (e.g. Testcontainers/PostgreSQL) must carry `[Trait("Category", "RequiresContainer")]`. They are excluded from `fast` and `ci` gates and run only via `./dev.ps1 integration`. Do not add this trait to in-memory domain or application tests — those belong in the standard unit/integration test projects and must run in every gate.
+- Tests that require a live browser must carry `[Trait("Category", "RequiresE2E")]` and live in `tests/UI/`. Run via `dotnet test --filter "Category=RequiresE2E"`. E2E infrastructure lives in `tests/UI/FlowOS.UI.E2E.Tests/Infrastructure/`: `BrowserProfiles` (Desktop/DesktopWide/IPhone11/IPhone15/IPad + Theme), `AuthHelper` (storage-state cache, login once per email), `E2ESeedFixture` (Bogus seed 1337, Npgsql direct inserts — clients/instructor/slots), `TraceHelper.RunAsync` (saves trace zip only on failure), `VisualRegressionHelper` (ImageSharp pixel diff, 2% threshold, diff PNG on failure). Required env vars: `FLOWOS_E2E_BASE_URL`, `FLOWOS_E2E_EMAIL`, `FLOWOS_E2E_PASSWORD`; optional: `FLOWOS_E2E_DB_CONNECTION_STRING` (seed fixture), `FLOWOS_E2E_UPDATE_SNAPSHOTS=1` (refresh baselines), `FLOWOS_E2E_TRACE_DIR`.
 
 ## Implementation Lifecycle
 
@@ -116,7 +117,7 @@ Every agent-driven implementation task follows this sequence:
 4. **Commit** — the pre-commit hook runs `./dev.ps1 fast` as the gate. Commit immediately once implementation is done; a build-stamp cache skips duplicate runs (detail in the `flowos-build` skill). Never use `--no-verify`.
 5. **`flowos issue finish <N>`** — pushes the branch and opens the PR via `flowos pr open`.
 
-**Daemon unavailable fallback**: create a branch manually (`git switch -c <prefix>/<slug>-<N>`), implement, commit, and push. Open the PR via `gh pr create`. Mark output `Manual Verification Required`.
+**Daemon unavailable fallback**: create a branch manually (`git switch -c <prefix>/<slug>-<N>`), implement, commit, and push. Open the PR via `flowos pr open` (if the daemon is reachable for PR creation only) or `gh pr create --template .github/pull_request_template.md` as a last resort. Mark output `Manual Verification Required`.
 
 ### Hard blockers (implementation cannot proceed)
 
