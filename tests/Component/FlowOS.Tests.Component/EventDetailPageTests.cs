@@ -37,7 +37,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
-        Assert.Contains("У список очікування", cut.Markup);
+        Assert.Contains("Долучитись до черги", cut.Markup);
         Assert.DoesNotContain("Записатися", cut.Markup);
         Assert.Contains("ev-cap-fill--100", cut.Markup);
     }
@@ -49,7 +49,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", 8, 4, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
-        cut.Find(".ev-primary").Click();
+        cut.Find(".ev-dk-prim").Click();
 
         Assert.Contains("ev-sheet", cut.Markup);
         Assert.Contains("Візит з абонемента", cut.Markup);
