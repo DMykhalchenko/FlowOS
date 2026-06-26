@@ -175,7 +175,7 @@ Rules:
 - Quiet hours and opt-out rules apply to non-critical messages.
 - Channel delivery state is not the source of business truth.
 
-Telegram-specific UX is defined in `docs/ui/telegram-experience.md`.
+Telegram-specific UX is defined in `docs/ui/blueprints/telegram-experience.md`.
 
 ## Public Booking and Discovery Entry Points
 
@@ -284,4 +284,4 @@ Failure rules:
 - `docs/architecture/privacy-and-compliance.md` - consent, minimization, and compliance principles.
 - `docs/architecture/feature-flags.md` - provider capability flag conventions.
 - `docs/architecture/tenant-strategy.md` - tenant settings and tenant integration rules.
-- `docs/ui/telegram-experience.md` - Telegram channel interaction blueprint.
+- `docs/ui/blueprints/telegram-experience.md` - Telegram channel interaction blueprint.

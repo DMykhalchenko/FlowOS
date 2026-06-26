@@ -1,4 +1,4 @@
-<!-- STATUS: ARCHIVED — handoff addendum from 2026-06. References 忍 logo direction (voided). UI fix items captured in docs/ui/ui-forms-fix-brief.md (TRC-UI-FORMS-FIX-001) and docs/ui/analysis/ui-fitness-analysis.md. -->
+<!-- STATUS: ARCHIVED — handoff addendum from 2026-06. References 忍 logo direction (voided). UI fix items captured in docs/ui/_drafts/ui-forms-fix-brief.md (TRC-UI-FORMS-FIX-001) and docs/ui/_drafts/ui-fitness-analysis.md. -->
 
 # Claude Code Handoff — Addendum (logo, icons, UI fixes)
 

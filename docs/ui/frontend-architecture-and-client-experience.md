@@ -22,7 +22,7 @@ It does not implement components and it does not restate rules owned elsewhere. 
 
 | Concern | Owning spec |
 |---|---|
-| Layout system, app shell, page archetypes, responsive rules | `docs/ui/ui-system-spec.md`, `docs/ui/page-specifications.md` |
+| Layout system, app shell, page archetypes, responsive rules | `docs/ui/ui-system-spec.md`, `docs/ui/_archive/page-specifications.md` |
 | Component families, states, dialog/confirmation rules | `docs/ui/component-catalog.md` |
 | Loading, spinner, progress, skeleton states | `docs/ui/loading-and-progress-spec.md` |
 | Accessibility baseline, responsive breakpoints, visual stability | `docs/ui/accessibility-responsive.md` |
@@ -137,5 +137,5 @@ Authoritative baseline: `docs/ui/accessibility-responsive.md`. Interaction-speci
 - `docs/ui/data-access-patterns.md`
 - `docs/ui/loading-and-progress-spec.md`
 - `docs/ui/accessibility-responsive.md`
-- `docs/ui/page-specifications.md`
+- `docs/ui/_archive/page-specifications.md`
 - `docs/ui/ui-system-spec.md`

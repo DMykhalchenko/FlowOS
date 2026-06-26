@@ -23,11 +23,11 @@ Define the Meta (Facebook/Instagram) integration capability: identity linking, P
 ## Tenant-Scoped Settings & Token Storage
 
 - Connections are tenant-owned (per `integration-ownership-blueprint.md`); access/page tokens are stored encrypted at rest, scoped by `TenantId`, never logged or returned to the client.
-- Long-lived/page tokens are used server-side only and refreshed before expiry; configured under Studio settings → Integrations (`docs/ui/settings-ux.md`), StudioOwner/Admin only.
+- Long-lived/page tokens are used server-side only and refreshed before expiry; configured under Studio settings → Integrations (`docs/ui/blueprints/settings-ux.md`), StudioOwner/Admin only.
 
 ## Consent & Revocation
 
-- The connect flow shows an explicit FlowOS-side consent step naming the data accessed and why, before the Meta redirect (consent UX owned by `docs/ui/privacy-consent-legal-ux.md`).
+- The connect flow shows an explicit FlowOS-side consent step naming the data accessed and why, before the Meta redirect (consent UX owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 - Revoking stops future access, revokes the token with Meta where supported, and disposes stored tokens; one-tap from settings.
 - Lead ingestion makes clear that ingested personal data enters the studio's CRM under its privacy obligations.
 
@@ -39,7 +39,7 @@ Define the Meta (Facebook/Instagram) integration capability: identity linking, P
 
 ## Entitlement Gating
 
-- Meta integration availability is entitlement-gated per plan (`docs/ui/packaging-pricing-entitlement-ux.md` / `feature-flags.md`); a locked plan shows the connect control in the locked/add-on state, not hidden.
+- Meta integration availability is entitlement-gated per plan (`docs/ui/blueprints/packaging-pricing-entitlement-ux.md` / `feature-flags.md`); a locked plan shows the connect control in the locked/add-on state, not hidden.
 
 ## Failure & Edge Behavior
 
@@ -93,6 +93,6 @@ A `MetaLeadSource` value object captures `LeadId`, `FormId`, `AdId`, and `Campai
 - `docs/architecture/seo-analytics-attribution.md` (Pixel/Conversions API measurement)
 - `docs/architecture/saas-readiness.md`
 - `docs/architecture/security.md`
-- `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`

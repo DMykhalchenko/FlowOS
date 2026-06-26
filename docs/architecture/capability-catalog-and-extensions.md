@@ -23,11 +23,11 @@ Define the capability catalog — the product-facing registry of capabilities, i
 
 ## Optional Add-Ons
 
-- Add-ons are catalog entries that unlock a capability or raise a limit independent of plan tier; purchasing/enabling routes through packaging/billing (`docs/ui/packaging-pricing-entitlement-ux.md`, `docs/ui/billing-subscription-ux.md`).
+- Add-ons are catalog entries that unlock a capability or raise a limit independent of plan tier; purchasing/enabling routes through packaging/billing (`docs/ui/blueprints/packaging-pricing-entitlement-ux.md`, `docs/ui/blueprints/billing-subscription-ux.md`).
 
 ## Discovery & Enablement UX
 
-- A catalog surface (under Studio settings, per `docs/ui/settings-ux.md`) lets a studio browse capabilities/integrations/add-ons by category and state, see what their plan includes, and enable/disable what they're entitled to.
+- A catalog surface (under Studio settings, per `docs/ui/blueprints/settings-ux.md`) lets a studio browse capabilities/integrations/add-ons by category and state, see what their plan includes, and enable/disable what they're entitled to.
 - Entitlement-gated entries show the locked/add-on state with an upgrade/add path, never hidden (per #332).
 
 ## Capability Lifecycle
@@ -36,7 +36,7 @@ Define the capability catalog — the product-facing registry of capabilities, i
 
 ## Tenant Activation Rules
 
-- Enabling/disabling a capability is StudioOwner/Admin only (`docs/ui/settings-ux.md` role table); platform defaults define what's on for a new tenant within plan limits.
+- Enabling/disabling a capability is StudioOwner/Admin only (`docs/ui/blueprints/settings-ux.md` role table); platform defaults define what's on for a new tenant within plan limits.
 - Enabling is server-validated against entitlement; the toggle is UX, the entitlement check is the boundary.
 
 ## Security Requirements
@@ -58,6 +58,6 @@ Define the capability catalog — the product-facing registry of capabilities, i
 - `docs/architecture/feature-flags.md`
 - `docs/architecture/module-boundaries.md`
 - `docs/architecture/security.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/billing-subscription-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/billing-subscription-ux.md`

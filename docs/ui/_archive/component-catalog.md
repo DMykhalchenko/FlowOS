@@ -1,6 +1,6 @@
 # Component Catalog Blueprint
 
-> **SUPERSEDED for display rules** by [`component-canon.md`](component-canon.md) (TRC-UI-CONTROLS-001). The component-family inventory below is still a useful list, but the authoritative look/behaviour of each control lives in the canon. When they disagree, the canon wins.
+> **SUPERSEDED for display rules** by [`component-canon.md`](../component-canon.md) (TRC-UI-CONTROLS-001). The component-family inventory below is still a useful list, but the authoritative look/behaviour of each control lives in the canon. When they disagree, the canon wins.
 
 Trace IDs: TRC-UI-BLUEPRINT-001
 Related: #320

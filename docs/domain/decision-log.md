@@ -1806,7 +1806,7 @@ Use this log to prevent implicit decisions and silent drift.
   ownership model in TRC-INTEGRATIONS-OWNERSHIP-001.
 - Impacted Docs: `docs/architecture/domain/integration-ownership-blueprint.md` (close Telegram open question);
   `docs/adr/0005-telegram-channel-adapter-architecture.md` (note platform bot path variant);
-  `docs/ui/cross-channel-experience.md` (dual-bot UX for practitioners).
+  `docs/ui/blueprints/cross-channel-experience.md` (dual-bot UX for practitioners).
 - Next Action: add platform bot config model (platform-scoped, no TenantId) to Telegram module when Telegram
   feature work begins; keep tenant bot model unchanged (ADR-0005).
 

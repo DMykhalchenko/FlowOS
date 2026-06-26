@@ -66,8 +66,8 @@ The Solo workflow is a **subset/simplification** of the Studio workflow — stro
 
 - `docs/architecture/domain/practitioner-first-blueprint.md`
 - `docs/architecture/tenant-strategy.md`
-- `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
-- `docs/ui/industry-templates-presets.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/public-storefront-discovery-ux.md`
-- `docs/ui/loyalty-rewards-experience.md`
+- `docs/ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md`
+- `docs/ui/_drafts/industry-templates-presets.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/public-storefront-discovery-ux.md`
+- `docs/ui/blueprints/loyalty-rewards-experience.md`

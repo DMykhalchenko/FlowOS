@@ -113,7 +113,7 @@ formal amendments per product-constitution.md §II.7.
 ## What is explicitly NOT in this catalog
 
 - UI polish defects (raw GUIDs, ISO dates, DataGrid overflow, native selects) — tracked
-  separately in docs/ui/analysis/ui-fitness-analysis.md and issues #935–#946.
+  separately in docs/ui/_drafts/ui-fitness-analysis.md and issues #935–#946.
 - Auth-pages styling (#940) — separate UI track.
 - Flow-line implementation — deferred.
 - Admin Settings gap pages (Branding/Localization/Team/Audit) — separate track.

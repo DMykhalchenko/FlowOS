@@ -187,4 +187,4 @@ Restating only the persistence-relevant rules from
 - `docs/architecture/cd-spec.md` — migration step, backup gating, two-DbContext migration scope
 - `docs/product/discipline-taxonomy.md` (TRC-MASTERY-MAP-001) — discipline/element taxonomy; `TrustLedgerEntry` discipline-tag OPEN note (renamed from mastery-map.md, T6-2)
 - `docs/ui/practitioner-public-page-spec.md` — `/p/{slug}` consumer of the `PractitionerPublicPage` projection
-- `docs/ui/calendar-hoteling-spec.md` — `StudioCollaboration` as basis for hoteling tiles
+- `docs/ui/blueprints/calendar-hoteling-spec.md` — `StudioCollaboration` as basis for hoteling tiles
