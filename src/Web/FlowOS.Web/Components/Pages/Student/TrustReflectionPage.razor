@@ -114,15 +114,20 @@
                 </div>
             }
 
-            <div class="tr-dock">
-                <button type="button" class="tr-later" @onclick="GoBack">Пізніше</button>
-                <button type="button" class="tr-save" disabled="@(_busy || !HasAnyChoice)" @onclick="OnSave">Зберегти</button>
-            </div>
-
             @if (_notice is not null)
             {
                 <p class="tr-notice" role="status">@_notice</p>
             }
+
+            <div class="tr-dock-fade" aria-hidden="true"></div>
+            <div class="tr-dock" role="toolbar" aria-label="Дії">
+                <button type="button" class="tr-dk" @onclick="GoBack">
+                    <FlowIcon Name="close" Size="19" /><span>Пізніше</span>
+                </button>
+                <button type="button" class="tr-dk tr-dk-prim" disabled="@(_busy || !HasAnyChoice)" @onclick="OnSave">
+                    <FlowIcon Name="check" Size="19" /><span>@(_busy ? "…" : "Зберегти")</span>
+                </button>
+            </div>
         }
     }
 </div>

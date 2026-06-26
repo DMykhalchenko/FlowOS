@@ -138,25 +138,37 @@
 .tr-dk--up.tr-dk--on { background: var(--take-lo); color: var(--take); box-shadow: inset 0 0 0 1px var(--take); }
 .tr-dk--dn.tr-dk--on { background: var(--ouchre-lo); color: var(--ouchre); box-shadow: inset 0 0 0 1px var(--ouchre); }
 
-/* dock — Пізніше (ghost) + Зберегти (lit key) */
-.tr-dock { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); }
+/* dock — two-key pill (Пізніше · Зберегти, trust-reflection.html canon) */
+.tr-dock-fade { height: 28px; background: linear-gradient(to top, var(--paper) 30%, transparent); pointer-events: none; }
 
-.tr-later {
-    appearance: none; border: 0; cursor: pointer; font: inherit; background: none;
-    font-size: 14px; font-weight: 600; color: var(--sumi-3); padding: 12px 8px; min-height: 48px;
+.tr-dock {
+    display: flex;
+    background: var(--plate);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,.07);
 }
-.tr-later:hover, .tr-later:focus-visible { color: var(--sumi); outline: none; }
 
-.tr-save {
-    appearance: none; border: 0; cursor: pointer; font: inherit;
-    background: var(--take-lo); color: var(--take);
-    font-size: 15px; font-weight: 700; text-shadow: 0 0 8px var(--take-glow);
-    box-shadow: inset 0 -2px 0 -1px var(--take);
-    padding: 13px 28px; border-radius: 13px; min-height: 48px;
+.tr-dk {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 10.5px/1 var(--sans);
+    color: var(--sumi-2);
+    min-height: 52px;
 }
-.tr-save:hover:not(:disabled), .tr-save:focus-visible:not(:disabled) { text-shadow: 0 0 13px var(--take-glow); outline: none; }
-.tr-save:active:not(:disabled) { transform: translateY(1px); }
-.tr-save:disabled { background: var(--paper-deep); color: var(--sumi-3); text-shadow: none; box-shadow: none; cursor: default; }
+.tr-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+.tr-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.tr-dk:disabled { opacity: .4; cursor: default; }
+
+.tr-dk-prim { color: var(--take); }
+.tr-dk-prim span { text-shadow: 0 0 6px var(--take-glow); }
 
 /* states */
 .tr-msg { text-align: center; color: var(--sumi-3); font-size: 14px; padding: var(--space-6) 0 var(--space-3); }
