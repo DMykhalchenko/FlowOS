@@ -31,6 +31,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
     private readonly SetClientNoteHandler _setNote;
     private readonly GetClientMembershipsQueryHandler _memberships;
     private readonly GetClientBookingCountsQueryHandler _bookingCounts;
+    private readonly GetClientBookingsQueryHandler _recentBookings;
 
     public CrmAdminClient(
         SearchClientsQueryHandler search,
@@ -40,7 +41,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
         InactivateClientHandler inactivate,
         SetClientNoteHandler setNote,
         GetClientMembershipsQueryHandler memberships,
-        GetClientBookingCountsQueryHandler bookingCounts)
+        GetClientBookingCountsQueryHandler bookingCounts,
+        GetClientBookingsQueryHandler recentBookings)
     {
         _search = search;
         _get = get;
@@ -50,6 +52,7 @@ public sealed class CrmAdminClient : ICrmAdminClient
         _setNote = setNote;
         _memberships = memberships;
         _bookingCounts = bookingCounts;
+        _recentBookings = recentBookings;
     }
 
     public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
@@ -79,6 +82,10 @@ public sealed class CrmAdminClient : ICrmAdminClient
             new GetClientBookingCountsQuery(tenantId, new BookingClientId(clientId)),
             cancellationToken).ConfigureAwait(false);
 
+        var recentPage = await _recentBookings.HandleAsync(
+            new GetClientBookingsQuery(tenantId, new BookingClientId(clientId), PageRequest.Of(1, 5)),
+            cancellationToken).ConfigureAwait(false);
+
         return new ClientCardModel(
             client.Id,
             client.FirstName,
@@ -90,7 +97,8 @@ public sealed class CrmAdminClient : ICrmAdminClient
             client.PrivateNote,
             counts.Total,
             counts.Confirmed,
-            activeMembership);
+            activeMembership,
+            recentPage.Items);
     }
 
     public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
