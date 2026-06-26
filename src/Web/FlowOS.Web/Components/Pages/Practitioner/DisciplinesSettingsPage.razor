@@ -32,6 +32,34 @@ else if (_profileId is null)
 else
 {
     <div class="disc-shell">
+        @* Category drum: Дисципліни (active) · other sections locked during gate *@
+        <div class="disc-sections-wrap">
+            <div class="disc-sections" role="tablist" aria-label="@Localizer["Disciplines.SectionsLabel"]">
+                <div class="disc-sec disc-sec--on" role="tab" aria-selected="true">
+                    @Localizer["Disciplines.SectionDisciplines"]
+                </div>
+                @foreach (var sec in _lockedSections)
+                {
+                    var secKey = sec;
+                    <div class="disc-sec @(ShellGate.HardGateActive ? "disc-sec--lk" : "")"
+                         role="tab"
+                         aria-selected="false"
+                         aria-disabled="@(ShellGate.HardGateActive ? "true" : "false")">
+                        @if (ShellGate.HardGateActive)
+                        {
+                            <FlowIcon Name="lock" Size="12" />
+                        }
+                        <span>@Localizer[secKey]</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (ShellGate.HardGateActive)
+        {
+            <p class="disc-gate-hint" role="note">@Localizer["Disciplines.GateHint"]</p>
+        }
+
         @* Element drum: horizontal scrollable tabs (木火水土金 order) *@
         <div class="disc-drum-wrap">
             <div class="disc-drum" role="tablist" aria-label="Елемент">
@@ -77,11 +105,12 @@ else
             <p class="disc-error" role="alert">@_error</p>
         }
 
-        @* Contextual dock: Закрити (locked during gate) · Guide · Зберегти *@
+        @* Contextual dock: Закрити (disabled during gate) · Guide · Зберегти *@
         <div class="disc-dock-fade" aria-hidden="true"></div>
-        <div class="disc-dock @(!CanSubmit ? "disc-dock--gated" : "")" role="toolbar" aria-label="Дії">
-            <button type="button" class="disc-dk" disabled>
-                <FlowIcon Name="close" Size="19" /><span>Закрити</span>
+        <div class="disc-dock" role="toolbar" aria-label="Дії">
+            <button type="button" class="disc-dk" disabled="@ShellGate.HardGateActive"
+                    @onclick="@(() => Nav.NavigateTo("/practitioner/profile"))">
+                <FlowIcon Name="close" Size="19" /><span>@Localizer["Disciplines.Close"]</span>
             </button>
             <button type="button" class="disc-dk @(_guideOpen ? "disc-dk--on" : "")"
                     @onclick="@(() => _guideOpen = !_guideOpen)">
@@ -96,6 +125,15 @@ else
 
 @code {
     private static readonly string[] _elementOrder = ["Wood", "Fire", "Water", "Earth", "Metal"];
+
+    // Localization keys for the non-Disciplines category drum sections (locked during gate)
+    private static readonly string[] _lockedSections =
+    [
+        "Disciplines.SectionRole",
+        "Disciplines.SectionSecurity",
+        "Disciplines.SectionContentHub",
+        "Disciplines.SectionAppearance",
+    ];
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }

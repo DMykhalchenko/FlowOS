@@ -1,4 +1,4 @@
-/* Onboarding gate: element drum + discipline chips + contextual dock (onboarding-gate.html canon) */
+/* Onboarding gate: category drum + element drum + discipline chips + contextual dock (onboarding-gate.html canon) */
 
 .disc-shell {
     max-width: 560px;
@@ -7,6 +7,66 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+}
+
+/* ── Category sections drum (top-level settings navigation) ───── */
+
+.disc-sections-wrap {
+    -webkit-mask: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+    mask: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+    overflow: hidden;
+    background: var(--paper-1);
+    box-shadow: 0 6px 14px rgba(0,0,0,.07);
+    margin: 0;
+}
+
+.disc-sections {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 11px 0 12px;
+    align-items: center;
+}
+
+.disc-sections::-webkit-scrollbar { display: none; }
+
+.disc-sec {
+    flex: 0 0 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 8px;
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transform: scale(.88);
+    opacity: .52;
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.disc-sec--on {
+    color: var(--take);
+    text-shadow: 0 0 8px var(--take-glow);
+    transform: none;
+    opacity: 1;
+}
+
+/* Locked during gate: dim + lock icon */
+.disc-sec--lk {
+    opacity: .38;
+    cursor: default;
+}
+
+/* Gate hint — shown only when gate is active */
+.disc-gate-hint {
+    margin: 0 20px;
+    font: var(--text-xs)/1.5 var(--sans);
+    color: var(--sumi-3);
+    text-align: center;
 }
 
 /* ── Element drum ────────────────────────────────────────────── */
