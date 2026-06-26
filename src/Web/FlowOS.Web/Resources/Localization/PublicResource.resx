@@ -863,4 +863,7 @@
   <data name="Disciplines.HostSubtitle" xml:space="preserve">
     <value>Choose the disciplines your studio space supports.</value>
   </data>
+  <data name="Disciplines.GuideText" xml:space="preserve">
+    <value>Choose the disciplines that resonate with you — they shape your feed and profile. Other sections remain locked until you save.</value>
+  </data>
 </root>
