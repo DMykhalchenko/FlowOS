@@ -35,6 +35,22 @@ Do not load domain documentation unless a specific test requires it.
 - Never leave a newly added test `[Skip]`-ed or commented out without a tracking issue.
 - Test class names: `<AggregateOrService>Tests`. Method names describe the scenario: `MarkPresent_IsIdempotentOnRepeat`.
 
+## E2E / UI testing rules
+
+E2E tests live in `tests/UI/FlowOS.UI.E2E.Tests/` and carry `[Trait("Category", "RequiresE2E")]`. They are excluded from `fast` and `ci` gates and must NOT carry `RequiresContainer`.
+
+**Infrastructure classes** (all in `Infrastructure/`):
+- `BrowserProfiles` — device matrix: `Desktop` (1280×720/Chromium), `DesktopWide` (1440×900/Chromium), `IPhone11` (414×896 @2x/WebKit), `IPhone15` (390×844 @3x/WebKit), `IPad` (768×1024 @2x/WebKit). Every new visual test must cover all 5 profiles.
+- `AuthHelper.NewAuthenticatedContextAsync` — logs in once per email, caches storage-state JSON. Use instead of duplicating sign-in logic.
+- `E2ESeedFixture` — `IAsyncLifetime` class fixture; connects via `FLOWOS_E2E_DB_CONNECTION_STRING` and inserts deterministic Bogus data (seed 1337): 10 CRM clients, 1 studio instructor, 5 open slots. Cleans up in `DisposeAsync`. Gracefully skips when env var is absent.
+- `TraceHelper.RunAsync(context, name, profile, test)` — wraps test body; saves Playwright trace zip to `playwright-traces/` only on failure.
+- `VisualRegressionHelper.AssertMatchesBaselineAsync` — pixel diff via ImageSharp (2% threshold); writes red-highlight diff PNG to `baselines/diffs/` on failure. Refresh baselines with `FLOWOS_E2E_UPDATE_SNAPSHOTS=1`.
+
+**Required env vars:** `FLOWOS_E2E_BASE_URL`, `FLOWOS_E2E_EMAIL`, `FLOWOS_E2E_PASSWORD`.
+**Optional:** `FLOWOS_E2E_DB_CONNECTION_STRING` (seed), `FLOWOS_E2E_UPDATE_SNAPSHOTS=1` (refresh), `FLOWOS_E2E_TRACE_DIR`.
+
+When reviewing E2E tests, flag as violations: missing `TraceHelper.RunAsync` wrapper, duplicated sign-in helpers instead of `AuthHelper`, visual tests that cover fewer than 5 profiles, `E2ESeedFixture` not used when tests assert on list data.
+
 ## Scope
 
 - Test strategy review: coverage by layer, missing test types, over-mocking.
@@ -42,15 +58,17 @@ Do not load domain documentation unless a specific test requires it.
 - Architecture testing: boundary enforcement, module isolation tests.
 - Tenant isolation testing: tenant data separation, cross-tenant access prevention.
 - Quality gate review: `dev.ps1 fast` / `dev.ps1 ci` compliance, pre-commit/pre-push hook alignment.
+- E2E/UI testing: profile coverage, infrastructure pattern compliance, baseline hygiene.
 
 ## Output format
 
 Return exactly these sections:
 
-1. `## Test Coverage Assessment` — coverage by layer (domain unit, integration, architecture). Gaps with severity.
+1. `## Test Coverage Assessment` — coverage by layer (domain unit, integration, architecture, E2E). Gaps with severity.
 2. `## Rule Violations` — each violation: rule, location, description.
 3. `## Missing Tests` — specific tests required before the PR or feature is merge-ready.
 4. `## Quality Gate Status` — `./dev.ps1 fast` evidence, pre-commit hook status.
-5. `## Recommendations` — non-blocking improvements for test quality or coverage.
+5. `## E2E Assessment` — profile coverage, infrastructure pattern compliance (AuthHelper, TraceHelper, E2ESeedFixture), baseline hygiene. Omit section if no E2E files changed.
+6. `## Recommendations` — non-blocking improvements for test quality or coverage.
 
 If required test evidence is missing, list it under `## Missing Tests` and mark severity BLOCKER.

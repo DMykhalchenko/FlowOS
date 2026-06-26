@@ -83,16 +83,16 @@ body:
     id: invariants
     attributes:
       label: Invariants Covered
-      placeholder: INV-BKG-001, INV-X-001
-      description: Reference docs/domain/invariants.md
+      placeholder: INV-BKG-001 — or N/A if no domain invariants are added or changed
+      description: Reference docs/domain/invariants.md. Enter N/A for infrastructure, UI-only, or "Define X" features that do not touch domain invariants.
     validations:
-      required: true
+      required: false
   - type: input
     id: events
     attributes:
       label: Events Affected
-      placeholder: BookingCreated, BookingCancelled
-      description: Reference docs/domain/events.md
+      placeholder: BookingCreated — or N/A if no domain events are added or changed
+      description: Reference docs/domain/events.md. Enter N/A for infrastructure, UI-only, or "Define X" features that do not raise or consume domain events.
     validations:
-      required: true
+      required: false
 
