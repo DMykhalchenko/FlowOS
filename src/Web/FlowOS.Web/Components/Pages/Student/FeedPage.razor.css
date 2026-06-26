@@ -141,58 +141,150 @@
     .fd-item { transform: none; opacity: 1; transition: none; }
 }
 
-/* «Нові учні» person-card list (relationship feed, no event-drum perspective) */
-.fd-people {
+/* «Нові учні» relationship feed — card list with Привітати action (#1708) */
+.fd-ns {
     display: flex;
     flex-direction: column;
-    gap: 0;
 }
 
-.fd-person {
+.fd-ns-card {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--line);
+    gap: 12px;
+    padding: 11px 4px;
+    position: relative;
 }
 
-.fd-person:last-child { border-bottom: none; }
+.fd-ns-card::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 88%;
+    height: 1px;
+    background: var(--line);
+}
 
-.fd-person-body {
+.fd-ns-card:last-child::after { display: none; }
+
+/* Focused (topmost unwelcomed) card gets a take-colored separator */
+.fd-ns-card:first-child::after {
+    background: var(--take);
+    box-shadow: 0 0 5px var(--take-glow);
+}
+
+/* Avatar circle — element-tinted border */
+.fd-ns-av {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 600 16px/1 var(--serif);
+    color: var(--sumi);
+    background: var(--paper-2);
+    border: 1.5px solid var(--sumi-4);
+    transition: filter .15s ease;
+}
+
+.fd-ns-av--wood  { border-color: var(--wood);  color: var(--wood); }
+.fd-ns-av--fire  { border-color: var(--fire);  color: var(--fire); }
+.fd-ns-av--water { border-color: var(--water); color: var(--water); }
+.fd-ns-av--earth { border-color: var(--ouchre); color: var(--ouchre); }
+.fd-ns-av--metal { border-color: var(--sumi-3); color: var(--sumi-3); }
+.fd-ns-av--done  { filter: saturate(.35); }
+
+/* Card body */
+.fd-ns-body {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
 }
 
-.fd-person-name {
-    font-family: var(--serif);
-    font-size: 15px;
+.fd-ns-ctx {
+    font: 600 10px/1 var(--sans);
+    letter-spacing: .04em;
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fd-ns-name {
+    font: var(--text-base)/1.15 var(--serif);
     color: var(--sumi);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.fd-person-disc {
-    font-size: 12px;
+.fd-ns-det {
+    font-size: 11.5px;
     color: var(--sumi-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.fd-person-meta {
+/* Meta column (right) */
+.fd-ns-meta {
     flex-shrink: 0;
     text-align: right;
 }
 
-.fd-person-date {
-    font-size: 12px;
-    font-weight: 600;
+/* «Привітати ›» action */
+.fd-ns-greet {
+    appearance: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 11px/1 var(--sans);
+    color: var(--take);
+    text-shadow: 0 0 6px var(--take-glow);
+    padding: 6px 0 6px 8px;
+}
+
+.fd-ns-greet:hover,
+.fd-ns-greet:focus-visible {
+    text-shadow: 0 0 10px var(--take-glow);
+    outline: none;
+}
+
+.fd-ns-greet:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+
+/* «✓ привітано» done mark */
+.fd-ns-done-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font: 10px/1 var(--sans);
     color: var(--sumi-3);
 }
+
+.fd-ns-card--done .fd-ns-name { color: var(--sumi-2); }
+
+/* Welcomed collapsible section */
+.fd-ns-welcomed {
+    margin-top: 18px;
+}
+
+.fd-ns-welcomed-hd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 11px/1 var(--sans);
+    color: var(--sumi-3);
+    letter-spacing: .04em;
+    cursor: pointer;
+    padding: 6px 0;
+    list-style: none;
+    user-select: none;
+}
+
+.fd-ns-welcomed-hd::-webkit-details-marker { display: none; }
+
+details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 @media (max-width: 480px) {
     .me-shell { padding: var(--space-4) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom)); }
