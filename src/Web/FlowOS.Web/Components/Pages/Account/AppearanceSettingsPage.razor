@@ -1,0 +1,30 @@
+@page "/account/settings/appearance"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["AppearanceSettings.PageTitle"] — FlowOS</PageTitle>
+
+<section class="appearance-settings flow-admin-page">
+    <header class="flow-admin-page-header">
+        <div>
+            <a href="/me/settings" class="flow-back-link">
+                <FlowIcon Name="arrow_back" Size="16" />
+                @Localizer["Settings.PageTitle"]
+            </a>
+            <h1>@Localizer["AppearanceSettings.Title"]</h1>
+        </div>
+    </header>
+
+    <div class="appearance-settings-body">
+        <div class="appearance-row">
+            <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Theme"]</span>
+            <FlowThemeSwitch />
+        </div>
+        <div class="appearance-row">
+            <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Language"]</span>
+            <FlowLanguageSwitcher />
+        </div>
+    </div>
+</section>

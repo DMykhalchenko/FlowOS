@@ -1,114 +1,112 @@
 @page "/me/settings"
+@layout MainLayout
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
 @using FlowOS.Modules.Platform.Domain.Identity
+@inject UserManager<FlowOSUser> UserManager
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
-@inject NavigationManager Nav
 
-<PageTitle>@Localizer["Settings.PageTitle"]</PageTitle>
+<PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
 
-<div class="me-shell">
-    <header class="me-header">
-        <h1 class="me-title">@Localizer["Settings.Title"]</h1>
-        <nav class="me-tabs" aria-label="@Localizer["MyBookings.TabsLabel"]">
-            <a class="me-tab" href="/me/bookings">@Localizer["MyBookings.TabUpcoming"]</a>
-            <a class="me-tab" href="/me/history">@Localizer["MyBookings.TabHistory"]</a>
-            <a class="me-tab" href="/me/membership">@Localizer["MyBookings.TabMembership"]</a>
-            <a class="me-tab" href="/me/feed">@Localizer["MyBookings.TabFeed"]</a>
-            <a class="me-tab me-tab--active" href="/me/settings" aria-current="page">@Localizer["MyBookings.TabSettings"]</a>
-        </nav>
-    </header>
-
-    <section class="st-section" aria-labelledby="st-spaces-hdr">
-        <p id="st-spaces-hdr" class="st-section-eyebrow">@Shared["Space.Spaces"]</p>
-        <nav class="st-space-nav" aria-label="@Shared["Space.Spaces"]">
-            <a href="/me/feed" class="st-space-link">@Shared["Space.Student"]</a>
-            <a href="@TeacherSpaceHref" class="st-space-link @(!_hasTeacher ? "st-space-link--locked" : "")">@Shared["Space.Teacher"]</a>
-            @if (_hasHost)
-            {
-                <a href="/admin/crm" class="st-space-link">@Shared["Space.Studio"]</a>
-            }
-        </nav>
-    </section>
-
-    <section class="st-section" aria-labelledby="st-roles-hdr">
-        <p id="st-roles-hdr" class="st-section-eyebrow">@Localizer["Settings.EyebrowRoles"]</p>
-        <div class="st-cards">
-            @if (!_hasTeacher)
-            {
-                <div class="st-card">
-                    <h2 class="st-card-title">@Shared["Activate.Teacher.Title"]</h2>
-                    <p class="st-card-desc">@Shared["Activate.Teacher.Desc"]</p>
-                    <form method="post" action="/account/activate-teacher">
-                        <button type="submit" class="st-card-action">@Shared["Activate.Teacher.Action"]</button>
-                    </form>
-                </div>
-            }
-            else
-            {
-                <div class="st-card st-card--active">
-                    <h2 class="st-card-title">@Shared["Activate.Teacher.Title"]</h2>
-                    <p class="st-card-desc">@Shared["Activate.Teacher.AlreadyActiveDesc"]</p>
-                    <a href="/practitioner/profile" class="st-card-link">@Shared["Activate.Teacher.AlreadyActive"]</a>
-                </div>
-            }
-
-            @if (!_hasHost)
-            {
-                <div class="st-card">
-                    <h2 class="st-card-title">@Shared["Activate.Studio.Title"]</h2>
-                    <p class="st-card-desc">@Shared["Activate.Studio.Desc"]</p>
-                    <a href="/onboarding/host" class="st-card-action">@Shared["Activate.Studio.Action"]</a>
-                </div>
-            }
-            else
-            {
-                <div class="st-card st-card--active">
-                    <h2 class="st-card-title">@Shared["Activate.Studio.Title"]</h2>
-                    <p class="st-card-desc">@Shared["Activate.Studio.AlreadyActiveDesc"]</p>
-                    <a href="/admin/crm" class="st-card-link">@Shared["Activate.Studio.AlreadyActive"]</a>
-                </div>
-            }
+<div class="acs">
+    @* Account header — human identity (no aura, no role) *@
+    <div class="acs-acct">
+        <span class="acs-av" aria-hidden="true">@_initial</span>
+        <div class="acs-at">
+            <span class="acs-name">@_displayName</span>
+            <span class="acs-email">@_email</span>
         </div>
-    </section>
+    </div>
 
-    <section class="st-section" aria-labelledby="st-security-hdr">
-        <p id="st-security-hdr" class="st-section-eyebrow">@Localizer["Settings.Security.Title"]</p>
-        <a href="/account/settings/security" class="st-action-row">
-            <span>@Localizer["Settings.Security.Link"]</span>
+    @* Navigation-toward rows *@
+    <nav class="acs-rows" aria-label="@Localizer["Settings.NavLabel"]">
+
+        <a href="/account/settings/security" class="acs-row">
+            <span class="acs-row-ic"><FlowIcon Name="settings" Size="19" /></span>
+            <span class="acs-row-lb">
+                <span class="acs-row-main">@Localizer["Settings.Row.Security"]</span>
+            </span>
             <FlowIcon Name="chevron-right" Size="16" />
         </a>
-    </section>
 
-    <section class="st-section" aria-labelledby="st-notif-hdr">
-        <p id="st-notif-hdr" class="st-section-eyebrow">@Localizer["Settings.Notifications.Title"]</p>
-        <p class="st-muted">@Localizer["Settings.Notifications.ComingSoon"]</p>
-    </section>
+        <a href="/activate" class="acs-row">
+            <span class="acs-row-ic"><FlowIcon Name="profile" Size="19" /></span>
+            <span class="acs-row-lb">
+                <span class="acs-row-main">@Localizer["Settings.Row.Roles"]</span>
+                <span class="acs-row-sub">@_rolesSubtext</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </a>
 
-    <section class="st-section" aria-labelledby="st-appearance-hdr">
-        <p id="st-appearance-hdr" class="st-section-eyebrow">@Localizer["Settings.EyebrowAppearance"]</p>
-        <div class="st-appearance-row">
-            <FlowThemeSwitch />
-            <FlowLanguageSwitcher />
-        </div>
-    </section>
+        <a href="/me/settings/disciplines" class="acs-row">
+            <span class="acs-row-ic"><FlowIcon Name="class" Size="19" /></span>
+            <span class="acs-row-lb">
+                <span class="acs-row-main">@Localizer["Settings.Row.Disciplines"]</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </a>
+
+        @if (_hasTeacher)
+        {
+            <a href="/content-hub" class="acs-row">
+                <span class="acs-row-ic"><FlowIcon Name="feed" Size="19" /></span>
+                <span class="acs-row-lb">
+                    <span class="acs-row-main">@Localizer["Settings.Row.ContentHub"]</span>
+                </span>
+                <FlowIcon Name="chevron-right" Size="16" />
+            </a>
+        }
+
+        <a href="/account/settings/appearance" class="acs-row">
+            <span class="acs-row-ic"><FlowIcon Name="visibility" Size="19" /></span>
+            <span class="acs-row-lb">
+                <span class="acs-row-main">@Localizer["Settings.Row.Appearance"]</span>
+            </span>
+            <FlowIcon Name="chevron-right" Size="16" />
+        </a>
+
+        <div class="acs-row-gap"></div>
+
+        <form method="post" action="/account/logout" class="acs-row-form">
+            <button type="submit" class="acs-row acs-row--danger">
+                <span class="acs-row-ic"><FlowIcon Name="exit_to_app" Size="19" /></span>
+                <span class="acs-row-lb">
+                    <span class="acs-row-main">@Localizer["Settings.Row.SignOut"]</span>
+                </span>
+            </button>
+        </form>
+
+    </nav>
 </div>
 
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
+    private string _initial = "?";
+    private string _displayName = string.Empty;
+    private string _email = string.Empty;
+    private string _rolesSubtext = string.Empty;
     private bool _hasTeacher;
-    private bool _hasHost;
 
-    private string TeacherSpaceHref => _hasTeacher ? "/practitioner/profile" : "/activate";
-
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        if (AuthState is not null)
-        {
-            var auth = await AuthState;
-            _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
-            _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
-        }
+        if (AuthState is null) return;
+        var auth = await AuthState;
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is null) return;
+
+        _email = user.Email ?? string.Empty;
+        _displayName = user.UserName ?? _email;
+        _initial = _displayName.Length > 0 ? char.ToUpperInvariant(_displayName[0]).ToString() : "?";
+        _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
+        var hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+
+        var roles = new List<string>();
+        if (_hasTeacher) roles.Add(Shared["Space.Teacher"]);
+        if (hasHost) roles.Add(Shared["Space.Studio"]);
+        _rolesSubtext = roles.Count > 0 ? string.Join(" · ", roles) : Localizer["Settings.Row.RolesNone"];
     }
 }
