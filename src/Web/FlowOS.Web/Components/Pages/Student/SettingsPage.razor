@@ -31,7 +31,7 @@
             <FlowIcon Name="chevron-right" Size="16" />
         </a>
 
-        <a href="/activate" class="acs-row">
+        <a href="@(_hasTeacher ? "/practitioner/profile/edit" : "/activate")" class="acs-row">
             <span class="acs-row-ic"><FlowIcon Name="profile" Size="19" /></span>
             <span class="acs-row-lb">
                 <span class="acs-row-main">@Localizer["Settings.Row.Roles"]</span>

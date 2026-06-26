@@ -670,6 +670,42 @@
   <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
     <value>Практик</value>
   </data>
+  <data name="ProfileSocial.PageTitle" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="ProfileSocial.Loading" xml:space="preserve">
+    <value>Завантаження профілю…</value>
+  </data>
+  <data name="ProfileSocial.NoProfile" xml:space="preserve">
+    <value>Профіль практика ще не налаштований.</value>
+  </data>
+  <data name="ProfileSocial.CreateLink" xml:space="preserve">
+    <value>Налаштувати профіль</value>
+  </data>
+  <data name="ProfileSocial.ActionsAria" xml:space="preserve">
+    <value>Дії профілю</value>
+  </data>
+  <data name="ProfileSocial.ActionClasses" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="ProfileSocial.ActionStudios" xml:space="preserve">
+    <value>Студії</value>
+  </data>
+  <data name="ProfileSocial.ActionVenue" xml:space="preserve">
+    <value>Місце</value>
+  </data>
+  <data name="ProfileSocial.ActionTeachers" xml:space="preserve">
+    <value>Викладачі</value>
+  </data>
+  <data name="ProfileSocial.ActionShare" xml:space="preserve">
+    <value>Поділитись</value>
+  </data>
+  <data name="ProfileSocial.GalleryLabel" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
+    <value>Фото {0}</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>
