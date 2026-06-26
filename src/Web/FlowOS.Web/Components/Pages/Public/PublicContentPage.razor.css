@@ -33,3 +33,23 @@
     gap: 1rem;
     text-align: center;
 }
+
+.pub-content-h2 {
+    font: 600 1.4rem/1.25 var(--serif);
+    color: var(--sumi);
+    margin: 1.5rem 0 0.5rem;
+}
+
+.pub-content-h3 {
+    font: 600 1.1rem/1.3 var(--serif);
+    color: var(--sumi);
+    margin: 1.2rem 0 0.4rem;
+}
+
+.pub-content-h4 {
+    font: 600 0.95rem/1.3 var(--sans);
+    color: var(--sumi-2);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin: 1rem 0 0.3rem;
+}
