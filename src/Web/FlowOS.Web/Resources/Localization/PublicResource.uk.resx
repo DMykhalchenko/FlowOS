@@ -745,6 +745,42 @@
   <data name="Settings.EyebrowAppearance" xml:space="preserve">
     <value>Вигляд</value>
   </data>
+  <data name="Settings.NavLabel" xml:space="preserve">
+    <value>Навігація акаунту</value>
+  </data>
+  <data name="Settings.Row.Security" xml:space="preserve">
+    <value>Безпека</value>
+  </data>
+  <data name="Settings.Row.Roles" xml:space="preserve">
+    <value>Роль і студії</value>
+  </data>
+  <data name="Settings.Row.RolesNone" xml:space="preserve">
+    <value>Студент</value>
+  </data>
+  <data name="Settings.Row.Disciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Settings.Row.ContentHub" xml:space="preserve">
+    <value>Контент-хаб</value>
+  </data>
+  <data name="Settings.Row.Appearance" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Settings.Row.SignOut" xml:space="preserve">
+    <value>Вийти</value>
+  </data>
+  <data name="AppearanceSettings.PageTitle" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="AppearanceSettings.Title" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="AppearanceSettings.Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="AppearanceSettings.Language" xml:space="preserve">
+    <value>Мова</value>
+  </data>
   <data name="Feed.PageTitle" xml:space="preserve">
     <value>Стрічка — FlowOS</value>
   </data>
