@@ -53,12 +53,12 @@ Onboarding is **not a separate wizard flow**. The "wizard" is just **filling the
 
 ## 5a. Profile (the dock) vs Account (settings)
 
-The **Account** (settings, via the gear) is private — email, security, preferences; one per human. The **Profile** (the Профіль dock button) is a **role projection**: how other actors see this person in a role; one human has several role-profiles (Practitioner, Host). Built with the canon's restraint — **no full-width buttons, no obvious section labels**; secondary actions grouped into a **FlowPlate → menu**:
+The **Account** (settings, via the gear) is private — email, security, preferences; one per human. The **Profile** (the Профіль dock button) is a **role projection by viewing angle**: the same person rendered differently depending on who is looking (own profile = edit surface; peer's profile = social surface; anonymous public = Content Hub hosted page, §6). One human has several role-profiles (Practitioner, Host). Built with the canon's restraint — **no full-width buttons, no obvious section labels**; secondary actions grouped into a **FlowPlate → menu**:
 
 - **Hero:** frosted avatar over a **nebula aura** (uneven discipline-colour clouds), name, role, disciplines, location, **practice time + classes conducted**. **Довіра (trust) is never shown publicly or numerically; there are no reviews.**
 - **Gallery:** a horizontal feed-drum (same perspective behaviour as Стрічка — see component-canon §6a).
 - **Grouped actions (FlowPlate → menu):** Practitioner → Заняття (events with them) · Студії · Поділитись; Host → Події · **Місце** (venue + map link, inside the menu) · Викладачі · Поділитись.
-- From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Public profiles*).
+- From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Content Hub: hosted pages*).
 - **The Account screen** (`brand-assets/pages/settings.html`, reached via the gear): the account header is the **human** — **neutral avatar (no aura)** + email; settings are **navigation-toward rows** (master-detail on web) — Безпека (email · password) · Роль і студії (role/studio switch) · Дисципліни · **Контент-хаб** (role-specific — teacher & host each their own) · Вигляд (theme · language) · **Вийти**. Trimmed to features that exist; brand-tinted thin scrollbar where a scroll is unavoidable.
 
 ## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
@@ -77,9 +77,11 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 
 The split: **user-facing "what's available to me now" → the feed** (structured by projection rules: facet + state); **admin/operational management → dedicated route screens**.
 
-### Public profiles (teacher & studio)
+### Content Hub: hosted pages (teacher/studio)
 
-Teacher (practitioner) and studio (host) each have a **public page** (`/p/{slug}`, `/s/{slug}`) on `LandingLayout`, anonymous, with **cross-navigation**: a teacher's page links to the studios where they have held slots, and a studio's page lists its teachers — and back. This is the public discovery graph (person ↔ place). It also reconciles the sitemap inconsistency: public pages belong on `LandingLayout`, not the authenticated `MainLayout`.
+There is no separate "public profile" concept. The **Profile** (§5a) is a role-projection rendered by viewing angle. The anonymous public page — `/p/{slug}` for practitioners, `/s/{slug}` for studios — is the **Content Hub hosted page**: the rendered output of what the role owner published via their Content Hub. It follows the same profile-projection shape (nebula aura hero, FlowPlate actions, gallery) but is served on `LandingLayout`, anonymous, without the authenticated shell. Visual canon: `brand-assets/pages/content-hub-hosted.html`.
+
+**Cross-navigation:** a teacher's hosted page links to the studios where they hold slots; a studio's page lists its teachers — and back. This is the public discovery graph (person ↔ place) that lets anonymous users find related practitioners without an account.
 
 ## 7. The projection contract (as implemented — verified against code)
 
@@ -128,6 +130,9 @@ Patterns locked from `brand-assets/pages/*` (illustrations, not the law; where a
 - **CRM client card** (`crm-client.html`): the studio's record of a person (where «Нові учні» leads). Header + stat strip + **FlowPlate actions on top** (Написати·Абонемент·Записати·Оплата) + line-row sections (membership · activity · contact · **private note**). **Довіра is never shown.** Web master-detail.
 - **Studio venues** (`studio-venues.html`): hall management — list with **hall photos** → editing-surface (photo «Замінити фото» + Назва + Місткість slider + Обладнання) + contextual dock. Feeds the venue picker on session-create; hall capacity caps class capacity.
 - **«Нові учні»** (`new-students-feed.html`): a **relationship feed** (not a time-axis) — newest joiners on top; next action «Привітати»; welcomed sink with ✓.
+- **Role profile hero** (`profile.html`, §5a): centred hero — nebula aura (discipline-colour radial clouds, blur), ouroboros avatar ring, name, role badge, discipline list; FlowPlate actions by role (Practitioner → Заняття · Студії · Поділитись; Host → Events · Venue · Teachers · Share); gallery drum. **Довіра never shown.** Visual canon for the authenticated and anonymous profile surfaces.
+- **Content Hub hosted page** (`content-hub-hosted.html`): anonymous render of a teacher's or studio's Content Hub content (`/p/{slug}`, `/s/{slug}`, LandingLayout). Same profile-hero shape + cross-navigation (teacher → studios; studio → teachers) + book action. Discovery graph entry point; see §6.
+- **Feed projections** (`feed-projections.html`): illustrates the projection contract — domain events (booking · payment · new-student · CRM) rendered as Стрічка cards in the z2 grid (Контекст · Суть · Подробиці), with «next move» assist actions. Modules are projection providers, not standalone screens (§6, §7).
 - **Landing** (`landing.html`, Public-Marketing): hero = the **enlarged barrel** cycling the three-role promise (гостинність · знання · допитливість); a **zoomed/cropped event-wheel** block (focus card sharp, periphery blurred — studios/teachers showing through) + side text; a **per-role value** block; a **language switcher** in the top bar (the in-app nav-dock is app-only); on narrow the wheel/devices collapse to one phone.
 
 **Brand mark / favicon** (`brand-assets/components/favicon/*`): the **triskelion** (triad — three roles, one flow; three eyes), **take-on-washi** with a dark pair; sizes 16/32/180/512 + transparent mark.
