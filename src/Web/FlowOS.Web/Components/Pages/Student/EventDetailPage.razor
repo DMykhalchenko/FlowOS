@@ -41,7 +41,7 @@
 
         <div class="ev-rows">
             <div class="ev-row">
-                <span class="ev-row-ic"><FlowIcon Name="calendar" Size="18" /></span>
+                <span class="ev-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
                 <span class="ev-row-tx">@_model.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
                 <span class="ev-row-rt">@_model.StartUtc.ToLocalTime().ToString("HH:mm")–@_model.EndUtc.ToLocalTime().ToString("HH:mm")</span>
             </div>
@@ -64,18 +64,52 @@
             </div>
         </div>
 
-        <div class="ev-dock">
+        @if (_myBookingId is not null)
+        {
+            <div class="ev-banner" role="status">
+                <FlowIcon Name="check" Size="15" />
+                <span>Ви записані</span>
+            </div>
+        }
+
+        <div class="ev-dock-fade" aria-hidden="true"></div>
+        <div class="ev-dock" role="toolbar" aria-label="Дії з подією">
             @if (_myBookingId is not null)
             {
-                <button type="button" class="ev-cancel" disabled="@_busy" @onclick="OpenCancel">Скасувати</button>
+                <button type="button" class="ev-dk ev-dk-danger" disabled="@_busy" @onclick="OpenCancel">
+                    <FlowIcon Name="close" Size="19" />
+                    <span>Скасувати</span>
+                </button>
+                <button type="button" class="ev-dk ev-dk-prim" disabled title="Оплата — незабаром">
+                    <FlowIcon Name="payment" Size="19" />
+                    <span>Оплатити</span>
+                </button>
+                <button type="button" class="ev-dk" disabled>
+                    <FlowIcon Name="schedule" Size="19" />
+                    <span>В календар</span>
+                </button>
             }
             else if (_model.IsFull)
             {
-                <button type="button" class="ev-primary" disabled="@_busy" @onclick="OnWaitlist">У список очікування</button>
+                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me"))">
+                    <FlowIcon Name="close" Size="19" />
+                    <span>Закрити</span>
+                </button>
+                <button type="button" class="ev-dk ev-dk-prim" disabled="@_busy" @onclick="OnWaitlist">
+                    <FlowIcon Name="waitlist" Size="19" />
+                    <span>Долучитись до черги</span>
+                </button>
             }
             else
             {
-                <button type="button" class="ev-primary" disabled="@_busy" @onclick="OpenSheet">Записатися</button>
+                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me"))">
+                    <FlowIcon Name="close" Size="19" />
+                    <span>Закрити</span>
+                </button>
+                <button type="button" class="ev-dk ev-dk-prim" disabled="@_busy" @onclick="OpenSheet">
+                    <FlowIcon Name="check" Size="19" />
+                    <span>Записатися</span>
+                </button>
             }
         </div>
 
@@ -114,7 +148,7 @@
                     <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
                     <span>Повідомити викладача</span>
                 </label>
-                <button type="button" class="ev-primary ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
+                <button type="button" class="ev-cancel-btn ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
                         @onclick="ConfirmCancel">Підтвердити скасування</button>
             </div>
         }
