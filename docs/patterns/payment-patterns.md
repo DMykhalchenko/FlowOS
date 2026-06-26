@@ -91,13 +91,13 @@ share) is deferred post-MVP. When built:
 
 Recommended status states:
 
-- Pending
+- Pending — payment created, awaiting confirmation
 - Authorized (optional — online only)
-- Succeeded
+- Succeeded — provider-settled online payment
 - Failed
 - Canceled
-- Refunded (when applicable — online only)
-- RecordedFact (offline settlement recorded; no provider state)
+- Accepted — host-confirmed offline receipt (cash / POS / manual online); replaces the earlier `RecordedFact` concept. `RecordOfflinePaymentCommand` creates a payment and transitions directly to Accepted in one step.
+- Refunded — permitted from `Succeeded` or `Accepted`. `MarkRefunded(reason, now)` requires a mandatory reason. Consumers of `PaymentRefunded` must not assume a prior `PaymentSucceeded` — an `Accepted` → `Refunded` path is valid.
 
 State transitions must be auditable and idempotent.
 

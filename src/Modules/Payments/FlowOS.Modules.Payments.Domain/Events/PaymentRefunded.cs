@@ -4,4 +4,4 @@ using FlowOS.Modules.Payments.Domain.ValueObjects;
 namespace FlowOS.Modules.Payments.Domain.Events;
 
 public sealed record PaymentRefunded(
-    TenantId TenantId, PaymentId PaymentId, string OrderId, DateTimeOffset OccurredAt);
+    TenantId TenantId, PaymentId PaymentId, string OrderId, string Reason, DateTimeOffset OccurredAt);

@@ -29,6 +29,10 @@ public static class PaymentsInfrastructureExtensions
         services.AddScoped<GenerateLiqPayCheckoutHandler>();
         services.AddScoped<ProcessLiqPayCallbackHandler>();
         services.AddScoped<GetTenantPaymentsQueryHandler>();
+        services.AddScoped<GetPendingPaymentsForHostQueryHandler>();
+        services.AddScoped<AcceptPaymentHandler>();
+        services.AddScoped<RefundPaymentHandler>();
+        services.AddScoped<RecordOfflinePaymentHandler>();
 
         services.AddHttpClient<MonobankPublicKeyCache>();
         services.AddSingleton<IMonobankPublicKeyCache>(sp =>

@@ -28,6 +28,15 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("accepted_at");
+
+                    b.Property<string>("AcceptedMethod")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("accepted_method");
+
                     b.Property<long>("AmountKopecks")
                         .HasColumnType("bigint")
                         .HasColumnName("amount_kopecks");
@@ -35,6 +44,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                     b.Property<string>("CallbackData")
                         .HasColumnType("text")
                         .HasColumnName("callback_data");
+
+                    b.Property<string>("ClientDisplayName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("client_display_name");
 
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
@@ -73,6 +87,11 @@ namespace FlowOS.Modules.Payments.Infrastructure.Persistence.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("order_id");
+
+                    b.Property<string>("RefundReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("refund_reason");
 
                     b.Property<DateTimeOffset?>("RefundedAt")
                         .HasColumnType("timestamp with time zone")

@@ -34,6 +34,10 @@ public sealed class PaymentsDbContext : DbContext
             b.Property(p => p.Status).HasColumnName("status");
             b.Property(p => p.CallbackData).HasColumnName("callback_data");
             b.Property(p => p.FailureCode).HasColumnName("failure_code").HasMaxLength(128);
+            b.Property(p => p.ClientDisplayName).HasColumnName("client_display_name").HasMaxLength(256);
+            b.Property(p => p.AcceptedAt).HasColumnName("accepted_at");
+            b.Property(p => p.AcceptedMethod).HasColumnName("accepted_method").HasMaxLength(32);
+            b.Property(p => p.RefundReason).HasColumnName("refund_reason").HasMaxLength(512);
             b.Property(p => p.MonobankInvoiceId)
              .HasConversion(id => id.HasValue ? id.Value.Value : null, raw => raw != null ? new MonobankInvoiceId(raw) : (MonobankInvoiceId?)null)
              .HasColumnName("monobank_invoice_id")

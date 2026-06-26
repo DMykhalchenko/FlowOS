@@ -217,18 +217,24 @@ Use this template when defining or refining any query:
 - MarkPaymentRefunded
 - ReconcilePaymentStatus
 - ValidatePaymentWebhook
+- AcceptPaymentCommand — host confirms offline receipt; transitions Pending → Accepted; requires Method (cash/pos/online)
+- RefundPaymentCommand — host initiates refund from Succeeded or Accepted; requires mandatory Reason
+- RecordOfflinePaymentCommand — host records an offline payment in one step (creates + accepts); used when cash/POS receipt has already been collected
 
 ### Queries
 - GetPaymentById
 - GetPaymentByReference
 - GetPaymentHistoryByClient
 - GetPlatformBillingPayments
+- GetPendingPaymentsForHostQuery — returns all Pending payments for a tenant (paginated); used by host payments list UI
 
 ### Typical errors
 - `payment.already_processed`
 - `payment.invalid_signature`
 - `payment.invalid_transition`
 - `payment.not_found`
+- `payment.order_already_recorded`
+- `payment.refund_requires_completed`
 
 ---
 
