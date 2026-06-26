@@ -4,6 +4,8 @@ namespace FlowOS.UI.E2E.Tests.Scenarios;
 public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
 {
     private readonly PlaywrightFixture _pw;
+    private static readonly string? Email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
+    private static readonly string? Password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
 
     public BookingFlowTests(PlaywrightFixture pw) => _pw = pw;
 
@@ -30,8 +32,7 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
     {
         var slug = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLUG") ?? "demo";
         var slotId = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLOT_ID");
-        if (string.IsNullOrWhiteSpace(slotId))
-            return;
+        if (string.IsNullOrWhiteSpace(slotId)) return;
 
         await using var context = await _pw.BrowserFor(profile).NewContextAsync(BrowserProfiles.ForProfile(profile));
         var page = await context.NewPageAsync();
@@ -43,38 +44,24 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
         Assert.True(response.Status < 500, $"HTTP {response.Status} on /s/{slug}/book/{slotId}");
     }
 
-    [Fact]
-    public async Task BookingFlow_Mobile_CompletesWithoutJsError()
+    [Theory]
+    [InlineData(BrowserProfile.IPhone15)]
+    [InlineData(BrowserProfile.Desktop)]
+    public async Task BookingFlow_CompletesWithoutJsError(BrowserProfile profile)
     {
-        var email = Environment.GetEnvironmentVariable("FLOWOS_E2E_EMAIL");
-        var password = Environment.GetEnvironmentVariable("FLOWOS_E2E_PASSWORD");
         var slug = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLUG") ?? "demo";
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
-            return;
 
         var jsErrors = new List<string>();
-        await using var context = await _pw.WebKit.NewContextAsync(BrowserProfiles.ForProfile(BrowserProfile.IPhone15));
+        await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password);
+        if (context is null) return;
+        await using var _ = context;
+
         var page = await context.NewPageAsync();
         page.PageError += (_, err) => jsErrors.Add(err);
-
-        await SignInAsync(page, email, password);
 
         await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/classes");
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
         Assert.Empty(jsErrors);
-    }
-
-    private async Task SignInAsync(IPage page, string email, string password)
-    {
-        await page.GotoAsync($"{_pw.BaseUrl}/account/sign-in");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.Locator("summary.auth-method").ClickAsync();
-        await page.FillAsync("input[type=email], input[name=email]", email);
-        await page.FillAsync("input[type=password], input[name=password]", password);
-        await page.Locator("button[type=submit]").ClickAsync();
-        await page.WaitForURLAsync(
-            url => url.Contains("/dashboard") || url.Contains("/admin"),
-            new() { Timeout = 15_000 });
     }
 }
