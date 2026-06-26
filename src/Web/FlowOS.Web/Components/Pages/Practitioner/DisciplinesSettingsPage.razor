@@ -4,6 +4,8 @@
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @inject IPractitionerClient PractitionerClient
@@ -16,73 +18,101 @@
 
 @if (_loading)
 {
-    <div class="me-shell" aria-busy="true">
-        <p class="st-muted">@Localizer["Onboarding.Loading"]</p>
+    <div class="disc-shell" aria-busy="true">
+        <div class="disc-skel disc-skel--drum"></div>
+        <div class="disc-skel disc-skel--chips"></div>
     </div>
 }
 else if (_profileId is null)
 {
-    <div class="me-shell">
-        <p>@Localizer["Feed.NoContext"]</p>
+    <div class="disc-shell">
+        <p class="disc-msg">@Localizer["Feed.NoContext"]</p>
     </div>
 }
 else
 {
-    <div class="me-shell disc-gate-shell">
-        <header class="me-header">
-            <h1 class="me-title">@Localizer["Disciplines.Title"]</h1>
-            <p class="disc-gate-subtitle">@Localizer["Disciplines.TeacherSubtitle"]</p>
-        </header>
+    <div class="disc-shell">
+        @* Element drum: horizontal scrollable tabs (木火水土金 order) *@
+        <div class="disc-drum-wrap">
+            <div class="disc-drum" role="tablist" aria-label="Елемент">
+                @foreach (var el in _elementOrder)
+                {
+                    var elem = el;
+                    <button class="disc-tab disc-tab--@elem.ToLower() @(_activeElement == elem ? "disc-tab--on" : "")"
+                            type="button"
+                            role="tab"
+                            aria-selected="@(_activeElement == elem)"
+                            @onclick="@(() => _activeElement = elem)">
+                        @LocalizeElement(elem)
+                    </button>
+                }
+            </div>
+        </div>
 
-        <div class="disc-gate-groups">
-            @foreach (var group in _groups)
+        @* Guide panel — toggled from the dock *@
+        @if (_guideOpen)
+        {
+            <div class="disc-guide" role="note">
+                <p class="disc-guide-tx">@Localizer["Disciplines.GuideText"]</p>
+            </div>
+        }
+
+        @* Discipline chips for the active element *@
+        <div class="disc-chips" role="tabpanel" aria-label="@_activeElement">
+            @foreach (var entry in ActiveEntries)
             {
-                <div class="disc-gate-group">
-                    <div class="disc-gate-options">
-                        @foreach (var entry in group)
-                        {
-                            var name = entry.Name;
-                            var element = entry.Element.ToLowerInvariant();
-                            var isChecked = _selected.Contains(name);
-                            <button type="button"
-                                    class="disc-gate-chip @(isChecked ? $"disc-gate-chip--sel disc-gate-chip--{element}" : "")"
-                                    @onclick="() => Toggle(name)"
-                                    aria-pressed="@isChecked.ToString().ToLowerInvariant()">
-                                @name
-                            </button>
-                        }
-                    </div>
-                </div>
+                var name = entry.Name;
+                var isOn = _selected.Contains(name);
+                <button type="button"
+                        class="disc-chip @(isOn ? $"disc-chip--on disc-chip--{entry.Element.ToLower()}" : "")"
+                        aria-pressed="@isOn.ToString().ToLowerInvariant()"
+                        @onclick="@(() => Toggle(name))">
+                    @name
+                </button>
             }
         </div>
 
         @if (!string.IsNullOrWhiteSpace(_error))
         {
-            <p class="disc-gate-error" role="alert">@_error</p>
+            <p class="disc-error" role="alert">@_error</p>
         }
 
-        <div class="disc-gate-actions">
-            <button class="flow-btn flow-btn--primary"
-                    disabled="@(!CanSubmit)"
-                    @onclick="SubmitAsync">
-                @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Disciplines.SaveAndActivate"].Value)
+        @* Contextual dock: Закрити (locked during gate) · Guide · Зберегти *@
+        <div class="disc-dock-fade" aria-hidden="true"></div>
+        <div class="disc-dock @(!CanSubmit ? "disc-dock--gated" : "")" role="toolbar" aria-label="Дії">
+            <button type="button" class="disc-dk" disabled>
+                <FlowIcon Name="close" Size="19" /><span>Закрити</span>
+            </button>
+            <button type="button" class="disc-dk @(_guideOpen ? "disc-dk--on" : "")"
+                    @onclick="@(() => _guideOpen = !_guideOpen)">
+                <FlowIcon Name="guide" Size="19" /><span>Guide</span>
+            </button>
+            <button type="button" class="disc-dk disc-dk-prim" disabled="@(!CanSubmit)" @onclick="SubmitAsync">
+                <FlowIcon Name="check" Size="19" /><span>@(_saving ? "…" : Localizer["Disciplines.SaveAndActivate"].Value)</span>
             </button>
         </div>
     </div>
 }
 
 @code {
+    private static readonly string[] _elementOrder = ["Wood", "Fire", "Water", "Earth", "Metal"];
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _loading = true;
     private bool _saving;
+    private bool _guideOpen;
     private string? _error;
+    private string _activeElement = "Wood";
     private PractitionerProfileId? _profileId;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
-    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
 
     private bool CanSubmit => !_saving && _selected.Count > 0;
+
+    private IEnumerable<DisciplineTaxonomyEntry> ActiveEntries =>
+        _taxonomy.Where(e => string.Equals(e.Element, _activeElement, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -96,9 +126,12 @@ else
         foreach (var d in profile.Disciplines)
             _selected.Add(d.Name);
 
-        _groups = PractitionerClient.GetDisciplineTaxonomy()
-            .GroupBy(e => e.Element)
-            .OrderBy(g => g.Key);
+        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+
+        // Activate first element that has taxonomy entries, or first in order.
+        _activeElement = _elementOrder.FirstOrDefault(
+            e => _taxonomy.Any(t => string.Equals(t.Element, e, StringComparison.OrdinalIgnoreCase)))
+            ?? _elementOrder[0];
 
         _loading = false;
     }
@@ -116,10 +149,9 @@ else
         _error = null;
         try
         {
-            var all = PractitionerClient.GetDisciplineTaxonomy();
             var disciplines = _selected
-                .Select(name => all.FirstOrDefault(e => e.Name == name))
-                .Where(e => e != default)
+                .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
+                .OfType<DisciplineTaxonomyEntry>()
                 .Select(e => (e.Name, Category: e.Element))
                 .ToList();
 
@@ -143,4 +175,14 @@ else
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
+
+    private static string LocalizeElement(string element) => element switch
+    {
+        "Wood" => "Дерево",
+        "Fire" => "Вогонь",
+        "Water" => "Вода",
+        "Earth" => "Земля",
+        "Metal" => "Метал",
+        _ => element,
+    };
 }

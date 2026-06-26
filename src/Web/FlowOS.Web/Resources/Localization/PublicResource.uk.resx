@@ -863,4 +863,7 @@
   <data name="Disciplines.HostSubtitle" xml:space="preserve">
     <value>Оберіть дисципліни, для яких підходить ваш простір.</value>
   </data>
+  <data name="Disciplines.GuideText" xml:space="preserve">
+    <value>Оберіть дисципліни, що вам близькі — за ними формується ваша стрічка й профіль. Інші розділи заблоковані, доки не збережено.</value>
+  </data>
 </root>

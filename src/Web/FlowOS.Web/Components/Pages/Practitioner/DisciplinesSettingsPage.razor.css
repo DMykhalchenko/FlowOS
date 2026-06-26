@@ -1,31 +1,177 @@
-.disc-gate-shell { max-width: 640px; }
-.disc-gate-subtitle { color: var(--text-2); margin: 0 0 var(--space-4) 0; }
-.disc-gate-groups { display: flex; flex-direction: column; gap: var(--space-4); }
-.disc-gate-group { display: flex; flex-direction: column; gap: var(--space-2); }
-.disc-gate-group-label { margin: 0; }
-.disc-gate-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Onboarding gate: element drum + discipline chips + contextual dock (onboarding-gate.html canon) */
 
-.disc-gate-chip {
-    padding: 8px 14px;
-    border-radius: 20px;
-    border: 1.5px solid var(--border);
-    background: var(--paper);
-    color: var(--text-1);
-    font-size: 0.875rem;
-    cursor: pointer;
-    min-height: 44px;
-    transition: none;
+.disc-shell {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: var(--space-4) 0 140px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
 }
 
-.disc-gate-chip:hover { background: var(--zone-sunk); }
+/* ── Element drum ────────────────────────────────────────────── */
 
-.disc-gate-chip--sel { border-color: var(--text-2); background: var(--zone-sunk); }
+.disc-drum-wrap {
+    -webkit-mask: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    mask: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+    overflow: hidden;
+}
 
-.disc-gate-chip--sel.disc-gate-chip--wood  { border-color: #5e7a3f; color: #5e7a3f; }
-.disc-gate-chip--sel.disc-gate-chip--fire  { border-color: #c2603e; color: #c2603e; }
-.disc-gate-chip--sel.disc-gate-chip--earth { border-color: #b6852f; color: #b6852f; }
-.disc-gate-chip--sel.disc-gate-chip--metal { border-color: #9a9a9a; color: #9a9a9a; }
-.disc-gate-chip--sel.disc-gate-chip--water { border-color: #3f6b8f; color: #3f6b8f; }
+.disc-drum {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 20px;
+    scroll-snap-type: x mandatory;
+}
 
-.disc-gate-error { color: var(--color-error, #c0392b); font-size: 0.875rem; margin: var(--space-2) 0 0 0; }
-.disc-gate-actions { padding-top: var(--space-4); padding-bottom: env(safe-area-inset-bottom, 0); }
+.disc-drum::-webkit-scrollbar { display: none; }
+
+.disc-tab {
+    flex-shrink: 0;
+    padding: 7px 16px;
+    border-radius: 100px;
+    border: 1.5px solid var(--line-1);
+    background: none;
+    font: 500 13px/1 var(--sans);
+    color: var(--sumi-3);
+    cursor: pointer;
+    scroll-snap-align: center;
+    transition: color .12s, border-color .12s, background .12s;
+    min-height: 36px;
+}
+
+.disc-tab:hover { color: var(--sumi-2); border-color: var(--line); }
+.disc-tab:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+
+.disc-tab--on { font-weight: 700; }
+
+.disc-tab--wood.disc-tab--on   { color: var(--wood);  border-color: var(--wood);  background: color-mix(in srgb, var(--wood)  12%, transparent); }
+.disc-tab--fire.disc-tab--on   { color: var(--fire);  border-color: var(--fire);  background: color-mix(in srgb, var(--fire)  12%, transparent); }
+.disc-tab--water.disc-tab--on  { color: var(--water); border-color: var(--water); background: color-mix(in srgb, var(--water) 12%, transparent); }
+.disc-tab--earth.disc-tab--on  { color: var(--earth); border-color: var(--earth); background: color-mix(in srgb, var(--earth) 12%, transparent); }
+.disc-tab--metal.disc-tab--on  { color: var(--metal); border-color: var(--metal); background: color-mix(in srgb, var(--metal) 12%, transparent); }
+
+/* ── Guide panel ─────────────────────────────────────────────── */
+
+.disc-guide {
+    margin: 0 20px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+}
+
+.disc-guide-tx {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--sumi-2);
+}
+
+/* ── Discipline chips ────────────────────────────────────────── */
+
+.disc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 4px;
+    padding: 4px 20px;
+    min-height: 80px;
+}
+
+.disc-chip {
+    padding: 7px 14px;
+    border-radius: 100px;
+    border: none;
+    background: none;
+    font: 400 13.5px/1 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+    min-height: 36px;
+}
+
+.disc-chip:hover { color: var(--sumi); }
+.disc-chip:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+
+.disc-chip--on { font-weight: 600; }
+
+.disc-chip--wood.disc-chip--on   { color: var(--wood);  background: color-mix(in srgb, var(--wood)  16%, transparent); }
+.disc-chip--fire.disc-chip--on   { color: var(--fire);  background: color-mix(in srgb, var(--fire)  16%, transparent); }
+.disc-chip--water.disc-chip--on  { color: var(--water); background: color-mix(in srgb, var(--water) 16%, transparent); }
+.disc-chip--earth.disc-chip--on  { color: var(--earth); background: color-mix(in srgb, var(--earth) 16%, transparent); }
+.disc-chip--metal.disc-chip--on  { color: var(--metal); background: color-mix(in srgb, var(--metal) 16%, transparent); }
+
+/* ── States ──────────────────────────────────────────────────── */
+
+.disc-error {
+    margin: 0 20px;
+    font-size: 13px;
+    color: var(--fire);
+}
+
+.disc-msg {
+    text-align: center;
+    color: var(--sumi-3);
+    font-size: 14px;
+    padding: var(--space-6) 0;
+}
+
+/* ── Skeleton ────────────────────────────────────────────────── */
+
+.disc-skel {
+    background: var(--paper-2);
+    border-radius: 8px;
+    animation: disc-pulse 1.4s ease-in-out infinite;
+    margin: 0 20px;
+}
+
+.disc-skel--drum { height: 36px; }
+.disc-skel--chips { height: 120px; }
+
+@keyframes disc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+/* ── Contextual dock ─────────────────────────────────────────── */
+
+.disc-dock-fade {
+    height: 40px;
+    background: linear-gradient(to top, var(--paper) 30%, transparent);
+    pointer-events: none;
+}
+
+.disc-dock {
+    display: flex;
+    background: var(--plate);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    margin: 0 16px;
+    transition: opacity .2s, filter .2s;
+}
+
+.disc-dock--gated { opacity: .38; filter: grayscale(.4); }
+
+.disc-dk {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 10.5px/1 var(--sans);
+    color: var(--sumi-2);
+    min-height: 52px;
+    transition: background .12s;
+}
+
+.disc-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+.disc-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.disc-dk:disabled { opacity: .4; cursor: default; }
+
+.disc-dk-prim { color: var(--take); }
+.disc-dk-prim span { text-shadow: 0 0 6px var(--take-glow); }
+
+.disc-dk--on { color: var(--take); }
