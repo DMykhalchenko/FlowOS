@@ -123,7 +123,25 @@ Visual canon: `brand-assets/pages/flow-feeds.html` (supersedes the intermediate 
 - One component per form-factor; only what doesn't fit changes (mobile overflow → bottom-sheet). Layout decided by CSS breakpoint / container query, **never** a C# `if(IsMobile)`.
 - `prefers-reduced-motion` → alive lines/animations static. `prefers-contrast` → deepen tone, **don't add lines**. AA contrast for content/labels/placeholders in both themes.
 
-## 10. Enforcement (architecture guards)
+## 10. Blazor & Razor conventions
+
+FlowOS is **Blazor Server, `InteractiveServer` only** — no WebAssembly or `InteractiveAuto`. State is read through per-module `I*AdminClient` services injected into pages (scoped service + cascading auth state), not a global store. Do **not** introduce Fluxor/Redux, SignalR hubs, or browser-storage state libraries without an ADR.
+
+**Naming:** shared primitives use the `Flow` prefix. Public website components use explicit public names (no `Flow` prefix). Names describe UI responsibility, not module internals.
+
+**State contract** — every reusable component supports the states it can naturally display: `loading`, `empty`, `disabled`, `readonly`, `validation error`, `permission denied`, `destructive confirmation`, `success/failure feedback`.
+
+**Large lists:** use `Virtualize` (or `FlowDataGrid` paging) for unbounded tenant data — client/booking/payment lists can grow large. Give repeated rows a stable `@key`. Override `ShouldRender` only with a measured reason.
+
+**Lifecycle & disposal:** components that hold a `Timer`, `DotNetObjectReference`, or JS-interop handle implement `IAsyncDisposable` and dispose them. Trust the null annotations; resolve tenant via the cascading `Task<AuthenticationState>` as the existing admin pages do.
+
+**Resilience:** the app shell wraps page content in an `ErrorBoundary`. Pages still render their own `forbidden` / `loading` / `empty` states explicitly rather than relying on the boundary for expected conditions.
+
+**Render mode:** pages are interactive via the app's default `InteractiveServer` mode. Do not annotate per-page `@rendermode` unless a page genuinely needs to differ.
+
+**Dialogs:** modal dialogs are not primary workflow containers. Confirmation dialogs are allowed for destructive or irreversible actions only. Multi-step business workflows use dedicated pages or panels. Confirmation copy must name the resource and consequence.
+
+## 11. Enforcement (architecture guards)
 
 Rules that are machine-checked live in `tests/Architecture/FlowOS.Tests.Architecture/Web/`:
 
