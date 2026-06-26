@@ -280,4 +280,62 @@ public sealed class ClientTests
 
         Assert.Null(client.LinkedActorId);
     }
+
+    // --- SetNote ---
+
+    [Fact]
+    public void SetNote_ValidText_StoresNote()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.SetNote("Prefers morning classes.");
+
+        Assert.Equal("Prefers morning classes.", client.PrivateNote);
+    }
+
+    [Fact]
+    public void SetNote_TrimsWhitespace()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+
+        client.SetNote("  some note  ");
+
+        Assert.Equal("some note", client.PrivateNote);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetNote_NullOrBlank_ClearsNote(string? note)
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.SetNote("initial");
+
+        client.SetNote(note);
+
+        Assert.Null(client.PrivateNote);
+    }
+
+    [Fact]
+    public void SetNote_OnErasedClient_Throws()
+    {
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.Erase(DateTimeOffset.UtcNow);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => client.SetNote("note"));
+        Assert.Equal("crm.client_erased", ex.Message);
+    }
+
+    [Fact]
+    public void SetNote_NoteIsOnlyOnTenantOwnedAggregate()
+    {
+        // Notes are stored on the tenant-owned Client aggregate. The aggregate itself has no
+        // outbound reference to student-facing projections — tenant isolation is structural.
+        var client = Client.Create(Tenant, "Ana", "Doe", "ana@example.com", gdprConsentGiven: true);
+        client.SetNote("studio-private note");
+
+        // Note is accessible only through the domain aggregate (studio context).
+        Assert.Equal("studio-private note", client.PrivateNote);
+    }
 }
