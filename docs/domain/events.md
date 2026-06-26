@@ -296,14 +296,23 @@ Event rules:
 - Tenant Requirements: TenantId required
 - Idempotency Considerations: dedupe by provider event id + payment id
 
+### PaymentAccepted
+- Classification: Domain Event
+- Description: Host confirmed an offline payment receipt (cash, POS, or manual online). Transitions payment from Pending to Accepted without provider settlement.
+- Producer Context: Payments
+- Consumer Contexts: Analytics, Notifications
+- Required Data: TenantId, PaymentId, OrderId, Method, OccurredAt
+- Tenant Requirements: TenantId required
+- Idempotency Considerations: dedupe by PaymentId — Accept is allowed only once (Pending only)
+
 ### PaymentRefunded
 - Classification: Integration Event
-- Description: Successful payment refunded fully or partially.
+- Description: Payment refunded (fully). Permitted from Completed (provider-settled) or Accepted (offline-confirmed) status. Reason is mandatory.
 - Producer Context: Payments
 - Consumer Contexts: Memberships, Commerce, Analytics, Notifications
-- Required Data: TenantId, PaymentId, RefundId, RefundAmount, RefundedAtUtc
+- Required Data: TenantId, PaymentId, OrderId, Reason, RefundedAt
 - Tenant Requirements: TenantId required
-- Idempotency Considerations: dedupe by RefundId
+- Idempotency Considerations: dedupe by PaymentId — refund is allowed only once
 
 ## Notifications
 

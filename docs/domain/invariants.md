@@ -195,9 +195,9 @@ This is a source of truth for:
 ### INV-PAY-001
 - Context: Payments
 - Aggregate: Payment
-- Rule: Payment state transitions must follow valid state machine.
+- Rule: Payment state transitions must follow the valid state machine: `Pending → Succeeded | Accepted | Failed | Canceled`; `Succeeded | Accepted → Refunded`. `Accept()` is only permitted from `Pending`. `MarkRefunded(reason, now)` is permitted from `Succeeded` or `Accepted`; a mandatory non-empty reason is required.
 - Severity: Critical
-- Error Code: `payment.invalid_transition`
+- Error Code: `payment.invalid_transition` (transition violations) / `payment.refund_requires_completed` (refund from invalid state)
 
 ### INV-PAY-002
 - Context: Payments
