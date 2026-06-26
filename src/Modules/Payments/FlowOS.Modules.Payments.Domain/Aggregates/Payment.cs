@@ -17,11 +17,15 @@ public sealed class Payment : ITenantOwned
     public PaymentStatus Status { get; private set; }
     public string? CallbackData { get; private set; }
     public string? FailureCode { get; private set; }
+    public string? ClientDisplayName { get; private set; }
     public MonobankInvoiceId? MonobankInvoiceId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public DateTimeOffset? FailedAt { get; private set; }
+    public DateTimeOffset? AcceptedAt { get; private set; }
+    public string? AcceptedMethod { get; private set; }
     public DateTimeOffset? RefundedAt { get; private set; }
+    public string? RefundReason { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _events.AsReadOnly();
 
@@ -29,15 +33,16 @@ public sealed class Payment : ITenantOwned
     private Payment() { }
 
     private Payment(PaymentId id, TenantId tenantId, string orderId, PaymentClientId clientId,
-        long amountKopecks, string description, DateTimeOffset createdAt)
+        long amountKopecks, string description, string? clientDisplayName, DateTimeOffset createdAt)
     {
         Id = id; TenantId = tenantId; OrderId = orderId; ClientId = clientId;
         AmountKopecks = amountKopecks; Description = description;
+        ClientDisplayName = clientDisplayName;
         Status = PaymentStatus.Pending; CreatedAt = createdAt;
     }
 
     public static Payment Create(TenantId tenantId, PaymentClientId clientId, string orderId,
-        long amountKopecks, string description)
+        long amountKopecks, string description, string? clientDisplayName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(orderId);
         ArgumentException.ThrowIfNullOrWhiteSpace(description);
@@ -46,9 +51,22 @@ public sealed class Payment : ITenantOwned
             throw new InvalidOperationException("payment.amount_invalid");
 
         var now = DateTimeOffset.UtcNow;
-        var payment = new Payment(PaymentId.New(), tenantId, orderId, clientId, amountKopecks, description, now);
+        var payment = new Payment(PaymentId.New(), tenantId, orderId, clientId, amountKopecks, description, clientDisplayName, now);
         payment._events.Add(new PaymentCreated(tenantId, payment.Id, orderId, clientId, amountKopecks, description, now));
         return payment;
+    }
+
+    public void Accept(string method, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(method);
+
+        if (Status != PaymentStatus.Pending)
+            throw new InvalidOperationException("payment.invalid_transition");
+
+        Status = PaymentStatus.Accepted;
+        AcceptedAt = now;
+        AcceptedMethod = method;
+        _events.Add(new PaymentAccepted(TenantId, Id, OrderId, method, now));
     }
 
     public void MarkCompleted(string callbackData, DateTimeOffset now)
@@ -120,13 +138,16 @@ public sealed class Payment : ITenantOwned
         _events.Add(new MonobankPaymentFailed(TenantId, Id, OrderId, MonobankInvoiceId.Value, failureCode, now));
     }
 
-    public void MarkRefunded(DateTimeOffset now)
+    public void MarkRefunded(string reason, DateTimeOffset now)
     {
-        if (Status != PaymentStatus.Completed)
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        if (Status is not (PaymentStatus.Completed or PaymentStatus.Accepted))
             throw new InvalidOperationException("payment.refund_requires_completed");
 
         Status = PaymentStatus.Refunded;
+        RefundReason = reason;
         RefundedAt = now;
-        _events.Add(new PaymentRefunded(TenantId, Id, OrderId, now));
+        _events.Add(new PaymentRefunded(TenantId, Id, OrderId, reason, now));
     }
 }

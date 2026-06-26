@@ -59,7 +59,7 @@ public sealed class PaymentTests
     {
         var p = Pending();
         p.MarkCompleted("data", Now);
-        p.MarkRefunded(Now);
+        p.MarkRefunded("test refund", Now);
         Assert.Equal(PaymentStatus.Refunded, p.Status);
         Assert.Single(p.DomainEvents.OfType<PaymentRefunded>());
     }
@@ -68,7 +68,7 @@ public sealed class PaymentTests
     public void MarkRefunded_FromPending_Throws()
     {
         var p = Pending();
-        Assert.Throws<InvalidOperationException>(() => p.MarkRefunded(Now));
+        Assert.Throws<InvalidOperationException>(() => p.MarkRefunded("test", Now));
     }
 
     [Fact]
