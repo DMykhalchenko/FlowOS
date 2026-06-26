@@ -1,0 +1,148 @@
+@page "/practitioner/profile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Web.Practitioner
+@using FlowOS.Modules.Platform.Domain.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IPractitionerClient PractitionerClient
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+<PageTitle>@(_profile?.DisplayName ?? Localizer["ProfileSocial.PageTitle"]) — FlowOS</PageTitle>
+
+@if (_loading)
+{
+    <p class="psp-loading" aria-busy="true">@Localizer["ProfileSocial.Loading"]</p>
+}
+else if (_profile is null)
+{
+    <div class="psp-empty">
+        <p>@Localizer["ProfileSocial.NoProfile"]</p>
+        <a href="/practitioner/profile/edit" class="flow-btn-link">
+            @Localizer["ProfileSocial.CreateLink"]
+        </a>
+    </div>
+}
+else
+{
+    <div class="psp">
+        @* Hero — nebula aura + avatar + identity *@
+        <div class="psp-hero psp-hero--@_primaryElement">
+            <div class="psp-nebula" aria-hidden="true"></div>
+            <div class="psp-av" aria-hidden="true">@_initial</div>
+            <p class="psp-name">@_profile.DisplayName</p>
+            <p class="psp-role">@_roleName</p>
+            @if (_disciplineNames.Length > 0)
+            {
+                <p class="psp-discs">@_disciplineNames</p>
+            }
+        </div>
+
+        @* FlowPlate — role-specific quick actions *@
+        <div class="psp-plate-wrap">
+            <FlowPlate Class="psp-plate" Role="toolbar" AriaLabel="@Localizer["ProfileSocial.ActionsAria"]">
+                @if (_isHost)
+                {
+                    <button class="psp-ak" type="button" disabled>
+                        <FlowIcon Name="calendar" Size="20" />
+                        <span>@Shared["Nav.Calendar"]</span>
+                    </button>
+                    <button class="psp-ak" type="button" disabled>
+                        <FlowIcon Name="room" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionVenue"]</span>
+                    </button>
+                    <button class="psp-ak" type="button" disabled>
+                        <FlowIcon Name="teacher-profile" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionTeachers"]</span>
+                    </button>
+                    <button class="psp-ak psp-ak--prim" type="button" disabled>
+                        <FlowIcon Name="share" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionShare"]</span>
+                    </button>
+                }
+                else
+                {
+                    <button class="psp-ak" type="button" disabled>
+                        <FlowIcon Name="schedule" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionClasses"]</span>
+                    </button>
+                    <button class="psp-ak" type="button" disabled>
+                        <FlowIcon Name="studio-collaboration" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionStudios"]</span>
+                    </button>
+                    <button class="psp-ak psp-ak--prim" type="button" disabled>
+                        <FlowIcon Name="share" Size="20" />
+                        <span>@Localizer["ProfileSocial.ActionShare"]</span>
+                    </button>
+                }
+            </FlowPlate>
+        </div>
+
+        @* Gallery drum — published content; perspective depth + fade mask *@
+        @if (_profile.GalleryRefs.Count > 0)
+        {
+            <section class="psp-gallery" aria-label="@Localizer["ProfileSocial.GalleryLabel"]">
+                @{
+                    var total = Math.Min(_profile.GalleryRefs.Count, 5);
+                    var center = total / 2;
+                }
+                @for (var i = 0; i < total; i++)
+                {
+                    var idx = i;
+                    var offset = idx - center;
+                    var isFocus = offset == 0;
+                    var posClass = isFocus ? "psp-gitem--focus" : $"psp-gitem--off{Math.Abs(offset)}";
+                    <div class="psp-gitem @posClass" role="listitem">
+                        <div class="psp-gthumb">
+                            <img src="/media/@_profile.GalleryRefs[idx]"
+                                 class="psp-gimg"
+                                 alt="@Localizer["ProfileSocial.GalleryAlt", _profile.DisplayName]"
+                                 loading="lazy" />
+                        </div>
+                        <div class="psp-gline @(isFocus ? "psp-gline--focus" : "")"></div>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private PractitionerProfileDto? _profile;
+    private bool _loading = true;
+    private string _initial = "?";
+    private string _roleName = string.Empty;
+    private string _disciplineNames = string.Empty;
+    private string _primaryElement = "wood";
+    private bool _isHost;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { _loading = false; return; }
+        var auth = await AuthState;
+        var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is null || !Guid.TryParse(value, out var guid)) { _loading = false; return; }
+
+        var actorId = new PlatformActorId(guid);
+        _profile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
+        _loading = false;
+
+        if (_profile is null) return;
+
+        _initial = _profile.DisplayName.Length > 0
+            ? char.ToUpperInvariant(_profile.DisplayName[0]).ToString()
+            : "?";
+
+        _isHost = auth.User.IsInRole(FlowOSRoles.Host);
+        _roleName = _isHost ? Shared["Space.Studio"] : Shared["Space.Teacher"];
+        _disciplineNames = string.Join(" · ", _profile.Disciplines.Select(d => d.Name));
+        _primaryElement = _profile.Disciplines
+            .Select(d => d.Element.ToLowerInvariant())
+            .FirstOrDefault() ?? "wood";
+    }
+}

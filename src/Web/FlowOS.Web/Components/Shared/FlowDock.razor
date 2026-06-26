@@ -40,8 +40,8 @@
         </div>
         <div class="dk-wrap">
             <a href="/practitioner/profile"
-               class="dk-key @(IsActive("/practitioner/profile") ? "is-on" : "")"
-               aria-current="@(IsActive("/practitioner/profile") ? "page" : null)">
+               class="dk-key @(IsProfileActive() ? "is-on" : "")"
+               aria-current="@(IsProfileActive() ? "page" : null)">
                 <div class="dk-inner">
                     <FlowIcon Name="profile" Size="22" />
                     <span>@Localizer["Nav.Profile"]</span>
@@ -62,4 +62,7 @@
         var current = Nav.ToBaseRelativePath(Nav.Uri);
         return current.StartsWith(href.TrimStart('/'), StringComparison.OrdinalIgnoreCase);
     }
+
+    private bool IsProfileActive() =>
+        IsActive("/practitioner/profile");
 }

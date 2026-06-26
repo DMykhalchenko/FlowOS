@@ -670,6 +670,42 @@
   <data name="PractitionerPublic.RolePractitioner" xml:space="preserve">
     <value>Practitioner</value>
   </data>
+  <data name="ProfileSocial.PageTitle" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="ProfileSocial.Loading" xml:space="preserve">
+    <value>Loading profile…</value>
+  </data>
+  <data name="ProfileSocial.NoProfile" xml:space="preserve">
+    <value>Your practitioner profile isn't set up yet.</value>
+  </data>
+  <data name="ProfileSocial.CreateLink" xml:space="preserve">
+    <value>Set up profile</value>
+  </data>
+  <data name="ProfileSocial.ActionsAria" xml:space="preserve">
+    <value>Profile actions</value>
+  </data>
+  <data name="ProfileSocial.ActionClasses" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="ProfileSocial.ActionStudios" xml:space="preserve">
+    <value>Studios</value>
+  </data>
+  <data name="ProfileSocial.ActionVenue" xml:space="preserve">
+    <value>Venue</value>
+  </data>
+  <data name="ProfileSocial.ActionTeachers" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="ProfileSocial.ActionShare" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="ProfileSocial.GalleryLabel" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
+    <value>{0}'s photo</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
