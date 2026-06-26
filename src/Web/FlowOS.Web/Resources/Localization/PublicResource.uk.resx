@@ -1073,4 +1073,28 @@
   <data name="Disciplines.GuideText" xml:space="preserve">
     <value>Оберіть дисципліни, що вам близькі — за ними формується ваша стрічка й профіль. Інші розділи заблоковані, доки не збережено.</value>
   </data>
+  <data name="Disciplines.SectionsLabel" xml:space="preserve">
+    <value>Розділи налаштувань</value>
+  </data>
+  <data name="Disciplines.SectionDisciplines" xml:space="preserve">
+    <value>Дисципліни</value>
+  </data>
+  <data name="Disciplines.SectionRole" xml:space="preserve">
+    <value>Роль і студії</value>
+  </data>
+  <data name="Disciplines.SectionSecurity" xml:space="preserve">
+    <value>Безпека</value>
+  </data>
+  <data name="Disciplines.SectionContentHub" xml:space="preserve">
+    <value>Контент-хаб</value>
+  </data>
+  <data name="Disciplines.SectionAppearance" xml:space="preserve">
+    <value>Вигляд</value>
+  </data>
+  <data name="Disciplines.GateHint" xml:space="preserve">
+    <value>Доки не збережено, інші розділи заблоковані.</value>
+  </data>
+  <data name="Disciplines.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
 </root>
