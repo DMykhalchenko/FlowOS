@@ -1,8 +1,23 @@
-/* Shell */
+/* Shell — single column by default; 2-column master-detail on wide when panel is open */
 .mg-shell {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
     gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+    .mg-shell--has-panel {
+        grid-template-columns: 1fr 288px;
+        grid-template-rows: auto 1fr;
+        gap: var(--space-3);
+    }
+
+    .mg-shell--has-panel .mg-toolbar      { grid-column: 1 / -1; }
+    .mg-shell--has-panel .mg-grid         { grid-column: 1; grid-row: 2; }
+    .mg-shell--has-panel .mg-empty-note   { grid-column: 1; }
+    .mg-shell--has-panel .mg-empty        { grid-column: 1; }
+    .mg-shell--has-panel .mg-panel        { grid-column: 2; grid-row: 2; }
 }
 
 /* Toolbar */
@@ -283,7 +298,7 @@
     to   { transform: translateY(0);    opacity: 1; }
 }
 
-/* On tablet+ become inline block below the grid */
+/* On tablet+: panel becomes a grid item (no backdrop, no bottom-sheet) */
 @media (min-width: 768px) {
     .mg-backdrop { display: none; }
 
@@ -292,7 +307,8 @@
         border-radius: 8px;
         border: 1px solid var(--line-1);
         max-height: none;
-        margin-top: var(--space-3);
+        padding-bottom: 0;
+        align-self: start;
         animation: mg-panel-in .15s ease;
     }
 
@@ -304,19 +320,31 @@
 
 .mg-panel-hdr {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line-1);
     background: var(--paper-1);
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.mg-panel-hdr-sub {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
 }
 
 .mg-panel-date {
-    font-family: var(--sans);
-    font-size: 13px;
+    font-family: var(--serif, var(--sans));
+    font-size: 17px;
     font-weight: 600;
     color: var(--sumi);
-    text-transform: capitalize;
+    flex: 1;
 }
 
 .mg-panel-close {
@@ -393,12 +421,26 @@
 .mg-type-squircle--metal { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 10%, var(--paper)); color: var(--metal); }
 .mg-type-squircle--water { border-color: var(--water); background: color-mix(in srgb, var(--water) 10%, var(--paper)); color: var(--water); }
 
-.mg-type-name {
+.mg-type-info {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.mg-type-name {
     font-family: var(--sans);
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--sumi);
+    line-height: 1.1;
+}
+
+.mg-type-sub {
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--sumi-3);
 }
 
 .mg-type-count {
@@ -412,26 +454,3 @@
     border: 1px solid var(--line-1);
 }
 
-/* ── Footer — "See all in feed" ─────────────────────────────────────────── */
-
-.mg-panel-footer {
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--line-1);
-    display: flex;
-    justify-content: flex-end;
-}
-
-.mg-panel-feed-link {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-family: var(--sans);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--take);
-    text-decoration: none;
-    transition: opacity .1s ease;
-}
-
-.mg-panel-feed-link:hover { opacity: 0.75; }
-.mg-panel-feed-link:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 3px; }
