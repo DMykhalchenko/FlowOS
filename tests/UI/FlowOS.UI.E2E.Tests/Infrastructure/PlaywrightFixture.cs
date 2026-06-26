@@ -26,7 +26,10 @@ public sealed class PlaywrightFixture : IAsyncLifetime
     public IBrowser BrowserFor(BrowserProfile profile) => profile switch
     {
         BrowserProfile.Desktop => Chromium,
+        BrowserProfile.DesktopWide => Chromium,
+        BrowserProfile.IPhone11 => WebKit,
         BrowserProfile.IPhone15 => WebKit,
+        BrowserProfile.IPad => WebKit,
         _ => throw new ArgumentOutOfRangeException(nameof(profile)),
     };
 }
