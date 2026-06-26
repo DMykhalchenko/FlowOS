@@ -17,12 +17,14 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
         var slug = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLUG") ?? "demo";
 
         await using var context = await _pw.BrowserFor(profile).NewContextAsync(BrowserProfiles.ForProfile(profile));
-        var page = await context.NewPageAsync();
+        await TraceHelper.RunAsync(context, nameof(ClassesPage_Loads_WithoutServerError), profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            var response = await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/classes");
 
-        var response = await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/classes");
-
-        Assert.NotNull(response);
-        Assert.True(response.Status < 500, $"HTTP {response.Status} on /s/{slug}/classes");
+            Assert.NotNull(response);
+            Assert.True(response.Status < 500, $"HTTP {response.Status} on /s/{slug}/classes");
+        });
     }
 
     [Theory]
@@ -35,13 +37,15 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
         if (string.IsNullOrWhiteSpace(slotId)) return;
 
         await using var context = await _pw.BrowserFor(profile).NewContextAsync(BrowserProfiles.ForProfile(profile));
-        var page = await context.NewPageAsync();
+        await TraceHelper.RunAsync(context, nameof(BookingPage_Loads_WhenSlotIdProvided), profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            var response = await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/book/{slotId}");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        var response = await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/book/{slotId}");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-
-        Assert.NotNull(response);
-        Assert.True(response.Status < 500, $"HTTP {response.Status} on /s/{slug}/book/{slotId}");
+            Assert.NotNull(response);
+            Assert.True(response.Status < 500, $"HTTP {response.Status} on /s/{slug}/book/{slotId}");
+        });
     }
 
     [Theory]
@@ -50,18 +54,21 @@ public sealed class BookingFlowTests : IClassFixture<PlaywrightFixture>
     public async Task BookingFlow_CompletesWithoutJsError(BrowserProfile profile)
     {
         var slug = Environment.GetEnvironmentVariable("FLOWOS_E2E_TEST_SLUG") ?? "demo";
-
         var jsErrors = new List<string>();
+
         await using var context = await AuthHelper.NewAuthenticatedContextAsync(_pw, profile, Email, Password);
         if (context is null) return;
         await using var _ = context;
 
-        var page = await context.NewPageAsync();
-        page.PageError += (_, err) => jsErrors.Add(err);
+        await TraceHelper.RunAsync(context, nameof(BookingFlow_CompletesWithoutJsError), profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            page.PageError += (_, err) => jsErrors.Add(err);
 
-        await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/classes");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await page.GotoAsync($"{_pw.BaseUrl}/s/{slug}/classes");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        Assert.Empty(jsErrors);
+            Assert.Empty(jsErrors);
+        });
     }
 }

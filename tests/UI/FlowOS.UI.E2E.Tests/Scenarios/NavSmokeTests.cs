@@ -73,11 +73,14 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
         if (context is null) return;
         await using var _ = context;
 
-        var page = await context.NewPageAsync();
-        var response = await page.GotoAsync($"{_pw.BaseUrl}{path}");
-        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await TraceHelper.RunAsync(context, $"nav-smoke{path.Replace('/', '-')}", profile, async () =>
+        {
+            var page = await context.NewPageAsync();
+            var response = await page.GotoAsync($"{_pw.BaseUrl}{path}");
+            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        Assert.NotNull(response);
-        Assert.True(response.Status < 500, $"HTTP {response.Status} on {path} [{profile}] after sign-in");
+            Assert.NotNull(response);
+            Assert.True(response.Status < 500, $"HTTP {response.Status} on {path} [{profile}] after sign-in");
+        });
     }
 }
