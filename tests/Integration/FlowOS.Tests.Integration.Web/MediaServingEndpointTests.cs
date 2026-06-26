@@ -5,6 +5,8 @@ using FlowOS.BuildingBlocks.Domain.Media;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Media;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Platform.Domain.Tenants;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -213,6 +215,11 @@ internal sealed class MediaServingWebFactory : WebApplicationFactory<Program>
                 options.DefaultChallengeScheme = MediaTestAuthHandler.SchemeName;
                 options.DefaultScheme = MediaTestAuthHandler.SchemeName;
             });
+
+            // TenantSuspensionMiddleware runs after UseAuthentication() and queries ITenantStatusQuery
+            // for authenticated requests. These tests exercise media isolation, not tenant status,
+            // so always return Active to avoid opening a real PostgreSQL connection.
+            services.AddScoped<ITenantStatusQuery, AlwaysActiveTenantStatusQuery>();
         });
     }
 
@@ -250,4 +257,10 @@ internal sealed class MediaTestAuthHandler : AuthenticationHandler<Authenticatio
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));
     }
+}
+
+internal sealed class AlwaysActiveTenantStatusQuery : ITenantStatusQuery
+{
+    public Task<TenantStatus?> GetStatusAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => Task.FromResult<TenantStatus?>(TenantStatus.Active);
 }
