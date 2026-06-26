@@ -52,6 +52,7 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Serilog.Sinks.InMemory" Version="2.0.0" />
     <PackageVersion Include="Serilog.Sinks.OpenTelemetry" Version="4.2.0" />
+    <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
     <PackageVersion Include="Spectre.Console" Version="0.56.0" />
     <PackageVersion Include="Telegram.Bot" Version="22.6.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="3.10.0" />
