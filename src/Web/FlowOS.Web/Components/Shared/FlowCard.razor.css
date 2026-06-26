@@ -98,11 +98,6 @@
     flex-wrap: wrap;
 }
 
-.fc-time {
-    font: var(--text-sm)/1 var(--num);
-    color: var(--sumi-2);
-}
-
 .fc-loc {
     display: flex;
     align-items: center;
@@ -140,6 +135,29 @@
 .fc-cap-count {
     font: var(--text-xs)/1 var(--num);
     color: var(--sumi-3);
+}
+
+/* ── Right column (z2 time display) ─────────────────────────────────────── */
+
+.fc-right {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding: 0 var(--space-2) 0 var(--space-1);
+}
+
+.fc-rtime {
+    font: 700 13px/1 var(--num);
+    color: var(--sumi);
+    white-space: nowrap;
+}
+
+.fc-rwhen {
+    font: var(--text-xs)/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
 }
 
 /* ── Open button ─────────────────────────────────────────────────────────── */

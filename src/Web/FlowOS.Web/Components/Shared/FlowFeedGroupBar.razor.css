@@ -1,82 +1,110 @@
-/* Стрічка ring — tonal panel separated from the drum by tone + a soft shadow. Active centred and
-   full; neighbours peek and recede; stripes between. No fills — state is contrast + coming forward. */
+/* Стрічка ring — horizontal drum; active centred + take glow; neighbours recede via
+   scale + opacity. Fixed-width items so the drum width is predictable; edges fade via mask.
+   No fills — state is colour + contrast + coming forward (component-canon §6a). */
 .fr {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0;
-    padding: 10px 14px;
+    padding: 11px 0 12px;
     background: var(--paper-1);
-    border-radius: 16px;
-    box-shadow: 0 6px 16px -12px rgba(0, 0, 0, .35);
-    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    position: relative;
+    z-index: 5;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .07);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
 }
 
-.fr-active {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 7px;
-    padding: 2px 14px;
+/* Each ring item — same width, centred label + optional badge */
+.fr-active,
+.fr-peek {
+    flex: 0 0 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    position: relative;
+}
+
+/* Vertical hairline separator between items */
+.fr-peek + .fr-stripe + .fr-active::before,
+.fr-active + .fr-stripe + .fr-peek::before,
+.fr-stripe {
     flex: 0 0 auto;
+    width: 1px;
+    height: 56%;
+    align-self: center;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 20% 80%, transparent);
 }
 
-.fr-active-label {
-    font-family: 'Zen Old Mincho', serif;
-    font-size: 18px;
-    color: var(--sumi);
-    white-space: nowrap;
-    text-shadow: 0 0 14px var(--take-glow);
-}
-
-.fr-count {
-    font-family: 'Zen Kaku Gothic Antique', sans-serif;
-    font-size: 12px;
-    font-weight: 700;
+/* Active item — take colour + soft glow; the ring "came forward" */
+.fr-active {
     color: var(--take);
 }
 
-/* peeking neighbours — recede via scale + atmospheric fade */
+.fr-active-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--take);
+    white-space: nowrap;
+    text-shadow: 0 0 8px var(--take-glow);
+}
+
+.fr-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--take);
+    color: var(--paper);
+    font: 700 10px/16px var(--num);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 6px var(--take-glow);
+}
+
+/* Peeking neighbours — same width, recede via scale + opacity */
 .fr-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
-    padding: 2px 6px;
-    max-width: 33%;
-    transform: scale(.86);
-    opacity: .42;
+    transform: scale(.88);
+    opacity: .52;
     transition: opacity .18s ease, transform .18s ease;
 }
 
 .fr-peek:hover,
 .fr-peek:focus-visible {
-    opacity: .7;
-    transform: scale(.92);
+    opacity: .74;
+    transform: scale(.94);
     outline: none;
 }
 
 .fr-peek-label {
-    font-family: 'Zen Old Mincho', serif;
-    font-size: 14px;
+    font: 600 14px/1 var(--sans);
     color: var(--sumi-3);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: block;
 }
 
-/* stripe separators — narrow line, widen toward the active centre to read as movement */
+/* Stripe separators (rendered as empty spans between items) */
 .fr-stripe {
+    display: block;
     flex: 0 0 auto;
     width: 1px;
-    height: 18px;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 30% 70%, transparent);
+    height: 58%;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 20% 80%, transparent);
+    border-radius: 1px;
+    align-self: center;
+    padding: 0;
 }
 
 :global(.t-dark) .fr {
-    box-shadow: 0 6px 18px -12px rgba(0, 0, 0, .6);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -22,7 +22,6 @@
         <div class="fc-studio">@Item.StudioName</div>
         <div class="fc-title">@Item.Title</div>
         <div class="fc-meta">
-            <span class="fc-time">@_timeLabel</span>
             @if (!string.IsNullOrEmpty(Item.Location))
             {
                 <span class="fc-loc">
@@ -53,6 +52,13 @@
             </div>
         </div>
     </div>
+    <div class="fc-right">
+        <span class="fc-rtime">@_startTime</span>
+        @if (!string.IsNullOrEmpty(_relativeDay))
+        {
+            <span class="fc-rwhen">@_relativeDay</span>
+        }
+    </div>
     <button type="button"
             class="fc-open"
             @onclick="HandleOpen"
@@ -68,7 +74,8 @@
     private string _initial = "?";
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private string _elementClass = "fc-card--default";
-    private string _timeLabel = string.Empty;
+    private string _startTime = string.Empty;
+    private string _relativeDay = string.Empty;
     private string _capAriaLabel = string.Empty;
     private int _filledDots;
 
@@ -89,8 +96,8 @@
         }
 
         var s = Item.StartUtc.ToLocalTime();
-        var e = Item.EndUtc.ToLocalTime();
-        _timeLabel = $"{s:HH:mm} – {e:HH:mm}";
+        _startTime = s.ToString("HH:mm");
+        _relativeDay = RelativeDay(s.Date);
 
         if (Item.CapacityBooked.HasValue && Item.CapacityTotal > 0)
         {
@@ -102,6 +109,20 @@
             _filledDots   = 0;
             _capAriaLabel = string.Empty;
         }
+    }
+
+    private static string RelativeDay(DateTime date)
+    {
+        var today = DateTime.Today;
+        var diff = (date - today).Days;
+        return diff switch
+        {
+            -1 => "вчора",
+             0 => "сьогодні",
+             1 => "завтра",
+            >= 2 and <= 6 => date.ToString("ddd", new System.Globalization.CultureInfo("uk-UA")),
+            _ => string.Empty,
+        };
     }
 
     private async Task HandleOpen() => await OnOpen.InvokeAsync();
