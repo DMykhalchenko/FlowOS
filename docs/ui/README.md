@@ -99,6 +99,7 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (valid context, 
 |---|---|
 | [`_archive/flow-line-system-spec_declined.md`](_archive/flow-line-system-spec_declined.md) | 🗄️ declined — decorative flow-line system; not implemented |
 | [`_archive/component-catalog.md`](_archive/component-catalog.md) | 🗄️ superseded — Blazor conventions merged into `component-canon.md §10`; family inventory was a useful list |
+| [`_archive/page-specifications.md`](_archive/page-specifications.md) | 🗄️ superseded — required-states merged into `page-canon.md §8`; page inventory moved to `sitemap.md` |
 
 ## Consolidation status (#1534)
 
@@ -106,9 +107,9 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (valid context, 
 |---|---|
 | 1 — README index + sitemap.md | ✅ done |
 | 2 — `component-canon.md` folds component-catalog (Blazor conventions merged, catalog archived) | ✅ done |
-| 3 — `page-canon.md` folds page-specifications + element-inventory + layout matrix | 🔜 pending — `page-specifications.md` still standalone; merge required-states section into page-canon |
+| 3 — `page-canon.md` folds page-specifications + element-inventory + layout matrix | ✅ done — required-states section merged into `page-canon.md §8`; `page-specifications.md` superseded |
 | 4 — `design-tokens.md` as single token reference | ✅ done |
-| 5 — Archive duplicated/stale docs | 🔜 partial — `component-catalog.md` archived; `design-system.md` marked superseded; `page-specifications.md` pending |
+| 5 — Archive duplicated/stale docs | ✅ done — `component-catalog.md` archived; `design-system.md` marked superseded; `page-specifications.md` superseded and archived |
 
 ---
 
