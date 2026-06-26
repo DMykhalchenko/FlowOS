@@ -18,6 +18,8 @@ public sealed class ScheduleSlot : ITenantOwned
     public StudioInstructorId? InstructorId { get; private set; }
     // DEC-034: links this slot to a RecurringSchedule materialisation group; null = standalone slot.
     public Guid? RecurrenceGroupId { get; private set; }
+    // Hall this slot is held in; null = no specific hall. When set, Capacity ≤ hall.Capacity (INV-SCH-HALL-001).
+    public HallId? HallId { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -31,7 +33,8 @@ public sealed class ScheduleSlot : ITenantOwned
         TimeRange timeRange,
         int capacity,
         StudioInstructorId? instructorId,
-        Guid? recurrenceGroupId)
+        Guid? recurrenceGroupId,
+        HallId? hallId)
     {
         Id = id;
         TenantId = tenantId;
@@ -41,6 +44,7 @@ public sealed class ScheduleSlot : ITenantOwned
         Status = ScheduleSlotStatus.Draft;
         InstructorId = instructorId;
         RecurrenceGroupId = recurrenceGroupId;
+        HallId = hallId;
     }
 
     public static ScheduleSlot Create(
@@ -49,7 +53,9 @@ public sealed class ScheduleSlot : ITenantOwned
         TimeRange timeRange,
         int capacity,
         StudioInstructorId? instructorId = null,
-        Guid? recurrenceGroupId = null)
+        Guid? recurrenceGroupId = null,
+        HallId? hallId = null,
+        int? hallCapacity = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -63,7 +69,10 @@ public sealed class ScheduleSlot : ITenantOwned
         if (capacity <= 0)
             throw new InvalidOperationException("schedule.capacity_invalid");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId);
+        if (hallId.HasValue && hallCapacity.HasValue && capacity > hallCapacity.Value)
+            throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         if (instructorId.HasValue)

@@ -1,0 +1,6 @@
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+
+namespace FlowOS.Modules.Scheduling.Domain.Events;
+
+public sealed record HallCreated(TenantId TenantId, HallId HallId, string Name, int Capacity, DateTimeOffset OccurredAt);

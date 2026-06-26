@@ -1,0 +1,103 @@
+@page "/practitioner/calendar"
+@attribute [Authorize]
+@using FlowOS.Web.Components
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IHostCalendarClient Client
+@inject NavigationManager Nav
+
+<PageTitle>Розклад</PageTitle>
+
+<div class="hcal-shell">
+    <header class="hcal-nav">
+        <button type="button" class="hcal-nav-btn" @onclick="PrevDay">
+            <FlowIcon Name="chevron-left" Size="18" />
+        </button>
+        <span class="hcal-nav-date">@_date.ToString("d MMMM, ddd")</span>
+        <button type="button" class="hcal-nav-btn" @onclick="NextDay">
+            <FlowIcon Name="chevron-right" Size="18" />
+        </button>
+        <a href="/practitioner/venues" class="hcal-nav-link">Зали</a>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="hcal-skel" aria-busy="true"></div>
+    }
+    else if (_day is null)
+    {
+        <p class="hcal-msg" role="alert">Не вдалося завантажити.</p>
+        <button type="button" class="hcal-retry" @onclick="LoadAsync">Спробувати знову</button>
+    }
+    else if (_day.Lanes.Count == 0)
+    {
+        <p class="hcal-empty">Немає занять на цей день.</p>
+    }
+    else
+    {
+        <div class="hcal-lanes">
+            @foreach (var lane in _day.Lanes)
+            {
+                <div class="hcal-lane">
+                    <div class="hcal-lane-head">
+                        @(lane.HallName ?? "Без залу")
+                    </div>
+                    <div class="hcal-lane-slots">
+                        @foreach (var slot in lane.Slots)
+                        {
+                            <div class="hcal-slot hcal-slot--@slot.Status.ToLower()">
+                                <span class="hcal-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm")–@slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+                                <span class="hcal-slot-title">@slot.Title</span>
+                                @if (slot.InstructorName is not null)
+                                {
+                                    <span class="hcal-slot-inst">@slot.InstructorName</span>
+                                }
+                                <span class="hcal-slot-cap">@slot.Capacity ос.</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private Guid? _tenantId;
+    private DateOnly _date = DateOnly.FromDateTime(DateTime.Today);
+    private HostCalendarDay? _day;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ResolveIdentityAsync();
+        await LoadAsync();
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthState is null) return;
+        var user = (await AuthState).User;
+        var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true; _day = null;
+        try
+        {
+            if (_tenantId is null) { _loading = false; return; }
+            _day = await Client.GetCalendarAsync(_tenantId.Value, _date, CancellationToken.None);
+        }
+        catch { _day = null; }
+        finally { _loading = false; }
+    }
+
+    private async Task PrevDay() { _date = _date.AddDays(-1); await LoadAsync(); }
+    private async Task NextDay() { _date = _date.AddDays(1); await LoadAsync(); }
+}

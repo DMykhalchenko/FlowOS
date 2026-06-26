@@ -95,6 +95,9 @@ public sealed class DiscoverPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<ScheduleSlot>>([]);
 
+        public Task<IReadOnlyList<ScheduleSlot>> GetActiveByTenantAndDateRangeAsync(TenantId tenantId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<ScheduleSlot>>([]);
+
         public Task AddAsync(ScheduleSlot slot, CancellationToken cancellationToken)
             => Task.CompletedTask;
 
