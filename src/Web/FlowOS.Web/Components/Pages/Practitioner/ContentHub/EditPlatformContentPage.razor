@@ -12,191 +12,135 @@
 
 <PageTitle>@(_page?.Title ?? "Edit page") — FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="epcp-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">Content hub</p>
-            <h1 id="epcp-title">@(_page?.Title ?? "Edit page")</h1>
+@if (_forbidden)
+{
+    <div class="ch-state" role="alert">
+        <p>Practitioner account could not be resolved.</p>
+        <a href="/practitioner/content">Back</a>
+    </div>
+}
+else if (_loading)
+{
+    <div class="ch-state" aria-busy="true"><p class="flow-muted">Loading…</p></div>
+}
+else if (_page is null)
+{
+    <div class="ch-state" role="alert">
+        <p>This content page does not exist or you do not have access.</p>
+        <a href="/practitioner/content">Back</a>
+    </div>
+}
+else
+{
+    <div class="ch-editor-shell">
+
+        @* ── Top bar: back + eyebrow ─────────────────────────────────── *@
+        <div class="ch-ptitle">
+            <button class="ch-back" @onclick="GoBack" aria-label="Back to Content Hub">
+                <FlowIcon Name="chevron-left" Size="18" />
+            </button>
+            <span class="ch-eyebrow">Контент-хаб</span>
+            <span class="ch-status @BadgeClass(_page.Status)">@_page.Status</span>
         </div>
-        <FlowButton Text="Back to content"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/practitioner/content"))" />
-    </header>
 
-    @if (_forbidden)
-    {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Your practitioner account could not be resolved.</p>
-        </section>
-    }
-    else if (_loading)
-    {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading…</p>
-        </section>
-    }
-    else if (_page is null)
-    {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Page not found</h2>
-            <p>This content page does not exist or you do not have access to it.</p>
-        </section>
-    }
-    else
-    {
-        <section class="flow-panel" aria-label="Edit content page">
-            <div class="flow-field-row flow-field-row-meta">
-                <span class="@BadgeClass(_page.Status)">@_page.Status</span>
-                <span class="flow-muted">Updated @_page.UpdatedAt.ToString("d MMM yyyy")</span>
+        @* ── Slug display row ────────────────────────────────────────── *@
+        <div class="ch-slug-row">
+            <FlowIcon Name="link" Size="14" />
+            <span class="ch-slug-url">/p/…/pages/<b>@(_model.Slug ?? _page.Slug)</b></span>
+            @if (_slugChanged)
+            {
+                <span class="ch-slug-badge">URL зміниться</span>
+            }
+        </div>
+        @if (_slugChanged)
+        {
+            <div class="ch-slug-warn" role="alert">
+                Зміна slug переміщує публічну URL-адресу. Старі посилання перестануть працювати.
             </div>
+        }
 
-            <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
-                <DataAnnotationsValidator />
-                <FlowForm>
-                    <FlowField Label="Title">
-                        <FlowInput Name="page-title"
-                                   @bind-Value="@_model.Title"
-                                   Placeholder="Page title" />
-                        <ValidationMessage For="@(() => _model.Title)" />
-                    </FlowField>
-                    <FlowField Label="Slug">
-                        <FlowInput Name="page-slug"
-                                   @bind-Value="@_model.Slug"
-                                   Placeholder="page-slug" />
-                        <ValidationMessage For="@(() => _model.Slug)" />
-                    </FlowField>
+        @* ── Title + Slug fields ──────────────────────────────────────── *@
+        <EditForm Model="@_model" OnValidSubmit="@SaveAsync" class="ch-meta-form" id="ch-meta">
+            <DataAnnotationsValidator />
+            <FlowField Label="Назва сторінки">
+                <FlowInput Name="page-title" @bind-Value="@_model.Title" Placeholder="Назва" />
+                <ValidationMessage For="@(() => _model.Title)" />
+            </FlowField>
+            <FlowField Label="Slug">
+                <FlowInput Name="page-slug" @bind-Value="@_model.Slug" Placeholder="page-slug"
+                           @oninput="@OnSlugInput" />
+                <ValidationMessage For="@(() => _model.Slug)" />
+            </FlowField>
+        </EditForm>
 
-                    <FlowField Label="Blocks">
-                        <div class="epcp-blocks" role="list">
-                            @for (int i = 0; i < _blocks.Count; i++)
-                            {
-                                var block = _blocks[i];
-                                var idx = i;
-                                <div class="epcp-block" role="listitem">
-                                    <div class="epcp-block-toolbar">
-                                        <span class="epcp-block-type">@block.BlockType</span>
-                                        <div class="epcp-block-actions">
-                                            <FlowButton Text="▲" Style="FlowButtonStyle.Ghost" Disabled="@(idx == 0 || _isMutating)" Click="@(() => MoveUp(idx))" />
-                                            <FlowButton Text="▼" Style="FlowButtonStyle.Ghost" Disabled="@(idx == _blocks.Count - 1 || _isMutating)" Click="@(() => MoveDown(idx))" />
-                                            <FlowButton Text="Remove" Style="FlowButtonStyle.Destructive" Disabled="@_isMutating" Click="@(() => RemoveBlock(idx))" />
-                                        </div>
-                                    </div>
-                                    @if (block.BlockType == "Heading")
-                                    {
-                                        <FlowInput Name="@($"block-heading-{idx}")" @bind-Value="@block.HeadingText" Placeholder="Heading text" />
-                                        <select class="flow-select" aria-label="Heading level" @bind="@block.HeadingLevel" disabled="@_isMutating">
-                                            <option value="1">H1</option>
-                                            <option value="2">H2</option>
-                                            <option value="3">H3</option>
-                                            <option value="4">H4</option>
-                                        </select>
-                                    }
-                                    else if (block.BlockType == "RichText")
-                                    {
-                                        <FlowInput Name="@($"block-richtext-{idx}")" @bind-Value="@block.Markdown" Placeholder="Write your content…" />
-                                    }
-                                    else if (block.BlockType == "Cta")
-                                    {
-                                        <FlowInput Name="@($"block-cta-label-{idx}")" @bind-Value="@block.CtaLabel" Placeholder="Button label" />
-                                        <FlowInput Name="@($"block-cta-url-{idx}")" @bind-Value="@block.CtaUrl" Placeholder="https://…" />
-                                    }
-                                                    else if (block.BlockType == "Embed")
-                                    {
-                                        <FlowInput Name="@($"block-embed-url-{idx}")" @bind-Value="@block.EmbedUrl" Placeholder="Embed URL" />
-                                        <FlowInput Name="@($"block-embed-caption-{idx}")" @bind-Value="@block.EmbedCaption" Placeholder="Caption (optional)" />
-                                    }
-                                    else if (block.BlockType == "Image")
-                                    {
-                                        <FlowInput Name="@($"block-img-ref-{idx}")" @bind-Value="@block.ImageMediaRef" Placeholder="Media ref (e.g. p.abc.def)" />
-                                        <FlowInput Name="@($"block-img-alt-{idx}")" @bind-Value="@block.ImageAltText" Placeholder="Alt text" />
-                                        <FlowInput Name="@($"block-img-cap-{idx}")" @bind-Value="@block.ImageCaption" Placeholder="Caption (optional)" />
-                                    }
-                                    else if (block.BlockType == "Gallery")
-                                    {
-                                        @foreach (var (gi, gIdx) in block.GalleryItems.Select((g, j) => (g, j)))
-                                        {
-                                            var capturedGi = gi;
-                                            var capturedGIdx = gIdx;
-                                            <div class="epcp-gallery-item">
-                                                <FlowInput Name="@($"block-gal-ref-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.MediaRef" Placeholder="Media ref" />
-                                                <FlowInput Name="@($"block-gal-alt-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.AltText" Placeholder="Alt text" />
-                                                <FlowInput Name="@($"block-gal-cap-{idx}-{capturedGIdx}")" @bind-Value="@capturedGi.Caption" Placeholder="Caption (optional)" />
-                                                <FlowButton Text="Remove item" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
-                                                            Disabled="@_isMutating" Click="@(() => block.GalleryItems.RemoveAt(capturedGIdx))" />
-                                            </div>
-                                        }
-                                        <FlowButton Text="Add image" Icon="add" Style="FlowButtonStyle.Secondary" Size="FlowButtonSize.Small"
-                                                    Disabled="@_isMutating"
-                                                    Click="@(() => block.GalleryItems.Add(new GalleryEditorItem()))" />
-                                    }
-                                </div>
-                            }
-                        </div>
+        @* ── Block drum ───────────────────────────────────────────────── *@
+        <div class="ch-drum" aria-label="Blocks">
+            <ContentBlockEditor Blocks="@_blocks" Disabled="@_isMutating" />
+        </div>
 
-                        <div class="epcp-add-row">
-                            <select class="flow-select" aria-label="Block type" @bind="@_newBlockType" disabled="@_isMutating">
-                                <option value="RichText">Rich Text</option>
-                                <option value="Heading">Heading</option>
-                                <option value="Cta">CTA</option>
-                                <option value="Embed">Embed</option>
-                                <option value="Image">Image</option>
-                                <option value="Gallery">Gallery</option>
-                            </select>
-                            <FlowButton Text="Add block" Icon="add" Style="FlowButtonStyle.Secondary" Disabled="@_isMutating" Click="@AddBlock" />
-                        </div>
-                    </FlowField>
+        @* ── SEO (collapsed by default) ──────────────────────────────── *@
+        <details class="ch-seo">
+            <summary>SEO</summary>
+            <FlowField Label="Meta title">
+                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="Назва для пошуковиків" />
+            </FlowField>
+            <FlowField Label="Meta description">
+                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="Короткий опис" />
+            </FlowField>
+            <FlowField Label="OG image URL">
+                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="https://…" />
+            </FlowField>
+        </details>
 
-                    <details class="flow-details">
-                        <summary class="flow-muted">SEO</summary>
-                        <div class="flow-details-content">
-                            <FlowField Label="Meta title">
-                                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="Page title for search engines" />
-                            </FlowField>
-                            <FlowField Label="Meta description">
-                                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="Brief description for search engines" />
-                            </FlowField>
-                            <FlowField Label="OG image URL">
-                                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="https://…" />
-                            </FlowField>
-                        </div>
-                    </details>
+        @* ── Secondary lifecycle ─────────────────────────────────────── *@
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+        <div class="ch-secondary">
+            @if (_page.Status == "Published")
+            {
+                <FlowButton Text="Скасувати публікацію" Icon="unpublished"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@_isMutating" Click="@UnpublishAsync" />
+            }
+            @if (_page.Status != "Archived")
+            {
+                <FlowButton Text="Архів" Icon="archive"
+                            Style="FlowButtonStyle.Destructive"
+                            Disabled="@_isMutating" Click="@ArchiveAsync" />
+            }
+        </div>
 
-                    @if (!string.IsNullOrWhiteSpace(_message))
-                    {
-                        <p class="@MessageClass" role="status">@_message</p>
-                    }
+        @* ── Contextual dock: Закрити · Guide · Save/Publish ─────────── *@
+        <div class="ch-dock-fade" aria-hidden="true"></div>
+        <div class="ch-dock" role="toolbar" aria-label="Editing actions">
+            <button class="ch-dk" @onclick="GoBack">
+                <FlowIcon Name="close" Size="20" />
+                <span>Закрити</span>
+            </button>
+            <button class="ch-dk" disabled title="Guide — coming soon">
+                <FlowIcon Name="guide" Size="20" />
+                <span>Guide</span>
+            </button>
+            @if (_page.Status == "Published")
+            {
+                <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@_isMutating">
+                    <FlowIcon Name="save" Size="20" />
+                    <span>@(_isMutating ? "…" : "Зберегти")</span>
+                </button>
+            }
+            else
+            {
+                <button class="ch-dk ch-dk-prim" @onclick="SaveThenPublishAsync" disabled="@_isMutating">
+                    <FlowIcon Name="publish" Size="20" />
+                    <span>@(_isMutating ? "…" : "Опублікувати")</span>
+                </button>
+            }
+        </div>
 
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isMutating ? "Saving…" : "Save")"
-                                    Icon="save"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_isMutating" />
-                    </div>
-                </FlowForm>
-            </EditForm>
-        </section>
-
-        <section class="flow-panel" aria-label="Lifecycle">
-            <h2>Publish</h2>
-            <div class="flow-action-row">
-                @if (_page.Status == "Draft" || _page.Status == "Archived")
-                {
-                    <FlowButton Text="Publish" Icon="publish" Disabled="@_isMutating" Click="@PublishAsync" />
-                }
-                @if (_page.Status == "Published")
-                {
-                    <FlowButton Text="Unpublish" Icon="unpublished" Style="FlowButtonStyle.Secondary" Disabled="@_isMutating" Click="@UnpublishAsync" />
-                }
-                @if (_page.Status != "Archived")
-                {
-                    <FlowButton Text="Archive" Icon="archive" Style="FlowButtonStyle.Destructive" Disabled="@_isMutating" Click="@ArchiveAsync" />
-                }
-            </div>
-        </section>
-    }
-</section>
+    </div>
+}
 
 @code {
     [Parameter] public Guid Id { get; set; }
@@ -211,9 +155,9 @@
     private bool _isMutating;
     private bool _loading = true;
     private bool _forbidden;
-    private string _newBlockType = "RichText";
+    private bool _slugChanged;
 
-    private readonly List<BlockEditorItem> _blocks = [];
+    private readonly List<ContentBlockEditorItem> _blocks = [];
     private readonly EditModel _model = new();
 
     private string MessageClass => _isSuccess
@@ -239,6 +183,7 @@
     private async Task LoadPageAsync()
     {
         _loading = true;
+        _slugChanged = false;
 
         try
         {
@@ -263,9 +208,11 @@
         _blocks.Clear();
         foreach (var b in page.Blocks.OrderBy(x => x.Order))
         {
-            _blocks.Add(new BlockEditorItem
+            _blocks.Add(new ContentBlockEditorItem
             {
+                ExistingId = b.Id,
                 BlockType = b.BlockType,
+                Order = b.Order,
                 HeadingText = b.HeadingText,
                 HeadingLevel = b.HeadingLevel ?? 2,
                 Markdown = b.Markdown,
@@ -283,28 +230,13 @@
         }
     }
 
-    private void AddBlock()
+    private void OnSlugInput(ChangeEventArgs e)
     {
-        _blocks.Add(new BlockEditorItem { BlockType = _newBlockType, HeadingLevel = 2 });
+        _model.Slug = e.Value?.ToString();
+        _slugChanged = _model.Slug != _page?.Slug;
     }
 
-    private void RemoveBlock(int idx)
-    {
-        if (idx >= 0 && idx < _blocks.Count)
-            _blocks.RemoveAt(idx);
-    }
-
-    private void MoveUp(int idx)
-    {
-        if (idx <= 0) return;
-        (_blocks[idx], _blocks[idx - 1]) = (_blocks[idx - 1], _blocks[idx]);
-    }
-
-    private void MoveDown(int idx)
-    {
-        if (idx >= _blocks.Count - 1) return;
-        (_blocks[idx], _blocks[idx + 1]) = (_blocks[idx + 1], _blocks[idx]);
-    }
+    private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
     private IReadOnlyList<ContentBlockRequest> BuildBlockRequests() =>
         _blocks.Select((b, i) => new ContentBlockRequest(
@@ -325,10 +257,11 @@
 
         try
         {
-            if (_model.Slug != _page.Slug)
+            if (_slugChanged && _model.Slug is not null)
             {
                 _page = await ContentClient.ChangeSlugAsync(
-                    _actorId.Value, Id, _model.Slug!, CancellationToken.None);
+                    _actorId.Value, Id, _model.Slug, CancellationToken.None);
+                _slugChanged = false;
             }
 
             _page = await ContentClient.UpdatePageAsync(
@@ -337,7 +270,7 @@
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Saved.";
+            _message = "Збережено.";
             PopulateModel(_page);
         }
         catch (InvalidOperationException ex)
@@ -348,12 +281,19 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred.";
+            _message = "Сталася помилка.";
         }
         finally
         {
             _isMutating = false;
         }
+    }
+
+    private async Task SaveThenPublishAsync()
+    {
+        await SaveAsync();
+        if (_isSuccess)
+            await PublishAsync(default!);
     }
 
     private async Task PublishAsync(MouseEventArgs _)
@@ -366,7 +306,7 @@
         {
             _page = await ContentClient.PublishAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Published.";
+            _message = "Опубліковано.";
         }
         catch (InvalidOperationException ex)
         {
@@ -376,7 +316,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred.";
+            _message = "Сталася помилка.";
         }
         finally
         {
@@ -394,7 +334,7 @@
         {
             _page = await ContentClient.UnpublishAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Unpublished.";
+            _message = "Публікацію скасовано.";
         }
         catch (InvalidOperationException ex)
         {
@@ -404,7 +344,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred.";
+            _message = "Сталася помилка.";
         }
         finally
         {
@@ -422,7 +362,7 @@
         {
             _page = await ContentClient.ArchiveAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Archived.";
+            _message = "Заархівовано.";
         }
         catch (InvalidOperationException ex)
         {
@@ -432,7 +372,7 @@
         catch
         {
             _isSuccess = false;
-            _message = "An unexpected error occurred.";
+            _message = "Сталася помилка.";
         }
         finally
         {
@@ -446,22 +386,6 @@
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    private sealed class BlockEditorItem
-    {
-        public string BlockType { get; set; } = "RichText";
-        public string? HeadingText { get; set; }
-        public int HeadingLevel { get; set; } = 2;
-        public string? Markdown { get; set; }
-        public string? CtaLabel { get; set; }
-        public string? CtaUrl { get; set; }
-        public string? EmbedUrl { get; set; }
-        public string? EmbedCaption { get; set; }
-        public string? ImageMediaRef { get; set; }
-        public string? ImageAltText { get; set; }
-        public string? ImageCaption { get; set; }
-        public List<GalleryEditorItem> GalleryItems { get; set; } = [];
     }
 
     private sealed class EditModel

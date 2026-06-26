@@ -1,60 +1,183 @@
-.epcp-blocks {
+/* Content Hub block editor — editing-surface canon (content-hub.html, #1621) */
+
+.ch-state {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3, 0.75rem);
+    align-items: center;
+    gap: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--sumi-3);
 }
 
-.epcp-block {
-    border: 1px solid var(--color-border, #e0ddd8);
-    border-radius: var(--radius-2, 6px);
-    overflow: hidden;
-    padding: var(--space-3, 0.75rem);
+/* ── Editor shell ──────────────────────────────────────────── */
+
+.ch-editor-shell {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 0 140px;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2, 0.5rem);
 }
 
-.epcp-block-toolbar {
+/* ── Top bar ───────────────────────────────────────────────── */
+
+.ch-ptitle {
     display: flex;
     align-items: center;
-    gap: var(--space-2, 0.5rem);
-    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
 }
 
-.epcp-block-type {
-    font-size: var(--text-xs, 0.75rem);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-text-muted, #6b6560);
+.ch-back {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--sumi-3);
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.ch-back:hover { background: var(--paper-2); }
+.ch-back:focus-visible { outline: 2px solid var(--take); }
+
+.ch-eyebrow {
+    font: 500 12px/1 var(--sans);
+    color: var(--sumi-3);
+    letter-spacing: .01em;
     flex: 1;
 }
 
-.epcp-block-actions {
+/* ── Slug row ──────────────────────────────────────────────── */
+
+.ch-slug-row {
     display: flex;
-    gap: var(--space-1, 0.25rem);
+    align-items: center;
+    gap: 7px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    border-bottom: 1px solid var(--line);
 }
 
-.epcp-add-row {
+.ch-slug-url {
+    flex: 1;
+    font: 500 11.5px/1.2 monospace;
+    color: var(--sumi-2);
+    word-break: break-all;
+}
+
+.ch-slug-url b { color: var(--sumi); }
+
+.ch-slug-badge {
+    font: 600 10.5px/1 var(--sans);
+    color: var(--fire);
+    background: color-mix(in srgb, var(--fire) 12%, transparent);
+    padding: 2px 7px;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+
+.ch-slug-warn {
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--fire);
+    background: color-mix(in srgb, var(--fire) 8%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, var(--fire) 18%, transparent);
+}
+
+/* ── Meta form ─────────────────────────────────────────────── */
+
+.ch-meta-form {
+    padding: 16px 16px 0;
     display: flex;
-    gap: var(--space-2, 0.5rem);
-    align-items: center;
-    margin-top: var(--space-2, 0.5rem);
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* ── Block drum ────────────────────────────────────────────── */
+
+.ch-drum {
+    padding: 16px 16px 8px;
+}
+
+/* ── SEO collapsible ───────────────────────────────────────── */
+
+.ch-seo {
+    margin: 8px 16px 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.ch-seo > summary {
+    padding: 10px 14px;
+    font: 500 12px/1 var(--sans);
+    color: var(--sumi-3);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.ch-seo > summary::-webkit-details-marker { display: none; }
+.ch-seo[open] > summary { border-bottom: 1px solid var(--line); }
+
+/* ── Secondary lifecycle ───────────────────────────────────── */
+
+.ch-secondary {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 0;
     flex-wrap: wrap;
 }
 
-@media (max-width: 375px) {
-    .epcp-block-toolbar {
-        flex-direction: column;
-        align-items: flex-start;
-    }
+/* ── Contextual dock ───────────────────────────────────────── */
 
-    .epcp-add-row {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .epcp-add-row .flow-select {
-        width: 100%;
-    }
+.ch-dock-fade {
+    position: sticky;
+    bottom: 56px;
+    height: 40px;
+    background: linear-gradient(to top, var(--paper) 30%, transparent);
+    pointer-events: none;
+    margin-top: 16px;
 }
+
+.ch-dock {
+    position: sticky;
+    bottom: 12px;
+    display: flex;
+    background: var(--plate);
+    border-radius: 18px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.08);
+    margin: 0 16px;
+    z-index: 10;
+    overflow: hidden;
+}
+
+.ch-dk {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 10.5px/1 var(--sans);
+    color: var(--sumi-2);
+    transition: background .12s;
+}
+
+.ch-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
+.ch-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.ch-dk:disabled { opacity: .4; cursor: default; }
+
+.ch-dk-prim { color: var(--take); }
+.ch-dk-prim span { text-shadow: 0 0 6px var(--take-glow); }
