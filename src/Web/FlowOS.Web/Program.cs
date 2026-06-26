@@ -291,13 +291,15 @@ app.UseWhen(
     branch => branch.UseStatusCodePagesWithRedirects("/error/{0}"));
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseStaticFiles();
-app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<DomainProblemDetailsMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
 app.UseOutputCache();
 app.UseAuthentication();
+// Runs after authentication so context.User is populated; redirects suspended/deactivated tenants
+// to /account/tenant-unavailable instead of returning a raw 403 to the browser.
+app.UseMiddleware<TenantSuspensionMiddleware>();
 app.UseAuthorization();
 // After authentication so the user-setting culture provider can read the signed-in user's claim;
 // provider chain then falls through to cookie → Accept-Language → default (epic #942, #1014).

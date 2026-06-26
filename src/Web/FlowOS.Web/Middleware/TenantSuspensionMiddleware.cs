@@ -13,6 +13,16 @@ internal sealed class TenantSuspensionMiddleware
 
     public async Task InvokeAsync(HttpContext context, ITenantStatusQuery tenantStatusQuery)
     {
+        // Allow sign-out and the unavailable page itself to avoid redirect loops
+        var path = context.Request.Path;
+        if (path.StartsWithSegments("/account/tenant-unavailable") ||
+            path.StartsWithSegments("/account/sign-out") ||
+            path.StartsWithSegments("/account/logout"))
+        {
+            await _next(context);
+            return;
+        }
+
         if (context.User.Identity?.IsAuthenticated == true)
         {
             var rawId = context.User.FindFirstValue("tenant_id")
@@ -23,17 +33,25 @@ internal sealed class TenantSuspensionMiddleware
                 var status = await tenantStatusQuery.GetStatusAsync(tenantId, context.RequestAborted)
                     .ConfigureAwait(false);
 
-                if (status == TenantStatus.Suspended)
+                if (status is TenantStatus.Suspended or TenantStatus.Deactivated)
                 {
-                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                    context.Response.ContentType = "application/problem+json";
-                    await context.Response.WriteAsJsonAsync(new
+                    var accept = context.Request.Headers.Accept.ToString();
+                    if (accept.Contains("text/html", StringComparison.OrdinalIgnoreCase))
                     {
-                        status = 403,
-                        title = "Tenant is suspended.",
-                        type = "https://flowos.app/errors/tenant.suspended",
-                        errorCode = "tenant.suspended"
-                    }, context.RequestAborted).ConfigureAwait(false);
+                        context.Response.Redirect("/account/tenant-unavailable?state=suspended");
+                    }
+                    else
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        context.Response.ContentType = "application/problem+json";
+                        await context.Response.WriteAsJsonAsync(new
+                        {
+                            status = 403,
+                            title = "Tenant is suspended.",
+                            type = "https://flowos.app/errors/tenant.suspended",
+                            errorCode = "tenant.suspended"
+                        }, context.RequestAborted).ConfigureAwait(false);
+                    }
                     return;
                 }
             }

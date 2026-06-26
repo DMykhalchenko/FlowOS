@@ -1,0 +1,48 @@
+@page "/account/tenant-unavailable"
+@layout AccountLayout
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+
+<PageTitle>@Localizer["TenantUnavailable.PageTitle"] — FlowOS</PageTitle>
+
+<div class="tu-page">
+    <div class="tu-icon-wrap tu-icon-wrap--@_state" aria-hidden="true">
+        @if (_state == "setup-incomplete")
+        {
+            <FlowIcon Name="warning-triangle" Size="32" />
+        }
+        else
+        {
+            <FlowIcon Name="forbidden" Size="32" />
+        }
+    </div>
+
+    @if (_state == "setup-incomplete")
+    {
+        <h1 class="tu-title">@Localizer["TenantUnavailable.SetupIncomplete.Title"]</h1>
+        <p class="tu-body">@Localizer["TenantUnavailable.SetupIncomplete.Body"]</p>
+        <a href="/onboarding/host" class="tu-action tu-action--primary">@Localizer["TenantUnavailable.SetupIncomplete.Action"]</a>
+    }
+    else
+    {
+        <h1 class="tu-title">@Localizer["TenantUnavailable.Suspended.Title"]</h1>
+        <p class="tu-body">@Localizer["TenantUnavailable.Suspended.Body"]</p>
+        <a href="mailto:support@flowos.app" class="tu-action tu-action--primary">@Localizer["TenantUnavailable.Suspended.Action"]</a>
+    }
+
+    <a href="/account/sign-out" class="tu-action tu-action--secondary">@Localizer["TenantUnavailable.SignOut"]</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "state")]
+    public string? State { get; set; }
+
+    private string _state = "suspended";
+
+    protected override void OnParametersSet()
+    {
+        _state = State is "setup-incomplete" ? "setup-incomplete" : "suspended";
+    }
+}

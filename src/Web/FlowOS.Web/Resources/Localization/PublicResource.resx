@@ -1055,6 +1055,30 @@
   <data name="Calendar.DayTypeSchedule" xml:space="preserve">
     <value>schedule</value>
   </data>
+  <data name="TenantUnavailable.PageTitle" xml:space="preserve">
+    <value>Studio Unavailable</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Title" xml:space="preserve">
+    <value>Studio Suspended</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Body" xml:space="preserve">
+    <value>This studio has been suspended. Please contact support if you believe this is a mistake.</value>
+  </data>
+  <data name="TenantUnavailable.Suspended.Action" xml:space="preserve">
+    <value>Contact Support</value>
+  </data>
+  <data name="TenantUnavailable.SetupIncomplete.Title" xml:space="preserve">
+    <value>Studio Setup Incomplete</value>
+  </data>
+  <data name="TenantUnavailable.SetupIncomplete.Body" xml:space="preserve">
+    <value>This studio's setup is not yet complete. Continue setup to activate your studio.</value>
+  </data>
+  <data name="TenantUnavailable.SetupIncomplete.Action" xml:space="preserve">
+    <value>Continue Setup</value>
+  </data>
+  <data name="TenantUnavailable.SignOut" xml:space="preserve">
+    <value>Sign Out</value>
+  </data>
   <data name="Disciplines.PageTitle" xml:space="preserve">
     <value>Choose Your Disciplines — FlowOS</value>
   </data>
