@@ -102,8 +102,25 @@ The projection lives in the **Web layer** (the composition root — the only lay
 ## 8. Page archetypes & required states
 
 - **Archetypes:** Tenant-Mobile (375px+, single column, sticky CTA in thumb-zone) · Tenant-Desktop (same content, wider, master-detail) · Admin (tablet/laptop-first, must not break mobile) · Public-Marketing (landing, generous rhythm).
-- **Every page declares its states:** loading (skeleton, zero layout shift) · empty (message + the one relevant action) · error (retry) · forbidden · mutation (in-flight) · success/failure feedback. No raw status text, no exposed GUIDs/ISO datetimes.
 - **Auth default:** all pages require authentication (`_Imports.razor [Authorize]`); public pages declare `[AllowAnonymous]`. Navigation visibility is **not** authorization — direct routes still hit server-side policy.
+
+### Required states (every implemented page)
+
+Every page must handle all of the following states. No raw status text, no exposed GUIDs/ISO datetimes.
+
+| State | Description |
+|---|---|
+| **initial loading** | Skeleton layout — zero layout shift while data is in flight. |
+| **background refresh** | Data updating without a full skeleton re-render (e.g. polling, SignalR push). |
+| **empty data** | Friendly empty-state message + the one relevant next action (never just a blank list). |
+| **partial failure** | Some data loaded, some failed — show what's available; indicate the gap inline. |
+| **validation failure** | Per-field inline errors; form stays editable; no page navigation. |
+| **unauthorized (401)** | Redirect to sign-in preserving return URL; do not expose resource details. |
+| **forbidden (403)** | Explain missing permission without leaking resource data; offer a support/contact action. |
+| **tenant missing / suspended** | Explain the tenant state (setup incomplete · suspended); offer a support contact. |
+| **mutation pending** | Disable the triggering action; show in-flight indicator; prevent double-submit. |
+| **mutation success** | Confirm the outcome inline or via toast; no mandatory full-page reload. |
+| **mutation failure** | Explain what failed; keep state so the user can retry without re-entering data. |
 
 ### Layout-selection matrix
 
