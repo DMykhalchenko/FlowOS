@@ -1,31 +1,32 @@
 @* FlowFeedGroupBar — the Стрічка ring of feed groups (component-canon §6a, TRC-FEED-PROJECTION-001).
-   Active group is centred and full; neighbours peek (faded, recede); the ring WRAPS (after the last
-   comes the first); a по-одному ratchet steps by one. Label + count only — no sub-text. State is the
-   active group coming forward (motion/contrast), never a background fill. *@
+   Active group is centred with take glow; neighbours peek (scale+opacity, same width); the ring wraps.
+   All items are 140px wide — the active is contrast not size. *@
 
 @if (Tabs.Count > 0)
 {
     <div class="fr" role="tablist" aria-label="@AriaLabel">
         @if (Tabs.Count > 1)
         {
-            <button type="button" class="fr-peek fr-prev" @onclick="GoPrev" aria-label="@PrevLabel">
+            <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
+                    @onclick="GoPrev" aria-label="@PrevLabel">
                 <span class="fr-peek-label">@PrevTab.Label</span>
             </button>
-            <span class="fr-stripe" aria-hidden="true"></span>
+            <span class="fr-stripe" role="none" aria-hidden="true"></span>
         }
 
         <div class="fr-active" role="tab" aria-selected="true">
             <span class="fr-active-label">@Active.Label</span>
             @if (Active.Count is > 0)
             {
-                <span class="fr-count">@Active.Count</span>
+                <span class="fr-count" aria-label="@Active.Count">@Active.Count</span>
             }
         </div>
 
         @if (Tabs.Count > 1)
         {
-            <span class="fr-stripe" aria-hidden="true"></span>
-            <button type="button" class="fr-peek fr-next" @onclick="GoNext" aria-label="@NextLabel">
+            <span class="fr-stripe" role="none" aria-hidden="true"></span>
+            <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
+                    @onclick="GoNext" aria-label="@NextLabel">
                 <span class="fr-peek-label">@NextTab.Label</span>
             </button>
         }
