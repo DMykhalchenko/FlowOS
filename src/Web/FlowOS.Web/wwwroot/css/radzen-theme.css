@@ -363,20 +363,11 @@
     --take-rgb:   94,122,63;
     --paper-rgb:  232,221,200;
 
-    /* ── Bridged / promoted tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
-       Aliases bridge a parallel vocabulary that crept into component CSS (replace at call
-       sites over time, then drop the alias). Radii and the rose accent are genuine additions. */
+    /* ── Added tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
+       The deprecated --sp-*/--color-*/--radius-*/etc. bridge aliases were migrated to
+       washi at call sites and removed (#1731). These are the genuine additions. */
     --r-sm: 8px;  --r-md: 11px;  --r-lg: 14px;  --r-xl: 18px;  --r-pill: 100px;
-    --radius-1: var(--r-sm);  --radius-2: var(--r-md);
     --space-7: 28px;
-    --sp-1: var(--space-1); --sp-2: var(--space-2); --sp-3: var(--space-3);
-    --sp-4: var(--space-4); --sp-5: var(--space-5); --sp-6: var(--space-6);
-    --color-text: var(--sumi);  --color-text-muted: var(--sumi-3);
-    --color-surface: var(--paper-1);  --color-surface-2: var(--paper-2);
-    --color-border: var(--line);  --color-error: #b42318;
-    --text-1: var(--sumi);  --text-2: var(--sumi-2);  --text-3: var(--sumi-3);
-    --border: var(--line-1);  --zone-sunk: var(--paper-deep);  --sel: var(--take-lo);
-    --logo-color: var(--sumi);  --sumi-500: var(--sumi-2);  --font-mono: var(--font-family-mono);
     --take-line: color-mix(in srgb, var(--take) 35%, transparent);
     --take-dark: var(--take-hi);
     --ouchre-line: color-mix(in srgb, var(--ouchre) 30%, transparent);

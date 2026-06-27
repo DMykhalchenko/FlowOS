@@ -75,7 +75,7 @@
 
 /* active facet — tonal plane + take text (selection by tone/colour, not a filled pill) */
 .rfm-item.is-on {
-    background: var(--sel);
+    background: var(--take-lo);
     color: var(--take);
     text-shadow: 0 0 7px var(--take-glow);
 }

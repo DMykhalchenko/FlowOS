@@ -1,17 +1,17 @@
 .ml-shell {
-    padding: var(--sp-6) var(--sp-5);
+    padding: var(--space-6) var(--space-5);
     max-width: 860px;
 }
 
 .ml-header {
-    margin-bottom: var(--sp-6);
+    margin-bottom: var(--space-6);
 }
 
 .ml-title {
     font-size: 1.25rem;
     font-weight: 600;
     color: var(--sumi);
-    margin: 0 0 var(--sp-1);
+    margin: 0 0 var(--space-1);
 }
 
 .ml-subtitle {
@@ -24,8 +24,8 @@
 .ml-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: var(--sp-3);
-    margin-bottom: var(--sp-5);
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
 }
 
 @media (min-width: 640px) {
@@ -72,7 +72,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: var(--sp-2);
+    padding: var(--space-2);
     opacity: 0;
     transition: opacity 0.15s;
 }
@@ -95,7 +95,7 @@
     color: #fff;
     border: none;
     border-radius: var(--r-sm);
-    padding: var(--sp-1) var(--sp-3);
+    padding: var(--space-1) var(--space-3);
     font-size: 0.75rem;
     font-weight: 500;
     cursor: pointer;
@@ -115,21 +115,21 @@
 .ml-empty {
     color: var(--sumi-3);
     font-size: 0.875rem;
-    margin: 0 0 var(--sp-5);
+    margin: 0 0 var(--space-5);
 }
 
 .ml-max-notice {
     color: var(--sumi-3);
     font-size: 0.875rem;
-    margin: 0 0 var(--sp-3);
+    margin: 0 0 var(--space-3);
 }
 
 /* Add photo button (label acting as button) */
 .ml-add-label {
     display: inline-flex;
     align-items: center;
-    gap: var(--sp-2);
-    padding: 0 var(--sp-5);
+    gap: var(--space-2);
+    padding: 0 var(--space-5);
     height: 48px;
     background: var(--take);
     color: var(--ink-on-take);
@@ -166,10 +166,10 @@
 }
 
 .ml-message {
-    padding: var(--sp-3) var(--sp-4);
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--r-sm);
     font-size: 0.875rem;
-    margin-bottom: var(--sp-4);
+    margin-bottom: var(--space-4);
 }
 
 .ml-message--error {

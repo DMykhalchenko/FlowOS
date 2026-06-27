@@ -3,7 +3,7 @@
 }
 
 .disc-gate-subtitle {
-    color: var(--text-2);
+    color: var(--sumi-2);
     margin: 0 0 var(--space-4) 0;
 }
 
@@ -32,9 +32,9 @@
 .disc-gate-chip {
     padding: 8px 14px;
     border-radius: 20px;
-    border: 1.5px solid var(--border);
+    border: 1.5px solid var(--line-1);
     background: var(--paper);
-    color: var(--text-1);
+    color: var(--sumi);
     font-size: 0.875rem;
     cursor: pointer;
     min-height: 44px;
@@ -42,12 +42,12 @@
 }
 
 .disc-gate-chip:hover {
-    background: var(--zone-sunk);
+    background: var(--paper-deep);
 }
 
 .disc-gate-chip--sel {
-    border-color: var(--text-2);
-    background: var(--zone-sunk);
+    border-color: var(--sumi-2);
+    background: var(--paper-deep);
 }
 
 /* Wu Xing element colors — selected chip only */
@@ -58,7 +58,7 @@
 .disc-gate-chip--sel.disc-gate-chip--water { border-color: #3f6b8f; color: #3f6b8f; }
 
 .disc-gate-error {
-    color: var(--color-error, #c0392b);
+    color: var(--color-action-destructive, #c0392b);
     font-size: 0.875rem;
     margin: var(--space-2) 0 0 0;
 }

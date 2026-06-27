@@ -275,7 +275,7 @@
     align-items: center;
     gap: var(--space-2);
     font: var(--text-sm)/1.4 var(--sans);
-    color: var(--text-2);
+    color: var(--sumi-2);
 }
 
 .cc-activity-date {
@@ -289,4 +289,4 @@
 }
 
 .cc-activity-item--confirmed { color: var(--take); }
-.cc-activity-item--cancelled { color: var(--text-3); text-decoration: line-through; }
+.cc-activity-item--cancelled { color: var(--sumi-3); text-decoration: line-through; }
