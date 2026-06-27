@@ -23,7 +23,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
 
         Assert.Contains("What's your studio called?", cut.Markup);
-        Assert.Single(cut.FindAll("button.ob-btn--primary"));
+        Assert.Single(cut.FindAll("button.adk-confirm"));
     }
 
     [Fact]
@@ -32,9 +32,9 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         var authState = BuildAuthState();
         var cut = Render<HostOnboardingPage>(p => p.AddCascadingValue(authState));
 
-        await cut.WaitForStateAsync(() => cut.Find("button.ob-btn--primary") is not null);
+        await cut.WaitForStateAsync(() => cut.Find("button.adk-confirm") is not null);
 
-        var btn = cut.Find("button.ob-btn--primary");
+        var btn = cut.Find("button.adk-confirm");
         Assert.True(btn.HasAttribute("disabled"));
     }
 
@@ -47,7 +47,7 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
 
         cut.Find("input[type=text]").Input("Serene Flow Studio");
-        cut.Find("button.ob-btn--primary").Click();
+        cut.Find("button.adk-confirm").Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Where is your studio?", cut.Markup));
     }
@@ -61,9 +61,9 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
         // Navigate to step 3.
         await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
         cut.Find("input[type=text]").Input("Studio");
-        cut.Find("button.ob-btn--primary").Click();
+        cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
-        cut.Find("button.ob-btn--primary").Click();
+        cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
 
         Assert.Contains("action=\"/account/complete-host-onboarding\"", cut.Markup);
@@ -80,12 +80,12 @@ public sealed class HostOnboardingPageTests : FlowOSTestContext
 
         await cut.WaitForStateAsync(() => cut.Find("input[type=text]") is not null);
         cut.Find("input[type=text]").Input("Studio");
-        cut.Find("button.ob-btn--primary").Click();
+        cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("Where is your studio?"));
-        cut.Find("button.ob-btn--primary").Click();
+        cut.Find("button.adk-confirm").Click();
         await cut.WaitForStateAsync(() => cut.Markup.Contains("What disciplines"));
 
-        var backBtn = cut.FindAll("button.ob-btn--ghost").First();
+        var backBtn = cut.FindAll("button.adk:not(.adk-confirm)").First();
         backBtn.Click();
 
         cut.WaitForAssertion(() => Assert.Contains("Where is your studio?", cut.Markup));

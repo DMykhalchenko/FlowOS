@@ -122,38 +122,7 @@
         font-size: 13px;
     }
 
-    .ob-btn {
-        width: 100%;
-        padding: 14px 20px;
-        border-radius: 10px;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 15px;
-        font-weight: 600;
-        cursor: pointer;
-        border: none;
-        transition: opacity .15s;
-        min-height: 48px;
-    }
-
-    .ob-btn:disabled {
-        opacity: .45;
-        cursor: not-allowed;
-    }
-
-    .ob-btn--primary {
-        background: var(--take, #5e7a3f);
-        color: #fff;
-    }
-
-    .ob-btn--ghost {
-        background: none;
-        color: var(--sumi-3, #897e6c);
-        border: 1px solid var(--line-1, rgba(42,38,32,.18));
-    }
-
-    .ob-btn--ghost:hover:not(:disabled) {
-        background: var(--paper-2, #f3ecdd);
-    }
+    /* Step actions are now the shared <AuthDock> (.adk) — styling in app.css. */
 
     form {
         display: contents;

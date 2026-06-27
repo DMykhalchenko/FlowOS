@@ -29,14 +29,15 @@ public sealed class FullWidthButtonGuardTests
     private static readonly Regex FullWidth =
         new(@"width\s*:\s*100%", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    // Grandfathered full-width buttons (2026-06-27 scan). Ratchet: this set may only shrink.
-    // Each is a page-level CTA to migrate to a FlowPlate menu / «Деталі» sheet — except
-    // .ev-cancel-btn, which already lives inside the cancel bottom-sheet (canon form b).
+    // Grandfathered full-width buttons. Ratchet: this set may only shrink. The page-level CTAs that
+    // a mockup might full-width have all migrated to docks/lined keys (auth → AuthDock #1759, booking
+    // #1761, host-onboarding #1764); what remains is canon-OK by §4 form (b) — a confirm button living
+    // *inside* a bottom-sheet / hover-overlay, not a naked page-level bar:
+    //   .ev-cancel-btn — inside the cancel bottom-sheet;  .ml-remove-btn — inside the thumb hover-overlay.
     private static readonly HashSet<string> KnownFullWidth = new(StringComparer.Ordinal)
     {
         ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Pages/Student/EventDetailPage.razor.css",
         ".ml-remove-btn :: src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor.css",
-        ".ob-btn :: src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css",
     };
 
     [Fact]

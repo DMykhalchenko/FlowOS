@@ -30,15 +30,18 @@
             <p class="ob-error" role="alert">@_error</p>
         }
 
-        <button class="ob-btn ob-btn--primary"
-                disabled="@string.IsNullOrWhiteSpace(_placeName)"
-                @onclick="@(() => { _error = null; _step = 2; })">
-            Next
-        </button>
-
-        <button type="button" class="ob-btn ob-btn--ghost" @onclick="UseEmailNameAsync">
-            Use my name instead →
-        </button>
+        <AuthDock AriaLabel="Studio setup">
+            <button type="button" class="adk" @onclick="UseEmailNameAsync">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                <span>Use my name</span>
+            </button>
+            <button type="button" class="adk adk-confirm"
+                    disabled="@string.IsNullOrWhiteSpace(_placeName)"
+                    @onclick="@(() => { _error = null; _step = 2; })">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>Next</span>
+            </button>
+        </AuthDock>
     </div>
 }
 else if (_step == 2)
@@ -67,13 +70,16 @@ else if (_step == 2)
                    @bind:event="oninput" />
         </div>
 
-        <button class="ob-btn ob-btn--primary" @onclick="@(() => _step = 3)">
-            Next
-        </button>
-
-        <button type="button" class="ob-btn ob-btn--ghost" @onclick="@(() => _step = 1)">
-            ← Back
-        </button>
+        <AuthDock AriaLabel="Studio setup">
+            <button type="button" class="adk" @onclick="@(() => _step = 1)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                <span>Back</span>
+            </button>
+            <button type="button" class="adk adk-confirm" @onclick="@(() => _step = 3)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>Next</span>
+            </button>
+        </AuthDock>
     </div>
 }
 else
@@ -114,14 +120,17 @@ else
             {
                 <input type="hidden" name="Disciplines" value="@d" />
             }
-            <button type="submit" class="ob-btn ob-btn--primary">
-                Open my studio
-            </button>
+            <AuthDock AriaLabel="Studio setup">
+                <button type="button" class="adk" @onclick="@(() => _step = 2)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+                    <span>Back</span>
+                </button>
+                <button type="submit" class="adk adk-confirm">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 6"/></svg>
+                    <span>Open my studio</span>
+                </button>
+            </AuthDock>
         </form>
-
-        <button type="button" class="ob-btn ob-btn--ghost" @onclick="@(() => _step = 2)">
-            ← Back
-        </button>
     </div>
 }
 
