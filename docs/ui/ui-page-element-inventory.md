@@ -9,7 +9,7 @@ Related (composed-with, not duplicated):
 - information-architecture.md (product + UI) — route groups, shells, archetypes
 - component-catalog.md (TRC-UI-BLUEPRINT-001) — the Flow* element vocabulary used below
 - ux-foundation.md (TRC-UX-FOUNDATION-001) — the method the later analysis will apply
-- ui-system-spec.md §4 — archetype definitions
+- archetypes.md §4 — archetype definitions
 
 ---
 

@@ -121,7 +121,7 @@ No invariant is altered. If implementation finds a conflict, stop and raise it.
 
 ---
 
-## Visual canon (see design-concept.md / ui-system-spec.md)
+## Visual canon (see design-concept.md / archetypes.md)
 - Element colours muted, washi-harmonised; isolated from functional colours
   (bamboo-green action, ochre warning) by context and reduced saturation.
 - Competence map lives in its own block / aura, not mixed with action controls.
@@ -183,7 +183,7 @@ When the OPEN items close, these must update together:
 - `practitioner-infrastructure-spec.md` — `TrustLedgerEntry` likely gains a
   discipline reference; `TrustMilestone` scope per-discipline.
 - `decision-log.md` — DEC-026 annotated "refined per-discipline; see TRC-MASTERY-MAP-001".
-- `design-concept.md` / `ui-system-spec.md` — element palette + competence map component.
+- `design-concept.md` / `archetypes.md` — element palette + competence map component.
 
 Until then, these docs remain as-is and this addendum is the single place the
 refinement is described.

@@ -27,7 +27,7 @@ Everything here must respect `prefers-reduced-motion` (see §6).
 - **Honest progress.** Use determinate progress when the duration is known;
   indeterminate only when it genuinely is not.
 - **Layout stability.** Skeletons reserve the exact final dimensions so content
-  does not shift when it arrives (design-system.md visual stability).
+  does not shift when it arrives (design-policy.md visual stability).
 - **Tiered by wait length** (§2) — don't show a full screen for a 200ms fetch.
 
 ---
@@ -153,7 +153,7 @@ For content regions during 1s–10s loads (lists, cards, profile, calendar).
   (value | indeterminate), `FlowSkeleton` (shape: text | block | circle, +
   count), and a `FlowLoadingScreen` (boot/full-page).
 - Animate `transform` (rotation) and `opacity` only — never layout properties
-  (design-system.md performance rule). Target ≤ 16ms/frame on mid-range mobile.
+  (design-policy.md performance rule). Target ≤ 16ms/frame on mid-range mobile.
 - The ensō arc: an SVG `<circle>` with `stroke-dasharray` set to ~75% circumference
   and a CSS `rotate` animation on the element; do NOT animate the dash (keep arc
   length constant). Or a conic-gradient mask — either is fine; transform-only.
@@ -174,8 +174,8 @@ For content regions during 1s–10s loads (lists, cards, profile, calendar).
 ---
 
 ## References
-- `docs/ui/ui-system-spec.md` — components, tokens, archetypes
+- `docs/ui/archetypes.md` — components, tokens, archetypes
 - `docs/product/design-concept.md` — washi palette, grain
 - `docs/product/design-philosophy.md` — principle 4 (stillness; transient-motion exception)
-- `docs/ui/design-system.md` — motion performance rules, visual stability, a11y
+- `docs/ui/design-policy.md` — motion performance rules, visual stability, a11y
 - `docs/ui/accessibility-responsive.md` — reduced-motion, contrast baseline

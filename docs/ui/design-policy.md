@@ -1,6 +1,6 @@
-# Design System
+# Design Policy
 
-> **SUPERSEDED for token values** by [`design-tokens.md`](design-tokens.md) (TRC-DESIGN-SYSTEM-001). The Radzen-vs-custom strategy section below is still valid context; all token names and values now live in `design-tokens.md`. When they conflict, `design-tokens.md` wins (and its source of truth is `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css`).
+> **Scope:** Radzen-vs-custom strategy, component principles, product language, message standards, and localization. **Token values are NOT here** — they live in [`design-tokens.md`](design-tokens.md) (source of truth: `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css :root`). Accessibility rules live in [`contracts/accessibility-responsive.md`](contracts/accessibility-responsive.md); icon rules in [`icon-system-spec.md`](icon-system-spec.md). On conflict, those win.
 
 Trace IDs: FLOWOS-UI-M0-FOUNDATION, FLOWOS-BRANDING-THEMING, TRC-DESIGN-SYSTEM-001
 Related: #163, #164, #324
@@ -21,135 +21,7 @@ Design decisions must follow:
 - `docs/product/information-architecture.md` for route groups and navigation visibility
 - `docs/product/branding.md` for platform vs tenant brand boundaries
 
----
-
-## Design Tokens
-
-All visual values are expressed as CSS custom properties. Components never use hardcoded colours, font sizes, or spacing values.
-
-### Palette intent
-
-FlowOS uses a restrained, calm, professional palette with tenant-controlled accents. The platform palette must not become one-note or dominated by one hue family.
-
-| Token family | Intent |
-|---|---|
-| Surface | Provide quiet structure for dense operational work without heavy decoration. |
-| Text | Preserve readability across public, client, admin, and notification surfaces. |
-| Border | Separate controls and data regions without visual noise. |
-| Action | Make primary commands visible and consistent; resolves to tenant primary colour on tenant-facing surfaces. |
-| Feedback | Communicate state clearly with colour plus icon/text, never colour alone. |
-| Tenant | Inject tenant identity while keeping accessibility and component structure under FlowOS control. |
-
-Tenant colours:
-- `--color-tenant-primary` is the only required tenant colour.
-- `--color-tenant-accent` is optional.
-- Tenant colours must pass accessibility checks before activation.
-- Tenant colours must not redefine semantic feedback states such as error or warning.
-
-### Colour tokens
-
-```css
-/* Surface */
---color-surface-page
---color-surface-raised       /* cards, panels */
---color-surface-overlay      /* tooltips, popovers */
---color-surface-sidebar
-
-/* Text */
---color-text-primary
---color-text-secondary
---color-text-disabled
---color-text-inverse          /* on dark/action backgrounds */
---color-text-link
-
-/* Borders */
---color-border-default
---color-border-focus          /* keyboard focus ring */
---color-border-error
-
-/* Action (buttons, interactive elements) */
---color-action-primary        /* resolves to --color-tenant-primary */
---color-action-primary-hover
---color-action-primary-active
---color-action-primary-disabled
---color-action-secondary
---color-action-destructive
-
-/* Tenant injection points */
---color-tenant-primary        /* set at tenant layout root */
---color-tenant-accent         /* optional */
-
-/* Feedback */
---color-feedback-success
---color-feedback-warning
---color-feedback-error
---color-feedback-info
-```
-
-Light and dark sets are defined under `[data-theme="light"]` and `[data-theme="dark"]` selectors.
-
-### Typography
-
-One shared font stack for all contexts:
-
-```css
---font-family-base: "Inter", system-ui, -apple-system, sans-serif;
---font-family-mono: "JetBrains Mono", "Fira Code", monospace;
-```
-
-Scale:
-
-| Token | Size | Weight | Line height | Use |
-|---|---|---|---|---|
-| `--text-xs` | 11px | 400 | 1.4 | Labels, badges, captions |
-| `--text-sm` | 13px | 400 | 1.5 | Secondary body, table cells |
-| `--text-base` | 15px | 400 | 1.6 | Primary body copy |
-| `--text-md` | 17px | 500 | 1.5 | Emphasis, card titles |
-| `--text-lg` | 20px | 600 | 1.4 | Section headings (admin) |
-| `--text-xl` | 26px | 700 | 1.3 | Page headings |
-| `--text-2xl` | 34px | 700 | 1.2 | Hero / landing headings |
-| `--text-3xl` | 48px | 800 | 1.1 | Landing hero (large) |
-
-Typography rules:
-- Do not scale font size directly with viewport width.
-- Use compact headings inside admin panels, cards, tables, and sidebars.
-- Reserve hero-scale typography for public hero sections only.
-- Keep letter spacing at `0` unless a specific logo/brand asset requires otherwise.
-- Use sentence case for UI labels and messages unless a domain term requires capitalization.
-
-### Spacing
-
-Base unit: 4px.
-
-```css
---space-1:  4px
---space-2:  8px
---space-3:  12px
---space-4:  16px
---space-5:  20px
---space-6:  24px
---space-8:  32px
---space-10: 40px
---space-12: 48px
---space-16: 64px
-```
-
-Spacing rules:
-- Use tighter spacing for admin and client operational surfaces.
-- Use larger vertical rhythm on public content pages only when readability benefits.
-- Fixed-format elements such as boards, toolbars, counters, tiles, and action rows need stable dimensions so content changes do not shift layout unexpectedly.
-- Do not nest UI cards inside other cards.
-
-### Elevation
-
-```css
---shadow-sm:   0 1px 2px rgba(0,0,0,.06)
---shadow-md:   0 4px 12px rgba(0,0,0,.08)
---shadow-lg:   0 8px 24px rgba(0,0,0,.12)
---shadow-xl:   0 16px 48px rgba(0,0,0,.16)
-```
-
-Dark theme overrides shadow opacity to preserve perception at lower contrast.
+> **Tokens moved.** The former "Design Tokens" section (palette, colour, typography, spacing, elevation) is superseded by [`design-tokens.md`](design-tokens.md). Components never hardcode colours, font sizes, or spacing — use the washi tokens. Tenant colours: `--color-tenant-primary` is the only required tenant colour, `--color-tenant-accent` optional; both must pass accessibility checks before activation and must not redefine semantic feedback states.
 
 ---
 
@@ -209,26 +81,7 @@ Base components from Radzen Blazor, wrapped with FlowOS design tokens:
 
 Radzen components are wrapped so token overrides are centralised. Business logic must not live inside wrapper components.
 
----
-
-## Iconography
-
-Use simple line icons that support fast scanning in dense operational surfaces.
-
-Rules:
-- **Icons come only from the self-hosted FlowOS pack (the `FlowIcon` component); see `docs/ui/ui-system-spec.md` §2.** Never depend on an externally-loaded icon font (Material Icons, Radzen `rzi`, Font Awesome): the CSP (`font-src 'self'`) blocks remote fonts, so the ligature degrades to raw text in the button. Add a new glyph to `FlowIcon` rather than reaching for an external font.
-- Use a single icon style per surface.
-- Icons in buttons must have accessible names via visible text, `aria-label`, or tooltip.
-- Add the missing glyph to the FlowOS pack rather than inventing a one-off custom icon for a concept the pack should cover.
-- Pair status icons with text for warning, error, success, and disabled states.
-- Do not use decorative icons to replace required labels in unfamiliar workflows.
-- Use tenant branding assets only for logo/identity placement, not for functional command icons.
-
-Icon sizing:
-- Admin/client toolbar icon: 16-20 px.
-- Navigation icon: 18-22 px.
-- Public feature icon: 24-32 px.
-- Status icon in inline message: align with text line height.
+> **Iconography** is governed by [`icon-system-spec.md`](icon-system-spec.md) and `component-canon.md` §8 — icons come only from the self-hosted `FlowIcon` pack (CSP `font-src 'self'` blocks remote icon fonts; add a glyph rather than reaching for an external font).
 
 ---
 
@@ -375,6 +228,8 @@ Message resource guidance:
 
 ## Landing-Page Motion Principles
 
+> To be folded into the landing page spec (`pages/index/`) in Phase 3. Retained here until then.
+
 Motion on the public landing page must serve brand perception, not distract from content.
 
 **Rules:**
@@ -392,37 +247,10 @@ Motion on the public landing page must serve brand perception, not distract from
 
 ---
 
-## Accessibility and Contrast Rules
-
-All UI surfaces must meet WCAG 2.1 AA as a minimum:
-
-| Requirement | Rule |
-|---|---|
-| Normal text contrast | ≥ 4.5:1 against background |
-| Large text contrast (≥ 18px bold / ≥ 24px regular) | ≥ 3:1 against background |
-| Interactive element contrast | ≥ 3:1 against adjacent background |
-| Keyboard focus ring | Visible, ≥ 3:1 contrast, never `outline: none` without a visible replacement |
-| Tenant primary colour | Must pass 4.5:1 against white (`--color-surface-page` light) and near-black (dark) before activation |
-
-Additional rules:
-- All images must have descriptive `alt` text. Decorative images use `alt=""`.
-- All form controls must have an associated `<label>` or `aria-label`.
-- No colour alone conveys state — pair with icon, pattern, or text label.
-- Interactive elements have clear hover and focus states distinct from default.
-- Reduced-motion fallback required for all scroll-triggered and entrance animations.
-- Touch targets should be at least 44 x 44 px on mobile where layout permits.
-- Text must not overlap adjacent content at mobile or desktop breakpoints.
-- Buttons and compact controls must preserve readable labels in Ukrainian-length strings.
-- Focus order must follow visual/workflow order.
-- Critical workflows must remain usable without hover.
-
----
-
 ## References
 
 - `docs/product/branding.md` — brand direction, tenant branding model, light/dark token strategy
-- `docs/product/ux-ia.md` — page inventory, UX principles, landing motion guidelines
 - `docs/product/personas-and-workflow-journeys.md` — role intent and workflow priorities
 - `docs/product/information-architecture.md` — route groups, navigation visibility, and Telegram handoff rules
-- `docs/patterns/blazor-patterns.md` — Blazor component composition and styling patterns
-- `docs/architecture/stack.md` — Radzen listed under UI component library
+- [`design-tokens.md`](design-tokens.md) — token names and values (source of truth)
+- [`contracts/accessibility-responsive.md`](contracts/accessibility-responsive.md) — WCAG 2.1 AA + responsive baseline

@@ -14,8 +14,8 @@ inputs with no form system — it reads like Bootstrap 2/3, not the washi design
 the **component layer** (Flow* primitives + shared form layout), then sweep all admin pages to use
 it. Do NOT fix pages one-by-one with local styles.
 
-Read first: `ui-system-spec.md` (components, tokens), `../product/design-concept.md` (washi tokens),
-`design-system.md` (message standards, a11y), `claude-code-handoff-addendum.md` (fix list #1–#10 —
+Read first: `archetypes.md` (components, tokens), `../product/design-concept.md` (washi tokens),
+`design-policy.md` (message standards, a11y), `claude-code-handoff-addendum.md` (fix list #1–#10 —
 this brief extends it), `booking-flow-waitlist-availability.md` (booking selection instead of GUIDs).
 
 ## 1. Form layout system (the root cause)

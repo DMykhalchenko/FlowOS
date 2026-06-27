@@ -61,12 +61,11 @@ Per-route specs (`pages/<route>/spec.md` + `mockup.html`). Page-specific docs st
 
 Open briefs, audits, speculative specs, and the [`consolidation-plan.md`](_drafts/consolidation-plan.md) driving this restructure. See [`_drafts/README.md`](_drafts/README.md).
 
-## Awaiting surgery (root)
+## System docs (root)
 
-Two docs duplicate the token source and must be reduced (Phase 2), not moved as-is:
-- ⚠️ [`design-system.md`](design-system.md) → reduce to policy (Radzen strategy, message standards, product language); token/typography sections superseded by `design-tokens.md`.
-- ⚠️ [`ui-system-spec.md`](ui-system-spec.md) → keep archetypes + responsive; **fix bug** (`--sp-*` → `--space-*`); token tables → `design-tokens.md`.
-- [`brand-mark-wordmark-and-spinner.md`](brand-mark-wordmark-and-spinner.md) → logo geometry is canon; spinner section is an open draft.
+- ✅ [`design-policy.md`](design-policy.md) — Radzen-vs-custom strategy, component principles, product language, message standards, localization (token values now in `design-tokens.md`).
+- ✅ [`archetypes.md`](archetypes.md) — page archetypes, responsive rules, theme switching, decorative elements (tokens/icons/component-values moved out; `--sp-*` → `--space-*` bug removed).
+- [`brand-mark-wordmark-and-spinner.md`](brand-mark-wordmark-and-spinner.md) — logo geometry is canon; spinner section is an open draft (split in Phase 3).
 
 ---
 
@@ -93,6 +92,6 @@ Two docs duplicate the token source and must be reduced (Phase 2), not moved as-
 | #1534 (phases 1–5) — canon docs, archive duplicates | ✅ done |
 | **This pass — folder split** (canon at root; `contracts/ pages/ blueprints/ _drafts/`) | 🚧 in progress |
 | Phase 1 — move blueprints/drafts/archive out of root | ✅ done |
-| Phase 2 — move contracts → `contracts/`; reduce `design-system` + `ui-system-spec` | ⬜ |
+| Phase 2 — contracts → `contracts/`; reduce design-system→`design-policy`, ui-system-spec→`archetypes` | ✅ done |
 | Phase 3 — dissolve page docs into `pages/<route>/`; regen sitemap | ⬜ |
 | Phase 4 — guard tests (token allow-list, dock=3, route↔folder) + CI doc-lint | ⬜ |

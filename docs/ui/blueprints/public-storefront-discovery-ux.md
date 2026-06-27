@@ -15,7 +15,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 | Public practitioner/profile page + booking entry | `docs/ui/practitioner-public-page-spec.md` |
 | Public site navigation/IA, content pages, instructor listing, slug/URL structure | `docs/ui/content-hub-ux-blueprint.md` |
 | Public event calendar | `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
-| Tenant branding tokens/limits | `docs/ui/design-system.md` |
+| Tenant branding tokens/limits | `docs/ui/design-policy.md` |
 | **Storefront entry, service/class discovery, shareable links, SEO, anti-spam** | **this doc** |
 
 ## Storefront Model
@@ -43,7 +43,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 
 ## Tenant Branding on Public Pages
 
-- Public pages render the tenant's branding (logo, theme, product language) within the design-system limits (`design-system.md`); branding assets are used for identity, not as functional command icons.
+- Public pages render the tenant's branding (logo, theme, product language) within the design-system limits (`design-policy.md`); branding assets are used for identity, not as functional command icons.
 - The platform identity stays subordinate to the studio's brand on its storefront.
 
 ## SEO
@@ -79,7 +79,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 - `docs/ui/practitioner-public-page-spec.md`
 - `docs/ui/content-hub-ux-blueprint.md`
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/settings-ux.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`
 - `docs/architecture/search-strategy.md`

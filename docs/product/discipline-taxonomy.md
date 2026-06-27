@@ -94,7 +94,7 @@ No invariant is altered. If implementation finds a conflict, stop and raise it.
 
 ---
 
-## Visual canon (see design-concept.md / ui-system-spec.md)
+## Visual canon (see design-concept.md / archetypes.md)
 
 - Element colours muted, washi-harmonised; isolated from functional colours
   (bamboo-green action, ochre warning) by context and reduced saturation.

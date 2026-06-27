@@ -75,7 +75,7 @@ Do not use Radzen for:
 * public website or landing pages (custom branded components only)
 * any surface requiring unique brand motion or shape beyond token overrides
 
-See `docs/ui/design-system.md` for token override rules and wrapper component conventions.
+See `docs/ui/design-policy.md` for token override rules and wrapper component conventions.
 
 ---
 

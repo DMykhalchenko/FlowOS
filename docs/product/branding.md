@@ -190,7 +190,7 @@ All UI surfaces — public website, client area, admin area — must support bot
 
 ## Iconography Style
 
-Functional iconography is governed by `docs/ui/design-system.md`. Branding-specific iconography must follow these additional rules:
+Functional iconography is governed by `docs/ui/design-policy.md`. Branding-specific iconography must follow these additional rules:
 
 - Use the same visual weight as product UI icons.
 - Prefer simple line icons for admin/client functionality.
@@ -233,7 +233,7 @@ Examples:
 Motion must support orientation, feedback, and brand feel.
 
 Rules:
-- Public website motion may be more expressive, following landing-page motion principles in `docs/ui/design-system.md`.
+- Public website motion may be more expressive, following landing-page motion principles in `docs/ui/design-policy.md`.
 - Admin/client motion should be subtle and utilitarian: focus transitions, row expansion, route changes, toasts.
 - Do not animate layout in a way that moves primary controls unexpectedly.
 - Animate `opacity` and `transform`; avoid layout-triggering properties.
@@ -310,7 +310,7 @@ Accessibility checks:
 
 ## References
 
-- `docs/ui/design-system.md` — token definitions, typography, component rules
+- `docs/ui/design-policy.md` — token definitions, typography, component rules
 - `docs/product/ux-ia.md` — page inventory, UX principles, landing motion model
 - `docs/product/personas-human-first.md` — user intent and workflow priorities (see docs/product/_archive/personas-and-workflow-journeys.md for historical studio-centric model)
 - `docs/product/information-architecture.md` — product surfaces, route groups, and channel handoff model

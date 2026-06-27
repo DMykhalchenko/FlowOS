@@ -2,7 +2,7 @@
 
 Trace ID: TRC-UI-PUBLIC-PAGE-001
 Related: TRC-UI-SYSTEM-001, TRC-PRACTITIONER-FIRST-001, TRC-TRUST-ECONOMY-001, TRC-UI-CALENDAR-001
-Depends on: ui-system-spec.md, practitioner-first-blueprint.md, trust-economy.md
+Depends on: archetypes.md, practitioner-first-blueprint.md, trust-economy.md
 Issue: #562
 
 ---
@@ -11,11 +11,11 @@ Issue: #562
 
 Define the behaviour and states of `/p/{slug}` — the practitioner's public profile
 and booking page. This is the **first page** of the washi UI build (handoff order:
-Epic 3) and the canonical reference for how the UI system (`ui-system-spec.md`) is
+Epic 3) and the canonical reference for how the UI system (`archetypes.md`) is
 applied to a real surface.
 
 This spec defines *what the page does and which states it has*. It does **not**
-redefine the visual system (see `ui-system-spec.md`), the domain
+redefine the visual system (see `archetypes.md`), the domain
 (`practitioner-first-blueprint.md`), or the trust signal rules
 (`trust-economy.md`). Where those overlap, this spec links rather than restates.
 
@@ -68,7 +68,7 @@ hard rule for this page:
 
 ## Archetype and layout
 
-**Tenant-Mobile archetype** (`ui-system-spec.md` §4.1), designed from 375px up;
+**Tenant-Mobile archetype** (`archetypes.md` §4.1), designed from 375px up;
 **Tenant-Desktop** (§4.2) is the enhancement. Both themes (§6).
 
 ```
@@ -83,7 +83,7 @@ hard rule for this page:
 [STICKY bottom CTA — "Book a session" full-width, glow, safe-area]
 ```
 
-Component reuse (all from `ui-system-spec.md` §3): `ClassCard` for each session,
+Component reuse (all from `archetypes.md` §3): `ClassCard` for each session,
 `tier-trust` badge for the trust signal, sticky `FlowButton` primary for the CTA,
 hero **sun-disc** motif behind the avatar (§3.6). New component this page
 introduces: **discipline-tag chip** (pill, `--r-pill`, from the `discipline-tag`
@@ -104,7 +104,7 @@ studios right. CTA returns to bounded width.
 | Where I teach | Studios the practitioner actively collaborates with (label only) | `StudioCollaboration` (Active) via projection |
 | Primary CTA | "Book a session" — scrolls to / opens the soonest bookable session, routing into `/book/{sessionId}` | — |
 
-Session availability uses the washi indicator rule (`ui-system-spec.md` §3.2,
+Session availability uses the washi indicator rule (`archetypes.md` §3.2,
 `calendar-hoteling-spec.md`): text + colour, never colour alone — `--take`
 available, `--ouchre` filling up, `--sumi-3` full/closed. A full session shows the
 `ClassCard` full state (opacity .5, disabled book button) and offers waitlist
@@ -168,7 +168,7 @@ discoverable, and the page must not confirm it exists.
 
 ## References
 
-- `docs/ui/ui-system-spec.md` — washi build system, archetypes (§4.1/§4.2), components, indicators (§3.2)
+- `docs/ui/archetypes.md` — washi build system, archetypes (§4.1/§4.2), components, indicators (§3.2)
 - `docs/architecture/domain/practitioner-first-blueprint.md` — Practitioner context, PublicPage, Намір, discoverability
 - `docs/architecture/domain/practitioner-infrastructure-spec.md` — `PractitionerPublicPage` projection persistence
 - `docs/product/trust-economy.md` — §7 privacy, tier/Довіра signal rules

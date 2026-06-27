@@ -91,7 +91,7 @@ distinct visual roles and must not blur.
 - Motion, if introduced at all, belongs only to transient moments (a one-time
   load, a deliberate first-view reveal) and must respect `prefers-reduced-motion`.
 - The competence map's richness comes from colour and composition, not movement.
-- Landing-page entrance motion (already specified in design-system.md) remains
+- Landing-page entrance motion (already specified in design-policy.md) remains
   the one sanctioned place for tasteful scroll/entrance animation, because it is
   transient and not a lived-with surface.
 

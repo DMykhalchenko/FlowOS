@@ -2,7 +2,7 @@
 
 Trace ID: TRC-UI-CONTENT-HUB-001
 Related: TRC-PUBLIC-BOOKING-001, TRC-CONTENT-HUB-001, TRC-UI-PUBLIC-PAGE-001, TRC-UI-SYSTEM-001
-Depends on: content-hub-blueprint.md, ui-system-spec.md, practitioner-public-page-spec.md, branding.md
+Depends on: content-hub-blueprint.md, archetypes.md, practitioner-public-page-spec.md, branding.md
 Issue: #443
 
 ---
@@ -19,7 +19,7 @@ Define the UX for three coordinated surfaces:
   content pages, navigation, and SEO.
 
 This blueprint defines *what each surface does and which states it has*. It does
-**not** define the visual system (`ui-system-spec.md`), the domain
+**not** define the visual system (`archetypes.md`), the domain
 (`content-hub-blueprint.md`), branding tokens (`branding.md`), or the public
 booking/storefront flow (#335, `/book`). Where those overlap, this doc links rather
 than restates.
@@ -105,7 +105,7 @@ flagged dependency.
 | Empty | No pages for tenant | Empty state with "Create your first page" CTA. |
 | Error | Query fails | Inline error with retry; no partial/false data. |
 
-Status uses **text + colour**, never colour alone (ui-system-spec.md §3.2).
+Status uses **text + colour**, never colour alone (archetypes.md §3.2).
 
 ---
 
@@ -305,7 +305,7 @@ coordinate with #327): logo variants, primary colour, accent, favicon.
   default OG image fallback — **not** to the authored page body, which is the studio's
   Markdown content.
 - Branding **never** overrides semantic feedback states (success/warning/error/info)
-  or the washi indicator language (ui-system-spec.md §3.2) — those stay constant for
+  or the washi indicator language (archetypes.md §3.2) — those stay constant for
   accessibility.
 - Brand colours must pass **WCAG AA** contrast before activation (`branding.md`); the
   public render trusts already-validated tokens and does not re-pick colours.
@@ -371,9 +371,9 @@ coordinate with #327): logo variants, primary colour, accent, favicon.
   rules, lifecycle, queries, events, routing decision #4
 - `docs/ui/practitioner-public-page-spec.md` — the portable `/p/{slug}` instructor
   profile this blueprint reuses
-- `docs/ui/ui-system-spec.md` — washi build system, archetypes (§4.1/§4.2), components,
+- `docs/ui/archetypes.md` — washi build system, archetypes (§4.1/§4.2), components,
   indicators (§3.2)
-- `docs/ui/design-system.md` — product language, Radzen-admin vs custom-public rule
+- `docs/ui/design-policy.md` — product language, Radzen-admin vs custom-public rule
 - `docs/ui/component-catalog.md` — where InstructorCard + Markdown editor register
 - `docs/product/branding.md` — TenantBranding model, platform vs tenant layering, WCAG
 - `docs/product/information-architecture.md` — public website route group (candidate)

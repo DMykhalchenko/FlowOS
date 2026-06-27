@@ -902,7 +902,7 @@ Use this log to prevent implicit decisions and silent drift.
 - Constitutional alignment: trust-economy §7 Privacy Model; constitution Article II;
   RES-007; DEC-035.
 - Impacted Docs: `practitioner-client-relationship-blueprint.md` §14;
-  `ui-system-spec.md` §3.2; `practitioner-public-page-spec.md` (trust-signal boundary).
+  `archetypes.md` §3.2; `practitioner-public-page-spec.md` (trust-signal boundary).
 - Risks if Delayed: UI ships a trust score in discovery (constitutional breach) and
   the model↔interface mapping drifts.
 - Next Action (follow-up impl tasks under #1079): remove public trust badge + DTO
@@ -937,7 +937,7 @@ Use this log to prevent implicit decisions and silent drift.
   visible to others; individual acts not exposed); telos (trust not an efficiency/
   shopping signal); DEC-035; DEC-036.
 - Impacted Docs: `practitioner-client-relationship-blueprint.md` §14.6;
-  `discipline-taxonomy.md` (aura visibility); `ui-system-spec.md` (no public trust visual).
+  `discipline-taxonomy.md` (aura visibility); `archetypes.md` (no public trust visual).
 - Risks if Delayed: the aura ships a public trust gradient — a constitutional breach
   re-introducing the public trust signal we removed in DEC-036.
 - Next Action: when the aura epic starts (depends on Media + discipline-tagged

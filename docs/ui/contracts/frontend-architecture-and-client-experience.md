@@ -22,17 +22,17 @@ It does not implement components and it does not restate rules owned elsewhere. 
 
 | Concern | Owning spec |
 |---|---|
-| Layout system, app shell, page archetypes, responsive rules | `docs/ui/ui-system-spec.md`, `docs/ui/_archive/page-specifications.md` |
+| Layout system, app shell, page archetypes, responsive rules | `docs/ui/archetypes.md`, `docs/ui/_archive/page-specifications.md` |
 | Component families, states, dialog/confirmation rules | `docs/ui/component-catalog.md` |
 | Loading, spinner, progress, skeleton states | `docs/ui/loading-and-progress-spec.md` |
 | Accessibility baseline, responsive breakpoints, visual stability | `docs/ui/accessibility-responsive.md` |
 | Data fetching, pagination, mutations, server-error display, retry/caching | `docs/ui/data-access-patterns.md` |
-| Design tokens, product language, user-facing message standards, motion principles | `docs/ui/design-system.md` |
+| Design tokens, product language, user-facing message standards, motion principles | `docs/ui/design-policy.md` |
 | **Interaction patterns: tooltip / placeholder / help-text / inline-message decision model** | **(this doc)** |
 | **Client-side validation contract** | **(this doc)** |
 | **Motion and animation system (application transitions beyond the landing page)** | **(this doc)** |
 | **Client state model** | **(this doc)** |
-| **Microcopy application rules for actions and inline guidance** | **(this doc)**, extending `design-system.md` |
+| **Microcopy application rules for actions and inline guidance** | **(this doc)**, extending `design-policy.md` |
 
 ## Interaction Patterns
 
@@ -106,7 +106,7 @@ Query/server cache, tenant-scoped cache keys, and cache invalidation are owned b
 
 ## Microcopy Application Rules
 
-User-facing message standards, tone, and localization are owned by `docs/ui/design-system.md`. This document adds application rules:
+User-facing message standards, tone, and localization are owned by `docs/ui/design-policy.md`. This document adds application rules:
 
 - Buttons name the action and its object (verb + noun); avoid bare "OK"/"Submit" for consequential actions.
 - Destructive confirmations state the consequence and name what is affected (see component-catalog dialog rules).
@@ -132,10 +132,10 @@ Authoritative baseline: `docs/ui/accessibility-responsive.md`. Interaction-speci
 ## References
 
 - `docs/ui/README.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/component-catalog.md`
 - `docs/ui/data-access-patterns.md`
 - `docs/ui/loading-and-progress-spec.md`
 - `docs/ui/accessibility-responsive.md`
 - `docs/ui/_archive/page-specifications.md`
-- `docs/ui/ui-system-spec.md`
+- `docs/ui/archetypes.md`

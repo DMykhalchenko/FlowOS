@@ -15,7 +15,7 @@ alongside `claude-code-handoff.md`. Where they overlap, this is newer.
 
 - `docs/ui/logo-gyosho-brief.md` — FINAL logo direction + build task.
 - `docs/ui/icon-system-spec.md` — icon style, optical-size model, full glyph set,
-  build task. Supersedes `ui-system-spec.md` §2 on style/density.
+  build task. Supersedes `archetypes.md` §2 on style/density.
 - `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (from earlier).
 - `docs/process/cd-spec.md` — continuous delivery (phased: local now, cloud later).
 - Reference mockups in `docs/ui/brand-assets/`:
@@ -85,5 +85,5 @@ then the rest (polish).
 ## Reminder on process
 Static-by-default holds (design-philosophy). The only sanctioned motion is the
 transient loading screen/spinner (`loading-and-progress-spec.md`) and tasteful
-landing entrance motion (`design-system.md`). No animation on logo, icons,
+landing entrance motion (`design-policy.md`). No animation on logo, icons,
 mastery map, or any persistent element.

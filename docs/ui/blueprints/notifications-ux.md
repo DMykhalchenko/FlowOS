@@ -59,7 +59,7 @@ Define the unified notification center and communication-preference experience a
 
 ## Subscription & Opt-Out Rules
 
-- Granular opt-out per operational category and channel; one-click unsubscribe from marketing lands on the preference center (no dark patterns — per `design-system.md`).
+- Granular opt-out per operational category and channel; one-click unsubscribe from marketing lands on the preference center (no dark patterns — per `design-policy.md`).
 - Opting out of a channel never drops transactional/critical delivery on the remaining required channel.
 
 ## Tenant-Level Defaults

@@ -20,7 +20,7 @@ Define industry templates and presets that accelerate a new studio's setup by pr
 | Services | Typical services/classes for the vertical | scheduling/booking specs, settings |
 | Schedules | A starter weekly schedule shape | `scheduling-wizard-and-event-calendar-blueprint.md` |
 | Gamification | A starter points/rewards config | gamification capability (#439) |
-| Branding pack | A coherent theme/preset within design tokens | `docs/ui/design-system.md` |
+| Branding pack | A coherent theme/preset within design tokens | `docs/ui/design-policy.md` |
 | Capabilities | Which capabilities are enabled by default for the vertical (within plan) | `capability-catalog-and-extensions.md`, `settings-ux.md` |
 
 - Presets only ever set values the studio is **entitled** to (plan-gated, `packaging-pricing-entitlement-ux.md`); a template never silently unlocks paid capabilities.
@@ -51,6 +51,6 @@ Define industry templates and presets that accelerate a new studio's setup by pr
 - `docs/ui/settings-ux.md`
 - `docs/architecture/capability-catalog-and-extensions.md`
 - `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

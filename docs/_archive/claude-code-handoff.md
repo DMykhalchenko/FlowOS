@@ -35,9 +35,9 @@ Visual system:
 - `docs/product/design-concept.md` — washi palette (light/dark), type, texture.
 - `docs/product/design-concept-addendum-palette-logo.md` — discipline (element)
   palette, FINAL logo (static 忍 seal), motion stance.
-- `docs/ui/ui-system-spec.md` — applied foundations, icons, components, the 4
+- `docs/ui/archetypes.md` — applied foundations, icons, components, the 4
   page archetypes, responsive rules. **This is the build system for UI tasks.**
-- `docs/ui/design-system.md` — terminology, message standards, localization,
+- `docs/ui/design-policy.md` — terminology, message standards, localization,
   Radzen boundaries, accessibility. (Palette/type sections SUPERSEDED by washi —
   marked inline.)
 

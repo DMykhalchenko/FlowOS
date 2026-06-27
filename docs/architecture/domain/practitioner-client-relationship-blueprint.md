@@ -446,7 +446,7 @@ One `PlatformActorId`, one ledger, one graph. `GetStudentsForTeacher` and
   drops the trust field.
 - **Never in discovery / feed.** No teacher trust appears in the student feed or
   search ranking.
-- Updated specs: `ui-system-spec.md §3.2` (tier-trust badge deprecated),
+- Updated specs: `archetypes.md §3.2` (tier-trust badge deprecated),
   `practitioner-public-page-spec.md` (trust-signal boundary).
 
 ### 14.4 Deferred to follow-up tasks (not this design)

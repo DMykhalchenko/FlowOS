@@ -40,4 +40,4 @@ When executing the fitness pass, for each archetype row:
 Reference:
 - `ux-foundation.md` — atomic build order, device matrix, ergonomics
 - `component-canon.md` — authoritative display rules
-- `ui-system-spec.md §4` — archetype definitions
+- `archetypes.md §4` — archetype definitions

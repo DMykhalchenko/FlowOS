@@ -76,7 +76,7 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 ## Accessibility & Microcopy
 
 - Consent controls have clear labels and never rely on colour alone; the banner and dialogs are keyboard-operable and announced to assistive tech.
-- Copy is plain-language, localized, and free of dark patterns (no pre-checked consents, no asymmetric accept/reject prominence). See `docs/ui/design-system.md` (message standards) and `docs/ui/contracts/frontend-architecture-and-client-experience.md` (interaction/motion/a11y).
+- Copy is plain-language, localized, and free of dark patterns (no pre-checked consents, no asymmetric accept/reject prominence). See `docs/ui/design-policy.md` (message standards) and `docs/ui/contracts/frontend-architecture-and-client-experience.md` (interaction/motion/a11y).
 
 ## Follow-Up Implementation Tasks
 
@@ -94,5 +94,5 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 - `docs/ui/contracts/authentication-authorization.md`
 - `docs/ui/component-catalog.md`
 - `docs/ui/contracts/data-access-patterns.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

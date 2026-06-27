@@ -2,7 +2,7 @@
 
 Trace ID: TRC-ONBOARDING-STUDIO-001
 Related: TRC-UI-BLUEPRINT-001, TRC-UI-SYSTEM-001, TRC-PUBLIC-BOOKING-001
-Depends on: personas-human-first.md, information-architecture.md (product + ui), authentication-authorization.md, design-system.md, ui-system-spec.md
+Depends on: personas-human-first.md, information-architecture.md (product + ui), authentication-authorization.md, design-policy.md, archetypes.md
 Issue: #333
 Parent: #321
 
@@ -16,7 +16,7 @@ Define the UX for how a new studio becomes an operating FlowOS tenant: the
 
 This blueprint defines *what each onboarding surface does, which states it has, and
 how setup progress is tracked*. It does **not** define the visual system
-(`ui-system-spec.md`, `design-system.md`), the tenant/identity domain
+(`archetypes.md`, `design-policy.md`), the tenant/identity domain
 (`tenant-strategy.md`, `authentication-authorization.md`), or the product-level
 journey narrative (`personas-and-workflow-journeys.md`). Where those overlap, this
 doc links rather than restates.
@@ -193,7 +193,7 @@ question and must be confirmed by the setup-state model task.
 
 ### Per-step states
 
-Every step renders the design-system mandatory state set (`design-system.md`
+Every step renders the design-system mandatory state set (`design-policy.md`
 §Component Principles): **not-started · in-progress · saving · complete · skipped ·
 error · permission-denied**. Conventions:
 
@@ -326,11 +326,11 @@ language:
 - **Forms.** Each step uses the Radzen-wrapped controls (`FlowInput`, `FlowSelect`,
   `FlowDatePicker`, `FlowButton`, `FlowCard`, `FlowToast`) and the standard validation
   summary pattern; long option sets use searchable lists/selection pages, not
-  dropdowns (`design-system.md` §Component Principles).
+  dropdowns (`design-policy.md` §Component Principles).
 - **Save & continue / Skip / Back.** Persist per step (no all-or-nothing submit) so a
   deferred or interrupted setup never loses entered data.
 - **Tokens.** Feedback colors (`--color-feedback-success|warning|error|info`),
-  surfaces, spacing, and typography from `design-system.md`; product language stays
+  surfaces, spacing, and typography from `design-policy.md`; product language stays
   canonical — *Studio*, *Class*, *Session*, *Membership*, *Visit*, *Settings*,
   *Integration*.
 - **Loading.** Provider checks and saves use `FlowSpinner`/skeletons per

@@ -48,7 +48,7 @@ Define one authoritative source of truth for each knowledge category, and route 
 | Documentation discovery | `docs/README.md` |
 | AI agent rules and subagents | `AGENTS.md`, `.claude/agents/` |
 | UX and information architecture | `docs/product/ux-ia.md` |
-| UI design system | `docs/ui/design-system.md` |
+| UI design system | `docs/ui/design-policy.md` |
 | MVP scope | `docs/product/mvp-scope.md` |
 
 No knowledge category has multiple authoritative locations. Cross-references are allowed; duplicated definitions are not.

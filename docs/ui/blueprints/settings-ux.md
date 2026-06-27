@@ -33,7 +33,7 @@ FlowOS settings split into two clearly separated areas so a user never confuses 
 ## Studio Settings (per tenant)
 
 - **Organization profile** — studio name, public details, contact, address; drives the storefront/public page.
-- **Branding** — logo, theme, product language within the design system (tokens and limits owned by `docs/ui/design-system.md`).
+- **Branding** — logo, theme, product language within the design system (tokens and limits owned by `docs/ui/design-policy.md`).
 - **Integrations** — connect/configure/revoke Google, Meta, Telegram at the tenant level (consent step per #336; capability blueprints #338/#339).
 - **Notification defaults** — tenant-level delivery rules and templates (feature #334).
 - **Billing & subscription** — plan, payment method, invoices for the studio's platform subscription (owned by `docs/ui/` billing spec, feature #343) — kept separate from studio↔client payments.
@@ -81,7 +81,7 @@ Settings sections are gated by identity facet and platform authorization role; t
 - `docs/architecture/tenant-strategy.md`
 - `docs/architecture/data-retention.md`
 - `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/component-catalog.md`
 - `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

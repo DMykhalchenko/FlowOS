@@ -151,7 +151,7 @@ indecision — it is how the reasoning above was earned.
 ## References
 
 - `docs/product/design-concept.md` — the applied system (tokens, type, components)
-- `docs/ui/ui-system-spec.md` — foundations, components, archetypes
+- `docs/ui/archetypes.md` — foundations, components, archetypes
 - `docs/product/vision.md` — teacher-first positioning
 - `docs/product/product-constitution.md` — the commitments design must embody
 - `docs/product/trust-economy.md` — Довіра, mastery, competence map mechanics

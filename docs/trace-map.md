@@ -263,7 +263,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/content-hub-ux-blueprint.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
 | `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
 | `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
-| `ui/design-system.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
+| `ui/design-policy.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
 | `ui/blueprints/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
 
 | `ui/contracts/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
@@ -293,7 +293,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/_drafts/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
 | `ui/ui-page-element-inventory.md` | TRC-UI-ELEMENT-INVENTORY-001 | Page element inventory |
 | `ui/_archive/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
-| `ui/ui-system-spec.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
+| `ui/archetypes.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
 | `ui/ui-visual-audit-2026-06.md` | TRC-UI-VISUAL-AUDIT-001 | Visual audit 2026-06 |
 | `ui/ux-foundation.md` | TRC-UX-FOUNDATION-001 | UX foundation principles |
 

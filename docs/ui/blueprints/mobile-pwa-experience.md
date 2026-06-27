@@ -31,12 +31,12 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 
 ## App Manifest Requirements
 
-- A web app manifest declares name/short_name, start_url (workspace), scope, display `standalone`, theme/background colors from the washi tokens (`design-system.md`), and orientation `any`.
+- A web app manifest declares name/short_name, start_url (workspace), scope, display `standalone`, theme/background colors from the washi tokens (`design-policy.md`), and orientation `any`.
 - Manifest is served same-origin (CSP-compatible); no externally-hosted manifest assets.
 
 ## Icon Requirements
 
-- Maskable + standard icons at the required PWA sizes (192/512 and maskable variants), plus an Apple touch icon, derived from the FlowOS seal/brand. App/launcher icons are brand assets — distinct from in-UI functional glyphs (which come from `FlowIcon`, per `design-system.md`).
+- Maskable + standard icons at the required PWA sizes (192/512 and maskable variants), plus an Apple touch icon, derived from the FlowOS seal/brand. App/launcher icons are brand assets — distinct from in-UI functional glyphs (which come from `FlowIcon`, per `design-policy.md`).
 
 ## Offline & Degraded-Network Behavior
 
@@ -75,5 +75,5 @@ Define the mobile and Progressive Web App experience: how FlowOS behaves on smal
 - `docs/ui/notifications-ux.md`
 - `docs/ui/cross-channel-experience.md`
 - `docs/ui/contracts/data-access-patterns.md`
-- `docs/ui/design-system.md`
+- `docs/ui/design-policy.md`
 - `docs/ui/contracts/frontend-architecture-and-client-experience.md`

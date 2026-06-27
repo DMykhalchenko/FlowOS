@@ -44,8 +44,8 @@ docs/ui/
 | frontend-architecture-and-client-experience.md | Lock. Follow-ups → P2 issues. |
 | data-access-patterns.md | Lock. Helpers/tests → issues. |
 | loading-and-progress-spec.md | Lock (TRC-UI-LOADING-001). Build Flow primitives. |
-| design-policy.md (← design-system.md, REDUCED) | Keep ONLY: Radzen-vs-custom strategy, message standards, product language, localization, a11y floor. Token/typography/spacing/color sections → archive (superseded by design-tokens). Landing-motion → _drafts. |
-| archetypes-and-responsive.md (← ui-system-spec.md, REDUCED) | Keep ONLY: page archetypes §4, responsive §5, theme §6, decorative §3.6. **Fix bug**: §1.1 says `--sp-*`, source uses `--space-*` (root cause of MediaLibrary orphan tokens). Token tables → design-tokens. Icon §2 → delete (superseded). |
+| design-policy.md (← design-policy.md, REDUCED) | Keep ONLY: Radzen-vs-custom strategy, message standards, product language, localization, a11y floor. Token/typography/spacing/color sections → archive (superseded by design-tokens). Landing-motion → _drafts. |
+| archetypes-and-responsive.md (← archetypes.md, REDUCED) | Keep ONLY: page archetypes §4, responsive §5, theme §6, decorative §3.6. **Fix bug**: §1.1 says `--sp-*`, source uses `--space-*` (root cause of MediaLibrary orphan tokens). Token tables → design-tokens. Icon §2 → delete (superseded). |
 
 ### BLUEPRINTS — cross-cutting feature flows → blueprints/ (16)
 booking-flow-waitlist-availability · scheduling-wizard-and-event-calendar-blueprint · calendar-hoteling-spec · public-storefront-discovery-ux · onboarding-first-run-blueprint · settings-ux · platform-admin-console-ux · privacy-consent-legal-ux · notifications-ux · cross-channel-experience · telegram-experience · billing-subscription-ux · packaging-pricing-entitlement-ux · reporting-bi-experience · feedback-reviews-experience · gamification-framework (**FLAG**: reconcile vs deprecated Щаблі/numeric-leaderboard) · loyalty-rewards-experience

@@ -35,7 +35,7 @@ variant), **bottom navigation** (4 items + "More" hides half the destinations).
 
 ## Rail (mobile, always visible)
 
-- Width ~62px; vertical stack; icons 24px from the FlowIcon pack (see `docs/ui/ui-system-spec.md` §2 and the FlowIcon-only rule in `design-system.md`).
+- Width ~62px; vertical stack; icons 24px from the FlowIcon pack (see `docs/ui/archetypes.md` §2 and the FlowIcon-only rule in `design-policy.md`).
 - Order: menu toggle (☰) → Dashboard → the next most-used staff destinations that fit one screen height.
 - Active destination: filled `--take` tile (matches desktop `.active` treatment).
 - The rail itself never scrolls horizontally and never widens the page (`min-width: 0; max-width: 100%`).
@@ -71,7 +71,7 @@ Build task (linked from #648): implement the rail + drawer in `MainLayout` behin
 ## References
 
 - `docs/ui/README.md`
-- `docs/ui/ui-system-spec.md` (§2 Icon system)
-- `docs/ui/design-system.md` (Iconography — FlowIcon-only)
+- `docs/ui/archetypes.md` (§2 Icon system)
+- `docs/ui/design-policy.md` (Iconography — FlowIcon-only)
 - `docs/ui/accessibility-responsive.md`
 - `docs/ui/frontend-architecture-and-client-experience.md` (motion, focus)

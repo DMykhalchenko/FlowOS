@@ -48,7 +48,7 @@ Growth additions:
 - Landing CTAs must map to conversion events in this document.
 - Public website copy should support SEO and GEO answer-readiness.
 - Request-access and future sign-up forms must capture source, medium, campaign, referrer, and landing section where available.
-- Product positioning must stay consistent with `docs/product/branding.md` and `docs/ui/design-system.md`.
+- Product positioning must stay consistent with `docs/product/branding.md` and `docs/ui/design-policy.md`.
 
 ## SEO and Discovery Baseline
 

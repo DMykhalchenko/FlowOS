@@ -8,7 +8,7 @@ Status: Planning — basis for GitHub epics/tasks
 
 ## Purpose
 
-Map every UI surface to its archetype (per `ui-system-spec.md` §4), identify
+Map every UI surface to its archetype (per `archetypes.md` §4), identify
 gaps, and group the work into epics ready to become GitHub issues.
 
 Audience → device → archetype is the organising principle:
@@ -205,7 +205,7 @@ platform landing is last — it sells a product that must first exist.
 
 ## Cleanup / deletion notes
 
-- Prior `design-system.md` (Inter/JetBrains, Radzen baseline, mint tokens) is
+- Prior `design-policy.md` (Inter/JetBrains, Radzen baseline, mint tokens) is
   superseded on palette/typography by washi. Keep the doc for component-naming
   and Radzen-admin guidance; flag the palette/type sections as replaced.
 - Prior mint-green `design-concept` content fully replaced by washi (done).
@@ -217,7 +217,7 @@ platform landing is last — it sells a product that must first exist.
 
 ## References
 
-- `docs/ui/ui-system-spec.md` — the build system (foundations, components, archetypes)
+- `docs/ui/archetypes.md` — the build system (foundations, components, archetypes)
 - `docs/product/design-concept.md` — washi palette, typography, logo, texture
 - `docs/ui/brand-assets/` — reference mockups
 - `docs/ui/practitioner-public-page-spec.md` — first page behaviour spec
