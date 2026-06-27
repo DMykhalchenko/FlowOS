@@ -12,7 +12,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 | Concern | Owning spec |
 |---|---|
 | Booking flow, availability, waitlist, cancellation window | `docs/ui/booking-flow-waitlist-availability.md` |
-| Public practitioner/profile page + booking entry | `docs/ui/practitioner-public-page-spec.md` |
+| Public practitioner/profile page + booking entry | `docs/ui/pages/p/[slug]/spec.md` |
 | Public site navigation/IA, content pages, instructor listing, slug/URL structure | `docs/ui/content-hub-ux-blueprint.md` |
 | Public event calendar | `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
 | Tenant branding tokens/limits | `docs/ui/design-policy.md` |
@@ -76,7 +76,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 ## References
 
 - `docs/ui/booking-flow-waitlist-availability.md`
-- `docs/ui/practitioner-public-page-spec.md`
+- `docs/ui/pages/p/[slug]/spec.md`
 - `docs/ui/content-hub-ux-blueprint.md`
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
 - `docs/ui/design-policy.md`

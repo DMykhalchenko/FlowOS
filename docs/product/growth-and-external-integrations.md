@@ -42,7 +42,7 @@ Funnel rules:
 
 ## Public Website and Landing Dependency
 
-The landing page structure is defined in `docs/ui/landing-page-blueprint.md`.
+The landing page structure is defined in `docs/ui/pages/index/spec.md`.
 
 Growth additions:
 - Landing CTAs must map to conversion events in this document.
@@ -277,7 +277,7 @@ Failure rules:
 
 ## References
 
-- `docs/ui/landing-page-blueprint.md` - landing page and conversion content structure.
+- `docs/ui/pages/index/spec.md` - landing page and conversion content structure.
 - `docs/product/search-discovery.md` - SEO/GEO discovery baseline.
 - `docs/architecture/integration-guidelines.md` - external provider adapter, webhook, idempotency, retry, and retention rules.
 - `docs/architecture/reporting-and-analytics.md` - analytics categories and tenant scoping.

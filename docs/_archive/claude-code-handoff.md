@@ -60,7 +60,7 @@ Page-level:
 - `docs/ui/blueprints/calendar-hoteling-spec.md` — calendar (day/week/month) + hoteling SpaceTile.
 - `docs/ui/contracts/information-architecture.md` — UI shells → archetypes, guards.
 - `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (NEW, do this early).
-- `docs/ui/practitioner-public-page-spec.md`, `docs/ui/landing-page-blueprint.md`.
+- `docs/ui/pages/p/[slug]/spec.md`, `docs/ui/pages/index/spec.md`.
 
 Personas:
 - `docs/product/personas-and-workflow-journeys.md` — rewritten teacher-first (Variant A).

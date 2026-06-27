@@ -1,3 +1,18 @@
+# Landing (`/`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Home.razor` |
+| **Layout** | LandingLayout |
+| **Auth** | anon (authenticated → `/dashboard`) |
+| **Archetype** | Public-Marketing — see [`../../archetypes.md`](../../archetypes.md) |
+| **Mockup** | `../../brand-assets/pages/landing.html` *(relocate to `./mockup.html`)* |
+| **Эталон** | TRC-LANDING-001 |
+| **Status** | dissolved from blueprint → spec |
+
+---
+
 # FlowOS Landing Page & Public Website Blueprint
 
 **Trace IDs:** TRC-LANDING-001  

@@ -1,3 +1,18 @@
+# Practitioner public page (`/p/{slug}`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/p/{Slug}` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Public/PractitionerPublicProfilePage.razor` |
+| **Layout** | LandingLayout |
+| **Auth** | anon |
+| **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
+| **Mockup** | `../../brand-assets/pages/profile.html` *(relocate to `./mockup.html`)* |
+| **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
+| **Status** | dissolved from spec; trust-signal boundary enforced (no balance/tier) |
+
+---
+
 # Practitioner Public Page Spec
 
 Trace ID: TRC-UI-PUBLIC-PAGE-001

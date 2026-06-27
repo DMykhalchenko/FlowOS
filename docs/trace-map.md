@@ -282,7 +282,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/blueprints/packaging-pricing-entitlement-ux.md` | TRC-PACKAGING-001 | Packaging, pricing, entitlement UX |
 | `ui/_archive/page-specifications.md` | TRC-UI-BLUEPRINT-001 | Page specifications |
 | `ui/blueprints/platform-admin-console-ux.md` | TRC-ADMIN-CONSOLE-001 | Platform admin console UX |
-| `ui/practitioner-public-page-spec.md` | TRC-UI-PUBLIC-PAGE-001 | Practitioner public page spec |
+| `ui/pages/p/[slug]/spec.md` | TRC-UI-PUBLIC-PAGE-001 | Practitioner public page spec |
 | `ui/blueprints/privacy-consent-legal-ux.md` | TRC-PRIVACY-CONSENT-001 | Privacy consent and legal UX |
 | `ui/blueprints/public-storefront-discovery-ux.md` | TRC-PUBLIC-BOOKING-001 | Public storefront / discovery UX |
 | `ui/references/ux-foundation-sources.md` | TRC-UX-FOUNDATION-SOURCES-001 | UX foundation source verification |

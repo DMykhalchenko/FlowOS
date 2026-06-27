@@ -369,7 +369,7 @@ coordinate with #327): logo variants, primary colour, accent, favicon.
 
 - `docs/architecture/domain/content-hub-blueprint.md` — ContentPage aggregate, slug
   rules, lifecycle, queries, events, routing decision #4
-- `docs/ui/practitioner-public-page-spec.md` — the portable `/p/{slug}` instructor
+- `docs/ui/pages/p/[slug]/spec.md` — the portable `/p/{slug}` instructor
   profile this blueprint reuses
 - `docs/ui/archetypes.md` — washi build system, archetypes (§4.1/§4.2), components,
   indicators (§3.2)
