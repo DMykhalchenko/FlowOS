@@ -160,4 +160,4 @@ light + dark one law; one component per form-factor (overflow → bottom-sheet o
 
 ## 10. Enforcement
 
-`tests/Architecture/.../Web/` guards the markup-checkable rules (auth chooser, touch targets, CSP). Shell/layout-law rules (dock = 3, layout by CSS not C#, navigation-toward) are **conventions** today — flag candidates: a guard that fails on `if (IsMobile)` / `if (isMobile)` in `src/Web/**` razor/cs (layout must be CSS-decided), and a guard asserting the nav-dock renders exactly three items. A rule without a guard is a convention; mark it so.
+`tests/Architecture/.../Web/` guards the markup-checkable rules (auth chooser, touch targets, CSP). Shell/layout-law rules now guarded: **dock = 3** (`NavDockThreeKeysGuardTests` — exactly three keys to the canonical destinations) and **layout by CSS not C#** (`CanonNoIsMobileGuardTests` — no `if (IsMobile)` in `src/Web/**`). Still a **convention** (no guard yet): **navigation-toward**. A rule without a guard is a convention; mark it so.
