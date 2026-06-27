@@ -9,6 +9,8 @@
 @inject StudentOnboardingState Gate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<SharedResource> Shared
 
 <PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
 
@@ -41,11 +43,23 @@ else
             </div>
         </div>
 
+        @* Toolbar — conditional Feed control: search filters the chips when the set is large. *@
+        <div class="toolbar">
+            <div class="fs">
+                @SearchGlyph
+                <input type="text"
+                       placeholder="@Shared["Common.Search"]"
+                       aria-label="@Shared["Common.Search"]"
+                       @bind="_search"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+
         @* Detail — the active category's content. Scrolls; the last rows fade UNDER the dock
            (padding-bottom reserves the dock band; FlowDock's .dock-fade overlays it). *@
         <div class="detail">
             <div class="chips">
-                @foreach (var entry in _all)
+                @foreach (var entry in Filtered)
                 {
                     var name = entry.Name;
                     var element = entry.Element.ToLowerInvariant();
@@ -84,6 +98,12 @@ else
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+    private string _search = string.Empty;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _all
+            : _all.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private bool CanSubmit => !_saving && _selected.Count > 0;
 
@@ -91,6 +111,10 @@ else
     private static readonly MarkupString LockGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
         "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
+
+    private static readonly MarkupString SearchGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
+        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
 
     protected override async Task OnInitializedAsync()
     {

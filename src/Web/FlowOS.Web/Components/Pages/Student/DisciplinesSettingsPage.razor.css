@@ -99,9 +99,61 @@
     color: var(--sumi-4);
 }
 
-.fitem .lkic svg {
+.fitem .lkic ::deep svg {
     width: 13px;
     height: 13px;
+}
+
+/* ── Toolbar — conditional Feed control: a washi line-field search that filters the chips ── */
+.toolbar {
+    flex-shrink: 0;
+    padding: 8px 20px 2px;
+}
+
+.fs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 2px;
+    position: relative;
+}
+
+.fs::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.fs:focus-within::after {
+    background: var(--take);
+    box-shadow: 0 0 6px var(--take-glow);
+}
+
+.fs ::deep svg {
+    width: 17px;
+    height: 17px;
+    stroke: var(--sumi-3);
+    flex-shrink: 0;
+}
+
+.fs input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--sumi);
+    outline: none;
+    font-family: inherit;
+    min-height: 32px;
+}
+
+.fs input::placeholder {
+    color: var(--sumi-4);
 }
 
 /* ── Detail — active category content; scrolls, last rows fade UNDER the dock ── */
