@@ -85,9 +85,12 @@ that's about to be deleted.
     location/backdated-CreatedAt/sealed-occurrences, so the live hero meta reads sparse («0 classes»)
     until seeded. Orphaned legacy `Profile.*` resx keys (create/activate copy) left for a cleanup pass.
 
-### C. Route / layout — ☐
-- Public funnel (`PublicContentPage`/`StudioClassesPage`/`BookingPage`) → `LandingLayout`; reconcile
-  `/s/{slug}/book/{slot}` auth (page-canon §137).
+### C. Route / layout — ✅ (#1757)
+- ✅ Public funnel (`PublicContentPage`/`StudioClassesPage`/`BookingPage`) → `LandingLayout` (`@layout`
+  added; pages already self-contained). Booking auth stance kept: anonymous browse, `[Authorize]` at
+  the booking conversion point, sign-in `ReturnUrl` returns to the booking. New guard
+  `PublicFunnelLandingLayoutGuardTests` keeps `/p`·`/s`·`/pages` off `MainLayout`. sitemap §137 +
+  page-canon §137 ⚠️ cleared.
 
 ### D. Remaining button debt — ☐
 - ✅ `pp-btn--full` removed (B1b T-c retired ProfilePage).
