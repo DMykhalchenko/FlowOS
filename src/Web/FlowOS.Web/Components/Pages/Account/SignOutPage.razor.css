@@ -26,35 +26,4 @@
         gap: 10px;
     }
 
-    .signout-btn {
-        width: 100%;
-        min-height: 48px;
-        border-radius: 8px;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
-        border: none;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.12s ease, box-shadow 0.12s ease;
-    }
-
-    .signout-btn:hover {
-        background: var(--take-hi, #6e8c4a);
-        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
-    }
-
-    .signout-cancel {
-        display: inline-flex;
-        align-items: center;
-        min-height: 44px;
-        color: var(--sumi-3, #897e6c);
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 13px;
-        text-decoration: none;
-    }
-
-    .signout-cancel:hover {
-        text-decoration: underline;
-    }
+    /* Sign-out + cancel are now the shared <AuthDock> (.adk-danger / .adk) — styling in app.css. */

@@ -67,26 +67,6 @@
         color: var(--sumi-4, #b3a68d);
     }
 
-    .register-btn {
-        width: 100%;
-        min-height: 48px;
-        border-radius: 8px;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
-        border: none;
-        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background 0.12s ease, box-shadow 0.12s ease;
-        margin-top: 4px;
-    }
-
-    .register-btn:hover {
-        background: var(--take-hi, #6e8c4a);
-        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
-    }
-
     .register-link {
         display: inline-flex;
         align-items: center;

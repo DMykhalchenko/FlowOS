@@ -13,7 +13,15 @@
     <p class="signout-message">@Localizer["SignOut.Message"]</p>
 
     <form method="post" action="/account/logout" class="signout-actions">
-        <button type="submit" class="signout-btn">@Shared["Header.SignOut"]</button>
-        <a href="/admin/schedule" class="signout-cancel">@Shared["Common.Cancel"]</a>
+        <AuthDock AriaLabel="@Localizer["SignOut.Title"]">
+            <a href="/admin/schedule" class="adk">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                <span>@Shared["Common.Cancel"]</span>
+            </a>
+            <button type="submit" class="adk adk-danger">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                <span>@Shared["Header.SignOut"]</span>
+            </button>
+        </AuthDock>
     </form>
 </div>

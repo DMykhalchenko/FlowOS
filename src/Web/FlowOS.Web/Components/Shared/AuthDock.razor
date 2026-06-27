@@ -1,0 +1,17 @@
+@* AuthDock — the auth-action dock (component-canon §4): a FlowPlate of equal-flex `.adk` keys,
+   never a full-width single button. Pages supply the keys as children — secondary actions as
+   `<a class="adk">` / `<button class="adk">`, the primary submit as `<button class="adk adk-confirm">`.
+   The `.adk` styling is global (wwwroot/css/app.css) since the dock is shared across auth surfaces. *@
+
+<FlowPlate Class="@PlateClass" Role="@Role" AriaLabel="@AriaLabel">
+    @ChildContent
+</FlowPlate>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public string? Role { get; set; }
+    [Parameter] public string? AriaLabel { get; set; }
+
+    private string PlateClass => string.IsNullOrEmpty(Class) ? "auth-dock" : $"auth-dock {Class}";
+}

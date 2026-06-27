@@ -23,77 +23,8 @@
     gap: 18px;
 }
 
-/* Auth plate — inherits FlowPlate glass; buttons styled below */
-.auth-plate {
-    width: 100%;
-}
-
-/* Dock key buttons inside FlowPlate */
-::deep .auth-plate .adk {
-    position: relative;
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 44px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 11px 4px;
-    background: transparent;
-    border: none;
-    font-family: var(--sans);
-    cursor: pointer;
-    color: var(--sumi-3);
-    transition: color .15s ease, background .12s ease;
-    border-radius: 12px;
-}
-
-/* Vertical hairline between adjacent dock keys (cross-component scope, can't rely on FlowPlate's > * + *) */
-::deep .auth-plate .adk + .adk::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 1px;
-    height: 54%;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 18%, var(--line-1) 82%, transparent);
-    pointer-events: none;
-}
-
-::deep .auth-plate .adk:hover { color: var(--sumi-2); }
-
-::deep .auth-plate .adk:active { background: var(--key-press); }
-
-::deep .auth-plate .adk svg {
-    width: 20px;
-    height: 20px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-::deep .auth-plate .adk span {
-    font-size: 10.5px;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-}
-
-/* Confirm — take tone, no fill */
-::deep .auth-plate .adk-confirm {
-    color: var(--take);
-    font-weight: 700;
-}
-
-::deep .auth-plate .adk-confirm svg {
-    stroke: var(--take);
-}
+/* The auth-action dock (.auth-dock / .adk) is now the shared <AuthDock> component;
+   its styling lives in wwwroot/css/app.css. */
 
 /* Footer caption */
 .auth-foot {

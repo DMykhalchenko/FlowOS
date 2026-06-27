@@ -11,16 +11,24 @@ public sealed class SystemPageTouchTargetGuardTests
     private const string Pages = "src/Web/FlowOS.Web/Components/Pages";
 
     [Theory]
-    // Unified auth (#1518, TRC-UI-AUTH-001): the old in-page text links (.signin-link / .forgot) were
-    // replaced by the dock-plate keys (.adk) — mode toggle, providers, confirm. Guard those instead.
-    [InlineData("Account/SignInPage.razor.css", ".auth-plate .adk")]
+    // Unified auth (#1518, TRC-UI-AUTH-001): the old in-page text links were replaced by dock-plate
+    // keys. The shared <AuthDock> keys (.adk) are now global (app.css) — guarded separately below.
+    // The state/footer back links that remain on each page are guarded here.
     [InlineData("Account/RegisterPage.razor.css", ".register-link")]
     [InlineData("Account/ForgotPasswordPage.razor.css", ".forgot-link")]
     [InlineData("Account/ResetPasswordPage.razor.css", ".reset-link")]
-    [InlineData("Account/SignOutPage.razor.css", ".signout-cancel")]
     public void AuthTextLinks_MeetTouchTarget(string css, string selector)
     {
         var rule = ExtractRuleBlock(Read(css), selector);
+        Assert.Contains("min-height: 44px", rule);
+    }
+
+    [Fact]
+    // The shared AuthDock keys (sign-in/forgot/reset/sign-out) must meet the 44px touch target.
+    public void AuthDockKeys_MeetTouchTarget()
+    {
+        var appCss = File.ReadAllText(Path.Combine(RepoRoot, "src/Web/FlowOS.Web/wwwroot/css/app.css"));
+        var rule = ExtractRuleBlock(appCss, ".auth-dock .adk");
         Assert.Contains("min-height: 44px", rule);
     }
 
