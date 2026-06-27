@@ -58,7 +58,7 @@
         }
     </form>
 
-    <FlowPlate Class="auth-plate">
+    <AuthDock>
         <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
             @if (_mode == AuthMode.SignIn)
             {
@@ -80,7 +80,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             <span>@ConfirmLabel</span>
         </button>
-    </FlowPlate>
+    </AuthDock>
 
     <p class="auth-foot">@Localizer["Auth.Footer"]</p>
 

@@ -92,11 +92,16 @@ that's about to be deleted.
   `PublicFunnelLandingLayoutGuardTests` keeps `/p`·`/s`·`/pages` off `MainLayout`. sitemap §137 +
   page-canon §137 ⚠️ cleared.
 
-### D. Remaining button debt — ☐
+### D. Remaining button debt
 - ✅ `pp-btn--full` removed (B1b T-c retired ProfilePage).
-- Auth cluster: extract shared `AuthDock` (`.adk`/`.adk-confirm`, currently locked in
-  `SignInPage.razor.css`) → register/reset/forgot/signout. · booking `bk-confirm-btn` · host-onboarding
-  `ob-btn` (with studio-settings fold). Each shrinks the `FullWidthButtonGuard` baseline.
+- ✅ **D1 AuthDock (#1759):** extracted shared `<AuthDock>` (`.adk` styling → global `app.css`) from
+  `SignInPage`; SignIn adopts it; forgot/reset/signout repointed to 2-key docks (secondary + primary
+  submit, no `width:100%`); dead `.register-btn` CSS deleted. Dropped `.forgot-btn`/`.reset-btn`/
+  `.signout-btn`/`.register-btn` (4) from the guard baseline; touch-target guard updated for the
+  shared `.auth-dock .adk`.
+- ☐ **D2:** booking `bk-confirm-btn` → FlowPlate / «Деталі» sheet (1 entry).
+- ☐ **D3:** host-onboarding `ob-btn` → dock per step (1 entry).
+- Stays grandfathered (inside sheet/overlay, canon-OK): `ev-cancel-btn`, `ml-remove-btn`.
 
 ### Parallel / later
 - ☐ Token full-migration (`--color-*` → washi). ☐ Calendar mobile behavior. ☐ Gamification finish (feature).
