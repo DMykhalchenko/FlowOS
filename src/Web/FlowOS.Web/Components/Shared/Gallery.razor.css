@@ -1,0 +1,65 @@
+/* Horizontal photo barrel — scrollable; each cell recedes toward the edges via perspective and
+   comes forward at the centre (component-canon §6a, applied horizontally). Pure CSS scroll-driven
+   animation — no JS, no inline style. Snaps to centre. */
+
+.gallery {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    /* side padding = ~half the viewport so the first and last thumb can reach the centre */
+    padding: 18px 42%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    perspective: 820px;
+    perspective-origin: center center;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+    mask: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+}
+
+.gallery::-webkit-scrollbar {
+    display: none;
+}
+
+.gallery-cell {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+    transform-style: preserve-3d;
+    /* depth follows the cell's position across the scrollport: receded at the edges, forward at centre */
+    animation: gallery-depth linear both;
+    animation-timeline: view(inline);
+    animation-range: cover 0% cover 100%;
+}
+
+@keyframes gallery-depth {
+    0%   { transform: translateZ(-72px); opacity: .40; }
+    50%  { transform: translateZ(28px);  opacity: 1; }
+    100% { transform: translateZ(-72px); opacity: .40; }
+}
+
+.gallery-thumb {
+    width: 118px;
+    height: 158px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--paper-deep), var(--paper-2));
+}
+
+.gallery-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* No scroll-timeline support / reduced motion → a flat centred row, no perspective. */
+@supports not (animation-timeline: view()) {
+    .gallery-cell { animation: none; }
+    .gallery { perspective: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gallery-cell { animation: none; }
+    .gallery { perspective: none; scroll-snap-type: none; }
+}

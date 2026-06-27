@@ -1,6 +1,7 @@
 using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -64,6 +65,22 @@ internal sealed class DemoTeacherPreHostScenario : ISeedScenario
         await services.GetRequiredService<OpenTrustLedgerHandler>()
             .HandleAsync(new OpenTrustLedgerCommand(teacherActorId), cancellationToken)
             .ConfigureAwait(false);
+
+        // A few gallery items so the profile renders its feed-drum gallery live. Placeholder 1×1
+        // PNGs over the thumb's washi gradient — enough to verify layout without bundling real photos.
+        var uploads = services.GetRequiredService<MediaUploadService>();
+        var addGalleryItem = services.GetRequiredService<AddGalleryItemHandler>();
+        var placeholderPng = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==");
+        for (var i = 0; i < 4; i++)
+        {
+            var mediaRef = await uploads.UploadAsync(
+                new MediaContent(placeholderPng, "image/png"),
+                MediaScope.ForPlatform(teacherActorId),
+                cancellationToken).ConfigureAwait(false);
+            await addGalleryItem.HandleAsync(
+                new AddGalleryItemCommand(teacherActorId, mediaRef), cancellationToken).ConfigureAwait(false);
+        }
 
         // No ActivateHostFacetForEventCommand — walkthrough activates the second facet.
     }

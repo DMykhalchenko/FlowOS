@@ -1,0 +1,20 @@
+@* Gallery — the canonical horizontal photo barrel (page-canon §5a, component-canon §6a): a scrollable
+   drum of photos, the centred one forward, neighbours receding via perspective — the same perspective
+   language as Стрічка, applied horizontally. One implementation for profile / venues / public. *@
+
+<div class="gallery" role="list" aria-label="@Label">
+    @foreach (var src in Items)
+    {
+        <div class="gallery-cell" role="listitem">
+            <div class="gallery-thumb">
+                <img class="gallery-img" src="@src" alt="@(Alt ?? Label)" loading="lazy" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Items { get; set; } = [];
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Alt { get; set; }
+}
