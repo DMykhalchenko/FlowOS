@@ -7,21 +7,21 @@ description: How to start the FlowOS dev server and take UI screenshots with Pla
 
 ## Starting the dev server
 
+**Postgres must be up first** — the app applies migrations on startup and crashes (HTTP 000 / 500) without it:
+
+```bash
+podman start flowos_db_1                      # local dev DB (Host=localhost;Port=5432)
+podman exec flowos_db_1 pg_isready -U flowos  # → accepting connections
+```
+
 Always set `ASPNETCORE_ENVIRONMENT=Development` — without it the app tries to write DataProtection keys to `/var/flowos` (no permission) and returns 500 on every request.
 
 ```bash
-ASPNETCORE_ENVIRONMENT=Development \
-ASPNETCORE_URLS="http://0.0.0.0:5000" \
-  dotnet run --project /home/flowarch/githbub/dmykhalchenko/FlowOS/src/Web/FlowOS.Web/FlowOS.Web.csproj
-```
-
-Run in background when taking screenshots in the same session:
-
-```bash
+# from repo root; run in background when screenshotting in the same session
 ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://0.0.0.0:5000" \
-  dotnet run --project /abs/path/FlowOS.Web.csproj &
-# Wait for build + startup (~15-20 s), then:
-curl -s -o /dev/null -w "%{http_code}" http://192.168.50.117:5000/
+  dotnet run --project src/Web/FlowOS.Web/FlowOS.Web.csproj > .tmp/devserver.log 2>&1 &
+# poll until up (also confirms DB connectivity — migrations run on startup):
+curl -s --retry 40 --retry-delay 2 --retry-connrefused -o /dev/null -w "%{http_code}" http://<LAN-IP>:5000/   # → 200
 ```
 
 The dev server reads `appsettings.Development.json` which overrides `DataProtection.KeyPath` to `.flowos/dp-keys` (relative, writable).
@@ -30,15 +30,9 @@ The dev server reads `appsettings.Development.json` which overrides `DataProtect
 
 The `chrome-devtools-mcp` tools connect to a sandboxed Chromium instance that has **no network access** — every navigation returns `chrome-error://chromewebdata/`, including `localhost` and LAN IPs. Use **Playwright** instead; it spawns its own Chromium with full host-network access.
 
-## Prerequisites
+## Prerequisites — drive the system chromium
 
-Playwright is provisioned by `flowos host provision`. Verify:
-
-```bash
-playwright --version   # 1.60+
-```
-
-If missing: `pip3 install playwright --break-system-packages && playwright install chromium`
+The `playwright` **pip module is not installed**, and the Playwright-MCP / system Node package (`/usr/share/nodejs/playwright`) expect a bundled-browser revision that drifts from the cached chromium (and the MCP server expects Chrome at `/opt/google/chrome/chrome`). Avoid all of that: drive the **system chromium directly** via `executablePath: '/usr/bin/chromium'`. The reusable [`screenshot.js`](screenshot.js) below already does this — prefer it over ad-hoc Python/MCP.
 
 ## Login credentials
 
@@ -52,41 +46,19 @@ Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`):
 
 > **Note**: `dev-owner@flowos.local` has no tenant/studio until the seeder runs or you register at `/account/register`. Admin UI (`/admin/*`) gates out without a tenant — use `/me/feed` to land in the student space.
 
-## Screenshot template
+## Screenshots — reusable script
 
-```python
-from playwright.sync_api import sync_playwright
+Use [`screenshot.js`](screenshot.js) (Node + system chromium; logs in via the dev seed):
 
-SCREENSHOTS = [
-    ("desktop-light", 1440, 900, "light"),
-    ("desktop-dark",  1440, 900, "dark"),
-    ("mobile-light",   390, 844, "light"),
-    ("mobile-dark",    390, 844, "dark"),
-]
-
-def login(page):
-    page.goto("http://192.168.50.117:5000/me/feed", wait_until="networkidle", timeout=15000)
-    if "sign-in" in page.url:
-        page.fill('input[name="Email"]', 'dev-owner@flowos.local')
-        page.fill('input[name="Password"]', 'DevOwner!2026')
-        page.click('button.signin-btn')
-        page.wait_for_load_state("networkidle", timeout=12000)
-
-with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True)
-    for name, width, height, theme in SCREENSHOTS:
-        page = browser.new_page(viewport={"width": width, "height": height})
-        # Set theme cookie before first navigation
-        page.goto("http://192.168.50.117:5000/", wait_until="domcontentloaded")
-        page.evaluate(f"document.cookie='FlowTheme={theme}; path=/'")
-        login(page)
-        page.goto("http://192.168.50.117:5000/me/feed", wait_until="networkidle")
-        page.screenshot(path=f".tmp/screen-{name}.png", full_page=False)
-        page.close()
-    browser.close()
+```bash
+node .claude/skills/verify/screenshot.js /me/feed /me/settings/disciplines
+#   options: --base http://<LAN-IP>:5000  --theme light|dark
+#            --viewports 390x844,1440x900  --no-login  --out .tmp
 ```
 
-Save to `.tmp/screen-<name>.png` (gitignored), send with `SendUserFile`.
+Captures each route at mobile (390) + desktop (1440) into `.tmp/v-<route>-<vp>-<theme>.png` (gitignored) — send with `SendUserFile`. Login clicks the AuthDock confirm key **`button.adk-confirm`** (submits form `#af`); fields are `input[name="Email"]` / `input[name="Password"]`.
+
+> `dev-owner@flowos.local` has **no tenant**, so `/admin/*` and most `/practitioner/*` gate out — `/me/*` (student space) is reachable. Register at `/account/register` or run the seeder to get a tenant for admin/practitioner pages.
 
 ## Checking the server LAN IP
 
