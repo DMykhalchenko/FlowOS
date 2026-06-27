@@ -83,28 +83,9 @@ else
         @* Gallery drum — published content; perspective depth + fade mask *@
         @if (_profile.GalleryRefs.Count > 0)
         {
-            <section class="psp-gallery" aria-label="@Localizer["ProfileSocial.GalleryLabel"]">
-                @{
-                    var total = Math.Min(_profile.GalleryRefs.Count, 5);
-                    var center = total / 2;
-                }
-                @for (var i = 0; i < total; i++)
-                {
-                    var idx = i;
-                    var offset = idx - center;
-                    var isFocus = offset == 0;
-                    var posClass = isFocus ? "psp-gitem--focus" : $"psp-gitem--off{Math.Abs(offset)}";
-                    <div class="psp-gitem @posClass" role="listitem">
-                        <div class="psp-gthumb">
-                            <img src="/media/@_profile.GalleryRefs[idx]"
-                                 class="psp-gimg"
-                                 alt="@Localizer["ProfileSocial.GalleryAlt", _profile.DisplayName]"
-                                 loading="lazy" />
-                        </div>
-                        <div class="psp-gline @(isFocus ? "psp-gline--focus" : "")"></div>
-                    </div>
-                }
-            </section>
+            <Gallery Items="@_profile.GalleryRefs.Select(r => $"/media/{r}").ToList()"
+                     Label="@(Localizer["ProfileSocial.GalleryLabel"].Value)"
+                     Alt="@(Localizer["ProfileSocial.GalleryAlt", _profile.DisplayName].Value)" />
         }
     </div>
 }
