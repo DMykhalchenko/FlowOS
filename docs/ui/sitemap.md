@@ -11,7 +11,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 - **Auth default**: pages require authentication by default (root `_Imports.razor` `@attribute [Authorize]`). Public pages must declare `[AllowAnonymous]`. Some pages add a policy gate (e.g. `AuthorizationPolicies.StudioStaff`).
 - 6 layouts exist: `MainLayout`, `AccountLayout`, `LandingLayout`, `StudentMeLayout`, `PractitionerGateLayout`, `AdminDisciplineGateLayout` (`Components/Layout/*.razor`).
 
-68 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
+77 page files. `auth` column: `anon` = `[AllowAnonymous]`, `auth` = authenticated (default), `staff` = `StudioStaff` policy.
 
 ## Public / unauthenticated
 
@@ -38,6 +38,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
 | `/account/sign-out` | `Account/SignOutPage.razor` | auth |
 | `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) |
+| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) |
+| `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | auth |
 
 ## Errors — `AccountLayout`
@@ -74,6 +76,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/me/history` | `Student/MyHistoryPage.razor` | auth |
 | `/me/settings` | `Student/SettingsPage.razor` | auth |
 | `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
+| `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | auth |
+| `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | auth |
 
 ## Practitioner — `/practitioner/*` · `PractitionerGateLayout`
 
@@ -90,6 +94,10 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
+| `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth |
+| `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth |
+| `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth |
+| `/practitioner/profile/edit` | `Practitioner/ProfilePage.razor` | auth (second route on ProfilePage) |
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 
@@ -104,6 +112,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/attendance` | `Admin/Attendance/AttendancePage.razor` | gate / auth |
 | `/admin/crm` | `Admin/Crm/ClientListPage.razor` | gate / auth |
 | `/admin/crm/new` | `Admin/Crm/CreateClientPage.razor` | gate / auth |
+| `/admin/crm/{ClientId:guid}` | `Admin/Crm/ClientDetailPage.razor` | gate / auth |
 | `/admin/memberships` | `Admin/Memberships/MembershipListPage.razor` | gate / auth |
 | `/admin/memberships/new` | `Admin/Memberships/CreateMembershipPage.razor` | gate / auth |
 | `/admin/payments` | `Admin/Payments/PaymentListPage.razor` | gate / auth — ⚠️ status filter is an unstyled native `<select>` |

@@ -5,7 +5,7 @@ Related: #353
 
 ## Purpose
 
-Define the educational/editorial engagement layer on top of the content hub: a news feed, instructor blogs, articles, announcements, featured content, categorization, scheduled publishing, and distribution. The content-page admin/editor, instructor presentation, public site IA, and slug/URL model are owned by `docs/ui/content-hub-ux-blueprint.md` and the publish lifecycle by `docs/architecture/domain/content-hub-blueprint.md`; this document composes them and adds the feed/blog/distribution UX. Low priority (P3).
+Define the educational/editorial engagement layer on top of the content hub: a news feed, instructor blogs, articles, announcements, featured content, categorization, scheduled publishing, and distribution. The content-page admin/editor, instructor presentation, public site IA, and slug/URL model are owned by `docs/ui/pages/admin/content/spec.md` and the publish lifecycle by `docs/architecture/domain/content-hub-blueprint.md`; this document composes them and adds the feed/blog/distribution UX. Low priority (P3).
 
 ## Content Types
 
@@ -49,7 +49,7 @@ Define the educational/editorial engagement layer on top of the content hub: a n
 
 ## References
 
-- `docs/ui/content-hub-ux-blueprint.md`
+- `docs/ui/pages/admin/content/spec.md`
 - `docs/architecture/domain/content-hub-blueprint.md`
 - `docs/ui/public-storefront-discovery-ux.md`
 - `docs/ui/notifications-ux.md`

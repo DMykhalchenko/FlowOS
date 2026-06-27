@@ -46,10 +46,7 @@ Cross-cutting, locked, but not the visual canon. See [`contracts/README.md`](con
 
 ## Pages — [`pages/`](pages/)
 
-Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [`pages/README.md`](pages/README.md). **Dissolved so far:** `/` ([`pages/index/`](pages/index/spec.md)) and `/p/{slug}`. Still at root, **pending dissolve**:
-
-- [`content-hub-ux-blueprint.md`](content-hub-ux-blueprint.md) → `pages/admin/content/*` (public routes blocked on decision #4)
-- [`ui-page-element-inventory.md`](ui-page-element-inventory.md) → per-page inventory tables + `pages/ARCHETYPES.md`
+Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [`pages/README.md`](pages/README.md) and [`pages/ARCHETYPES.md`](pages/ARCHETYPES.md). **Dissolved:** `/` → [`pages/index/`](pages/index/spec.md); `/p/{slug}` → `pages/p/[slug]/`; `/admin/content/*` → [`pages/admin/content/`](pages/admin/content/spec.md). Element inventory → [`_drafts/`](_drafts/ui-page-element-inventory.md) (fitness pass pending). Remaining route folders fill in as each page gets its washi pass.
 
 ## Blueprints — [`blueprints/`](blueprints/)
 
@@ -91,5 +88,5 @@ Open briefs, audits, speculative specs, and the [`consolidation-plan.md`](_draft
 | **This pass — folder split** (canon at root; `contracts/ pages/ blueprints/ _drafts/`) | 🚧 in progress |
 | Phase 1 — move blueprints/drafts/archive out of root | ✅ done |
 | Phase 2 — contracts → `contracts/`; reduce design-system→`design-policy`, ui-system-spec→`archetypes` | ✅ done |
-| Phase 3 — dissolve page docs into `pages/<route>/`; regen sitemap | 🚧 `/` + `/p/{slug}` dissolved, template + route-mirror in; content-hub, element-inventory, sitemap pending |
+| Phase 3 — dissolve page docs into `pages/<route>/`; regen sitemap | ✅ landing, practitioner-public, content-hub dissolved; sitemap +9 routes (77 total); ARCHETYPES added; element-inventory → drafts |
 | Phase 4 — guard tests (token allow-list, dock=3, route↔folder) + CI doc-lint | ⬜ |

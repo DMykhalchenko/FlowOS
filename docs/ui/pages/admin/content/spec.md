@@ -1,3 +1,19 @@
+# Content Hub (`/admin/content`) — page spec
+
+| field | value |
+|---|---|
+| **Routes** | `/admin/content` (list) · `/admin/content/new` + `/admin/content/{Id:guid}` (editor) · `/admin/content/instructors` (presentation) |
+| **Page files** | `Components/Pages/Admin/Content/{ContentHubPage,CreateContentPage,EditContentPage}.razor` |
+| **Layout** | AdminDisciplineGateLayout |
+| **Auth** | gate / auth |
+| **Archetype** | Admin — see [`../../../archetypes.md`](../../../archetypes.md) |
+| **Эталон** | TRC-CONTENT-HUB-001 |
+| **Status** | dissolved from blueprint; **public rendering blocked on routing decision #4** (see [`../../../blueprints/public-storefront-discovery-ux.md`](../../../blueprints/public-storefront-discovery-ux.md)) |
+
+> The public tenant-site rendering portion of this doc is **cross-cutting and blocked** on the public routing namespace decision (#4); it stays referenced from `blueprints/`, not dissolved, until resolved.
+
+---
+
 # Content Hub, Instructor Pages & Tenant Public Site UX Blueprint
 
 Trace ID: TRC-UI-CONTENT-HUB-001

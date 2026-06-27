@@ -13,7 +13,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 |---|---|
 | Booking flow, availability, waitlist, cancellation window | `docs/ui/booking-flow-waitlist-availability.md` |
 | Public practitioner/profile page + booking entry | `docs/ui/pages/p/[slug]/spec.md` |
-| Public site navigation/IA, content pages, instructor listing, slug/URL structure | `docs/ui/content-hub-ux-blueprint.md` |
+| Public site navigation/IA, content pages, instructor listing, slug/URL structure | `docs/ui/pages/admin/content/spec.md` |
 | Public event calendar | `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md` |
 | Tenant branding tokens/limits | `docs/ui/design-policy.md` |
 | **Storefront entry, service/class discovery, shareable links, SEO, anti-spam** | **this doc** |
@@ -77,7 +77,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 
 - `docs/ui/booking-flow-waitlist-availability.md`
 - `docs/ui/pages/p/[slug]/spec.md`
-- `docs/ui/content-hub-ux-blueprint.md`
+- `docs/ui/pages/admin/content/spec.md`
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
 - `docs/ui/design-policy.md`
 - `docs/ui/settings-ux.md`
