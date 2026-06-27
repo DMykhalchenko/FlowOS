@@ -34,7 +34,6 @@ public sealed class FullWidthButtonGuardTests
     // .ev-cancel-btn, which already lives inside the cancel bottom-sheet (canon form b).
     private static readonly HashSet<string> KnownFullWidth = new(StringComparer.Ordinal)
     {
-        ".bk-confirm-btn :: src/Web/FlowOS.Web/Components/Pages/Public/BookingPage.razor.css",
         ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Pages/Student/EventDetailPage.razor.css",
         ".ml-remove-btn :: src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor.css",
         ".ob-btn :: src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css",

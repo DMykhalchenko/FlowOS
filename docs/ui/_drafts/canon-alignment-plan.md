@@ -99,8 +99,9 @@ that's about to be deleted.
   submit, no `width:100%`); dead `.register-btn` CSS deleted. Dropped `.forgot-btn`/`.reset-btn`/
   `.signout-btn`/`.register-btn` (4) from the guard baseline; touch-target guard updated for the
   shared `.auth-dock .adk`.
-- ☐ **D2:** booking `bk-confirm-btn` → FlowPlate / «Деталі» sheet (1 entry).
-- ☐ **D3:** host-onboarding `ob-btn` → dock per step (1 entry).
+- ✅ **D2 booking (#1761):** `bk-confirm-btn` → content-sized, centered, **lined** inline primary key
+  (canon §4(b): one primary inline; no `width:100%`, no solid fill). Dropped from the guard baseline.
+- ☐ **D3:** host-onboarding `ob-btn` → dock per step (1 entry — last non-grandfathered).
 - Stays grandfathered (inside sheet/overlay, canon-OK): `ev-cancel-btn`, `ml-remove-btn`.
 
 ### Parallel / later

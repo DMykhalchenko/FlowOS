@@ -77,22 +77,28 @@
         margin-top: 4px;
     }
 
+    /* Lit primary key — content-sized + centered (not full-width), tone + line, no solid fill
+       (component-canon §4 / control-language). */
     .bk-confirm-btn {
-        width: 100%;
-        padding: 14px 24px;
+        align-self: center;
+        min-width: 200px;
+        padding: 13px 32px;
         border-radius: 100px;
-        border: none;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
+        border: 1.5px solid var(--take, #5e7a3f);
+        background: transparent;
+        color: var(--take, #5e7a3f);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 15px;
-        font-weight: 600;
+        font-weight: 700;
         cursor: pointer;
-        transition: background 150ms;
+        transition: background 150ms, box-shadow 150ms;
     }
 
-    .bk-confirm-btn:hover:not(:disabled) { background: var(--take-hi, #6e8f4a); }
-    .bk-confirm-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .bk-confirm-btn:hover:not(:disabled) {
+        background: var(--take-lo, rgba(94,122,63,.10));
+        box-shadow: 0 0 12px var(--take-glow, rgba(94,122,63,.22));
+    }
+    .bk-confirm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .bk-error-box {
         padding: 14px 16px;
