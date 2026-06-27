@@ -108,7 +108,10 @@ that's about to be deleted.
   buttons (`ev-cancel-btn` inside the cancel sheet, `ml-remove-btn` inside the thumb hover-overlay).
 
 ### Parallel / later
-- ☐ Token full-migration (`--color-*` → washi). ☐ Calendar mobile behavior. ☐ Gamification finish (feature).
+- ✅ **Token full-migration (#1766):** the legacy `--color-*` alias bridge is gone — the 3 remaining
+  consumers + `--rz-danger` migrated to washi (`--sumi`/`--sumi-2`/`--rose`); bridge blocks deleted from
+  `radzen-theme.css`. `TokenAllowlistGuard` confirms no orphan tokens remain.
+- ☐ Calendar mobile behavior. ☐ Gamification finish (feature).
 
 ---
 

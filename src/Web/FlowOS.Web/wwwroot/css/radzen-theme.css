@@ -327,31 +327,7 @@
     --text-2xl:  26px;
     --text-3xl:  32px;
 
-    /* Semantic aliases — used by existing Flow* components */
-    --color-surface-page:     var(--paper);
-    --color-surface-raised:   var(--paper-1);
-    --color-surface-overlay:  var(--paper-2);
-    --color-surface-sidebar:  var(--paper-deep);
-    --color-text-primary:     var(--sumi);
-    --color-text-secondary:   var(--sumi-2);
-    --color-text-disabled:    var(--sumi-3);
-    --color-text-inverse:     var(--paper-2);
-    --color-text-link:        var(--take);
-    --color-border-default:   var(--line);
-    --color-border-focus:     var(--take);
-    --color-border-error:     #b42318;
-    --color-action-primary:           var(--take);
-    --color-action-primary-hover:     var(--take-hi);
-    --color-action-primary-active:    var(--take);
-    --color-action-primary-disabled:  var(--sumi-4);
-    --color-action-secondary:         var(--take-lo);
-    --color-action-destructive:       #b42318;
-    --color-feedback-success:         var(--take-lo);
-    --color-feedback-success-text:    var(--take);
-    --color-feedback-warning:         var(--ouchre-lo);
-    --color-feedback-warning-text:    var(--ouchre);
-    --color-feedback-error:           #b42318;
-    --color-feedback-info:            var(--ai-lo);
+    /* Legacy --color-* alias bridge removed — components use washi tokens directly (--sumi/--rose/etc.). */
     --font-family-base:               var(--sans);
     --font-family-mono:               'JetBrains Mono', 'Fira Code', monospace;
 
@@ -388,7 +364,7 @@
     --rz-primary-hover:           var(--take-hi);
     --rz-primary-active:          var(--take);
     --rz-secondary:               var(--take-lo);
-    --rz-danger:                  var(--color-action-destructive);
+    --rz-danger:                  var(--rose);
     --rz-success:                 var(--take);
     --rz-warning:                 var(--ouchre);
     --rz-info:                    var(--ai);
@@ -466,31 +442,7 @@
     --grain-opacity: 0.35;
     --grain-blend:   overlay;
 
-    /* Semantic aliases */
-    --color-surface-page:     var(--paper);
-    --color-surface-raised:   var(--paper-1);
-    --color-surface-overlay:  var(--paper-2);
-    --color-surface-sidebar:  var(--paper-deep);
-    --color-text-primary:     var(--sumi);
-    --color-text-secondary:   var(--sumi-2);
-    --color-text-disabled:    var(--sumi-3);
-    --color-text-inverse:     var(--paper-2);
-    --color-text-link:        var(--take);
-    --color-border-default:   var(--line);
-    --color-border-focus:     var(--take);
-    --color-border-error:     #e06c75;
-    --color-action-primary:           var(--take);
-    --color-action-primary-hover:     var(--take-hi);
-    --color-action-primary-active:    var(--take);
-    --color-action-primary-disabled:  var(--sumi-4);
-    --color-action-secondary:         var(--take-lo);
-    --color-action-destructive:       #e06c75;
-    --color-feedback-success:         var(--take-lo);
-    --color-feedback-success-text:    var(--take);
-    --color-feedback-warning:         var(--ouchre-lo);
-    --color-feedback-warning-text:    var(--ouchre);
-    --color-feedback-error:           #e06c75;
-    --color-feedback-info:            var(--ai-lo);
+    /* Legacy --color-* alias bridge removed — components use washi tokens directly. */
     --font-family-base:               var(--sans);
 
     --shadow-sm: 0 1px 2px rgba(0,0,0,.30);
@@ -503,7 +455,7 @@
     --rz-primary-hover:           var(--take-hi);
     --rz-primary-active:          var(--take);
     --rz-secondary:               var(--take-lo);
-    --rz-danger:                  var(--color-action-destructive);
+    --rz-danger:                  var(--rose);
     --rz-success:                 var(--take);
     --rz-warning:                 var(--ouchre);
     --rz-info:                    var(--ai);
