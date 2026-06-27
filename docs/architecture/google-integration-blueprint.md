@@ -24,11 +24,11 @@ Define the Google integration capability: which Google services FlowOS integrate
 
 - Integration connections are tenant-owned (per `integration-ownership-blueprint.md`); tokens are stored encrypted at rest, scoped by `TenantId`, never logged or returned to the client.
 - Refresh tokens are used server-side only; access tokens are short-lived and refreshed transparently.
-- A studio configures Google integrations under Studio settings → Integrations (`docs/ui/settings-ux.md`), StudioOwner/Admin only.
+- A studio configures Google integrations under Studio settings → Integrations (`docs/ui/blueprints/settings-ux.md`), StudioOwner/Admin only.
 
 ## Consent & Revocation
 
-- The connect flow shows an explicit, FlowOS-side consent step naming the data accessed and why, before the Google redirect (consent UX owned by `docs/ui/privacy-consent-legal-ux.md`).
+- The connect flow shows an explicit, FlowOS-side consent step naming the data accessed and why, before the Google redirect (consent UX owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`).
 - Revoking from settings stops future access, revokes the token with Google where supported, and disposes the stored token; revocation is one-tap.
 
 ## Audit, Retry & Observability
@@ -39,7 +39,7 @@ Define the Google integration capability: which Google services FlowOS integrate
 
 ## Entitlement Gating
 
-- Google integration availability is entitlement-gated per plan (`docs/ui/packaging-pricing-entitlement-ux.md` / `feature-flags.md`); a locked plan shows the connect control in the locked/add-on state, not hidden.
+- Google integration availability is entitlement-gated per plan (`docs/ui/blueprints/packaging-pricing-entitlement-ux.md` / `feature-flags.md`); a locked plan shows the connect control in the locked/add-on state, not hidden.
 
 ## Failure & Edge Behavior
 
@@ -60,6 +60,6 @@ Define the Google integration capability: which Google services FlowOS integrate
 - `docs/architecture/seo-analytics-attribution.md` (Analytics/GTM/Search Console)
 - `docs/architecture/saas-readiness.md`
 - `docs/architecture/security.md`
-- `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`

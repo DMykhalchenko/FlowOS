@@ -8,10 +8,10 @@ MIT TouchLab mm → 1.6–2cm fingertip confirmed; M3 48dp → M3 pages 404, M2 
 Related and composed-with (does not replace these — sits above them as the method):
 - design-concept.md (TRC-DESIGN-CONCEPT-001) — washi tokens (palette/type/space): VALUES
 - design-philosophy.md — the *why* (stillness, depth-via-material, restraint)
-- ui-system-spec.md (TRC-UI-SYSTEM-001) — applied blocks, foundations
+- archetypes.md (TRC-UI-SYSTEM-001) — applied blocks, foundations
 - component-catalog.md (TRC-UI-BLUEPRINT-001) — the Flow* component families (names)
 - icon-system-spec.md (TRC-ICON-SYSTEM-001) — icon optical tiers
-- design-system.md — Radzen-is-baseline-for-admin decision, token names
+- design-policy.md — Radzen-is-baseline-for-admin decision, token names
 - frontend-testing-spec.md (TRC-FE-TESTING-001) — how the tests below run
 - frontend-ux skill (.claude/skills/frontend-ux) — per-task discipline
 
@@ -134,7 +134,7 @@ placement = specifying levels 3–4, not redrawing level 1.
 
 ## 5. Radzen mapping (the implementation path)
 
-Decision of record (design-system.md): **Radzen is the baseline for admin/client;
+Decision of record (design-policy.md): **Radzen is the baseline for admin/client;
 custom only for public/landing.** The build's "ghost controls" are not "Radzen is
 bad" — they are *un-themed Radzen* (defaults on pale paper, no washi theme). The
 catalog-contract below is the missing theme + metrics + tests.

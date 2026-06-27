@@ -291,4 +291,4 @@ Integration rules:
 - `docs/domain/invariants.md` - invariant registry and error-code mapping.
 - `docs/architecture/tenant-strategy.md` - tenant-owned data and tenant context rules.
 - `docs/architecture/authorization-model.md` - role, scope, and audit-sensitive operation rules.
-- `docs/ui/design-system.md` - celebration, motion, product language, and notification tone.
+- `docs/ui/design-policy.md` - celebration, motion, product language, and notification tone.

@@ -42,13 +42,13 @@ Funnel rules:
 
 ## Public Website and Landing Dependency
 
-The landing page structure is defined in `docs/ui/landing-page-blueprint.md`.
+The landing page structure is defined in `docs/ui/pages/index/spec.md`.
 
 Growth additions:
 - Landing CTAs must map to conversion events in this document.
 - Public website copy should support SEO and GEO answer-readiness.
 - Request-access and future sign-up forms must capture source, medium, campaign, referrer, and landing section where available.
-- Product positioning must stay consistent with `docs/product/branding.md` and `docs/ui/design-system.md`.
+- Product positioning must stay consistent with `docs/product/branding.md` and `docs/ui/design-policy.md`.
 
 ## SEO and Discovery Baseline
 
@@ -175,7 +175,7 @@ Rules:
 - Quiet hours and opt-out rules apply to non-critical messages.
 - Channel delivery state is not the source of business truth.
 
-Telegram-specific UX is defined in `docs/ui/telegram-experience.md`.
+Telegram-specific UX is defined in `docs/ui/blueprints/telegram-experience.md`.
 
 ## Public Booking and Discovery Entry Points
 
@@ -277,11 +277,11 @@ Failure rules:
 
 ## References
 
-- `docs/ui/landing-page-blueprint.md` - landing page and conversion content structure.
+- `docs/ui/pages/index/spec.md` - landing page and conversion content structure.
 - `docs/product/search-discovery.md` - SEO/GEO discovery baseline.
 - `docs/architecture/integration-guidelines.md` - external provider adapter, webhook, idempotency, retry, and retention rules.
 - `docs/architecture/reporting-and-analytics.md` - analytics categories and tenant scoping.
 - `docs/architecture/privacy-and-compliance.md` - consent, minimization, and compliance principles.
 - `docs/architecture/feature-flags.md` - provider capability flag conventions.
 - `docs/architecture/tenant-strategy.md` - tenant settings and tenant integration rules.
-- `docs/ui/telegram-experience.md` - Telegram channel interaction blueprint.
+- `docs/ui/blueprints/telegram-experience.md` - Telegram channel interaction blueprint.

@@ -17,7 +17,7 @@ Crucially, detail density is an **optical-size scale**: each size tier is drawn
 and not "one base + forced simplification" — each tier is a deliberate drawing.
 (Same principle as Material Symbols' optical-size axis.)
 
-This supersedes the brief icon notes in `ui-system-spec.md` §2 (which assumed a
+This supersedes the brief icon notes in `archetypes.md` §2 (which assumed a
 single simple line set). One style, one line weight, one glyph form per concept;
 **detail count is the variable, set per optical size.**
 
@@ -168,15 +168,15 @@ Constraints:
 ---
 
 ## Updates / supersedes
-- `ui-system-spec.md` §2 (icons): replace the single-set description with this
+- `archetypes.md` §2 (icons): replace the single-set description with this
   three-tier optical mono-line model; keep §2.4 rules (icon+label, status by
   colour+text, etc.) — still valid.
 - `claude-code-handoff.md`: add the icon build task; flag that current build uses
   placeholder/`+`-fallback icons to be replaced.
 
 ## References
-- `docs/ui/ui-system-spec.md` §2 — prior icon notes (superseded here on style/density)
+- `docs/ui/archetypes.md` §2 — prior icon notes (superseded here on style/density)
 - `docs/product/design-philosophy.md` — restraint, stillness (icons static)
-- `docs/ui/accessibility-responsive.md` — status not by colour alone, touch sizes
+- `docs/ui/contracts/accessibility-responsive.md` — status not by colour alone, touch sizes
 - `docs/ui/brand-assets/washi-icon-style-options.html` — five styles compared (mono-line chosen)
 - `docs/ui/brand-assets/washi-icon-detail-density.html` — detail tiers compared (per-size density chosen)

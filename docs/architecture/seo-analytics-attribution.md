@@ -5,13 +5,13 @@ Related: #340
 
 ## Purpose
 
-Define the growth architecture for FlowOS public properties and tenant public pages: search indexing (SEO), web analytics, attribution, and conversion measurement. This is **growth/marketing** analytics — distinct from the in-product **business** reporting owned by `reporting-and-analytics.md` (studio dashboards/metrics). The public-page SEO *UX* is owned by `docs/ui/public-storefront-discovery-ux.md`; this document owns the strategy and the platform plumbing.
+Define the growth architecture for FlowOS public properties and tenant public pages: search indexing (SEO), web analytics, attribution, and conversion measurement. This is **growth/marketing** analytics — distinct from the in-product **business** reporting owned by `reporting-and-analytics.md` (studio dashboards/metrics). The public-page SEO *UX* is owned by `docs/ui/blueprints/public-storefront-discovery-ux.md`; this document owns the strategy and the platform plumbing.
 
 ## Boundaries
 
-- Growth analytics (visitors, funnels, attribution) is separate from studio business reporting (`reporting-and-analytics.md`) and from platform billing/revenue reporting (`docs/ui/billing-subscription-ux.md`).
+- Growth analytics (visitors, funnels, attribution) is separate from studio business reporting (`reporting-and-analytics.md`) and from platform billing/revenue reporting (`docs/ui/blueprints/billing-subscription-ux.md`).
 - Tenant data isolation holds: cross-tenant visitor data is never combined; per-tenant public properties are measured within their own scope where applicable.
-- All third-party tags load **only after** the matching cookie consent is granted (consent owned by `docs/ui/privacy-consent-legal-ux.md`); no analytics/marketing script runs pre-consent.
+- All third-party tags load **only after** the matching cookie consent is granted (consent owned by `docs/ui/blueprints/privacy-consent-legal-ux.md`); no analytics/marketing script runs pre-consent.
 
 ## SEO Architecture
 
@@ -72,7 +72,7 @@ See `docs/architecture/seo-geo-local-discovery-guide.md` for the SEO/structured-
 - `docs/architecture/reporting-and-analytics.md` (business reporting — distinct)
 - `docs/architecture/privacy-and-compliance.md`
 - `docs/architecture/search-strategy.md`
-- `docs/ui/public-storefront-discovery-ux.md`
-- `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/public-storefront-discovery-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`

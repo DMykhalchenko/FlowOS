@@ -363,6 +363,28 @@
     --take-rgb:   94,122,63;
     --paper-rgb:  232,221,200;
 
+    /* ── Bridged / promoted tokens (orphan triage 2026-06-27) — see docs/ui/design-tokens.md.
+       Aliases bridge a parallel vocabulary that crept into component CSS (replace at call
+       sites over time, then drop the alias). Radii and the rose accent are genuine additions. */
+    --r-sm: 8px;  --r-md: 11px;  --r-lg: 14px;  --r-xl: 18px;  --r-pill: 100px;
+    --radius-1: var(--r-sm);  --radius-2: var(--r-md);
+    --space-7: 28px;
+    --sp-1: var(--space-1); --sp-2: var(--space-2); --sp-3: var(--space-3);
+    --sp-4: var(--space-4); --sp-5: var(--space-5); --sp-6: var(--space-6);
+    --color-text: var(--sumi);  --color-text-muted: var(--sumi-3);
+    --color-surface: var(--paper-1);  --color-surface-2: var(--paper-2);
+    --color-border: var(--line);  --color-error: #b42318;
+    --text-1: var(--sumi);  --text-2: var(--sumi-2);  --text-3: var(--sumi-3);
+    --border: var(--line-1);  --zone-sunk: var(--paper-deep);  --sel: var(--take-lo);
+    --logo-color: var(--sumi);  --sumi-500: var(--sumi-2);  --font-mono: var(--font-family-mono);
+    --take-line: color-mix(in srgb, var(--take) 35%, transparent);
+    --take-dark: var(--take-hi);
+    --ouchre-line: color-mix(in srgb, var(--ouchre) 30%, transparent);
+    --rose: #a8472f;
+    --rose-lo: color-mix(in srgb, var(--rose) 13%, transparent);
+    --rose-line: color-mix(in srgb, var(--rose) 30%, transparent);
+    --paper-3: #f8f2e6;
+
     /* Shadows — tone-step depth, no dramatic drop shadows */
     --shadow-sm: 0 1px 2px rgba(42,38,32,.06);
     --shadow-md: 0 2px 8px rgba(42,38,32,.10);
@@ -407,6 +429,10 @@
 
     --line:   rgba(235,226,207,.08);
     --line-1: rgba(235,226,207,.14);
+
+    /* triage tokens — dark overrides (var()-aliases follow the theme automatically) */
+    --rose: #c25a40;
+    --paper-3: #302b22;
 
     /* Button press feedback */
     --key-press: rgba(0,0,0,.22);

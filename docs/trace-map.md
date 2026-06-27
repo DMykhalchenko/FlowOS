@@ -251,49 +251,49 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 | Path | Trace ID | Topic |
 |---|---|---|
-| `ui/accessibility-responsive.md` | TRC-UI-BLUEPRINT-001 | Accessibility and responsive design |
-| `ui/analysis/ui-fitness-analysis.md` | TRC-UI-FITNESS-001 | UI fitness analysis |
-| `ui/authentication-authorization.md` | TRC-UI-BLUEPRINT-001 | Auth UX |
-| `ui/billing-subscription-ux.md` | TRC-BILLING-001 | Billing and subscription UX |
-| `ui/booking-flow-waitlist-availability.md` | TRC-UI-BOOKING-FLOW-001 | Booking, waitlist, availability UX |
+| `ui/contracts/accessibility-responsive.md` | TRC-UI-BLUEPRINT-001 | Accessibility and responsive design |
+| `ui/_drafts/ui-fitness-analysis.md` | TRC-UI-FITNESS-001 | UI fitness analysis |
+| `ui/contracts/authentication-authorization.md` | TRC-UI-BLUEPRINT-001 | Auth UX |
+| `ui/blueprints/billing-subscription-ux.md` | TRC-BILLING-001 | Billing and subscription UX |
+| `ui/blueprints/booking-flow-waitlist-availability.md` | TRC-UI-BOOKING-FLOW-001 | Booking, waitlist, availability UX |
 | `ui/brand-mark-wordmark-and-spinner.md` | TRC-BRAND-WORDMARK-001 | Logo mark — current truth ("flow" wordmark) |
-| `ui/calendar-hoteling-spec.md` | TRC-UI-CALENDAR-001 | Admin calendar and hoteling tiles |
+| `ui/blueprints/calendar-hoteling-spec.md` | TRC-UI-CALENDAR-001 | Admin calendar and hoteling tiles |
 | `ui/component-catalog.md` | TRC-UI-BLUEPRINT-001 | Component catalog |
-| `ui/content-engagement-experience.md` | TRC-CONTENT-HUB-001 | Content engagement experience |
-| `ui/content-hub-ux-blueprint.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
-| `ui/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
-| `ui/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
-| `ui/design-system.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
-| `ui/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
+| `ui/_drafts/content-engagement-experience.md` | TRC-CONTENT-HUB-001 | Content engagement experience |
+| `ui/pages/admin/content/spec.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
+| `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
+| `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
+| `ui/design-policy.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
+| `ui/blueprints/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
 
-| `ui/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
-| `ui/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
+| `ui/contracts/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
+| `ui/blueprints/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
-| `ui/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
-| `ui/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
-| `ui/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
-| `ui/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
-| `ui/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |
-| `ui/loyalty-rewards-experience.md` | TRC-LOYALTY-001 | Loyalty and rewards UX |
-| `ui/mobile-navigation.md` | TRC-UI-MOBILE-NAV-001 | Mobile navigation |
-| `ui/mobile-pwa-experience.md` | TRC-MOBILE-PWA-001 | Mobile PWA experience |
-| `ui/notifications-ux.md` | TRC-NOTIFICATIONS-001 | Notifications UX |
-| `ui/onboarding-first-run-blueprint.md` | TRC-ONBOARDING-STUDIO-001 | Studio tenant first-run/onboarding wizard |
-| `ui/packaging-pricing-entitlement-ux.md` | TRC-PACKAGING-001 | Packaging, pricing, entitlement UX |
-| `ui/page-specifications.md` | TRC-UI-BLUEPRINT-001 | Page specifications |
-| `ui/platform-admin-console-ux.md` | TRC-ADMIN-CONSOLE-001 | Platform admin console UX |
-| `ui/practitioner-public-page-spec.md` | TRC-UI-PUBLIC-PAGE-001 | Practitioner public page spec |
-| `ui/privacy-consent-legal-ux.md` | TRC-PRIVACY-CONSENT-001 | Privacy consent and legal UX |
-| `ui/public-storefront-discovery-ux.md` | TRC-PUBLIC-BOOKING-001 | Public storefront / discovery UX |
+| `ui/_drafts/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
+| `ui/contracts/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
+| `ui/_drafts/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
+| `ui/_drafts/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
+| `ui/contracts/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |
+| `ui/blueprints/loyalty-rewards-experience.md` | TRC-LOYALTY-001 | Loyalty and rewards UX |
+| `ui/contracts/mobile-navigation.md` | TRC-UI-MOBILE-NAV-001 | Mobile navigation |
+| `ui/blueprints/mobile-pwa-experience.md` | TRC-MOBILE-PWA-001 | Mobile PWA experience |
+| `ui/blueprints/notifications-ux.md` | TRC-NOTIFICATIONS-001 | Notifications UX |
+| `ui/blueprints/onboarding-first-run-blueprint.md` | TRC-ONBOARDING-STUDIO-001 | Studio tenant first-run/onboarding wizard |
+| `ui/blueprints/packaging-pricing-entitlement-ux.md` | TRC-PACKAGING-001 | Packaging, pricing, entitlement UX |
+| `ui/_archive/page-specifications.md` | TRC-UI-BLUEPRINT-001 | Page specifications |
+| `ui/blueprints/platform-admin-console-ux.md` | TRC-ADMIN-CONSOLE-001 | Platform admin console UX |
+| `ui/pages/p/[slug]/spec.md` | TRC-UI-PUBLIC-PAGE-001 | Practitioner public page spec |
+| `ui/blueprints/privacy-consent-legal-ux.md` | TRC-PRIVACY-CONSENT-001 | Privacy consent and legal UX |
+| `ui/blueprints/public-storefront-discovery-ux.md` | TRC-PUBLIC-BOOKING-001 | Public storefront / discovery UX |
 | `ui/references/ux-foundation-sources.md` | TRC-UX-FOUNDATION-SOURCES-001 | UX foundation source verification |
-| `ui/reporting-bi-experience.md` | TRC-BI-001 | Reporting and BI UX |
-| `ui/scheduling-wizard-and-event-calendar-blueprint.md` | TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001 | Scheduling wizard and event calendar UX |
-| `ui/settings-ux.md` | TRC-SETTINGS-001 | Settings UX |
-| `ui/telegram-experience.md` | TRC-TELEGRAM-UX-001 | Telegram conversational UX |
-| `ui/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
-| `ui/ui-page-element-inventory.md` | TRC-UI-ELEMENT-INVENTORY-001 | Page element inventory |
-| `ui/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
-| `ui/ui-system-spec.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
+| `ui/blueprints/reporting-bi-experience.md` | TRC-BI-001 | Reporting and BI UX |
+| `ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` | TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001 | Scheduling wizard and event calendar UX |
+| `ui/blueprints/settings-ux.md` | TRC-SETTINGS-001 | Settings UX |
+| `ui/blueprints/telegram-experience.md` | TRC-TELEGRAM-UX-001 | Telegram conversational UX |
+| `ui/_drafts/ui-forms-fix-brief.md` | TRC-UI-FORMS-FIX-001 | UI forms and nav fix brief |
+| `ui/_drafts/ui-page-element-inventory.md` | TRC-UI-ELEMENT-INVENTORY-001 | Page element inventory |
+| `ui/_archive/ui-page-map-and-plan.md` | TRC-UI-PLAN-001 | Page map and plan (authoritative route list) |
+| `ui/archetypes.md` | TRC-UI-SYSTEM-001 | UI system spec (components, tokens, archetypes) |
 | `ui/ui-visual-audit-2026-06.md` | TRC-UI-VISUAL-AUDIT-001 | Visual audit 2026-06 |
 | `ui/ux-foundation.md` | TRC-UX-FOUNDATION-001 | UX foundation principles |
 

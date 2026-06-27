@@ -35,9 +35,9 @@ Visual system:
 - `docs/product/design-concept.md` — washi palette (light/dark), type, texture.
 - `docs/product/design-concept-addendum-palette-logo.md` — discipline (element)
   palette, FINAL logo (static 忍 seal), motion stance.
-- `docs/ui/ui-system-spec.md` — applied foundations, icons, components, the 4
+- `docs/ui/archetypes.md` — applied foundations, icons, components, the 4
   page archetypes, responsive rules. **This is the build system for UI tasks.**
-- `docs/ui/design-system.md` — terminology, message standards, localization,
+- `docs/ui/design-policy.md` — terminology, message standards, localization,
   Radzen boundaries, accessibility. (Palette/type sections SUPERSEDED by washi —
   marked inline.)
 
@@ -55,12 +55,12 @@ Domain:
 - `docs/architecture/domain/invariants.md` — INV-* codes.
 
 Page-level:
-- `docs/ui/ui-page-map-and-plan.md` — every page → archetype, gaps, the 6 epics.
-- `docs/ui/booking-flow-waitlist-availability.md` — booking UX (routes updated to `/me/*`, `/book/{id}`).
-- `docs/ui/calendar-hoteling-spec.md` — calendar (day/week/month) + hoteling SpaceTile.
-- `docs/ui/information-architecture.md` — UI shells → archetypes, guards.
-- `docs/ui/loading-and-progress-spec.md` — loading screen + spinners (NEW, do this early).
-- `docs/ui/practitioner-public-page-spec.md`, `docs/ui/landing-page-blueprint.md`.
+- `docs/ui/_archive/ui-page-map-and-plan.md` — every page → archetype, gaps, the 6 epics.
+- `docs/ui/blueprints/booking-flow-waitlist-availability.md` — booking UX (routes updated to `/me/*`, `/book/{id}`).
+- `docs/ui/blueprints/calendar-hoteling-spec.md` — calendar (day/week/month) + hoteling SpaceTile.
+- `docs/ui/contracts/information-architecture.md` — UI shells → archetypes, guards.
+- `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (NEW, do this early).
+- `docs/ui/pages/p/[slug]/spec.md`, `docs/ui/pages/index/spec.md`.
 
 Personas:
 - `docs/product/personas-and-workflow-journeys.md` — rewritten teacher-first (Variant A).

@@ -132,20 +132,20 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 
 - `ui/README.md` — **authoritative frontend documentation index** (start here): all UI docs by layer, authoritative vs superseded, links to sitemap & canon
 - `ui/sitemap.md` — routable UI surface: every route with its layout, auth gate, and known issues (TRC-UI-PLAN-001)
-- `ui/design-system.md` — initial UI design system direction for website and admin
-- `ui/information-architecture.md` — UI shell and route guard guidance derived from product IA
-- `ui/page-specifications.md` — page inventory and page behavior blueprint (routes, roles, states, data dependencies)
+- `ui/design-policy.md` — initial UI design system direction for website and admin
+- `ui/contracts/information-architecture.md` — UI shell and route guard guidance derived from product IA
+- `ui/_archive/page-specifications.md` — page inventory and page behavior blueprint (routes, roles, states, data dependencies)
 - `ui/component-catalog.md` — reusable UI component catalog and state contract
-- `ui/authentication-authorization.md` — authentication, authorization, route guard, and tenant-context UX
-- `ui/data-access-patterns.md` — UI data access, pagination, caching, mutation, and error handling patterns
-- `ui/cross-channel-experience.md` — Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX
-- `ui/telegram-experience.md` — Telegram conversational UX, commands, message templates, confirmations, notification preferences
-- `ui/landing-page-blueprint.md` — public website and landing page blueprint (TRC-LANDING-001)
-- `ui/booking-flow-waitlist-availability.md` — booking, waitlist, availability, and cancellation UX (TRC-UI-BOOKING-FLOW-001)
-- `ui/scheduling-wizard-and-event-calendar-blueprint.md` — guided scheduling wizard and public event calendar UX (TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001)
-- `ui/calendar-hoteling-spec.md` — admin/practitioner calendar (day/week/month) and hoteling space tiles (TRC-UI-CALENDAR-001)
-- `ui/practitioner-public-page-spec.md` — `/p/{slug}` practitioner public profile & booking page behaviour and states; Tenant-Mobile archetype, public/private trust signal boundary (TRC-UI-PUBLIC-PAGE-001)
-- `ui/accessibility-responsive.md` — accessibility and responsive behavior baseline
+- `ui/contracts/authentication-authorization.md` — authentication, authorization, route guard, and tenant-context UX
+- `ui/contracts/data-access-patterns.md` — UI data access, pagination, caching, mutation, and error handling patterns
+- `ui/blueprints/cross-channel-experience.md` — Web and Telegram channel responsibilities, account linking, tenant context, and deep-link UX
+- `ui/blueprints/telegram-experience.md` — Telegram conversational UX, commands, message templates, confirmations, notification preferences
+- `ui/pages/index/spec.md` — public website and landing page blueprint (TRC-LANDING-001)
+- `ui/blueprints/booking-flow-waitlist-availability.md` — booking, waitlist, availability, and cancellation UX (TRC-UI-BOOKING-FLOW-001)
+- `ui/blueprints/scheduling-wizard-and-event-calendar-blueprint.md` — guided scheduling wizard and public event calendar UX (TRC-SCHEDULING-UX-001, TRC-EVENT-CALENDAR-001)
+- `ui/blueprints/calendar-hoteling-spec.md` — admin/practitioner calendar (day/week/month) and hoteling space tiles (TRC-UI-CALENDAR-001)
+- `ui/pages/p/[slug]/spec.md` — `/p/{slug}` practitioner public profile & booking page behaviour and states; Tenant-Mobile archetype, public/private trust signal boundary (TRC-UI-PUBLIC-PAGE-001)
+- `ui/contracts/accessibility-responsive.md` — accessibility and responsive behavior baseline
 - `ui/brand-assets/pages/` — interactive HTML reference mockups for platform and tenant surfaces (feed, schedule, profile, CRM, onboarding, trust/light, new-students, content-hub, etc.); PNG thumbnails alongside each `.html`
 
 ---

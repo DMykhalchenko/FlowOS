@@ -268,5 +268,5 @@ overall local prominence 3–12+ months. Set expectations accordingly.
 - `docs/architecture/seo-analytics-attribution.md` — SEO strategy + platform plumbing architecture (TRC-SEO-001, #340)
 - `docs/product/search-discovery.md` — product SEO/GEO requirements baseline
 - `docs/product/growth-and-external-integrations.md` — growth funnel, analytics, Google/Meta integration blueprints
-- `docs/ui/landing-page-blueprint.md` — landing page surfaces
+- `docs/ui/pages/index/spec.md` — landing page surfaces
 - `docs/product/information-architecture.md` — public URL structure

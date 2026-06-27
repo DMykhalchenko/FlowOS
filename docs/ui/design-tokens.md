@@ -5,7 +5,7 @@ Related: #1534
 
 Single authoritative reference for FlowOS CSS custom property tokens. **Source of truth is `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` `:root` / `[data-theme]` blocks** — the values there win if this doc drifts. Update this doc in the same PR when tokens change.
 
-Supersedes the token sections of `design-system.md` and `docs/product/design-concept.md`. The semantic-alias names (`--color-surface-*`, `--color-text-*`, etc.) defined in `design-system.md` are still valid but map onto the primitive tokens below.
+Supersedes the token sections of `design-policy.md` and `docs/product/design-concept.md`. The semantic-alias names (`--color-surface-*`, `--color-text-*`, etc.) defined in `design-policy.md` are still valid but map onto the primitive tokens below.
 
 ---
 
@@ -257,3 +257,21 @@ These are defined in radzen-theme.css and used by existing Flow* components. The
 ## Radzen bridge
 
 Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi system. Do not reference `--rz-*` tokens in custom components — use the semantic aliases or primitives above.
+
+---
+
+## Bridged & added tokens (orphan triage 2026-06-27)
+
+A live scan found 33 custom properties used in component CSS but defined nowhere. They were promoted into `radzen-theme.css :root` so every token resolves (enforced by `TokenAllowlistGuardTests`). Two kinds:
+
+**Genuine additions (use freely):**
+- Radii: `--r-sm` 8 · `--r-md` 11 · `--r-lg` 14 · `--r-xl` 18 · `--r-pill` 100px.
+- `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark).
+- `--paper-3` — tone above `--paper-2`. `--space-7` 28px. `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`).
+
+**Deprecated bridges (aliases — do NOT use in new code; replace at call sites, then drop):**
+- `--sp-1…6` → `--space-1…6`; `--radius-1/2` → `--r-sm/md`.
+- `--color-text` → `--sumi`; `--color-text-muted` → `--sumi-3`; `--color-surface` → `--paper-1`; `--color-surface-2` → `--paper-2`; `--color-border` → `--line`; `--color-error` `#b42318`.
+- `--text-1/2/3` → `--sumi/-2/-3`; `--border` → `--line-1`; `--zone-sunk` → `--paper-deep`; `--sel` → `--take-lo`; `--logo-color` → `--sumi`; `--sumi-500` → `--sumi-2`; `--font-mono` → `--font-family-mono`.
+
+> The bridges exist only to keep the build green while the parallel `--color-*`/`--sp-*` vocabulary is migrated out of component CSS. New components must use the washi primitives/aliases above.

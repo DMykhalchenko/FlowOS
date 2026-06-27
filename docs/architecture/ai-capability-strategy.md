@@ -9,7 +9,7 @@ Define the strategy for **product** AI capabilities in FlowOS — assistant, rec
 
 ## Principles
 
-- **Opt-in & entitlement-gated:** AI features are off by default, enabled per tenant (`docs/ui/settings-ux.md`) and gated by plan (`docs/ui/packaging-pricing-entitlement-ux.md`).
+- **Opt-in & entitlement-gated:** AI features are off by default, enabled per tenant (`docs/ui/blueprints/settings-ux.md`) and gated by plan (`docs/ui/blueprints/packaging-pricing-entitlement-ux.md`).
 - **Privacy-first data boundary:** tenant data is processed under the tenant's privacy obligations; it is never used to train shared/global models, never crosses tenant boundaries, and is minimized + scrubbed of unnecessary PII before leaving the trust boundary (`privacy-and-compliance.md`). Provider data-handling terms (no-retention/no-training) are required.
 - **Human-in-the-loop:** AI proposes; humans decide. Consequential actions (money, bookings, messages to clients, data changes) are never executed autonomously — they require explicit user confirmation.
 - **Auditable & explainable:** every AI suggestion and any action taken from it is logged (input scope, output, who accepted); outputs are presented as assistance, attributed as AI-generated.
@@ -63,7 +63,7 @@ Define the strategy for **product** AI capabilities in FlowOS — assistant, rec
 - `docs/architecture/extensibility.md`
 - `docs/architecture/feature-flags.md`
 - `docs/architecture/governance-operating-model.md`
-- `docs/ui/settings-ux.md`
-- `docs/ui/packaging-pricing-entitlement-ux.md`
-- `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/notifications-ux.md`
+- `docs/ui/blueprints/settings-ux.md`
+- `docs/ui/blueprints/packaging-pricing-entitlement-ux.md`
+- `docs/ui/blueprints/privacy-consent-legal-ux.md`
+- `docs/ui/blueprints/notifications-ux.md`

@@ -138,7 +138,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 ### S3 — Human-first / facet / spaces / authorization (живая тема)
 - **Scope:** `human-first-model-spec.md`, `personas-human-first.md`,
   `narrative-foundation-the-why.md`, `role-as-activated-facet-ux-entry.md`,
-  `role-spaces-ux.md`, `ui/settings-ux.md`, `architecture/authorization-model.md`,
+  `role-spaces-ux.md`, `ui/blueprints/settings-ux.md`, `architecture/authorization-model.md`,
   `market-thesis.md`.
 - **Цель:** согласовать устаревшую роле-иерархию settings-ux с facet-моделью; разрешить
   4 открытых вопроса role-spaces (активация пространства, охват ленты, роле-таблица,
@@ -151,7 +151,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 - **Scope:** `patterns/payment-patterns.md` (TRC-PATTERN-PAYMENT-001),
   `domain/place-characteristics-schema.md` (TRC-PLACE-SCHEMA-001),
   `product/onboarding-spec.md` (TRC-ONBOARDING-001),
-  `ui/onboarding-first-run-blueprint.md` (TRC-ONBOARDING-STUDIO-001 — возможный дубль
+  `ui/blueprints/onboarding-first-run-blueprint.md` (TRC-ONBOARDING-STUDIO-001 — возможный дубль
   с product/onboarding-spec), `domain/intent-commitment-event-spec.md`.
 - **Цель:** зафиксировать расчётный контур (деньги) как **отдельный** от trust; проверить
   гео-носитель (place-schema); разрешить, дублируются ли два onboarding-дока.
@@ -164,12 +164,12 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
     mastery вне trust-леджера). Если труп → archive; если жив → явно отграничить от trust.
   - `information-architecture.md` ×2 + `ux-ia.md`: trace-map показывает **коллизию
     Trace ID** — `product/information-architecture.md`=TRC-UX-IA-001,
-    `ui/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
+    `ui/contracts/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
     `product/ux-ia.md`=TRC-PRODUCT-UX-IA-001. Один TRC-UX-IA-001 на два файла = нарушение.
     Определить единственный носитель IA-категории, остальные → кросс-ссылка/archive.
   - `domain/` vs `domains/`: вероятно **легитимно** (DDD-ядро vs отдельные доменные модели
     gamification/shop) — понизить, подтвердить соглашение, не трогать если намеренно.
-  - discovery ×3 (`product/search-discovery.md`, `ui/public-storefront-discovery-ux.md`,
+  - discovery ×3 (`product/search-discovery.md`, `ui/blueprints/public-storefront-discovery-ux.md`,
     `architecture/seo-geo-local-discovery-guide.md` + `operations/seo-geo-discovery-guide.md`)
     — проверить на дублирование содержимого vs легитимное разделение (product/UI/arch/ops).
   - `quality-evaluation-model.md` (TRC-GOV-004) — **проверить:** это quality-GATES/governance
