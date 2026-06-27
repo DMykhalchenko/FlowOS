@@ -4,7 +4,7 @@
 .flow-wordmark {
     display: inline-block;
     width: auto;
-    color: var(--logo-color, var(--sumi, #2a2620));
+    color: var(--sumi, var(--sumi, #2a2620));
     flex-shrink: 0;
 }
 

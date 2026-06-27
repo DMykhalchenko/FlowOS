@@ -260,18 +260,13 @@ Radzen component tokens are overridden in `radzen-theme.css` to mirror the washi
 
 ---
 
-## Bridged & added tokens (orphan triage 2026-06-27)
+## Added tokens (orphan triage 2026-06-27)
 
-A live scan found 33 custom properties used in component CSS but defined nowhere. They were promoted into `radzen-theme.css :root` so every token resolves (enforced by `TokenAllowlistGuardTests`). Two kinds:
+A live scan found 33 custom properties used in component CSS but defined nowhere — a parallel `--color-*`/`--sp-*`/`--radius-*` vocabulary plus genuinely-missing families. The duplicate-naming bridges were migrated to washi at their call sites and removed (#1731); these genuine additions remain (enforced by `TokenAllowlistGuardTests`, baseline 0):
 
-**Genuine additions (use freely):**
 - Radii: `--r-sm` 8 · `--r-md` 11 · `--r-lg` 14 · `--r-xl` 18 · `--r-pill` 100px.
 - `--rose` / `--rose-lo` / `--rose-line` — destructive/alert accent (`#a8472f` light, `#c25a40` dark).
-- `--paper-3` — tone above `--paper-2`. `--space-7` 28px. `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`).
+- `--paper-3` — tone above `--paper-2`. `--space-7` 28px.
+- `--take-line` / `--take-dark` / `--ouchre-line` — accent hairlines (theme-aware via `color-mix`).
 
-**Deprecated bridges (aliases — do NOT use in new code; replace at call sites, then drop):**
-- `--sp-1…6` → `--space-1…6`; `--radius-1/2` → `--r-sm/md`.
-- `--color-text` → `--sumi`; `--color-text-muted` → `--sumi-3`; `--color-surface` → `--paper-1`; `--color-surface-2` → `--paper-2`; `--color-border` → `--line`; `--color-error` `#b42318`.
-- `--text-1/2/3` → `--sumi/-2/-3`; `--border` → `--line-1`; `--zone-sunk` → `--paper-deep`; `--sel` → `--take-lo`; `--logo-color` → `--sumi`; `--sumi-500` → `--sumi-2`; `--font-mono` → `--font-family-mono`.
-
-> The bridges exist only to keep the build green while the parallel `--color-*`/`--sp-*` vocabulary is migrated out of component CSS. New components must use the washi primitives/aliases above.
+> Migrated bridges (do not reintroduce): `--sp-*`→`--space-*`, `--radius-1/2`→`--r-sm/md`, `--color-text`→`--sumi`, `--color-surface`→`--paper-1`, `--color-border`→`--line`, `--text-1/2/3`→`--sumi/-2/-3`, `--border`→`--line-1`, `--zone-sunk`→`--paper-deep`, `--sel`→`--take-lo`, `--font-mono`→`--font-family-mono`, etc.

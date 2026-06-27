@@ -15,7 +15,7 @@
 
 .crm-card:hover            { background: var(--take-lo); }
 .crm-card:focus-visible    { outline: 2px solid var(--take); outline-offset: -2px; }
-.crm-card--selected        { background: var(--sel, color-mix(in srgb, var(--take-lo) 70%, var(--paper-1))); }
+.crm-card--selected        { background: var(--take-lo, color-mix(in srgb, var(--take-lo) 70%, var(--paper-1))); }
 
 /* Avatar — outlined circle matching the detail panel style */
 .crm-card-avatar {
