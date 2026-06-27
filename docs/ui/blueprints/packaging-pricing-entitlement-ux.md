@@ -32,7 +32,7 @@ The core UX: a capability the tenant is not entitled to is **shown but gated**, 
 | Limit reached | Action blocked at the point of use with a clear "limit reached" message + upgrade/raise-limit path; existing data stays readable. |
 | Suspended (billing) | See Expired Subscription Behavior. |
 
-Locked states pair an icon with text (never colour alone) and use the inline-message/dialog patterns in `docs/ui/component-catalog.md` and `docs/ui/frontend-architecture-and-client-experience.md`.
+Locked states pair an icon with text (never colour alone) and use the inline-message/dialog patterns in `docs/ui/component-catalog.md` and `docs/ui/contracts/frontend-architecture-and-client-experience.md`.
 
 ## Trial Behavior
 
@@ -81,4 +81,4 @@ Locked states pair an icon with text (never colour alone) and use the inline-mes
 - `docs/architecture/governance-operating-model.md`
 - `docs/ui/settings-ux.md`
 - `docs/ui/component-catalog.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -61,4 +61,4 @@ Define the loyalty experience: tiers/ranks, the reward catalog, earning and unlo
 - `docs/ui/notifications-ux.md`
 - `docs/ui/settings-ux.md`
 - `docs/architecture/governance-operating-model.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

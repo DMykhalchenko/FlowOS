@@ -27,7 +27,7 @@ FlowOS settings split into two clearly separated areas so a user never confuses 
 - **Profile** — name, contact, locale/timezone, avatar.
 - **Security** — password change, active sessions/sign-out, (future) MFA.
 - **Connected accounts** — Telegram/Google/Meta links with revoke (consent + revoke UX owned by `docs/ui/privacy-consent-legal-ux.md`).
-- **Notifications** — personal channel preferences (preference center; see feature #334 and `docs/ui/data-access-patterns.md`).
+- **Notifications** — personal channel preferences (preference center; see feature #334 and `docs/ui/contracts/data-access-patterns.md`).
 - **Privacy & data** — export/deletion requests and consent history (owned by `docs/ui/privacy-consent-legal-ux.md`).
 
 ## Studio Settings (per tenant)
@@ -65,7 +65,7 @@ Settings sections are gated by identity facet and platform authorization role; t
 ## States
 
 - Unsaved changes prompt before navigating away; save is explicit (no silent autosave for configuration).
-- Validation, pending, and error states follow the client-side validation contract in `docs/ui/frontend-architecture-and-client-experience.md`.
+- Validation, pending, and error states follow the client-side validation contract in `docs/ui/contracts/frontend-architecture-and-client-experience.md`.
 - A studio-less user (see #649) sees only account settings; studio settings appear once a studio exists.
 
 ## Follow-Up Implementation Tasks
@@ -83,5 +83,5 @@ Settings sections are gated by identity facet and platform authorization role; t
 - `docs/ui/privacy-consent-legal-ux.md`
 - `docs/ui/design-system.md`
 - `docs/ui/component-catalog.md`
-- `docs/ui/data-access-patterns.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/data-access-patterns.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

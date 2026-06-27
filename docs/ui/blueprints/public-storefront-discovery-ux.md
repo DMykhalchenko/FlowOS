@@ -39,7 +39,7 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 ## Booking Entry, Confirmation, Cancellation
 
 - The storefront only routes into the booking flow; confirmation, cancellation, and rescheduling UX are owned by `booking-flow-waitlist-availability.md`.
-- Guest vs account: a visitor may begin booking without an account; account creation/sign-in is requested at the point the flow requires identity, preserving entered input (per the validation/state rules in `docs/ui/frontend-architecture-and-client-experience.md`).
+- Guest vs account: a visitor may begin booking without an account; account creation/sign-in is requested at the point the flow requires identity, preserving entered input (per the validation/state rules in `docs/ui/contracts/frontend-architecture-and-client-experience.md`).
 
 ## Tenant Branding on Public Pages
 
@@ -81,5 +81,5 @@ Define the public, unauthenticated storefront that lets customers discover a stu
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
 - `docs/ui/design-system.md`
 - `docs/ui/settings-ux.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`
 - `docs/architecture/search-strategy.md`

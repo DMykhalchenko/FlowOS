@@ -58,8 +58,8 @@ Page-level:
 - `docs/ui/_archive/ui-page-map-and-plan.md` — every page → archetype, gaps, the 6 epics.
 - `docs/ui/blueprints/booking-flow-waitlist-availability.md` — booking UX (routes updated to `/me/*`, `/book/{id}`).
 - `docs/ui/blueprints/calendar-hoteling-spec.md` — calendar (day/week/month) + hoteling SpaceTile.
-- `docs/ui/information-architecture.md` — UI shells → archetypes, guards.
-- `docs/ui/loading-and-progress-spec.md` — loading screen + spinners (NEW, do this early).
+- `docs/ui/contracts/information-architecture.md` — UI shells → archetypes, guards.
+- `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (NEW, do this early).
 - `docs/ui/practitioner-public-page-spec.md`, `docs/ui/landing-page-blueprint.md`.
 
 Personas:

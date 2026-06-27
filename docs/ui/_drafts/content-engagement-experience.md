@@ -55,4 +55,4 @@ Define the educational/editorial engagement layer on top of the content hub: a n
 - `docs/ui/notifications-ux.md`
 - `docs/architecture/seo-analytics-attribution.md`
 - `docs/architecture/ai-capability-strategy.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

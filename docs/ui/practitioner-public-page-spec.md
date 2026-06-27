@@ -175,4 +175,4 @@ discoverable, and the page must not confirm it exists.
 - `docs/ui/blueprints/booking-flow-waitlist-availability.md` — `/book/{sessionId}` booking flow this page enters
 - `docs/ui/blueprints/calendar-hoteling-spec.md` — shared availability indicator language, studio-as-label rule
 - `docs/ui/_archive/ui-page-map-and-plan.md` — `/p/{slug}` placement; `/practitioner/trust` (private raw ledger)
-- `docs/ui/loading-and-progress-spec.md` — loading/skeleton + transient motion
+- `docs/ui/contracts/loading-and-progress-spec.md` — loading/skeleton + transient motion

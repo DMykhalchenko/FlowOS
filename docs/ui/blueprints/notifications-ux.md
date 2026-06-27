@@ -31,8 +31,8 @@ Define the unified notification center and communication-preference experience a
 
 - A header entry point (bell) shows an unread count; opening it reveals the center.
 - The center lists notifications newest-first, grouped by day, each showing category, source, and time; items deep-link to the originating record.
-- Read/unread: items mark read on open or via an explicit control; "mark all read" is available; unread count reconciles from server state, not guessed locally (per `docs/ui/data-access-patterns.md`).
-- Empty, loading, and error states follow `docs/ui/frontend-architecture-and-client-experience.md`. Transient confirmations use toasts; the center is the durable record (toast vs center is not the same surface).
+- Read/unread: items mark read on open or via an explicit control; "mark all read" is available; unread count reconciles from server state, not guessed locally (per `docs/ui/contracts/data-access-patterns.md`).
+- Empty, loading, and error states follow `docs/ui/contracts/frontend-architecture-and-client-experience.md`. Transient confirmations use toasts; the center is the durable record (toast vs center is not the same surface).
 
 ## Channels & Cross-Channel
 
@@ -85,5 +85,5 @@ Define the unified notification center and communication-preference experience a
 - `docs/ui/telegram-experience.md`
 - `docs/ui/settings-ux.md`
 - `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/data-access-patterns.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/data-access-patterns.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

@@ -16,7 +16,7 @@ alongside `claude-code-handoff.md`. Where they overlap, this is newer.
 - `docs/ui/logo-gyosho-brief.md` — FINAL logo direction + build task.
 - `docs/ui/icon-system-spec.md` — icon style, optical-size model, full glyph set,
   build task. Supersedes `ui-system-spec.md` §2 on style/density.
-- `docs/ui/loading-and-progress-spec.md` — loading screen + spinners (from earlier).
+- `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (from earlier).
 - `docs/process/cd-spec.md` — continuous delivery (phased: local now, cloud later).
 - Reference mockups in `docs/ui/brand-assets/`:
   `washi-logo-gyosho-directions.html`, `washi-icon-style-options.html`,

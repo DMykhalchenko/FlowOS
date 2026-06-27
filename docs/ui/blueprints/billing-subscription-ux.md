@@ -41,7 +41,7 @@ State transitions are server-authoritative and reconciled from provider webhooks
 ## Payment Provider Boundaries
 
 - Provider-agnostic UX: capture happens in the provider's hosted/tokenized flow; FlowOS handles only the redirect/return and the resulting reference.
-- The return state is refreshed from server/provider state, never guessed client-side (mirrors the mutation rules in `docs/ui/data-access-patterns.md`).
+- The return state is refreshed from server/provider state, never guessed client-side (mirrors the mutation rules in `docs/ui/contracts/data-access-patterns.md`).
 - Adding/replacing a payment method, and 3DS/SCA challenges, are delegated to the provider flow.
 
 ## Invoices & Receipts
@@ -89,5 +89,5 @@ State transitions are server-authoritative and reconciled from provider webhooks
 - `docs/patterns/payment-patterns.md` (client→studio context, for contrast)
 - `docs/ui/packaging-pricing-entitlement-ux.md`
 - `docs/ui/settings-ux.md`
-- `docs/ui/data-access-patterns.md`
+- `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/privacy-consent-legal-ux.md`

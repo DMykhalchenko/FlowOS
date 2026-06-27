@@ -247,6 +247,6 @@ Reconcile these with `docs/ui/ui-page-map-and-plan.md` and `docs/product/informa
 - `docs/ui/booking-flow-waitlist-availability.md` — booking/waitlist/cancellation surfaces and copy
 - `docs/ui/calendar-hoteling-spec.md` — admin/practitioner calendars, hoteling, slot detail
 - `docs/ui/telegram-experience.md` — Telegram conversational UX and handoff stance
-- `docs/ui/accessibility-responsive.md` — accessibility & responsive baseline
+- `docs/ui/contracts/accessibility-responsive.md` — accessibility & responsive baseline
 - `docs/domain/invariants.md` — INV-SCH/BKG rules
 - `docs/product/information-architecture.md`, `docs/ui/ui-page-map-and-plan.md` — route reconciliation targets

@@ -20,7 +20,7 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 |---|---|---|---|
 | Essential cookies | Device | Implicit (no banner gate for strictly-necessary) | — |
 | Analytics/marketing cookies | Device | Cookie banner | Cookie settings link (footer) |
-| Marketing communications | User | Registration (opt-in, unchecked) + preference center | Notification preferences (see `docs/ui/data-access-patterns.md` and feature #334) |
+| Marketing communications | User | Registration (opt-in, unchecked) + preference center | Notification preferences (see `docs/ui/contracts/data-access-patterns.md` and feature #334) |
 | Terms of Service + Privacy Policy | User | Registration gate | Re-prompt on version change |
 | Telegram account linking | User | Linking flow | Account → connected accounts |
 | Google integration | Tenant/User | Integration connect flow | Integration settings (revoke) |
@@ -42,7 +42,7 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 
 - Registration requires explicit acceptance of Terms + Privacy Policy before the account is created (a checkbox with links that open the documents; not pre-checked).
 - On a material version change, the user is re-prompted at next sign-in and must accept to continue; the accepted version + timestamp are recorded.
-- See `docs/ui/authentication-authorization.md` for the surrounding auth flow.
+- See `docs/ui/contracts/authentication-authorization.md` for the surrounding auth flow.
 
 ## Legal Access Points
 
@@ -76,7 +76,7 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 ## Accessibility & Microcopy
 
 - Consent controls have clear labels and never rely on colour alone; the banner and dialogs are keyboard-operable and announced to assistive tech.
-- Copy is plain-language, localized, and free of dark patterns (no pre-checked consents, no asymmetric accept/reject prominence). See `docs/ui/design-system.md` (message standards) and `docs/ui/frontend-architecture-and-client-experience.md` (interaction/motion/a11y).
+- Copy is plain-language, localized, and free of dark patterns (no pre-checked consents, no asymmetric accept/reject prominence). See `docs/ui/design-system.md` (message standards) and `docs/ui/contracts/frontend-architecture-and-client-experience.md` (interaction/motion/a11y).
 
 ## Follow-Up Implementation Tasks
 
@@ -91,8 +91,8 @@ Define the user-facing privacy, consent, and legal experience for FlowOS — coo
 
 - `docs/architecture/privacy-and-compliance.md`
 - `docs/architecture/data-retention.md`
-- `docs/ui/authentication-authorization.md`
+- `docs/ui/contracts/authentication-authorization.md`
 - `docs/ui/component-catalog.md`
-- `docs/ui/data-access-patterns.md`
+- `docs/ui/contracts/data-access-patterns.md`
 - `docs/ui/design-system.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

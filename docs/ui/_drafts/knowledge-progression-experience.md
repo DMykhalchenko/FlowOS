@@ -61,4 +61,4 @@ Content/steps unlock by one or more configurable conditions:
 - `docs/ui/packaging-pricing-entitlement-ux.md`
 - `docs/architecture/ai-capability-strategy.md`
 - `docs/ui/notifications-ux.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

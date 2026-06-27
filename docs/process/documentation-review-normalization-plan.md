@@ -164,7 +164,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
     mastery вне trust-леджера). Если труп → archive; если жив → явно отграничить от trust.
   - `information-architecture.md` ×2 + `ux-ia.md`: trace-map показывает **коллизию
     Trace ID** — `product/information-architecture.md`=TRC-UX-IA-001,
-    `ui/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
+    `ui/contracts/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
     `product/ux-ia.md`=TRC-PRODUCT-UX-IA-001. Один TRC-UX-IA-001 на два файла = нарушение.
     Определить единственный носитель IA-категории, остальные → кросс-ссылка/archive.
   - `domain/` vs `domains/`: вероятно **легитимно** (DDD-ядро vs отдельные доменные модели

@@ -66,4 +66,4 @@ Define the post-session feedback and review experience: the request lifecycle tr
 - `docs/ui/reporting-bi-experience.md`
 - `docs/ui/public-storefront-discovery-ux.md`
 - `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

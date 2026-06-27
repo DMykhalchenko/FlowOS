@@ -74,4 +74,4 @@ Define the gamification framework — the building blocks (points, levels, badge
 - `docs/ui/notifications-ux.md`
 - `docs/ui/reporting-bi-experience.md`
 - `docs/ui/privacy-consent-legal-ux.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

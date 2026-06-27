@@ -177,6 +177,6 @@ Constraints:
 ## References
 - `docs/ui/ui-system-spec.md` §2 — prior icon notes (superseded here on style/density)
 - `docs/product/design-philosophy.md` — restraint, stillness (icons static)
-- `docs/ui/accessibility-responsive.md` — status not by colour alone, touch sizes
+- `docs/ui/contracts/accessibility-responsive.md` — status not by colour alone, touch sizes
 - `docs/ui/brand-assets/washi-icon-style-options.html` — five styles compared (mono-line chosen)
 - `docs/ui/brand-assets/washi-icon-detail-density.html` — detail tiers compared (per-size density chosen)

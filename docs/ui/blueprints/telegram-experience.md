@@ -238,7 +238,7 @@ Audit rules:
 ## References
 
 - `docs/ui/cross-channel-experience.md` - Web/Telegram channel handoff, deep links, identity continuity, and recovery behavior.
-- `docs/ui/authentication-authorization.md` - Web authentication and route guard UX.
+- `docs/ui/contracts/authentication-authorization.md` - Web authentication and route guard UX.
 - `docs/ui/design-system.md` - product language and message standards.
 - `docs/architecture/telegram-bot-runtime.md` - Telegram runtime and application boundary rules.
 - `docs/architecture/authorization-model.md` - roles, scopes, permissions, and audit-sensitive actions.

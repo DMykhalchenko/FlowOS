@@ -65,5 +65,5 @@ This document covers the first; the others are referenced for boundary clarity.
 - `docs/architecture/privacy-and-compliance.md`
 - `docs/ui/billing-subscription-ux.md`
 - `docs/ui/notifications-ux.md`
-- `docs/ui/data-access-patterns.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/data-access-patterns.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

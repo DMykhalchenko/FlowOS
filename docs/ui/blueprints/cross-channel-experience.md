@@ -153,7 +153,7 @@ Re-authentication is required for:
 
 ## References
 
-- `docs/ui/authentication-authorization.md` - Web authentication, authorization, route guard, and tenant-context UX.
+- `docs/ui/contracts/authentication-authorization.md` - Web authentication, authorization, route guard, and tenant-context UX.
 - `docs/architecture/security.md` - security model and sensitive operation categories.
 - `docs/architecture/authorization-model.md` - platform, tenant, and ownership scopes.
 - `docs/architecture/tenant-strategy.md` - tenant isolation and tenant context rules.

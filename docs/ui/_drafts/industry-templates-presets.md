@@ -53,4 +53,4 @@ Define industry templates and presets that accelerate a new studio's setup by pr
 - `docs/ui/packaging-pricing-entitlement-ux.md`
 - `docs/ui/design-system.md`
 - `docs/ui/scheduling-wizard-and-event-calendar-blueprint.md`
-- `docs/ui/frontend-architecture-and-client-experience.md`
+- `docs/ui/contracts/frontend-architecture-and-client-experience.md`

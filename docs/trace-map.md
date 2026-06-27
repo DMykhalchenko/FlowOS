@@ -251,9 +251,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 
 | Path | Trace ID | Topic |
 |---|---|---|
-| `ui/accessibility-responsive.md` | TRC-UI-BLUEPRINT-001 | Accessibility and responsive design |
+| `ui/contracts/accessibility-responsive.md` | TRC-UI-BLUEPRINT-001 | Accessibility and responsive design |
 | `ui/_drafts/ui-fitness-analysis.md` | TRC-UI-FITNESS-001 | UI fitness analysis |
-| `ui/authentication-authorization.md` | TRC-UI-BLUEPRINT-001 | Auth UX |
+| `ui/contracts/authentication-authorization.md` | TRC-UI-BLUEPRINT-001 | Auth UX |
 | `ui/blueprints/billing-subscription-ux.md` | TRC-BILLING-001 | Billing and subscription UX |
 | `ui/blueprints/booking-flow-waitlist-availability.md` | TRC-UI-BOOKING-FLOW-001 | Booking, waitlist, availability UX |
 | `ui/brand-mark-wordmark-and-spinner.md` | TRC-BRAND-WORDMARK-001 | Logo mark — current truth ("flow" wordmark) |
@@ -262,20 +262,20 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `ui/_drafts/content-engagement-experience.md` | TRC-CONTENT-HUB-001 | Content engagement experience |
 | `ui/content-hub-ux-blueprint.md` | TRC-UI-CONTENT-HUB-001 | Content hub UX blueprint |
 | `ui/blueprints/cross-channel-experience.md` | TRC-CROSS-CHANNEL-UX-001 | Cross-channel experience |
-| `ui/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
+| `ui/contracts/data-access-patterns.md` | TRC-UI-BLUEPRINT-001 | Data access patterns (UI layer) |
 | `ui/design-system.md` | TRC-DESIGN-SYSTEM-001 | Design system tokens, typography, components |
 | `ui/blueprints/feedback-reviews-experience.md` | TRC-FEEDBACK-001 | Feedback and reviews UX |
 
-| `ui/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
+| `ui/contracts/frontend-architecture-and-client-experience.md` | TRC-FRONTEND-CLIENT-UX-001 | Frontend architecture |
 | `ui/blueprints/gamification-framework.md` | TRC-UI-GAMIFICATION-001 | Gamification framework (UI) |
 | `ui/icon-system-spec.md` | TRC-ICON-SYSTEM-001 | Icon system |
 | `ui/_drafts/industry-templates-presets.md` | TRC-TEMPLATES-001 | Industry templates and presets |
-| `ui/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
+| `ui/contracts/information-architecture.md` | TRC-UI-BLUEPRINT-001 | Information architecture (UI translation); references TRC-UX-IA-001 (DISC-018 collision cleared) |
 | `ui/_drafts/knowledge-progression-experience.md` | TRC-KNOWLEDGE-PROGRESSION-001 | Knowledge progression UX |
 | `ui/_drafts/landing-modernization-fix-brief.md` | TRC-LANDING-FIX-001 | Landing page modernization brief |
-| `ui/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |
+| `ui/contracts/loading-and-progress-spec.md` | TRC-UI-LOADING-001 | Loading and progress indicators |
 | `ui/blueprints/loyalty-rewards-experience.md` | TRC-LOYALTY-001 | Loyalty and rewards UX |
-| `ui/mobile-navigation.md` | TRC-UI-MOBILE-NAV-001 | Mobile navigation |
+| `ui/contracts/mobile-navigation.md` | TRC-UI-MOBILE-NAV-001 | Mobile navigation |
 | `ui/blueprints/mobile-pwa-experience.md` | TRC-MOBILE-PWA-001 | Mobile PWA experience |
 | `ui/blueprints/notifications-ux.md` | TRC-NOTIFICATIONS-001 | Notifications UX |
 | `ui/blueprints/onboarding-first-run-blueprint.md` | TRC-ONBOARDING-STUDIO-001 | Studio tenant first-run/onboarding wizard |

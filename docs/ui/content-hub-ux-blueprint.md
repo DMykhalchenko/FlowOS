@@ -379,4 +379,4 @@ coordinate with #327): logo variants, primary colour, accent, favicon.
 - `docs/product/information-architecture.md` — public website route group (candidate)
 - `docs/ui/_archive/ui-page-map-and-plan.md` — page map placement for these surfaces
 - `docs/product/trust-economy.md` — §7 privacy, tier/Довіра signal rules
-- `docs/ui/loading-and-progress-spec.md` — loading/skeleton + transient motion
+- `docs/ui/contracts/loading-and-progress-spec.md` — loading/skeleton + transient motion

@@ -11,7 +11,7 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 | Location | What lives here |
 |---|---|
 | **`/` (root)** | The locked **canon** — the law, guard-enforced. |
-| **`contracts/`** | Cross-cutting locked rules that aren't the visual canon (auth, IA, a11y, data, motion). *(Phase 2: files still at root, moving in.)* |
+| **`contracts/`** | Cross-cutting locked rules that aren't the visual canon (auth, IA, a11y, mobile-nav, motion, data, loading). |
 | **`pages/`** | Per-route page specs — each `pages/<route>/` holds `spec.md` + `mockup.html`. Mirrors `@page` routes. |
 | **`blueprints/`** | Cross-cutting feature flows (booking, scheduling, onboarding…). Reference, **subordinate to canon**. |
 | **`_drafts/`** | Time-boxed briefs, audits, speculative P3 specs, and the consolidation plan. Not authoritative. |
@@ -30,19 +30,19 @@ Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surger
 
 > Canon locks display rules so they stop drifting. When this index and a mockup disagree, canon wins; when canon is silent, the эталон (`docs/product/` TRC-*) wins.
 
-## Contracts (root → `contracts/` in Phase 2)
+## Contracts — [`contracts/`](contracts/)
 
-Cross-cutting, locked, but not the visual canon:
+Cross-cutting, locked, but not the visual canon. See [`contracts/README.md`](contracts/README.md):
 
 | Doc | Scope |
 |---|---|
-| [`authentication-authorization.md`](authentication-authorization.md) | Session UX, permission-visibility boundary, tenant context. |
-| [`information-architecture.md`](information-architecture.md) | App shells, route guards, deep-link restoration. |
-| [`accessibility-responsive.md`](accessibility-responsive.md) | WCAG 2.1 AA, 44px targets, breakpoints. |
-| [`mobile-navigation.md`](mobile-navigation.md) | MainLayout mobile drawer (rail dropped 2026-06-10). |
-| [`frontend-architecture-and-client-experience.md`](frontend-architecture-and-client-experience.md) | Interaction/validation/motion/client-state patterns. |
-| [`data-access-patterns.md`](data-access-patterns.md) | UI data access, pagination, caching, tenant-scoping. |
-| [`loading-and-progress-spec.md`](loading-and-progress-spec.md) | Loading/spinner/skeleton UX (TRC-UI-LOADING-001). |
+| [`authentication-authorization.md`](contracts/authentication-authorization.md) | Session UX, permission-visibility boundary, tenant context. |
+| [`information-architecture.md`](contracts/information-architecture.md) | App shells, route guards, deep-link restoration. |
+| [`accessibility-responsive.md`](contracts/accessibility-responsive.md) | WCAG 2.1 AA, 44px targets, breakpoints. |
+| [`mobile-navigation.md`](contracts/mobile-navigation.md) | MainLayout mobile drawer (rail dropped 2026-06-10). |
+| [`frontend-architecture-and-client-experience.md`](contracts/frontend-architecture-and-client-experience.md) | Interaction/validation/motion/client-state patterns. |
+| [`data-access-patterns.md`](contracts/data-access-patterns.md) | UI data access, pagination, caching, tenant-scoping. |
+| [`loading-and-progress-spec.md`](contracts/loading-and-progress-spec.md) | Loading/spinner/skeleton UX (TRC-UI-LOADING-001). |
 
 ## Pages — [`pages/`](pages/)
 
