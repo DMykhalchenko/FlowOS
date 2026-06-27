@@ -89,4 +89,4 @@ Open briefs, audits, speculative specs, and the [`consolidation-plan.md`](_draft
 | Phase 1 — move blueprints/drafts/archive out of root | ✅ done |
 | Phase 2 — contracts → `contracts/`; reduce design-system→`design-policy`, ui-system-spec→`archetypes` | ✅ done |
 | Phase 3 — dissolve page docs into `pages/<route>/`; regen sitemap | ✅ landing, practitioner-public, content-hub dissolved; sitemap +9 routes (77 total); ARCHETYPES added; element-inventory → drafts |
-| Phase 4 — guard tests + doc-lint | ✅ token-allowlist (baseline 0 after triage — 33 orphans promoted into theme), page-spec↔route, docs-ui-link guards green; dock=3 still deferred |
+| Phase 4 — guard tests + doc-lint | ✅ token-allowlist (baseline 0), page-spec↔route, docs-ui-link, nav-dock=3 guards green |
