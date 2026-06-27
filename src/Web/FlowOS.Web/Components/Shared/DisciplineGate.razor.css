@@ -241,7 +241,7 @@
 .chip--on.chip--water { color: #4a6075; background: color-mix(in srgb, #4a6075 14%, transparent); }
 
 .disc-gate-error {
-    color: var(--color-action-destructive);
+    color: var(--rose);
     font-size: 0.8125rem;
     padding: 4px 22px 0;
 }
