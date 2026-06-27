@@ -25,16 +25,11 @@ public sealed class TokenAllowlistGuardTests
     private static readonly Regex TokenUse =
         new(@"var\(\s*(--[A-Za-z0-9_-]+)", RegexOptions.Compiled);
 
-    // Grandfathered orphans (2026-06-27 scan). TODO: triage & shrink — never grow.
-    private static readonly HashSet<string> KnownOrphans = new(StringComparer.Ordinal)
-    {
-        "--take-line", "--rose-lo", "--rose", "--paper-3", "--text-2", "--rose-line",
-        "--take-dark", "--r-sm", "--sel", "--radius-2", "--color-text-muted", "--color-text",
-        "--border", "--text-1", "--zone-sunk", "--color-error", "--space-7", "--text-3",
-        "--logo-color", "--color-border", "--color-surface-2", "--font-mono", "--radius-1",
-        "--color-surface", "--sp-6", "--sp-5", "--sp-1", "--sp-3", "--sp-2", "--r-md",
-        "--sp-4", "--sumi-500", "--ouchre-line",
-    };
+    // Baseline of grandfathered orphans. The original 33 (2026-06-27 scan) were promoted
+    // into radzen-theme.css :root (washi aliases + new radii/rose families), so the baseline
+    // is now EMPTY: every token must resolve to the theme. It may never grow — a new orphan
+    // means: define it in the theme, or use an existing washi token.
+    private static readonly HashSet<string> KnownOrphans = new(StringComparer.Ordinal);
 
     [Fact]
     public void ComponentCss_UsesNoTokensOutsideThemeOrBaseline()
