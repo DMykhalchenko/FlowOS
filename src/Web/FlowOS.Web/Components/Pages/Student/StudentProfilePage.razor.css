@@ -1,0 +1,9 @@
+/* Loading / empty states for the own-mode student profile. The hero is the shared <Profile>. */
+.sp-state {
+    max-width: 520px;
+    margin: 48px auto;
+    padding: 0 20px;
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-3);
+    text-align: center;
+}

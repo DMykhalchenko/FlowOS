@@ -13,6 +13,11 @@ public sealed class StudentProfile : IPlatformOwned
     public string DisplayName { get; private set; } = null!;
     public StudentStatus Status { get; private set; }
     public IReadOnlyList<string> DisciplinePreferences { get; private set; } = [];
+    public Location? Location { get; private set; }
+
+    // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
     public bool OnboardingSkipped { get; private set; }
     public bool IsOnboardingComplete => DisciplinePreferences.Count > 0;
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -34,6 +39,7 @@ public sealed class StudentProfile : IPlatformOwned
             throw new InvalidOperationException("student.display_name_required");
 
         var profile = new StudentProfile(StudentProfileId.New(), actorId, displayName);
+        profile.CreatedAtUtc = DateTimeOffset.UtcNow;
         profile.AddDomainEvent(new StudentProfileProvisioned(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
         return profile;
     }
@@ -46,6 +52,12 @@ public sealed class StudentProfile : IPlatformOwned
         DisciplinePreferences = [.. disciplines];
         OnboardingSkipped = false;
         AddDomainEvent(new StudentDisciplinePreferencesSet(ActorId, Id, DisciplinePreferences, DateTimeOffset.UtcNow));
+    }
+
+    public void SetLocation(Location location)
+    {
+        Location = location;
+        AddDomainEvent(new StudentLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
     }
 
     public void Suspend(string reasonCode)

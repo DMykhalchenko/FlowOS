@@ -81,7 +81,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 
 | Route | Page | Auth |
 |---|---|---|
-| `/practitioner/profile` | `Practitioner/ProfilePage.razor` | auth |
+| `/practitioner/profile` | `Practitioner/PractitionerProfilePage.razor` (shared `Shared/Profile.razor`, own-mode) | auth |
+| `/me/profile` | `Student/StudentProfilePage.razor` (shared `Shared/Profile.razor`, student variant) | auth |
 | `/practitioner/schedule` | `Practitioner/SchedulePage.razor` | auth |
 | `/practitioner/spaces` | `Practitioner/SpacesPage.razor` | auth |
 | `/practitioner/find-space` | `Practitioner/FindSpacePage.razor` | auth |
@@ -89,13 +90,13 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/collaborations` | `Practitioner/CollaborationsPage.razor` | auth |
 | `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth |
 | `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) |
+| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth |
 | `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
 | `/practitioner/calendar` | `Practitioner/HostCalendarPage.razor` | auth |
 | `/practitioner/payments` | `Practitioner/PaymentsPage.razor` | auth |
 | `/practitioner/venues` | `Practitioner/VenuesPage.razor` | auth |
-| `/practitioner/profile/edit` | `Practitioner/ProfilePage.razor` | auth (second route on ProfilePage) |
 
 ## Admin / studio — `/admin/*` · `AdminDisciplineGateLayout` (unless noted)
 

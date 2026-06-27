@@ -54,31 +54,43 @@ that's about to be deleted.
 - ✅ `StudentOnboardingPage` + `TeacherOnboardingPage` deleted; registration repointed
   (`/me/settings/disciplines`, `/practitioner/settings/disciplines`); tests/guards/sitemap updated.
 - ✅ `docs/ui/pages/landing/` stubs removed (untracked cruft).
-- ☐ Remaining sitemap doc fixes (profile mapping `/practitioner/profile`→`ProfileSocialPage`; drop
-  gamification "deprecated" flag — it's to-finish) — fold into B.
+- ✅ Profile sitemap mapping fixed in B1b (`/practitioner/profile`→`PractitionerProfilePage`, `/me/profile`,
+  `/practitioner/settings/practice`; `/practitioner/profile/edit` row removed).
+- ☐ Drop gamification "deprecated" flag — it's to-finish.
 
 ### B. Profile keystone
 - ✅ **B1 gallery (#1749):** shared `<Gallery>` (Components/Shared) — scrollable horizontal photo
   drum (CSS scroll-driven perspective). Replaced the crooked `psp-gallery`. Seed gives s6.teacher a
   live gallery.
-- ☐ **B1b — unified Profile.** Build ONE `Profile` component (role-variant + own/public mode) reusing
-  `<Gallery>`; enable the FlowPlate actions (currently DISABLED placeholders in ProfileSocialPage);
-  **add the student variant** (none today). Replace `ProfileSocialPage` (/practitioner/profile, own
-  view) + `ProfilePage` (/practitioner/profile/edit) → delete both (removes `pp-btn--full` from the
-  FullWidthButton baseline). Route the dock **Профіль** per role.
-  - Current files: `Components/Pages/Practitioner/ProfileSocialPage.razor` (hero psp-hero--{element} +
-    nebula aura + avatar + name + role + disciplines + FlowPlate psp-ak **disabled** + `<Gallery>`);
-    `ProfilePage.razor` (edit form). `/p/{slug}` `PractitionerPublicProfilePage` = Content-Hub page,
-    **separate** (§6) — leave out of this.
-  - Gate/routing: `StudentMeLayout` redirects incomplete students → /me/settings/disciplines;
-    `PractitionerGateLayout` SetHardGate + → /practitioner/settings/disciplines. Dock Профіль key
-    (FlowDock) → /practitioner/profile today; a student has no profile page → "set up profile".
+- ✅ **B1b — unified Profile** (Feature **#1752** → T-a **#1753** · T-b **#1754** · T-c **#1755**).
+  Built ONE shared `Components/Shared/Profile.razor` (role-variant + own/peer mode) reusing `<Gallery>`;
+  hero = aura + frosted avatar + name + role + disciplines + meta (location · practice-time · classes),
+  Довіра never shown. Hero backend gap-fills (the epic's "targeted read-models"):
+  **Location** value object per module (settings/inline-editable, `IPlatformOwned`), persisted
+  **`CreatedAtUtc`** on both profiles (practice-time derived from it), and **classes-conducted /
+  -attended** read-models in **Attendance** (sealed `ActOccurrence` parts, role-filtered, cross-tenant
+  by `TrustSubjectRef`); counts composed at the Web layer via `Profile/ProfileHeroClient` (ADR-0004 —
+  never a sibling-aggregate ref). FlowPlate actions **enabled** with real targets. **Student variant**
+  added (`/me/profile`, attended count, no gallery). Dock **Профіль** routes per role (FlowDock reads
+  the auth role: practitioner/host → `/practitioner/profile`, student → `/me/profile`; nav-dock guard
+  updated). **T-c:** own-mode avatar + location now edit **inline on the profile** (canon "own =
+  editable"); practice-qualities rehomed to `/practitioner/settings/practice`; settings rows repointed
+  (Roles → `/activate`, Disciplines role-aware); **deleted `ProfileSocialPage` + `ProfilePage`** →
+  `pp-btn--full` dropped from the FullWidthButton baseline; dead `/practitioner/activate` redirect
+  fixed. `/p/{slug}` `PractitionerPublicProfilePage` = Content-Hub page, **separate** (§6) — untouched.
+  - **Open follow-ups:** peer/read-only profile route (component supports it; no in-system peer-view
+    read path wired yet — own-mode only today). Student «Поділитись» target (no public student page —
+    points to landing, flagged). Role label canon-vs-app: hero uses `Facet.Teacher` («Викладач»); canon
+    §5a says «Практик» — divergence flagged, not unilaterally renamed. Demo seed not yet enriched with
+    location/backdated-CreatedAt/sealed-occurrences, so the live hero meta reads sparse («0 classes»)
+    until seeded. Orphaned legacy `Profile.*` resx keys (create/activate copy) left for a cleanup pass.
 
 ### C. Route / layout — ☐
 - Public funnel (`PublicContentPage`/`StudioClassesPage`/`BookingPage`) → `LandingLayout`; reconcile
   `/s/{slug}/book/{slot}` auth (page-canon §137).
 
 ### D. Remaining button debt — ☐
+- ✅ `pp-btn--full` removed (B1b T-c retired ProfilePage).
 - Auth cluster: extract shared `AuthDock` (`.adk`/`.adk-confirm`, currently locked in
   `SignInPage.razor.css`) → register/reset/forgot/signout. · booking `bk-confirm-btn` · host-onboarding
   `ob-btn` (with studio-settings fold). Each shrinks the `FullWidthButtonGuard` baseline.
@@ -93,7 +105,12 @@ that's about to be deleted.
 #1730 docs/ui restructure + 3 guards · #1732 token-bridge migration · #1733 scheduling migration fix ·
 #1735 nav-dock=3 guard · #1737 shadows→washi + verify tooling · #1739 + #1741 DisciplineGate
 consolidation · #1743 full-width-button guard + §4 · #1745 canon re-confirm + this tracker ·
-#1747 onboarding = gate · #1749 `<Gallery>` drum + demo gallery seed.
+#1747 onboarding = gate · #1749 `<Gallery>` drum + demo gallery seed · **B1b unified Profile**
+(#1752 Feature → #1753 T-a + #1754 T-b + #1755 T-c): shared `Profile.razor` (3 role variants, own/peer),
+hero meta backend (Location VO + `CreatedAtUtc` + Attendance conducted/attended read-models, Web-layer
+`ProfileHeroClient`), enabled FlowPlate actions, student `/me/profile`, dock per-role routing, inline
+own-mode avatar/location editing, practice-qualities → `/practitioner/settings/practice`, deleted
+`ProfileSocialPage` + `ProfilePage` (dropped `pp-btn--full`).
 
 Canon edits: component-canon §4 (buttons), §5 (calendar mobile); page-canon §5a (profile modes +
 student), §24 (search), §25 (breadcrumb removed). ops `flowos-ops#83` (CI workspace) open.

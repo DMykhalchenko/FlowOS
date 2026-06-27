@@ -17,8 +17,13 @@ public sealed class NavDockThreeKeysGuardTests
     private static readonly Regex DockKey =
         new(@"class=""dk-key\b", RegexOptions.Compiled);
 
-    private static readonly string[] CanonicalDestinations =
-        { "/me/feed", "/calendar", "/practitioner/profile" };
+    // Feed and Calendar are fixed hrefs; the Профіль key resolves per role (page-canon §5a) to the
+    // practitioner profile or the student profile, so both role destinations must be present.
+    private static readonly string[] FixedDestinations =
+        { "/me/feed", "/calendar" };
+
+    private static readonly string[] RoleProfileDestinations =
+        { "/practitioner/profile", "/me/profile" };
 
     [Fact]
     public void FlowDock_HasExactlyThreeKeys()
@@ -37,14 +42,18 @@ public sealed class NavDockThreeKeysGuardTests
     public void FlowDock_KeysAreTheCanonicalDestinations()
     {
         var markup = File.ReadAllText(FlowDock);
-        var missing = CanonicalDestinations
+        var missing = FixedDestinations
             .Where(href => !markup.Contains($"href=\"{href}\""))
-            .ToArray();
+            .ToList();
+
+        // The Профіль key is href="@_profileHref"; both role destinations must appear in the resolver.
+        missing.AddRange(RoleProfileDestinations.Where(dest => !markup.Contains($"\"{dest}\"")));
 
         Assert.True(
-            missing.Length == 0,
+            missing.Count == 0,
             $"The nav-dock keys must point to the canonical destinations; missing: "
-            + $"{string.Join(", ", missing)} (Feed=/me/feed, Calendar=/calendar, Profile=/practitioner/profile).");
+            + $"{string.Join(", ", missing)} (Feed=/me/feed, Calendar=/calendar, "
+            + $"Profile=/practitioner/profile|/me/profile per role).");
     }
 
     private static string FindRepoRoot()

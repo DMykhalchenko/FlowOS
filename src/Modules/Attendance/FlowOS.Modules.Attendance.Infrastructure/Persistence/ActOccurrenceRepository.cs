@@ -39,6 +39,25 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
             .ConfigureAwait(false);
     }
 
+    // Cross-tenant by design (#1753): the tally belongs to the subject, not the studio — no TenantId
+    // filter. Each occurrence is counted at most once (Parts.Any), and only sealed acts with a present
+    // Teacher/Host part for this subject qualify.
+    public Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
+        => _db.ActOccurrences
+            .CountAsync(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)),
+                cancellationToken);
+
+    public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
+        => _db.ActOccurrences
+            .CountAsync(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && p.Role == ActRole.Student),
+                cancellationToken);
+
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 

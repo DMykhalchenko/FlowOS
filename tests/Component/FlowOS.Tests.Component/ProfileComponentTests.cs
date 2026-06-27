@@ -1,0 +1,88 @@
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+
+namespace FlowOS.Tests.Component;
+
+// The shared role-projection Profile (page-canon §5a). Avatar rendering migrated here from the retired
+// ProfilePage (#1331 regressions preserved: the file input keeps the hidden class; the edit affordance
+// only appears in own mode).
+public sealed class ProfileComponentTests : FlowOSTestContext
+{
+    private static EventCallback<InputFileChangeEventArgs> NoopAvatar(object receiver) =>
+        EventCallback.Factory.Create<InputFileChangeEventArgs>(receiver, static _ => { });
+
+    [Fact]
+    public void ShowsInitial_WhenNoAvatar()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.RoleLabel, "Викладач"));
+
+        Assert.Empty(cut.FindAll("img.pf-av--img"));
+        Assert.Equal("D", cut.Find(".pf-av").TextContent.Trim());
+    }
+
+    [Fact]
+    public void ShowsAvatarImage_WhenAvatarRefSet()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.AvatarRef, "p.abc123.def456"));
+
+        var img = cut.Find("img.pf-av--img");
+        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("src"));
+    }
+
+    [Fact]
+    public void OwnMode_WithAvatarHandler_RendersHiddenFileInput()
+    {
+        // Regression intent from #1331: the InputFile keeps pf-av-input so scoped ::deep CSS hides it.
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.OwnEditable, true)
+            .Add(c => c.OnAvatarSelected, NoopAvatar(this)));
+
+        var input = cut.Find("input[type=file]");
+        Assert.Contains("pf-av-input", input.ClassName ?? string.Empty);
+        Assert.NotEmpty(cut.FindAll(".pf-av-edit"));
+    }
+
+    [Fact]
+    public void PeerMode_HasNoEditAffordances()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.AvatarRef, "p.abc123.def456")
+            .Add(c => c.OwnEditable, false)
+            .Add(c => c.OnAvatarSelected, NoopAvatar(this)));
+
+        Assert.Empty(cut.FindAll(".pf-av-edit"));
+        Assert.Empty(cut.FindAll("input[type=file]"));
+        Assert.Empty(cut.FindAll(".pf-loc-add"));
+    }
+
+    [Fact]
+    public void Student_HasNoGallery_EvenWhenRefsSupplied()
+    {
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Ivan Les")
+            .Add(c => c.ShowGallery, false)
+            .Add(c => c.GalleryRefs, new[] { "g.one", "g.two" }));
+
+        Assert.Empty(cut.FindAll(".pf-gallery-wrap"));
+    }
+
+    [Fact]
+    public void NeverRendersTrust()
+    {
+        // Довіра is never shown on a profile (page-canon §5a) — no trust/reviews leak through.
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.RoleLabel, "Викладач")
+            .Add(c => c.MetaPrimary, new[] { "Київ", "практикує 8 років", "320 занять" }));
+
+        Assert.DoesNotContain("Довіра", cut.Markup);
+        Assert.DoesNotContain("trust", cut.Markup, StringComparison.OrdinalIgnoreCase);
+    }
+}

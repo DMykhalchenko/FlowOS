@@ -6,6 +6,8 @@
 
 @using FlowOS.Web.Components
 @using FlowOS.Web.Localization
+@using FlowOS.Modules.Platform.Domain.Identity
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.Extensions.Localization
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
@@ -69,7 +71,7 @@
                 </a>
             </div>
             <div class="dk-wrap">
-                <a href="/practitioner/profile"
+                <a href="@_profileHref"
                    class="dk-key @(IsProfileActive() ? "is-on" : "")"
                    aria-current="@(IsProfileActive() ? "page" : null)">
                     <div class="dk-inner">
@@ -89,12 +91,28 @@
     [Parameter] public bool Locked { get; set; }
     [Parameter] public string LockedHint { get; set; } = "Спочатку завершіть налаштування";
 
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
     private bool IsLocked => Locked && !Dock.ContextActive;
+
+    // The «Профіль» key routes to the role profile (page-canon §5a): a practitioner/host reaches the
+    // practitioner projection, a student-only actor reaches /me/profile. Default to the practitioner
+    // route until auth resolves.
+    private string _profileHref = "/practitioner/profile";
 
     // FlowDock reads the contextual-dock state from an injected service, not a parameter, so it must
     // subscribe to re-render itself when the context changes (the parent's re-render won't reach it
     // while its own parameters are unchanged).
     protected override void OnInitialized() => Dock.Changed += OnDockChanged;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) return;
+        var auth = await AuthState;
+        var isPractitioner = auth.User.IsInRole(FlowOSRoles.Host) || auth.User.IsInRole(FlowOSRoles.Teacher);
+        _profileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
+    }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
 
@@ -128,5 +146,5 @@
     }
 
     private bool IsProfileActive() =>
-        IsActive("/practitioner/profile");
+        IsActive("/practitioner/profile") || IsActive("/me/profile");
 }
