@@ -1,0 +1,135 @@
+@* DisciplineGate — the canonical settings surface for choosing disciplines (page-canon §gate):
+   category drum (Disciplines active, siblings locked) + search + canon chips + the shared contextual
+   dock (Close·Guide·Save via ShellDockState). One implementation for Student / Practitioner / Admin —
+   the page supplies the data + save; this owns the shell. *@
+
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Components
+@using FlowOS.Web.Localization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="disc-gate disc-gate--shell">
+    @* Category drum — Disciplines centred/active; siblings recede + lock during the gate. *@
+    <div class="toppanel">
+        <div class="fdrum">
+            <div class="ftrack">
+                <div class="fitem fitem--lk">
+                    <span class="fl">@Localizer[LeftSectionKey]</span>
+                    <span class="lkic">@LockGlyph</span>
+                </div>
+                <div class="fitem fitem--on">
+                    <span class="fl">@Localizer["Disciplines.SectionDisciplines"]</span>
+                </div>
+                <div class="fitem fitem--lk">
+                    <span class="fl">@Localizer[RightSectionKey]</span>
+                    <span class="lkic">@LockGlyph</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* Toolbar — conditional search filters the chips. *@
+    <div class="toolbar">
+        <div class="fs">
+            @SearchGlyph
+            <input type="text"
+                   placeholder="@Shared["Common.Search"]"
+                   aria-label="@Shared["Common.Search"]"
+                   @bind="_search"
+                   @bind:event="oninput" />
+        </div>
+    </div>
+
+    @* Guide panel — toggled by the dock Guide key. *@
+    @if (Dock.GuideOpen)
+    {
+        <div class="guide">
+            <span class="gl">@GuideGlyph Guide</span>
+            <p>@Localizer["Disciplines.GuideText"]</p>
+        </div>
+    }
+
+    @* Detail — chips fade under the dock. *@
+    <div class="detail">
+        <div class="chips">
+            @foreach (var entry in Filtered)
+            {
+                var name = entry.Name;
+                var element = entry.Element.ToLowerInvariant();
+                var isOn = Selected.Contains(name);
+                <button type="button"
+                        class="chip @(isOn ? $"chip--on chip--{element}" : "")"
+                        @onclick="() => OnToggle.InvokeAsync(name)"
+                        aria-pressed="@isOn.ToString().ToLowerInvariant()">
+                    @name
+                </button>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Error))
+        {
+            <p class="disc-gate-error" role="alert">@Error</p>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public ISet<string> Selected { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+    [Parameter, EditorRequired] public Func<Task> OnSave { get; set; } = () => Task.CompletedTask;
+    [Parameter] public string? SaveLabel { get; set; }
+    [Parameter] public string CloseTarget { get; set; } = "/me/feed";
+    [Parameter] public bool HardGate { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string LeftSectionKey { get; set; } = "Disciplines.SectionAppearance";
+    [Parameter] public string RightSectionKey { get; set; } = "Disciplines.SectionRole";
+
+    private string _search = string.Empty;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? Entries
+            : Entries.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static readonly MarkupString LockGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
+        "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
+
+    private static readonly MarkupString SearchGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
+        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
+
+    private static readonly MarkupString GuideGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
+        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: OnSave,
+            SaveLabel: string.IsNullOrEmpty(SaveLabel) ? Localizer["Disciplines.Save"] : SaveLabel,
+            OnClose: Close,
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !HardGate,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+    }
+
+    protected override void OnParametersSet() => Dock.SetCanSave(Selected.Count > 0);
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    private void Close() => Nav.NavigateTo(CloseTarget);
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
+    }
+}

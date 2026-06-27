@@ -18,139 +18,32 @@
 
 @if (_loading)
 {
-    <div class="disc-shell" aria-busy="true">
-        <div class="disc-skel disc-skel--drum"></div>
-        <div class="disc-skel disc-skel--chips"></div>
-    </div>
-}
-else if (_profileId is null)
-{
-    <div class="disc-shell">
-        <p class="disc-msg">@Localizer["Feed.NoContext"]</p>
+    <div class="disc-loading" aria-busy="true">
+        <p>@Localizer["Onboarding.Loading"]</p>
     </div>
 }
 else
 {
-    <div class="disc-shell">
-        @* Category drum: Дисципліни (active) · other sections locked during gate *@
-        <div class="disc-sections-wrap">
-            <div class="disc-sections" role="tablist" aria-label="@Localizer["Disciplines.SectionsLabel"]">
-                <div class="disc-sec disc-sec--on" role="tab" aria-selected="true">
-                    @Localizer["Disciplines.SectionDisciplines"]
-                </div>
-                @foreach (var sec in _lockedSections)
-                {
-                    var secKey = sec;
-                    <div class="disc-sec @(ShellGate.HardGateActive ? "disc-sec--lk" : "")"
-                         role="tab"
-                         aria-selected="false"
-                         aria-disabled="@(ShellGate.HardGateActive ? "true" : "false")">
-                        @if (ShellGate.HardGateActive)
-                        {
-                            <FlowIcon Name="lock" Size="12" />
-                        }
-                        <span>@Localizer[secKey]</span>
-                    </div>
-                }
-            </div>
-        </div>
-
-        @if (ShellGate.HardGateActive)
-        {
-            <p class="disc-gate-hint" role="note">@Localizer["Disciplines.GateHint"]</p>
-        }
-
-        @* Element drum: horizontal scrollable tabs (Wood-Fire-Earth-Metal-Water order) *@
-        <div class="disc-drum-wrap">
-            <div class="disc-drum" role="tablist" aria-label="Елемент">
-                @foreach (var el in _elementOrder)
-                {
-                    var elem = el;
-                    <button class="disc-tab disc-tab--@elem.ToLower() @(_activeElement == elem ? "disc-tab--on" : "")"
-                            type="button"
-                            role="tab"
-                            aria-selected="@(_activeElement == elem)"
-                            @onclick="@(() => _activeElement = elem)">
-                        @LocalizeElement(elem)
-                    </button>
-                }
-            </div>
-        </div>
-
-        @* Guide panel — toggled from the dock *@
-        @if (_guideOpen)
-        {
-            <div class="disc-guide" role="note">
-                <p class="disc-guide-tx">@Localizer["Disciplines.GuideText"]</p>
-            </div>
-        }
-
-        @* Discipline chips for the active element *@
-        <div class="disc-chips" role="tabpanel" aria-label="@_activeElement">
-            @foreach (var entry in ActiveEntries)
-            {
-                var name = entry.Name;
-                var isOn = _selected.Contains(name);
-                <button type="button"
-                        class="disc-chip @(isOn ? $"disc-chip--on disc-chip--{entry.Element.ToLower()}" : "")"
-                        aria-pressed="@isOn.ToString().ToLowerInvariant()"
-                        @onclick="@(() => Toggle(name))">
-                    @name
-                </button>
-            }
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(_error))
-        {
-            <p class="disc-error" role="alert">@_error</p>
-        }
-
-        @* Contextual dock: Закрити (disabled during gate) · Guide · Зберегти *@
-        <div class="disc-dock-fade" aria-hidden="true"></div>
-        <div class="disc-dock" role="toolbar" aria-label="Дії">
-            <button type="button" class="disc-dk" disabled="@ShellGate.HardGateActive"
-                    @onclick="@(() => Nav.NavigateTo("/practitioner/profile"))">
-                <FlowIcon Name="close" Size="19" /><span>@Localizer["Disciplines.Close"]</span>
-            </button>
-            <button type="button" class="disc-dk @(_guideOpen ? "disc-dk--on" : "")"
-                    @onclick="@(() => _guideOpen = !_guideOpen)">
-                <FlowIcon Name="guide" Size="19" /><span>Guide</span>
-            </button>
-            <button type="button" class="disc-dk disc-dk-prim" disabled="@(!CanSubmit)" @onclick="SubmitAsync">
-                <FlowIcon Name="check" Size="19" /><span>@(_saving ? "…" : Localizer["Disciplines.SaveAndActivate"].Value)</span>
-            </button>
-        </div>
-    </div>
+    <DisciplineGate Entries="_taxonomy"
+                    Selected="_selected"
+                    OnToggle="Toggle"
+                    OnSave="SubmitAsync"
+                    SaveLabel="@Localizer["Disciplines.SaveAndActivate"]"
+                    CloseTarget="/practitioner/profile"
+                    HardGate="ShellGate.HardGateActive"
+                    Error="_error" />
 }
 
 @code {
-    private static readonly string[] _elementOrder = ["Wood", "Fire", "Water", "Earth", "Metal"];
-
-    // Localization keys for the non-Disciplines category drum sections (locked during gate)
-    private static readonly string[] _lockedSections =
-    [
-        "Disciplines.SectionRole",
-        "Disciplines.SectionSecurity",
-        "Disciplines.SectionContentHub",
-        "Disciplines.SectionAppearance",
-    ];
-
     [CascadingParameter]
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool _loading = true;
     private bool _saving;
-    private bool _guideOpen;
     private string? _error;
-    private string _activeElement = "Wood";
     private PractitionerProfileId? _profileId;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
-
-    private bool CanSubmit => !_saving && _selected.Count > 0;
-
-    private IEnumerable<DisciplineTaxonomyEntry> ActiveEntries =>
-        _taxonomy.Where(e => string.Equals(e.Element, _activeElement, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
@@ -165,12 +58,6 @@ else
             _selected.Add(d.Name);
 
         _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
-
-        // Activate first element that has taxonomy entries, or first in order.
-        _activeElement = _elementOrder.FirstOrDefault(
-            e => _taxonomy.Any(t => string.Equals(t.Element, e, StringComparison.OrdinalIgnoreCase)))
-            ?? _elementOrder[0];
-
         _loading = false;
     }
 
@@ -182,7 +69,7 @@ else
 
     private async Task SubmitAsync()
     {
-        if (!CanSubmit || _profileId is null) return;
+        if (_saving || _selected.Count == 0 || _profileId is null) return;
         _saving = true;
         _error = null;
         try
@@ -213,14 +100,4 @@ else
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
-
-    private static string LocalizeElement(string element) => element switch
-    {
-        "Wood" => "Дерево",
-        "Fire" => "Вогонь",
-        "Water" => "Вода",
-        "Earth" => "Земля",
-        "Metal" => "Метал",
-        _ => element,
-    };
 }
