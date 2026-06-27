@@ -13,13 +13,19 @@
 <div class="flow-shell">
     <div class="flow-main">
         <header class="flow-header">
-            <a class="flow-brand" href="/dashboard">
-                <FlowWordmark Size="FlowWordmarkSize.Nav" />
-            </a>
-            <div class="flow-header-actions">
+            <div class="flow-brand-cluster">
+                <a class="flow-brand" href="/dashboard">
+                    <FlowWordmark Size="FlowWordmarkSize.Nav" />
+                </a>
                 <AuthorizeView>
                     <Authorized>
                         <RoleFacetMenu Items="_facets" Active="_activeFacet" OnSelect="OnFacetSelect" />
+                    </Authorized>
+                </AuthorizeView>
+            </div>
+            <div class="flow-header-actions">
+                <AuthorizeView>
+                    <Authorized>
                         <span class="flow-header-badge-wrap">
                             <a href="/admin/notifications"
                                class="flow-hact"

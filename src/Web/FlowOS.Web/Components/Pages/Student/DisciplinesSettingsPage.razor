@@ -10,7 +10,11 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Components
 @inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@inject ShellGateState ShellGate
+@implements IDisposable
 
 <PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
 
@@ -42,6 +46,15 @@ else
                 </div>
             </div>
         </div>
+
+        @* Guide panel — the explanatory text, toggled by the dock's Guide key (not an in-content heading). *@
+        @if (Dock.GuideOpen)
+        {
+            <div class="guide">
+                <span class="gl">@GuideGlyph Guide</span>
+                <p>@Localizer["Disciplines.GuideText"]</p>
+            </div>
+        }
 
         @* Toolbar — conditional Feed control: search filters the chips when the set is large. *@
         <div class="toolbar">
@@ -77,14 +90,6 @@ else
             {
                 <p class="disc-gate-error" role="alert">@_error</p>
             }
-
-            <div class="disc-gate-actions">
-                <button class="flow-btn flow-btn--primary"
-                        disabled="@(!CanSubmit)"
-                        @onclick="SubmitAsync">
-                    @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Disciplines.Save"].Value)
-                </button>
-            </div>
         </div>
     </div>
 }
@@ -116,6 +121,10 @@ else
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
         "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
 
+    private static readonly MarkupString GuideGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
+        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
+
     protected override async Task OnInitializedAsync()
     {
         var actorId = await GetActorIdAsync();
@@ -132,18 +141,35 @@ else
             .ToList();
 
         _loading = false;
+
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: SubmitAsync,
+            SaveLabel: Localizer["Disciplines.Save"],
+            OnClose: Close,
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !ShellGate.HardGateActive,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+        Dock.SetCanSave(_selected.Count > 0);
     }
+
+    private void OnDockChanged() => StateHasChanged();
+
+    private void Close() => Nav.NavigateTo("/me/feed");
 
     private void Toggle(string name)
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+        Dock.SetCanSave(_selected.Count > 0);
     }
 
     private async Task SubmitAsync()
     {
         if (!CanSubmit) return;
         _saving = true;
+        Dock.SetCanSave(false);
         _error = null;
         try
         {
@@ -166,5 +192,11 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
     }
 }

@@ -117,6 +117,34 @@
     .dk-inner { transition: none; }
 }
 
+/* ── Contextual dock actions (settings/editor surface): Close · Guide · Save(lit) ── */
+.dk-act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    border: none;
+    background: transparent;
+    border-radius: 14px;
+    color: var(--sumi-3);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s ease, color .15s ease;
+}
+
+.dk-act:hover { color: var(--sumi-2); }
+.dk-act:active { background: var(--key-press); }
+.dk-act:active .dk-inner { transform: translateY(1.5px); }
+.dk-act.is-on { color: var(--take); }
+.dk-act.is-dis,
+.dk-act:disabled { opacity: .4; pointer-events: none; }
+
+.dk-act--save { color: var(--take); }
+.dk-act--save:disabled { color: var(--sumi-3); opacity: .5; }
+
+.dk-act ::deep svg { width: 19px; height: 19px; }
+.dk-act--save:not(:disabled) ::deep svg { filter: drop-shadow(0 0 5px var(--take-glow)); }
+
 /* ── Hard-gate lock: dock dims, keys non-navigable, a lock glyph rides the pill ── */
 .dock-wrap.is-locked .dock {
     opacity: .5;
