@@ -20,6 +20,7 @@ public interface IPractitionerClient
     Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken);
     Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken);
     Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken);
@@ -38,6 +39,7 @@ public sealed class PractitionerClient : IPractitionerClient
     private readonly MediaUploadService _uploads;
     private readonly SetPractitionerAvatarHandler _setAvatar;
     private readonly ClearPractitionerAvatarHandler _clearAvatar;
+    private readonly SetPractitionerLocationHandler _setLocation;
     private readonly AddGalleryItemHandler _addGalleryItem;
     private readonly RemoveGalleryItemHandler _removeGalleryItem;
     private readonly GetPracticeQualitiesHandler _getPracticeQualities;
@@ -54,6 +56,7 @@ public sealed class PractitionerClient : IPractitionerClient
         MediaUploadService uploads,
         SetPractitionerAvatarHandler setAvatar,
         ClearPractitionerAvatarHandler clearAvatar,
+        SetPractitionerLocationHandler setLocation,
         AddGalleryItemHandler addGalleryItem,
         RemoveGalleryItemHandler removeGalleryItem,
         GetPracticeQualitiesHandler getPracticeQualities)
@@ -69,6 +72,7 @@ public sealed class PractitionerClient : IPractitionerClient
         _uploads = uploads;
         _setAvatar = setAvatar;
         _clearAvatar = clearAvatar;
+        _setLocation = setLocation;
         _addGalleryItem = addGalleryItem;
         _removeGalleryItem = removeGalleryItem;
         _getPracticeQualities = getPracticeQualities;
@@ -113,6 +117,9 @@ public sealed class PractitionerClient : IPractitionerClient
 
     public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
         => _clearAvatar.HandleAsync(new ClearPractitionerAvatarCommand(actorId), cancellationToken);
+
+    public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+        => _setLocation.HandleAsync(new SetPractitionerLocationCommand(actorId, city), cancellationToken);
 
     public async Task<PractitionerProfileDto> AddGalleryItemAsync(
         PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)

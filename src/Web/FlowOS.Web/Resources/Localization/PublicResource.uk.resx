@@ -706,6 +706,60 @@
   <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
     <value>Фото {0}</value>
   </data>
+  <data name="ProfileSocial.ActionEvents" xml:space="preserve">
+    <value>Події</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.One" xml:space="preserve">
+    <value>практикує {0} рік</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.Few" xml:space="preserve">
+    <value>практикує {0} роки</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.Many" xml:space="preserve">
+    <value>практикує {0} років</value>
+  </data>
+  <data name="ProfileSocial.HostYears.One" xml:space="preserve">
+    <value>хостить {0} рік</value>
+  </data>
+  <data name="ProfileSocial.HostYears.Few" xml:space="preserve">
+    <value>хостить {0} роки</value>
+  </data>
+  <data name="ProfileSocial.HostYears.Many" xml:space="preserve">
+    <value>хостить {0} років</value>
+  </data>
+  <data name="ProfileSocial.Classes.One" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="ProfileSocial.Classes.Few" xml:space="preserve">
+    <value>{0} заняття</value>
+  </data>
+  <data name="ProfileSocial.Classes.Many" xml:space="preserve">
+    <value>{0} занять</value>
+  </data>
+  <data name="ProfileSocial.Attended.One" xml:space="preserve">
+    <value>відвідано {0} заняття</value>
+  </data>
+  <data name="ProfileSocial.Attended.Few" xml:space="preserve">
+    <value>відвідано {0} заняття</value>
+  </data>
+  <data name="ProfileSocial.Attended.Many" xml:space="preserve">
+    <value>відвідано {0} занять</value>
+  </data>
+  <data name="ProfileSocial.EditAvatar" xml:space="preserve">
+    <value>Змінити фото</value>
+  </data>
+  <data name="ProfileSocial.AddLocation" xml:space="preserve">
+    <value>Додати місто</value>
+  </data>
+  <data name="ProfileSocial.EditLocation" xml:space="preserve">
+    <value>Змінити місто</value>
+  </data>
+  <data name="ProfileSocial.LocationPlaceholder" xml:space="preserve">
+    <value>Місто</value>
+  </data>
+  <data name="ProfileSocial.LocationSave" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Швидкі дії</value>
   </data>
@@ -795,6 +849,9 @@
   </data>
   <data name="Settings.Row.Disciplines" xml:space="preserve">
     <value>Дисципліни</value>
+  </data>
+  <data name="Settings.Row.Practice" xml:space="preserve">
+    <value>Якості практики</value>
   </data>
   <data name="Settings.Row.ContentHub" xml:space="preserve">
     <value>Контент-хаб</value>

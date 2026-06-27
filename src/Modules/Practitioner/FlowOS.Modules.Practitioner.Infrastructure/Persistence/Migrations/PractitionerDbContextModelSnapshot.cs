@@ -38,6 +38,10 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("avatar_ref");
 
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
                     b.Property<string>("Disciplines")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -53,6 +57,11 @@ namespace FlowOS.Modules.Practitioner.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("gallery");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("location");
 
                     b.Property<string>("Slug")
                         .IsRequired()

@@ -51,7 +51,7 @@ else
         if (actorId is null) { Nav.NavigateTo("/"); return; }
 
         var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-        if (profile is null) { Nav.NavigateTo("/practitioner/activate"); return; }
+        if (profile is null) { Nav.NavigateTo("/activate"); return; }
 
         _profileId = new PractitionerProfileId(profile.Id);
         foreach (var d in profile.Disciplines)

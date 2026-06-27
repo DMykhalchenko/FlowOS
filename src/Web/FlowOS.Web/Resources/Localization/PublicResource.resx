@@ -706,6 +706,60 @@
   <data name="ProfileSocial.GalleryAlt" xml:space="preserve">
     <value>{0}'s photo</value>
   </data>
+  <data name="ProfileSocial.ActionEvents" xml:space="preserve">
+    <value>Events</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.One" xml:space="preserve">
+    <value>practising {0} year</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.Few" xml:space="preserve">
+    <value>practising {0} years</value>
+  </data>
+  <data name="ProfileSocial.PracticeYears.Many" xml:space="preserve">
+    <value>practising {0} years</value>
+  </data>
+  <data name="ProfileSocial.HostYears.One" xml:space="preserve">
+    <value>hosting {0} year</value>
+  </data>
+  <data name="ProfileSocial.HostYears.Few" xml:space="preserve">
+    <value>hosting {0} years</value>
+  </data>
+  <data name="ProfileSocial.HostYears.Many" xml:space="preserve">
+    <value>hosting {0} years</value>
+  </data>
+  <data name="ProfileSocial.Classes.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="ProfileSocial.Classes.Few" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="ProfileSocial.Classes.Many" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="ProfileSocial.Attended.One" xml:space="preserve">
+    <value>{0} class attended</value>
+  </data>
+  <data name="ProfileSocial.Attended.Few" xml:space="preserve">
+    <value>{0} classes attended</value>
+  </data>
+  <data name="ProfileSocial.Attended.Many" xml:space="preserve">
+    <value>{0} classes attended</value>
+  </data>
+  <data name="ProfileSocial.EditAvatar" xml:space="preserve">
+    <value>Change photo</value>
+  </data>
+  <data name="ProfileSocial.AddLocation" xml:space="preserve">
+    <value>Add city</value>
+  </data>
+  <data name="ProfileSocial.EditLocation" xml:space="preserve">
+    <value>Change city</value>
+  </data>
+  <data name="ProfileSocial.LocationPlaceholder" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="ProfileSocial.LocationSave" xml:space="preserve">
+    <value>Save</value>
+  </data>
   <data name="PractitionerPublic.ActionsAria" xml:space="preserve">
     <value>Quick actions</value>
   </data>
@@ -795,6 +849,9 @@
   </data>
   <data name="Settings.Row.Disciplines" xml:space="preserve">
     <value>Disciplines</value>
+  </data>
+  <data name="Settings.Row.Practice" xml:space="preserve">
+    <value>Practice qualities</value>
   </data>
   <data name="Settings.Row.ContentHub" xml:space="preserve">
     <value>Content Hub</value>

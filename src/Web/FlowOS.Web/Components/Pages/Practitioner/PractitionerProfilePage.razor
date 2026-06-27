@@ -1,0 +1,157 @@
+@page "/practitioner/profile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Profile
+@inject IProfileHeroClient HeroClient
+@inject IPractitionerClient PractitionerClient
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* Own-mode role profile (page-canon §5a) — the dock «Профіль» destination for a practitioner or host.
+   Renders the shared <Profile> projection with own-mode edit affordances (avatar + location); a
+   peer/read-only view reuses the same component with OwnEditable off. The anonymous public page
+   (/p/{slug}) is the separate Content-Hub surface (§6). *@
+
+<PageTitle>@(_hero?.DisplayName ?? Localizer["ProfileSocial.PageTitle"].Value) — FlowOS</PageTitle>
+
+@if (_loading)
+{
+    <p class="pp-state" aria-busy="true">@Localizer["ProfileSocial.Loading"]</p>
+}
+else if (_hero is null)
+{
+    <div class="pp-state">
+        <p>@Localizer["ProfileSocial.NoProfile"]</p>
+        <a href="/practitioner/settings/disciplines" class="flow-btn-link">@Localizer["ProfileSocial.CreateLink"]</a>
+    </div>
+}
+else
+{
+    <Profile DisplayName="@_hero.DisplayName"
+             RoleLabel="@RoleLabel"
+             Disciplines="@DisciplineLine"
+             PrimaryElement="@_hero.PrimaryElement.ToLowerInvariant()"
+             AvatarRef="@_hero.AvatarRef"
+             MetaPrimary="_metaPrimary"
+             MetaSecondary="@_metaSecondary"
+             ShowGallery="_hero.ShowGallery"
+             GalleryRefs="_hero.GalleryRefs"
+             GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
+             GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
+             ActionsAriaLabel="@Localizer["ProfileSocial.ActionsAria"].Value"
+             OwnEditable="true"
+             Location="@_hero.Location"
+             AvatarBusy="_avatarBusy"
+             OnAvatarSelected="HandleAvatarSelectedAsync"
+             OnLocationSaved="HandleLocationSavedAsync"
+             AvatarEditLabel="@Localizer["ProfileSocial.EditAvatar"].Value"
+             LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
+             LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
+             LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
+             LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
+        <Actions>
+            @if (_hero.IsHost)
+            {
+                <a class="pf-ak" href="/admin/schedule">
+                    <FlowIcon Name="calendar" Size="20" /><span>@Localizer["ProfileSocial.ActionEvents"]</span>
+                </a>
+                <a class="pf-ak" href="/admin/settings/studio">
+                    <FlowIcon Name="room" Size="20" /><span>@Localizer["ProfileSocial.ActionVenue"]</span>
+                </a>
+                <a class="pf-ak" href="/admin/practitioners">
+                    <FlowIcon Name="teacher-profile" Size="20" /><span>@Localizer["ProfileSocial.ActionTeachers"]</span>
+                </a>
+                @ShareAction
+            }
+            else
+            {
+                <a class="pf-ak" href="/practitioner/schedule">
+                    <FlowIcon Name="schedule" Size="20" /><span>@Localizer["ProfileSocial.ActionClasses"]</span>
+                </a>
+                <a class="pf-ak" href="/practitioner/spaces">
+                    <FlowIcon Name="studio-collaboration" Size="20" /><span>@Localizer["ProfileSocial.ActionStudios"]</span>
+                </a>
+                @ShareAction
+            }
+        </Actions>
+    </Profile>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ProfileHeroDto? _hero;
+    private PlatformActorId? _actorId;
+    private bool _loading = true;
+    private bool _isHost;
+    private bool _avatarBusy;
+    private IReadOnlyList<string> _metaPrimary = [];
+    private string? _metaSecondary;
+
+    private const long MaxAvatarBytes = 5 * 1024 * 1024;
+
+    private string RoleLabel => _isHost ? Shared["Facet.Host"].Value : Shared["Facet.Teacher"].Value;
+    private string? DisciplineLine =>
+        _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
+
+    private RenderFragment ShareAction => @<a class="pf-ak pf-ak--prim" href="@ShareHref">
+        <FlowIcon Name="share" Size="20" /><span>@Localizer["ProfileSocial.ActionShare"]</span>
+    </a>;
+
+    private string ShareHref => _hero?.Slug is { Length: > 0 } slug ? $"/p/{slug}" : "/practitioner/profile";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { _loading = false; return; }
+        var auth = await AuthState;
+        var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is null || !Guid.TryParse(value, out var guid)) { _loading = false; return; }
+
+        _actorId = new PlatformActorId(guid);
+        _isHost = auth.User.IsInRole(FlowOSRoles.Host);
+        await ReloadHeroAsync();
+        _loading = false;
+    }
+
+    private async Task ReloadHeroAsync()
+    {
+        if (_actorId is null) return;
+        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, CancellationToken.None);
+        if (_hero is not null)
+        {
+            var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;
+            (_metaPrimary, _metaSecondary) = ProfileMetaFormatter.Build(_hero, role, Localizer);
+        }
+    }
+
+    private async Task HandleAvatarSelectedAsync(InputFileChangeEventArgs e)
+    {
+        if (_actorId is null || _avatarBusy || e.File.Size > MaxAvatarBytes) return;
+        _avatarBusy = true;
+        try
+        {
+            await using var stream = e.File.OpenReadStream(MaxAvatarBytes);
+            await PractitionerClient.SetAvatarAsync(_actorId.Value, e.File.ContentType, stream, e.File.Size, CancellationToken.None);
+            await ReloadHeroAsync();
+        }
+        catch (InvalidOperationException)
+        {
+            // Avatar rejected by the domain (type/size) — leave the existing avatar in place.
+        }
+        finally { _avatarBusy = false; }
+    }
+
+    private async Task HandleLocationSavedAsync(string city)
+    {
+        if (_actorId is null) return;
+        await PractitionerClient.SetLocationAsync(_actorId.Value, city, CancellationToken.None);
+        await ReloadHeroAsync();
+    }
+}

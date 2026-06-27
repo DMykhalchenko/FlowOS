@@ -1,0 +1,9 @@
+/* Loading / empty states for the own-mode role profile. The hero itself is the shared <Profile>. */
+.pp-state {
+    max-width: 520px;
+    margin: 48px auto;
+    padding: 0 20px;
+    font: var(--text-sm)/1.5 var(--sans);
+    color: var(--sumi-3);
+    text-align: center;
+}

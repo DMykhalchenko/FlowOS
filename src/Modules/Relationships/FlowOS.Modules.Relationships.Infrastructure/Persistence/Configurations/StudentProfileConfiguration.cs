@@ -28,6 +28,15 @@ internal sealed class StudentProfileConfiguration : IEntityTypeConfiguration<Stu
         b.Property(x => x.DisplayName).HasColumnName("display_name").HasMaxLength(200);
         b.Property(x => x.Status).HasColumnName("status");
 
+        b.Property(x => x.Location)
+         .HasConversion(
+             location => location.HasValue ? location.Value.City : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : new Location(raw))
+         .HasColumnName("location")
+         .HasMaxLength(120);
+
+        b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+
         var disciplinePreferencesProp = b.Property(x => x.DisciplinePreferences)
          .HasColumnName("discipline_preferences")
          .HasColumnType("jsonb")

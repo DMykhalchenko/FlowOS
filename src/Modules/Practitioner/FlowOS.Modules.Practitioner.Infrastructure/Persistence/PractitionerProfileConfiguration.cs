@@ -36,6 +36,15 @@ internal sealed class PractitionerProfileConfiguration : IEntityTypeConfiguratio
          .HasColumnName("avatar_ref")
          .HasMaxLength(128);
 
+        b.Property(x => x.Location)
+         .HasConversion(
+             location => location.HasValue ? location.Value.City : null,
+             raw => string.IsNullOrWhiteSpace(raw) ? null : new Location(raw))
+         .HasColumnName("location")
+         .HasMaxLength(120);
+
+        b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+
         b.Property(x => x.Slug)
          .HasConversion(slug => slug.Value, raw => PractitionerSlug.From(raw))
          .HasColumnName("slug")

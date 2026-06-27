@@ -1,0 +1,104 @@
+@page "/me/profile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Profile
+@using FlowOS.Web.Student
+@inject IProfileHeroClient HeroClient
+@inject IStudentClient StudentClient
+@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
+
+@* Own-mode student profile (page-canon §5a) — the dock «Профіль» destination for a student.
+   The same shared <Profile> projection as the practitioner/host, in its student variant: practice-time
+   on the hero, «відвідано N занять» as the second meta line, and NO gallery (a student consumes events
+   and carries no gallery). *@
+
+<PageTitle>@(_hero?.DisplayName ?? Localizer["ProfileSocial.PageTitle"].Value) — FlowOS</PageTitle>
+
+@if (_loading)
+{
+    <p class="sp-state" aria-busy="true">@Localizer["ProfileSocial.Loading"]</p>
+}
+else if (_hero is null)
+{
+    <div class="sp-state">
+        <p>@Localizer["ProfileSocial.NoProfile"]</p>
+        <a href="/me/settings/disciplines" class="flow-btn-link">@Localizer["ProfileSocial.CreateLink"]</a>
+    </div>
+}
+else
+{
+    <Profile DisplayName="@_hero.DisplayName"
+             RoleLabel="@Shared["Facet.Student"].Value"
+             Disciplines="@DisciplineLine"
+             PrimaryElement="@_hero.PrimaryElement.ToLowerInvariant()"
+             AvatarRef="@_hero.AvatarRef"
+             MetaPrimary="_metaPrimary"
+             MetaSecondary="@_metaSecondary"
+             ShowGallery="false"
+             ActionsAriaLabel="@Localizer["ProfileSocial.ActionsAria"].Value"
+             OwnEditable="true"
+             Location="@_hero.Location"
+             OnLocationSaved="HandleLocationSavedAsync"
+             LocationAddLabel="@Localizer["ProfileSocial.AddLocation"].Value"
+             LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
+             LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
+             LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
+        <Actions>
+            <a class="pf-ak" href="/me/bookings">
+                <FlowIcon Name="schedule" Size="20" /><span>@Localizer["ProfileSocial.ActionClasses"]</span>
+            </a>
+            <a class="pf-ak" href="/discover">
+                <FlowIcon Name="teacher-profile" Size="20" /><span>@Localizer["ProfileSocial.ActionTeachers"]</span>
+            </a>
+            <a class="pf-ak pf-ak--prim" href="/">
+                <FlowIcon Name="share" Size="20" /><span>@Localizer["ProfileSocial.ActionShare"]</span>
+            </a>
+        </Actions>
+    </Profile>
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ProfileHeroDto? _hero;
+    private PlatformActorId? _actorId;
+    private bool _loading = true;
+    private IReadOnlyList<string> _metaPrimary = [];
+    private string? _metaSecondary;
+
+    private string? DisciplineLine =>
+        _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthState is null) { _loading = false; return; }
+        var auth = await AuthState;
+        var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (value is null || !Guid.TryParse(value, out var guid)) { _loading = false; return; }
+
+        _actorId = new PlatformActorId(guid);
+        await ReloadHeroAsync();
+        _loading = false;
+    }
+
+    private async Task ReloadHeroAsync()
+    {
+        if (_actorId is null) return;
+        _hero = await HeroClient.GetStudentHeroAsync(_actorId.Value, CancellationToken.None);
+        if (_hero is not null)
+            (_metaPrimary, _metaSecondary) = ProfileMetaFormatter.Build(_hero, ProfileRole.Student, Localizer);
+    }
+
+    private async Task HandleLocationSavedAsync(string city)
+    {
+        if (_actorId is null) return;
+        await StudentClient.SetLocationAsync(_actorId.Value, city, CancellationToken.None);
+        await ReloadHeroAsync();
+    }
+}

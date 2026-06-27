@@ -10,7 +10,9 @@ public sealed record PractitionerProfileDto(
     string Status,
     string? AvatarRef,
     IReadOnlyList<DisciplineDto> Disciplines,
-    IReadOnlyList<string> GalleryRefs)
+    IReadOnlyList<string> GalleryRefs,
+    string? Location,
+    DateTimeOffset CreatedAtUtc)
 {
     public static PractitionerProfileDto From(PractitionerProfile profile) => new(
         profile.Id.Value,
@@ -22,7 +24,9 @@ public sealed record PractitionerProfileDto(
         profile.Disciplines
             .Select(d => new DisciplineDto(d.Name, d.Category, d.Element.ToString()))
             .ToList(),
-        profile.Gallery.Select(g => g.Key).ToList());
+        profile.Gallery.Select(g => g.Key).ToList(),
+        profile.Location?.City,
+        profile.CreatedAtUtc);
 }
 
 public sealed record DisciplineDto(string Name, string Category, string Element);

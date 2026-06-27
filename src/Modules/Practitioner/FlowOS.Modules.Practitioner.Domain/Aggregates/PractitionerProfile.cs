@@ -23,6 +23,12 @@ public sealed class PractitionerProfile : IPlatformOwned
     // actor's scope (DEC-032 — ownership mirrors the owner). Never a URL.
     public MediaRef? Avatar { get; private set; }
 
+    // Optional self-declared practice city, surfaced on the unified Profile hero (#1753).
+    public Location? Location { get; private set; }
+
+    // Source for derived practice-time ("практикує N років") on the hero — set once at creation.
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
     public IReadOnlyCollection<PractitionerDiscipline> Disciplines => _disciplines.AsReadOnly();
     public IReadOnlyCollection<MediaRef> Gallery => _gallery.AsReadOnly();
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
@@ -46,6 +52,7 @@ public sealed class PractitionerProfile : IPlatformOwned
 
         var slug = PractitionerSlug.Derive(displayName);
         var profile = new PractitionerProfile(PractitionerProfileId.New(), actorId, displayName, slug);
+        profile.CreatedAtUtc = DateTimeOffset.UtcNow;
         profile.AddDomainEvent(new PractitionerProfileCreated(actorId, profile.Id, displayName, DateTimeOffset.UtcNow));
 
         return profile;
@@ -106,6 +113,19 @@ public sealed class PractitionerProfile : IPlatformOwned
     {
         EnsureNotDeleted();
         Avatar = null;
+    }
+
+    public void SetLocation(Location location)
+    {
+        EnsureNotDeleted();
+        Location = location;
+        AddDomainEvent(new PractitionerLocationSet(ActorId, Id, location.City, DateTimeOffset.UtcNow));
+    }
+
+    public void ClearLocation()
+    {
+        EnsureNotDeleted();
+        Location = null;
     }
 
     public void AddDiscipline(PractitionerDiscipline discipline)

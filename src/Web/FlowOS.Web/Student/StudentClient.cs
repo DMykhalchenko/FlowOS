@@ -12,6 +12,7 @@ public interface IStudentClient
 {
     Task<StudentProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken);
+    Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken);
     Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 }
 
@@ -40,6 +41,7 @@ public sealed class StudentClient : IStudentClient
 {
     private readonly GetStudentProfileHandler _get;
     private readonly SetStudentDisciplinePreferencesHandler _setPreferences;
+    private readonly SetStudentLocationHandler _setLocation;
     private readonly GetTeachersForStudentHandler _getTeachers;
     private readonly GetStudentFeedHandler _getFeed;
     private readonly ITenantRepository _tenants;
@@ -47,12 +49,14 @@ public sealed class StudentClient : IStudentClient
     public StudentClient(
         GetStudentProfileHandler get,
         SetStudentDisciplinePreferencesHandler setPreferences,
+        SetStudentLocationHandler setLocation,
         GetTeachersForStudentHandler getTeachers,
         GetStudentFeedHandler getFeed,
         ITenantRepository tenants)
     {
         _get = get;
         _setPreferences = setPreferences;
+        _setLocation = setLocation;
         _getTeachers = getTeachers;
         _getFeed = getFeed;
         _tenants = tenants;
@@ -63,6 +67,9 @@ public sealed class StudentClient : IStudentClient
 
     public Task<StudentProfileDto> SetDisciplinePreferencesAsync(PlatformActorId actorId, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
         => _setPreferences.HandleAsync(new SetStudentDisciplinePreferencesCommand(actorId, disciplines), cancellationToken);
+
+    public Task<StudentProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+        => _setLocation.HandleAsync(new SetStudentLocationCommand(actorId, city), cancellationToken);
 
     public async Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
         PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)

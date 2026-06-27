@@ -97,6 +97,17 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
                 && o.SealedAt.Value >= now - ActOccurrence.ReflectionWindow
                 && o.Parts.Any(p => p.Fulfilment == PartFulfilment.Present && p.Subject == self))
             .ToList());
+    // Cross-tenant by design (#1753): no TenantId filter — the tally belongs to the subject.
+    public Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken ct)
+        => Task.FromResult(_store.Count(o => o.Status == OccurrenceStatus.Sealed
+            && o.Parts.Any(p => p.Subject == subject
+                && p.Fulfilment == PartFulfilment.Present
+                && (p.Role == ActRole.Teacher || p.Role == ActRole.Host))));
+    public Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken ct)
+        => Task.FromResult(_store.Count(o => o.Status == OccurrenceStatus.Sealed
+            && o.Parts.Any(p => p.Subject == subject
+                && p.Fulfilment == PartFulfilment.Present
+                && p.Role == ActRole.Student)));
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }

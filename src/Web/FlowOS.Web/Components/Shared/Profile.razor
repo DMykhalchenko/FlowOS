@@ -1,0 +1,169 @@
+@* Profile — the canonical role-projection surface (page-canon §5a). One presentational component,
+   rendered for any role (Учень · Практик · Хост) and either viewing angle (own = editable affordances;
+   peer = read-only). Identity hero (nebula aura + frosted avatar + name + role + disciplines + meta),
+   a FlowPlate→menu of role actions (passed in by the page, never full-width — component-canon §4), and
+   the horizontal <Gallery> feed-drum (§6a; practitioner & host only — a student carries no gallery).
+   On one's OWN profile the avatar and location are inline-editable (the only edit affordances; structured
+   config lives in settings). Довіра is never rendered here; there are no reviews. *@
+
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="pf">
+    <div class="pf-hero pf-hero--@PrimaryElement">
+        <div class="pf-nebula" aria-hidden="true"></div>
+
+        @if (OwnEditable && OnAvatarSelected.HasDelegate)
+        {
+            <label class="pf-av-edit" title="@AvatarEditLabel" aria-label="@AvatarEditLabel">
+                @AvatarVisual
+                @if (AvatarBusy)
+                {
+                    <span class="pf-av-busy" aria-live="polite"><span class="pf-spinner" aria-hidden="true"></span></span>
+                }
+                else
+                {
+                    <span class="pf-av-overlay" aria-hidden="true">↑</span>
+                }
+                <InputFile class="pf-av-input" accept="image/jpeg,image/png,image/webp"
+                           OnChange="OnAvatarSelected" disabled="@AvatarBusy" />
+            </label>
+        }
+        else
+        {
+            @AvatarVisual
+        }
+
+        <p class="pf-name">@DisplayName</p>
+        <p class="pf-role">@RoleLabel</p>
+        @if (!string.IsNullOrWhiteSpace(Disciplines))
+        {
+            <p class="pf-discs">@Disciplines</p>
+        }
+        @if (MetaPrimary.Count > 0)
+        {
+            <p class="pf-meta">@string.Join(" · ", MetaPrimary)</p>
+        }
+        @if (!string.IsNullOrWhiteSpace(MetaSecondary))
+        {
+            <p class="pf-meta pf-meta--second">@MetaSecondary</p>
+        }
+
+        @if (OwnEditable && OnLocationSaved.HasDelegate)
+        {
+            @if (_editingLocation)
+            {
+                <div class="pf-loc-edit">
+                    <input class="pf-loc-input" maxlength="120" placeholder="@LocationPlaceholder"
+                           value="@_locationDraft" @oninput="e => _locationDraft = e.Value?.ToString() ?? string.Empty"
+                           @onkeydown="OnLocationKey" />
+                    <button type="button" class="pf-loc-save" disabled="@_locationBusy" @onclick="SaveLocationAsync">@LocationSaveLabel</button>
+                </div>
+            }
+            else if (string.IsNullOrWhiteSpace(Location))
+            {
+                <button type="button" class="pf-loc-add" @onclick="StartEditingLocation">＋ @LocationAddLabel</button>
+            }
+            else
+            {
+                <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@LocationEditLabel</button>
+            }
+        }
+    </div>
+
+    @if (Actions is not null)
+    {
+        <div class="pf-plate-wrap">
+            <FlowPlate Class="pf-plate" Role="toolbar" AriaLabel="@ActionsAriaLabel">
+                @Actions
+            </FlowPlate>
+        </div>
+    }
+
+    @if (ShowGallery && GalleryRefs.Count > 0)
+    {
+        <div class="pf-gallery-wrap">
+            <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" />
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string DisplayName { get; set; } = string.Empty;
+    [Parameter] public string RoleLabel { get; set; } = string.Empty;
+    [Parameter] public string? Disciplines { get; set; }
+    [Parameter] public string PrimaryElement { get; set; } = "wood";
+    [Parameter] public string? AvatarRef { get; set; }
+
+    /// <summary>Meta segments joined by " · " on the first line (location · practice-time · count).</summary>
+    [Parameter] public IReadOnlyList<string> MetaPrimary { get; set; } = [];
+    /// <summary>Optional second meta line (a student's «відвідано N занять» sits below).</summary>
+    [Parameter] public string? MetaSecondary { get; set; }
+
+    [Parameter] public bool ShowGallery { get; set; }
+    [Parameter] public IReadOnlyList<string> GalleryRefs { get; set; } = [];
+    [Parameter] public string? GalleryLabel { get; set; }
+    [Parameter] public string? GalleryAlt { get; set; }
+
+    /// <summary>Role actions, supplied by the host page as FlowPlate children (links/buttons with real targets).</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public string? ActionsAriaLabel { get; set; }
+
+    // Own-mode editing (page-canon §5a: "own profile = editable"). Off for a peer/read-only view.
+    [Parameter] public bool OwnEditable { get; set; }
+    [Parameter] public string? Location { get; set; }
+    [Parameter] public bool AvatarBusy { get; set; }
+    [Parameter] public EventCallback<InputFileChangeEventArgs> OnAvatarSelected { get; set; }
+    [Parameter] public EventCallback<string> OnLocationSaved { get; set; }
+    [Parameter] public string AvatarEditLabel { get; set; } = "Змінити фото";
+    [Parameter] public string LocationAddLabel { get; set; } = "Додати місто";
+    [Parameter] public string LocationEditLabel { get; set; } = "Змінити місто";
+    [Parameter] public string LocationPlaceholder { get; set; } = "Місто";
+    [Parameter] public string LocationSaveLabel { get; set; } = "Зберегти";
+
+    private bool _editingLocation;
+    private bool _locationBusy;
+    private string _locationDraft = string.Empty;
+
+    private string Initial => DisplayName.Length > 0
+        ? char.ToUpperInvariant(DisplayName[0]).ToString()
+        : "?";
+
+    private IReadOnlyList<string> GalleryImageSrcs =>
+        GalleryRefs.Select(r => $"/media/{r}").ToList();
+
+    private RenderFragment AvatarVisual => @<text>
+        @if (!string.IsNullOrEmpty(AvatarRef))
+        {
+            <img src="/media/@AvatarRef" class="pf-av pf-av--img" alt="@DisplayName" />
+        }
+        else
+        {
+            <span class="pf-av" aria-hidden="true">@Initial</span>
+        }
+    </text>;
+
+    private void StartEditingLocation()
+    {
+        _locationDraft = Location ?? string.Empty;
+        _editingLocation = true;
+    }
+
+    private async Task SaveLocationAsync()
+    {
+        var city = _locationDraft.Trim();
+        if (city.Length == 0 || _locationBusy) return;
+        _locationBusy = true;
+        try
+        {
+            await OnLocationSaved.InvokeAsync(city);
+            _editingLocation = false;
+        }
+        finally { _locationBusy = false; }
+    }
+
+    private async Task OnLocationKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveLocationAsync();
+        else if (e.Key == "Escape") _editingLocation = false;
+    }
+}

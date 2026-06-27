@@ -1,0 +1,261 @@
+/* Profile — canonical role-projection surface (page-canon §5a). Ported from the locked psp-* hero
+   language (#1707) into a shared, role-agnostic component. The gallery drum is delegated to <Gallery>
+   (§6a); the FlowPlate action keys are styled via ::deep because the host page supplies them as
+   child content (a different CSS-isolation scope). */
+
+.pf {
+    max-width: 520px;
+    margin: 0 auto;
+    padding-bottom: 100px;
+}
+
+/* Hero ----------------------------------------------------------------- */
+.pf-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 34px 20px 18px;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Nebula aura — discipline-colour radial clouds, blurred */
+.pf-nebula {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 380px;
+    height: 320px;
+    filter: blur(30px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pf-hero--wood .pf-nebula {
+    background:
+        radial-gradient(ellipse 44% 36% at 30% 34%, color-mix(in srgb, var(--wood) 50%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 34% 40% at 70% 30%, color-mix(in srgb, var(--fire) 28%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 50% 36% at 52% 70%, color-mix(in srgb, var(--water) 22%, transparent) 0%, transparent 62%);
+}
+
+.pf-hero--fire .pf-nebula {
+    background:
+        radial-gradient(ellipse 42% 36% at 34% 32%, color-mix(in srgb, var(--fire) 46%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 38% 38% at 66% 36%, color-mix(in srgb, var(--wood) 30%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 46% 34% at 50% 74%, color-mix(in srgb, var(--water) 22%, transparent) 0%, transparent 62%);
+}
+
+.pf-hero--water .pf-nebula {
+    background:
+        radial-gradient(ellipse 44% 36% at 32% 34%, color-mix(in srgb, var(--water) 48%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 36% 38% at 68% 32%, color-mix(in srgb, var(--wood) 28%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 46% 34% at 50% 74%, color-mix(in srgb, var(--fire) 18%, transparent) 0%, transparent 62%);
+}
+
+.pf-hero--earth .pf-nebula {
+    background:
+        radial-gradient(ellipse 44% 36% at 36% 34%, color-mix(in srgb, var(--ouchre) 38%, transparent) 0%, transparent 62%),
+        radial-gradient(ellipse 36% 38% at 64% 36%, color-mix(in srgb, var(--wood) 30%, transparent) 0%, transparent 62%);
+}
+
+/* Ouroboros avatar — glass-morphism circle */
+.pf-av {
+    position: relative;
+    z-index: 1;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--paper-2) 42%, transparent);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    display: grid;
+    place-items: center;
+    font: 600 36px/1 var(--serif);
+    color: var(--sumi);
+    margin-bottom: 16px;
+    box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--paper-2) 55%, transparent),
+                0 0 0 4.5px color-mix(in srgb, var(--paper) 28%, transparent);
+}
+
+.pf-av--img {
+    object-fit: cover;
+    overflow: hidden;
+}
+
+.pf-name {
+    position: relative;
+    z-index: 1;
+    font: 600 24px/1.1 var(--serif);
+    color: var(--sumi);
+}
+
+.pf-role {
+    position: relative;
+    z-index: 1;
+    font: 600 var(--text-xs)/1 var(--sans);
+    color: var(--take);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    margin-top: 5px;
+}
+
+.pf-discs {
+    position: relative;
+    z-index: 1;
+    font: var(--text-sm)/1 var(--sans);
+    color: var(--sumi-3);
+    margin-top: 4px;
+}
+
+/* Meta — location · practice-time · count (student: «відвідано N занять» on the second line) */
+.pf-meta {
+    position: relative;
+    z-index: 1;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi-3);
+    margin-top: 8px;
+}
+
+.pf-meta--second {
+    margin-top: 2px;
+}
+
+/* FlowPlate action keys — supplied by the host page, styled across the isolation boundary --------- */
+.pf-plate-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 14px 20px 8px;
+}
+
+.pf-plate-wrap ::deep .pf-plate {
+    width: auto;
+}
+
+.pf-plate-wrap ::deep .pf-ak {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 17px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: 600 10px/1 var(--sans);
+    color: var(--sumi-2);
+    text-decoration: none;
+    position: relative;
+    transition: background .1s ease;
+}
+
+.pf-plate-wrap ::deep .pf-ak:hover { background: var(--key-press); }
+.pf-plate-wrap ::deep .pf-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.pf-plate-wrap ::deep .pf-ak--prim { color: var(--take); }
+.pf-plate-wrap ::deep .pf-ak--prim svg { filter: drop-shadow(0 0 5px var(--take-glow)); }
+
+/* Own-mode editing — avatar + location (page-canon §5a: own profile = editable) ----------------- */
+.pf-av-edit {
+    position: relative;
+    z-index: 1;
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.pf-av-edit .pf-av {
+    margin-bottom: 16px;
+}
+
+.pf-av-overlay,
+.pf-av-busy {
+    position: absolute;
+    inset: 0 0 16px 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: color-mix(in srgb, var(--sumi) 22%, transparent);
+    color: var(--paper);
+    font-size: 22px;
+    opacity: 0;
+    transition: opacity .12s ease;
+}
+
+.pf-av-edit:hover .pf-av-overlay,
+.pf-av-edit:focus-within .pf-av-overlay,
+.pf-av-busy {
+    opacity: 1;
+}
+
+.pf-spinner {
+    width: 22px;
+    height: 22px;
+    border: 2px solid color-mix(in srgb, var(--paper) 55%, transparent);
+    border-top-color: var(--paper);
+    border-radius: 50%;
+    animation: pf-spin .7s linear infinite;
+}
+
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+
+/* InputFile renders its <input> in its OWN isolation scope, so the hide rule must pierce with ::deep. */
+.pf-av-edit ::deep .pf-av-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.pf-loc-add {
+    position: relative;
+    z-index: 1;
+    margin-top: 8px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--take);
+}
+
+.pf-loc-add--set { color: var(--sumi-3); }
+.pf-loc-add:hover { color: var(--take); text-decoration: underline; }
+.pf-loc-add:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+
+.pf-loc-edit {
+    position: relative;
+    z-index: 1;
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.pf-loc-input {
+    font: var(--text-sm)/1.4 var(--sans);
+    color: var(--sumi);
+    background: color-mix(in srgb, var(--paper-2) 60%, transparent);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 9px;
+    width: 160px;
+}
+
+.pf-loc-input:focus-visible { outline: 2px solid var(--take); outline-offset: -1px; }
+
+.pf-loc-save {
+    font: 600 var(--text-sm)/1 var(--sans);
+    color: var(--take);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px 4px;
+}
+
+.pf-loc-save:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 4px; }
+
+/* Gallery drum --------------------------------------------------------- */
+.pf-gallery-wrap {
+    padding: 8px 0 8px;
+}

@@ -32,6 +32,10 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("actor_id");
 
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
                     b.Property<string>("DisciplinePreferences")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -44,6 +48,11 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("display_name");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("location");
 
                     b.Property<bool>("OnboardingSkipped")
                         .ValueGeneratedOnAdd()
