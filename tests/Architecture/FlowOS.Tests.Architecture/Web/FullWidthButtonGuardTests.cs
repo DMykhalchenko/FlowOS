@@ -39,8 +39,6 @@ public sealed class FullWidthButtonGuardTests
         ".forgot-btn :: src/Web/FlowOS.Web/Components/Pages/Account/ForgotPasswordPage.razor.css",
         ".ml-remove-btn :: src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor.css",
         ".ob-btn :: src/Web/FlowOS.Web/Components/Pages/Onboarding/HostOnboardingPage.razor.css",
-        ".ob-btn :: src/Web/FlowOS.Web/Components/Pages/Onboarding/StudentOnboardingPage.razor.css",
-        ".ob-btn :: src/Web/FlowOS.Web/Components/Pages/Onboarding/TeacherOnboardingPage.razor.css",
         ".pp-btn--full :: src/Web/FlowOS.Web/Components/Pages/Practitioner/ProfilePage.razor.css",
         ".register-btn :: src/Web/FlowOS.Web/Components/Pages/Account/RegisterPage.razor.css",
         ".reset-btn :: src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor.css",

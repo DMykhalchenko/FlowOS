@@ -6,8 +6,6 @@ namespace FlowOS.Tests.Component;
 public sealed class OnboardingChipBorderGuardTests
 {
     [Theory]
-    [InlineData("StudentOnboardingPage")]
-    [InlineData("TeacherOnboardingPage")]
     [InlineData("HostOnboardingPage")]
     public void OnboardingChip_RestingBorder_IsNotLowOpacityRgba(string page)
     {
