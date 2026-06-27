@@ -80,6 +80,7 @@ Canonical renders: `brand-assets/pages/onboarding-gate.html` (settings / gate �
 
 - Month grid of **rounded day cells separated by a gap** (not a hairline table grid). The **day number is fixed at the top of every cell** — an identical baseline across the row, so numbers never shift when event counts differ. Below it, **event lines stack vertically** (one line per event, coloured per feed-type: class `--take` · payment `--ouchre/--el` · students `--ai`), **up to 5**; any remainder shows as a small **`+N`** count. **Today = take number; the active date is lifted by tone** (a raised tonal plane — `--paper-2`/`--sel`), never a border or shadow. Mobile calendar fills the full screen height.
 - Drill-in is **separate steps**: date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Menu/feed placement follows the layout law (narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow).
+- **Mobile (narrow):** the calendar stays **full-screen, up to the dock** until a date is selected. **On selection a bottom-sheet slides up and pushes the calendar to the top half** (calendar compresses ~50/50; the sheet is never an overlay on top of it). Deselect/close the sheet → the calendar expands back to full height.
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
 
