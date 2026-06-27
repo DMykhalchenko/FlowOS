@@ -134,7 +134,7 @@ Every page must handle all of the following states. No raw status text, no expos
 | `/practitioner/*` | `PractitionerGateLayout` (discipline-gated) |
 | `/admin/*` | `AdminDisciplineGateLayout` (settings pages override to `MainLayout`) |
 
-> ⚠️ From `sitemap.md`: several public pages (`/pages/…`, `/s/{slug}/classes`, `/s/{slug}/book`) currently fall back to `MainLayout` and `/s/.../book` is `[Authorize]` — reconcile the public funnel to `LandingLayout` + a consistent auth stance.
+> The public funnel (`/p`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…`) is served on `LandingLayout` — enforced by `PublicFunnelLandingLayoutGuardTests`. Auth stance: browsing is anonymous; **booking** (`/s/.../book/...`) is `[Authorize]` (the conversion point), with the sign-in `ReturnUrl` returning to the booking after login.
 
 ## 8a. Transactional, management & marketing surfaces (visual canon)
 

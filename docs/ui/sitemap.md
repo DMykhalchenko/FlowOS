@@ -20,11 +20,15 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/` | `Home.razor` | LandingLayout | anon |
 | `/p/{Slug}` | `Public/PractitionerPublicProfilePage.razor` | LandingLayout | anon |
 | `/p/{ActorSlug}/pages/{PageSlug}` | `Public/PlatformContentPublicPage.razor` | LandingLayout | anon |
-| `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | MainLayout ⚠️ | anon |
-| `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | MainLayout ⚠️ | anon |
-| `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | MainLayout ⚠️ | **auth** ⚠️ |
+| `/pages/{TenantSlug}/{Slug}` | `Public/PublicContentPage.razor` | LandingLayout | anon |
+| `/s/{Slug}/classes` | `Public/StudioClassesPage.razor` | LandingLayout | anon |
+| `/s/{Slug}/book/{SlotId:guid}` | `Public/BookingPage.razor` | LandingLayout | **auth** |
 
-> ⚠️ Inconsistency to resolve (canon/page-canon): several public pages fall back to the authenticated `MainLayout` instead of `LandingLayout`, and `/s/{Slug}/book/...` is gated `[Authorize]` while the rest of the public booking funnel is anonymous. Decide the public funnel's layout + auth and make it consistent.
+> The public funnel is served on `LandingLayout` (page-canon §130/§137); a guard
+> (`PublicFunnelLandingLayoutGuardTests`) keeps `/p` · `/s` · `/pages` off the authenticated
+> `MainLayout`. Auth stance: browsing (`/p`, `/s/.../classes`, `/pages/…`) is anonymous; **booking**
+> (`/s/.../book/...`) is `[Authorize]` — the conversion point — and the sign-in `ReturnUrl` round-trips
+> back to the booking after login.
 
 ## Account / auth — `AccountLayout`
 
