@@ -4,12 +4,15 @@
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Security
 @using Microsoft.AspNetCore.Authorization
 @using System.Security.Claims
 @inject IStudioSettingsClient StudioSettings
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject AdminDisciplineGateState Gate
+@inject ShellGateState ShellGate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -17,53 +20,20 @@
 
 @if (_loading)
 {
-    <div class="me-shell" aria-busy="true">
-        <p class="st-muted">@Localizer["Onboarding.Loading"]</p>
+    <div class="disc-loading" aria-busy="true">
+        <p>@Localizer["Onboarding.Loading"]</p>
     </div>
 }
 else
 {
-    <div class="me-shell disc-gate-shell">
-        <header class="me-header">
-            <h1 class="me-title">@Localizer["Disciplines.Title"]</h1>
-            <p class="disc-gate-subtitle">@Localizer["Disciplines.HostSubtitle"]</p>
-        </header>
-
-        <div class="disc-gate-groups">
-            @foreach (var group in _groups)
-            {
-                <div class="disc-gate-group">
-                    <div class="disc-gate-options">
-                        @foreach (var entry in group)
-                        {
-                            var name = entry.Name;
-                            var element = entry.Element.ToLowerInvariant();
-                            var isChecked = _selected.Contains(name);
-                            <button type="button"
-                                    class="disc-gate-chip @(isChecked ? $"disc-gate-chip--sel disc-gate-chip--{element}" : "")"
-                                    @onclick="() => Toggle(name)"
-                                    aria-pressed="@isChecked.ToString().ToLowerInvariant()">
-                                @name
-                            </button>
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(_error))
-        {
-            <p class="disc-gate-error" role="alert">@_error</p>
-        }
-
-        <div class="disc-gate-actions">
-            <button class="flow-btn flow-btn--primary"
-                    disabled="@(!CanSubmit)"
-                    @onclick="SubmitAsync">
-                @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Disciplines.Save"].Value)
-            </button>
-        </div>
-    </div>
+    <DisciplineGate Entries="_all"
+                    Selected="_selected"
+                    OnToggle="Toggle"
+                    OnSave="SubmitAsync"
+                    SaveLabel="@Localizer["Disciplines.Save"]"
+                    CloseTarget="/admin/settings"
+                    HardGate="ShellGate.HardGateActive"
+                    Error="_error" />
 }
 
 @code {
@@ -76,9 +46,7 @@ else
     private TenantId? _tenantId;
     private string _actor = "system";
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
-    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
-
-    private bool CanSubmit => !_saving && _selected.Count > 0;
+    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -91,9 +59,10 @@ else
         foreach (var d in existing)
             _selected.Add(d);
 
-        _groups = TaxonomyReader.GetAll()
-            .GroupBy(e => e.Element)
-            .OrderBy(g => g.Key);
+        _all = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
 
         _loading = false;
     }
@@ -106,7 +75,7 @@ else
 
     private async Task SubmitAsync()
     {
-        if (!CanSubmit || _tenantId is null) return;
+        if (_saving || _selected.Count == 0 || _tenantId is null) return;
         _saving = true;
         _error = null;
         try

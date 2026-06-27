@@ -3,95 +3,34 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Student
 @inject IStudentClient StudentClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject StudentOnboardingState Gate
+@inject ShellGateState ShellGate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Components
-@inject IStringLocalizer<SharedResource> Shared
-@inject ShellDockState Dock
-@inject ShellGateState ShellGate
-@implements IDisposable
 
 <PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
 
 @if (_loading)
 {
-    <div class="disc-gate" aria-busy="true">
-        <p class="gatehint">@Localizer["Onboarding.Loading"]</p>
+    <div class="disc-loading" aria-busy="true">
+        <p>@Localizer["Onboarding.Loading"]</p>
     </div>
 }
 else
 {
-    <div class="disc-gate disc-gate--shell">
-        @* Category drum — same component as the feed ring, horizontal. «Disciplines» is centred
-           and active; siblings recede (scale + fade) and are locked during the first-run gate. *@
-        <div class="toppanel">
-            <div class="fdrum">
-                <div class="ftrack">
-                    <div class="fitem fitem--lk">
-                        <span class="fl">@Localizer["Disciplines.SectionAppearance"]</span>
-                        <span class="lkic">@LockGlyph</span>
-                    </div>
-                    <div class="fitem fitem--on">
-                        <span class="fl">@Localizer["Disciplines.SectionDisciplines"]</span>
-                    </div>
-                    <div class="fitem fitem--lk">
-                        <span class="fl">@Localizer["Disciplines.SectionRole"]</span>
-                        <span class="lkic">@LockGlyph</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        @* Guide panel — the explanatory text, toggled by the dock's Guide key (not an in-content heading). *@
-        @if (Dock.GuideOpen)
-        {
-            <div class="guide">
-                <span class="gl">@GuideGlyph Guide</span>
-                <p>@Localizer["Disciplines.GuideText"]</p>
-            </div>
-        }
-
-        @* Toolbar — conditional Feed control: search filters the chips when the set is large. *@
-        <div class="toolbar">
-            <div class="fs">
-                @SearchGlyph
-                <input type="text"
-                       placeholder="@Shared["Common.Search"]"
-                       aria-label="@Shared["Common.Search"]"
-                       @bind="_search"
-                       @bind:event="oninput" />
-            </div>
-        </div>
-
-        @* Detail — the active category's content. Scrolls; the last rows fade UNDER the dock
-           (padding-bottom reserves the dock band; FlowDock's .dock-fade overlays it). *@
-        <div class="detail">
-            <div class="chips">
-                @foreach (var entry in Filtered)
-                {
-                    var name = entry.Name;
-                    var element = entry.Element.ToLowerInvariant();
-                    var isOn = _selected.Contains(name);
-                    <button type="button"
-                            class="chip @(isOn ? $"chip--on chip--{element}" : "")"
-                            @onclick="() => Toggle(name)"
-                            aria-pressed="@isOn.ToString().ToLowerInvariant()">
-                        @name
-                    </button>
-                }
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(_error))
-            {
-                <p class="disc-gate-error" role="alert">@_error</p>
-            }
-        </div>
-    </div>
+    <DisciplineGate Entries="_all"
+                    Selected="_selected"
+                    OnToggle="Toggle"
+                    OnSave="SubmitAsync"
+                    SaveLabel="@Localizer["Disciplines.Save"]"
+                    CloseTarget="/me/feed"
+                    HardGate="ShellGate.HardGateActive"
+                    Error="_error" />
 }
 
 @code {
@@ -103,27 +42,6 @@ else
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
-    private string _search = string.Empty;
-
-    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
-        string.IsNullOrWhiteSpace(_search)
-            ? _all
-            : _all.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
-
-    private bool CanSubmit => !_saving && _selected.Count > 0;
-
-    // Lock glyph for the gated category items (matches the onboarding-gate mockup).
-    private static readonly MarkupString LockGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
-        "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
-
-    private static readonly MarkupString SearchGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
-        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
-
-    private static readonly MarkupString GuideGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
-        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
 
     protected override async Task OnInitializedAsync()
     {
@@ -141,35 +59,18 @@ else
             .ToList();
 
         _loading = false;
-
-        Dock.Changed += OnDockChanged;
-        Dock.Enter(new DockContext(
-            OnSave: SubmitAsync,
-            SaveLabel: Localizer["Disciplines.Save"],
-            OnClose: Close,
-            CloseLabel: Localizer["Disciplines.Close"],
-            CloseEnabled: !ShellGate.HardGateActive,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: "Guide"));
-        Dock.SetCanSave(_selected.Count > 0);
     }
-
-    private void OnDockChanged() => StateHasChanged();
-
-    private void Close() => Nav.NavigateTo("/me/feed");
 
     private void Toggle(string name)
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
-        Dock.SetCanSave(_selected.Count > 0);
     }
 
     private async Task SubmitAsync()
     {
-        if (!CanSubmit) return;
+        if (_saving || _selected.Count == 0) return;
         _saving = true;
-        Dock.SetCanSave(false);
         _error = null;
         try
         {
@@ -192,11 +93,5 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    public void Dispose()
-    {
-        Dock.Changed -= OnDockChanged;
-        Dock.Exit();
     }
 }
