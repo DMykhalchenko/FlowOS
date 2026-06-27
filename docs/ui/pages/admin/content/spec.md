@@ -2,7 +2,8 @@
 
 | field | value |
 |---|---|
-| **Routes** | `/admin/content` (list) · `/admin/content/new` + `/admin/content/{Id:guid}` (editor) · `/admin/content/instructors` (presentation) |
+| **Routes** | `/admin/content` (list) · `/admin/content/new` + `/admin/content/{Id:guid}` (editor) |
+| **Planned** | instructor-presentation surface (`/admin/content/instructors`) — not yet a route |
 | **Page files** | `Components/Pages/Admin/Content/{ContentHubPage,CreateContentPage,EditContentPage}.razor` |
 | **Layout** | AdminDisciplineGateLayout |
 | **Auth** | gate / auth |
