@@ -177,7 +177,7 @@ public static class AccountEndpoints
         var displayName = request.FullName.Trim();
         await activateStudent.HandleAsync(new ActivateStudentFacetCommand(actorId, displayName), ct);
 
-        return Results.Redirect("/onboarding/student");
+        return Results.Redirect("/me/settings/disciplines");
     }
 
     private static async Task<IResult> HandleCreateStudio(
@@ -670,7 +670,7 @@ public static class AccountEndpoints
             await userManager.AddToRoleAsync(user, FlowOSRoles.Student);
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect("/onboarding/student");
+        return Results.Redirect("/me/settings/disciplines");
     }
 
     private static async Task<IResult> HandleActivateTeacher(
@@ -700,7 +700,7 @@ public static class AccountEndpoints
             await userManager.AddToRoleAsync(user, FlowOSRoles.Teacher);
 
         await signInManager.RefreshSignInAsync(user);
-        return Results.Redirect("/onboarding/teacher");
+        return Results.Redirect("/practitioner/settings/disciplines");
     }
 
     private static async Task<IResult> HandleActivateHost(

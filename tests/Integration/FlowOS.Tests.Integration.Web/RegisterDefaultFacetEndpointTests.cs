@@ -17,7 +17,8 @@ namespace FlowOS.Tests.Integration.Web;
 /// <summary>
 /// End-to-end coverage for #1205: registration is the Student-first onboarding entry point.
 /// A new account is granted only the Student role (no Host, no Studio tenant) and lands on
-/// /onboarding/student (the Student onboarding wizard, #1247). Platform + Relationships
+/// the discipline gate (/me/settings/disciplines) — onboarding is the settings gate (#1746,
+/// supersedes the separate /onboarding/student wizard). Platform + Relationships
 /// DbContexts run on EF in-memory so the test needs no container.
 /// </summary>
 public sealed class RegisterDefaultFacetEndpointTests : IDisposable
@@ -29,7 +30,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
     public void Dispose() => _factory.Dispose();
 
     [Fact]
-    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToStudentOnboarding()
+    public async Task Register_GrantsStudentOnly_NoStudio_RedirectsToDisciplineGate()
     {
         using var client = _factory.CreateClient(
             new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
@@ -43,7 +44,7 @@ public sealed class RegisterDefaultFacetEndpointTests : IDisposable
         ]));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/onboarding/student", response.Headers.Location?.OriginalString);
+        Assert.Equal("/me/settings/disciplines", response.Headers.Location?.OriginalString);
 
         using var scope = _factory.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<FlowOSUser>>();

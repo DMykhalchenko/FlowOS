@@ -55,8 +55,6 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | Route | Page | Auth |
 |---|---|---|
 | `/onboarding/host` | `Onboarding/HostOnboardingPage.razor` | auth |
-| `/onboarding/student` | `Onboarding/StudentOnboardingPage.razor` | auth |
-| `/onboarding/teacher` | `Onboarding/TeacherOnboardingPage.razor` | auth |
 
 ## Top-level authenticated — `MainLayout`
 
