@@ -7,6 +7,8 @@ description: How to start the FlowOS dev server and take UI screenshots with Pla
 
 ## Starting the dev server
 
+**Canonical run:** `flowos deploy web` builds the OCI image, recreates the `flowos_web_1` container (port **8080**), and wires it to `flowos_db_1` — production-like, one command. Use it when you want the real container. For **fast UI iteration** (hot rebuild, no image build, port **5000**), run `dotnet run` directly as below.
+
 **Postgres must be up first** — the app applies migrations on startup and crashes (HTTP 000 / 500) without it:
 
 ```bash

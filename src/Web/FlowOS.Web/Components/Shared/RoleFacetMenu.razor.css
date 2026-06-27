@@ -23,17 +23,18 @@
 .rfm-toggle:hover,
 .rfm-toggle:focus-visible { color: var(--sumi); outline: none; }
 
+/* The role reads as plain text after the logo (page-canon §1: current role = text, not a list). */
 .rfm-current {
     font-family: 'Zen Old Mincho', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi-2);
 }
 
-.rfm-chev {
+.rfm-current--static {
     display: inline-flex;
-    color: var(--sumi-3);
-    transition: transform .15s ease;
+    align-items: center;
 }
-
-.rfm.is-open .rfm-chev { transform: rotate(180deg); }
 
 /* scrim closes the menu on outside tap (transparent) */
 .rfm-scrim {
@@ -45,7 +46,7 @@
 .rfm-menu {
     position: absolute;
     top: calc(100% + 6px);
-    right: 0;
+    left: 0;
     z-index: 39;
     min-width: 150px;
     display: flex;
@@ -78,8 +79,4 @@
     background: var(--take-lo);
     color: var(--take);
     text-shadow: 0 0 7px var(--take-glow);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .rfm-chev { transition: none; }
 }

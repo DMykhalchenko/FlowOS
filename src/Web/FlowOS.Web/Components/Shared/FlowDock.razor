@@ -1,15 +1,20 @@
-@* FlowDock — floating bottom pill, 3 fixed nav keys (TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
-   Piano-press feedback: --key-press tone on key + content sinks 1–1.5px via translateY.
-   Separators stay on .dk-wrap::before (non-moving layer). Fade is paper-tone, not blur. *@
+@* FlowDock — floating bottom pill. Default = 3 fixed nav keys (Стрічка·Календар·Профіль).
+   In a settings/editor surface (ShellDockState.ContextActive) the keys are replaced by the
+   contextual actions Закрити · Guide · Зберегти — the save key is the lit key
+   (component-canon §contextual dock, TRC-UI-CONTROLS-001, TRC-SHELL-OS-001).
+   Piano-press feedback: --key-press tone + content sinks 1–1.5px via translateY. *@
 
+@using FlowOS.Web.Components
 @using FlowOS.Web.Localization
 @using Microsoft.Extensions.Localization
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
+@inject ShellDockState Dock
+@implements IDisposable
 
 <div class="dock-fade" aria-hidden="true"></div>
-<nav class="dock-wrap @(Locked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(Locked ? "true" : null)">
-    @if (Locked)
+<nav class="dock-wrap @(IsLocked ? "is-locked" : "")" aria-label="@Localizer["Nav.Primary"]" aria-disabled="@(IsLocked ? "true" : null)">
+    @if (IsLocked)
     {
         <span class="dock-lock" aria-hidden="true" title="@LockedHint">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
@@ -18,44 +23,103 @@
         </span>
     }
     <div class="dock">
-        <div class="dk-wrap">
-            <a href="/me/feed"
-               class="dk-key @(IsActive("/me/feed") ? "is-on" : "")"
-               aria-current="@(IsActive("/me/feed") ? "page" : null)">
-                <div class="dk-inner">
-                    <FlowIcon Name="feed" Size="22" />
-                    <span>@Localizer["Nav.Feed"]</span>
+        @if (Dock.ContextActive)
+        {
+            var c = Dock.Current!;
+            <div class="dk-wrap">
+                <button type="button" class="dk-act @(c.CloseEnabled ? "" : "is-dis")"
+                        disabled="@(!c.CloseEnabled)" @onclick="HandleClose">
+                    <div class="dk-inner">@CloseIcon<span>@c.CloseLabel</span></div>
+                </button>
+            </div>
+            @if (c.OnGuide is not null)
+            {
+                <div class="dk-wrap">
+                    <button type="button" class="dk-act @(Dock.GuideOpen ? "is-on" : "")" @onclick="HandleGuide">
+                        <div class="dk-inner">@GuideIcon<span>@(c.GuideLabel ?? "Guide")</span></div>
+                    </button>
                 </div>
-            </a>
-        </div>
-        <div class="dk-wrap">
-            <a href="/calendar"
-               class="dk-key @(IsActive("/calendar") ? "is-on" : "")"
-               aria-current="@(IsActive("/calendar") ? "page" : null)">
-                <div class="dk-inner">
-                    <FlowIcon Name="calendar" Size="22" />
-                    <span>@Localizer["Nav.Calendar"]</span>
-                </div>
-            </a>
-        </div>
-        <div class="dk-wrap">
-            <a href="/practitioner/profile"
-               class="dk-key @(IsProfileActive() ? "is-on" : "")"
-               aria-current="@(IsProfileActive() ? "page" : null)">
-                <div class="dk-inner">
-                    <FlowIcon Name="profile" Size="22" />
-                    <span>@Localizer["Nav.Profile"]</span>
-                </div>
-            </a>
-        </div>
+            }
+            <div class="dk-wrap">
+                <button type="button" class="dk-act dk-act--save" disabled="@(!Dock.CanSave)" @onclick="HandleSave">
+                    <div class="dk-inner">@CheckIcon<span>@c.SaveLabel</span></div>
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="dk-wrap">
+                <a href="/me/feed"
+                   class="dk-key @(IsActive("/me/feed") ? "is-on" : "")"
+                   aria-current="@(IsActive("/me/feed") ? "page" : null)">
+                    <div class="dk-inner">
+                        <FlowIcon Name="feed" Size="22" />
+                        <span>@Localizer["Nav.Feed"]</span>
+                    </div>
+                </a>
+            </div>
+            <div class="dk-wrap">
+                <a href="/calendar"
+                   class="dk-key @(IsActive("/calendar") ? "is-on" : "")"
+                   aria-current="@(IsActive("/calendar") ? "page" : null)">
+                    <div class="dk-inner">
+                        <FlowIcon Name="calendar" Size="22" />
+                        <span>@Localizer["Nav.Calendar"]</span>
+                    </div>
+                </a>
+            </div>
+            <div class="dk-wrap">
+                <a href="/practitioner/profile"
+                   class="dk-key @(IsProfileActive() ? "is-on" : "")"
+                   aria-current="@(IsProfileActive() ? "page" : null)">
+                    <div class="dk-inner">
+                        <FlowIcon Name="profile" Size="22" />
+                        <span>@Localizer["Nav.Profile"]</span>
+                    </div>
+                </a>
+            </div>
+        }
     </div>
 </nav>
 
 @code {
     // Hard-gate lock (component-canon §4a, page-canon §5): the three keys are non-navigable and the
-    // dock dims with a lock glyph until the mandatory gate is satisfied.
+    // dock dims with a lock glyph until the mandatory gate is satisfied. A contextual (settings) dock
+    // is never lock-dimmed — its own Close key carries the gate (disabled during a hard gate).
     [Parameter] public bool Locked { get; set; }
     [Parameter] public string LockedHint { get; set; } = "Спочатку завершіть налаштування";
+
+    private bool IsLocked => Locked && !Dock.ContextActive;
+
+    // FlowDock reads the contextual-dock state from an injected service, not a parameter, so it must
+    // subscribe to re-render itself when the context changes (the parent's re-render won't reach it
+    // while its own parameters are unchanged).
+    protected override void OnInitialized() => Dock.Changed += OnDockChanged;
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Dock.Changed -= OnDockChanged;
+
+    private static readonly MarkupString CloseIcon = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg>");
+    private static readonly MarkupString GuideIcon = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
+    private static readonly MarkupString CheckIcon = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12l5 5L20 6\"/></svg>");
+
+    private async Task HandleSave()
+    {
+        if (Dock.CanSave && Dock.Current is not null)
+            await Dock.Current.OnSave();
+    }
+
+    private void HandleClose()
+    {
+        if (Dock.Current?.CloseEnabled == true)
+            Dock.Current.OnClose();
+    }
+
+    private void HandleGuide() => Dock.Current?.OnGuide?.Invoke();
 
     private bool IsActive(string href)
     {

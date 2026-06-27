@@ -30,6 +30,14 @@
     }
 }
 
+/* Brand cluster — logo + current role as plain text after it (page-canon §1) */
+.flow-brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
 /* ── Action buttons ────────────────────────────────────────────────── */
 
 .flow-header-actions {

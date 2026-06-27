@@ -8,9 +8,6 @@
         <button type="button" class="rfm-toggle" @onclick="Toggle"
                 aria-haspopup="menu" aria-expanded="@_open">
             <span class="rfm-current">@CurrentLabel</span>
-            <span class="rfm-chev" aria-hidden="true">
-                <FlowIcon Name="chevron-down" Size="14" />
-            </span>
         </button>
         @if (_open)
         {
@@ -29,6 +26,10 @@
             </div>
         }
     </div>
+}
+else if (Items.Count == 1)
+{
+    <span class="rfm rfm-current rfm-current--static">@CurrentLabel</span>
 }
 
 @code {

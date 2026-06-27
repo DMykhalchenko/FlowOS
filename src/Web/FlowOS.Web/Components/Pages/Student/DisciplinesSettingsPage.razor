@@ -9,56 +9,87 @@
 @inject StudentOnboardingState Gate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@using FlowOS.Web.Localization
+@using FlowOS.Web.Components
+@inject IStringLocalizer<SharedResource> Shared
+@inject ShellDockState Dock
+@inject ShellGateState ShellGate
+@implements IDisposable
 
 <PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
 
 @if (_loading)
 {
-    <div class="me-shell" aria-busy="true">
-        <p class="st-muted">@Localizer["Onboarding.Loading"]</p>
+    <div class="disc-gate" aria-busy="true">
+        <p class="gatehint">@Localizer["Onboarding.Loading"]</p>
     </div>
 }
 else
 {
-    <div class="me-shell disc-gate-shell">
-        <header class="me-header">
-            <h1 class="me-title">@Localizer["Disciplines.Title"]</h1>
-            <p class="disc-gate-subtitle">@Localizer["Disciplines.Subtitle"]</p>
-        </header>
-
-        <div class="disc-gate-groups">
-            @foreach (var group in _groups)
-            {
-                <div class="disc-gate-group">
-                    <div class="disc-gate-options">
-                        @foreach (var entry in group)
-                        {
-                            var name = entry.Name;
-                            var element = entry.Element.ToLowerInvariant();
-                            var isChecked = _selected.Contains(name);
-                            <button type="button"
-                                    class="disc-gate-chip @(isChecked ? $"disc-gate-chip--sel disc-gate-chip--{element}" : "")"
-                                    @onclick="() => Toggle(name)"
-                                    aria-pressed="@isChecked.ToString().ToLowerInvariant()">
-                                @name
-                            </button>
-                        }
+    <div class="disc-gate disc-gate--shell">
+        @* Category drum — same component as the feed ring, horizontal. «Disciplines» is centred
+           and active; siblings recede (scale + fade) and are locked during the first-run gate. *@
+        <div class="toppanel">
+            <div class="fdrum">
+                <div class="ftrack">
+                    <div class="fitem fitem--lk">
+                        <span class="fl">@Localizer["Disciplines.SectionAppearance"]</span>
+                        <span class="lkic">@LockGlyph</span>
+                    </div>
+                    <div class="fitem fitem--on">
+                        <span class="fl">@Localizer["Disciplines.SectionDisciplines"]</span>
+                    </div>
+                    <div class="fitem fitem--lk">
+                        <span class="fl">@Localizer["Disciplines.SectionRole"]</span>
+                        <span class="lkic">@LockGlyph</span>
                     </div>
                 </div>
-            }
+            </div>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(_error))
+        @* Guide panel — the explanatory text, toggled by the dock's Guide key (not an in-content heading). *@
+        @if (Dock.GuideOpen)
         {
-            <p class="disc-gate-error" role="alert">@_error</p>
+            <div class="guide">
+                <span class="gl">@GuideGlyph Guide</span>
+                <p>@Localizer["Disciplines.GuideText"]</p>
+            </div>
         }
 
-        <div class="disc-gate-actions">
-            <button class="flow-btn flow-btn--primary"
-                    disabled="@(!CanSubmit)"
-                    @onclick="SubmitAsync">
-                @(_saving ? Localizer["Onboarding.Saving"].Value : Localizer["Disciplines.Save"].Value)
-            </button>
+        @* Toolbar — conditional Feed control: search filters the chips when the set is large. *@
+        <div class="toolbar">
+            <div class="fs">
+                @SearchGlyph
+                <input type="text"
+                       placeholder="@Shared["Common.Search"]"
+                       aria-label="@Shared["Common.Search"]"
+                       @bind="_search"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+
+        @* Detail — the active category's content. Scrolls; the last rows fade UNDER the dock
+           (padding-bottom reserves the dock band; FlowDock's .dock-fade overlays it). *@
+        <div class="detail">
+            <div class="chips">
+                @foreach (var entry in Filtered)
+                {
+                    var name = entry.Name;
+                    var element = entry.Element.ToLowerInvariant();
+                    var isOn = _selected.Contains(name);
+                    <button type="button"
+                            class="chip @(isOn ? $"chip--on chip--{element}" : "")"
+                            @onclick="() => Toggle(name)"
+                            aria-pressed="@isOn.ToString().ToLowerInvariant()">
+                        @name
+                    </button>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_error))
+            {
+                <p class="disc-gate-error" role="alert">@_error</p>
+            }
         </div>
     </div>
 }
@@ -71,9 +102,28 @@ else
     private bool _saving;
     private string? _error;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
-    private IEnumerable<IGrouping<string, DisciplineTaxonomyEntry>> _groups = [];
+    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+    private string _search = string.Empty;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _all
+            : _all.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private bool CanSubmit => !_saving && _selected.Count > 0;
+
+    // Lock glyph for the gated category items (matches the onboarding-gate mockup).
+    private static readonly MarkupString LockGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
+        "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
+
+    private static readonly MarkupString SearchGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
+        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
+
+    private static readonly MarkupString GuideGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
+        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,23 +135,41 @@ else
             foreach (var d in profile.DisciplinePreferences)
                 _selected.Add(d);
 
-        _groups = TaxonomyReader.GetAll()
-            .GroupBy(e => e.Element)
-            .OrderBy(g => g.Key);
+        _all = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
 
         _loading = false;
+
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: SubmitAsync,
+            SaveLabel: Localizer["Disciplines.Save"],
+            OnClose: Close,
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !ShellGate.HardGateActive,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+        Dock.SetCanSave(_selected.Count > 0);
     }
+
+    private void OnDockChanged() => StateHasChanged();
+
+    private void Close() => Nav.NavigateTo("/me/feed");
 
     private void Toggle(string name)
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+        Dock.SetCanSave(_selected.Count > 0);
     }
 
     private async Task SubmitAsync()
     {
         if (!CanSubmit) return;
         _saving = true;
+        Dock.SetCanSave(false);
         _error = null;
         try
         {
@@ -124,5 +192,11 @@ else
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
     }
 }
