@@ -101,8 +101,11 @@ that's about to be deleted.
   shared `.auth-dock .adk`.
 - ✅ **D2 booking (#1761):** `bk-confirm-btn` → content-sized, centered, **lined** inline primary key
   (canon §4(b): one primary inline; no `width:100%`, no solid fill). Dropped from the guard baseline.
-- ☐ **D3:** host-onboarding `ob-btn` → dock per step (1 entry — last non-grandfathered).
-- Stays grandfathered (inside sheet/overlay, canon-OK): `ev-cancel-btn`, `ml-remove-btn`.
+- ✅ **D3 host-onboarding (#1764):** the 3-step wizard's `ob-btn` pairs → `<AuthDock>` (2-key dock per
+  step: secondary + primary; step-3 submit stays inside the POST form). `.ob-btn` CSS removed; dropped
+  from the guard baseline; HostOnboarding component tests updated to the `.adk` selectors.
+- **Section D done** — the `FullWidthButtonGuard` baseline is now only the two canon-OK grandfathered
+  buttons (`ev-cancel-btn` inside the cancel sheet, `ml-remove-btn` inside the thumb hover-overlay).
 
 ### Parallel / later
 - ☐ Token full-migration (`--color-*` → washi). ☐ Calendar mobile behavior. ☐ Gamification finish (feature).

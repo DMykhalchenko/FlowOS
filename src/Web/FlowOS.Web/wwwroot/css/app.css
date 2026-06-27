@@ -161,6 +161,8 @@ a {
 .auth-dock .adk:hover { color: var(--sumi-2); }
 .auth-dock .adk:active { background: var(--key-press); }
 .auth-dock .adk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.auth-dock .adk:disabled { opacity: .5; cursor: not-allowed; }
+.auth-dock .adk:disabled:hover { color: var(--sumi-3); background: transparent; }
 
 .auth-dock .adk svg {
     width: 20px;
