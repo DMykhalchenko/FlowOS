@@ -126,64 +126,6 @@ p { margin: 0; }
 .lp-hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
 .lp-hero-note { margin-top: 12px; font-size: var(--text-sm); color: var(--sumi-3); }
 
-/* ── Barrel — three-role cycling visual ── */
-.lp-barrel {
-    position: relative;
-    height: 200px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    perspective: 760px;
-    perspective-origin: center center;
-    margin: 20px 0 8px;
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
-    mask: linear-gradient(to bottom, transparent, #000 26%, #000 74%, transparent);
-}
-.lp-barrel::before {
-    content: '';
-    position: absolute;
-    top: -30px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 520px;
-    height: 320px;
-    background:
-        radial-gradient(ellipse 44% 40% at 32% 36%, color-mix(in srgb, var(--fire) 22%, transparent), transparent 60%),
-        radial-gradient(ellipse 46% 42% at 66% 40%, color-mix(in srgb, var(--wood) 24%, transparent), transparent 60%),
-        radial-gradient(ellipse 40% 40% at 50% 72%, color-mix(in srgb, var(--water) 20%, transparent), transparent 60%);
-    pointer-events: none;
-    z-index: 0;
-}
-.lp-bi {
-    position: relative;
-    z-index: 1;
-    font-family: var(--serif);
-    line-height: 1.1;
-    transform-style: preserve-3d;
-    white-space: nowrap;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-}
-.lp-bi-sm {
-    font-family: var(--num);
-    font-size: 0.28em;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--sumi-4);
-}
-.lp-bi-main { font-weight: 700; }
-.lp-accent  { color: var(--take); text-shadow: 0 0 16px var(--take-glow); font-style: normal; }
-
-/* Static / reduced-motion base states via data-pos */
-.lp-bi[data-pos="focus"] { font-size: clamp(28px, 5vw, 38px); color: var(--sumi); }
-.lp-bi[data-pos="near"]  { font-size: clamp(20px, 3.5vw, 24px); opacity: .72; color: var(--sumi-3); transform: translateZ(-44px) scale(.96); }
-.lp-bi[data-pos="far"]   { font-size: clamp(18px, 3vw, 22px);   opacity: .5;  color: var(--sumi-3); transform: translateZ(-90px) scale(.9); }
-
 /* ── B2 — event-wheel section ── */
 .lp-b2 { padding: 40px 0 48px; }
 .lp-b2-inner {
@@ -411,7 +353,6 @@ p { margin: 0; }
 /* ── Responsive ── */
 @media (min-width: 880px) {
     .lp-hero { padding: 56px 0 40px; }
-    .lp-barrel { height: 228px; }
 
     .lp-b2-inner { flex-direction: row; gap: 10px; align-items: stretch; }
     .lp-b2-wheel {
@@ -476,11 +417,6 @@ p { margin: 0; }
     .lp-d2 { animation-delay: .15s; }
     .lp-d3 { animation-delay: .27s; }
     .lp-d4 { animation-delay: .38s; }
-
-    /* Barrel cycling — each item cycles through focus → near → far → focus */
-    .lp-bi:nth-child(1) { animation: lp-barrel-cycle 9s ease-in-out infinite; animation-delay: -3s; }
-    .lp-bi:nth-child(2) { animation: lp-barrel-cycle 9s ease-in-out infinite; animation-delay:  0s; }
-    .lp-bi:nth-child(3) { animation: lp-barrel-cycle 9s ease-in-out infinite; animation-delay: -6s; }
 }
 
 /* Scroll reveal — IntersectionObserver in Home.razor adds .lp-scroll-init on the page root and
@@ -500,10 +436,3 @@ p { margin: 0; }
 
 /* ── Keyframes ── */
 @keyframes lp-rise { to { opacity: 1; transform: none; } }
-
-@keyframes lp-barrel-cycle {
-    0%,  5%  { font-size: clamp(28px, 5vw, 38px);   opacity: 1;   color: var(--sumi);   transform: none; }
-    30%, 38% { font-size: clamp(20px, 3.5vw, 24px); opacity: .72; color: var(--sumi-3); transform: translateZ(-44px) scale(.96); }
-    62%, 70% { font-size: clamp(18px, 3vw, 22px);   opacity: .5;  color: var(--sumi-3); transform: translateZ(-90px) scale(.9); }
-    95%,100% { font-size: clamp(28px, 5vw, 38px);   opacity: 1;   color: var(--sumi);   transform: none; }
-}

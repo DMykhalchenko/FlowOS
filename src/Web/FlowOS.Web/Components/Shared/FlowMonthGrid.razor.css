@@ -20,17 +20,18 @@
     .mg-shell--has-panel .mg-panel        { grid-column: 2; grid-row: 2; }
 }
 
-/* Toolbar */
+/* Toolbar — serif month label on the left, plain chevrons grouped on the right (no boxes) */
 .mg-toolbar {
     display: flex;
     align-items: center;
-    padding: 0 var(--space-1);
+    justify-content: space-between;
+    padding: 0 var(--space-2);
 }
 
 .mg-nav {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: var(--space-1);
 }
 
 .mg-nav-btn {
@@ -39,10 +40,10 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--line-1);
-    border-radius: 6px;
+    border: none;
+    border-radius: 8px;
     background: transparent;
-    color: var(--sumi-2);
+    color: var(--sumi-3);
     cursor: pointer;
     transition: background .1s ease, color .1s ease;
 }
@@ -51,74 +52,72 @@
 .mg-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .mg-nav-label {
-    font-family: var(--sans);
-    font-size: 13px;
+    font-family: var(--serif, var(--sans));
+    font-size: 19px;
     font-weight: 600;
     color: var(--sumi);
-    min-width: 140px;
-    text-align: center;
     text-transform: capitalize;
 }
 
-/* Grid — always 7 columns */
+/* Grid — 7 columns, borderless and airy (no cell lines, no outer frame) */
 .mg-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--line-1);
-    border: 1px solid var(--line-1);
-    border-radius: 8px;
-    overflow: hidden;
+    gap: 2px 0;
 }
 
-/* Day-of-week header */
+/* Day-of-week header — plain small caps, no band */
 .mg-day-hdr {
-    background: var(--paper-1);
-    padding: var(--space-2) var(--space-1);
+    padding: var(--space-1) 0 var(--space-2);
     text-align: center;
     font-family: var(--sans);
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: .06em;
     text-transform: uppercase;
     color: var(--sumi-3);
 }
 
-/* Day cells — mobile: compact with dots only */
+/* Day cells — airy, number centred, marker underneath */
 .mg-cell {
-    background: var(--paper);
-    padding: var(--space-1);
-    min-height: 42px;
+    background: transparent;
+    min-height: 52px;
+    padding: var(--space-1) 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
     position: relative;
 }
 
-.mg-cell--other { background: var(--paper-1); }
-.mg-cell--today { background: var(--take-lo); }
-
 .mg-cell-num {
     font-family: var(--sans);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--sumi-2);
-    align-self: flex-end;
-    width: 18px;
-    height: 18px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
     line-height: 1;
-}
-
-.mg-cell-num--today {
-    background: var(--take);
-    color: var(--paper);
+    padding-top: 4px;
+    position: relative;
+    z-index: 1;
 }
 
 .mg-cell--other .mg-cell-num { color: var(--sumi-4, #bbb); }
+.mg-cell-num--today { color: var(--take); font-weight: 700; }
+
+/* Soft vertical selection pill behind the day — a paper-raised capsule, not a boxed outline */
+.mg-cell--selected::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    background: var(--paper-2);
+    border-radius: 12px;
+    z-index: 0;
+}
 
 /* Skeleton cell */
 .mg-cell--skel { pointer-events: none; }
@@ -134,85 +133,31 @@
     50%       { opacity: 0.4; }
 }
 
-.mg-skel--num { width: 18px; height: 18px; border-radius: 50%; align-self: flex-end; }
+.mg-skel--num { width: 22px; height: 16px; border-radius: 4px; margin-top: 4px; }
 
-/* Dots — visible on mobile, hidden on desktop */
-.mg-dots {
+/* Booking markers — short underline bars below the number (canon: a marker, not dots/chips).
+   One bar per distinct element present on the day; take-green when no element accent. */
+.mg-marks {
     display: flex;
-    gap: 2px;
-    flex-wrap: wrap;
-    padding: 0 1px;
+    gap: 3px;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
 }
 
-.mg-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--sumi-3);
-    flex-shrink: 0;
+.mg-mark {
+    width: 14px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--take);
 }
 
-.mg-dot--wood  { background: var(--wood); }
-.mg-dot--fire  { background: var(--fire); }
-.mg-dot--earth { background: var(--earth); }
-.mg-dot--metal { background: var(--metal); }
-.mg-dot--water { background: var(--water); }
-
-/* Chips — hidden on mobile, visible on desktop */
-.mg-chips { display: none; }
-
-@media (min-width: 640px) {
-    .mg-cell {
-        min-height: 88px;
-        padding: var(--space-2);
-        gap: 3px;
-    }
-
-    .mg-cell-num { font-size: 12px; width: 20px; height: 20px; }
-
-    .mg-dots { display: none; }
-
-    .mg-chips {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        margin-top: 2px;
-        overflow: hidden;
-    }
-
-    .mg-chip {
-        border-left: 3px solid var(--line-1);
-        border-radius: 0 3px 3px 0;
-        padding: 2px 5px;
-        background: var(--paper-1);
-        overflow: hidden;
-    }
-
-    .mg-chip--wood  { border-left-color: var(--wood); }
-    .mg-chip--fire  { border-left-color: var(--fire); }
-    .mg-chip--earth { border-left-color: var(--earth); }
-    .mg-chip--metal { border-left-color: var(--metal); }
-    .mg-chip--water { border-left-color: var(--water); }
-
-    .mg-chip-title {
-        font-family: var(--sans);
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--sumi);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        display: block;
-    }
-
-    .mg-overflow {
-        font-family: var(--sans);
-        font-size: 10px;
-        color: var(--sumi-3);
-        padding: 1px 5px;
-        letter-spacing: .02em;
-    }
-}
+.mg-mark--wood  { background: var(--wood); }
+.mg-mark--fire  { background: var(--fire); }
+.mg-mark--earth { background: var(--earth); }
+.mg-mark--metal { background: var(--metal); }
+.mg-mark--water { background: var(--water); }
 
 /* Empty / error */
 .mg-empty {
@@ -253,16 +198,9 @@
 .mg-retry:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
 
 /* Clickable day cells */
-.mg-cell[role="button"] {
-    cursor: pointer;
-    transition: background .1s ease;
-}
-
-.mg-cell[role="button"]:hover { background: var(--paper-1); }
-.mg-cell--other[role="button"]:hover { background: var(--paper-2); }
-.mg-cell--today[role="button"]:hover { background: color-mix(in srgb, var(--take-lo) 80%, transparent); }
-.mg-cell--selected { outline: 2px solid var(--take); outline-offset: -2px; }
-.mg-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.mg-cell[role="button"] { cursor: pointer; }
+.mg-cell[role="button"]:hover .mg-cell-num { color: var(--take); }
+.mg-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 12px; }
 
 /* ── Day mini-menu — backdrop ───────────────────────────────────────────── */
 
@@ -458,4 +396,3 @@
     border-radius: 99px;
     border: 1px solid var(--line-1);
 }
-

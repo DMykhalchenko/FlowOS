@@ -8,6 +8,7 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Modules.Platform.Domain.Identity
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.Extensions.Localization
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
@@ -104,7 +105,13 @@
     // FlowDock reads the contextual-dock state from an injected service, not a parameter, so it must
     // subscribe to re-render itself when the context changes (the parent's re-render won't reach it
     // while its own parameters are unchanged).
-    protected override void OnInitialized() => Dock.Changed += OnDockChanged;
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        // The active key is derived from the current URL; without this the dock never re-renders on
+        // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
+        Nav.LocationChanged += OnLocationChanged;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,7 +123,13 @@
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Dock.Changed -= OnDockChanged;
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Nav.LocationChanged -= OnLocationChanged;
+    }
 
     private static readonly MarkupString CloseIcon = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg>");

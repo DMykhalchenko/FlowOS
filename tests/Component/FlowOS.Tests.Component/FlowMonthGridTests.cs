@@ -86,10 +86,10 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
 
         // Click a cell that is NOT today (which has the item) — find an "other month" cell
-        // or any cell with no mg-dots that isn't today.
+        // or any cell with no mg-marks that isn't today.
         var emptyCell = cut.FindAll(".mg-cell")
             .FirstOrDefault(c => !c.ClassList.Contains("mg-cell--today")
-                               && c.QuerySelectorAll(".mg-dots").Length == 0);
+                               && c.QuerySelectorAll(".mg-marks").Length == 0);
 
         if (emptyCell is null) return; // no empty cell in current grid — skip
 
