@@ -97,10 +97,10 @@
 
         @if (_panelDay is not null)
         {
-            <div class="mg-backdrop" @onclick="ClosePanel" aria-hidden="true"></div>
+            @* Narrow: the sheet pushes the calendar to the top half (in-flow split, no overlay —
+               component-canon §5). Wide: it becomes the master-detail side column. *@
             <div class="mg-panel"
                  role="dialog"
-                 aria-modal="true"
                  aria-label="@_panelDay.Date.ToString("d MMMM")"
                  tabindex="-1"
                  @ref="_panelRef"

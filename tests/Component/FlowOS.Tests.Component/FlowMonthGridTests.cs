@@ -70,7 +70,9 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
         await todayCell.ClickAsync(new());
 
         Assert.Single(cut.FindAll(".mg-panel"));
-        Assert.Single(cut.FindAll(".mg-backdrop"));
+        // The sheet pushes the calendar (no overlay scrim — component-canon §5).
+        Assert.Empty(cut.FindAll(".mg-backdrop"));
+        Assert.Single(cut.FindAll(".mg-shell--has-panel"));
         Assert.Single(cut.FindAll(".mg-type-entry"));
     }
 
@@ -138,7 +140,7 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
     }
 
     [Fact]
-    public async Task MonthGrid_BackdropClick_ClosesPanel()
+    public async Task MonthGrid_CloseButton_ClosesPanel()
     {
         var item = MakeItem("Earth class", DateOnly.FromDateTime(DateTime.UtcNow));
 
@@ -148,9 +150,11 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
         await cut.Find(".mg-cell--today").ClickAsync(new());
         Assert.Single(cut.FindAll(".mg-panel"));
 
-        await cut.Find(".mg-backdrop").ClickAsync(new());
+        // No backdrop scrim now (the sheet pushes, not overlays) — close via the × key.
+        await cut.Find(".mg-panel-close").ClickAsync(new());
 
         Assert.Empty(cut.FindAll(".mg-panel"));
+        Assert.Empty(cut.FindAll(".mg-shell--has-panel"));
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

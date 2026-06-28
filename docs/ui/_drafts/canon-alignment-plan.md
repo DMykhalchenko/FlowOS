@@ -111,7 +111,11 @@ that's about to be deleted.
 - ✅ **Token full-migration (#1766):** the legacy `--color-*` alias bridge is gone — the 3 remaining
   consumers + `--rz-danger` migrated to washi (`--sumi`/`--sumi-2`/`--rose`); bridge blocks deleted from
   `radzen-theme.css`. `TokenAllowlistGuard` confirms no orphan tokens remain.
-- ☐ Calendar mobile behavior. ☐ Gamification finish (feature).
+- ✅ **Calendar mobile (#1768):** date-select now PUSHES the calendar to the top half (in-flow 50/50
+  split, dock-clearing) instead of a fixed bottom-sheet over a scrim — `mg-backdrop` removed, `mg-panel`
+  in-flow, `aria-modal` dropped; wide master-detail unchanged. Verified live at 390px (clean split, no
+  overlay, close returns to full). `FlowMonthGrid` tests updated.
+- ☐ Gamification finish (feature — the last open item; a backend+UI feature, larger scope).
 
 ---
 
