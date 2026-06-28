@@ -30,8 +30,8 @@
     background: var(--dock);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border-radius: 18px;
-    padding: 4px;
+    border-radius: 20px;
+    padding: 5px;
 }
 
 /* Key wrapper — non-moving; owns the separator pseudo-element */
