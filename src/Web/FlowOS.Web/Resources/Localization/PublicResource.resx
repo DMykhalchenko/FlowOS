@@ -409,30 +409,6 @@
   <data name="Home.Copyright" xml:space="preserve">
     <value>© {0} FlowOS · Practitioner-first by design</value>
   </data>
-  <data name="Home.BarrelAriaLabel" xml:space="preserve">
-    <value>Three roles: Host, Practitioner, Student</value>
-  </data>
-  <data name="Home.BarrelRole1" xml:space="preserve">
-    <value>Host</value>
-  </data>
-  <data name="Home.BarrelEssence1" xml:space="preserve">
-    <value>Your warmth</value>
-  </data>
-  <data name="Home.BarrelRole2" xml:space="preserve">
-    <value>Practitioner</value>
-  </data>
-  <data name="Home.BarrelEssence2Pre" xml:space="preserve">
-    <value>Your </value>
-  </data>
-  <data name="Home.BarrelEssence2Accent" xml:space="preserve">
-    <value>knowledge</value>
-  </data>
-  <data name="Home.BarrelRole3" xml:space="preserve">
-    <value>Student</value>
-  </data>
-  <data name="Home.BarrelEssence3" xml:space="preserve">
-    <value>Your curiosity</value>
-  </data>
   <data name="Home.HeroPromise" xml:space="preserve">
     <value>One platform. Every role.</value>
   </data>
