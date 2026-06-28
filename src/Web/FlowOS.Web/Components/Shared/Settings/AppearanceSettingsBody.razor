@@ -1,0 +1,15 @@
+@* Appearance category body (page-canon §appearance): theme + language, instant-apply, no Save.
+   Shared by the settings surface and the /account/settings/appearance deep-link fallback. *@
+
+@inject IStringLocalizer<PublicResource> Localizer
+
+<div class="appearance-settings-body">
+    <div class="appearance-row">
+        <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Theme"]</span>
+        <FlowThemeSwitch />
+    </div>
+    <div class="appearance-row">
+        <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Language"]</span>
+        <FlowLanguageSwitcher />
+    </div>
+</div>

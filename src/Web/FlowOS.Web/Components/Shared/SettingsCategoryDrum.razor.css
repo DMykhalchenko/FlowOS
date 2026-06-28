@@ -1,0 +1,114 @@
+/* Settings category drum — horizontal ring (component-canon §4a). Active centred + take glow;
+   ±1 neighbours recede via scale + opacity; edges fade via mask. Ported from FlowFeedGroupBar's
+   ring geometry. No fills — state is colour + contrast + coming forward. */
+.scd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 11px 0 12px;
+    background: var(--paper-1);
+    position: relative;
+    z-index: 5;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, .07);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    overflow: hidden;
+}
+
+.scd-active,
+.scd-peek {
+    flex: 0 0 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    position: relative;
+}
+
+/* Active item — take colour + soft glow; its label is the page title */
+.scd-active {
+    color: var(--take);
+}
+
+.scd-active-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--take);
+    white-space: nowrap;
+    text-shadow: 0 0 8px var(--take-glow);
+}
+
+.scd-check {
+    display: inline-flex;
+    color: var(--take);
+}
+
+.scd-check ::deep svg {
+    width: 14px;
+    height: 14px;
+    filter: drop-shadow(0 0 4px var(--take-glow));
+}
+
+/* Peeking neighbours — same width, recede via scale + opacity, clickable */
+.scd-peek {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transform: scale(.88);
+    opacity: .52;
+    transition: opacity .18s ease, transform .18s ease;
+}
+
+.scd-peek:hover,
+.scd-peek:focus-visible {
+    opacity: .74;
+    transform: scale(.94);
+    outline: none;
+}
+
+.scd-peek-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Locked sibling — receded further, lock glyph, inert (no pointer) */
+.scd-peek--lk {
+    transform: scale(.82);
+    opacity: .42;
+    cursor: default;
+}
+
+.scd-peek--lk .scd-lkic {
+    display: inline-flex;
+    color: var(--sumi-4);
+}
+
+.scd-lkic ::deep svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Stripe separators between items */
+.scd-stripe {
+    display: block;
+    flex: 0 0 auto;
+    width: 1px;
+    height: 58%;
+    background: linear-gradient(to bottom, transparent, var(--line-1) 20% 80%, transparent);
+    border-radius: 1px;
+    align-self: center;
+    padding: 0;
+}
+
+:global(.t-dark) .scd {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scd-peek { transition: none; }
+}

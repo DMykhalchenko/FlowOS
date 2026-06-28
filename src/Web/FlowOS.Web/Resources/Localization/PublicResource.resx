@@ -1154,6 +1154,9 @@
   <data name="Disciplines.SectionAppearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
+  <data name="Disciplines.SectionPractice" xml:space="preserve">
+    <value>Practice</value>
+  </data>
   <data name="Disciplines.GateHint" xml:space="preserve">
     <value>Other sections are locked until disciplines are saved.</value>
   </data>
