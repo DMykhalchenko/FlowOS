@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Components.Shared.Settings
 @inject IStringLocalizer<PublicResource> Localizer
 
 <PageTitle>@Localizer["AppearanceSettings.PageTitle"] — FlowOS</PageTitle>
@@ -17,14 +18,5 @@
         </div>
     </header>
 
-    <div class="appearance-settings-body">
-        <div class="appearance-row">
-            <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Theme"]</span>
-            <FlowThemeSwitch />
-        </div>
-        <div class="appearance-row">
-            <span class="appearance-row-lbl">@Localizer["AppearanceSettings.Language"]</span>
-            <FlowLanguageSwitcher />
-        </div>
-    </div>
+    <AppearanceSettingsBody />
 </section>

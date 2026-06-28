@@ -1,0 +1,106 @@
+@* Security category body (page-canon §security): linked-account status + native POST link/unlink
+   forms. Self-contained — loads logins via UserManager. Native forms full-page POST unchanged inside
+   the interactive surface. Shared by the settings surface and the /account/settings/security
+   deep-link fallback. *@
+
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
+@inject AuthenticationStateProvider AuthState
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (!string.IsNullOrWhiteSpace(StatusMessage))
+{
+    <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
+}
+
+<section class="flow-panel" aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
+    <h2>@Localizer["SecuritySettings.LinkedAccounts"]</h2>
+
+    @if (_logins is null)
+    {
+        <p class="flow-muted">@Shared["Common.Loading"]</p>
+    }
+    else
+    {
+        var googleLinked = _logins.Any(l => l.LoginProvider == "Google");
+        var facebookLinked = _logins.Any(l => l.LoginProvider == "Facebook");
+
+        <div class="security-provider-row">
+            <span class="security-provider-name">Google</span>
+            @if (googleLinked)
+            {
+                <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
+                <form method="post" action="/account/unlink-google" class="security-provider-action">
+                    <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
+                </form>
+            }
+            else
+            {
+                <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
+                <form method="post" action="/account/link-google" class="security-provider-action">
+                    <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkGoogle"]</button>
+                </form>
+            }
+        </div>
+
+        <div class="security-provider-row">
+            <span class="security-provider-name">Facebook</span>
+            @if (facebookLinked)
+            {
+                <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
+                <form method="post" action="/account/unlink-facebook" class="security-provider-action">
+                    <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
+                </form>
+            }
+            else
+            {
+                <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
+                <form method="post" action="/account/link-facebook" class="security-provider-action">
+                    <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkFacebook"]</button>
+                </form>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IList<UserLoginInfo>? _logins;
+    private bool _isError;
+
+    [SupplyParameterFromQuery(Name = "success")]
+    public string? Success { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "info")]
+    public string? Info { get; set; }
+
+    private string? StatusMessage => Success switch
+    {
+        "unlinked"          => Localizer["SecuritySettings.Status.Unlinked"].Value,
+        "facebook_unlinked" => Localizer["SecuritySettings.Status.FacebookUnlinked"],
+        _ => ErrorCode switch
+        {
+            "last_credential" => Localizer["SecuritySettings.Status.LastCredential"].Value,
+            _ => Info switch
+            {
+                "already_linked"          => Localizer["SecuritySettings.Status.AlreadyLinked"].Value,
+                "not_linked"              => Localizer["SecuritySettings.Status.NotLinked"],
+                "facebook_already_linked" => Localizer["SecuritySettings.Status.FacebookAlreadyLinked"],
+                "facebook_not_linked"     => Localizer["SecuritySettings.Status.FacebookNotLinked"],
+                _ => null
+            }
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isError = ErrorCode is not null;
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(auth.User);
+        if (user is not null)
+            _logins = await UserManager.GetLoginsAsync(user);
+    }
+}

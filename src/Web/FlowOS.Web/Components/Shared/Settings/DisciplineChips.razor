@@ -1,0 +1,55 @@
+@* Discipline category body (component-canon §2): line-field search + canon chips + error. The
+   surface owns the drum and the contextual dock; this owns only the picker. Extracted from
+   DisciplineGate so the multi-category settings surface can host it inline. *@
+
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@inject IStringLocalizer<SharedResource> Shared
+
+<div class="toolbar">
+    <div class="fs">
+        @SearchGlyph
+        <input type="text"
+               placeholder="@Shared["Common.Search"]"
+               aria-label="@Shared["Common.Search"]"
+               @bind="_search"
+               @bind:event="oninput" />
+    </div>
+</div>
+
+<div class="chips">
+    @foreach (var entry in Filtered)
+    {
+        var name = entry.Name;
+        var element = entry.Element.ToLowerInvariant();
+        var isOn = Selected.Contains(name);
+        <button type="button"
+                class="chip @(isOn ? $"chip--on chip--{element}" : "")"
+                @onclick="() => OnToggle.InvokeAsync(name)"
+                aria-pressed="@isOn.ToString().ToLowerInvariant()">
+            @name
+        </button>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <p class="disc-gate-error" role="alert">@Error</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<DisciplineTaxonomyEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public ISet<string> Selected { get; set; } = new HashSet<string>();
+    [Parameter] public EventCallback<string> OnToggle { get; set; }
+    [Parameter] public string? Error { get; set; }
+
+    private string _search = string.Empty;
+
+    private IEnumerable<DisciplineTaxonomyEntry> Filtered =>
+        string.IsNullOrWhiteSpace(_search)
+            ? Entries
+            : Entries.Where(e => e.Name.Contains(_search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private static readonly MarkupString SearchGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\">" +
+        "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-4.3-4.3\"/></svg>");
+}

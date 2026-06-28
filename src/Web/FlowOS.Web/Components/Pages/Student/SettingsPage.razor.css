@@ -1,148 +1,100 @@
-/* Account settings — navigation-toward layout (#1706) */
+/* Settings surface — category drum + contextual dock (page-canon §47-56). Active category's detail
+   renders inline below the drum; the last rows fade UNDER the shared contextual dock. */
 
-.acs {
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 20px 0 48px;
-}
-
-/* Account header — human identity, neutral avatar (no nebula aura) */
-.acs-acct {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 10px 20px 18px;
-    position: relative;
-}
-
-.acs-acct::after {
-    content: '';
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
-}
-
-.acs-av {
-    flex-shrink: 0;
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: var(--paper-2);
-    display: grid;
-    place-items: center;
-    font: 600 21px/1 var(--serif);
-    color: var(--sumi-2);
-}
-
-.acs-at {
-    flex: 1;
-    min-width: 0;
-}
-
-.acs-name {
-    display: block;
-    font: 600 16px/1.2 var(--sans);
-    color: var(--sumi);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.acs-email {
-    display: block;
-    font: var(--text-sm)/1 var(--sans);
-    color: var(--sumi-3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    margin-top: 3px;
-}
-
-/* Navigation rows */
-.acs-rows {
+.settings-surface {
     display: flex;
     flex-direction: column;
-    padding-top: 6px;
+    height: 100%;
+    min-height: 0;
 }
 
-.acs-row {
+/* ── Detail — active category content; scrolls, last rows fade under the dock ── */
+.detail {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 0 96px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--take-lo) transparent;
+}
+
+.detail::-webkit-scrollbar {
+    width: 6px;
+}
+
+.detail::-webkit-scrollbar-thumb {
+    background: var(--take-lo);
+    border-radius: 3px;
+}
+
+/* ── Guide panel — toggled by the dock Guide key (copied from DisciplineGate) ── */
+.guide {
+    flex-shrink: 0;
+    background: var(--paper-2);
+    padding: 11px 22px 13px;
+    position: relative;
+}
+
+.guide::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line-1) 12%, var(--line-1) 88%, transparent);
+}
+
+.guide .gl {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Zen Old Mincho', serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--take);
+    margin-bottom: 5px;
+}
+
+.guide .gl ::deep svg {
+    width: 13px;
+    height: 13px;
+    stroke: currentColor;
+}
+
+.guide p {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    line-height: 1.55;
+}
+
+/* ── Link-out card — cross-surface categories (practice, content hub) ── */
+.settings-linkout {
     display: flex;
     align-items: center;
     gap: 13px;
-    padding: 14px 20px;
-    position: relative;
-    text-decoration: none;
-    color: inherit;
-    background: none;
-    border: none;
     width: 100%;
-    text-align: left;
+    padding: 16px 20px;
+    margin: 0 auto;
+    max-width: 480px;
+    background: var(--paper-1);
+    border: none;
+    border-radius: 12px;
     cursor: pointer;
+    text-align: left;
+    color: inherit;
     font: inherit;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .05);
     transition: background .1s ease;
 }
 
-.acs-row:hover { background: var(--take-lo); }
-.acs-row:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.settings-linkout:hover { background: var(--take-lo); }
+.settings-linkout:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
-.acs-row::after {
-    content: '';
-    position: absolute;
-    left: 53px;
-    right: 20px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line);
-}
-
-.acs-row-ic {
-    width: 21px;
-    flex-shrink: 0;
-    color: var(--sumi-3);
-    display: flex;
-    align-items: center;
-}
-
-.acs-row-lb {
+.settings-linkout-lb {
     flex: 1;
     min-width: 0;
-}
-
-.acs-row-main {
-    display: block;
     font: 600 14px/1.2 var(--sans);
     color: var(--sumi);
-}
-
-.acs-row-sub {
-    display: block;
-    font: var(--text-xs)/1 var(--sans);
-    color: var(--sumi-3);
-    margin-top: 2px;
-}
-
-.acs-row--danger .acs-row-ic { color: var(--ouchre); }
-.acs-row--danger .acs-row-main { color: var(--ouchre); }
-.acs-row--danger:hover { background: color-mix(in srgb, var(--ouchre) 8%, transparent); }
-
-.acs-row-form {
-    display: contents;
-}
-
-.acs-row-gap {
-    height: 13px;
-    position: relative;
-}
-
-.acs-row-gap::after {
-    content: '';
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 0;
-    height: 1px;
-    background: var(--line-1);
 }

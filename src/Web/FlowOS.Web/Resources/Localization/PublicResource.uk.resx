@@ -1178,6 +1178,9 @@
   <data name="Disciplines.SectionAppearance" xml:space="preserve">
     <value>Вигляд</value>
   </data>
+  <data name="Disciplines.SectionPractice" xml:space="preserve">
+    <value>Практика</value>
+  </data>
   <data name="Disciplines.GateHint" xml:space="preserve">
     <value>Доки не збережено, інші розділи заблоковані.</value>
   </data>

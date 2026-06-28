@@ -1,0 +1,89 @@
+/* Discipline picker — washi line-field search + canon chips (component-canon §2). Copied from
+   DisciplineGate's toolbar/chip rules so the picker is self-contained. */
+
+.toolbar {
+    flex-shrink: 0;
+    padding: 8px 20px 2px;
+}
+
+.fs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 2px;
+    position: relative;
+}
+
+.fs::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.fs:focus-within::after {
+    background: var(--take);
+    box-shadow: 0 0 6px var(--take-glow);
+}
+
+.fs ::deep svg {
+    width: 17px;
+    height: 17px;
+    stroke: var(--sumi-3);
+    flex-shrink: 0;
+}
+
+.fs input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    color: var(--sumi);
+    outline: none;
+    font-family: inherit;
+    min-height: 32px;
+}
+
+.fs input::placeholder {
+    color: var(--sumi-4);
+}
+
+/* ── Discipline chips (component-canon §2): no per-chip подложка ── */
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 4px;
+    padding: 2px 20px 4px;
+}
+
+.chip {
+    font-size: 13.5px;
+    color: var(--sumi-2);
+    padding: 6px 12px;
+    border: none;
+    border-radius: 100px;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    min-height: 44px;
+}
+
+.chip--on {
+    font-weight: 600;
+}
+
+.chip--on.chip--wood  { color: #5e7a3f; background: color-mix(in srgb, #5e7a3f 14%, transparent); }
+.chip--on.chip--fire  { color: #b06a3a; background: color-mix(in srgb, #b06a3a 14%, transparent); }
+.chip--on.chip--earth { color: #b6852f; background: color-mix(in srgb, #b6852f 14%, transparent); }
+.chip--on.chip--metal { color: #8a857a; background: color-mix(in srgb, #8a857a 14%, transparent); }
+.chip--on.chip--water { color: #4a6075; background: color-mix(in srgb, #4a6075 14%, transparent); }
+
+.disc-gate-error {
+    color: var(--rose);
+    font-size: 0.8125rem;
+    padding: 4px 22px 0;
+}

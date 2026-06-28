@@ -1,120 +1,210 @@
 @page "/me/settings"
 @layout MainLayout
 @attribute [Authorize]
-@using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Identity
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Student
+@using Microsoft.AspNetCore.Identity
+@inject ShellDockState Dock
+@inject ShellGateState ShellGate
+@inject IStudentClient StudentClient
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject StudentOnboardingState Gate
+@inject NavigationManager Nav
 @inject UserManager<FlowOSUser> UserManager
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
+@implements IDisposable
 
 <PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
 
-<div class="acs">
-    @* Account header — human identity (no aura, no role) *@
-    <div class="acs-acct">
-        <span class="acs-av" aria-hidden="true">@_initial</span>
-        <div class="acs-at">
-            <span class="acs-name">@_displayName</span>
-            <span class="acs-email">@_email</span>
+<div class="settings-surface">
+    <SettingsCategoryDrum Categories="_categories"
+                          ActiveId="_active"
+                          OnActivate="SelectCategory"
+                          AriaLabel="@Localizer["Settings.PageTitle"]" />
+
+    @if (Dock.GuideOpen)
+    {
+        <div class="guide">
+            <span class="gl">@GuideGlyph Guide</span>
+            <p>@Localizer["Disciplines.GuideText"]</p>
         </div>
-    </div>
+    }
 
-    @* Navigation-toward rows *@
-    <nav class="acs-rows" aria-label="@Localizer["Settings.NavLabel"]">
-
-        <a href="/account/settings/security" class="acs-row">
-            <span class="acs-row-ic"><FlowIcon Name="settings" Size="19" /></span>
-            <span class="acs-row-lb">
-                <span class="acs-row-main">@Localizer["Settings.Row.Security"]</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" />
-        </a>
-
-        <a href="/activate" class="acs-row">
-            <span class="acs-row-ic"><FlowIcon Name="profile" Size="19" /></span>
-            <span class="acs-row-lb">
-                <span class="acs-row-main">@Localizer["Settings.Row.Roles"]</span>
-                <span class="acs-row-sub">@_rolesSubtext</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" />
-        </a>
-
-        <a href="@(_hasTeacher ? "/practitioner/settings/disciplines" : "/me/settings/disciplines")" class="acs-row">
-            <span class="acs-row-ic"><FlowIcon Name="class" Size="19" /></span>
-            <span class="acs-row-lb">
-                <span class="acs-row-main">@Localizer["Settings.Row.Disciplines"]</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" />
-        </a>
-
-        @if (_hasTeacher)
+    <div class="detail">
+        @switch (_active)
         {
-            <a href="/practitioner/settings/practice" class="acs-row">
-                <span class="acs-row-ic"><FlowIcon Name="visibility" Size="19" /></span>
-                <span class="acs-row-lb">
-                    <span class="acs-row-main">@Localizer["Settings.Row.Practice"]</span>
-                </span>
-                <FlowIcon Name="chevron-right" Size="16" />
-            </a>
-
-            <a href="/content-hub" class="acs-row">
-                <span class="acs-row-ic"><FlowIcon Name="feed" Size="19" /></span>
-                <span class="acs-row-lb">
-                    <span class="acs-row-main">@Localizer["Settings.Row.ContentHub"]</span>
-                </span>
-                <FlowIcon Name="chevron-right" Size="16" />
-            </a>
+            case "security":
+                <SecuritySettingsBody />
+                break;
+            case "role":
+                <RolesSettingsBody />
+                break;
+            case "disciplines":
+                <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="_error" />
+                break;
+            case "appearance":
+                <AppearanceSettingsBody />
+                break;
+            case "practice":
+                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/settings/practice")'>
+                    <span class="settings-linkout-lb">@Localizer["Settings.Row.Practice"]</span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+                break;
+            case "contenthub":
+                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/content")'>
+                    <span class="settings-linkout-lb">@Localizer["Settings.Row.ContentHub"]</span>
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+                break;
         }
-
-        <a href="/account/settings/appearance" class="acs-row">
-            <span class="acs-row-ic"><FlowIcon Name="visibility" Size="19" /></span>
-            <span class="acs-row-lb">
-                <span class="acs-row-main">@Localizer["Settings.Row.Appearance"]</span>
-            </span>
-            <FlowIcon Name="chevron-right" Size="16" />
-        </a>
-
-        <div class="acs-row-gap"></div>
-
-        <form method="post" action="/account/logout" class="acs-row-form">
-            <button type="submit" class="acs-row acs-row--danger">
-                <span class="acs-row-ic"><FlowIcon Name="exit_to_app" Size="19" /></span>
-                <span class="acs-row-lb">
-                    <span class="acs-row-main">@Localizer["Settings.Row.SignOut"]</span>
-                </span>
-            </button>
-        </form>
-
-    </nav>
+    </div>
 </div>
 
 @code {
     [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string _initial = "?";
-    private string _displayName = string.Empty;
-    private string _email = string.Empty;
-    private string _rolesSubtext = string.Empty;
-    private bool _hasTeacher;
+    private string _active = "security";
+    private bool _saving;
+    private bool _practitioner;
+    private string? _error;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+    private IReadOnlyList<SettingsCategory> _categories = [];
+
+    private static readonly MarkupString GuideGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
+        "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        _active = ShellGate.HardGateActive ? "disciplines" : "security";
+        RefreshCategories();
+        EnterDockFor(_active);
+    }
 
     protected override async Task OnInitializedAsync()
     {
-        if (AuthState is null) return;
-        var auth = await AuthState;
-        var user = await UserManager.GetUserAsync(auth.User);
-        if (user is null) return;
+        if (AuthenticationStateTask is not null)
+        {
+            var auth = await AuthenticationStateTask;
+            _practitioner = auth.User.IsInRole(FlowOSRoles.Teacher);
+        }
 
-        _email = user.Email ?? string.Empty;
-        _displayName = user.UserName ?? _email;
-        _initial = _displayName.Length > 0 ? char.ToUpperInvariant(_displayName[0]).ToString() : "?";
-        _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
-        var hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+        var actorId = await GetActorIdAsync();
+        if (actorId is not null)
+        {
+            var profile = await StudentClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+            if (profile is not null)
+                foreach (var d in profile.DisciplinePreferences)
+                    _selected.Add(d);
+        }
 
-        var roles = new List<string>();
-        if (_hasTeacher) roles.Add(Shared["Space.Teacher"]);
-        if (hasHost) roles.Add(Shared["Space.Studio"]);
-        _rolesSubtext = roles.Count > 0 ? string.Join(" · ", roles) : Localizer["Settings.Row.RolesNone"];
+        _all = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
+
+        RefreshCategories();
+        UpdateCanSave();
+    }
+
+    private void RefreshCategories()
+    {
+        var ids = new List<(string Id, string Label)>
+        {
+            ("security", Localizer["Disciplines.SectionSecurity"]),
+            ("role", Localizer["Disciplines.SectionRole"]),
+            ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
+            ("appearance", Localizer["Disciplines.SectionAppearance"]),
+        };
+        if (_practitioner)
+        {
+            ids.Add(("practice", Localizer["Disciplines.SectionPractice"]));
+            ids.Add(("contenthub", Localizer["Disciplines.SectionContentHub"]));
+        }
+
+        _categories = ids
+            .Select(x => new SettingsCategory(
+                x.Id,
+                x.Label,
+                Filled: x.Id == "disciplines" && _selected.Count > 0,
+                Locked: ShellGate.HardGateActive && x.Id != "disciplines"))
+            .ToList();
+    }
+
+    private void SelectCategory(string id)
+    {
+        if (ShellGate.HardGateActive && id != "disciplines")
+            return;
+        _active = id;
+        EnterDockFor(id);
+    }
+
+    private void EnterDockFor(string id)
+    {
+        Dock.Enter(new DockContext(
+            OnSave: id == "disciplines" ? SubmitDisciplinesAsync : () => Task.CompletedTask,
+            SaveLabel: Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"],
+            OnClose: () => Nav.NavigateTo("/me/feed"),
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !ShellGate.HardGateActive,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+        UpdateCanSave();
+    }
+
+    private void Toggle(string name)
+    {
+        if (!_selected.Add(name))
+            _selected.Remove(name);
+        RefreshCategories();
+        UpdateCanSave();
+    }
+
+    private void UpdateCanSave() => Dock.SetCanSave(_active == "disciplines" && _selected.Count > 0);
+
+    private async Task SubmitDisciplinesAsync()
+    {
+        if (_saving || _selected.Count == 0) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            var actorId = await GetActorIdAsync();
+            if (actorId is null) return;
+            await StudentClient.SetDisciplinePreferencesAsync(actorId.Value, [.._selected], CancellationToken.None);
+            Gate.MarkComplete();
+            Nav.NavigateTo("/me/feed");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
     }
 }
