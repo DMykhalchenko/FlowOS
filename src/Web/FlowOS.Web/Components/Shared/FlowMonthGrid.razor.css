@@ -266,30 +266,15 @@
 
 /* ── Day mini-menu — backdrop ───────────────────────────────────────────── */
 
-.mg-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 199;
-    background: rgba(42, 38, 32, .35);
-    cursor: pointer;
-}
-
-/* ── Day mini-menu — bottom sheet (mobile-first) ────────────────────────── */
+/* ── Day mini-menu — in-flow sheet. Narrow: it PUSHES the calendar to the top half (a 50/50
+   split, never an overlay — component-canon §5). Wide: the master-detail side column. ─────── */
 
 .mg-panel {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 200;
     background: var(--paper);
     border: 1px solid var(--line-1);
-    border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border-radius: 14px;
     overflow: hidden;
-    max-height: 70vh;
     overflow-y: auto;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
     animation: mg-sheet-in .18s ease;
 }
 
@@ -298,16 +283,36 @@
     to   { transform: translateY(0);    opacity: 1; }
 }
 
-/* On tablet+: panel becomes a grid item (no backdrop, no bottom-sheet) */
-@media (min-width: 768px) {
-    .mg-backdrop { display: none; }
+/* Narrow: a vertical split — the calendar compresses into the top half, the sheet takes the
+   bottom half in normal flow (no scrim, no fixed overlay). Close → calendar expands back. */
+@media (max-width: 767px) {
+    .mg-shell--has-panel {
+        display: flex;
+        flex-direction: column;
+        /* Fill the content area but keep the split clear of the floating dock at the bottom
+           (header + dock-clearance; notch-adaptive). */
+        height: calc(100dvh - 168px - env(safe-area-inset-top, 0px));
+        gap: var(--space-2);
+    }
 
+    .mg-shell--has-panel .mg-grid {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .mg-shell--has-panel .mg-panel {
+        flex: 0 0 auto;
+        max-height: 50%;
+        border-radius: 14px 14px 0 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+}
+
+/* Wide: the panel sits as the master-detail side column (grid placement set at the top). */
+@media (min-width: 768px) {
     .mg-panel {
-        position: static;
         border-radius: 8px;
-        border: 1px solid var(--line-1);
-        max-height: none;
-        padding-bottom: 0;
         align-self: start;
         animation: mg-panel-in .15s ease;
     }
