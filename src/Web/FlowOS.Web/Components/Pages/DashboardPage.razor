@@ -4,7 +4,10 @@
 @using FlowOS.Modules.Platform.Domain.Identity
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject NavigationManager Nav
 
+@if (!_redirecting)
+{
 <PageTitle>@Shared["Nav.Dashboard"] - FlowOS</PageTitle>
 
 <section class="flow-admin-page" aria-labelledby="dashboard-title">
@@ -45,6 +48,7 @@
         </NotAuthorized>
     </AuthorizeView>
 </section>
+}
 
 @code {
     [CascadingParameter]
@@ -52,6 +56,7 @@
 
     private bool _hasTeacher;
     private bool _hasHost;
+    private bool _redirecting;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -60,6 +65,13 @@
             var auth = await AuthState;
             _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
             _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
+
+            // The dashboard is a staff surface; students reach everything through the feed + calendar.
+            if (!_hasTeacher && !_hasHost)
+            {
+                _redirecting = true;
+                Nav.NavigateTo("/me/feed", replace: true);
+            }
         }
     }
 

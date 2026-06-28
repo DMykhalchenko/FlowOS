@@ -2,6 +2,7 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
+@using FlowOS.Modules.Platform.Domain.Identity
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -41,20 +42,6 @@
             <p class="lp-eyebrow lp-reveal lp-d1">@Localizer["Home.HeroEyebrow"]</p>
             <h1 id="lp-hero-title" class="lp-reveal lp-d1">@Localizer["Home.HeroTitleLine1"]<br />@Localizer["Home.HeroTitleLine2"]<br />@Localizer["Home.HeroTitleLine3"]</h1>
             <p class="lp-lede lp-reveal lp-d2">@Localizer["Home.HeroLede"]</p>
-            <div class="lp-barrel lp-reveal lp-d2" aria-label="@Localizer["Home.BarrelAriaLabel"]">
-                <div class="lp-bi" data-pos="near">
-                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole1"]</span>
-                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence1"]</span>
-                </div>
-                <div class="lp-bi" data-pos="focus">
-                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole2"]</span>
-                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence2Pre"]<em class="lp-accent">@Localizer["Home.BarrelEssence2Accent"]</em></span>
-                </div>
-                <div class="lp-bi" data-pos="far">
-                    <span class="lp-bi-sm">@Localizer["Home.BarrelRole3"]</span>
-                    <span class="lp-bi-main">@Localizer["Home.BarrelEssence3"]</span>
-                </div>
-            </div>
             <p class="lp-hero-promise lp-reveal lp-d3">@Localizer["Home.HeroPromise"]</p>
             <div class="lp-hero-cta lp-reveal lp-d3">
                 <a class="lp-btn lp-btn-primary lp-btn-lg" href="/account/register">@Localizer["Home.CreateYourPractice"]</a>
@@ -226,7 +213,13 @@
         if (state.User.Identity?.IsAuthenticated == true)
         {
             _redirecting = true;
-            Navigation.NavigateTo("/dashboard");
+            Navigation.NavigateTo(HomeFor(state.User));
         }
     }
+
+    // Students live in the feed + calendar; only staff facets land on the dashboard.
+    private static string HomeFor(System.Security.Claims.ClaimsPrincipal user) =>
+        user.IsInRole(FlowOSRoles.Host) || user.IsInRole(FlowOSRoles.Teacher)
+            ? "/dashboard"
+            : "/me/feed";
 }

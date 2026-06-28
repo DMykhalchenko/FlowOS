@@ -5,6 +5,7 @@
 
 <div class="mg-shell @(_panelDay is not null ? "mg-shell--has-panel" : "")">
     <div class="mg-toolbar">
+        <span class="mg-nav-label">@MonthLabel</span>
         <div class="mg-nav">
             <button type="button"
                     class="mg-nav-btn"
@@ -12,7 +13,6 @@
                     aria-label="@Localizer["Feed.NavBack"]">
                 <FlowIcon Name="chevron-left" Size="16" />
             </button>
-            <span class="mg-nav-label">@MonthLabel</span>
             <button type="button"
                     class="mg-nav-btn"
                     @onclick="NextMonth"
@@ -72,22 +72,10 @@
 
                     @if (c.Items.Count > 0)
                     {
-                        <div class="mg-dots" aria-hidden="true">
-                            @foreach (var item in c.Items.Take(5))
+                        <div class="mg-marks" aria-hidden="true">
+                            @foreach (var element in MarkElements(c.Items))
                             {
-                                <span class="mg-dot @DotClass(item)"></span>
-                            }
-                        </div>
-                        <div class="mg-chips">
-                            @foreach (var item in c.Items.Take(3))
-                            {
-                                <div class="mg-chip @ChipClass(item)">
-                                    <span class="mg-chip-title">@item.Title</span>
-                                </div>
-                            }
-                            @if (c.Items.Count > 3)
-                            {
-                                <span class="mg-overflow">+@(c.Items.Count - 3)</span>
+                                <span class="mg-mark @MarkClass(element)"></span>
                             }
                         </div>
                     }
@@ -312,25 +300,18 @@
             .ThenBy(e => e.Element)
             .ToList();
 
-    private static string DotClass(TItem item) =>
-        item.AccentElement?.ToLowerInvariant() switch
-        {
-            "wood"  => "mg-dot--wood",
-            "fire"  => "mg-dot--fire",
-            "earth" => "mg-dot--earth",
-            "metal" => "mg-dot--metal",
-            "water" => "mg-dot--water",
-            _       => ""
-        };
+    // One underline marker per distinct element present on the day (max 3), preserving feed order.
+    private static IEnumerable<string?> MarkElements(List<TItem> items) =>
+        items.Select(i => i.AccentElement?.ToLowerInvariant()).Distinct().Take(3);
 
-    private static string ChipClass(TItem item) =>
-        item.AccentElement?.ToLowerInvariant() switch
+    private static string MarkClass(string? element) =>
+        element switch
         {
-            "wood"  => "mg-chip--wood",
-            "fire"  => "mg-chip--fire",
-            "earth" => "mg-chip--earth",
-            "metal" => "mg-chip--metal",
-            "water" => "mg-chip--water",
+            "wood"  => "mg-mark--wood",
+            "fire"  => "mg-mark--fire",
+            "earth" => "mg-mark--earth",
+            "metal" => "mg-mark--metal",
+            "water" => "mg-mark--water",
             _       => ""
         };
 }

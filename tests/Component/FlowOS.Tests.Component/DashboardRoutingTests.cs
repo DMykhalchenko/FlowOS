@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Pages;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
@@ -35,9 +36,10 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Home_Redirects_Authenticated_User_To_Dashboard()
+    public void Home_Redirects_Authenticated_Staff_To_Dashboard()
     {
-        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "studio-admin")], "test"));
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "studio-admin"), new Claim(ClaimTypes.Role, FlowOSRoles.Host)], "test"));
         var authenticated = Task.FromResult(new AuthenticationState(user));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -50,6 +52,21 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Home_Redirects_Student_To_Feed()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "student")], "test"));
+        var authenticated = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authenticated)
+            .AddChildContent<Home>());
+
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        Assert.Equal("http://localhost/me/feed", navigation.Uri);
+        Assert.DoesNotContain("Your name on it", cut.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Dashboard_Renders_Workspace_Heading_And_Student_Shortcuts()
     {
         Services.AddAuthorization();
@@ -57,7 +74,8 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
         Services.RemoveAll<IAuthorizationService>();
         Services.AddSingleton<IAuthorizationService, AuthorizationTestSetup.AllowAuthorizationService>();
 
-        var staff = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "studio-owner")], "test"));
+        var staff = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, "studio-owner"), new Claim(ClaimTypes.Role, FlowOSRoles.Host)], "test"));
         var authState = Task.FromResult(new AuthenticationState(staff));
 
         var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -80,5 +98,20 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
         Assert.Contains("/admin/crm", hrefs);
 
         Assert.DoesNotContain(hrefs, h => string.IsNullOrWhiteSpace(h) || h == "#");
+    }
+
+    [Fact]
+    public void Dashboard_Redirects_Student_To_Feed()
+    {
+        var student = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "student")], "test"));
+        var authState = Task.FromResult(new AuthenticationState(student));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<DashboardPage>());
+
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        Assert.Equal("http://localhost/me/feed", navigation.Uri);
+        Assert.Empty(cut.FindAll("h1"));
     }
 }

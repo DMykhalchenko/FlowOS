@@ -7,6 +7,12 @@
     gap: var(--space-3);
 }
 
+/* The feed group-bar drum is a full-bleed top band — flush under the app header and to the
+   shell edges, breaking out of the shell's top/side padding (child component → ::deep). */
+.me-shell ::deep .fr {
+    margin: calc(var(--space-5) * -1) calc(var(--space-4) * -1) 0;
+}
+
 .me-empty {
     margin: 0;
     font-family: var(--sans);
