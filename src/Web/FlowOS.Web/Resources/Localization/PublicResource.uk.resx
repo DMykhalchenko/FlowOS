@@ -955,6 +955,111 @@
   <data name="NewStudents.GoToCrm" xml:space="preserve">
     <value>Перейти до CRM</value>
   </data>
+  <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
+    <value>Нова роль</value>
+  </data>
+  <data name="FeedAssist.Ctx.Start" xml:space="preserve">
+    <value>Почати</value>
+  </data>
+  <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
+    <value>Профіль</value>
+  </data>
+  <data name="FeedAssist.Ctx.Collab" xml:space="preserve">
+    <value>Співпраця</value>
+  </data>
+  <data name="FeedAssist.Ctx.Action" xml:space="preserve">
+    <value>Дія</value>
+  </data>
+  <data name="FeedAssist.Ctx.Team" xml:space="preserve">
+    <value>Команда</value>
+  </data>
+  <data name="FeedAssist.Ctx.Relationships" xml:space="preserve">
+    <value>Зв’язки</value>
+  </data>
+  <data name="FeedAssist.Student.Headline" xml:space="preserve">
+    <value>Тихо у ваших дисциплінах</value>
+  </data>
+  <data name="FeedAssist.Student.Sub" xml:space="preserve">
+    <value>На «{disciplines}» немає подій найближчим часом.</value>
+  </data>
+  <data name="FeedAssist.Student.ChangeDisciplines" xml:space="preserve">
+    <value>Змінити дисципліни →</value>
+  </data>
+  <data name="FeedAssist.Student.YourDisciplines" xml:space="preserve">
+    <value>ваших дисциплінах</value>
+  </data>
+  <data name="FeedAssist.Student.HostTitle" xml:space="preserve">
+    <value>…або як Хост</value>
+  </data>
+  <data name="FeedAssist.Student.HostDetail" xml:space="preserve">
+    <value>Надати простір і умови для занять.</value>
+  </data>
+  <data name="FeedAssist.Student.TeachTitle" xml:space="preserve">
+    <value>Спробувати як Учитель</value>
+  </data>
+  <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
+    <value>Ділитися практикою — потрібні дисципліни.</value>
+  </data>
+  <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
+    <value>Знайти практиків і студії</value>
+  </data>
+  <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
+    <value>Хто веде поруч — і записатися на перше заняття.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
+    <value>Ваших занять ще немає</value>
+  </data>
+  <data name="FeedAssist.Practitioner.Sub" xml:space="preserve">
+    <value>Ви — джерело подій: створіть перше, і воно з’явиться у стрічках учнів.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.ProfileTitle" xml:space="preserve">
+    <value>Заповнити профіль</value>
+  </data>
+  <data name="FeedAssist.Practitioner.ProfileDetail" xml:space="preserve">
+    <value>Ім’я, досвід, галерея — щоб вас впізнавали.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
+    <value>Долучитися до студії</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinDetail" xml:space="preserve">
+    <value>Прийняти запрошення або знайти простір як інструктор.</value>
+  </data>
+  <data name="FeedAssist.Host.Headline" xml:space="preserve">
+    <value>Розклад порожній</value>
+  </data>
+  <data name="FeedAssist.Host.Sub" xml:space="preserve">
+    <value>Наповніть його — заняття стануть доступні для бронювання.</value>
+  </data>
+  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
+    <value>Запросити викладача</value>
+  </data>
+  <data name="FeedAssist.Host.InviteDetail" xml:space="preserve">
+    <value>Зареєстрованого або позаштатного у ростер.</value>
+  </data>
+  <data name="FeedAssist.Create.Title" xml:space="preserve">
+    <value>Створити заняття</value>
+  </data>
+  <data name="FeedAssist.Create.Detail" xml:space="preserve">
+    <value>Тип, час, дні — учні зможуть бронювати.</value>
+  </data>
+  <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
+    <value>Нових учнів поки немає</value>
+  </data>
+  <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
+    <value>Тут з’являться ті, хто долучиться до ваших практик.</value>
+  </data>
+  <data name="FeedAssist.NewStudents.CrmTitle" xml:space="preserve">
+    <value>Переглянути CRM</value>
+  </data>
+  <data name="FeedAssist.NewStudents.CrmDetail" xml:space="preserve">
+    <value>Ваші учні та контакти в одному місці.</value>
+  </data>
+  <data name="FeedAssist.End.Headline" xml:space="preserve">
+    <value>Це поки все</value>
+  </data>
+  <data name="Feed.NoSearchResults" xml:space="preserve">
+    <value>За вашим запитом нічого не знайдено.</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>

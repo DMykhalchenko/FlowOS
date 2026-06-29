@@ -44,6 +44,17 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.DoesNotContain("min-height: 38px", content);
     }
 
+    [Fact]
+    // #1782 — assist barrel cards (FlowFeedAssist) are the action planes of the empty / end-of-feed
+    // state; each must meet the 44px touch target.
+    public void FeedAssistCard_MeetsTouchTarget()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            RepoRoot, "src/Web/FlowOS.Web/Components/Shared/FlowFeedAssist.razor.css"));
+        var rule = ExtractRuleBlock(css, ".fa-card");
+        Assert.Contains("min-height: 44px", rule);
+    }
+
     private static string Read(string relative) =>
         File.ReadAllText(Path.Combine(RepoRoot, Pages, relative));
 

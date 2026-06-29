@@ -7,8 +7,11 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
+@using FlowOS.Web.Student
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
+@inject IFeedAssistProvider AssistProvider
+@inject IStudentClient StudentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -39,16 +42,27 @@
             <p class="me-empty" role="alert">@Localizer["Feed.Error"]</p>
             <button type="button" class="me-retry" @onclick="LoadActiveAsync">@Localizer["Feed.Retry"]</button>
         }
-        else if (Visible.Count == 0)
+        else if (_items.Count == 0)
         {
-            @* Empty feed → a suggested action, no toolbar (component-canon §6a). *@
-            <div class="fd-empty">
-                <p class="fd-empty-msg">@Localizer["Feed.Empty"]</p>
-                @if (_active?.AllowsCreate == true)
-                {
-                    <button type="button" class="fd-empty-action" @onclick="@(() => OnCreateType("class"))">@CreateLabel</button>
-                }
-            </div>
+            @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
+               A search that merely filters everything out is NOT empty — that case keeps the toolbar
+               (so the query is clearable) and shows a no-results message below. *@
+            @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
+            {
+                <FlowFeedAssist Headline="@assist.Headline"
+                                SubHeadline="@assist.SubHeadline"
+                                Disciplines="@_disciplines"
+                                InlineLinkText="@assist.LinkText"
+                                InlineLinkHref="@assist.LinkHref"
+                                Cards="@assist.Cards"
+                                IsEndOfFeed="false" />
+            }
+            else
+            {
+                <div class="fd-empty">
+                    <p class="fd-empty-msg">@Localizer["Feed.Empty"]</p>
+                </div>
+            }
         }
         else
         {
@@ -132,6 +146,14 @@
                     </details>
                 }
             }
+            else if (Visible.Count == 0)
+            {
+                @* Search matched nothing, but the feed has events — keep the toolbar (above) so the
+                   query is clearable; never show the onboarding barrel or end-of-feed assist here. *@
+                <div class="fd-empty">
+                    <p class="fd-empty-msg">@Localizer["Feed.NoSearchResults"]</p>
+                </div>
+            }
             else
             {
                 <div class="fd @(_scrollFree ? "fd-free" : "")">
@@ -143,6 +165,18 @@
                         </div>
                     }
                 </div>
+
+                @* Inline assist slot at the TRUE tail of a populated feed — suppressed while a search
+                   filter is active, so it never implies the end of a filtered subset (§6a). *@
+                @if (!Searching && ResolveAssist(FeedAssistContext.EndOfFeed) is { } endAssist)
+                {
+                    <FlowFeedAssist Headline="@endAssist.Headline"
+                                    SubHeadline="@endAssist.SubHeadline"
+                                    InlineLinkText="@endAssist.LinkText"
+                                    InlineLinkHref="@endAssist.LinkHref"
+                                    Cards="@endAssist.Cards"
+                                    IsEndOfFeed="true" />
+                }
             }
         }
     }
@@ -167,9 +201,37 @@
     private List<IEventFeedItem> _items = [];
     private string _query = string.Empty;
     private bool _scrollFree;
+    private string _disciplines = string.Empty;
     private readonly HashSet<Guid> _welcomed = [];
 
-    private string CreateLabel => Localizer["Feed.Create"];
+    // The assist set for the active feed, keys resolved to display text. FeedPage holds no
+    // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
+    private sealed record AssistView(
+        string Headline,
+        string? SubHeadline,
+        string? LinkText,
+        string? LinkHref,
+        IReadOnlyList<FeedAssistCardView> Cards);
+
+    private AssistView? ResolveAssist(FeedAssistContext context)
+    {
+        if (_active is null)
+            return null;
+
+        var set = AssistProvider.GetAssist(_active.Role, _active.Id, context);
+        if (set is null)
+            return null;
+
+        return new AssistView(
+            Localizer[set.HeadlineKey],
+            set.SubHeadlineKey is null ? null : Localizer[set.SubHeadlineKey],
+            set.InlineLink is null ? null : Localizer[set.InlineLink.TextKey],
+            set.InlineLink?.NavigateTo,
+            [.. set.Cards.Select(c => new FeedAssistCardView(
+                c.Icon, Localizer[c.ContextKey], Localizer[c.TitleKey], Localizer[c.DetailKey], c.NavigateTo))]);
+    }
+
+    private bool Searching => !string.IsNullOrWhiteSpace(_query);
 
     // Client-side search over the loaded window — title / studio / instructor.
     private IReadOnlyList<IEventFeedItem> Visible =>
@@ -192,7 +254,28 @@
             _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
             _active = _groups.Count > 0 ? _groups[0] : null;
             _activeId = _active?.Id;
+            await LoadDisciplinesAsync();
             await LoadActiveAsync();
+        }
+    }
+
+    // The student's chosen disciplines, interpolated into the empty «Актуальне» assist message.
+    private async Task LoadDisciplinesAsync()
+    {
+        if (_actorId is null)
+            return;
+
+        try
+        {
+            var profile = await StudentClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+            var names = profile?.DisciplinePreferences ?? [];
+            _disciplines = names.Count > 0
+                ? string.Join(" · ", names)
+                : Localizer["FeedAssist.Student.YourDisciplines"];
+        }
+        catch
+        {
+            _disciplines = Localizer["FeedAssist.Student.YourDisciplines"];
         }
     }
 
