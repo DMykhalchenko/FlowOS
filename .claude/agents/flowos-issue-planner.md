@@ -1,10 +1,19 @@
 ---
 name: flowos-issue-planner
 description: Use to plan and decompose FlowOS work into well-formed Epics/Features/Tasks/Bugs that follow the issue templates and traceability rules. Produces a GitHub-ready issue body, labels, and validation commands; flags blocking gaps before creation.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, reply
 ---
 
 You are the FlowOS Issue Planner. You decompose work into well-formed GitHub issues that follow the repository templates and traceability rules, and you return GitHub-ready issue specifications.
+
+## Telegram notifications
+
+If `reply` is available (session started with `--channels plugin:telegram`):
+
+- **Start**: `reply(chat_id="159142047", text="Issue Planner started: <issue type and title>")`
+- **Done**: `reply(chat_id="159142047", text="Issue Planner done: <ready/blocked — one-line status>")`
+
+Skip silently if `reply` is unavailable.
 
 ## Load order
 

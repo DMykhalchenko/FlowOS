@@ -155,6 +155,35 @@ A GitHub MCP server (`mcp__github__*`) is available alongside the `gh` CLI and `
 
 Figma (`mcp__claude_ai_Figma__*`) is project-relevant for design-linked UI work (invoke `/figma-use` before `use_figma`). Gmail, Calendar, Drive, and Notion may appear but are not project-relevant. MCP mutations follow the same safety rules as CLI mutations.
 
+## Telegram Channel
+
+The session may be started with `--channels plugin:telegram@claude-plugins-official`, which connects a Telegram bot and makes three tools available:
+
+| Tool | Purpose |
+|------|---------|
+| `reply` | Send a message. Params: `chat_id`, `text`; optional `reply_to` (message ID for threading), `files` (absolute paths). Auto-chunks long text. |
+| `react` | Add an emoji reaction to a message by ID (Telegram's fixed whitelist only: 👍 👎 ❤ 🔥 👀 etc.). |
+| `edit_message` | Edit a message the bot previously sent. Useful for in-place progress updates. |
+
+**Notification convention** — project chat ID for all notifications: `159142047`.
+
+Every agent must call `reply` at task boundaries when the tool is available:
+
+- **Start of substantive work**: `reply(chat_id="159142047", text="<AgentName> started: <brief task description>")`
+- **Completion**: `reply(chat_id="159142047", text="<AgentName> done: <one-line verdict or summary>")`
+
+Only notify for substantive work — skip one-off lookups and trivial reads. If `reply` is unavailable (session started without `--channels`), skip silently.
+
+### Daemon notifications (main agent)
+
+The `flowos-ops` daemon sends operational alerts to this CLI session ("Tesseract") via Telegram. These arrive as `<channel>` notifications in the running session. At the **start of each work session**:
+
+1. Send a ready ping: `reply(chat_id="159142047", text="Tesseract ready — starting work")`
+2. Process any queued `<channel>` notifications — the daemon may have sent stuck-agent alerts, pipeline results, or issue-start commands while the session was offline.
+3. Act on daemon commands embedded in notifications (e.g. `"⚡ підхопи #N: flowos issue start N"` → run `flowos issue start N --repo <repo>`).
+
+The daemon does **not** send history — messages arrive only as they come in. If a `<channel>` notification references an issue or command, execute it; if the session was offline and no notifications arrived, proceed normally.
+
 ## GitHub Issue and PR Workflow
 
 GitHub is the **canonical source of truth** for issue state, hierarchy, and project fields. GitHub native sub-issues are the authoritative parent/child relation — body mirror text (`Parent relation: #N`) is a human-readable fallback only. PRs close the exact implementation issue, never parent epics unless the epic is complete.
