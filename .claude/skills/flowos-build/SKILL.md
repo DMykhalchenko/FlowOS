@@ -6,10 +6,12 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 # FlowOS Build & Test Reference
 
 ```sh
-# Fast check — build + unit tests (the pre-commit hook runs this automatically)
+# Fast check — build + unit tests. Pre-commit runs this ONLY when FLOWOS_HOOK_BUILD=1
+# (opt-in); by default the build is non-blocking and runs on push via the daemon pipeline.
 ./dev.ps1 fast
 
-# Full CI — build + unit tests + coverage XML + format check (the pre-push hook runs this)
+# Full CI — build + unit tests + coverage XML + format check. Pre-push runs this ONLY when
+# FLOWOS_HOOK_CI=1 (opt-in); by default local CI is skipped and the daemon pipeline reports flowos/ci.
 ./dev.ps1 ci
 
 # Unit tests only, with Coverlet XML + HTML report (artifacts/coverage-report/)
@@ -28,7 +30,7 @@ description: FlowOS build, test, and coverage commands (./dev.ps1 fast|ci|covera
 
 Coverage HTML report is written to `artifacts/coverage-report/index.html`. `reportgenerator` must be installed first — `./dev.ps1 setup` handles this.
 
-If the pre-commit hook fails, fix the issue — never use `--no-verify`. Do not run `./dev.ps1 fast` separately just before committing; the hook does it, and a build-stamp cache skips duplicate runs.
+**Gates are non-blocking by default** — build and tests never block `commit`/`push`. Pre-commit runs only fast, security-relevant checks (gitleaks secret scan + `dotnet format` of staged files); pre-push skips local CI. Build + tests run on push via the daemon pipeline, which reports the `flowos/ci` check on the PR. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`) — both stamp-cached (below). If a gate (or a hook check) fails, fix it — never use `--no-verify`. SSH push drops (`Connection closed by remote host`) are mitigated by a keepalive: `git config core.sshCommand "ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=4"`.
 
 ## Build-stamp cache — avoiding duplicate runs
 
