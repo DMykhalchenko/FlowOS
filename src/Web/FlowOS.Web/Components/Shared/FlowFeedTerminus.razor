@@ -1,0 +1,18 @@
+@* FlowFeedTerminus — the «в календар» feed cap (component-canon §6a / strichka.html). The feed's
+   always-last element: a downward jump to the calendar where history continues, never infinite
+   scroll. Nothing renders below it. TRC-IA-NAV-001 — a forward destination, not a «← Back». *@
+
+<a class="ft-cap" href="@Href">
+    <span class="ft-arr" aria-hidden="true"><FlowIcon Name="chevron-down" Size="20" /></span>
+    <span class="ft-label">@Label</span>
+    @if (!string.IsNullOrWhiteSpace(SubLabel))
+    {
+        <span class="ft-sub">@SubLabel</span>
+    }
+</a>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+    [Parameter] public string? SubLabel { get; set; }
+    [Parameter] public string Href { get; set; } = "/calendar";
+}
