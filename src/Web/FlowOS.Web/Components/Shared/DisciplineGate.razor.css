@@ -196,7 +196,9 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 14px 0 96px;
+    /* Bottom clearance for the floating dock (~76px) + the home-indicator inset, since the
+       full-bleed surface drops flow-content's own safe-area padding (#1778). */
+    padding: 14px 0 calc(96px + env(safe-area-inset-bottom));
     scrollbar-width: thin;
     scrollbar-color: var(--take-lo) transparent;
 }
