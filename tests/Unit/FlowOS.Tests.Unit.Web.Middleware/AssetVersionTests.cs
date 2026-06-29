@@ -1,0 +1,80 @@
+using FlowOS.Web;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Web.Middleware;
+
+public sealed class AssetVersionTests
+{
+    [Fact]
+    public void Token_ChangesWhenAHandLinkedAssetChanges()
+    {
+        var root = NewWebRoot();
+        try
+        {
+            WriteAsset(root, "css/app.css", "body{color:red}");
+            AssetVersion.Initialize(MakeEnv(root));
+            var before = AssetVersion.Current;
+
+            WriteAsset(root, "css/app.css", "body{color:blue}");
+            AssetVersion.Initialize(MakeEnv(root));
+            var after = AssetVersion.Current;
+
+            Assert.NotEqual(before, after);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Token_IsStable_WhenAssetsAreUnchanged()
+    {
+        var root = NewWebRoot();
+        try
+        {
+            WriteAsset(root, "css/app.css", "body{color:red}");
+            WriteAsset(root, "FlowOS.Web.styles.css", ".x{display:none}");
+
+            AssetVersion.Initialize(MakeEnv(root));
+            var first = AssetVersion.Current;
+            AssetVersion.Initialize(MakeEnv(root));
+            var second = AssetVersion.Current;
+
+            Assert.Equal(first, second);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static string NewWebRoot()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "flowos-assetver-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        return root;
+    }
+
+    private static void WriteAsset(string root, string relative, string content)
+    {
+        var path = Path.Combine(root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+    }
+
+    private static IWebHostEnvironment MakeEnv(string webRoot) =>
+        new FakeWebHostEnvironment { WebRootPath = webRoot };
+
+    private sealed class FakeWebHostEnvironment : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = "Production";
+        public string ApplicationName { get; set; } = "FlowOS.Web";
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string WebRootPath { get; set; } = "";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+    }
+}
