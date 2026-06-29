@@ -1060,6 +1060,12 @@
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>За вашим запитом нічого не знайдено.</value>
   </data>
+  <data name="Feed.ToCalendar" xml:space="preserve">
+    <value>В календар</value>
+  </data>
+  <data name="Feed.ToCalendarSub" xml:space="preserve">
+    <value>далі — історія у календарі</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Історія записів — FlowOS</value>
   </data>

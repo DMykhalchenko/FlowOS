@@ -1060,6 +1060,12 @@
   <data name="Feed.NoSearchResults" xml:space="preserve">
     <value>Nothing matches your search.</value>
   </data>
+  <data name="Feed.ToCalendar" xml:space="preserve">
+    <value>Open calendar</value>
+  </data>
+  <data name="Feed.ToCalendarSub" xml:space="preserve">
+    <value>history continues in the calendar</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>

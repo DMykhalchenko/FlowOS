@@ -55,6 +55,17 @@ public sealed class SystemPageTouchTargetGuardTests
         Assert.Contains("min-height: 44px", rule);
     }
 
+    [Fact]
+    // #1784 — the «в календар» feed terminus (FlowFeedTerminus) is a tappable jump to the calendar;
+    // it must meet the 44px touch target.
+    public void FeedTerminus_MeetsTouchTarget()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            RepoRoot, "src/Web/FlowOS.Web/Components/Shared/FlowFeedTerminus.razor.css"));
+        var rule = ExtractRuleBlock(css, ".ft-cap");
+        Assert.Contains("min-height: 44px", rule);
+    }
+
     private static string Read(string relative) =>
         File.ReadAllText(Path.Combine(RepoRoot, Pages, relative));
 

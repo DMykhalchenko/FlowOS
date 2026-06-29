@@ -1,0 +1,41 @@
+/* FlowFeedTerminus — the «в календар» feed cap (component-canon §6a / strichka.html). A centred
+   downward jump to the calendar where history continues; the feed's last element, never a box. */
+
+.ft-cap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 44px;
+    padding: 10px 0 18px;
+    text-decoration: none;
+    color: var(--sumi-3);
+    cursor: pointer;
+}
+
+.ft-arr {
+    display: inline-flex;
+    color: var(--sumi-3);
+}
+
+.ft-label {
+    font: 600 13px/1.2 var(--sans);
+    color: var(--take);
+    text-shadow: 0 0 6px var(--take-glow);
+}
+
+.ft-sub {
+    font-size: 10px;
+    color: var(--sumi-4);
+}
+
+.ft-cap:hover .ft-label,
+.ft-cap:focus-visible .ft-label {
+    text-shadow: 0 0 10px var(--take-glow);
+}
+
+.ft-cap:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 8px;
+}
