@@ -1471,8 +1471,14 @@ a {
    FlowAppView renders this three-zone grid. Flow-content scrolls within the
    shell; each zone controls its own overflow. Pattern: docs/patterns/blazor-patterns.md */
 
-/* Remove flow-content padding when it contains an app-shell view so zones fill flush */
-.flow-content:has(.flow-app-view) {
+/* Collapse flow-content padding for fixed-viewport shells so their zones fill flush: the
+   app-shell view, and the settings/disciplines drum surface — flush under the header and full
+   width, its own top band + dock owning the spacing. The disciplines loading placeholder
+   (.disc-loading) is included so the collapse doesn't flash a padded → flush layout shift on
+   first paint before the gate mounts (#1778). */
+.flow-content:has(.flow-app-view),
+.flow-content:has(.disc-gate--shell),
+.flow-content:has(.disc-loading) {
     padding: 0;
 }
 
