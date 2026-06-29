@@ -59,11 +59,17 @@
     text-transform: capitalize;
 }
 
-/* Grid — 7 columns, borderless and airy (no cell lines, no outer frame) */
+/* Grid — 7 columns, borderless and airy (no cell lines, no outer frame). The header row stays
+   compact (auto); week rows are 1fr so the grid fills any height it's given (mobile fills to the
+   dock — see the narrow media query). With no constraining height (desktop) 1fr collapses to the
+   cells' min-height, so the airy default is unchanged. */
 .mg-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
     gap: 2px 0;
+    min-height: 0;
 }
 
 /* Day-of-week header — plain small caps, no band */
@@ -207,51 +213,78 @@
 /* ── Day mini-menu — in-flow sheet. Narrow: it PUSHES the calendar to the top half (a 50/50
    split, never an overlay — component-canon §5). Wide: the master-detail side column. ─────── */
 
+/* Canon: no boxed panels. The day-detail is a tonal region — on wide a master-detail column split
+   by a single vertical line; on mobile a bottom-sheet (grip + rounded top + soft lift). Both set
+   per breakpoint below. */
 .mg-panel {
-    background: var(--paper);
-    border: 1px solid var(--line-1);
-    border-radius: 14px;
-    overflow: hidden;
     overflow-y: auto;
     animation: mg-sheet-in .18s ease;
 }
+
+/* Grip is a mobile-sheet affordance only; the wide master-detail has no drag handle. */
+.mg-panel-grip { display: none; }
 
 @keyframes mg-sheet-in {
     from { transform: translateY(24px); opacity: 0; }
     to   { transform: translateY(0);    opacity: 1; }
 }
 
-/* Narrow: a vertical split — the calendar compresses into the top half, the sheet takes the
-   bottom half in normal flow (no scrim, no fixed overlay). Close → calendar expands back. */
 @media (max-width: 767px) {
-    .mg-shell--has-panel {
-        display: flex;
-        flex-direction: column;
-        /* Fill the content area but keep the split clear of the floating dock at the bottom
-           (header + dock-clearance; notch-adaptive). */
+    /* The calendar fills the content area down to the dock by default; its week rows distribute to
+       fill the height (header + dock-clearance reserved; notch-adaptive). The day-detail sheet only
+       claims the bottom half when the user opens it. #1779 */
+    .mg-shell {
         height: calc(100dvh - 168px - env(safe-area-inset-top, 0px));
-        gap: var(--space-2);
     }
 
-    .mg-shell--has-panel .mg-grid {
-        flex: 1 1 0;
-        min-height: 0;
-        overflow-y: auto;
+    /* User-opened sheet → a vertical split: the calendar compresses into the top, the sheet takes
+       the bottom half in normal flow (no scrim, no fixed overlay — component-canon §5). The default
+       today-focus (.mg-shell--panel-default) is master-detail-on-wide only, so it is excluded here:
+       on mobile the sheet stays closed and the grid keeps the full height until the user taps. */
+    /* The calendar recedes (dim) while the sheet has focus — it is not compressed; the sheet floats
+       over its lower half and over the dock (canon — the sheet comes forward). */
+    .mg-shell--has-panel:not(.mg-shell--panel-default) .mg-grid {
+        opacity: .5;
+        transition: opacity .18s ease;
     }
 
-    .mg-shell--has-panel .mg-panel {
-        flex: 0 0 auto;
-        max-height: 50%;
-        border-radius: 14px 14px 0 0;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+    /* Canonical bottom-sheet: fixed, FULL WIDTH, slides up from the bottom OVER the nav-dock
+       (dock z-index 30 → sheet sits above). Grip + rounded top + soft lift; not an in-flow split,
+       not a boxed panel. */
+    .mg-shell--has-panel:not(.mg-shell--panel-default) .mg-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 41;
+        max-height: 56dvh;
+        background: var(--paper-1);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -12px 32px -12px rgba(0, 0, 0, .4);
+        padding-bottom: max(env(safe-area-inset-bottom), 14px);
+        animation: mg-sheet-in .2s ease;
     }
+
+    /* Grip — the drag affordance at the top of the sheet (mobile only). */
+    .mg-panel-grip {
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--line-1);
+        margin: 8px auto 2px;
+    }
+
+    .mg-shell--panel-default .mg-panel { display: none; }
 }
 
-/* Wide: the panel sits as the master-detail side column (grid placement set at the top). */
+/* Wide: the day-detail is the master-detail side column (grid placement set at the top). It is the
+   full-height right zone separated from the calendar by a single vertical line — its only neighbour
+   is on the left. No box. */
 @media (min-width: 768px) {
     .mg-panel {
-        border-radius: 8px;
-        align-self: start;
+        align-self: stretch;
+        border-left: 1px solid var(--line-1);
         animation: mg-panel-in .15s ease;
     }
 
@@ -261,13 +294,14 @@
     }
 }
 
+/* Header sits on the detail's own tone — separated from the body only by its bottom line (the body
+   is its neighbour). No filled band, no box. */
 .mg-panel-hdr {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line-1);
-    background: var(--paper-1);
     flex-wrap: wrap;
     gap: var(--space-1);
 }
