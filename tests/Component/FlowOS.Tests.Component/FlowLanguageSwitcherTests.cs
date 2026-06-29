@@ -23,6 +23,19 @@ public sealed class FlowLanguageSwitcherTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Ukrainian_DisplaysUaBadge_WhileKeepingUkCultureValue()
+    {
+        var cut = Render<FlowLanguageSwitcher>();
+
+        var uk = cut.FindAll("button.flow-lang-option").Single(b => b.GetAttribute("value") == "uk");
+        var en = cut.FindAll("button.flow-lang-option").Single(b => b.GetAttribute("value") == "en");
+
+        Assert.Equal("UA", uk.TextContent.Trim());
+        Assert.Equal("uk", uk.GetAttribute("value"));   // culture code stays ISO 639-1
+        Assert.Equal("EN", en.TextContent.Trim());
+    }
+
+    [Fact]
     public void MarksActiveCulture_FromCurrentUiCulture()
     {
         var original = CultureInfo.CurrentUICulture;
