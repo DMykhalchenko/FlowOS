@@ -57,10 +57,12 @@ trust-economy.md (light model).
 
 ## Icons — already decided (see TRC-ICON-ADAPTER-001)
 
-`washi-icon-style-options.html` is the style picker. CHOSEN: **Solar for the MVP** (via the adapter),
-**custom washi set in style 4 (kamon/crest — silhouette in a thin ring) as the post-MVP meta.** Keep
-`washi-icon-style-options.html` as the style reference for that future set; it rhymes with the ouroboros
-ring and the type squircle. Do NOT draw a custom set now.
+`washi-icon-style-options.html` is the style picker. CHOSEN: **Solar for the MVP** (via the adapter).
+The **crest container** (style 4 — silhouette in a thin ring) is **promoted to shell slots now**
+(top-bar + empty-state / standalone lead) as the global `.s-crest` ring — see icon-system-spec
+§Container shapes (issue #1785). It rhymes with the ouroboros ring and the type squircle; NavDock keeps
+its own bare icons. The **custom-drawn washi glyph set** in that style remains the **post-MVP meta** —
+keep `washi-icon-style-options.html` as its reference; do NOT draw a custom set now.
 
 ## Logo / wordmark (brand, not UI patterns)
 

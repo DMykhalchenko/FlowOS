@@ -115,6 +115,7 @@ Visual canon: `brand-assets/pages/flow-feeds.html` (supersedes the intermediate 
 - Geometric **line** icons, `stroke: currentColor`, viewBox `0 0 24 24`. Requested by **semantic name** (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …) via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.
 - **Optical tiers**, sized to context: inline ~14 · nav ~18–20 · card/summary ~22 · empty-state ~34. Stroke-width context-driven; one accent fill permitted, otherwise no fills.
 - **Type icons sit in a squircle** (thin contour, type colour). **Person = ouroboros/circle, not from the icon set.** Icons may carry an optional take-glow when they ARE the accent; never colour-as-meaning alone.
+- **Accent containers are one family:** type → **squircle**, person → **ouroboros/circle**, **shell-chrome actions and standalone / empty-state lead icons → crest** — a thin `currentColor` ring via the global **`.s-crest`** utility (single source in `app.css`; padding-only → no layout shift; no fill; inherits state colour, resting `--sumi-2` → focus/active `--take`). **NavDock keeps its own bare icons** (top-bar and nav-dock may diverge); never on data-dense list rows. See icon-system-spec §Container shapes (TRC-ICON-ADAPTER-001).
 
 ---
 

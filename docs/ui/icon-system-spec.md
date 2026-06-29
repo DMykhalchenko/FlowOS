@@ -37,6 +37,30 @@ brand-assets/washi-icon-style-options.html and washi-icon-detail-density.html.
 
 ---
 
+## Container shapes (accent family)
+
+The glyph style above is independent of the **container** an icon may sit in. Three
+thin-contour containers form one family, each owning a class of icon:
+
+| Container | Owns | Mechanism |
+|-----------|------|-----------|
+| **squircle** (`border-radius:~33%`) | type / entity icons, in type colour | wrapper at call site (e.g. `FlowMonthGrid`) |
+| **ouroboros / circle** | person / avatar | avatar wrapper |
+| **crest** — thin ring (kamon / Style 4) | shell-chrome actions and standalone / empty-state lead icons | global `.s-crest` utility (`app.css`) |
+
+`.s-crest` is a **1.4px `currentColor` ring**, **`padding`-only** (no width/height, so no
+layout shift), **no fill**. The ring inherits the surface's text colour, so it follows
+resting/hover/active state automatically (resting `--sumi-2`, focus/active `--take`).
+Promoted from the post-MVP note in `_drafts/brand-assets-salvage-map.md` to in-MVP for
+these slots (TRC-ICON-ADAPTER-001, issue #1785).
+
+**Scope:** top-bar actions and empty-state / standalone lead icons. **NavDock keeps its
+own bare treatment** — the bottom nav and the top-bar are allowed independent icon
+designs; never force the ring onto data-dense list rows. The crest is a thin *ring*, not
+the rejected hanko/seal *fill* (Style 3) — that rejection still stands.
+
+---
+
 ## Optical size tiers
 
 Three tiers, each drawn for its context. One glyph form, line weight constant.
