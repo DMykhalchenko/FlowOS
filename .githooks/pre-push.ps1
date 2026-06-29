@@ -80,22 +80,30 @@ $ciStamp = if (-not [string]::IsNullOrWhiteSpace($headHash)) {
     Join-Path $stampDir "ci-$headHash.stamp"
 } else { $null }
 
-if ($env:FLOWOS_HOOK_CI -eq "0") {
-    Write-Host "FlowOS pre-push: CI skipped (FLOWOS_HOOK_CI=0 — set by 'work finish', which runs tests async via 'ci test')." -ForegroundColor DarkGray
-} elseif ($env:FLOWOS_HOOK_INTEGRATION -eq "1") {
+# Local CI is NON-BLOCKING by default — a push must not wait on a full build+test
+# run. The daemon pipeline runs build + test on the pushed branch and reports the
+# flowos/ci check on the PR, so correctness is still enforced, just off the push's
+# critical path. Opt in to a local synchronous gate with FLOWOS_HOOK_CI=1 (or
+# FLOWOS_HOOK_INTEGRATION=1 for the container suite). FLOWOS_HOOK_CI=0 (set by
+# 'flowos issue finish') and an unset value both take the non-blocking path.
+if ($env:FLOWOS_HOOK_INTEGRATION -eq "1") {
     Write-Host "FlowOS pre-push: running ./dev.ps1 integration (FLOWOS_HOOK_INTEGRATION=1)"
     & $devScript integration
 
     if ($LASTEXITCODE -ne 0) {
         throw "FlowOS pre-push checks failed."
     }
-} elseif ($ciStamp -and (Test-Path -LiteralPath $ciStamp)) {
-    Write-Host "FlowOS pre-push: CI stamp found for HEAD — skipping ./dev.ps1 ci (already passed)." -ForegroundColor DarkGray
-} else {
-    Write-Host "FlowOS pre-push: running ./dev.ps1 ci"
-    & $devScript ci
+} elseif ($env:FLOWOS_HOOK_CI -eq "1") {
+    if ($ciStamp -and (Test-Path -LiteralPath $ciStamp)) {
+        Write-Host "FlowOS pre-push: CI stamp found for HEAD — skipping ./dev.ps1 ci (already passed)." -ForegroundColor DarkGray
+    } else {
+        Write-Host "FlowOS pre-push: running ./dev.ps1 ci (FLOWOS_HOOK_CI=1)"
+        & $devScript ci
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "FlowOS pre-push checks failed."
+        if ($LASTEXITCODE -ne 0) {
+            throw "FlowOS pre-push checks failed."
+        }
     }
+} else {
+    Write-Host "FlowOS pre-push: local CI skipped (non-blocking gate). The daemon pipeline runs build + test on the pushed branch and reports the flowos/ci check on the PR; opt in to a local sync gate with FLOWOS_HOOK_CI=1." -ForegroundColor DarkGray
 }

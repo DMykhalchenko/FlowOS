@@ -149,21 +149,30 @@ if (-not $hasCompilable) {
     exit 0
 }
 
-$stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
-$stagedTreeHash = (& git write-tree 2>$null).Trim()
-$fastStamp = if (-not [string]::IsNullOrWhiteSpace($stagedTreeHash)) {
-    Join-Path $stampDir "fast-$stagedTreeHash.stamp"
-} else { $null }
+# The build gate is NON-BLOCKING by default — a commit must not wait on a full
+# solution build. Build + tests run on push via the daemon pipeline, which reports
+# the flowos/ci check on the PR. Opt in to a local synchronous build (stamp-cached)
+# with FLOWOS_HOOK_BUILD=1. gitleaks + staged-file format above stay synchronous —
+# they are fast and security-relevant.
+if ($env:FLOWOS_HOOK_BUILD -eq "1") {
+    $stampDir = Join-Path $repoRoot ".tmp\flowos\build-stamp"
+    $stagedTreeHash = (& git write-tree 2>$null).Trim()
+    $fastStamp = if (-not [string]::IsNullOrWhiteSpace($stagedTreeHash)) {
+        Join-Path $stampDir "fast-$stagedTreeHash.stamp"
+    } else { $null }
 
-if ($fastStamp -and (Test-Path -LiteralPath $fastStamp)) {
-    Write-Host "FlowOS pre-commit: build stamp found for staged tree — skipping ./dev.ps1 fast (already passed)." -ForegroundColor DarkGray
-} else {
-    Write-Host "FlowOS pre-commit: running ./dev.ps1 fast"
-    & $devScript fast
+    if ($fastStamp -and (Test-Path -LiteralPath $fastStamp)) {
+        Write-Host "FlowOS pre-commit: build stamp found for staged tree — skipping ./dev.ps1 fast (already passed)." -ForegroundColor DarkGray
+    } else {
+        Write-Host "FlowOS pre-commit: running ./dev.ps1 fast (FLOWOS_HOOK_BUILD=1)"
+        & $devScript fast
 
-    if ($LASTEXITCODE -ne 0) {
-        throw "FlowOS pre-commit checks failed."
+        if ($LASTEXITCODE -ne 0) {
+            throw "FlowOS pre-commit checks failed."
+        }
     }
+} else {
+    Write-Host "FlowOS pre-commit: build skipped (non-blocking gate). Build + tests run on push via the daemon pipeline (flowos/ci check); opt in to a local sync build with FLOWOS_HOOK_BUILD=1." -ForegroundColor DarkGray
 }
 
 # Rebuild context index so guide.md stays fresh (daemon may be offline — non-blocking)
