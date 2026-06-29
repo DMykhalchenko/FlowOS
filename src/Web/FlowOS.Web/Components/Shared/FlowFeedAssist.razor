@@ -93,7 +93,7 @@
     // or a button (end-of-feed, opens the detail) — only the wrapper and arrow glyph differ.
     private RenderFragment CardBody(FeedAssistCardView card, string arrow) => __builder =>
     {
-        <span class="fa-acc" aria-hidden="true"><FlowIcon Name="@card.Icon" Size="22" /></span>
+        <span class="fa-acc" aria-hidden="true"><span class="s-crest"><FlowIcon Name="@card.Icon" Size="22" /></span></span>
         <span class="fa-cb">
             <span class="fa-ctx">@card.Context</span>
             <span class="fa-ess">@card.Title</span>

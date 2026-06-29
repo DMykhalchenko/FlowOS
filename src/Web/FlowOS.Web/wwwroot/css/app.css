@@ -80,6 +80,21 @@ a {
     text-overflow: ellipsis;
 }
 
+/* ── Crest icon wrapper — kamon / Style 4: a FlowIcon silhouette inside a thin ring.
+   The promoted shell icon language (icon-system-spec §Style, TRC-ICON-ADAPTER-001).
+   Single source — never re-declared in a scoped .razor.css. The ring inherits the
+   surface's text colour via currentColor, so it follows nav/hover/active state
+   (resting ~--sumi-2) instead of pinning a dead colour. Padding-only sizing → no
+   layout shift; wrap a bare shell-slot FlowIcon, not data-dense list rows. ── */
+.s-crest {
+    display: grid;
+    place-items: center;
+    padding: 5px;
+    border: 1.4px solid currentColor;
+    border-radius: 50%;
+    line-height: 0;
+}
+
 /* ── Action buttons — primary = a lit key, no solid fill (control-language §3) ── */
 .flow-btn-publish,
 .rz-button-primary {
