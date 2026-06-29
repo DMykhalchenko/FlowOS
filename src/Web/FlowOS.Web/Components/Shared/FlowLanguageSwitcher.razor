@@ -11,7 +11,7 @@
         var ariaCurrent = isActive ? "true" : null;
         <button type="submit" name="culture" value="@lang" disabled="@isActive"
                 class="@cssClass" aria-current="@ariaCurrent" title="@NativeName(lang)">
-            @lang.ToUpperInvariant()
+            @DisplayLabel(lang)
         </button>
     }
 </form>
@@ -22,6 +22,15 @@
     private static string Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
     private string ReturnUrl => "/" + Nav.ToBaseRelativePath(Nav.Uri);
+
+    // Short badge label. Decoupled from the culture code: "uk" is the correct ISO 639-1
+    // language code (kept as the submitted value), but as a badge it reads as United Kingdom —
+    // so Ukrainian shows the country mark "UA".
+    private static string DisplayLabel(string lang) => lang switch
+    {
+        "uk" => "UA",
+        _ => lang.ToUpperInvariant(),
+    };
 
     private static string NativeName(string lang) => lang switch
     {
