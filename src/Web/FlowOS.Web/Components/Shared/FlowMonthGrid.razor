@@ -3,7 +3,7 @@
 @inject IStringLocalizer<PublicResource> Localizer
 @inject NavigationManager Nav
 
-<div class="mg-shell @(_panelDay is not null ? "mg-shell--has-panel" : "")">
+<div class="mg-shell @(_panelDay is not null ? "mg-shell--has-panel" : "") @(_panelDay is not null && !_panelUserOpened ? "mg-shell--panel-default" : "")">
     <div class="mg-toolbar">
         <span class="mg-nav-label">@MonthLabel</span>
         <div class="mg-nav">
@@ -93,6 +93,7 @@
                  tabindex="-1"
                  @ref="_panelRef"
                  @onkeydown="OnPanelKeyDown">
+                <div class="mg-panel-grip" aria-hidden="true"></div>
                 <div class="mg-panel-hdr">
                     <div class="mg-panel-hdr-sub">@Localizer["Calendar.DayMenuSub"]</div>
                     <span class="mg-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
@@ -153,6 +154,9 @@
     private List<DayCell> _cells = [];
     private DayCell? _panelDay;
     private List<FeedTypeEntry> _panelTypes = [];
+    // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
+    // panel the user opened by tapping a day (sheet shows on mobile too). #1779
+    private bool _panelUserOpened;
     private ElementReference _panelRef;
     private bool _focusPanelOnRender;
 
@@ -171,6 +175,21 @@
         _year = today.Year;
         _month = today.Month;
         await LoadMonthAsync();
+        SelectTodayByDefault();
+    }
+
+    // Focus today on first open (calendar canon — "наступний крок": lead to the nearest event).
+    // Wide screens render it as the master-detail; mobile keeps the sheet closed (CSS) until the
+    // user taps a day. Month navigation does not re-trigger this. #1779
+    private void SelectTodayByDefault()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cell = _cells.FirstOrDefault(c => c.Date == today && c.IsCurrentMonth);
+        if (cell is null) return;
+        _panelDay = cell;
+        _panelTypes = ComputeTypes(cell.Items);
+        _panelUserOpened = false;
+        _focusPanelOnRender = false;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -200,7 +219,9 @@
 
     private async Task ToggleDay(DayCell cell)
     {
-        if (_panelDay?.Date == cell.Date)
+        // Only a user-opened panel toggles shut on re-tap; tapping the default today-focus opens it
+        // (so the mobile sheet, hidden by default, appears) rather than closing the selection. #1779
+        if (_panelDay?.Date == cell.Date && _panelUserOpened)
         {
             ClosePanel();
         }
@@ -208,6 +229,7 @@
         {
             _panelDay = cell;
             _panelTypes = ComputeTypes(cell.Items);
+            _panelUserOpened = true;
             _focusPanelOnRender = true;
             await OnDateClick.InvokeAsync(cell.Date);
         }
@@ -217,6 +239,7 @@
     {
         _panelDay = null;
         _panelTypes = [];
+        _panelUserOpened = false;
         _focusPanelOnRender = false;
     }
 

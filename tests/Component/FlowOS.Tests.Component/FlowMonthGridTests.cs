@@ -157,6 +157,42 @@ public sealed class FlowMonthGridTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".mg-shell--has-panel"));
     }
 
+    [Fact]
+    public async Task MonthGrid_OnLoad_SelectsTodayWithDefaultPanel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderGrid([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+
+        // Today is pre-selected on open (calendar canon — focus the nearest event) ...
+        var selected = cut.FindAll(".mg-cell--selected");
+        Assert.Single(selected);
+        Assert.Contains("mg-cell--today", selected[0].ClassList);
+        // ... and surfaced as the default panel: master-detail on wide; CSS keeps the mobile sheet
+        // closed (the --panel-default marker drives that). #1779
+        Assert.Single(cut.FindAll(".mg-panel"));
+        Assert.Single(cut.FindAll(".mg-shell--panel-default"));
+    }
+
+    [Fact]
+    public async Task MonthGrid_TappingDefaultToday_PromotesToUserPanel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderGrid([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".mg-cell").Count > 0);
+        Assert.Single(cut.FindAll(".mg-shell--panel-default"));
+
+        // Tapping the default-selected today opens it as a user panel (so the mobile sheet appears)
+        // rather than toggling the selection shut. #1779
+        await cut.Find(".mg-cell--today").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".mg-shell--panel-default"));
+        Assert.Single(cut.FindAll(".mg-shell--has-panel"));
+        Assert.Single(cut.FindAll(".mg-panel"));
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private IRenderedComponent<FlowMonthGrid<TestCalItem>> RenderGrid(
