@@ -955,6 +955,111 @@
   <data name="NewStudents.GoToCrm" xml:space="preserve">
     <value>Go to CRM</value>
   </data>
+  <data name="FeedAssist.Ctx.NewRole" xml:space="preserve">
+    <value>New role</value>
+  </data>
+  <data name="FeedAssist.Ctx.Start" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="FeedAssist.Ctx.Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="FeedAssist.Ctx.Collab" xml:space="preserve">
+    <value>Collaboration</value>
+  </data>
+  <data name="FeedAssist.Ctx.Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="FeedAssist.Ctx.Team" xml:space="preserve">
+    <value>Team</value>
+  </data>
+  <data name="FeedAssist.Ctx.Relationships" xml:space="preserve">
+    <value>Relationships</value>
+  </data>
+  <data name="FeedAssist.Student.Headline" xml:space="preserve">
+    <value>Quiet across your disciplines</value>
+  </data>
+  <data name="FeedAssist.Student.Sub" xml:space="preserve">
+    <value>No upcoming events in «{disciplines}».</value>
+  </data>
+  <data name="FeedAssist.Student.ChangeDisciplines" xml:space="preserve">
+    <value>Change disciplines →</value>
+  </data>
+  <data name="FeedAssist.Student.YourDisciplines" xml:space="preserve">
+    <value>your disciplines</value>
+  </data>
+  <data name="FeedAssist.Student.HostTitle" xml:space="preserve">
+    <value>…or as a Host</value>
+  </data>
+  <data name="FeedAssist.Student.HostDetail" xml:space="preserve">
+    <value>Offer a space and conditions for classes.</value>
+  </data>
+  <data name="FeedAssist.Student.TeachTitle" xml:space="preserve">
+    <value>Try as a Teacher</value>
+  </data>
+  <data name="FeedAssist.Student.TeachDetail" xml:space="preserve">
+    <value>Share your practice — disciplines required.</value>
+  </data>
+  <data name="FeedAssist.Student.FindTitle" xml:space="preserve">
+    <value>Find practitioners and studios</value>
+  </data>
+  <data name="FeedAssist.Student.FindDetail" xml:space="preserve">
+    <value>See who teaches nearby — and book your first class.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.Headline" xml:space="preserve">
+    <value>You have no classes yet</value>
+  </data>
+  <data name="FeedAssist.Practitioner.Sub" xml:space="preserve">
+    <value>You are the source of events — create the first and it will appear in students' feeds.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.ProfileTitle" xml:space="preserve">
+    <value>Complete your profile</value>
+  </data>
+  <data name="FeedAssist.Practitioner.ProfileDetail" xml:space="preserve">
+    <value>Name, experience, gallery — so you are recognised.</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinTitle" xml:space="preserve">
+    <value>Join a studio</value>
+  </data>
+  <data name="FeedAssist.Practitioner.JoinDetail" xml:space="preserve">
+    <value>Accept an invitation or find a space as an instructor.</value>
+  </data>
+  <data name="FeedAssist.Host.Headline" xml:space="preserve">
+    <value>The schedule is empty</value>
+  </data>
+  <data name="FeedAssist.Host.Sub" xml:space="preserve">
+    <value>Fill it — classes become available for booking.</value>
+  </data>
+  <data name="FeedAssist.Host.InviteTitle" xml:space="preserve">
+    <value>Invite a teacher</value>
+  </data>
+  <data name="FeedAssist.Host.InviteDetail" xml:space="preserve">
+    <value>A registered or freelance teacher into the roster.</value>
+  </data>
+  <data name="FeedAssist.Create.Title" xml:space="preserve">
+    <value>Create a class</value>
+  </data>
+  <data name="FeedAssist.Create.Detail" xml:space="preserve">
+    <value>Type, time, days — students can book.</value>
+  </data>
+  <data name="FeedAssist.NewStudents.Headline" xml:space="preserve">
+    <value>No new students yet</value>
+  </data>
+  <data name="FeedAssist.NewStudents.Sub" xml:space="preserve">
+    <value>Those who join your practices will appear here.</value>
+  </data>
+  <data name="FeedAssist.NewStudents.CrmTitle" xml:space="preserve">
+    <value>Open the CRM</value>
+  </data>
+  <data name="FeedAssist.NewStudents.CrmDetail" xml:space="preserve">
+    <value>Your students and contacts in one place.</value>
+  </data>
+  <data name="FeedAssist.End.Headline" xml:space="preserve">
+    <value>That's all for now</value>
+  </data>
+  <data name="Feed.NoSearchResults" xml:space="preserve">
+    <value>Nothing matches your search.</value>
+  </data>
   <data name="MyHistory.PageTitle" xml:space="preserve">
     <value>Booking history — FlowOS</value>
   </data>

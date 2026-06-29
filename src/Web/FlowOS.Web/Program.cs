@@ -189,6 +189,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.DefaultActiveFeedStore>();
+builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();

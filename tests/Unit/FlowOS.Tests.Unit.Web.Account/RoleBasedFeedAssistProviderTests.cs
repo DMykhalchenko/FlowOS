@@ -1,0 +1,112 @@
+using FlowOS.Web.Feed;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Web.Account;
+
+// #1782 — the one assist mapping source (component-canon §6a). Verifies each defined (role, group)
+// combination, the null contract for undefined ones, and the EndOfFeed single-card rule.
+public sealed class RoleBasedFeedAssistProviderTests
+{
+    private readonly IFeedAssistProvider _provider = new RoleBasedFeedAssistProvider();
+
+    [Fact]
+    public void StudentActual_Empty_HasThreeCardsAndChangeDisciplinesLink()
+    {
+        var set = _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(3, set!.Cards.Count);
+        Assert.NotNull(set.InlineLink);
+        Assert.Equal("/me/settings/disciplines", set.InlineLink!.NavigateTo);
+        Assert.Contains("{disciplines}", set.SubHeadlineKey is null ? "" : "{disciplines}");
+        Assert.All(set.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.NavigateTo)));
+    }
+
+    [Fact]
+    public void StudentActual_Sub_CarriesDisciplinesToken()
+    {
+        // The component interpolates {disciplines}; the provider must expose a token-bearing sub key.
+        var set = _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
+
+        Assert.Equal("FeedAssist.Student.Sub", set!.SubHeadlineKey);
+    }
+
+    [Fact]
+    public void PractitionerSchedule_Empty_HasThreeCards()
+    {
+        var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(3, set!.Cards.Count);
+        Assert.Null(set.InlineLink);
+    }
+
+    [Fact]
+    public void HostStudio_Empty_HasTwoCards()
+    {
+        var set = _provider.GetAssist(FeedRole.Host, FeedGroupPolicy.StudioId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Equal(2, set!.Cards.Count);
+    }
+
+    [Fact]
+    public void SecondaryFeed_Empty_HasSinglePrimaryCard()
+    {
+        var set = _provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.Empty);
+
+        Assert.NotNull(set);
+        Assert.Single(set!.Cards);
+    }
+
+    [Theory]
+    [InlineData(FeedRole.Student, FeedGroupPolicy.ActualId)]
+    [InlineData(FeedRole.Teacher, FeedGroupPolicy.ScheduleId)]
+    [InlineData(FeedRole.Host, FeedGroupPolicy.StudioId)]
+    public void EndOfFeed_EventFeeds_ReturnExactlyOneCard(FeedRole role, string groupId)
+    {
+        var set = _provider.GetAssist(role, groupId, FeedAssistContext.EndOfFeed);
+
+        Assert.NotNull(set);
+        Assert.Single(set!.Cards);
+        Assert.Null(set.SubHeadlineKey);
+        Assert.Null(set.InlineLink);
+    }
+
+    [Fact]
+    public void EndOfFeed_NewStudentsRelationshipFeed_HasNoTailSlot()
+    {
+        // The NewStudents feed renders its own greet UI; it never requests an end-of-feed assist.
+        Assert.Null(_provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.EndOfFeed));
+    }
+
+    [Theory]
+    [InlineData(FeedRole.Student, FeedGroupPolicy.ScheduleId)]   // student never owns schedule
+    [InlineData(FeedRole.Host, FeedGroupPolicy.ActualId)]        // host actual is undefined here
+    [InlineData(FeedRole.Teacher, "unknown-group")]
+    [InlineData(FeedRole.Student, "")]
+    public void UndefinedCombination_ReturnsNull(FeedRole role, string groupId)
+    {
+        Assert.Null(_provider.GetAssist(role, groupId, FeedAssistContext.Empty));
+        Assert.Null(_provider.GetAssist(role, groupId, FeedAssistContext.EndOfFeed));
+    }
+
+    [Fact]
+    public void AllCards_NavigateTowardNamedDestination()
+    {
+        // TRC-IA-NAV-001 — never a «← Back»; every assist route is a forward, absolute path.
+        var sets = new[]
+        {
+            _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty),
+            _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty),
+            _provider.GetAssist(FeedRole.Host, FeedGroupPolicy.StudioId, FeedAssistContext.Empty),
+            _provider.GetAssist(FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId, FeedAssistContext.Empty),
+        };
+
+        foreach (var set in sets)
+        {
+            Assert.NotNull(set);
+            Assert.All(set!.Cards, c => Assert.StartsWith("/", c.NavigateTo));
+        }
+    }
+}

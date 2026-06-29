@@ -1,0 +1,85 @@
+namespace FlowOS.Tests.Architecture.Web;
+
+// Guard for #1782 (component-canon §6a): FeedPage must hold no role→assist mapping of its own — the
+// IFeedAssistProvider is the single source of assist content and routing. FeedPage may resolve keys
+// and build the presentational FeedAssistCardView, but must not construct assist sets/cards or carry
+// assist destination routes inline; those live in RoleBasedFeedAssistProvider.
+public sealed class FeedAssistRoutingGuardTests
+{
+    private static readonly string RepoRoot = FindRepoRoot();
+
+    private const string FeedPage = "src/Web/FlowOS.Web/Components/Pages/Student/FeedPage.razor";
+    private const string Provider = "src/Web/FlowOS.Web/Feed/RoleBasedFeedAssistProvider.cs";
+
+    [Fact]
+    public void FeedPage_DelegatesToAssistProvider()
+    {
+        var feed = Read(FeedPage);
+
+        Assert.Contains("IFeedAssistProvider", feed);
+        Assert.Contains("FlowFeedAssist", feed);
+        Assert.Contains("AssistProvider.GetAssist", feed);
+    }
+
+    [Fact]
+    public void FeedPage_DoesNotConstructAssistMapping()
+    {
+        var feed = Read(FeedPage);
+
+        Assert.DoesNotContain("new FeedAssistSet(", feed);
+        Assert.DoesNotContain("new FeedAssistCard(", feed);
+    }
+
+    [Fact]
+    // Regression: the onboarding barrel must key off true feed emptiness, and the end-of-feed slot
+    // must be suppressed while a search filter is active — never off the search-filtered view, which
+    // would show onboarding/end-of-feed content over a non-matching search (a misleading dead end).
+    public void FeedPage_AssistGatesOnTrueEmptiness_NotSearchFiltered()
+    {
+        var feed = Read(FeedPage);
+
+        Assert.Contains("else if (_items.Count == 0)", feed);
+        Assert.Contains("!Searching && ResolveAssist(FeedAssistContext.EndOfFeed)", feed);
+    }
+
+    [Theory]
+    // Assist-only destinations — they must be owned by the provider, never inlined in the page.
+    [InlineData("/activate")]
+    [InlineData("/discover")]
+    [InlineData("/practitioner/find-space")]
+    [InlineData("/practitioner/profile")]
+    [InlineData("/admin/practitioners")]
+    public void FeedPage_CarriesNoAssistRoutes(string route)
+    {
+        Assert.DoesNotContain(route, Read(FeedPage));
+    }
+
+    [Theory]
+    [InlineData("/activate")]
+    [InlineData("/discover")]
+    public void Provider_OwnsAssistRoutes(string route)
+    {
+        Assert.Contains(route, Read(Provider));
+    }
+
+    private static string Read(string relative) =>
+        File.ReadAllText(Path.Combine(RepoRoot, relative));
+
+    private static string FindRepoRoot()
+    {
+        var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");
+        if (envRoot is not null && File.Exists(Path.Combine(envRoot, "FlowOS.sln")))
+            return envRoot;
+
+        var current = AppContext.BaseDirectory;
+        while (!string.IsNullOrWhiteSpace(current))
+        {
+            if (File.Exists(Path.Combine(current, "FlowOS.sln")))
+                return current;
+
+            current = Directory.GetParent(current)?.FullName ?? string.Empty;
+        }
+
+        throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
+    }
+}
