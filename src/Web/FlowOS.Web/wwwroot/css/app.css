@@ -250,11 +250,13 @@ a {
 }
 
 /* ── Layout shell ── */
-/* height:100dvh + overflow:hidden locks the chrome — pages scroll inside flow-content, not the viewport.
-   dvh adapts to mobile browser chrome show/hide. The fixed nav-dock is unaffected. */
+/* position:fixed + inset:0 locks the shell to the viewport on all devices — body has no
+   normal-flow children, so document-level scroll is impossible and mobile browser chrome
+   can't shift the layout. Pages scroll inside flow-content; the fixed nav-dock is unaffected. */
 .flow-shell {
     display: grid;
-    height: 100dvh;
+    position: fixed;
+    inset: 0;
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
 }
@@ -1721,7 +1723,7 @@ a {
 }
 
 .flow-create-view {
-    height: 100dvh;
+    height: 100%;
     overflow: hidden;
     display: grid;
     grid-template-rows: auto 1fr;
@@ -1769,7 +1771,7 @@ a {
     background: none;
     border: 0;
     cursor: pointer;
-    transform: scale(.88);
+    transform: rotateX(28deg);
     opacity: .52;
     transition: opacity .18s ease, transform .18s ease;
     flex: 0 0 150px;
@@ -1784,7 +1786,7 @@ a {
 .scd-peek:hover,
 .scd-peek:focus-visible {
     opacity: .74;
-    transform: scale(.94);
+    transform: rotateX(14deg);
     outline: none;
 }
 
@@ -1797,8 +1799,8 @@ a {
 }
 
 .scd-peek--lk {
-    transform: scale(.82);
-    opacity: .42;
+    transform: rotateX(35deg);
+    opacity: .38;
     cursor: default;
 }
 
@@ -1813,7 +1815,8 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .scd-peek { transition: none; }
+    .scd-peek { transition: none; transform: scale(.88); }
+    .scd-peek--lk { transform: scale(.82); }
 }
 
 /* ── Hide browser-native number-input spinners globally ── */

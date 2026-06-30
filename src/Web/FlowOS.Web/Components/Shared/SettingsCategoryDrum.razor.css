@@ -19,6 +19,12 @@
     -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
+    perspective: 700px;
+}
+
+@keyframes scd-active-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: none; }
 }
 
 .scd-active {
@@ -30,6 +36,7 @@
     padding: 7px 8px;
     position: relative;
     color: var(--take);
+    animation: scd-active-in .18s ease;
 }
 
 .scd-active-label {
