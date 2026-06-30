@@ -96,7 +96,7 @@ layer permitted to span modules, like the existing cross-module adapters:
 | Local dev | compose volume | `DevAdminSeeder` + optional `FLOWOS_SEED_PROFILE=dev-rich` |
 | CI / integration | ephemeral Testcontainers | TestKit builders + Respawn reset |
 | **Demo** | own stand | `ASPNETCORE_ENVIRONMENT=Demo` + `FLOWOS_SEED_PROFILE=demo`, via `compose.demo.yaml` overlay + PowerShell reset-&-reseed |
-| Staging | prod-like | no synthetic seed (or a single smoke tenant); migration validation |
+| Staging | prod-like | Default intent: no synthetic seed (or a single smoke tenant); migration validation. **Temporary exception (#1801):** `compose.staging.yaml` sets `FLOWOS_SEED_PROFILE=demo` so staging carries the demo studios for stakeholder demos until a dedicated demo stand exists — revert to no-seed once the demo moves off staging. Production stays hard-disabled regardless (`SeedRunner` throws). |
 | Production | live | seeding **hard-disabled** |
 
 ## Considered Options

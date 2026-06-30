@@ -19,6 +19,7 @@ internal static class SeedProfile
             "demo-student-returning",
             "demo-teacher-regular-cycle",
             "demo-host-filling",
+            "demo-studios-with-schedule",
         ],
         "multi-tenant" => ["content-hub-showcase"],
         _ => [],
