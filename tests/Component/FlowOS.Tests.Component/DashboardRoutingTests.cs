@@ -36,8 +36,10 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Home_Redirects_Authenticated_Staff_To_Dashboard()
+    public void Home_Redirects_Authenticated_Staff_To_Feed()
     {
+        // Everyone lands in the стрічка — the universal operational surface (page-canon §6a). Staff
+        // facets reach the dashboard by navigating to it, never as the default landing.
         var user = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, "studio-admin"), new Claim(ClaimTypes.Role, FlowOSRoles.Host)], "test"));
         var authenticated = Task.FromResult(new AuthenticationState(user));
@@ -47,7 +49,7 @@ public sealed class DashboardRoutingTests : FlowOSTestContext
             .AddChildContent<Home>());
 
         var navigation = Services.GetRequiredService<NavigationManager>();
-        Assert.Equal("http://localhost/dashboard", navigation.Uri);
+        Assert.Equal("http://localhost/me/feed", navigation.Uri);
         Assert.DoesNotContain("Your name on it", cut.Markup, StringComparison.Ordinal);
     }
 

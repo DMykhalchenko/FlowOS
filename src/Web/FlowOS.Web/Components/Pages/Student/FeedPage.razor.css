@@ -29,6 +29,15 @@
     box-shadow: inset 0 1.5px 0 0 var(--line-1), 0 6px 14px rgba(0, 0, 0, .07);
 }
 
+/* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
+   negative margin) so the top feed rows are occluded by it and read as sliding out from underneath. */
+.me-shell ::deep .ftb {
+    position: relative;
+    z-index: 1;
+    background: var(--paper-1);
+    box-shadow: 0 6px 12px -4px rgba(0, 0, 0, .06);
+}
+
 .me-empty {
     margin: 0;
     font-family: var(--sans);
@@ -81,14 +90,19 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    perspective: 1100px;
+    /* Perspective = a real cylinder: rows foreshorten and wrap over the drum's horizontal axis as they
+       recede (canon §6a barrel), but kept gentle so receding rows stay legible, not steeply tilted. */
+    perspective: 860px;
     perspective-origin: 50% 50%;
-    /* small top lead-in so rows fill the screen from under the toolbar (not a big empty top half);
-       longer bottom lead-out so the last row can still roll to centre — the dock-fade caps the bottom. */
-    padding-block: 3vh 26vh;
-    /* FIXED-px soft edge fade (a % fade was relative to the tall box height and blanked the top half). */
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
-    mask: linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    /* No top lead-in, and pull the drum UP behind the toolbar so its top rows tuck under the opaque
+       toolbar plate (z-index below) and appear to slide out from beneath it. Long bottom lead-out so
+       the last row can still roll to centre (dock-fade caps it). */
+    padding-block: 0 26vh;
+    margin-top: -42px;
+    /* FIXED-px soft edge fade. The SHORT top fade (28px) sits just under the bar so rows emerge from
+       under it; the longer bottom fade lets the wheel roll off into the dock-fade. */
+    -webkit-mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
+    mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
 }
 
 .fd-item {
@@ -101,13 +115,18 @@
     animation-range: cover 0% cover 100%;
 }
 
-/* Perspective by SIZE only — the row stays upright and flat (no 3D tilt, so text never distorts); it
-   simply shrinks as it recedes from the centre. transform-origin 50% 50% keeps the vertical axis on
-   the item; the converging LINE (below) carries the rest of the barrel depth. */
+/* Barrel with a flat, crisp READABLE BAND. A true rotateX tilt foreshortens text, so the centre band
+   (40–60% — the focus row and its immediate neighbours, the rows you actually read) stays rotateX(0),
+   full-size and undistorted. The drum's curl is carried by the OUTER rows only: they tilt back over /
+   under the drum's horizontal axis and recede in Z, but by then they're faded enough that the
+   foreshortening reads as depth, not distortion (canon §6a barrel; user: no text distortion). */
 @keyframes fd-depth {
-    0%   { transform: scale(.66); opacity: .22; }
-    50%  { transform: scale(1);   opacity: 1; }
-    100% { transform: scale(.66); opacity: .22; }
+    0%   { transform: translateZ(-66px) rotateX(-46deg) scale(.84); opacity: .2; }
+    22%  { transform: translateZ(-20px) rotateX(-16deg) scale(.94); opacity: .56; }
+    40%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
+    60%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
+    78%  { transform: translateZ(-20px) rotateX(16deg)  scale(.94); opacity: .56; }
+    100% { transform: translateZ(-66px) rotateX(46deg)  scale(.84); opacity: .2; }
 }
 
 /* Perspective LINE — the separator below each item carries the barrel perspective through its WIDTH:
@@ -121,18 +140,22 @@
     bottom: calc(var(--space-2) * -0.5);
     transform: translateX(-50%);
     height: 1px;
-    width: 14%;
-    background: var(--line);
+    width: 90%;
+    background: var(--line-1);
     pointer-events: none;
     animation: fd-line linear both;
     animation-timeline: view(block);
     animation-range: cover 0% cover 100%;
 }
 
+/* Every feed-item is a row expressed by its BOTTOM BORDER (canon §0 line law: lines, not boxes). The
+   border holds a constant width — the barrel's rotateX already foreshortens it as the row recedes, so
+   it needs no width convergence of its own. The «зараз» focus is expressed ONLY by its bottom border
+   lighting up to the take line + glow; quiet --line-1 elsewhere. */
 @keyframes fd-line {
-    0%   { width: 34%; transform: translateX(calc(-50% + 62px)); background: var(--line); box-shadow: 0 0 6px transparent; opacity: .5; }
-    50%  { width: 100%; transform: translateX(-50%); background: var(--take); box-shadow: 0 0 6px var(--take-glow); opacity: 1; }
-    100% { width: 34%; transform: translateX(calc(-50% + 62px)); background: var(--line); box-shadow: 0 0 6px transparent; opacity: .5; }
+    0%   { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .65; }
+    50%  { background: var(--take);   box-shadow: 0 0 6px var(--take-glow); opacity: 1; }
+    100% { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .65; }
 }
 
 /* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
@@ -142,7 +165,7 @@
 @supports not (animation-timeline: view()) {
     .fd { perspective: none; scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
     .fd-item { animation: none; }
-    .fd-item::after { animation: none; width: 94%; background: var(--line); box-shadow: none; opacity: 1; }
+    .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
 /* «вільно» — flat free-scroll, no wheel/recede, no focus emphasis */
@@ -163,7 +186,7 @@
 .fd-free .fd-item::after {
     animation: none;
     width: 94%;
-    background: var(--line);
+    background: var(--line-1);
     box-shadow: none;
     opacity: 1;
 }
@@ -205,7 +228,7 @@
 @media (prefers-reduced-motion: reduce) {
     .fd { perspective: none; scroll-snap-type: none; padding-block: 0; }
     .fd-item { animation: none; transform: none; opacity: 1; }
-    .fd-item::after { animation: none; width: 94%; background: var(--line); box-shadow: none; opacity: 1; }
+    .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
 /* «Нові учні» relationship feed — card list with Привітати action (#1708) */
@@ -355,4 +378,7 @@ details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 @media (max-width: 400px) {
     .me-shell { padding: var(--space-4) 0 max(var(--space-4), env(safe-area-inset-bottom)); }
+    /* The group-bar's pull-up must match the shell's (larger) top padding here, or a
+       --space-4 − --space-3 sliver of paper shows between the header and the drum. */
+    .me-shell ::deep .fr { margin-top: calc(var(--space-4) * -1); }
 }
