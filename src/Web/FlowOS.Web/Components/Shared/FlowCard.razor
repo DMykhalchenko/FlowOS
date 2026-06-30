@@ -7,10 +7,7 @@
 
 <div class="fc-card @_elementClass @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
     <div class="fc-avatar">
-        <FlowOuroborosAvatar
-            FirstLetter="@_initial"
-            Disciplines="@_disciplines"
-            Size="48" />
+        <span class="fc-av fc-av--@_avElement" aria-hidden="true">@_initial</span>
         @if (Item.BookingId.HasValue)
         {
             <span class="fc-booked-badge" aria-label="@Localizer["Feed.Booked"]">
@@ -74,6 +71,7 @@
     private string _initial = "?";
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private string _elementClass = "fc-card--default";
+    private string _avElement = "neutral";
     private string _startTime = string.Empty;
     private string _relativeDay = string.Empty;
     private string _capAriaLabel = string.Empty;
@@ -88,11 +86,13 @@
         {
             _disciplines  = new Dictionary<string, double> { [el] = 1.0 };
             _elementClass = $"fc-card--{el.ToLowerInvariant()}";
+            _avElement    = el.ToLowerInvariant();
         }
         else
         {
             _disciplines  = new Dictionary<string, double>();
             _elementClass = "fc-card--default";
+            _avElement    = "neutral";
         }
 
         var s = Item.StartUtc.ToLocalTime();

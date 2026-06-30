@@ -39,6 +39,28 @@
     padding: var(--space-3);
 }
 
+/* Full discipline ring (a complete circle, not the ouroboros) with a soft element-coloured glow
+   behind it — the same aura language as the profile avatar. Letter stays sumi; ring + glow = element. */
+.fc-av {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font: 500 18px/1 var(--serif);
+    color: var(--sumi);
+    background: transparent;
+    border: 1.5px solid var(--sumi-4);
+}
+
+.fc-av--wood  { border-color: var(--wood);   box-shadow: 0 0 16px -2px color-mix(in srgb, var(--wood) 60%, transparent); }
+.fc-av--fire  { border-color: var(--fire);   box-shadow: 0 0 16px -2px color-mix(in srgb, var(--fire) 60%, transparent); }
+.fc-av--water { border-color: var(--water);  box-shadow: 0 0 16px -2px color-mix(in srgb, var(--water) 60%, transparent); }
+.fc-av--earth { border-color: var(--ouchre); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--ouchre) 60%, transparent); }
+.fc-av--metal { border-color: var(--sumi-3); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--sumi-3) 45%, transparent); }
+.fc-av--neutral { box-shadow: 0 0 13px -3px color-mix(in srgb, var(--sumi-4) 45%, transparent); }
+
 .fc-booked-badge {
     position: absolute;
     bottom: 10px;
