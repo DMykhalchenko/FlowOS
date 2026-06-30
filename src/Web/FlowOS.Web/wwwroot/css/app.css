@@ -1517,11 +1517,14 @@ a {
     padding: 0;
 }
 
-/* The feed drum is its own top-band surface (sticky group-bar): drop the content top padding so the
-   group-bar sits flush under the header instead of floating detached below it (#1816). Feed-only via
-   the .me-feed marker — the other .me-shell pages keep their normal padded layout. */
+/* The feed drum is its own edge-to-edge surface (sticky group-bar + full-bleed perspective lines):
+   drop the content top + side padding so the group-bar sits flush under the header and the focus line
+   reaches the screen edges (#1816). Keep the bottom padding for dock clearance. Feed-only via the
+   .me-feed marker — the other .me-shell pages keep their normal padded layout. */
 .flow-content:has(.me-feed) {
     padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 .flow-app-view {

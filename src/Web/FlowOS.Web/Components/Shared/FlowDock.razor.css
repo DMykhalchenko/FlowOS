@@ -8,8 +8,11 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(220px + env(safe-area-inset-bottom));
-    background: linear-gradient(to bottom, rgba(var(--paper-rgb), 0), var(--paper) 48%);
+    height: calc(300px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom,
+        rgba(var(--paper-rgb), 0),
+        rgba(var(--paper-rgb), .55) 54%,
+        var(--paper) 76%);
     pointer-events: none;
     z-index: 29;
 }

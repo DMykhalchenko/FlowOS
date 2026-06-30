@@ -2,7 +2,7 @@
    whole column top→bottom with only minimal side gutters, never a narrow centred card. */
 .me-shell {
     min-height: 100%;
-    padding: var(--space-3) var(--space-2) max(var(--space-3), env(safe-area-inset-bottom));
+    padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -21,9 +21,12 @@
    shell edges, breaking out of the shell's top/side padding (child component → ::deep).
    Sticky keeps it pinned while feed content scrolls beneath it. */
 .me-shell ::deep .fr {
-    margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0;
+    margin: calc(var(--space-3) * -1) 0 0;
     position: sticky;
     top: 0;
+    /* hairline at the top separates the group-bar (and feed) from the header — both are --paper-1 and
+       otherwise read as one block; the mask fades the line at the ends. Keep the downward shadow. */
+    box-shadow: inset 0 1.5px 0 0 var(--line-1), 0 6px 14px rgba(0, 0, 0, .07);
 }
 
 .me-empty {
@@ -80,10 +83,12 @@
     gap: var(--space-2);
     perspective: 1100px;
     perspective-origin: 50% 50%;
-    /* block spacers so the first and last item can roll to the viewport centre as the page scrolls */
-    padding-block: 26vh;
-    -webkit-mask: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
-    mask: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent);
+    /* small top lead-in so rows fill the screen from under the toolbar (not a big empty top half);
+       longer bottom lead-out so the last row can still roll to centre — the dock-fade caps the bottom. */
+    padding-block: 3vh 26vh;
+    /* FIXED-px soft edge fade (a % fade was relative to the tall box height and blanked the top half). */
+    -webkit-mask: linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    mask: linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
 }
 
 .fd-item {
@@ -96,45 +101,48 @@
     animation-range: cover 0% cover 100%;
 }
 
+/* Perspective by SIZE only — the row stays upright and flat (no 3D tilt, so text never distorts); it
+   simply shrinks as it recedes from the centre. transform-origin 50% 50% keeps the vertical axis on
+   the item; the converging LINE (below) carries the rest of the barrel depth. */
 @keyframes fd-depth {
-    0%, 30%   { transform: translateZ(-95px) scale(.76); opacity: .28; }
-    50%       { transform: translateZ(24px) scale(1);    opacity: 1; }
-    70%, 100% { transform: translateZ(-95px) scale(.76); opacity: .28; }
+    0%   { transform: scale(.66); opacity: .22; }
+    50%  { transform: scale(1);   opacity: 1; }
+    100% { transform: scale(.66); opacity: .22; }
 }
 
-/* Take focus-line — a hairline above and below, but only on the CENTRED item: its opacity peaks at
-   the scrollport centre via the same view() timeline (the line «lights up» as the item rolls in). */
-.fd-item::before,
+/* Perspective LINE — the separator below each item carries the barrel perspective through its WIDTH:
+   wide + take-lit at the scrollport centre (the «зараз» focus), converging (narrow) + quiet as the
+   item recedes to the rim (canon §6a: "lines converge and thin as they recede"). The item's vertical
+   axis stays put; the line does the work. One line per item, driven by the view() timeline. */
 .fd-item::after {
     content: '';
     position: absolute;
     left: 50%;
+    bottom: calc(var(--space-2) * -0.5);
     transform: translateX(-50%);
-    width: 92%;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--take) 14%, var(--take) 86%, transparent);
-    box-shadow: 0 0 6px var(--take-glow);
+    width: 14%;
+    background: var(--line);
     pointer-events: none;
-    opacity: 0;
-    animation: fd-focusline linear both;
+    animation: fd-line linear both;
     animation-timeline: view(block);
     animation-range: cover 0% cover 100%;
 }
 
-.fd-item::before { top: calc(var(--space-2) * -0.5); }
-.fd-item::after { bottom: calc(var(--space-2) * -0.5); }
-
-@keyframes fd-focusline {
-    0%, 38% { opacity: 0; }
-    50%     { opacity: 1; }
-    62%, 100% { opacity: 0; }
+@keyframes fd-line {
+    0%   { width: 34%; transform: translateX(calc(-50% + 62px)); background: var(--line); box-shadow: 0 0 6px transparent; opacity: .5; }
+    50%  { width: 100%; transform: translateX(-50%); background: var(--take); box-shadow: 0 0 6px var(--take-glow); opacity: 1; }
+    100% { width: 34%; transform: translateX(calc(-50% + 62px)); background: var(--line); box-shadow: 0 0 6px transparent; opacity: .5; }
 }
 
-/* No scroll-timeline support → a flat readable list, no perspective, no wheel padding. */
+/* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
+.fd ::deep .fc-card::after { display: none; }
+
+/* No scroll-timeline support → a flat readable list with a static quiet separator. */
 @supports not (animation-timeline: view()) {
     .fd { perspective: none; scroll-snap-type: none; padding-block: 0; overflow-y: visible; }
     .fd-item { animation: none; }
-    .fd-item::before, .fd-item::after { animation: none; opacity: 0; }
+    .fd-item::after { animation: none; width: 94%; background: var(--line); box-shadow: none; opacity: 1; }
 }
 
 /* «вільно» — flat free-scroll, no wheel/recede, no focus emphasis */
@@ -152,8 +160,13 @@
     opacity: 1;
 }
 
-.fd-free .fd-item::before,
-.fd-free .fd-item::after { animation: none; opacity: 0; }
+.fd-free .fd-item::after {
+    animation: none;
+    width: 94%;
+    background: var(--line);
+    box-shadow: none;
+    opacity: 1;
+}
 
 /* Empty feed → a suggested action, never a blank state */
 .fd-empty {
@@ -192,7 +205,7 @@
 @media (prefers-reduced-motion: reduce) {
     .fd { perspective: none; scroll-snap-type: none; padding-block: 0; }
     .fd-item { animation: none; transform: none; opacity: 1; }
-    .fd-item::before, .fd-item::after { animation: none; opacity: 0; }
+    .fd-item::after { animation: none; width: 94%; background: var(--line); box-shadow: none; opacity: 1; }
 }
 
 /* «Нові учні» relationship feed — card list with Привітати action (#1708) */
@@ -341,5 +354,5 @@
 details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 @media (max-width: 400px) {
-    .me-shell { padding: var(--space-4) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom)); }
+    .me-shell { padding: var(--space-4) 0 max(var(--space-4), env(safe-area-inset-bottom)); }
 }
