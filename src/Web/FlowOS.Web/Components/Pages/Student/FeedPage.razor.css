@@ -85,9 +85,9 @@
 }
 
 @keyframes fd-depth {
-    0%   { transform: translateZ(-90px) scale(.78); opacity: .30; }
-    50%  { transform: translateZ(22px) scale(1);    opacity: 1; }
-    100% { transform: translateZ(-90px) scale(.78); opacity: .30; }
+    0%, 30%   { transform: translateZ(-95px) scale(.76); opacity: .28; }
+    50%       { transform: translateZ(24px) scale(1);    opacity: 1; }
+    70%, 100% { transform: translateZ(-95px) scale(.76); opacity: .28; }
 }
 
 /* Take focus-line — a hairline above and below, but only on the CENTRED item: its opacity peaks at

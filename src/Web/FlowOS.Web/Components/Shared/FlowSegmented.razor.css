@@ -67,11 +67,17 @@
 .seg-divided::before {
     content: '';
     grid-column: 2;
+    grid-row: 1;
     width: 1px;
     height: 60%;
     background: var(--line-1);
     justify-self: center;
 }
+
+/* Explicit placement — the col-2 ::before divider otherwise collides with auto-placement and the two
+   items stack (one drops to row 2). Pin each item to its own outer column. */
+.seg-divided .seg-item:first-of-type { grid-column: 1; grid-row: 1; }
+.seg-divided .seg-item:last-of-type { grid-column: 3; grid-row: 1; }
 
 /* Divided layout: re-anchor .seg-line to first item, track by grid area */
 .seg-divided .seg-line {
