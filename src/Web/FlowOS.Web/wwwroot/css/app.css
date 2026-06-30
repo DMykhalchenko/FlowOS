@@ -214,6 +214,24 @@ a {
 
 .auth-dock .adk-danger svg { stroke: var(--ouchre); }
 
+/* ── Inline link-style button (settings, profile pages — no fill, no border) ── */
+.flow-btn-link {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font: 600 12px/1 var(--sans);
+    color: var(--take);
+    display: inline;
+}
+
+.flow-btn-link:hover { opacity: .75; }
+.flow-btn-link:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; border-radius: 2px; }
+
+.flow-btn-link.flow-btn-danger { color: var(--ouchre); }
+.flow-btn-link.flow-btn-danger:focus-visible { outline-color: var(--ouchre); }
+
 /* ── Scheduled badge / Save draft button ── */
 .flow-status-badge-scheduled,
 .flow-badge-scheduled,
@@ -1742,6 +1760,60 @@ a {
 .flow-create-form {
     width: 100%;
     max-width: clamp(300px, 30%, 420px);
+}
+
+/* ── Settings category drum — peek buttons (RenderTreeBuilder elements don't receive Blazor scope
+   attributes, so .scd-peek / .scd-peek-label / .scd-peek--lk / .scd-lkic rules must live here) ── */
+.scd-peek {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transform: scale(.88);
+    opacity: .52;
+    transition: opacity .18s ease, transform .18s ease;
+    flex: 0 0 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    position: relative;
+}
+
+.scd-peek:hover,
+.scd-peek:focus-visible {
+    opacity: .74;
+    transform: scale(.94);
+    outline: none;
+}
+
+.scd-peek-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.scd-peek--lk {
+    transform: scale(.82);
+    opacity: .42;
+    cursor: default;
+}
+
+.scd-peek--lk .scd-lkic {
+    display: inline-flex;
+    color: var(--sumi-4);
+}
+
+.scd-lkic svg {
+    width: 13px;
+    height: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scd-peek { transition: none; }
 }
 
 /* ── Hide browser-native number-input spinners globally ── */

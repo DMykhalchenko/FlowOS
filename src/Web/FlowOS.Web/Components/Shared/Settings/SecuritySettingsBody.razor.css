@@ -1,0 +1,34 @@
+/* Security settings body — linked OAuth provider rows (component-canon §security).
+   Each row: name · status badge · action button in a flex row separated by a hairline. */
+
+.security-provider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.security-provider-row:last-child {
+    border-bottom: none;
+}
+
+.security-provider-name {
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi);
+    min-width: 80px;
+}
+
+.security-badge {
+    flex: 1;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.security-badge-linked {
+    color: var(--take);
+}
+
+.security-provider-action {
+    display: contents;
+}
