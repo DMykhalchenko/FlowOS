@@ -1771,16 +1771,15 @@ a {
     max-width: clamp(300px, 30%, 420px);
 }
 
-/* ── Settings category drum — peek buttons (RenderTreeBuilder elements don't receive Blazor scope
-   attributes, so .scd-peek / .scd-peek-label / .scd-peek--lk / .scd-lkic rules must live here) ── */
+/* ── Settings category drum — peek button fallback (elements now rendered via Razor markup and
+   receive Blazor scope attributes; directional rotateY transforms live in the scoped .razor.css) ── */
 .scd-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
-    transform: rotateX(28deg);
     opacity: .52;
-    transition: opacity .18s ease, transform .18s ease;
+    transition: transform .22s ease, opacity .18s ease;
     flex: 0 0 150px;
     display: flex;
     align-items: center;
@@ -1788,13 +1787,6 @@ a {
     gap: 6px;
     padding: 7px 8px;
     position: relative;
-}
-
-.scd-peek:hover,
-.scd-peek:focus-visible {
-    opacity: .74;
-    transform: rotateX(14deg);
-    outline: none;
 }
 
 .scd-peek-label {
@@ -1806,9 +1798,9 @@ a {
 }
 
 .scd-peek--lk {
-    transform: rotateX(35deg);
     opacity: .38;
     cursor: default;
+    pointer-events: none;
 }
 
 .scd-peek--lk .scd-lkic {
@@ -1822,8 +1814,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .scd-peek { transition: none; transform: scale(.88); }
-    .scd-peek--lk { transform: scale(.82); }
+    .scd-peek { transition: none; }
 }
 
 /* ── Hide browser-native number-input spinners globally ── */

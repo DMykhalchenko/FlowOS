@@ -1,10 +1,5 @@
 /* Settings category drum — horizontal ring (component-canon §4a). Active centred + take glow;
-   ±1 neighbours recede via scale + opacity; edges fade via mask. Ported from FlowFeedGroupBar's
-   ring geometry. No fills — state is colour + contrast + coming forward.
-
-   NOTE: .scd-peek / .scd-peek-label / .scd-peek--lk / .scd-lkic rules live in app.css (global)
-   because those elements are rendered via RenderTreeBuilder and do not receive the Blazor scope
-   attribute. Only Razor-markup elements below use this scoped file. */
+   ±1 neighbours recede via Y-axis rotation (barrel drum effect); edges fade via mask. */
 
 .scd {
     display: flex;
@@ -22,11 +17,58 @@
     perspective: 700px;
 }
 
-@keyframes scd-active-in {
-    from { opacity: 0; transform: translateY(-4px); }
-    to   { opacity: 1; transform: none; }
+/* Peek buttons — base layout */
+.scd-peek {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    flex: 0 0 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 8px;
+    position: relative;
+    opacity: .52;
+    transition: transform .22s ease, opacity .18s ease;
 }
 
+/* Barrel rotation — prev recedes left, next right */
+.scd-prev { transform: rotateY(-40deg); }
+.scd-next { transform: rotateY(40deg); }
+
+.scd-prev:hover,
+.scd-prev:focus-visible { transform: rotateY(-20deg); opacity: .74; outline: none; }
+.scd-next:hover,
+.scd-next:focus-visible { transform: rotateY(20deg); opacity: .74; outline: none; }
+
+.scd-peek-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Locked peek — inert */
+.scd-peek--lk {
+    cursor: default;
+    opacity: .38;
+    pointer-events: none;
+}
+
+.scd-lkic {
+    display: inline-flex;
+    color: var(--sumi-4);
+}
+
+.scd-lkic ::deep svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Active item */
 .scd-active {
     flex: 0 0 150px;
     display: flex;
@@ -36,7 +78,6 @@
     padding: 7px 8px;
     position: relative;
     color: var(--take);
-    animation: scd-active-in .18s ease;
 }
 
 .scd-active-label {
@@ -57,7 +98,7 @@
     filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
-/* Stripe separators between items */
+/* Stripe separators */
 .scd-stripe {
     display: block;
     flex: 0 0 auto;
@@ -69,6 +110,28 @@
     padding: 0;
 }
 
+/* Barrel entry animations — clicking next: label rolls in from the right; clicking prev: from the left */
+@keyframes scd-rn {
+    from { transform: rotateY(40deg); opacity: 0; }
+    to   { transform: rotateY(0deg); opacity: 1; }
+}
+
+@keyframes scd-rp {
+    from { transform: rotateY(-40deg); opacity: 0; }
+    to   { transform: rotateY(0deg); opacity: 1; }
+}
+
+.scd-active--rn { animation: scd-rn .22s ease both; }
+.scd-active--rp { animation: scd-rp .22s ease both; }
+
 :global(.t-dark) .scd {
     box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scd-peek { transition: none; }
+    .scd-prev,
+    .scd-next { transform: none; }
+    .scd-active--rn,
+    .scd-active--rp { animation: none; }
 }
