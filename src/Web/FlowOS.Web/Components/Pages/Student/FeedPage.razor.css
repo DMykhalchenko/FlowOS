@@ -8,6 +8,15 @@
     gap: var(--space-2);
 }
 
+/* Large screens: the shell is a centred, constrained floating window (page-canon §1) — full-bleed is
+   mobile-only; never let the drum sprawl edge-to-edge across a wide desktop. */
+@media (min-width: 760px) {
+    .me-shell {
+        max-width: 720px;
+        margin-inline: auto;
+    }
+}
+
 /* The feed group-bar drum is a full-bleed top band — flush under the app header and to the
    shell edges, breaking out of the shell's top/side padding (child component → ::deep).
    Sticky keeps it pinned while feed content scrolls beneath it. */
