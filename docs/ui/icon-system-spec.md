@@ -48,7 +48,8 @@ thin-contour containers form one family, each owning a class of icon:
 | **ouroboros / circle** | person / avatar | avatar wrapper |
 | **crest** — thin ring (kamon / Style 4) | shell-chrome actions and standalone / empty-state lead icons | global `.s-crest` utility (`app.css`) |
 
-`.s-crest` is a **1.4px `currentColor` ring**, **`padding`-only** (no width/height, so no
+`.s-crest` is a **1px `currentColor` ring** (a hairline tuned to the icon line weight — the
+ring must not read heavier than the glyph strokes it wraps), **`padding`-only** (no width/height, so no
 layout shift), **no fill**. The ring inherits the surface's text colour, so it follows
 resting/hover/active state automatically (resting `--sumi-2`, focus/active `--take`).
 Promoted from the post-MVP note in `_drafts/brand-assets-salvage-map.md` to in-MVP for
