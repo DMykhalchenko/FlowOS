@@ -91,7 +91,7 @@
             }
             else if (_model.IsFull)
             {
-                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me"))">
+                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me/feed"))">
                     <FlowIcon Name="close" Size="19" />
                     <span>Закрити</span>
                 </button>
@@ -102,7 +102,7 @@
             }
             else
             {
-                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me"))">
+                <button type="button" class="ev-dk" @onclick="@(() => Nav.NavigateTo("/me/feed"))">
                     <FlowIcon Name="close" Size="19" />
                     <span>Закрити</span>
                 </button>

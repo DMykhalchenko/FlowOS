@@ -24,6 +24,12 @@ public sealed class NavTargetsResolveToPagesGuardTests
     private static readonly Regex PageDirective =
         new(@"@page\s+""([^""]+)""", RegexOptions.Compiled);
 
+    // Matches internal NavigateTo("/literal") targets (Navigation/Nav.NavigateTo, with or without
+    // a forceLoad arg). Only pure string literals starting with "/" are captured; interpolated
+    // ($"...") or concatenated targets are not literals and are intentionally out of scope.
+    private static readonly Regex NavigateToCall =
+        new(@"NavigateTo\(\s*""(/[^""?#]*)", RegexOptions.Compiled);
+
     [Fact]
     public void EverySidebarNavTarget_HasABackingPage()
     {
@@ -42,6 +48,56 @@ public sealed class NavTargetsResolveToPagesGuardTests
             dead.Length == 0,
             "Every sidebar nav entry must resolve to an existing Blazor @page (no 404 dead links — " +
             $"#795). Targets without a backing page:{Environment.NewLine}{string.Join(Environment.NewLine, dead)}");
+    }
+
+    /// <summary>
+    /// Regression guard for #1825: every internal <c>NavigateTo("/literal")</c> target across
+    /// src/Web must resolve to an existing Blazor <c>@page</c> route. HostOnboardingPage navigated to
+    /// "/settings" and EventDetailPage to "/me" — neither had a backing page, so both were dead links
+    /// the MainLayout-href guard above never inspected. Parameterised routes are matched by template.
+    /// </summary>
+    [Fact]
+    public void EveryNavigateToLiteralTarget_HasABackingPage()
+    {
+        var templates = PageRouteTemplates().Select(ToRouteRegex).ToArray();
+
+        var targets = SourceFiles()
+            .SelectMany(f => NavigateToCall.Matches(File.ReadAllText(f)))
+            .Select(m => Normalize(m.Groups[1].Value))
+            .Distinct()
+            .ToArray();
+
+        Assert.NotEmpty(targets); // guard the guard: ensure the regex still matches NavigateTo calls
+
+        var dead = targets.Where(t => !templates.Any(rx => rx.IsMatch(t))).OrderBy(x => x).ToArray();
+
+        Assert.True(
+            dead.Length == 0,
+            "Every NavigateTo(\"/literal\") target must resolve to an existing Blazor @page (no dead " +
+            $"navigation links — #1825). Targets without a backing page:{Environment.NewLine}{string.Join(Environment.NewLine, dead)}");
+    }
+
+    private static IEnumerable<string> SourceFiles() =>
+        Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories)
+            .Concat(Directory.EnumerateFiles(WebRoot, "*.cs", SearchOption.AllDirectories))
+            .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                        && !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+
+    private static IEnumerable<string> PageRouteTemplates()
+    {
+        foreach (var file in Directory.EnumerateFiles(WebRoot, "*.razor", SearchOption.AllDirectories))
+            foreach (Match m in PageDirective.Matches(File.ReadAllText(file)))
+                yield return m.Groups[1].Value;
+    }
+
+    // Turns an @page template into an exact matcher: a "{param[:constraint]}" segment matches any
+    // single non-empty path segment; literal segments match themselves.
+    private static Regex ToRouteRegex(string template)
+    {
+        var parts = Normalize(template)
+            .Split('/')
+            .Select(s => s.Contains('{') ? "[^/]+" : Regex.Escape(s));
+        return new Regex("^" + string.Join("/", parts) + "$", RegexOptions.IgnoreCase);
     }
 
     private static HashSet<string> PageRoutes()
