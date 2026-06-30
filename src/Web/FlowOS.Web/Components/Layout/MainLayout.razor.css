@@ -91,9 +91,9 @@
     margin: 0;
 }
 
-/* Mobile: hide labels, tighter padding */
+/* Mobile: hide text labels (the icon ring stays — it has no .flow-hact-lb class), tighter padding */
 @media (max-width: 640px) {
-    .flow-hact span {
+    .flow-hact-lb {
         display: none;
     }
 

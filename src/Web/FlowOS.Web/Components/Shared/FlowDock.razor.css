@@ -1,18 +1,23 @@
 /* ── FlowDock: floating bottom pill nav (TRC-UI-CONTROLS-001) ── */
 
-/* Paper-tone fade above dock — no blur, no pointer events */
+/* Paper-tone fade behind the dock — no blur, no pointer events. Reaches the bottom edge so the
+   solid-paper part sits under the translucent pill AND fills the strips beside it: scrolled content
+   stays faded out behind the dock instead of reappearing opaque in the bottom band. */
 .dock-fade {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: calc(60px + env(safe-area-inset-bottom));
-    height: 150px;
-    background: linear-gradient(to bottom, rgba(var(--paper-rgb), 0), var(--paper) 75%);
+    bottom: 0;
+    height: calc(220px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgba(var(--paper-rgb), 0), var(--paper) 48%);
     pointer-events: none;
     z-index: 29;
 }
 
-/* Outer nav wrapper — centres the pill horizontally */
+/* Outer nav wrapper — centres the pill horizontally. The pill rides low: in an iOS Safari tab the
+   home-indicator inset is redundant (the URL bar already clears it), so we trim the inset and keep a
+   small floor — the dock sits closer to the bottom edge while still clearing the home indicator in a
+   standalone/PWA install. */
 .dock-wrap {
     position: fixed;
     left: 0;
@@ -20,7 +25,7 @@
     bottom: 0;
     display: flex;
     justify-content: center;
-    padding-bottom: max(env(safe-area-inset-bottom), 14px);
+    padding-bottom: max(calc(env(safe-area-inset-bottom) - 10px), 8px);
     z-index: 30;
 }
 
