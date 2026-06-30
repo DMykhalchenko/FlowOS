@@ -12,7 +12,7 @@
             <span class="scd-stripe" role="none" aria-hidden="true"></span>
         }
 
-        <div class="scd-active" role="tab" aria-selected="true">
+        <div class="scd-active" role="tab" aria-selected="true" @key="ActiveIndex">
             <span class="scd-active-label">@Active.Label</span>
             @if (Active.Filled)
             {

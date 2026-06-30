@@ -14,6 +14,7 @@
     -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
+    perspective: 700px;
 }
 
 /* Each ring item — same width, centred label + optional badge */
@@ -65,13 +66,13 @@
     box-shadow: 0 0 6px var(--take-glow);
 }
 
-/* Peeking neighbours — same width, recede via scale + opacity */
+/* Peeking neighbours — recede via X-axis rotation (drum barrel effect) */
 .fr-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
-    transform: scale(.88);
+    transform: rotateX(28deg);
     opacity: .52;
     transition: opacity .18s ease, transform .18s ease;
 }
@@ -79,7 +80,7 @@
 .fr-peek:hover,
 .fr-peek:focus-visible {
     opacity: .74;
-    transform: scale(.94);
+    transform: rotateX(14deg);
     outline: none;
 }
 

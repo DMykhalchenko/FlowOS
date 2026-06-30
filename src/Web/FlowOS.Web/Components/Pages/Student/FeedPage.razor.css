@@ -9,9 +9,12 @@
 }
 
 /* The feed group-bar drum is a full-bleed top band — flush under the app header and to the
-   shell edges, breaking out of the shell's top/side padding (child component → ::deep). */
+   shell edges, breaking out of the shell's top/side padding (child component → ::deep).
+   Sticky keeps it pinned while feed content scrolls beneath it. */
 .me-shell ::deep .fr {
     margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0;
+    position: sticky;
+    top: 0;
 }
 
 .me-empty {
