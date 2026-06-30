@@ -13,17 +13,17 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 ```
 ┌ top-bar ───────────────────────────────────────────┐  system strip (not section nav)
-│  flowOS · роль ▾                       [bell][gear][logout]
+│  flowOS · роль (display)            [lang/theme][bell][gear][logout]
 ├ content ───────────────────────────────────────────┤  feed / master-detail
 │                                                     │
 │            ⌂ floating nav-dock ⌂                    │  Стрічка · Календар · Профіль
 └─────────────────────────────────────────────────────┘
 ```
 
-- **Top-bar** = system minimum. **Left:** the **wordmark** (`FlowWordmark`, themed via `--sumi`) + the **current role** (facet switcher — one person, several roles). **Centre:** empty for now (no context label). **Right, in this order:** **bell** (Сповіщення + unread badge) · **gear** (Налаштування) · **logout** (Вихід — the rightmost button). It indicates; it is **not** section navigation. (A small live/connection indicator next to the mark is optional.)
+- **Top-bar** = system minimum. **Left:** the **wordmark** (`FlowWordmark`, themed via `--sumi`) + the **current role label** (**display-only** — indicates which facet is active, no longer an interactive switcher; switching roles lives only in settings, §5a "Роль і студії", per the law that anything mutable over time lives in settings). **Centre:** empty for now (no context label). **Right, in this order:** **language/theme toggle** (`FlowLanguageSwitcher` + theme) · **bell** (Сповіщення + unread badge) · **gear** (Налаштування) · **logout** (Вихід — the rightmost button). It indicates; it is **not** section navigation. (A small live/connection indicator next to the mark is optional.)
 - **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), a **fixed-width pill** (content-sized; only minor mobile adaptation — never edge-to-edge, never a horizontal section bar). **Identical for all facets** — role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock/nav items. **On mobile** the dock **floats over** the content with a **fade (not blur)** above it. **On large screens** the dock sits **below** the floating window, separated by a **fading line + light** (not a tonal band) — the window "floats". Sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001). **Пошук is per-surface** (feed toolbar, the gate, etc.), **never a dock key** — the dock stays exactly three. A universal 4th key that searches *any* active page would require every surface to expose a search contract (costly); deferred until it's worth that price. **Implementation:** give the dock an **explicit width** — an absolutely-positioned dock with `overflow:hidden` and auto width shrink-to-fits against `left:50%` and clips the last key. **Destinations:** Стрічка = the drum feed; Календар = the home; Профіль = the role profile (§5a).
 - **Header path / breadcrumb: removed** — superseded by the **feed-drum label** (the active group / context is named by the drum itself, §6a). No duplicated breadcrumb in the top-bar.
-- **Where things live:** settings + facet-switcher = top-bar (gear / facet). Notifications = bell (top-bar). Profile = the **Профіль** dock button. Logout = inside settings/profile (not a top-level chrome button).
+- **Where things live:** settings = top-bar (gear). Role switching = settings (§5a "Роль і студії") — the top-bar role label is **display-only**, not a facet-switcher. Language/theme = top-bar quick toggle (full control in settings §5a "Вигляд"). Notifications = bell (top-bar). Profile = the **Профіль** dock button.
 
 ## 2. The layout law (single, cross-cutting)
 
@@ -60,7 +60,7 @@ The **Account** (settings, via the gear) is private — email, security, prefere
 - **Gallery:** a horizontal feed-drum (same perspective behaviour as Стрічка — see component-canon §6a). **Practitioner & host only — a student consumes events and carries no gallery.**
 - **Grouped actions (FlowPlate → menu):** Practitioner → Заняття (events with them) · Студії · Поділитись; Host → Події · **Місце** (venue + map link, inside the menu) · Викладачі · Поділитись; Student → Заняття · Викладачі · Поділитись.
 - From a teacher/host profile you reach **events with them**; teacher ↔ studio cross-navigation is the public discovery graph (§6 *Content Hub: hosted pages*).
-- **The Account screen** (`brand-assets/pages/settings.html`, reached via the gear): the account header is the **human** — **neutral avatar (no aura)** + email; settings are **navigation-toward rows** (master-detail on web) — Безпека (email · password) · Роль і студії (role/studio switch) · Дисципліни · **Контент-хаб** (role-specific — teacher & host each their own) · Вигляд (theme · language) · **Вийти**. Trimmed to features that exist; brand-tinted thin scrollbar where a scroll is unavoidable.
+- **The Account screen** (`brand-assets/pages/settings.html`, reached via the gear): the account header is the **human** — **neutral avatar (no aura)** + email; settings are **navigation-toward rows** (master-detail on web) — Безпека (email · password) · **Роль і студії** (role/studio switch — the only place to change the active role; the top-bar role label is display-only, §1) · Дисципліни · **Контент-хаб** (role-specific — teacher & host each their own) · Вигляд (theme · language — full control surface; the top-bar carries a quick toggle for the same setting, §1) · **Вийти**. Trimmed to features that exist; brand-tinted thin scrollbar where a scroll is unavoidable.
 
 ## 6. Feed = projection; modules are providers (TRC-FEED-PROJECTION-001 F1)
 
