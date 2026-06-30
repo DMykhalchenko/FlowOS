@@ -15,6 +15,12 @@ public class SeedingTests
         => Assert.NotEmpty(SeedProfile.ScenariosFor(profile));
 
     [Theory]
+    [InlineData("demo")]
+    [InlineData("dev-rich")]
+    public void SeedProfile_DemoProfiles_IncludeStudiosWithSchedule(string profile)
+        => Assert.Contains("demo-studios-with-schedule", SeedProfile.ScenariosFor(profile));
+
+    [Theory]
     [InlineData("off")]
     [InlineData("")]
     [InlineData("   ")]

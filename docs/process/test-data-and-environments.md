@@ -32,16 +32,18 @@ Production environment throws at startup (fail loudly, never seed prod).
 | `FLOWOS_SEED_PROFILE` | Scenarios |
 |---|---|
 | (unset) / `off` / unknown | none |
-| `dev-rich`, `demo` | `content-hub-showcase` |
-| `multi-tenant` | `content-hub-showcase` (more to come) |
+| `dev-rich`, `demo` | `content-hub-showcase`, the eight `demo-*` S1–S8 verification scenarios, and `demo-studios-with-schedule` |
+| `multi-tenant` | `content-hub-showcase` |
+
+The authoritative profile → scenario list lives in `src/Web/FlowOS.Web/Seeding/SeedProfile.cs` (unit-tested); scenarios are registered in `Program.cs`.
 
 ### Scenarios
 
 | Name | Provisions |
 |---|---|
 | `content-hub-showcase` | A "Demo Studio" tenant (`demo-studio`) + a few published Content Hub pages (Bogus content). Idempotent on the tenant slug. |
-
-(Planned: `solo-studio`, `busy-studio` (schedule/bookings/attendance), `multi-tenant` isolation.)
+| `demo-teacher-*`, `demo-host-*`, `demo-student-*` (S1–S8) | One tenant per verification scenario (`demo-s1`…`demo-s8`) with the exact actors/trust state each S-walkthrough needs, plus a single fixed-offset slot. See `docs/product/verification-scenarios-and-quality-matrix.md` (TRC-VERIFY-SCENARIOS-001). |
+| `demo-studios-with-schedule` | **Four** fully-configured studios (`demo-flow-kyiv`, `demo-prana-lviv`, `demo-sunrise-odesa`, `demo-lotus-dnipro`) — each with a host/practitioner, disciplines, a hall, an instructor, and a **month (~35 days)** of booking-open slots generated from `RecurringSchedule` templates (≈15–21 slots/studio). The believable demo stack (#1801). Idempotent per studio slug. |
 
 ### Run it
 
