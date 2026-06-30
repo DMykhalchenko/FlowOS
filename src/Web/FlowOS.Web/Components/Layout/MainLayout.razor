@@ -31,7 +31,7 @@
                                class="flow-hact"
                                aria-label="@Localizer["Nav.Notifications"]">
                                 <span class="s-crest"><FlowIcon Name="bell" Size="18" /></span>
-                                <span>@Localizer["Nav.Notifications"]</span>
+                                <span class="flow-hact-lb">@Localizer["Nav.Notifications"]</span>
                             </a>
                             @if (_unreadCount > 0)
                             {
@@ -45,7 +45,7 @@
                            class="flow-hact"
                            aria-label="@Localizer["Nav.Settings"]">
                             <span class="s-crest"><FlowIcon Name="settings" Size="18" /></span>
-                            <span>@Localizer["Nav.Settings"]</span>
+                            <span class="flow-hact-lb">@Localizer["Nav.Settings"]</span>
                         </a>
                         <span class="flow-hact-sep" aria-hidden="true"></span>
                         <form method="post" action="/account/logout" class="flow-logout-form">
@@ -53,7 +53,7 @@
                                     class="flow-hact"
                                     aria-label="@Localizer["Header.SignOut"]">
                                 <span class="s-crest"><FlowIcon Name="exit_to_app" Size="18" /></span>
-                                <span>@Localizer["Header.SignOut"]</span>
+                                <span class="flow-hact-lb">@Localizer["Header.SignOut"]</span>
                             </button>
                         </form>
                     </Authorized>
