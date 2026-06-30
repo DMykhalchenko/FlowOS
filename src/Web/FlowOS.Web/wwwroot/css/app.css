@@ -90,7 +90,7 @@ a {
     display: grid;
     place-items: center;
     padding: 5px;
-    border: 1.4px solid currentColor;
+    border: 1px solid currentColor;
     border-radius: 50%;
     line-height: 0;
 }

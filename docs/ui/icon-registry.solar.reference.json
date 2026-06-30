@@ -2,55 +2,9 @@
   "_meta": {
     "source": "Iconify @iconify-json/solar 1.2.5",
     "license": "MIT",
-    "style": "bold-duotone",
+    "style": "none (inert)",
     "viewBox": "0 0 24 24",
-    "note": "Semantic name -> Solar glyph. Duotone uses currentColor + opacity, so CSS color: cascades. To swap a glyph or icon set, edit body/viewBox here only. This is the reference payload for the embedded icon-registry resource (TRC-ICON-ADAPTER-001)."
+    "note": "Icon overrides are intentionally EMPTY. The canonical icon set is the bespoke thin mono-line 'washi' glyphs drawn inline in FlowIcon.razor (icon-system-spec.md: thin mono-line, NO fills). The previous Solar 'bold-duotone' bodies rendered FILLED glyphs that clashed with the line canon — removed in #1803 (finishing #1785). This file is retained as the registry-first adapter seam (TRC-ICON-ADAPTER-001): add an entry ONLY for a glyph missing from the inline set, and ONLY as a thin-line, no-fill body (e.g. Solar 'linear'/'outline', never bold/duotone). FlowIcon falls back to its inline washi switch for every name absent here."
   },
-  "icons": {
-    "feed": {
-      "solar": "feed-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" d=\"M4.172 3.172C3 4.343 3 6.229 3 10v4c0 3.771 0 5.657 1.172 6.828S7.229 22 11 22h2c3.771 0 5.657 0 6.828-1.172S21 17.771 21 14v-4c0-3.771 0-5.657-1.172-6.828S16.771 2 13 2h-2C7.229 2 5.343 2 4.172 3.172\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M6 12c0-1.414 0-2.121.44-2.56C6.878 9 7.585 9 9 9h6c1.414 0 2.121 0 2.56.44c.44.439.44 1.146.44 2.56v4c0 1.414 0 2.121-.44 2.56c-.439.44-1.146.44-2.56.44H9c-1.414 0-2.121 0-2.56-.44C6 18.122 6 17.415 6 16zm1-6.75a.75.75 0 0 0 0 1.5h5a.75.75 0 0 0 0-1.5z\"/>"
-    },
-    "calendar": {
-      "solar": "calendar-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" d=\"M6.94 2c.416 0 .753.324.753.724v1.46c.668-.012 1.417-.012 2.26-.012h4.015c.842 0 1.591 0 2.259.013v-1.46c0-.4.337-.725.753-.725s.753.324.753.724V4.25c1.445.111 2.394.384 3.09 1.055c.698.67.982 1.582 1.097 2.972L22 9H2v-.724c.116-1.39.4-2.302 1.097-2.972s1.645-.944 3.09-1.055V2.724c0-.4.337-.724.753-.724\"/><path fill=\"currentColor\" d=\"M22 14v-2c0-.839-.004-2.335-.017-3H2.01c-.013.665-.01 2.161-.01 3v2c0 3.771 0 5.657 1.172 6.828S6.228 22 10 22h4c3.77 0 5.656 0 6.828-1.172S22 17.772 22 14\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M18 17a1 1 0 1 1-2 0a1 1 0 0 1 2 0m0-4a1 1 0 1 1-2 0a1 1 0 0 1 2 0m-5 4a1 1 0 1 1-2 0a1 1 0 0 1 2 0m0-4a1 1 0 1 1-2 0a1 1 0 0 1 2 0m-5 4a1 1 0 1 1-2 0a1 1 0 0 1 2 0m0-4a1 1 0 1 1-2 0a1 1 0 0 1 2 0\"/>"
-    },
-    "profile": {
-      "solar": "user-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<circle cx=\"12\" cy=\"6\" r=\"4\" fill=\"currentColor\"/><path fill=\"currentColor\" d=\"M20 17.5c0 2.485 0 4.5-8 4.5s-8-2.015-8-4.5S7.582 13 12 13s8 2.015 8 4.5\" opacity=\".5\"/>"
-    },
-    "class": {
-      "solar": "dumbbell-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M22 10v4c0 .932 0 1.398-.152 1.765a2 2 0 0 1-1.083 1.083C20.398 17 19.932 17 19 17s-1.398 0-1.765-.152a2 2 0 0 1-1.083-1.083C16 15.398 16 14.432 16 13.5v-3c0-.932 0-1.898.152-2.265a2 2 0 0 1 1.083-1.083C17.602 7 18.068 7 19 7s1.398 0 1.765.152a2 2 0 0 1 1.083 1.083C22 8.602 22 9.068 22 10m-14 .5v3c0 .932 0 1.898-.152 2.265a2 2 0 0 1-1.083 1.083C6.398 17 5.932 17 5 17s-1.398 0-1.765-.152a2 2 0 0 1-1.083-1.083C2 15.398 2 14.932 2 14v-4c0-.932 0-1.398.152-1.765a2 2 0 0 1 1.083-1.083C3.602 7 4.068 7 5 7s1.398 0 1.765.152a2 2 0 0 1 1.083 1.083C8 8.602 8 9.568 8 10.5\" clip-rule=\"evenodd\"/><path fill=\"currentColor\" d=\"M16 10.5H8v3h8z\" opacity=\".5\"/>"
-    },
-    "payment": {
-      "solar": "card-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" d=\"M10 20h4c3.771 0 5.657 0 6.828-1.172S22 15.771 22 12c0-.442-.002-1.608-.004-2H2c-.002.392 0 1.558 0 2c0 3.771 0 5.657 1.171 6.828S6.23 20 10 20\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M9.995 4h4.01c3.781 0 5.672 0 6.846 1.116c.846.803 1.083 1.96 1.149 3.884v1H2V9c.066-1.925.303-3.08 1.149-3.884C4.323 4 6.214 4 9.995 4M12.5 15.25a.75.75 0 0 0 0 1.5H14a.75.75 0 0 0 0-1.5zm-6.5 0a.75.75 0 0 0 0 1.5h4a.75.75 0 0 0 0-1.5z\"/>"
-    },
-    "students": {
-      "solar": "users-group-rounded-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<circle cx=\"15\" cy=\"6\" r=\"3\" fill=\"currentColor\" opacity=\".4\"/><ellipse cx=\"16\" cy=\"17\" fill=\"currentColor\" opacity=\".4\" rx=\"5\" ry=\"3\"/><circle cx=\"9.001\" cy=\"6\" r=\"4\" fill=\"currentColor\"/><ellipse cx=\"9.001\" cy=\"17.001\" fill=\"currentColor\" rx=\"7\" ry=\"4\"/>"
-    },
-    "bell": {
-      "solar": "bell-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" d=\"M18.75 9v.704c0 .845.24 1.671.692 2.374l1.108 1.723c1.011 1.574.239 3.713-1.52 4.21a25.8 25.8 0 0 1-14.06 0c-1.759-.497-2.531-2.636-1.52-4.21l1.108-1.723a4.4 4.4 0 0 0 .693-2.374V9c0-3.866 3.022-7 6.749-7s6.75 3.134 6.75 7\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M7.243 18.545a5.002 5.002 0 0 0 9.513 0c-3.145.59-6.367.59-9.513 0\"/>"
-    },
-    "search": {
-      "solar": "magnifer-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" d=\"M20.313 11.157a9.157 9.157 0 1 1-18.313 0a9.157 9.157 0 0 1 18.313 0\" opacity=\".5\"/><path fill=\"currentColor\" d=\"m17.1 18.122l3.666 3.666a.723.723 0 0 0 1.023-1.022L18.122 17.1a9 9 0 0 1-1.022 1.022\"/>"
-    },
-    "settings": {
-      "solar": "settings-bold-duotone",
-      "viewBox": "0 0 24 24",
-      "body": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M14.279 2.152C13.909 2 13.439 2 12.5 2s-1.408 0-1.779.152a2 2 0 0 0-1.09 1.083c-.094.223-.13.484-.145.863a1.62 1.62 0 0 1-.796 1.353a1.64 1.64 0 0 1-1.579.008c-.338-.178-.583-.276-.825-.308a2.03 2.03 0 0 0-1.49.396c-.318.242-.553.646-1.022 1.453c-.47.807-.704 1.21-.757 1.605c-.07.526.074 1.058.4 1.479c.148.192.357.353.68.555c.477.297.783.803.783 1.361s-.306 1.064-.782 1.36c-.324.203-.533.364-.682.556a2 2 0 0 0-.399 1.479c.053.394.287.798.757 1.605s.704 1.21 1.022 1.453c.424.323.96.465 1.49.396c.242-.032.487-.13.825-.308a1.64 1.64 0 0 1 1.58.008c.486.28.774.795.795 1.353c.015.38.051.64.145.863c.204.49.596.88 1.09 1.083c.37.152.84.152 1.779.152s1.409 0 1.779-.152a2 2 0 0 0 1.09-1.083c.094-.223.13-.483.145-.863c.02-.558.309-1.074.796-1.353a1.64 1.64 0 0 1 1.579-.008c.338.178.583.276.825.308c.53.07 1.066-.073 1.49-.396c.318-.242.553-.646 1.022-1.453c.47-.807.704-1.21.757-1.605a2 2 0 0 0-.4-1.479c-.148-.192-.357-.353-.68-.555c-.477-.297-.783-.803-.783-1.361s.306-1.064.782-1.36c.324-.203.533-.364.682-.556a2 2 0 0 0 .399-1.479c-.053-.394-.287-.798-.757-1.605s-.704-1.21-1.022-1.453a2.03 2.03 0 0 0-1.49-.396c-.242.032-.487.13-.825.308a1.64 1.64 0 0 1-1.58-.008a1.62 1.62 0 0 1-.795-1.353c-.015-.38-.051-.64-.145-.863a2 2 0 0 0-1.09-1.083\" clip-rule=\"evenodd\" opacity=\".5\"/><path fill=\"currentColor\" d=\"M15.523 12c0 1.657-1.354 3-3.023 3s-3.023-1.343-3.023-3S10.83 9 12.5 9s3.023 1.343 3.023 3\"/>"
-    }
-  }
+  "icons": {}
 }
