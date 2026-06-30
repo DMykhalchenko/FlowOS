@@ -6,43 +6,33 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// CSS guard: TRC-FEED-VOCAB-001 — card accent = gradient −20%, no left colour bar.
-// Render guard: element variants and booked state produce correct CSS classes.
+// CSS guard: TRC-FEED-VOCAB-001 / canon §0/§3 — a feed row is lines + tone: no card border, no
+// box-shadow, no background fill. Rows are separated by a quiet alive hairline (::after).
+// Render guard: element and booked state produce correct CSS classes.
 public sealed class FlowCardTests : FlowOSTestContext
 {
     // ── CSS guard ────────────────────────────────────────────────────────────
 
     [Fact]
-    public void FlowCard_RootRule_UsesGradientBackground_NotLeftBorder()
+    public void FlowCard_RootRule_IsBoxFree_NoBorderShadowOrFill()
     {
         var css = ReadFlowCardCss();
         var rule = ExtractRuleBlock(css, ".fc-card");
 
-        Assert.Contains("linear-gradient", rule);
-        Assert.DoesNotContain("border-left-width", rule);
+        Assert.DoesNotContain("border", rule);
+        Assert.DoesNotContain("box-shadow", rule);
+        Assert.DoesNotContain("background", rule);
+        Assert.DoesNotContain("linear-gradient", rule);
     }
 
     [Fact]
-    public void FlowCard_ElementVariants_UseElRgb_NotBorderLeftColor()
+    public void FlowCard_SeparatesRows_WithAnAliveHairline()
     {
         var css = ReadFlowCardCss();
-        foreach (var el in new[] { "wood", "fire", "earth", "metal", "water" })
-        {
-            var rule = ExtractRuleBlock(css, $".fc-card--{el}");
-            Assert.Contains("--el-rgb", rule);
-            Assert.DoesNotContain("border-left-color", rule);
-        }
-    }
+        var rule = ExtractRuleBlock(css, ".fc-card::after");
 
-    [Fact]
-    public void FlowCard_BookedVariant_UsesElRgb_AndBorderColorTake()
-    {
-        var css = ReadFlowCardCss();
-        var rule = ExtractRuleBlock(css, ".fc-card--booked");
-
-        Assert.Contains("--el-rgb", rule);
-        Assert.Contains("border-color", rule);
-        Assert.DoesNotContain("border-left-color", rule);
+        Assert.Contains("height: 1px", rule);
+        Assert.Contains("var(--line)", rule);
     }
 
     // ── Render guard ─────────────────────────────────────────────────────────

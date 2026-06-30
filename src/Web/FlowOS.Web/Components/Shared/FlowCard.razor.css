@@ -5,38 +5,29 @@
    Capacity dots: 6 lantern dots, filled = proportion booked.
 */
 
-/* ── Card container ─────────────────────────────────────────────────────── */
+/* ── Row container — lines + tone, NO card (canon §0/§3: no border, no box-shadow, no fill). The
+   accent is the tuning-fork graphic (the ring/squircle), never a background plane. Rows are
+   separated by a quiet alive hairline; the take focus-line is supplied by the drum wrapper. ─────── */
 
 .fc-card {
-    --el-rgb: 179, 166, 141;   /* default: neutral sumi-4 tone */
     display: flex;
     align-items: center;
-    background:
-        linear-gradient(90deg,
-            rgba(var(--el-rgb), .152)  0%,
-            rgba(var(--el-rgb), .072) 24%,
-            rgba(var(--el-rgb), .024) 42%,
-            rgba(var(--el-rgb), 0)    56%),
-        var(--paper-1);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    box-shadow: var(--shadow-sm);
-    overflow: hidden;
     min-height: 72px;
-    transition: box-shadow 100ms;
+    position: relative;
 }
 
-.fc-card:hover { box-shadow: var(--shadow-md, var(--shadow-sm)); }
-
-/* Booked: take-green gradient + green border */
-.fc-card--booked { --el-rgb: 94, 122, 63; border-color: var(--take); }
-
-/* Element variants — RGB values match radzen-theme.css light theme */
-.fc-card--wood  { --el-rgb: 111, 138,  78; }   /* #6f8a4e */
-.fc-card--fire  { --el-rgb: 178,  90,  66; }   /* #b25a42 */
-.fc-card--earth { --el-rgb: 187, 138,  62; }   /* #bb8a3e */
-.fc-card--metal { --el-rgb: 154, 149, 140; }   /* #9a958c */
-.fc-card--water { --el-rgb:  74,  96, 117; }   /* #4a6075 */
+/* Alive line between rows — quiet hairline fading at the ends (canon §0 line law). */
+.fc-card::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 94%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line) 10%, var(--line) 90%, transparent);
+    pointer-events: none;
+}
 
 /* ── Avatar slot ────────────────────────────────────────────────────────── */
 
