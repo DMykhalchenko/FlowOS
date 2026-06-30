@@ -8,11 +8,24 @@
     <div class="scd" role="tablist" aria-label="@AriaLabel">
         @if (Categories.Count > 1)
         {
-            @RenderPeek(PrevCategory)
+            @if (PrevCategory.Locked)
+            {
+                <div class="scd-peek scd-prev scd-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
+                    <span class="scd-peek-label">@PrevCategory.Label</span>
+                    <span class="scd-lkic">@LockGlyph</span>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="scd-peek scd-prev" role="tab" aria-selected="false"
+                        @onclick="SelectPrev">
+                    <span class="scd-peek-label">@PrevCategory.Label</span>
+                </button>
+            }
             <span class="scd-stripe" role="none" aria-hidden="true"></span>
         }
 
-        <div class="scd-active" role="tab" aria-selected="true" @key="ActiveIndex">
+        <div class="scd-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
             <span class="scd-active-label">@Active.Label</span>
             @if (Active.Filled)
             {
@@ -23,7 +36,20 @@
         @if (Categories.Count > 1)
         {
             <span class="scd-stripe" role="none" aria-hidden="true"></span>
-            @RenderPeek(NextCategory)
+            @if (NextCategory.Locked)
+            {
+                <div class="scd-peek scd-next scd-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
+                    <span class="scd-peek-label">@NextCategory.Label</span>
+                    <span class="scd-lkic">@LockGlyph</span>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="scd-peek scd-next" role="tab" aria-selected="false"
+                        @onclick="SelectNext">
+                    <span class="scd-peek-label">@NextCategory.Label</span>
+                </button>
+            }
         }
     </div>
 }
@@ -33,6 +59,8 @@
     [Parameter] public string? ActiveId { get; set; }
     [Parameter] public EventCallback<string> OnActivate { get; set; }
     [Parameter] public string AriaLabel { get; set; } = string.Empty;
+
+    private string _enterClass = string.Empty;
 
     private int ActiveIndex
     {
@@ -55,40 +83,17 @@
         return -1;
     }
 
-    private RenderFragment RenderPeek(SettingsCategory category) => builder =>
+    private Task SelectPrev()
     {
-        if (category.Locked)
-        {
-            builder.OpenElement(0, "div");
-            builder.AddAttribute(1, "class", "scd-peek scd-peek--lk");
-            builder.AddAttribute(2, "role", "tab");
-            builder.AddAttribute(3, "aria-selected", "false");
-            builder.AddAttribute(4, "aria-disabled", "true");
-            builder.OpenElement(5, "span");
-            builder.AddAttribute(6, "class", "scd-peek-label");
-            builder.AddContent(7, category.Label);
-            builder.CloseElement();
-            builder.OpenElement(8, "span");
-            builder.AddAttribute(9, "class", "scd-lkic");
-            builder.AddContent(10, LockGlyph);
-            builder.CloseElement();
-            builder.CloseElement();
-        }
-        else
-        {
-            builder.OpenElement(0, "button");
-            builder.AddAttribute(1, "type", "button");
-            builder.AddAttribute(2, "class", "scd-peek");
-            builder.AddAttribute(3, "role", "tab");
-            builder.AddAttribute(4, "aria-selected", "false");
-            builder.AddAttribute(5, "onclick", EventCallback.Factory.Create(this, () => OnActivate.InvokeAsync(category.Id)));
-            builder.OpenElement(6, "span");
-            builder.AddAttribute(7, "class", "scd-peek-label");
-            builder.AddContent(8, category.Label);
-            builder.CloseElement();
-            builder.CloseElement();
-        }
-    };
+        _enterClass = "scd-active--rp";
+        return OnActivate.InvokeAsync(PrevCategory.Id);
+    }
+
+    private Task SelectNext()
+    {
+        _enterClass = "scd-active--rn";
+        return OnActivate.InvokeAsync(NextCategory.Id);
+    }
 
     private static readonly MarkupString LockGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +

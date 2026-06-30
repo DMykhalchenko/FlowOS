@@ -1,5 +1,5 @@
-/* Стрічка ring — horizontal drum; active centred + take glow; neighbours recede via
-   scale + opacity. Fixed-width items so the drum width is predictable; edges fade via mask.
+/* Стрічка ring — horizontal drum; active centred + take glow; neighbours recede via Y-axis
+   rotation (barrel drum effect); edges fade via mask.
    No fills — state is colour + contrast + coming forward (component-canon §6a). */
 .fr {
     display: flex;
@@ -29,18 +29,7 @@
     position: relative;
 }
 
-/* Vertical hairline separator between items */
-.fr-peek + .fr-stripe + .fr-active::before,
-.fr-active + .fr-stripe + .fr-peek::before,
-.fr-stripe {
-    flex: 0 0 auto;
-    width: 1px;
-    height: 56%;
-    align-self: center;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 20% 80%, transparent);
-}
-
-/* Active item — take colour + soft glow; the ring "came forward" */
+/* Active item — take colour + soft glow */
 .fr-active {
     color: var(--take);
 }
@@ -66,23 +55,23 @@
     box-shadow: 0 0 6px var(--take-glow);
 }
 
-/* Peeking neighbours — recede via X-axis rotation (drum barrel effect) */
+/* Peeking neighbours — barrel drum: prev recedes left, next right */
 .fr-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
-    transform: rotateX(28deg);
     opacity: .52;
-    transition: opacity .18s ease, transform .18s ease;
+    transition: transform .22s ease, opacity .18s ease;
 }
 
-.fr-peek:hover,
-.fr-peek:focus-visible {
-    opacity: .74;
-    transform: rotateX(14deg);
-    outline: none;
-}
+.fr-prev { transform: rotateY(-40deg); }
+.fr-next { transform: rotateY(40deg); }
+
+.fr-prev:hover,
+.fr-prev:focus-visible { transform: rotateY(-20deg); opacity: .74; outline: none; }
+.fr-next:hover,
+.fr-next:focus-visible { transform: rotateY(20deg); opacity: .74; outline: none; }
 
 .fr-peek-label {
     font: 600 14px/1 var(--sans);
@@ -92,7 +81,7 @@
     text-overflow: ellipsis;
 }
 
-/* Stripe separators (rendered as empty spans between items) */
+/* Stripe separators */
 .fr-stripe {
     display: block;
     flex: 0 0 auto;
@@ -104,10 +93,28 @@
     padding: 0;
 }
 
+/* Barrel entry animations */
+@keyframes fr-rn {
+    from { transform: rotateY(40deg); opacity: 0; }
+    to   { transform: rotateY(0deg); opacity: 1; }
+}
+
+@keyframes fr-rp {
+    from { transform: rotateY(-40deg); opacity: 0; }
+    to   { transform: rotateY(0deg); opacity: 1; }
+}
+
+.fr-active--rn { animation: fr-rn .22s ease both; }
+.fr-active--rp { animation: fr-rp .22s ease both; }
+
 :global(.t-dark) .fr {
     box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
 }
 
 @media (prefers-reduced-motion: reduce) {
     .fr-peek { transition: none; }
+    .fr-prev,
+    .fr-next { transform: none; }
+    .fr-active--rn,
+    .fr-active--rp { animation: none; }
 }

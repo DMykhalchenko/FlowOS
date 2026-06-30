@@ -14,7 +14,7 @@
             <span class="fr-stripe" role="none" aria-hidden="true"></span>
         }
 
-        <div class="fr-active" role="tab" aria-selected="true">
+        <div class="fr-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
             <span class="fr-active-label">@Active.Label</span>
             @if (Active.Count is > 0)
             {
@@ -62,6 +62,17 @@
         return -1;
     }
 
-    private Task GoPrev() => OnActivate.InvokeAsync(PrevTab.Id);
-    private Task GoNext() => OnActivate.InvokeAsync(NextTab.Id);
+    private string _enterClass = string.Empty;
+
+    private Task GoPrev()
+    {
+        _enterClass = "fr-active--rp";
+        return OnActivate.InvokeAsync(PrevTab.Id);
+    }
+
+    private Task GoNext()
+    {
+        _enterClass = "fr-active--rn";
+        return OnActivate.InvokeAsync(NextTab.Id);
+    }
 }
