@@ -91,9 +91,9 @@
     margin: 0;
 }
 
-/* Mobile: hide labels, tighter padding */
+/* Mobile: hide text labels (keep the .s-crest icon ring), tighter padding */
 @media (max-width: 640px) {
-    .flow-hact span {
+    .flow-hact span:not(.s-crest) {
         display: none;
     }
 
