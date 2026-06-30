@@ -174,7 +174,7 @@ else
         // Only Teachers can activate the Host facet.
         if (!user.IsInRole(FlowOSRoles.Teacher))
         {
-            Navigation.NavigateTo("/settings");
+            Navigation.NavigateTo("/me/settings");
             return;
         }
 
