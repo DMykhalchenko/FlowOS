@@ -81,13 +81,16 @@
     text-overflow: ellipsis;
 }
 
-/* Stripe separators */
+/* Vertical stripe separators between the ring labels. A 1px hairline needs a visible tone to read
+   vertically (--line-1 at 18% disappears here), so it uses --sumi-4 faded at the ends. */
 .fr-stripe {
     display: block;
     flex: 0 0 auto;
     width: 1px;
-    height: 58%;
-    background: linear-gradient(to bottom, transparent, var(--line-1) 20% 80%, transparent);
+    /* Fixed px, NOT a %: the flex parent has auto height, so a percentage height resolves to 0 and the
+       separator vanishes (the long-standing reason these stripes were invisible). */
+    height: 20px;
+    background: linear-gradient(to bottom, transparent, var(--sumi-4) 18%, var(--sumi-4) 82%, transparent);
     border-radius: 1px;
     align-self: center;
     padding: 0;

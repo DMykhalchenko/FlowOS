@@ -2,7 +2,6 @@
 @layout LandingLayout
 @attribute [AllowAnonymous]
 @using FlowOS.Web.Localization
-@using FlowOS.Modules.Platform.Domain.Identity
 @inject NavigationManager Navigation
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -213,13 +212,10 @@
         if (state.User.Identity?.IsAuthenticated == true)
         {
             _redirecting = true;
-            Navigation.NavigateTo(HomeFor(state.User));
+            // Everyone lands in the стрічка — the universal operational surface (page-canon §6a).
+            // Role-specific surfaces (teacher Розклад, host Студія) are projections inside the feed,
+            // never a separate landing.
+            Navigation.NavigateTo("/me/feed");
         }
     }
-
-    // Students live in the feed + calendar; only staff facets land on the dashboard.
-    private static string HomeFor(System.Security.Claims.ClaimsPrincipal user) =>
-        user.IsInRole(FlowOSRoles.Host) || user.IsInRole(FlowOSRoles.Teacher)
-            ? "/dashboard"
-            : "/me/feed";
 }

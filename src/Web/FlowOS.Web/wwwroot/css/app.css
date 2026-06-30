@@ -17,9 +17,15 @@
 }
 
 /* ── Base typography ── */
+/* Lock the document to the viewport: the app shell is position:fixed and owns its own scroll zones
+   (.flow-content), so the page itself must never scroll. Without this, mobile browsers let the body
+   rubber-band/overscroll, dragging the fixed header and nav-dock with it. overscroll-behavior stops
+   scroll-chaining out of the inner scroller to the page. */
 html, body {
-    min-height: 100%;
+    height: 100%;
     margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
     background: var(--paper);
     color: var(--sumi);
     font-family: var(--sans);
@@ -410,6 +416,7 @@ a {
     padding: var(--space-6);
     padding-bottom: calc(var(--space-6) + 76px + env(safe-area-inset-bottom));
     overflow-y: auto;
+    overscroll-behavior: contain;
     min-height: 0;
 }
 
