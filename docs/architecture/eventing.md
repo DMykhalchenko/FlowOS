@@ -64,8 +64,8 @@ Primary purposes:
 
 - external integrations
 - notifications
-- automation
-- analytics projections
+- cross-module reactions
+- read-model projections
 
 Examples:
 
@@ -130,7 +130,7 @@ Example flow:
 -> Booking aggregate
 -> `BookingCreated`
 -> `NotificationRequested`
--> Analytics projection update
+-> read-model / KPI projection update
 
 This flow demonstrates domain fact emission, contract-based cross-module reaction, and read-model updates without direct aggregate sharing.
 
@@ -154,7 +154,7 @@ Guidance:
 Examples:
 
 - Booking -> Notifications (`BookingCreated` -> `NotificationRequested`)
-- Booking -> Analytics (`BookingCreated` projected into tenant KPIs)
+- Booking -> read models (`BookingCreated` projected into tenant KPI read models — a projection concern, not a bounded module)
 - Attendance -> Gamification (`AttendanceMarked` contributes progress)
 - Payments -> Memberships (`PaymentSucceeded` enables membership activation/use)
 
@@ -305,11 +305,11 @@ Versioning discipline is required because event contracts are module integration
 - `AchievementUnlocked`
 - `RewardGranted`
 
-### Commerce
+### Shop
 
-- `OrderCreated`
-- `OrderPaid`
-- `OrderFulfilled`
+- `ProductCreated`
+- `OrderPlaced`
+- `OrderCancelled`
 
 ### Integrations
 
@@ -329,11 +329,34 @@ Versioning discipline is required because event contracts are module integration
 - `TenantIntegrationViewed`
 - `TenantIntegrationDisabled`
 
-### Automation
+### Practitioner
 
-- `WorkflowTriggered`
-- `WorkflowCompleted`
-- `WorkflowFailed`
+- `PractitionerProfileCreated`
+- `PractitionerProfileActivated`
+- `HostFacetActivated`
+- `DisciplineRemoved`
+
+### Relationships
+
+- `StudentProfileProvisioned`
+- `StudentEdgeEstablished`
+- `TeacherEdgeEstablished`
+
+### LearningPaths
+
+- `LearningPathPublished`
+- `StudentEnrolled`
+- `EnrollmentWithdrawn`
+
+### ContentHub
+
+- `ContentPagePublished`
+- `ContentPageArchived`
+- `PlatformContentPagePublished`
+
+### Telegram
+
+- none (channel adapter; delivery, not an event source)
 
 ## First Vertical Slice Event Chain (Reference)
 

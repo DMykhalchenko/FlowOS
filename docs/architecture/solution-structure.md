@@ -17,13 +17,21 @@ src/
       FlowOS.Modules.Platform.Domain/
       FlowOS.Modules.Platform.Application/
       FlowOS.Modules.Platform.Infrastructure/
-    CRM/
-    Scheduling/
-    Booking/
     Attendance/
+    Booking/
+    ContentHub/
+    CRM/
+    Gamification/
+    Integrations/
+    LearningPaths/
     Memberships/
-    Payments/
     Notifications/
+    Payments/
+    Practitioner/
+    Relationships/
+    Scheduling/
+    Shop/
+    Telegram/
   Web/
     FlowOS.Web/
 tests/

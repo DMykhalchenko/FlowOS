@@ -20,16 +20,22 @@ Do not introduce microservices unless explicitly approved.
 src/
   BuildingBlocks/
   Modules/
-    CRM/
-    Scheduling/
-    Memberships/
-    Booking/
     Attendance/
-    Payments/
-    Notifications/
+    Booking/
+    ContentHub/
+    CRM/
     Gamification/
+    Integrations/
+    LearningPaths/
+    Memberships/
+    Notifications/
+    Payments/
+    Platform/
+    Practitioner/
+    Relationships/
+    Scheduling/
     Shop/
-    Analytics/
+    Telegram/
   Infrastructure/
   Web/
 
@@ -93,10 +99,16 @@ Authentication capabilities:
 - external registration and login via social providers
 - account linking between local and social identities where applicable
 
-Role model separation:
+Identity and authorization are two orthogonal dimensions (see `authorization-model.md`,
+TRC-AUTHZ-001, for the full model):
 
-- platform roles are not studio roles
-- studio roles are not platform roles
+- **Facet identity** (Student/Teacher/Host) is trust-bearing and self-activated, not an
+  authorization grant. A person may hold multiple facets at once (e.g. a teacher who also
+  runs a studio holds both the Teacher and Host facets).
+- **Platform authorization roles** (PlatformOwner/PlatformAdmin/BillingAdmin/SupportAdmin)
+  grant cross-tenant or platform-scoped operational rights and carry no trust.
+- There are no tenant-scoped authorization roles. The legacy "Studio roles" (StudioOwner,
+  StudioAdmin, Instructor, Receptionist, Client) are dissolved — see `authorization-model.md`.
 
 ## Background Processing and Automation
 

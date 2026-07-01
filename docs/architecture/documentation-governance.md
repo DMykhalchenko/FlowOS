@@ -39,9 +39,9 @@ Coverage evaluation checks whether the current repository state has documentatio
 
 | Check | Tool | Status |
 |-------|------|--------|
-| Trace ID coverage | `flowos-github trace audit` — TRACE-001, TRACE-002 | ✅ Automated |
-| Feature field completeness | `flowos-github trace audit` — TRACE-004, TRACE-005 | ✅ Automated |
-| Task field completeness | `flowos-github trace audit` — TRACE-006 | ✅ Automated |
+| Trace ID coverage | `flowos audit <N>` (per-issue) | ✅ Automated |
+| Feature field completeness | `flowos audit <N>` (per-issue) | ✅ Automated |
+| Task field completeness | `flowos audit <N>` (per-issue) | ✅ Automated |
 | Context index freshness | Pre-commit hook (`flowos context rebuild`) | ✅ Automated |
 | Bounded context coverage | Manual review | 🔲 Planned |
 | Events/commands/invariants cross-reference | Manual review | 🔲 Planned |
@@ -55,14 +55,14 @@ Documentation drift occurs when implementation diverges from the documented desi
 | Drift type | Example | Detection |
 |------------|---------|-----------|
 | Stale bounded context | Module removed from `src/Modules/` but still in `bounded-contexts.md` | Manual review at milestone close |
-| Missing trace entry | New workflow added to issues without a `TRC-*` row | `flowos-github trace audit` — TRACE-001 |
+| Missing trace entry | New workflow added to issues without a `TRC-*` row | `flowos audit <N>` (per-issue) |
 | Stale command/event reference | Command renamed in code but `commands-and-queries.md` not updated | Manual review |
 | ADR superseded without new entry | Architecture decision changed without a superseding ADR | Manual review |
 | Context index stale | Committed doc not reflected in context guide | Pre-commit hook (rebuilds on every commit) |
 
 ### Drift resolution workflow
 
-1. Identify drift via `flowos-github trace audit` or manual milestone-close review
+1. Identify drift via `flowos audit <N>` / `flowos drift` or manual milestone-close review
 2. Create a documentation-only PR — no code changes in the same PR unless tightly coupled
 3. PR body must include `Trace IDs:` referencing the relevant `TRC-*` entry
 4. Reviewer verifies that the updated doc matches the current implementation, not a future plan
@@ -108,10 +108,10 @@ Documentation readiness is a pre-condition for milestone close. The following ch
 
 | Check | Gate level | Tool |
 |-------|-----------|------|
-| No TRC-TBD trace IDs on milestone issues | Blocking | `flowos-github release evaluate` — Gate 2 |
-| All milestone Feature issues have `Invariants Covered:` | Warning | `flowos-github trace audit` — TRACE-004 |
-| All milestone Feature issues have `Events Affected:` | Warning | `flowos-github trace audit` — TRACE-005 |
-| All milestone Task issues have `Command/Query Scope:` | Warning | `flowos-github trace audit` — TRACE-006 |
+| No TRC-TBD trace IDs on milestone issues | Blocking | Manual milestone review (no automated release-gate command yet) |
+| All milestone Feature issues have `Invariants Covered:` | Warning | `flowos audit <N>` (per-issue) |
+| All milestone Feature issues have `Events Affected:` | Warning | `flowos audit <N>` (per-issue) |
+| All milestone Task issues have `Command/Query Scope:` | Warning | `flowos audit <N>` (per-issue) |
 | Context index rebuilt and valid | Blocking (pre-commit) | Pre-commit hook |
 | Docs updated for changed architecture/behaviour | Human review | PR review checklist |
 
@@ -119,11 +119,13 @@ Documentation readiness is a pre-condition for milestone close. The following ch
 
 ## Documentation Evidence in Release Readiness
 
-Documentation readiness feeds into the release quality gate via `flowos-github quality evaluate`:
+Documentation readiness feeds into milestone close. There is no automated release-quality-gate
+command yet (see `docs/architecture/governance-operating-model.md` → Quality Governance) — this
+is manual milestone review today:
 
-1. `flowos-github trace audit` produces a trace coverage report — TRC-TBD count and missing-field counts become warnings in the release readiness report
-2. `flowos-github release evaluate` includes `NoTrcTbdTraceIds` as a blocking gate — a non-zero TRC-TBD count blocks `Ready` verdict
-3. `flowos-github quality evaluate` consumes the release readiness report — documentation gaps escalate to `Warning` or `Failed` at the quality gate level
+1. Run `flowos audit <N>` across milestone issues (or `flowos drift` for the backlog) to surface TRC-TBD count and missing-field counts
+2. A non-zero TRC-TBD count on a milestone issue blocks a `Ready` verdict — resolve before closing the milestone
+3. Documentation gaps found during review are tracked as follow-up issues, not auto-escalated
 
 For a milestone to reach `Ready`:
 - All `TRC-TBD` must be resolved → trace IDs assigned and matrix updated
