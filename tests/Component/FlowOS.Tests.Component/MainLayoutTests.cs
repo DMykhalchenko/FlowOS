@@ -47,13 +47,13 @@ public sealed class MainLayoutTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Brand_Logo_Points_To_Dashboard_Route()
+    public void Brand_Logo_Points_To_Calendar_Home_Route()
     {
         var cut = RenderShell();
 
         var brand = cut.Find("a.flow-brand");
 
-        Assert.Equal("/dashboard", brand.GetAttribute("href"));
+        Assert.Equal("/calendar", brand.GetAttribute("href"));
     }
 
     [Fact]
