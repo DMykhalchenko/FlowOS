@@ -1,9 +1,12 @@
 # Role-as-Activated-Facet — UX Transformation Entry Point
 
 Trace ID: TRC-ROLE-FACET-UX-001
-Status: Entry point for a FRESH chat (same Project). Captures the UX-transformation
-direction so the next session starts from work, not context rebuild. NOT yet a
-resolution — the owner's framing, to be worked into spec next session.
+Status: **Resolved and shipped (2026-07-01).** This was the owner's original framing
+for the facet-activation direction; it is now decided (`personas-human-first.md`,
+Active) and implemented — onboarding at `/activate` (DEC-033, #1189/M5) and the
+header/settings facet-switch UI (#1835/#1836/#1843/#1845). Kept as the historical
+source of the "roles are activated facets, not account types" concept; do not treat
+as an open question.
 Related: human-first-model-spec.md, personas-human-first.md, narrative-foundation-the-why.md,
 market-thesis.md, settings-ux.md (carries OLD role model — to reconcile),
 trust-mechanism-resolution-relationship-storage.md.

@@ -31,6 +31,7 @@ Files here are retained as a record of how decisions were reached.
 | `trust-mechanism-resolution-relationship-storage.md` | CONSOLIDATED — RES-009 (teacher↔student explicit storage, platform-scoped directed graph) | `docs/product/trust-mechanism-spec.md` §Teacher↔Student relationship |
 | `open-core-resolution-kernel-boundary.md` | CONSOLIDATED — OPEN-CORE-RES-001 (GitLab-style boundary, kernel/Pro directory) | `docs/product/licensing-and-monetization.md` §17 |
 | `open-core-resolution-cla.md` | CONSOLIDATED — OPEN-CORE-RES-002 (constitutional CLA variant В) | `docs/product/licensing-and-monetization.md` §17 |
+| `new-chat-init-prompt.md` | Archived — obsolete workflow (2026-07-01, #1848) | Manual "paste into new chat" resume prompt for a pre-`flowos`/pre-AGENTS.md workflow; its "current topic" (role-as-activated-facet) has since resolved and shipped (`docs/product/personas-human-first.md`, #1835/#1836/#1843/#1845). Session bootstrap is now automatic via AGENTS.md/`flowos sync`. |
 
 **Do not edit these files.** They are historical records.
 The authoritative documents are the ones listed in the "Processed into" column.

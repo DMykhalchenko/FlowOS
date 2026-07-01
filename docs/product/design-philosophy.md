@@ -104,6 +104,8 @@ not movement.
 
 ## The mark: 忍
 
+> **SUPERSEDED** — the brand mark is now the word **"flow"** (monoline brush, flowing `o`, `--take`, no kanji, no badge). See `brand-mark-wordmark-and-spinner-addendum-002.md` (TRC-BRAND-WORDMARK-001-A002) or `.claude/skills/frontend-ux/references/brand-mark.md`. The `FlowOSSeal` (忍) component remains in use as the admin-shell legacy mark (#602), not the new brand mark.
+
 The logo is a seal bearing 忍 (nin / osu) — perseverance, endurance; the spirit
 of the martial path. It makes the mark a small manifesto: this is a tool for the
 long, patient work of mastery.

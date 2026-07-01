@@ -1,8 +1,12 @@
 # Role Spaces (Workspaces) — UX form of the facet model
 
 Trace ID: TRC-ROLE-SPACES-UX-001
-Status: Extends role-as-activated-facet-ux-entry.md (TRC-ROLE-FACET-UX-001) with the
-UX form. Owner's framing; to be worked into spec next session (fresh chat, same Project).
+Status: **Resolved and shipped (2026-07-01).** Extends role-as-activated-facet-ux-entry.md
+(TRC-ROLE-FACET-UX-001) with the UX form. The "spaces are lenses over one identity"
+model is decided (cited live in `docs/domain/decision-log.md` and
+`docs/architecture/domain/practitioner-client-relationship-blueprint.md`) and the
+facet-switch UI shipped (#1835/#1836/#1843/#1845). Kept as the source doc for this
+terminology; do not treat as an open question.
 Related: human-first-model-spec.md, trust-mechanism-resolution-relationship-storage.md,
 trust-mechanism-spec.md (role-in-act rule).
 
