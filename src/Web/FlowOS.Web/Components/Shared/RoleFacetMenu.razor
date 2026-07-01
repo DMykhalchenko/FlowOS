@@ -1,33 +1,9 @@
-@* RoleFacetMenu — top-bar facet switcher (page-canon §1, TRC-SHELL-001). One person, multiple facets
-   (Учень/Викладач/Хост): the current facet + a menu of the others. Shown only when the actor holds
-   more than one facet. Lines/tone, no fill (control-language §3). Pure — labels passed in. *@
+@* RoleFacetMenu — top-bar facet label (page-canon §1, TRC-SHELL-001). Display-only: shows which
+   facet is active (Учень/Викладач/Хост). Role switching lives in settings (Account → Роль і студії,
+   §5a — RolesSettingsBody), per the law that anything mutable over time lives in settings. Pure —
+   labels passed in. *@
 
-@if (Items.Count > 1)
-{
-    <div class="rfm @(_open ? "is-open" : "")">
-        <button type="button" class="rfm-toggle" @onclick="Toggle"
-                aria-haspopup="menu" aria-expanded="@_open">
-            <span class="rfm-current">@CurrentLabel</span>
-        </button>
-        @if (_open)
-        {
-            <div class="rfm-scrim" @onclick="Close"></div>
-            <div class="rfm-menu" role="menu">
-                @foreach (var it in Items)
-                {
-                    var option = it;
-                    <button type="button"
-                            class="rfm-item @(option.Facet == Active ? "is-on" : "")"
-                            role="menuitemradio" aria-checked="@(option.Facet == Active)"
-                            @onclick="() => Select(option.Facet)">
-                        @option.Label
-                    </button>
-                }
-            </div>
-        }
-    </div>
-}
-else if (Items.Count == 1)
+@if (Items.Count > 0)
 {
     <span class="rfm rfm-current rfm-current--static">@CurrentLabel</span>
 }
@@ -35,20 +11,8 @@ else if (Items.Count == 1)
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<FacetOption> Items { get; set; } = [];
     [Parameter] public AppFacet Active { get; set; }
-    [Parameter] public EventCallback<AppFacet> OnSelect { get; set; }
-
-    private bool _open;
 
     private string CurrentLabel =>
         Items.FirstOrDefault(i => i.Facet == Active)?.Label
         ?? (Items.Count > 0 ? Items[0].Label : string.Empty);
-
-    private void Toggle() => _open = !_open;
-    private void Close() => _open = false;
-
-    private async Task Select(AppFacet facet)
-    {
-        _open = false;
-        await OnSelect.InvokeAsync(facet);
-    }
 }

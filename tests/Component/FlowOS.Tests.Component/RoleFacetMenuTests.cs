@@ -1,11 +1,10 @@
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared;
-using Microsoft.AspNetCore.Components;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// F3a — top-bar role-facet switcher (page-canon §1).
+// Top-bar role-facet label — display-only (page-canon §1; switching moved to settings §5a, #1836).
 public sealed class RoleFacetMenuTests : FlowOSTestContext
 {
     private static readonly IReadOnlyList<FacetOption> TwoFacets =
@@ -15,44 +14,36 @@ public sealed class RoleFacetMenuTests : FlowOSTestContext
     ];
 
     [Fact]
-    public void SingleFacet_RendersNothing()
+    public void SingleFacet_ShowsLabel_NoSwitcher()
     {
         var cut = Render<RoleFacetMenu>(ps => ps
             .Add(p => p.Items, new List<FacetOption> { new(AppFacet.Student, "Учень") })
             .Add(p => p.Active, AppFacet.Student));
 
+        Assert.Contains("Учень", cut.Markup);
         Assert.DoesNotContain("rfm-toggle", cut.Markup);
     }
 
     [Fact]
-    public void MultipleFacets_ShowsCurrent_AndOpensMenu()
+    public void MultipleFacets_ShowsCurrentLabel_DisplayOnly()
     {
         var cut = Render<RoleFacetMenu>(ps => ps
             .Add(p => p.Items, TwoFacets)
             .Add(p => p.Active, AppFacet.Student));
 
-        Assert.Contains("rfm-toggle", cut.Markup);
         Assert.Contains("Учень", cut.Markup);            // current facet shown
-        Assert.DoesNotContain("rfm-menu", cut.Markup);   // closed initially
-
-        cut.Find(".rfm-toggle").Click();
-
-        Assert.Contains("rfm-menu", cut.Markup);
-        Assert.Contains("Викладач", cut.Markup);         // the other facet appears
+        Assert.DoesNotContain("rfm-toggle", cut.Markup); // display-only — no switcher
+        Assert.DoesNotContain("rfm-menu", cut.Markup);   // no menu
+        Assert.Empty(cut.FindAll("button"));             // nothing interactive
     }
 
     [Fact]
-    public void SelectingFacet_RaisesOnSelect()
+    public void ShowsTheActiveFacetLabel()
     {
-        AppFacet? picked = null;
         var cut = Render<RoleFacetMenu>(ps => ps
             .Add(p => p.Items, TwoFacets)
-            .Add(p => p.Active, AppFacet.Student)
-            .Add(p => p.OnSelect, EventCallback.Factory.Create<AppFacet>(this, f => picked = f)));
+            .Add(p => p.Active, AppFacet.Teacher));
 
-        cut.Find(".rfm-toggle").Click();
-        cut.FindAll(".rfm-item")[1].Click();   // Викладач
-
-        Assert.Equal(AppFacet.Teacher, picked);
+        Assert.Contains("Викладач", cut.Markup);         // active = Teacher → its label
     }
 }

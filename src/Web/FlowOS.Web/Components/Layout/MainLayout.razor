@@ -19,7 +19,7 @@
                 </a>
                 <AuthorizeView>
                     <Authorized>
-                        <RoleFacetMenu Items="_facets" Active="_activeFacet" OnSelect="OnFacetSelect" />
+                        <RoleFacetMenu Items="_facets" Active="_activeFacet" />
                     </Authorized>
                 </AuthorizeView>
             </div>
@@ -185,13 +185,6 @@
         _activeFacet = ActiveFacet.Active ?? held[0].Facet;
         if (ActiveFacet.Active is null)
             ActiveFacet.SetFacet(_activeFacet);
-    }
-
-    private void OnFacetSelect(AppFacet facet)
-    {
-        _activeFacet = facet;
-        ActiveFacet.SetFacet(facet);
-        Nav.NavigateTo(FacetRoutes.Home(facet));
     }
 
     public async ValueTask DisposeAsync()

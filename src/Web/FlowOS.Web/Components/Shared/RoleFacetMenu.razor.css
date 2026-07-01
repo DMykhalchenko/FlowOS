@@ -1,29 +1,11 @@
-/* Top-bar facet switcher — current facet + a menu of the others. No fill; the menu is a tonal plate. */
+/* Top-bar facet label — display-only (page-canon §1: current role reads as text, not a switcher).
+   Role switching lives in settings (Account → Роль і студії, §5a). */
 .rfm {
     position: relative;
     display: inline-flex;
 }
 
-.rfm-toggle {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 8px;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--sumi-2);
-    border-radius: 9px;
-}
-
-.rfm-toggle:hover,
-.rfm-toggle:focus-visible { color: var(--sumi); outline: none; }
-
-/* The role reads as plain text after the logo (page-canon §1: current role = text, not a list). */
+/* The role reads as plain text after the logo. */
 .rfm-current {
     font-family: 'Zen Old Mincho', serif;
     font-size: 14px;
@@ -34,49 +16,4 @@
 .rfm-current--static {
     display: inline-flex;
     align-items: center;
-}
-
-/* scrim closes the menu on outside tap (transparent) */
-.rfm-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: 38;
-}
-
-.rfm-menu {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 39;
-    min-width: 150px;
-    display: flex;
-    flex-direction: column;
-    padding: 5px;
-    background: var(--paper-1);
-    border-radius: 12px;
-    box-shadow: 0 10px 26px -16px rgba(0, 0, 0, .45);
-}
-
-.rfm-item {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    text-align: left;
-    padding: 9px 12px;
-    border-radius: 8px;
-    font: inherit;
-    font-size: 13.5px;
-    color: var(--sumi-2);
-    position: relative;
-}
-
-.rfm-item:hover,
-.rfm-item:focus-visible { color: var(--sumi); outline: none; }
-
-/* active facet — tonal plane + take text (selection by tone/colour, not a filled pill) */
-.rfm-item.is-on {
-    background: var(--take-lo);
-    color: var(--take);
-    text-shadow: 0 0 7px var(--take-glow);
 }
