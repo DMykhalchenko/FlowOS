@@ -52,7 +52,7 @@ else
                 }
                 else if (block.BlockType == "RichText" && block.Markdown is not null)
                 {
-                    <p class="pub-content-richtext">@block.Markdown</p>
+                    <div class="pub-content-richtext">@((MarkupString)ContentMarkdown.ToSafeHtml(block.Markdown))</div>
                 }
                 else if (block.BlockType == "Cta" && block.CtaLabel is not null && block.CtaUrl is not null)
                 {
