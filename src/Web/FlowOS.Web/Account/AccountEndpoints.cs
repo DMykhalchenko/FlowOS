@@ -16,7 +16,9 @@ namespace FlowOS.Web.Account;
 
 public static class AccountEndpoints
 {
-    private const string AuthenticatedHome = "/dashboard";
+    // Календар is the canonical home for every facet (page-canon.md §1) — never a
+    // role-specific dashboard page.
+    private const string AuthenticatedHome = "/calendar";
 
     // Host activation lands on the studio admin workspace, not the generic dashboard.
     private const string StudioWorkspaceHome = "/admin/crm";

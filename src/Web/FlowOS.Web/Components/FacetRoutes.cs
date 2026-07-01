@@ -8,7 +8,7 @@ public static class FacetRoutes
     public static string Home(AppFacet facet) => facet switch
     {
         AppFacet.Teacher => "/practitioner/profile",
-        AppFacet.Host => "/dashboard",
+        AppFacet.Host => "/calendar",
         _ => "/me/feed",
     };
 }

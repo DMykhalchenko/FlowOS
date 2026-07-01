@@ -10,11 +10,11 @@ public sealed class AccountRedirectTests
     [InlineData("")]
     [InlineData("   ")]
     public void SanitizeReturnUrl_Defaults_To_Dashboard_When_No_ReturnUrl(string? returnUrl)
-        => Assert.Equal("/dashboard", AccountEndpoints.SanitizeReturnUrl(returnUrl));
+        => Assert.Equal("/calendar", AccountEndpoints.SanitizeReturnUrl(returnUrl));
 
     [Theory]
     [InlineData("/admin/crm")]
-    [InlineData("/dashboard")]
+    [InlineData("/calendar")]
     [InlineData("/admin/schedule?day=mon")]
     public void SanitizeReturnUrl_Preserves_App_Local_Relative_Url(string returnUrl)
         => Assert.Equal(returnUrl, AccountEndpoints.SanitizeReturnUrl(returnUrl));
@@ -27,5 +27,5 @@ public sealed class AccountRedirectTests
     [InlineData("admin/crm")]
     [InlineData("javascript:alert(1)")]
     public void SanitizeReturnUrl_Rejects_Off_Site_Or_Non_Rooted_Url(string returnUrl)
-        => Assert.Equal("/dashboard", AccountEndpoints.SanitizeReturnUrl(returnUrl));
+        => Assert.Equal("/calendar", AccountEndpoints.SanitizeReturnUrl(returnUrl));
 }
