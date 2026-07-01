@@ -128,7 +128,8 @@ Every page must handle all of the following states. No raw status text, no expos
 | Area | Layout |
 |---|---|
 | `/` , public `/p` `/s` `/pages` | `LandingLayout` |
-| Account / errors / onboarding | `AccountLayout` |
+| Account auth funnel (`/account/sign-in`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, …) / errors / onboarding | `AccountLayout` |
+| `/account/settings/*` (appearance, security) | `MainLayout` — app-shell settings, not the auth funnel; back-link goes to `/me/settings` |
 | Top-level authenticated (calendar home, discover) | `MainLayout` |
 | `/me/*` (student) | `StudentMeLayout` |
 | `/practitioner/*` | `PractitionerGateLayout` (discipline-gated) |
