@@ -1,11 +1,9 @@
 @page "/admin/practitioners"
-@attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Practitioner
-@using Microsoft.AspNetCore.Authorization
 @inject IDiscoverClient DiscoverClient
 @inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
