@@ -29,6 +29,12 @@ FlowOS governance is divided into five domains. Each domain has a defined owner 
 
 Governance checks are implemented progressively. Each row shows the check, its current automation level, and the target state.
 
+> **Tooling migration note:** the standalone `flowos-github` CLI and `tools/FlowOS.Tools.GitHub/`
+> were removed during the `flowos-ops` migration (see `docs/process/local-tooling-environment.md`).
+> The rows below reflect the current `flowos` CLI (daemon-backed); where no direct command
+> exists yet, the row says so explicitly rather than naming a dead command. See the
+> `flowos-tooling` skill for the full command reference.
+
 ### Architecture Governance
 
 | Check | Status | Implementation |
@@ -38,92 +44,92 @@ Governance checks are implemented progressively. Each row shows the check, its c
 | BuildingBlocks isolation | ✅ Automated | `tests/Architecture/` — ARCH-004 |
 | Tenant `ITenantOwned` coverage | ✅ Automated | `tests/Architecture/` — ARCH-005 |
 | No business logic in BuildingBlocks | ✅ Automated | `tests/Architecture/` — ARCH-006 |
-| Evidence in PR body | ✅ Automated | `flowos-github pr validate` — process guard |
+| Evidence in PR body | ✅ Automated | `flowos pr validate <N>` — process guard |
 
 ### Process Governance
 
 | Check | Status | Implementation |
 |-------|--------|---------------|
-| PR body required sections | ✅ Automated | `flowos-github pr validate` |
-| PR trace ID presence | ✅ Automated | `flowos-github pr validate` |
-| PR issue linkage | ✅ Automated | `flowos-github pr validate` |
-| Issue type/priority/milestone | ✅ Automated | `flowos-github issue audit` |
-| Issue parent relation | ✅ Automated | `flowos-github health report` — MissingParent |
-| Blocked issues detection | ✅ Automated | `flowos-github health report` — Blocked |
-| Open issues in closed milestones | ✅ Automated | `flowos-github health report` — IssueInClosedMilestone |
-| Orphaned PRs | ✅ Automated | `flowos-github health report` — OrphanedPR |
+| PR body required sections | ✅ Automated | `flowos pr validate <N>` |
+| PR trace ID presence | ✅ Automated | `flowos pr validate <N>` |
+| PR issue linkage | ✅ Automated | `flowos pr validate <N>` |
+| Issue type/priority/milestone | ✅ Automated | `flowos audit <N>` |
+| Issue parent relation | ✅ Automated | `flowos audit <N>` |
+| Blocked issues detection | ✅ Automated | `flowos drift` |
+| Open issues in closed milestones | ✅ Automated | `flowos drift` |
+| Orphaned PRs | 🔲 Not yet implemented | manual review — `gh pr list` cross-checked against open issues |
 
 ### Traceability Governance
 
 | Check | Status | Implementation |
 |-------|--------|---------------|
-| Trace ID presence | ✅ Automated | `flowos-github trace audit` — TRACE-001 |
-| TRC-TBD detection | ✅ Automated | `flowos-github trace audit` — TRACE-002 |
-| Feature missing Invariants field | ✅ Automated | `flowos-github trace audit` — TRACE-004 |
-| Feature missing Events field | ✅ Automated | `flowos-github trace audit` — TRACE-005 |
-| Task missing Command/Query scope | ✅ Automated | `flowos-github trace audit` — TRACE-006 |
-| Closed issue with no linked PR | ✅ Automated | `flowos-github trace audit` — TRACE-007 |
-| Missing parent relation | ✅ Automated | `flowos-github trace audit` — TRACE-003 |
+| Trace ID presence | ✅ Automated | `flowos audit <N>` (per-issue) |
+| TRC-TBD detection | ✅ Automated | `flowos audit <N>` (per-issue) |
+| Feature missing Invariants field | ✅ Automated | `flowos audit <N>` (per-issue) |
+| Feature missing Events field | ✅ Automated | `flowos audit <N>` (per-issue) |
+| Task missing Command/Query scope | ✅ Automated | `flowos audit <N>` (per-issue) |
+| Closed issue with no linked PR | 🔲 Not yet implemented | manual review |
+| Missing parent relation | ✅ Automated | `flowos audit <N>` (per-issue) |
+| Backlog-wide trace/governance drift | ✅ Automated | `flowos drift` |
 
 ### Documentation Governance
 
 | Check | Status | Implementation |
 |-------|--------|---------------|
-| Traceability matrix coverage | 🔲 Planned | `flowos-github trace audit` (partial) — #130 |
-| ADR staleness detection | 🔲 Planned | #130 |
-| Doc-code alignment | 🔲 Planned | #130 |
+| Traceability matrix coverage | 🔲 Planned | manual review — `docs/domain/traceability-matrix.md` |
+| ADR staleness detection | 🔲 Planned | manual review |
+| Doc-code alignment | 🔲 Planned | manual review (this is the doc-reduction wave's own job — see `docs/process/documentation-review-normalization-plan.md`) |
 
 ### Quality Governance
 
 | Check | Status | Implementation |
 |-------|--------|---------------|
-| Release readiness evaluation | ✅ Automated | `flowos-github release evaluate` |
-| Quality gate evaluation | ✅ Automated | `flowos-github quality evaluate` |
-| Delivery capacity calculation | ✅ Automated | `flowos-github capacity calculate` |
-| Delivery capacity forecast | ✅ Automated | `flowos-github capacity forecast` |
-| Iteration planning | ✅ Automated | `flowos-github iteration plan` |
-| Project health dashboard | ✅ Automated | `flowos-github health report` + weekly CI workflow |
+| Release readiness evaluation | 🔲 Not yet implemented | manual — `flowos preplan` (drift/metrics/CI-health scan) + manual milestone review |
+| Quality gate evaluation | ✅ Automated | daemon pipeline (`flowos/ci` check), `flowos pipeline run` |
+| Delivery capacity calculation | ✅ Automated | `flowos metrics` |
+| Delivery capacity forecast | 🔲 Not yet implemented | manual, informed by `flowos metrics` |
+| Iteration planning | ✅ Automated | `flowos plan` |
+| Project health dashboard | ✅ Automated | `docs/reports/project-health.md` (daemon-maintained, regenerated by `flowos sync`) |
 
 ---
 
 ## Governance Metrics
 
-Metrics are derived from governance check outputs and project health reports. They are produced by `flowos-github` commands consuming state snapshots — not from live GitHub API calls.
+Metrics are derived from governance check outputs and daemon-maintained project health reports —
+see `docs/reports/project-health.md` (rebuilt by `flowos sync`) rather than a manual export command.
 
-### Health Metrics (from `health report`)
-
-| Metric | Source | Target |
-|--------|--------|--------|
-| Open critical findings | `health report` — `CriticalCount` | 0 at all times |
-| Open warning findings | `health report` — `WarningCount` | 0 before milestone close |
-| Health verdict | `health report` — `Verdict` | `Healthy` on `main` |
-| Issues in closed milestones | `health report` — `IssuesInClosedMilestones` | 0 at all times |
-| Orphaned PRs | `health report` — `OrphanedPullRequests` | 0 before release |
-
-### Traceability Metrics (from `trace audit`)
+### Health Metrics
 
 | Metric | Source | Target |
 |--------|--------|--------|
-| TRC-TBD count | `trace audit` — TRACE-002 | 0 before milestone close |
-| Missing trace IDs | `trace audit` — TRACE-001 | 0 for all Feature/Task/Bug |
-| Feature missing invariants | `trace audit` — TRACE-004 | 0 before milestone close |
-| Closed issues with no PR | `trace audit` — TRACE-007 | 0 (advisory) |
+| Open critical/warning findings | `flowos drift`, `flowos audit <N>` | 0 at all times |
+| Health verdict | `docs/reports/project-health.md` | `Healthy` on `main` |
+| Issues in closed milestones | `flowos drift` | 0 at all times |
+| Orphaned PRs | manual review (not yet automated) | 0 before release |
 
-### Quality Metrics (from `release evaluate`)
-
-| Metric | Source | Target |
-|--------|--------|--------|
-| Release readiness verdict | `release evaluate` — `Verdict` | `Ready` to close milestone |
-| Open blocking issues | `release evaluate` — blocking count | 0 |
-| Drift error count | `release evaluate` + `drift detect` | 0 blocking |
-
-### Delivery Metrics (from `capacity calculate`)
+### Traceability Metrics
 
 | Metric | Source | Target |
 |--------|--------|--------|
-| Available capacity (points) | `capacity calculate` — `AvailablePoints` | Tracked per iteration |
-| Completed velocity | `capacity calculate` — `CompletedPoints` | Tracked per iteration |
-| Forecast confidence | `capacity forecast` | Monitored for trend |
+| TRC-TBD count | `flowos audit <N>` (per-issue) | 0 before milestone close |
+| Missing trace IDs | `flowos audit <N>` (per-issue) | 0 for all Feature/Task/Bug |
+| Feature missing invariants | `flowos audit <N>` (per-issue) | 0 before milestone close |
+| Closed issues with no PR | manual review (not yet automated) | 0 (advisory) |
+
+### Quality Metrics
+
+| Metric | Source | Target |
+|--------|--------|--------|
+| Release readiness verdict | manual milestone review + `flowos preplan` | `Ready` to close milestone |
+| Open blocking issues | `flowos drift` | 0 |
+| Drift error count | `flowos drift` | 0 blocking |
+
+### Delivery Metrics
+
+| Metric | Source | Target |
+|--------|--------|--------|
+| Available capacity / completed velocity | `flowos metrics` | Tracked per iteration |
+| Forecast confidence | manual, informed by `flowos metrics` (no forecast command yet) | Monitored for trend |
 
 ---
 
@@ -132,10 +138,10 @@ Metrics are derived from governance check outputs and project health reports. Th
 AI agents (Claude Code, Codex, future agents) operate within these governance boundaries:
 
 **Automated — AI may act without human confirmation:**
-- Run `flowos-github health report`, `trace audit`, `release evaluate` to read governance state
+- Run `flowos drift`, `flowos audit <N>`, read `docs/reports/project-health.md` to check governance state
 - Propose trace ID assignments based on the traceability matrix
 - Propose issue body updates to resolve TRC-TBD (dry-run / PR only)
-- Generate PR body drafts via `flowos-github work finish`
+- Generate PR body drafts via `flowos issue finish` / `flowos pr open`
 - Run architecture tests and report violations
 
 **Requires human confirmation before acting:**
@@ -159,11 +165,11 @@ AI agents (Claude Code, Codex, future agents) operate within these governance bo
 | Responsibility | Owner | Trigger |
 |----------------|-------|---------|
 | Review and merge governance PRs | Engineering lead | PR opened by AI or tooling |
-| Assign real trace IDs to TRC-TBD issues | Architecture team | `trace audit` TRACE-002 finding |
+| Assign real trace IDs to TRC-TBD issues | Architecture team | `flowos audit <N>` finding |
 | Update `docs/domain/traceability-matrix.md` | Architecture team | New workflow or domain event added |
-| Resolve `ManualOnly` governance findings | Engineering lead | `health report` or `trace audit` finding |
+| Resolve `ManualOnly` governance findings | Engineering lead | `flowos drift` or `flowos audit <N>` finding |
 | Approve ADRs for architecture exceptions | Architecture team | New exception grant requested |
-| Release sign-off | Engineering lead | `release evaluate` returns `NeedsReview` |
+| Release sign-off | Engineering lead | Manual milestone review (no automated `NeedsReview` verdict yet) |
 | Policy version approval | Architecture team | New governance policy version proposed |
 
 ---
@@ -172,27 +178,29 @@ AI agents (Claude Code, Codex, future agents) operate within these governance bo
 
 | Cadence | Activity | Automation |
 |---------|----------|-----------|
-| Per PR | PR body validation, architecture tests, process guard | CI — `pr-ci.yml` |
-| Per issue event | Issue metadata validation, project sync | CI — `issue-process.yml` |
-| Weekly (Monday 08:00 UTC) | Project health report | CI — `flowos-governance-health.yml` |
-| Per milestone close | Release readiness evaluation, trace audit | Manual — `release evaluate` + `trace audit` |
-| Per iteration start | Capacity calculation, iteration planning | Manual — `capacity calculate` + `iteration plan` |
+| Per PR | PR body validation, architecture tests, process guard | Daemon pipeline — `flowos/ci` check |
+| Per issue event | Issue metadata validation, project sync | Daemon (`flowos sync`, polls GitHub every 60s) |
+| Daily | GitHub state snapshot, project health report | Daemon — `.tmp/flowos/state/github-state.json`, `docs/reports/project-health.md` |
+| Per milestone close | Release readiness review, backlog drift check | Manual milestone review + `flowos drift` |
+| Per iteration start | Capacity check, iteration planning | `flowos metrics` + `flowos plan` |
 
 ---
 
 ## Governance Tooling Reference
 
-All governance automation runs through `flowos-github`. Governance commands consume state snapshots and produce reports — they do not issue live GitHub API mutations unless explicitly confirmed.
+Governance automation runs through the `flowos` CLI (daemon-backed), not GitHub Actions —
+deployment and CI are tool-driven per AGENTS.md. `.github/workflows/` holds only
+`bug-severity-label.yml`, `lighthouse-ci.yml`, and `ui-ci.yml`; none of the governance checks
+below run as GitHub Actions.
 
 | Command | Domain | Output |
 |---------|--------|--------|
-| `flowos-github health report --snapshot <path>` | Process | Markdown + JSON health dashboard |
-| `flowos-github trace audit --snapshot <path>` | Traceability | Markdown + JSON trace coverage report |
-| `flowos-github release evaluate --snapshot <path> --milestone <name>` | Quality | Release readiness verdict |
-| `flowos-github quality evaluate` | Quality | Quality gate verdict |
-| `flowos-github drift detect` | Process | Backlog drift report |
-| `flowos-github capacity calculate --snapshot <path>` | Delivery | Capacity point summary |
-| `flowos-github capacity forecast --snapshot <path> --iterations <N>` | Delivery | Multi-iteration forecast |
-| `flowos-github iteration plan --snapshot <path> --capacity <N>` | Delivery | Ranked iteration candidate list |
+| `flowos audit <N>` | Traceability / Process (per-issue) | Governance readiness for one issue |
+| `flowos drift` | Process / Traceability (backlog-wide) | Backlog drift report |
+| `flowos pr validate <N>` | Process | PR body/traceability validation |
+| `flowos metrics` | Delivery | Development flow metrics |
+| `flowos plan` | Delivery | Planning commands (iteration candidates) |
+| `flowos preplan` | Quality | Pre-planning scan — drift, metrics, TODO markers, CI health |
+| `docs/reports/project-health.md` | Process / Documentation | Daemon-maintained health dashboard (via `flowos sync`) |
 
-See `AGENTS.md` → Tooling for full command reference and usage guidance.
+See the `flowos-tooling` skill for the full command reference and config-files source-of-truth.
