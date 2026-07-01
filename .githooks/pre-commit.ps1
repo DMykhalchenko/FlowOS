@@ -116,10 +116,15 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if ($stagedCsFiles) {
+    # Whitespace-only, folder mode (fast: no MSBuild/solution load — ~5-10s vs ~2-3 min for a full
+    # `dotnet format`, which loads and compiles the whole solution). Honours .editorconfig whitespace
+    # rules. The full `dotnet format --verify-no-changes` (style + analyzers) stays the CI gate on
+    # push (#149).
     $formatArgs = @(
         "format",
-        $solutionPath,
-        "--no-restore",
+        "whitespace",
+        $repoRoot,
+        "--folder",
         "--verbosity",
         "minimal",
         "--include"
