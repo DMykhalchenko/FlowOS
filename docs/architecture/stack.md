@@ -130,20 +130,12 @@ Preferred structure:
 ```text
 src/
   BuildingBlocks/
-  Modules/
-    CRM/
-    Scheduling/
-    Memberships/
-    Booking/
-    Attendance/
-    Payments/
-    Notifications/
-    Gamification/
-    Shop/
-    Analytics/
+  Modules/          # the current 16 modules — see docs/architecture/solution-structure.md
   Infrastructure/
   Web/
 ```
+
+The authoritative module roster and per-module boundaries live in `docs/architecture/solution-structure.md` and `docs/architecture/module-boundaries.md`; stack.md does not duplicate the list, to avoid drift.
 
 ---
 
