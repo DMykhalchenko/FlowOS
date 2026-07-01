@@ -322,6 +322,9 @@
   <data name="Facet.Teacher" xml:space="preserve">
     <value>Викладач</value>
   </data>
+  <data name="Roles.ActiveRole.Title" xml:space="preserve">
+    <value>Активна роль</value>
+  </data>
   <data name="Facet.Host" xml:space="preserve">
     <value>Хост</value>
   </data>

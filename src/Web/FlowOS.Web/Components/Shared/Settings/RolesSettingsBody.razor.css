@@ -1,0 +1,57 @@
+/* Active-role switch (page-canon §5a; §0 — lines/tone, not filled cards). Each held facet is a
+   line-row; the current one is held in tone with a check (state, not an action), the others are tap
+   targets that switch the active facet and navigate to its home. */
+.active-role-switch {
+    margin-bottom: 28px;
+}
+
+.active-role-title {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.active-role-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+.active-role-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 4px;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    font: inherit;
+    font-size: 15px;
+    color: var(--sumi);
+    text-align: left;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.active-role-row:last-child {
+    border-bottom: 0;
+}
+
+.active-role-row:hover {
+    color: var(--take);
+    border-color: var(--take);
+}
+
+.active-role-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+/* Current facet — state, not an action: held in tone with the check, not interactive. */
+.active-role-row.is-current {
+    color: var(--take);
+    cursor: default;
+}
