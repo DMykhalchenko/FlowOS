@@ -191,15 +191,8 @@
     {
         _activeFacet = facet;
         ActiveFacet.SetFacet(facet);
-        Nav.NavigateTo(FacetHome(facet));
+        Nav.NavigateTo(FacetRoutes.Home(facet));
     }
-
-    private static string FacetHome(AppFacet facet) => facet switch
-    {
-        AppFacet.Teacher => "/practitioner/profile",
-        AppFacet.Host => "/dashboard",
-        _ => "/me/feed",
-    };
 
     public async ValueTask DisposeAsync()
     {

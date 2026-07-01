@@ -1,10 +1,39 @@
-@* Role category body (page-canon §role): facet cards — activate teacher (native POST) and the host
-   onboarding link. Self-contained — reads role membership from AuthState. *@
+@* Role category body (page-canon §1, §5a): the active-role switch (multi-facet users only) plus the
+   facet activation cards — activate teacher (native POST) and the host onboarding link. Self-contained,
+   reads role membership from AuthState. *@
 
 @using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Components
 @inject IStringLocalizer<SharedResource> Localizer
+@inject ActiveFacetState ActiveFacet
+@inject NavigationManager Nav
 
 <div class="activate-facet-page">
+    @if (_heldFacets.Count > 1)
+    {
+        <section class="active-role-switch" aria-label="@Localizer["Roles.ActiveRole.Title"]">
+            <h2 class="active-role-title">@Localizer["Roles.ActiveRole.Title"]</h2>
+            <div class="active-role-rows">
+                @foreach (var option in _heldFacets)
+                {
+                    var facet = option;
+                    var isCurrent = facet.Facet == _activeFacet;
+                    <button type="button"
+                            class="active-role-row @(isCurrent ? "is-current" : "")"
+                            aria-current="@(isCurrent ? "true" : null)"
+                            disabled="@isCurrent"
+                            @onclick="() => SwitchTo(facet.Facet)">
+                        <span class="active-role-lbl">@facet.Label</span>
+                        @if (isCurrent)
+                        {
+                            <FlowIcon Name="check" Size="16" />
+                        }
+                    </button>
+                }
+            </div>
+        </section>
+    }
+
     @if (!_hasTeacher || !_hasHost)
     {
         <h1 class="activate-title">@Localizer["Activate.Title"]</h1>
@@ -61,6 +90,8 @@
 
     private bool _hasTeacher;
     private bool _hasHost;
+    private AppFacet _activeFacet;
+    private List<FacetOption> _heldFacets = [];
 
     protected override async Task OnParametersSetAsync()
     {
@@ -70,5 +101,19 @@
             _hasTeacher = auth.User.IsInRole(FlowOSRoles.Teacher);
             _hasHost = auth.User.IsInRole(FlowOSRoles.Host);
         }
+
+        // Student is always held; Teacher/Host appear once activated. The switch shows only when the
+        // user holds more than one facet (nothing to switch between otherwise — page-canon §5a).
+        _heldFacets = [new(AppFacet.Student, Localizer["Facet.Student"])];
+        if (_hasTeacher) _heldFacets.Add(new(AppFacet.Teacher, Localizer["Facet.Teacher"]));
+        if (_hasHost) _heldFacets.Add(new(AppFacet.Host, Localizer["Facet.Host"]));
+
+        _activeFacet = ActiveFacet.Active ?? _heldFacets[0].Facet;
+    }
+
+    private void SwitchTo(AppFacet facet)
+    {
+        ActiveFacet.SetFacet(facet);
+        Nav.NavigateTo(FacetRoutes.Home(facet));
     }
 }
