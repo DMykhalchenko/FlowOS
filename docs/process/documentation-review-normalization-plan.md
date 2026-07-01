@@ -123,7 +123,7 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   расхождений; перенести в него висячий Щаблі-триггер в constitution-governance
   (governance-флаг из gap-map).
 - **Особое:** конституционные — read-only; любое расхождение → governance-флаг.
-- **Результат:** реестр создан, DISC-001..007 зафиксированы. См. discrepancy-register.md.
+- **Результат:** реестр создан, DISC-001..007 зафиксированы. Артефакт `docs/process/_normalization/discrepancy-register.md` с тех пор удалён (рабочий файл сессии, не предназначен жить постоянно) — находки DISC-001..007 нужно сверять по PR-истории T6 (#1150, задачи #1151–#1156), не по этому пути.
 
 ### S2 — Trust-корпус (консолидация проверки)
 - **Scope:** `trust-mechanism-spec.md`, `_archive/trust-mechanism-resolution-*`,
