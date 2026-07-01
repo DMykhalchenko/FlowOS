@@ -36,9 +36,9 @@ This is a tooling-domain model — it lives in `tools/` and the CI pipeline, not
 This context is owned by the platform/architecture team and operates entirely in the CI/tooling tier — it does not exist as a runtime module and has no tenant-facing behavior.
 
 Cross-context boundaries:
-- Reads from the GitHub process state via `flowos-github state export` and `flowos-github pr validate`.
+- Reads from the GitHub process state via the daemon-maintained `.tmp/flowos/state/github-state.json` snapshot (`flowos sync`) and `flowos pr validate <N>`.
 - Reads from repository artifacts (project structure, dependency graph, solution files).
-- Publishes findings to CI job summaries, PR evidence reports, and governance audit logs.
+- Publishes findings via `flowos/ci` PR checks, the PR body's `## Validation` section, and governance audit logs.
 - Does **not** write to `src/Modules/` or mutate domain data.
 
 ---
@@ -236,7 +236,7 @@ Enforcement: `Mandatory`
 | `INV-ARCH-PG-003` | PRBodyHasIssueLinkage | Error | PR body must contain a `Closes #N` or `Related: #N` reference. |
 | `INV-ARCH-PG-004` | IssueHasRequiredMetadata | Error | Issues of type Feature/Task/Bug must carry all required metadata fields before moving to `Ready`. |
 
-Process guard implementation: `tools/FlowOS.Tools.GitHub/Services/GitHubProcessGuardService.cs`
+Process guard implementation: `flowos pr validate <N>` (in the private `flowos-ops` daemon/CLI repo — the in-repo `tools/FlowOS.Tools.GitHub/` implementation this section originally pointed at was removed during the `flowos-ops` migration; exact current source path not verified from this repo).
 
 ---
 
@@ -256,7 +256,7 @@ ArchitectureCheckEvidence {
   RulesSkipped:      RuleId[]                 // rules in Proposed status or explicitly excluded
   ViolationCount:    { Error: int, Warning: int, Info: int }
   GeneratedAt:       DateTimeOffset (UTC)
-  ToolVersion:       string                    // flowos-github semver at check time
+  ToolVersion:       string                    // flowos CLI semver at check time
   CommitSha:         string                    // HEAD SHA at check time (for reproducibility)
 }
 ```
@@ -278,7 +278,7 @@ Evidence is collected and reported per category, aligned to `PullRequestEvidence
 
 - CI evidence is written to `.tmp/flowos/evidence/architecture-check-<sha>.json`.
 - PR evidence is appended to the `pr evidence` report output.
-- Violations are emitted to the GitHub Actions job summary.
+- Violations are emitted via `flowos/ci` PR checks (not a GitHub Actions job summary — CI is tool-driven, see AGENTS.md).
 
 ---
 
@@ -319,16 +319,15 @@ Sections:
 - Check ID: <CheckId>
 - Generated: <ISO timestamp>
 - Commit: <short SHA>
-- Tool version: <flowos-github version>
+- Tool version: <flowos CLI version>
 ```
 
 ### Report Generation Command
 
-```sh
-flowos-github pr evidence --pr <N> --out <path>
-```
-
-The report is appended to the PR evidence file and emitted to the GitHub Actions job summary via `$GITHUB_STEP_SUMMARY`.
+🔲 **Not yet implemented.** No `flowos` equivalent of a dedicated PR-evidence report generator
+exists today. Evidence is currently produced manually (`flowos pr validate <N>` output +
+architecture test run) and pasted into the PR's `## Validation` section. Deployment and CI are
+tool-driven, not GitHub Actions (see AGENTS.md) — there is no `$GITHUB_STEP_SUMMARY` step.
 
 ### Failure Reporting Rules
 
@@ -393,6 +392,6 @@ ArchitectureCheckFailed {
 
 - The domain model described here is the **design target** for Feature #128. Executable implementation begins once this model is approved.
 - The existing `tests/Architecture/` test suite partially covers `POLICY-MODULE-BOUNDARIES` and `POLICY-DEPENDENCY-GRAPH`. Rules with existing tests are marked with their test file reference above.
-- The `ProcessGuard` policy (`POLICY-PROCESS-GUARD`) is already partially implemented in `tools/FlowOS.Tools.GitHub/Services/GitHubProcessGuardService.cs`.
-- `POLICY-TENANT-ISOLATION` and `POLICY-SOLUTION-STRUCTURE` rules need corresponding `ArchitectureRule` implementations in the tools layer.
+- The `ProcessGuard` policy (`POLICY-PROCESS-GUARD`) is already partially implemented as `flowos pr validate <N>` in the `flowos-ops` daemon/CLI (the original in-repo `tools/FlowOS.Tools.GitHub/` implementation was removed during the `flowos-ops` migration).
+- `POLICY-TENANT-ISOLATION` and `POLICY-SOLUTION-STRUCTURE` rules need corresponding `ArchitectureRule` implementations — the "tools layer" this originally referred to is now the `flowos-ops` daemon/CLI, not an in-repo `tools/` project.
 - Trace IDs for individual rules will be assigned during Feature #128 implementation tasks.
