@@ -129,7 +129,7 @@ Every agent-driven implementation task follows this sequence:
 
 ## Subagents
 
-Claude Code subagents live in `.claude/agents/`. Delegate to them for substantive, well-scoped work; do not invoke them for one-off lookups. The full subagent table is in `CLAUDE.md` → Subagents; which one fits an issue is driven by its `Owner Role` (inferred from the `domain:*` label) — see the [Owner Role → subagent](docs/process/context-routing.md#owner-role--subagent) table. `docs/ai/prompts/practitioner-first-design-context.md` is a reusable design-context prompt for UI work.
+Claude Code subagents live in `.claude/agents/`. Delegate to them for substantive, well-scoped work; do not invoke them for one-off lookups. The full subagent table is in `CLAUDE.md` → Subagents; which one fits an issue is driven by its `Owner Role` (inferred from the `domain:*` label) — see the [Owner Role → subagent](docs/process/context-routing.md#owner-role--subagent) table.
 
 ## Tooling, Build & Deploy
 
