@@ -13,4 +13,4 @@ Rules:
 - A page declares its archetype in `<route>/spec.md`; its **component inventory** must be a subset of that archetype's canonical set.
 - Anything outside the set is a discrepancy → backlog item, not a silent one-off.
 
-**Detailed per-page element inventory and the fitness pass** (verdict per element vs archetype) are tracked in [`../_drafts/ui-page-element-inventory.md`](../_drafts/ui-page-element-inventory.md) — the fitness pass (TRC-UI-ELEMENT-INVENTORY-001 phase 2) is still pending.
+**Detailed per-page element inventory and the fitness pass** (TRC-UI-ELEMENT-INVENTORY-001 phase 2) was a one-time snapshot doc, now stale and removed (#1837) — its known priority defects are tracked directly as GitHub issues #935–#940 instead.

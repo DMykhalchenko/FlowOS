@@ -46,7 +46,7 @@ Cross-cutting, locked, but not the visual canon. See [`contracts/README.md`](con
 
 ## Pages — [`pages/`](pages/)
 
-Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [`pages/README.md`](pages/README.md) and [`pages/ARCHETYPES.md`](pages/ARCHETYPES.md). **Dissolved:** `/` → [`pages/index/`](pages/index/spec.md); `/p/{slug}` → `pages/p/[slug]/`; `/admin/content/*` → [`pages/admin/content/`](pages/admin/content/spec.md). Element inventory → [`_drafts/`](_drafts/ui-page-element-inventory.md) (fitness pass pending). Remaining route folders fill in as each page gets its washi pass.
+Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [`pages/README.md`](pages/README.md) and [`pages/ARCHETYPES.md`](pages/ARCHETYPES.md). **Dissolved:** `/` → [`pages/index/`](pages/index/spec.md); `/p/{slug}` → `pages/p/[slug]/`; `/admin/content/*` → [`pages/admin/content/`](pages/admin/content/spec.md). Remaining route folders fill in as each page gets its washi pass.
 
 ## Blueprints — [`blueprints/`](blueprints/)
 
@@ -54,7 +54,7 @@ Per-route specs (`pages/<route>/spec.md` + `mockup.html`), route-mirrored. See [
 
 ## Drafts — [`_drafts/`](_drafts/)
 
-Open briefs, audits, speculative specs, and the [`consolidation-plan.md`](_drafts/consolidation-plan.md) driving this restructure. See [`_drafts/README.md`](_drafts/README.md).
+Open briefs and speculative specs still pending resolution. See [`_drafts/README.md`](_drafts/README.md).
 
 ## System docs (root)
 
