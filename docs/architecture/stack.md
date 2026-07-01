@@ -217,9 +217,9 @@ Authentication baseline:
 * support user registration and login via social providers
 * keep social auth provider configuration externalized (settings/options), not hardcoded
 
-Role separation:
+Role separation — two orthogonal dimensions, see `authorization-model.md` (TRC-AUTHZ-001):
 
-Platform roles:
+Platform authorization roles (infra rights, no trust):
 
 ```text
 PlatformOwner
@@ -228,31 +228,29 @@ BillingAdmin
 SupportAdmin
 ```
 
-Studio roles:
+Facet identity (trust-bearing, self-activated, not an authorization grant — a person may
+hold several at once):
 
 ```text
-StudioOwner
-StudioAdmin
-Instructor
-Receptionist
-Client
+Student
+Teacher (Practitioner)
+Host
 ```
+
+There are no tenant-scoped authorization roles. The legacy "Studio roles" (StudioOwner,
+StudioAdmin, Instructor, Receptionist, Client) are dissolved.
 
 ---
 
 # Validation
 
-Use:
+FluentValidation was evaluated and declined (data-handling utility libs discovery, epic #873,
+rule #6 — minimum abstractions). Not referenced anywhere in `src/`.
 
-```text
-FluentValidation
-```
-
-Reason:
-
-* mature .NET validation library
-* clean separation from UI and domain logic
-* suitable for application-level commands and forms
+Validation is domain-enforced: aggregates and value objects guard their own invariants
+(constructor/method guard clauses raising `InvalidOperationException` with a dot-namespaced
+message key, per AGENTS.md); the application layer does not bypass domain logic to
+re-validate. No separate validation library.
 
 ---
 
@@ -704,7 +702,6 @@ Wolverine
 Hangfire
 OpenIddict
 ASP.NET Core Identity
-FluentValidation
 Mapster
 OpenAPI
 Scalar

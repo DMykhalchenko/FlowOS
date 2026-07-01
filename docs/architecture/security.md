@@ -9,18 +9,22 @@ Trace ID: TRC-SEC-ARCH-001
 
 ## Authorization Model
 
-Platform roles:
+Two orthogonal dimensions — see `authorization-model.md` (TRC-AUTHZ-001) for the full model:
+
+Platform authorization roles (infra rights, no trust):
 - PlatformOwner
 - PlatformAdmin
 - BillingAdmin
 - SupportAdmin
 
-Tenant roles:
-- StudioOwner
-- StudioAdmin
-- Instructor
-- Receptionist
-- Client
+Facet identity (trust-bearing, self-activated, not an authorization grant — a person may
+hold several at once):
+- Student
+- Teacher (`Practitioner`)
+- Host
+
+There are no tenant-scoped authorization roles. The legacy "Studio roles" (StudioOwner,
+StudioAdmin, Instructor, Receptionist, Client) are dissolved.
 
 ## Tenant Isolation
 
