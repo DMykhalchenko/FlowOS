@@ -4,16 +4,12 @@
 
 <form method="post" action="/culture/set" class="flow-lang-switch" aria-label="@Localizer["Common.Language"]">
     <input type="hidden" name="returnUrl" value="@ReturnUrl" />
-    @foreach (var lang in Cultures)
-    {
-        var isActive = lang == Current;
-        var cssClass = isActive ? "flow-lang-option is-active" : "flow-lang-option";
-        var ariaCurrent = isActive ? "true" : null;
-        <button type="submit" name="culture" value="@lang" disabled="@isActive"
-                class="@cssClass" aria-current="@ariaCurrent" title="@NativeName(lang)">
-            @DisplayLabel(lang)
-        </button>
-    }
+    <button type="submit" name="culture" value="@Next"
+            class="flow-lang-cycle"
+            aria-label="@($"{Localizer["Common.Language"]}: {NativeName(Current)}")"
+            title="@($"{NativeName(Current)} → {NativeName(Next)}")">
+        @DisplayLabel(Current)
+    </button>
 </form>
 
 @code {
@@ -21,11 +17,20 @@
 
     private static string Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
+    // OS-style: the control shows the ACTIVE language and cycles to the next on click.
+    private static string Next
+    {
+        get
+        {
+            var idx = Array.IndexOf(Cultures, Current);
+            return Cultures[((idx < 0 ? 0 : idx) + 1) % Cultures.Length];
+        }
+    }
+
     private string ReturnUrl => "/" + Nav.ToBaseRelativePath(Nav.Uri);
 
-    // Short badge label. Decoupled from the culture code: "uk" is the correct ISO 639-1
-    // language code (kept as the submitted value), but as a badge it reads as United Kingdom —
-    // so Ukrainian shows the country mark "UA".
+    // Short badge label. Decoupled from the culture code: "uk" is the correct ISO 639-1 language code
+    // (kept as the submitted value), but as a badge it reads as United Kingdom — so Ukrainian shows "UA".
     private static string DisplayLabel(string lang) => lang switch
     {
         "uk" => "UA",

@@ -48,6 +48,15 @@
     flex-shrink: 0;
 }
 
+/* Language + theme utility cluster — leftmost of the top-bar right group (page-canon §1).
+   The switchers are self-sized (32px) and self-styled; the wrapper only sets inline rhythm. */
+.flow-hact-toggles {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 12px;
+}
+
 /* Shared style: icon + label button / link */
 .flow-hact {
     position: relative;
@@ -91,7 +100,8 @@
     margin: 0;
 }
 
-/* Mobile: hide text labels (the icon ring stays — it has no .flow-hact-lb class), tighter padding */
+/* Mobile: hide text labels (the icon ring stays — it has no .flow-hact-lb class), tighter padding.
+   The compact OS-style toggles (one ~40px language label + 32px theme key) stay in the header. */
 @media (max-width: 640px) {
     .flow-hact-lb {
         display: none;

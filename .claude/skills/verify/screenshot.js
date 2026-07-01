@@ -55,7 +55,8 @@ async function login(page) {
   for (const { w, h, tag } of viewports) {
     const pg = await b.newPage({ viewport: { width: w, height: h } });
     await pg.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-    await pg.evaluate(`document.cookie='FlowTheme=${THEME}; path=/'`);
+    await pg.evaluate((t) => localStorage.setItem('flowos-theme', t), THEME);  // theme.js reads this on load → sets <html data-theme>
+
     if (!noLogin) await login(pg);
     for (const route of routes) {
       await pg.goto(`${BASE}${route}`, { waitUntil: 'networkidle', timeout: 20000 });
