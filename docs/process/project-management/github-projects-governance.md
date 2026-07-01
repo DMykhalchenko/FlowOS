@@ -72,5 +72,4 @@ Recommended lifecycle values:
 
 - `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-project-management.md`
-- `docs/process/project-management/delivery-planning.md`
 - `docs/process/project-management/project-health-dashboard.md`

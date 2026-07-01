@@ -60,4 +60,3 @@ When health checks fail, report for each failure:
 
 - `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-projects-governance.md`
-- `docs/process/project-management/delivery-planning.md`

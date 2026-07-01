@@ -193,7 +193,7 @@ These rules ensure that AI-assisted refinement does not silently break the trace
 ## Related Documents
 
 - `docs/process/project-management/issue-traceability-rules.md` — Trace ID families, graph model, coverage rules
-- `docs/process/project-management/governance-taxonomy.md` — label taxonomy policy
+- `docs/process/project-management/label-taxonomy.md` — label taxonomy policy
 - `docs/process/constitution-governance.md` — amendment rules for constitution-owned fields
 - `docs/process/ai-assisted-engineering/context-index-ai-usage.md` — context loading guide for AI agents
 - `AGENTS.md` — canonical operating rules; overrides all other guidance on conflict

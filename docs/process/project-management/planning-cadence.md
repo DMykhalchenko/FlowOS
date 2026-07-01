@@ -34,4 +34,3 @@ Define the recurring FlowOS planning rhythm and required output for each deliver
 ## References
 
 - `docs/process/project-management/delivery-lifecycle.md`
-- `docs/process/project-management/delivery-planning.md`

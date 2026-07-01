@@ -107,6 +107,5 @@ Post a brief note on the milestone's tracking issue or the release issue comment
 ## References
 
 - `docs/architecture/sdlc.md` — versioning and release policy
-- `docs/process/project-management/milestones-roadmap.md` — milestone roadmap
 - `docs/process/project-management/issue-traceability-rules.md` — trace coverage requirements before milestone closure
 - `docs/process/project-management/delivery-lifecycle.md` — full delivery lifecycle phases

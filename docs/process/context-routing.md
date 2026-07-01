@@ -41,10 +41,9 @@ Define one authoritative source of truth for each knowledge category, and route 
 | Traceability | `.github/ISSUE_TEMPLATE/*`, `docs/process/project-management/issue-traceability-rules.md` |
 | GitHub PM workflow | `docs/process/project-management/github-project-management.md` |
 | PM automation | `docs/process/project-management/pm-operating-instructions.md` |
-| GitHub automation commands | `docs/process/project-management/github-management-automation.md`, `scripts/github/` |
+| GitHub automation commands | `flowos` CLI (see the `flowos-tooling` skill for the full command reference) |
 | GitHub state snapshots | `.tmp/flowos/state/github-state.json`, maintained by the `flowos` daemon (`flowos sync`) |
-| Backlog hierarchy config | `scripts/github/backlog-map.flowos.json` |
-| Label, milestone, and project field config | `scripts/github/label-taxonomy.flowos.json`, `scripts/github/milestones.flowos.json`, `scripts/github/project-fields.flowos.json` |
+| Label, milestone, and project field config | Native GitHub relations/labels are canonical (the one-time `scripts/github/*.flowos.json` bootstrap seed files were removed with `tools/FlowOS.Tools.GitHub/` during the `flowos-ops` migration) — see the `flowos-tooling` skill for the current config-files source-of-truth |
 | Documentation discovery | `docs/README.md` |
 | AI agent rules and subagents | `AGENTS.md`, `.claude/agents/` |
 | UX and information architecture | `docs/product/ux-ia.md` |
@@ -70,7 +69,7 @@ Load only the context relevant to the task at hand.
 | `document` | `docs/README.md`, changed behavior/policy/architecture doc, `docs/domain/ubiquitous-language.md` if terms change |
 | `triage / bug` | `.github/ISSUE_TEMPLATE/*`, `docs/process/bug-reporting.md`, `docs/process/change-rules.md` |
 | `architecture decision` | `docs/architecture/domain-design-process.md`, `docs/domain/decision-log.md`, `docs/architecture/module-boundaries.md` |
-| `GitHub governance / backlog audit` | `docs/process/project-management/github-management-automation.md`, `docs/process/project-management/pm-operating-instructions.md`, `scripts/github/*.json`, `.tmp/flowos/state/github-state.json` when present |
+| `GitHub governance / backlog audit` | `docs/process/project-management/pm-operating-instructions.md`, the `flowos-tooling` skill (command reference + config-files source-of-truth), `.tmp/flowos/state/github-state.json` when present |
 
 ---
 
@@ -116,7 +115,7 @@ Context priorities by Owner Role. Load only what the role needs for the current 
 
 ### Delivery Owner
 
-- Read: GitHub Project fields, `docs/planning/development-roadmap.md`, `docs/process/project-management/milestones-roadmap.md`, `docs/process/project-management/planning-cadence.md`
+- Read: live milestone set (`gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan` — never hardcode, see AGENTS.md "Current Roadmap"), GitHub Project fields, `docs/planning/development-roadmap.md`, `docs/process/project-management/planning-cadence.md`
 - Prioritize: milestone health, readiness gaps, iteration status
 - Expected outputs: planning reports, readiness flags, iteration plans
 
@@ -141,7 +140,7 @@ Once an issue's `Owner Role` is set (inferred from its `domain:*` label — see 
 | Delivery Owner | `flowos-issue-planner` | — |
 | Reviewer | `flowos-pr-reviewer` | `flowos-pr-author` to draft the PR body |
 
-This row makes the role → agent hop explicit; the role itself comes from `tools/FlowOS.Tools.GitHub/ProjectFields/IssueFieldValueInferrer.cs` (`domain:*` → Owner Role) and is written to the project `Owner Role` field by `issue normalize` / `issue sync`.
+This row makes the role → agent hop explicit; the role itself comes from `IssueFieldValueInferrer.cs` (`domain:*` → Owner Role) in the private `flowos-ops` daemon repo (`src/FlowOS.Ops.Infrastructure/GitHub/`, moved there from the now-removed in-repo `tools/FlowOS.Tools.GitHub/` during the `flowos-ops` migration) and is written to the project `Owner Role` field by `flowos sync`.
 
 ---
 

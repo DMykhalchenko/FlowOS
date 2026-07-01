@@ -5,7 +5,7 @@
 Define mandatory GitHub PM checks and execution modes that Agents must follow before any non-trivial implementation work.
 
 Issue type selection guidance reference:
-- `docs/process/project-management/issue-type-selection-guidelines.md`
+- `AGENTS.md` (Issue requirements, Task vs Bug decision guide)
 
 ## When Agents Must Use This Instruction
 
@@ -13,13 +13,11 @@ Use this instruction for any non-trivial work that changes product behavior, arc
 
 ## Tool-First PM Rule
 
-Agents must use `FlowOS.Tools.GitHub` before making PM readiness, planning, or implementation-blocker conclusions.
+Agents must use the `flowos` CLI before making PM readiness, planning, or implementation-blocker conclusions.
 
 Rules:
 - do not rely only on natural-language interpretation of issue bodies when a CLI command exists
 - run the mapped command for the current lifecycle/PM action before concluding readiness
-- use PowerShell scripts in `scripts/github` only when they are documented thin launchers or when the required CLI command is explicitly marked as future work
-- for M0 fallback cases, script warnings do not automatically block implementation unless hard blockers are reported
 
 If a command cannot run due to environment, auth, network, or plugin limitation, Agents must:
 - state the failed command
@@ -43,7 +41,7 @@ Fallbacks (use only when `flowos` daemon is unavailable):
 PR creation and automation conventions:
 - Use `flowos issue finish` / `flowos pr open` as the primary path.
 - Branch naming, duplicate prevention, and body generation are enforced by the CLI.
-- Full rules: `docs/process/project-management/github-pr-automation.md`.
+- Full rules: AGENTS.md ("PR requirements") and the `flowos-tooling` skill.
 
 Temporary gaps in `flowos` coverage:
 - Planning reports: use `flowos metrics iteration` / `flowos drift` today; planning report command is planned.
@@ -66,7 +64,7 @@ Implementation is blocked unless corrected or explicitly waived by owner decisio
 - missing acceptance criteria
 - missing test expectations
 - `Status` is not `Ready` or `In Progress` (unless owner explicitly authorizes a planning-to-execution transition)
-- issue type/body metadata does not satisfy `.github/workflows/issue-process-guard.yml`
+- issue type/body metadata does not pass `flowos audit <issue>` / `flowos issue validate <issue>`
 
 ### Soft Warnings
 
@@ -74,7 +72,6 @@ Report as warnings; do not auto-block implementation when hard blockers are sati
 
 - missing assignee
 - missing explicit `Readiness` when readiness can be inferred from complete issue body and labels
-- missing explicit `Iteration` for documented M0 quality-gate tasks under `#37`
 - GitHub Project field unavailable due to tooling/network/runtime limitation
 
 ## Planning-Only Mode
@@ -97,19 +94,6 @@ Rules:
 - do not bypass hard blockers
 - report soft warnings in implementation notes
 
-## Execution Fallback for M0 Quality-Gate Tasks
-
-For M0 quality-gate tasks under `#37`, Agents may proceed when all conditions below are true:
-
-- issue is in the documented M0 quality-gate plan
-- parent issue is known
-- milestone exists
-- traceability exists
-- acceptance criteria and test expectations exist
-- owner explicitly requested implementation
-
-When this fallback is used, unresolved Project-field gaps are warnings, not blockers, and must be reported explicitly.
-
 ## PR Preparation Mode
 
 Before PR creation/merge:
@@ -122,9 +106,7 @@ Before PR creation/merge:
 
 When project field data cannot be read due to tooling/network/runtime limitations:
 - do not invent or fabricate metadata values
-- apply the M0 quality-gate fallback when eligible
-- treat unresolved project-field gaps as soft warnings when fallback applies
-- otherwise switch to Planning-Only mode
+- switch to Planning-Only mode
 - report missing verifications and why they matter
 - provide manual GitHub checks required to unblock
 - reference `docs/process/tooling-limitations.md`

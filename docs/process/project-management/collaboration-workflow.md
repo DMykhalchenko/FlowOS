@@ -9,7 +9,6 @@ Define how collaborators move work from planning to delivery in GitHub with pred
 - `docs/process/project-management/github-project-management.md`
 - `docs/process/project-management/pm-operating-instructions.md`
 - `docs/process/project-management/github-projects-governance.md`
-- `docs/process/project-management/delivery-planning.md`
 - `docs/process/project-management/project-health-dashboard.md`
 - `docs/process/project-management/issue-traceability-rules.md`
 - `docs/process/definition-of-done.md`
@@ -95,26 +94,19 @@ Transition guards:
 Use existing quality-gate issues only; do not create overlapping implementation work.
 
 1. Local fast check
-   - Owning issue: `#44` (under `#38`)
    - Command: `./dev.ps1 fast`
    - Purpose: fast local validation before deeper work
 2. Local pre-push check
-   - Owning issue: `#45` (under `#39`)
    - Command: `./dev.ps1 ci`
    - Purpose: catch build/test failures before PR
 3. PR process guard
-   - Owning issue: `#46` (under `#40`)
    - Command: `flowos pr validate <N>`
    - Purpose: reject incomplete PR body and missing process metadata
 4. Authoritative CI
-   - Owning issue: `#46` (under `#40`)
-   - Purpose: enforce restore/build/test/lint/analyzer quality gate
+   - Purpose: enforce restore/build/test/lint/analyzer quality gate (daemon pipeline, reports `flowos/ci` on the PR)
 5. Issue process feedback
    - Command: `flowos audit <N>`
    - Purpose: early issue-readiness feedback before implementation begins
-6. Project health audit extension
-   - Current state: documentation/planned only
-   - Scope: future extension under `#37` or `#40` unless already covered by an existing issue
 
 ## Repository Enforcement
 

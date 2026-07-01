@@ -247,6 +247,4 @@ Scope (plan):
 
 ## Next Milestones
 
-Detailed planning for milestones after `M4` is tracked in:
-- `docs/process/project-management/milestones-roadmap.md`
-- `docs/process/project-management/github-bootstrap-m0-m1.md`
+Milestones drift — never hardcode or assume which milestone is active or how many exist. Always resolve the live set via `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan` (see AGENTS.md "Current Roadmap"). The historical M0–M4 planning docs that used to live here are archived: `docs/_archive/milestones-roadmap.md`, `docs/_archive/github-bootstrap-m0-m1.md`.

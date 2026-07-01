@@ -190,28 +190,15 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `process/project-management/github-project-management.md` — GitHub project workflow, hierarchy, and operating model
 - `process/project-management/collaboration-workflow.md` — status and ownership flow
 - `process/project-management/delivery-lifecycle.md` — canonical delivery lifecycle: planning, refinement, implementation, closeout
-- `process/project-management/delivery-planning.md` — delivery planning process and cadence
 - `process/project-management/planning-cadence.md` — planning cadence and review rhythm
-- `process/project-management/milestones-roadmap.md` — initial milestones and target dates
 - `process/project-management/milestone-closure-runbook.md` — milestone closure checklist and runbook
 - `process/project-management/label-taxonomy.md` — label system for type/priority/domain/severity
-- `process/project-management/governance-taxonomy.md` — governance taxonomy and classification rules
-- `process/project-management/governance-documentation-review.md` — governance documentation review process
 - `process/project-management/issue-traceability-rules.md` — how issues/PRs must reference domain Trace IDs
-- `process/project-management/issue-type-selection-guidelines.md` — when to use Epic/Feature/Task/Bug issue types
-- `process/project-management/github-pr-automation.md` — PR creation, linking, and metadata sync automation rules (`flowos pr validate`, `flowos pr open`)
-- `process/project-management/github-management-automation.md` — GitHub management automation overview
-- `process/project-management/github-project-views.md` — GitHub Projects V2 views configuration
 - `process/project-management/github-projects-governance.md` — project field governance and sync rules
-- `process/project-management/project-field-taxonomy-setup.md` — project field taxonomy setup and node IDs
-- `process/project-management/project-field-first-planning-policy.md` — project-field-first planning policy
 - `process/project-management/project-health-dashboard.md` — project health dashboard specification
-- `process/project-management/github-relations-setup.md` — GitHub native sub-issue relations setup
-- `process/project-management/github-bootstrap-m0-m1.md` — M0/M1 GitHub bootstrap and seeding runbook
-- `process/project-management/github-script-migration.md` — script migration from ad-hoc to CLI-first model
-- `process/project-management/github-workflow-simplification-roadmap.md` — roadmap for simplifying GitHub workflow automation
-- `process/project-management/github-workflow-policy-audit.md` — audit of current workflow policy compliance
 - `process/project-management/pm-operating-instructions.md` — Codex/AI project management operating instructions
+
+(Reduction pass, 2026-07-01, #1842: removed dead references to files that no longer exist — several described `tools/FlowOS.Tools.GitHub/`/`scripts/github/`, both removed when the project migrated to the standalone `flowos-ops` CLI; `milestones-roadmap.md`/`github-bootstrap-m0-m1.md`/`project-field-taxonomy-setup.md` moved to `docs/_archive/` as historical record; the Task-vs-Bug guide from `issue-type-selection-guidelines.md` was folded into `AGENTS.md`.)
 
 ---
 

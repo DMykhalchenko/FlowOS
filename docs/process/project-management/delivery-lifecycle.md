@@ -173,7 +173,6 @@ If Project v2 or Relations mutation is unavailable, run read-only audit scripts,
 
 ## References
 
-- `docs/process/project-management/delivery-planning.md`
 - `docs/process/project-management/github-projects-governance.md`
 - `docs/process/project-management/project-health-dashboard.md`
 - `docs/process/tooling-limitations.md`
