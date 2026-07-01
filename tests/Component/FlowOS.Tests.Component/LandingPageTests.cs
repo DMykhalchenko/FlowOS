@@ -34,8 +34,8 @@ public sealed class LandingPageTests : FlowOSTestContext
         var cut = Render<Home>();
 
         Assert.Single(cut.FindAll("form.flow-lang-switch"));
-        // Both supported languages are selectable from the landing (#1143).
-        Assert.Equal(2, cut.FindAll(".flow-lang-option").Count);
+        // OS-style switcher: one control shows the active language and cycles to the next (#1143, #1829).
+        Assert.Single(cut.FindAll("button.flow-lang-cycle"));
     }
 
     [Fact]
