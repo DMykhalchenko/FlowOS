@@ -8,9 +8,11 @@ This checklist ensures FlowOS can evolve from one studio to many studios without
 
 ## Current Stage
 
-- product stage: pre-initialization
+- product stage: active development (M5 — Practitioner Platform), staging deployed
 - delivery mode: single-studio first
 - architecture intent: SaaS-ready modular monolith
+
+The checklist below defines the ongoing readiness bar, not a one-time pre-launch gate — treat items as living criteria, not milestone-dated facts.
 
 ## Tenant Isolation Checklist
 
