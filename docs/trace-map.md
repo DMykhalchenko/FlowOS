@@ -182,18 +182,11 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `process/pre-launch-groundwork.md` | TRC-PRELAUNCH-001 | Pre-launch groundwork checklist (forms, ФОП/ГО, legal docs, G0) |
 | `process/pre-launch-analysis.md` | TRC-PRELAUNCH-001 (analysis companion) | Pre-launch legal analysis — consistency gaps, required documents, Track A/B decisions |
 | `process/project-management/delivery-lifecycle.md` | TRC-PROC-DELIVERY-001 | Delivery lifecycle |
-| `process/project-management/github-management-automation.md` | TRC-PROC-GITHUB-AUTOMATION-001 | GitHub management automation |
 | `process/project-management/github-project-management.md` | TRC-PROC-GITHUB-PM-001 | GitHub project management |
-| `process/project-management/github-relations-setup.md` | TRC-PROC-GITHUB-RELATIONS-001 | GitHub relations setup |
-| `process/project-management/github-script-migration.md` | TRC-PROC-GITHUB-MIGRATION-001 | GitHub script migration |
-| `process/project-management/github-workflow-policy-audit.md` | TRC-PROC-GITHUB-AUDIT-001 | GitHub workflow policy audit |
 | `process/project-management/issue-traceability-rules.md` | TRC-001 (canonical for traceability rules) | Issue traceability rules |
-| `process/project-management/issue-type-selection-guidelines.md` | TRC-TBD-PROCESS-GOVERNANCE | Issue type selection guidelines (TRC pending) |
 | `process/project-management/label-taxonomy.md` | TRC-PROC-LABELS-001 | Label taxonomy |
 | `process/project-management/milestone-closure-runbook.md` | TRC-PROC-MILESTONE-CLOSURE-001 | Milestone closure runbook |
-| `process/project-management/milestones-roadmap.md` | TRC-PROC-MILESTONES-001 | Milestones roadmap |
 | `process/project-management/planning-cadence.md` | TRC-PROC-PLANNING-CADENCE-001 | Planning cadence |
-| `process/project-management/project-field-taxonomy-setup.md` | TRC-PROC-FIELD-TAXONOMY-001 | Project field taxonomy setup |
 | `process/test-data-and-environments.md` | TRC-PROC-TEST-DATA-001 | Test data and environments |
 | `process/tooling-limitations.md` | TRC-PROC-TOOLING-LIMITS-001 | Tooling limitations |
 
@@ -316,6 +309,9 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `m1-refinement.md` | M1 sprint report — milestone closed |
 | `planning-first-vertical-slice.md` | M1 planning — superseded by `architecture/domain/` blueprints |
 | `planning-github-workflow.md` | Old M0–M4 workflow doc — superseded by `process/` |
+| `github-bootstrap-m0-m1.md` | M0/M1 bootstrap-era snapshot — superseded milestone scheme |
+| `milestones-roadmap.md` | Hardcoded M0–M4 roadmap, missing M5+ — live milestone set resolved via `gh api`/`flowos preplan`, never hardcoded |
+| `project-field-taxonomy-setup.md` | One-time GitHub Project field/taxonomy setup runbook — already executed |
 
 ### `docs/product/_archive/` — product docs
 
@@ -334,7 +330,6 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 ## Governance flags
 
 - `process/ai-assisted-engineering/documentation-freshness.md` — TRC-TBD-GOVERNANCE (needs real ID; track as governance task)
-- `process/project-management/issue-type-selection-guidelines.md` — TRC-TBD-PROCESS-GOVERNANCE (same)
 - `product/product-constitution.md` and `product/vision.md` — constitutional docs; do not edit; if content is outdated, raise as governance task
 - `architecture/domain/first-vertical-slice-blueprint.md` — uses legacy TRC-001 format at line 21; normalise to TRC-ADR/blueprint scheme when touching this file
 

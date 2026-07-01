@@ -26,11 +26,11 @@ Load these only when the issue type requires it:
 
 | Condition | Additional documents |
 |-----------|---------------------|
-| Epic | `docs/process/project-management/milestones-roadmap.md` |
+| Epic | live milestone set via `gh api 'repos/:owner/:repo/milestones?state=all'` or `flowos preplan` — never hardcode (see AGENTS.md "Current Roadmap") |
 | Feature / Task requiring domain context | `docs/process/context-routing.md` (domain section only) |
 | Bug | `docs/process/bug-reporting.md` |
 | Traceability validation | `docs/process/project-management/issue-traceability-rules.md` |
-| Parent-child validation | `scripts/github/backlog-map.flowos.json` |
+| Parent-child validation | native GitHub sub-issue relations (`gh api graphql addSubIssue` / `mcp__github__sub_issue_write`) — canonical since the one-time bootstrap seed |
 
 Do not load architecture documentation unless the issue type explicitly requires it.
 

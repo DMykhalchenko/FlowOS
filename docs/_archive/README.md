@@ -18,3 +18,6 @@ Files here are read-only historical records — do not edit.
 | `m1-refinement.md` | Archived — historical | M1 sprint refinement report; milestone closed |
 | `planning-first-vertical-slice.md` | Archived — superseded | Early M1 planning; superseded by `docs/architecture/domain/` blueprints |
 | `planning-github-workflow.md` | Archived — superseded | Old M0–M4 GitHub workflow doc; superseded by `docs/process/` |
+| `github-bootstrap-m0-m1.md` | Archived — historical | M0/M1 bootstrap-era snapshot (issues #14–#54); superseded milestone scheme |
+| `milestones-roadmap.md` | Archived — superseded | Hardcoded M0–M4 roadmap, missing M5 onward; live milestone set must always be resolved via `gh api` / `flowos preplan`, never hardcoded (see AGENTS.md "Current Roadmap") |
+| `project-field-taxonomy-setup.md` | Archived — historical | One-time GitHub Project field/taxonomy setup runbook (2026-06-01); already executed |
