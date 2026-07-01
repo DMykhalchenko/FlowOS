@@ -20,16 +20,22 @@ Do not introduce microservices unless explicitly approved.
 src/
   BuildingBlocks/
   Modules/
-    CRM/
-    Scheduling/
-    Memberships/
-    Booking/
     Attendance/
-    Payments/
-    Notifications/
+    Booking/
+    ContentHub/
+    CRM/
     Gamification/
+    Integrations/
+    LearningPaths/
+    Memberships/
+    Notifications/
+    Payments/
+    Platform/
+    Practitioner/
+    Relationships/
+    Scheduling/
     Shop/
-    Analytics/
+    Telegram/
   Infrastructure/
   Web/
 

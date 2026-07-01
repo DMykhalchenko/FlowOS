@@ -33,17 +33,31 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 - Must not own: CRM/booking/payments business logic.
 - Uses shared tenant foundation contracts from BuildingBlocks (`TenantId`, tenant scope/context contracts, and guard patterns).
 
-## Identity & Access
-- Owns: User identity, roles, auth policies.
-- Publishes: UserRegistered, UserRoleChanged.
-- Consumes: TenantCreated.
-- Must not own: client profile lifecycle.
+> **Identity & access is not a business module.** Authentication and authorization are provided by ASP.NET Core Identity + OpenIddict in `src/Web` (`Web/Security` authorization policies and the `AppFacet` role/facet model). There is no `Identity` module under `src/Modules`.
 
 ## CRM
 - Owns: Leads, clients, relationship metadata.
 - Publishes: LeadCreated, LeadConverted, ClientCreated.
 - Consumes: integration lead ingestion events.
 - Must not own: tenant admin/auth credentials.
+
+## Practitioner
+- Owns: practitioner profiles, disciplines, host-facet activation/presence, act/collaboration entries, practitioner location.
+- Publishes: PractitionerProfileCreated, PractitionerProfileActivated, HostFacetActivated, DisciplineRemoved.
+- Consumes: tenant/identity provisioning signals.
+- Must not own: booking/scheduling, student relationship edges.
+
+## Relationships
+- Owns: student profiles, teacher/student relationship edges, relationship channels, student discipline preferences.
+- Publishes: StudentProfileProvisioned, StudentEdgeEstablished, TeacherEdgeEstablished, StudentEdgeSevered.
+- Consumes: practitioner and profile signals.
+- Must not own: practitioner profile lifecycle, booking rules.
+
+## LearningPaths
+- Owns: learning paths, path steps, student enrollments.
+- Publishes: LearningPathPublished, StudentEnrolled, EnrollmentWithdrawn.
+- Consumes: discipline/profile references.
+- Must not own: attendance/booking, discipline definitions.
 
 ## Scheduling
 - Owns: class types, schedules, slots.
@@ -87,9 +101,9 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 - Consumes: attendance/booking behavior events.
 - Must not own: booking/attendance transactions.
 
-## Commerce
-- Owns: products/cart/orders/gift certificates.
-- Publishes: OrderCreated, OrderPaid, OrderFulfilled, GiftCertificateRedeemed.
+## Shop
+- Owns: products, cart/orders, order line items, order status.
+- Publishes: ProductCreated, OrderPlaced, OrderCancelled.
 - Consumes: payment outcome events.
 - Must not own: payment processor logic.
 
@@ -99,21 +113,11 @@ Trace ID: TRC-MODULE-BOUNDARIES-001
 - Consumes: outbound trigger events.
 - Must not own: CRM core model or notification policies.
 
-## Automation
-- Owns: workflow definitions/executions.
-- Publishes: WorkflowTriggered, WorkflowCompleted, WorkflowFailed.
-- Consumes: trigger events from CRM/notifications/analytics.
-- Must not own: core transactional invariants.
+> **Automation and analytics are not modules today.** No `Automation` (workflow) or `Analytics` module exists under `src/Modules`; there is no `WorkflowTriggered` event owner. Read-side KPI/reporting is a cross-cutting projection concern, not a bounded context. Reintroduce as modules only if a genuine bounded context emerges.
 
-## Analytics
-- Owns: read-side KPI aggregation/projections.
-- Publishes: optional analytics summary events.
-- Consumes: events from core modules.
-- Must not own: source transactional state.
-
-## Website / Public Experience
-- Owns: presentation composition and public interaction entry points.
-- Publishes: PublicLeadSubmitted (optional).
+## ContentHub
+- Owns: content pages (tenant-level and platform-level), page slugs, publish/archive state.
+- Publishes: ContentPagePublished, ContentPageArchived, PlatformContentPagePublished.
 - Consumes: public read models.
 - Must not own: business logic.
 
