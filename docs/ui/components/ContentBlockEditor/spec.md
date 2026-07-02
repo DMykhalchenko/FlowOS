@@ -1,0 +1,25 @@
+# ContentBlockEditor — spec
+
+| field | value |
+|---|---|
+| **Type** | `ContentBlockEditor` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/ContentBlockEditor.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 · §4a |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-done |
+
+The **ContentHub block editor** — an ordered list of content blocks (text / gallery / …) the author reorders and edits. Into the practitioner/admin ContentHub create/edit pages.
+
+## API
+| Parameter | Type | Purpose |
+|---|---|---|
+| `Blocks` | list<ContentBlockEditorItem> | Ordered blocks. |
+| `Disabled` | bool | Read-only. |
+
+## Behaviour
+- Blocks stack as tonal line-rows (not cards); each: reorder up/down, remove, edit body. Text blocks need a line-field textarea.
+
+## Discrepancies / backlog
+- Raw `↑ ↓ ✕` glyphs → route through **FlowIcon**. (#1866)
+- Raw `<textarea class="flow-input">` → the **FlowTextarea gap** (add a multiline line-field). (#1882)
+- ~15 hardcoded strings → localise EN+UK. (#1866)
