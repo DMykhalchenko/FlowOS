@@ -13,6 +13,7 @@
 @inject NavigationManager Nav
 @inject IStringLocalizer<SharedResource> Localizer
 @inject ShellDockState Dock
+@inject ActiveFacetState ActiveFacet
 @implements IDisposable
 
 <div class="dock-fade" aria-hidden="true"></div>
@@ -97,10 +98,13 @@
 
     private bool IsLocked => Locked && !Dock.ContextActive;
 
-    // The «Профіль» key routes to the role profile (page-canon §5a): a practitioner/host reaches the
-    // practitioner projection, a student-only actor reaches /me/profile. Default to the practitioner
-    // route until auth resolves.
-    private string _profileHref = "/practitioner/profile";
+    // The «Профіль» key routes to the CURRENTLY ACTIVE facet's profile (page-canon §1/§5a) — must
+    // always agree with the top-bar's active-facet label (#1928: previously derived from raw role
+    // membership, so it could point to a different role than the label showed). Falls back to role
+    // membership only for the brief window before ActiveFacetState resolves (auth not yet loaded).
+    private string _profileHref =>
+        ActiveFacet.Active is { } facet ? FacetRoutes.Profile(facet) : _fallbackProfileHref;
+    private string _fallbackProfileHref = "/practitioner/profile";
 
     // FlowDock reads the contextual-dock state from an injected service, not a parameter, so it must
     // subscribe to re-render itself when the context changes (the parent's re-render won't reach it
@@ -111,6 +115,9 @@
         // The active key is derived from the current URL; without this the dock never re-renders on
         // SPA navigation and the highlight goes stale (e.g. stays on «Стрічка» after moving to the calendar).
         Nav.LocationChanged += OnLocationChanged;
+        // Re-render immediately when the user switches facets in Settings, so Профіль updates without
+        // needing a navigation to trigger it.
+        ActiveFacet.Changed += OnDockChanged;
     }
 
     protected override async Task OnInitializedAsync()
@@ -118,7 +125,7 @@
         if (AuthState is null) return;
         var auth = await AuthState;
         var isPractitioner = auth.User.IsInRole(FlowOSRoles.Host) || auth.User.IsInRole(FlowOSRoles.Teacher);
-        _profileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
+        _fallbackProfileHref = isPractitioner ? "/practitioner/profile" : "/me/profile";
     }
 
     private void OnDockChanged() => InvokeAsync(StateHasChanged);
@@ -129,6 +136,7 @@
     {
         Dock.Changed -= OnDockChanged;
         Nav.LocationChanged -= OnLocationChanged;
+        ActiveFacet.Changed -= OnDockChanged;
     }
 
     private static readonly MarkupString CloseIcon = new(
