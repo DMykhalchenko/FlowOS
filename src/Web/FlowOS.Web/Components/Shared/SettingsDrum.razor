@@ -1,0 +1,28 @@
+@* SettingsDrum — the unified settings shell (#1890, IA agreed with Tesseract). One surface for every
+   settings route: a role-filtered category drum (the active cell's label IS the page title; ✓ when a
+   category is complete; role-inaccessible categories show the lock glyph and are inert) over the active
+   category's body. The composing page supplies the role's Categories and the ChildContent body for the
+   active category (a DisciplineGate or a settings-body); the shared contextual dock stays global via
+   ShellDockState. Tone + lines, take colour only on the active category (accent C) — no panels/fills. *@
+<div class="sd">
+    <SettingsCategoryDrum Categories="@Categories"
+                          ActiveId="@ActiveId"
+                          OnActivate="@OnActivate"
+                          AriaLabel="@AriaLabel" />
+    <div class="sd-body" role="region" aria-label="@ActiveLabel">
+        @ChildContent
+    </div>
+</div>
+@code {
+    /// The role's categories (id, label, Locked on inaccessible, Filled when complete). Rendered through
+    /// SettingsCategoryDrum → FlowRing. The active cell's label is the page title.
+    [Parameter, EditorRequired] public IReadOnlyList<SettingsCategory> Categories { get; set; } = [];
+    [Parameter] public string? ActiveId { get; set; }
+    [Parameter] public EventCallback<string> OnActivate { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Налаштування";
+    /// The active category's body — supplied by the page (DisciplineGate, or a settings-body).
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private string ActiveLabel =>
+        Categories.FirstOrDefault(c => c.Id == ActiveId)?.Label ?? AriaLabel;
+}

@@ -1,0 +1,13 @@
+/* Unified settings shell — drum on top, the active category's body below. Tone + lines, no panels. */
+.sd {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+}
+
+/* The active category's body — a quiet region separated from the drum by tone/space, not a box. */
+.sd-body {
+    min-width: 0;
+    min-height: 0;
+}
