@@ -101,22 +101,18 @@ a {
     line-height: 0;
 }
 
-/* ── Action buttons — primary = a lit key, no solid fill (control-language §3) ── */
+/* ── Action buttons — primary = take COLOUR only (control-language §3, variant C — smith): no fill,
+   no glow, no bold, no underline. Colour alone marks the primary. ── */
 .flow-btn-publish,
 .rz-button-primary {
-    background-color: var(--take-lo) !important;
+    background-color: transparent !important;
     color: var(--take) !important;
     border-color: transparent !important;
-    font-weight: 700 !important;
-    text-shadow: 0 0 8px var(--take-glow);
-    box-shadow: inset 0 -2px 0 -1px var(--take) !important;
 }
 
 .flow-btn-publish:hover,
 .rz-button-primary:hover {
-    background-color: var(--take-lo) !important;
-    text-shadow: 0 0 13px var(--take-glow);
-    box-shadow: inset 0 -2px 0 0 var(--take) !important;
+    color: var(--take) !important;
 }
 
 .flow-btn-publish:active,
