@@ -1,103 +1,12 @@
 @page "/practitioner/settings/disciplines"
 @layout MainLayout
 @attribute [Authorize]
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Taxonomy
-@using FlowOS.Modules.Practitioner.Domain.ValueObjects
-@using FlowOS.Web.Components
-@using FlowOS.Web.Components.Shared
-@using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
-@inject IPractitionerClient PractitionerClient
-@inject PractitionerGateState Gate
-@inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject NavigationManager Nav
-@inject IStringLocalizer<PublicResource> Localizer
 
-<PageTitle>@Localizer["Disciplines.PageTitle"]</PageTitle>
-
-@if (_loading)
-{
-    <div class="disc-loading" aria-busy="true">
-        <p>@Localizer["Onboarding.Loading"]</p>
-    </div>
-}
-else
-{
-    <DisciplineGate Entries="_taxonomy"
-                    Selected="_selected"
-                    OnToggle="Toggle"
-                    OnSave="SubmitAsync"
-                    SaveLabel="@Localizer["Disciplines.SaveAndActivate"]"
-                    CloseTarget="/practitioner/profile"
-                    HardGate="ShellGate.HardGateActive"
-                    Error="@_error" />
-}
+@* Disciplines editing now lives only inside /practitioner/settings (#1890) — this route is a
+   deep-link fallback, not a second rendering surface. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
-
-    private bool _loading = true;
-    private bool _saving;
-    private string? _error;
-    private PractitionerProfileId? _profileId;
-    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
-    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
-
-    protected override async Task OnInitializedAsync()
-    {
-        var actorId = await GetActorIdAsync();
-        if (actorId is null) { Nav.NavigateTo("/"); return; }
-
-        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
-        if (profile is null) { Nav.NavigateTo("/activate"); return; }
-
-        _profileId = new PractitionerProfileId(profile.Id);
-        foreach (var d in profile.Disciplines)
-            _selected.Add(d.Name);
-
-        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
-        _loading = false;
-    }
-
-    private void Toggle(string name)
-    {
-        if (!_selected.Add(name))
-            _selected.Remove(name);
-    }
-
-    private async Task SubmitAsync()
-    {
-        if (_saving || _selected.Count == 0 || _profileId is null) return;
-        _saving = true;
-        _error = null;
-        try
-        {
-            var disciplines = _selected
-                .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
-                .OfType<DisciplineTaxonomyEntry>()
-                .Select(e => (e.Name, Category: e.Element))
-                .ToList();
-
-            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, disciplines, CancellationToken.None);
-            await PractitionerClient.ActivateProfileAsync(_profileId.Value, CancellationToken.None);
-            Gate.MarkCleared();
-            ShellGate.SetHardGate(false);
-            Nav.NavigateTo("/practitioner/profile");
-        }
-        catch (InvalidOperationException ex)
-        {
-            _error = ex.Message;
-        }
-        finally { _saving = false; }
-    }
-
-    private async Task<PlatformActorId?> GetActorIdAsync()
-    {
-        if (AuthState is null) return null;
-        var state = await AuthState;
-        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
+    protected override void OnInitialized() => Nav.NavigateTo("/practitioner/settings?active=disciplines");
 }

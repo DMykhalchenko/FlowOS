@@ -1,0 +1,190 @@
+@page "/practitioner/settings"
+@layout MainLayout
+@attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Components.Shared.Settings
+@using FlowOS.Web.Practitioner
+@using Microsoft.AspNetCore.Authorization
+@inject ShellDockState Dock
+@inject FlowOS.Web.Components.ShellGateState ShellGate
+@inject IPractitionerClient PractitionerClient
+@inject PractitionerGateState Gate
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IDisposable
+
+<PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
+
+<div class="settings-surface">
+    @if (Dock.GuideOpen)
+    {
+        <div class="guide">
+            <p>@Localizer["Disciplines.GuideText"]</p>
+        </div>
+    }
+
+    <SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
+        @switch (_active)
+        {
+            case "security":
+                <SecuritySettingsBody />
+                break;
+            case "appearance":
+                <AppearanceSettingsBody />
+                break;
+            case "disciplines":
+                @if (_loading)
+                {
+                    <p class="settings-muted" aria-busy="true">@Localizer["Onboarding.Loading"]</p>
+                }
+                else
+                {
+                    <DisciplineChips Entries="_taxonomy" Selected="_selected" OnToggle="Toggle" Error="@_error" />
+                }
+                break;
+            case "practice":
+                <PracticeSettingsBody />
+                break;
+        }
+    </SettingsDrum>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string _active = "security";
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+    private PractitionerProfileId? _profileId;
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
+    private IReadOnlyList<SettingsCategory> _categories = [];
+
+    [SupplyParameterFromQuery(Name = "active")]
+    public string? RequestedActive { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
+        RefreshCategories();
+        EnterDockFor(_active);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var actorId = await GetActorIdAsync();
+        if (actorId is null) { Nav.NavigateTo("/"); return; }
+
+        var profile = await PractitionerClient.GetOwnProfileAsync(actorId.Value, CancellationToken.None);
+        if (profile is null) { Nav.NavigateTo("/activate"); return; }
+
+        _profileId = new PractitionerProfileId(profile.Id);
+        foreach (var d in profile.Disciplines)
+            _selected.Add(d.Name);
+
+        _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        _loading = false;
+
+        RefreshCategories();
+        UpdateCanSave();
+    }
+
+    private void RefreshCategories()
+    {
+        var ids = new List<(string Id, string Label)>
+        {
+            ("security", Localizer["Disciplines.SectionSecurity"]),
+            ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
+            ("appearance", Localizer["Disciplines.SectionAppearance"]),
+            ("practice", Localizer["Disciplines.SectionPractice"]),
+        };
+
+        _categories = ids
+            .Select(x => new SettingsCategory(
+                x.Id,
+                x.Label,
+                Filled: x.Id == "disciplines" && _selected.Count > 0,
+                Locked: ShellGate.HardGateActive && x.Id != "disciplines"))
+            .ToList();
+    }
+
+    private void SelectCategory(string id)
+    {
+        if (ShellGate.HardGateActive && id != "disciplines")
+            return;
+        _active = id;
+        EnterDockFor(id);
+    }
+
+    private void EnterDockFor(string id)
+    {
+        Dock.Enter(new DockContext(
+            OnSave: id == "disciplines" ? SubmitDisciplinesAsync : () => Task.CompletedTask,
+            SaveLabel: Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"],
+            OnClose: () => Nav.NavigateTo("/practitioner/profile"),
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !ShellGate.HardGateActive,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+        UpdateCanSave();
+    }
+
+    private void Toggle(string name)
+    {
+        if (!_selected.Add(name))
+            _selected.Remove(name);
+        RefreshCategories();
+        UpdateCanSave();
+    }
+
+    private void UpdateCanSave() => Dock.SetCanSave(_active == "disciplines" && _selected.Count > 0);
+
+    private async Task SubmitDisciplinesAsync()
+    {
+        if (_saving || _selected.Count == 0 || _profileId is null) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            var disciplines = _selected
+                .Select(name => _taxonomy.FirstOrDefault(e => e.Name == name))
+                .OfType<DisciplineTaxonomyEntry>()
+                .Select(e => (e.Name, Category: e.Element))
+                .ToList();
+
+            await PractitionerClient.SetDisciplinesAsync(_profileId.Value, disciplines, CancellationToken.None);
+            await PractitionerClient.ActivateProfileAsync(_profileId.Value, CancellationToken.None);
+            Gate.MarkCleared();
+            ShellGate.SetHardGate(false);
+            Nav.NavigateTo("/practitioner/profile");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task<PlatformActorId?> GetActorIdAsync()
+    {
+        if (AuthState is null) return null;
+        var state = await AuthState;
+        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+    }
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
+    }
+}

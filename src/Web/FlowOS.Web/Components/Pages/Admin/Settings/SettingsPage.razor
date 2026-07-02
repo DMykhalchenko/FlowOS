@@ -1,40 +1,98 @@
 @page "/admin/settings"
-@* Authorization inherited from Admin/_Imports.razor: [Authorize(Policy = StudioStaff)] (Host). *@
+@layout MainLayout
+@* Authorization inherited from Admin/_Imports.razor: [Authorize(Policy = StudioStaff)] (Host).
+   Explicit MainLayout override (bypasses the inherited AdminDisciplineGateLayout): this page now
+   enforces the discipline hard-gate itself (mirroring Student/SettingsPage's ShellGateState pattern,
+   but via AdminDisciplineGateState — the gate mechanism actually wired for this facet) by locking
+   every other category and forcing "disciplines" active, instead of the old redirect-to-a-different-
+   page approach. Avoids a redirect loop: AdminDisciplineGateLayout would otherwise bounce this same
+   route back to itself via the /admin/settings/disciplines deep-link stub. *@
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Components.Shared.Settings
+@inject AdminDisciplineGateState Gate
+@inject IStudioSettingsClient StudioSettings
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<PublicResource> Common
 
 <PageTitle>@Localizer["Settings.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="settings-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Localizer["Dashboard.Eyebrow"]</p>
-            <h1 id="settings-title">@Localizer["Settings.Title"]</h1>
-        </div>
-    </header>
-
-    <p class="flow-muted">@Localizer["Settings.Intro"]</p>
-
-    <ul class="settings-grid" role="list">
-        @foreach (var section in Sections)
-        {
-            <li>
-                <a class="flow-panel settings-card" href="@section.Href">
-                    <FlowIcon Name="@section.Icon" Size="20" />
-                    <span class="settings-card-title">@section.Label</span>
-                    <span class="settings-card-desc">@section.Description</span>
-                </a>
-            </li>
-        }
-    </ul>
-</section>
+<SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
+    @switch (_active)
+    {
+        case "appearance":
+            <AppearanceSettingsBody />
+            break;
+        case "security":
+            <SecuritySettingsBody />
+            break;
+        case "studio":
+            <StudioSettingsBody />
+            break;
+        case "disciplines":
+            <AdminDisciplinesSettingsBody />
+            break;
+        case "telegram":
+            <TelegramSettingsBody />
+            break;
+    }
+</SettingsDrum>
 
 @code {
-    private IReadOnlyList<Section> Sections =>
-    [
-        new(Localizer["Settings.StudioLabel"], "/admin/settings/studio", "settings", Localizer["Settings.StudioDesc"]),
-        new(Localizer["Settings.TelegramLabel"], "/admin/settings/telegram", "share", Localizer["Settings.TelegramDesc"])
-    ];
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private sealed record Section(string Label, string Href, string Icon, string Description);
+    private string _active = "appearance";
+    private bool _hardGateActive;
+    private IReadOnlyList<SettingsCategory> _categories = [];
+
+    [SupplyParameterFromQuery(Name = "active")]
+    public string? RequestedActive { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _hardGateActive = await ResolveHardGateAsync();
+        _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "appearance");
+        RefreshCategories();
+    }
+
+    private void RefreshCategories()
+    {
+        var ids = new List<(string Id, string Label)>
+        {
+            ("appearance", Common["Disciplines.SectionAppearance"]),
+            ("security", Common["Disciplines.SectionSecurity"]),
+            ("studio", Localizer["Settings.StudioLabel"]),
+            ("disciplines", Common["Disciplines.SectionDisciplines"]),
+            ("telegram", Localizer["Settings.TelegramLabel"]),
+        };
+
+        _categories = ids
+            .Select(x => new SettingsCategory(
+                x.Id,
+                x.Label,
+                Filled: false,
+                Locked: _hardGateActive && x.Id != "disciplines"))
+            .ToList();
+    }
+
+    private void SelectCategory(string id)
+    {
+        if (_hardGateActive && id != "disciplines")
+            return;
+        _active = id;
+    }
+
+    private async Task<bool> ResolveHardGateAsync()
+    {
+        if (AuthenticationStateTask is null) return false;
+        var state = await AuthenticationStateTask;
+        var value = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (value is null || !Guid.TryParse(value, out var guid)) return false;
+        return await Gate.IsGateActiveAsync(new TenantId(guid), StudioSettings, CancellationToken.None);
+    }
 }

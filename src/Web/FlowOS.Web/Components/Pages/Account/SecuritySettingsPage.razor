@@ -2,19 +2,11 @@
 @layout MainLayout
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Components.Shared.Settings
-@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["SecuritySettings.PageTitle"] — FlowOS</PageTitle>
+@* SecuritySettingsBody now lives only inside the settings-drum shells (#1890) — this route is a
+   deep-link fallback, not a second rendering surface (resolves the dual-entry-point duplication). *@
 
-<section class="security-settings flow-admin-page">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Localizer["SecuritySettings.Eyebrow"]</p>
-            <h1>@Localizer["SecuritySettings.Title"]</h1>
-        </div>
-    </header>
-
-    <SecuritySettingsBody />
-</section>
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/me/settings?active=security");
+}

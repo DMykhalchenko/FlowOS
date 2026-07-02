@@ -1,0 +1,37 @@
+/* Practitioner settings surface (#1890). Mirrors Student/SettingsPage.razor.css's structural rules;
+   SettingsDrum's own .sd-body doesn't provide scroll/dock-clearance, so this page scopes it locally —
+   see the #1890 fork report for the shared-component gap this papers over. */
+
+.settings-surface {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.settings-surface ::deep .sd-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 0 96px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--take-lo) transparent;
+}
+
+.settings-muted {
+    padding: 24px 22px;
+    color: var(--sumi-3);
+    font-size: 0.875rem;
+}
+
+.guide {
+    flex-shrink: 0;
+    background: var(--paper-2);
+    padding: 11px 22px 13px;
+}
+
+.guide p {
+    font-size: 12.5px;
+    color: var(--sumi-2);
+    line-height: 1.55;
+}

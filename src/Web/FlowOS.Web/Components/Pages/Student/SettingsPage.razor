@@ -23,11 +23,6 @@
 <PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
 
 <div class="settings-surface">
-    <SettingsCategoryDrum Categories="_categories"
-                          ActiveId="@_active"
-                          OnActivate="SelectCategory"
-                          AriaLabel="@Localizer["Settings.PageTitle"]" />
-
     @if (Dock.GuideOpen)
     {
         <div class="guide">
@@ -36,7 +31,7 @@
         </div>
     }
 
-    <div class="detail">
+    <SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
         @switch (_active)
         {
             case "security":
@@ -52,7 +47,7 @@
                 <AppearanceSettingsBody />
                 break;
             case "practice":
-                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/settings/practice")'>
+                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/settings?active=practice")'>
                     <span class="settings-linkout-lb">@Localizer["Settings.Row.Practice"]</span>
                     <FlowIcon Name="chevron-right" Size="16" />
                 </button>
@@ -64,7 +59,7 @@
                 </button>
                 break;
         }
-    </div>
+    </SettingsDrum>
 </div>
 
 @code {
@@ -79,6 +74,9 @@
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
     private IReadOnlyList<SettingsCategory> _categories = [];
 
+    [SupplyParameterFromQuery(Name = "active")]
+    public string? RequestedActive { get; set; }
+
     private static readonly MarkupString GuideGlyph = new(
         "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\">" +
         "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.6 9.2a2.4 2.4 0 014.6 1c0 1.6-2.2 2-2.2 3.3M12 17.2h.01\"/></svg>");
@@ -86,7 +84,7 @@
     protected override void OnInitialized()
     {
         Dock.Changed += OnDockChanged;
-        _active = ShellGate.HardGateActive ? "disciplines" : "security";
+        _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
         RefreshCategories();
         EnterDockFor(_active);
     }
