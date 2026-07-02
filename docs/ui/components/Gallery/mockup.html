@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery — horizontal photo drum</title>
+<!-- §6a: the gallery is the same drum, horizontal. Centre tile in focus (largest, full); neighbours recede
+     sideways (scale + fade) — feed perspective turned 90°, no distortion. Tokens from radzen-theme.css. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--sumi:#2a2620;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--sumi:#ebe2cf;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 24px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.gal{display:flex;align-items:center;justify-content:center;gap:14px;height:220px}
+.cell{border-radius:14px;background:linear-gradient(135deg,var(--sumi-4),var(--paper-2));flex:0 0 auto;transition:.3s}
+.c2{width:80px;height:110px;opacity:.4}
+.c1{width:110px;height:150px;opacity:.7}
+.c0{width:170px;height:210px;opacity:1;box-shadow:0 0 0 1px var(--take)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>Gallery — horizontal photo drum</h1><p class="sub">Same drum, turned 90°: centre tile in focus (largest, full), neighbours recede sideways (scale + fade). No distortion. Profile / venues / public.</p>
+<div class="gal">
+  <div class="cell c2"></div><div class="cell c1"></div><div class="cell c0"></div><div class="cell c1"></div><div class="cell c2"></div>
+</div></body></html>

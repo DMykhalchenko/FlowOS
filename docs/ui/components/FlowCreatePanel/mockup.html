@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowCreatePanel — create/edit shell</title>
+<!-- Create/edit shell: Toolbar (back link + title) + centred ≤640px form (FlowForm/FlowField). Actions on a
+     FlowPlate (never full-width). Simple case; structured multi-block forms use the §4a drum-editing-surface. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--sep:rgba(137,126,108,.5);--take:#5e7a3f;--key-hover:rgba(42,38,32,.045)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.12);--sep:rgba(123,114,97,.55);--take:#8fb15f;--key-hover:rgba(0,0,0,.16)}
+body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:22px 18px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.scr{width:340px;background:var(--paper);border-radius:14px;overflow:hidden}
+.toolbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.back{color:var(--sumi-3);font-size:14px}.title{font-size:14px;font-weight:600}
+.form{padding:18px 16px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.lf{position:relative;padding-top:14px}.lf .lbl{position:absolute;top:0;left:0;font-size:11px;color:var(--sumi-3)}
+.lf input{width:100%;border:0;border-bottom:1px solid var(--sep);background:none;font-size:15px;color:var(--sumi);padding:3px 0 6px;outline:none;font-family:inherit}
+.acts{display:flex;justify-content:flex-end}
+.plate{display:inline-flex;background:var(--paper-1);border-radius:12px;overflow:hidden}
+.key{appearance:none;border:0;outline:none;background:none;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--sumi-2);padding:10px 16px;cursor:pointer;position:relative}
+.key:hover{background:var(--key-hover);color:var(--sumi)}.key.accent{color:var(--take)}
+.key:not(:last-child)::after{content:"";position:absolute;right:0;top:24%;bottom:24%;width:1px;background:var(--sep)}
+.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:6px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowCreatePanel</h1><p class="sub">Toolbar (back + title) + centred form. Actions on a FlowPlate. Structured multi-block forms → §4a drum-editing-surface.</p>
+<div class="scr">
+  <div class="toolbar"><span class="back">‹ Клієнти</span><span class="title">Новий клієнт</span></div>
+  <div class="form">
+    <div class="lf"><span class="lbl">Ім’я</span><input placeholder="Ім’я та прізвище"></div>
+    <div class="lf"><span class="lbl">Пошта</span><input placeholder="email@…"></div>
+    <div class="lf"><span class="lbl">Телефон</span><input placeholder="+380…"></div>
+    <div class="acts"><span class="plate"><button class="key">Скасувати</button><button class="key accent">Створити</button></span></div>
+  </div>
+</div><div class="cap">back+title + centred form + grouped actions (accent C)</div>
+</body></html>

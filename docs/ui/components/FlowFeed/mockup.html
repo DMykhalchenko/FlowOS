@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeed — the Стрічка drum</title>
+<!-- §6a Стрічка drum: FlowRing group-tabs · FlowFeedToolbar (scroll-mode switch + search + Створити) ·
+     the perspective drum of FlowFeedItem rows (ratified: line/text/avatar scale by N + fade, no distortion,
+     «зараз» focus lit) · FlowFeedTerminus («в календар»). Colours mirror design-tokens. Tokens from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;
+  --paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;
+  --line:rgba(42,38,32,.16);--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--wood:#6e8c4a;--take-lo:rgba(94,122,63,.13)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;
+  --line:rgba(235,226,207,.14);--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--wood:#8fb15f;--take-lo:rgba(143,177,95,.15)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:18px 14px 34px}
+h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 14px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.phone{max-width:390px;margin:0 auto;background:var(--paper);border-radius:26px;padding:16px 16px 8px;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sumi-2);font-weight:600;margin-bottom:12px}
+.top .brand{font-weight:700}.top .brand .os{color:var(--take)}
+.ring{display:flex;align-items:center;justify-content:space-between;color:var(--sumi-4);font-size:13px;padding:0 2px 10px}
+.ring .on{color:var(--take);font-weight:600;font-size:14px}
+/* toolbar: scroll-mode switch + search + Створити (creator feed) */
+.tb{display:flex;align-items:center;gap:10px;background:var(--paper-1);border-radius:12px;padding:7px 12px;margin:0 0 6px}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sumi-3)}
+.track{width:30px;height:16px;border-radius:9px;background:var(--paper-deep);position:relative}
+.knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--sumi-4)}
+.tb .sp{flex:1}
+.tb .ic{color:var(--sumi-3)}.tb .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+.create{color:var(--take);font-weight:600;font-size:12px}
+/* ratified perspective rows */
+.fi{width:var(--w);margin-left:auto;opacity:var(--op);display:grid;grid-template-columns:calc(var(--fs)*42px) 1fr auto;align-items:center;gap:calc(var(--fs)*12px);padding:calc(var(--fs)*12px) 2px;border-bottom:1px solid var(--line)}
+.av{width:calc(var(--fs)*38px);height:calc(var(--fs)*38px);border-radius:50%;background:var(--paper-2);display:grid;place-items:center;font-family:var(--serif);font-size:calc(var(--fs)*17px);color:var(--sumi-3);position:relative}
+.now .av{color:var(--sumi)}.now .av::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:radial-gradient(circle,var(--wood),transparent 70%);opacity:.5;z-index:-1}
+.ctx{font-size:calc(var(--fs)*12px);color:var(--sumi-3)}.now .ctx{color:var(--sumi-2)}
+.nm{font-size:calc(var(--fs)*16px);color:var(--sumi-2);font-weight:600;line-height:1.1}.now .nm{color:var(--sumi);font-weight:700}
+.dl{font-size:calc(var(--fs)*12px);color:var(--sumi-3);margin-top:calc(var(--fs)*3px)}.done{color:var(--take)}
+.rt{text-align:right;font-size:calc(var(--fs)*12px);color:var(--sumi-3)}.rt .t{font-weight:600;color:var(--sumi-2)}.more{color:var(--take)}
+.n1{--w:96%;--fs:.92;--op:.82}.now{--w:100%;--fs:1.06;--op:1}.f1{--w:96%;--fs:.9;--op:.7}.f2{--w:91%;--fs:.82;--op:.5}.p1{--w:87%;--fs:.78;--op:.38}
+.litline{height:2px;background:var(--take);box-shadow:0 0 8px var(--take-glow);border-radius:2px;width:100%}
+/* terminus */
+.term{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--sumi-3);font-size:12px;padding:16px 0 6px}
+.term svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.dock{display:flex;justify-content:space-around;color:var(--sumi-3);font-size:11px;padding-top:12px}.dock .on{color:var(--take)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFeed — the Стрічка drum</h1>
+<p class="sub">Ring group-tabs · toolbar (scroll-mode switch + search + Створити) · perspective drum of FlowFeedItem rows (ratified: all objects scale + line shortens + fade, «зараз» focus lit) · «в календар» terminus.</p>
+<div class="phone">
+  <div class="top"><span class="brand">flow<span class="os">OS</span></span><span>Хост</span></div>
+  <div class="ring"><span>Бронювання</span><span class="on">Актуальне</span><span>Оплати</span></div>
+  <div class="tb"><span class="sw"><span class="track"><span class="knob"></span></span>по одному</span><span class="sp"></span>
+    <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+    <span class="create">Створити</span></div>
+
+  <div class="fi n1"><div class="av">А</div><div><div class="ctx">Бронювання · Vinyasa</div><div class="nm">Анна Коваленко</div><div class="dl">нове бронювання</div></div><div class="rt"><div class="t">10:00</div><div>завтра</div></div></div>
+  <div class="fi now"><div class="av">М</div><div><div class="ctx">Заняття · Hatha</div><div class="nm">Марія Савченко</div><div class="dl">3 з 6 · за 40 хв</div></div><div class="rt"><div class="t">18:00</div><div>сьогодні</div><div class="more">детальніше ›</div></div></div>
+  <div class="litline"></div>
+  <div class="fi f1"><div class="av">О</div><div><div class="ctx">Заняття · Ashtanga</div><div class="nm">Олег Кравець</div><div class="dl">4 з 6 записані</div></div><div class="rt"><div class="t">19:30</div><div>завтра</div></div></div>
+  <div class="fi f2"><div class="av">І</div><div><div class="ctx">Заняття · Hatha</div><div class="nm">Іван Лесь</div><div class="dl">1 з 6 записані</div></div><div class="rt"><div class="t">18:00</div></div></div>
+  <div class="fi p1"><div class="av">Н</div><div><div class="ctx">Заняття · Hatha</div><div class="nm">Ранкова практика</div><div class="dl done">✓ зроблено · 6</div></div><div class="rt"><div class="t">08:00</div></div></div>
+
+  <div class="term"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>в календар</div>
+  <div class="dock"><span class="on">Стрічка</span><span>Календар</span><span>Профіль</span></div>
+</div></body></html>

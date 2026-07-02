@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeedItem — perspective on ALL objects</title>
+<!-- smith: the perspective applies to EVERY object in the item — the LINE (bottom border shortens),
+     the TEXT (size), the AVATAR (size) — all together, by distance N from «зараз». NO distortion (nothing
+     is skewed/rotated) — objects stay crisp, they just scale, and the line shortens (right edge anchored →
+     converges off-screen right). Plus contrast/opacity fade. Focus = full size, lit take line, avatar aura.
+     Ref: canon flow-feeds.png. Colours mirror design-tokens (approx). Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;
+  --paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;
+  --line:rgba(42,38,32,.16);--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--wood:#6e8c4a}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;
+  --line:rgba(235,226,207,.14);--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--wood:#8fb15f}
+*{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:18px 14px 34px}
+h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 14px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.phone{max-width:390px;margin:0 auto;background:var(--paper);border-radius:26px;padding:16px 16px 8px;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sumi-2);font-weight:600;margin-bottom:14px}
+.top .brand{font-weight:700}.top .brand .os{color:var(--take)}
+.ring{display:flex;align-items:center;justify-content:space-between;color:var(--sumi-4);font-size:13px;padding:0 2px 10px;margin-bottom:2px}
+.ring .on{color:var(--take);font-weight:600;font-size:14px}
+
+/* every row RIGHT-ANCHORED; --w = line/row length (shortens from left → converges off-screen right);
+   --fs = scale for ALL objects (avatar + text); opacity = fade. No skew/rotate → no distortion. */
+.fi{width:var(--w);margin-left:auto;opacity:var(--op);
+  display:grid;grid-template-columns:calc(var(--fs)*44px) 1fr auto;align-items:center;gap:calc(var(--fs)*13px);
+  padding:calc(var(--fs)*13px) 2px;border-bottom:1px solid var(--line)}
+.av{width:calc(var(--fs)*40px);height:calc(var(--fs)*40px);border-radius:50%;background:var(--paper-2);display:grid;place-items:center;font-family:var(--serif);font-size:calc(var(--fs)*18px);color:var(--sumi-3);position:relative}
+.now .av{color:var(--sumi)}
+.now .av::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:radial-gradient(circle,var(--wood),transparent 70%);opacity:.5;z-index:-1}
+.ctx{font-size:calc(var(--fs)*12px);color:var(--sumi-3)}
+.now .ctx{color:var(--sumi-2)}
+.nm{font-size:calc(var(--fs)*17px);color:var(--sumi-2);font-weight:600;line-height:1.1}
+.now .nm{color:var(--sumi);font-weight:700}
+.dl{font-size:calc(var(--fs)*12px);color:var(--sumi-3);margin-top:calc(var(--fs)*3px)}
+.rt{text-align:right;font-size:calc(var(--fs)*12px);color:var(--sumi-3)}
+.rt .t{font-weight:600;color:var(--sumi-2)}
+.more{color:var(--take);font-size:calc(var(--fs)*12px)}.done{color:var(--take)}
+/* distance N from «зараз»: --fs scales all objects, --w shortens the line, --op fades */
+.n1 {--w:95%;--fs:.92;--op:.82}
+.now{--w:100%;--fs:1.08;--op:1}
+.f1 {--w:95%;--fs:.92;--op:.72}
+.f2 {--w:90%;--fs:.84;--op:.54}
+.p1 {--w:86%;--fs:.8;--op:.42}
+.p2 {--w:82%;--fs:.76;--op:.32}
+.litline{height:2px;background:var(--take);box-shadow:0 0 8px var(--take-glow);border-radius:2px;margin-left:auto;width:100%}
+.dock{display:flex;justify-content:space-around;color:var(--sumi-3);font-size:11px;padding-top:14px;margin-top:6px}
+.dock .on{color:var(--take)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFeedItem — perspective on ALL objects</h1>
+<p class="sub">Perspective applies to <b>every object</b>: the <b>line</b> (shortens, right-anchored → converges off-screen right), the <b>text</b> (size), the <b>avatar</b> (size) — all scale by distance N from «зараз». <b>No distortion</b> (nothing skewed) + contrast fade. Focus = full size, lit take line, avatar aura.</p>
+<div class="phone">
+  <div class="top"><span class="brand">flow<span class="os">OS</span></span><span>Хост</span></div>
+  <div class="ring"><span>Бронювання</span><span class="on">Актуальне</span><span>Оплати</span></div>
+
+  <div class="fi n1"><div class="av">А</div>
+    <div><div class="ctx">Бронювання · Vinyasa</div><div class="nm">Анна Коваленко</div><div class="dl">нове бронювання</div></div>
+    <div class="rt"><div class="t">10:00</div><div>завтра</div></div></div>
+
+  <div class="fi now"><div class="av">М</div>
+    <div><div class="ctx">Заняття · Hatha</div><div class="nm">Марія Савченко</div><div class="dl">3 з 6 · за 40 хв</div></div>
+    <div class="rt"><div class="t">18:00</div><div>сьогодні</div><div class="more">детальніше ›</div></div></div>
+  <div class="litline"></div>
+
+  <div class="fi f1"><div class="av">О</div>
+    <div><div class="ctx">Заняття · Ashtanga</div><div class="nm">Олег Кравець</div><div class="dl">4 з 6 записані</div></div>
+    <div class="rt"><div class="t">19:30</div><div>завтра</div></div></div>
+
+  <div class="fi f2"><div class="av">І</div>
+    <div><div class="ctx">Заняття · Hatha</div><div class="nm">Іван Лесь</div><div class="dl">1 з 6 записані</div></div>
+    <div class="rt"><div class="t">18:00</div><div>чт</div></div></div>
+
+  <div class="fi p1"><div class="av">Н</div>
+    <div><div class="ctx">Заняття · Hatha</div><div class="nm">Ранкова практика</div><div class="dl done">✓ зроблено · 6 присутніх</div></div>
+    <div class="rt"><div class="t">08:00</div></div></div>
+
+  <div class="fi p2"><div class="av">Д</div>
+    <div><div class="ctx">Заняття · Yin</div><div class="nm">Вечірня практика</div><div class="dl done">✓ зроблено · 4</div></div>
+    <div class="rt"><div class="t">19:30</div></div></div>
+
+  <div class="dock"><span class="on">Стрічка</span><span>Календар</span><span>Профіль</span></div>
+</div></body></html>

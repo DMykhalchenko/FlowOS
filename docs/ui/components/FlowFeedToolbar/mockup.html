@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeedToolbar — scroll-mode + search + Створити</title>
+<!-- §6a toolbar between ring and drum. Consumer feed = full search, no Створити. Creator feed = search
+     collapses to icon + Створити. Scroll-mode switch (по одному/вільно). Tokens from radzen-theme.css. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--line:rgba(42,38,32,.16)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--line:rgba(235,226,207,.14)}
+body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:26px 18px}
+h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.lbl{font-size:11px;color:var(--sumi-3);margin:16px 0 6px;max-width:400px}
+.wrap{max-width:400px}
+.tb{display:flex;align-items:center;gap:10px;background:var(--paper-1);border-radius:12px;padding:8px 12px}
+.sw{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--sumi-3);white-space:nowrap}
+.track{width:30px;height:16px;border-radius:9px;background:var(--paper-deep);position:relative}.knob{position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--sumi-4)}
+.search{flex:1;border:0;border-bottom:1px solid var(--line);background:none;font-size:14px;color:var(--sumi);padding:3px 0;outline:none;font-family:inherit}
+.search::placeholder{color:var(--sumi-4)}
+.ic{color:var(--sumi-3)}.ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7}
+.sp{flex:1}
+.create{color:var(--take);font-weight:600;font-size:12px;white-space:nowrap}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFeedToolbar</h1><p class="sub">Between ring and drum, only when the feed has items. No title (ring names the group).</p>
+<div class="wrap">
+  <div class="lbl">Consumer feed — full search, no «Створити»:</div>
+  <div class="tb"><span class="sw"><span class="track"><span class="knob"></span></span>по одному</span>
+    <input class="search" placeholder="Пошук"></div>
+
+  <div class="lbl">Creator feed — search collapses to icon + «Створити»:</div>
+  <div class="tb"><span class="sw"><span class="track"><span class="knob"></span></span>по одному</span><span class="sp"></span>
+    <span class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+    <span class="create">Створити</span></div>
+</div></body></html>

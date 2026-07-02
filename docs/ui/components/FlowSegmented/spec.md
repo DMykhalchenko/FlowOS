@@ -1,0 +1,36 @@
+# FlowSegmented — spec
+
+| field | value |
+|---|---|
+| **Type** | `FlowSegmented` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowSegmented.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 — Segment (moving line, not a filled pill) |
+| **Vocabulary** | *(field variant)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-done |
+
+Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides to the active item (spring)** — **never a filled pill**. Optional centred vertical hairline divider.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Items` | `string[]` | — | Segment labels. |
+| `ActiveIndex` | `int` | `0` | Active segment (two-way). |
+| `ActiveIndexChanged` | `EventCallback<int>` | — | Change handler. |
+| `Divided` | `bool` | `false` | Centre vertical hairline divider (two-item case). |
+| `Class` | `string?` | `null` | Extra CSS. |
+
+## States
+
+- **Active:** label in `--take`; the **underline bar slides** to it with a spring (`transform`+`width` transition), + minimal glow. Inactive = `--sumi-3`.
+- No fill, no pill. `Divided` adds a centred `--line-1` hairline; when the divider is on the semantic axis (page centre) use `grid:1fr auto 1fr`.
+- `prefers-reduced-motion` → the bar jumps (no slide).
+
+## Composition
+
+- **Composed by:** the **recurrence picker** (Тиждень/Місяць, §4a), view toggles, binary mode switches. Distinct from **Tabs** (§2: underline moves between tabs — arguably the same primitive; see below).
+
+## Discrepancies / backlog
+
+- **Overlaps with Tabs** (§2 tabs = moving line-underline on the active tab) and with the **FlowFeedGroupBar ring** (also "active + moving indicator"). Segment = fixed small set with a sliding bar; ring = wrap-around peek drum. Confirm they stay distinct or share a moving-indicator base. (#1882/#1886)

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowPlate — grouping plate (inline + stacked)</title>
+<!--
+  FlowPlate = the grouping plate in the dock-plate language. Inherits the ratified FlowButton key
+  language (flat cells, key boundary = panel boundary, panel-through press, static separators).
+  Two arrangements: inline key row (vertical slits) and stacked rows (horizontal slits).
+  Tokens mirrored from radzen-theme.css (light + dark).
+-->
+<style>
+  :root{
+    --sans:'Inter',system-ui,sans-serif;
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+    --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+    --take:#5e7a3f; --take-glow:rgba(94,122,63,.30); --sep:rgba(137,126,108,.5);
+    --key-hover:rgba(42,38,32,.045); --key-through:rgba(42,38,32,.11);
+  }
+  html[data-theme="dark"]{
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+    --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+    --take:#8fb15f; --take-glow:rgba(143,177,95,.36); --sep:rgba(123,114,97,.55);
+    --key-hover:rgba(0,0,0,.16); --key-through:rgba(0,0,0,.34);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:26px 20px 60px}
+  h1{font-size:15px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--sumi-3);font-size:12px;margin:0 0 8px;max-width:640px;line-height:1.55}
+  .theme-toggle{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+  h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.08em;margin:26px 0 10px}
+  .stage{background:var(--paper);border-radius:16px;padding:22px 20px}
+  .cap{font-size:11px;color:var(--sumi-4);margin:9px 2px 0}
+
+  /* plate + cells (ratified language) */
+  .fp{display:inline-flex;background:var(--paper-1);border-radius:12px;overflow:hidden;position:relative}
+  .fp.stacked{flex-direction:column;min-width:280px}
+  .key{appearance:none;border:0;outline:none;background:transparent;font-family:var(--sans);font-size:13px;
+    font-weight:600;color:var(--sumi-2);padding:12px 20px;min-height:46px;cursor:pointer;position:relative;
+    display:inline-flex;align-items:center;justify-content:center;gap:0;transition:background .16s,color .14s;width:100%}
+  .fp:not(.stacked) .key{justify-content:center}
+  .fp.stacked .key{justify-content:space-between}
+  .kc{display:inline-flex;align-items:center;gap:8px;transition:transform .22s cubic-bezier(.34,1.5,.64,1)}
+  .key svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+  .key:hover{color:var(--sumi);background:var(--key-hover)}
+  .key:active{background:var(--key-through)}
+  .key:active .kc{transform:translateY(1.5px);transition:transform .05s ease-out}
+  .key.accent{color:var(--take);font-weight:600}
+  .st{font-size:11px;color:var(--sumi-3);font-weight:500}
+
+  /* vertical slits (inline) */
+  .fp:not(.stacked) .key:not(:last-child)::after{content:"";position:absolute;right:0;top:24%;bottom:24%;width:1px;
+    background:var(--sep);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+  /* horizontal slits (stacked) */
+  .fp.stacked .key:not(:last-child)::after{content:"";position:absolute;bottom:0;left:20px;right:20px;height:1px;
+    background:var(--sep);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+</style>
+</head>
+<body>
+<button class="theme-toggle" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐ theme</button>
+
+<h1>FlowPlate — grouping plate</h1>
+<p class="sub">One flat tonal panel holding <b>keys as cells</b> (boundary = panel boundary). Inline = vertical slits, stacked = horizontal slits. Static separators; panel-through press. <b>Click.</b></p>
+
+<h2>Inline — key row (CRM client actions)</h2>
+<div class="stage">
+  <div class="fp">
+    <button class="key"><span class="kc"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 7l8 6 8-6"/></svg>Написати</span></button>
+    <button class="key"><span class="kc">Абонемент</span></button>
+    <button class="key"><span class="kc">Записати</span></button>
+    <button class="key accent"><span class="kc"><svg viewBox="0 0 24 24"><path d="M12 3v18M6 8h9a3 3 0 010 6H8"/></svg>Оплатити</span></button>
+  </div>
+  <p class="cap">Vertical hairline slits between cells. Semantic grouping — never four separate full-width buttons (§4).</p>
+</div>
+
+<h2>Stacked — provider list («Соцмережі»)</h2>
+<div class="stage">
+  <div class="fp stacked">
+    <button class="key"><span class="kc">Google</span><span class="st">під’єднано</span></button>
+    <button class="key"><span class="kc">Facebook</span><span class="st">під’єднати</span></button>
+    <button class="key"><span class="kc">Apple</span><span class="st">під’єднати</span></button>
+  </div>
+  <p class="cap">Horizontal hairline slits between rows. Same plate, stacked. Row press = panel-through recess.</p>
+</div>
+</body>
+</html>

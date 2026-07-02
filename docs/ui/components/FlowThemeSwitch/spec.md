@@ -1,0 +1,29 @@
+# FlowThemeSwitch — spec
+
+| field | value |
+|---|---|
+| **Type** | `FlowThemeSwitch` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowThemeSwitch.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 — light + dark, one law |
+| **Vocabulary** | *(chrome control)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-done |
+
+Light ↔ dark toggle — a bare icon button showing the **target** state's glyph (moon when light, sun when dark). Backed by JS (`flowosTheme.get`/`set`), which flips the `[data-theme]` token set (§9); no reload.
+
+## API
+
+No parameters — self-contained. Reads/sets theme via `IJSRuntime` on first render.
+
+## Behaviour
+
+- Light active → **moon** glyph (tap = go dark); dark active → **sun** glyph (tap = go light). `currentColor`, thin line (matches `FlowIcon`).
+- `aria-label`/`title` state the action. No fill; press = tone (keyed-surface language where docked).
+
+## Composition
+
+- **Composed by:** `AppearanceSettingsBody`, top-bar chrome.
+
+## Discrepancies / backlog
+
+- Glyphs are inline SVG, not `FlowIcon` semantic names — route through `FlowIcon` (`sun`/`moon`) for one source (§8). (#1884)
