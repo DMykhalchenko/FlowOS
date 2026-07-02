@@ -8,7 +8,7 @@
 | **Vocabulary** | *(identity primitive)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | `brand-assets/washi-mobile.html` (aura) |
-| **Status** | design revised (smith) — ouroboros ARC dropped; plain thin ring + discipline-light AURA kept |
+| **Status** | ratified (smith) — discipline colour NEBULA (filaments from behind core, depth), FlowAvatar |
 
 **Design (revised by smith, this session):** a **plain thin ring (1px, closed circle) on a tonal backing (подложка)** + serif initial + a **discipline-light aura** behind it (diffuse nebula of the person's discipline colours; intensity ← practice, hue ← disciplines). **The ouroboros geometry — 300° open arc, weighted discipline *segments*, head overlay — is dropped.** The discipline-light **stays** and is the **same treatment everywhere** — on cards it is simply a **miniature** of the profile aura. Rename candidate `FlowAvatar` (the "ouroboros" name no longer fits).
 

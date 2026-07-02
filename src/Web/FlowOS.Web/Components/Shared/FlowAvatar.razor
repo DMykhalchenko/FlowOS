@@ -1,116 +1,184 @@
 @* FlowAvatar — TRC-AVATAR-OUROBOROS-001 (ratified §7 — smith)
-   The one avatar, identical everywhere: a thin FULL ring on a backing + a soft discipline-light aura,
-   with the initial (or photo) inside. Tinted by the dominant discipline; the aura is a layered radial
-   "nebula" in the person's element colours. Same treatment and glow at every size — the profile just
-   uses a larger Size. No disciplines → a neutral --sumi-4 ring, no aura. *@
+   The one avatar, identical everywhere. A soft-edged core (initial or photo) sitting INSIDE a discipline
+   colour NEBULA: colour emanates from behind the core and weaves chaotically outward as smooth blurred
+   filaments — saturated near the avatar, fading with distance (no visible dots, just colour). A faint front
+   haze drifts over the core for depth. Axes (docs): richness ← practice · hue ← the person's disciplines ·
+   saturation ← Довіра (trust-economy.md §Act Weight Model — never a number). Same at every size; the profile
+   just renders a larger Size. Deterministic per person (seed = name + disciplines) so the nebula is stable. *@
 @using System.Globalization
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 @Size @Size"
-     width="@Size" height="@Size"
-     role="img"
-     aria-label="@FirstLetter"
-     pointer-events="none">
+@using System.Text
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="@Size" height="@Size"
+     role="img" aria-label="@FirstLetter" pointer-events="none">
     <defs>
-        @foreach (var a in _aura)
+        <filter id="nbb-@_uid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.3" /></filter>
+        <filter id="nbf-@_uid" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4.2" /></filter>
+        @if (_hasAura)
         {
-            <radialGradient id="@a.Id" cx="@a.Cx" cy="@a.Cy" r="55%">
-                <stop offset="0%" stop-color="var(--@a.Colour)" stop-opacity="@a.Op" />
-                <stop offset="100%" stop-color="var(--@a.Colour)" stop-opacity="0" />
+            <radialGradient id="nbo-@_uid" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--@_dom)" stop-opacity="@_o0" />
+                <stop offset="30%" stop-color="var(--@_dom)" stop-opacity="@_o1" />
+                <stop offset="72%" stop-color="var(--@_dom)" stop-opacity="0.03" />
+                <stop offset="100%" stop-color="var(--@_dom)" stop-opacity="0" />
             </radialGradient>
         }
+        <radialGradient id="nbc-@_uid" cx="50%" cy="50%" r="50%">
+            <stop offset="52%" stop-color="var(--paper-1)" stop-opacity="1" />
+            <stop offset="78%" stop-color="var(--paper-1)" stop-opacity="0.4" />
+            <stop offset="100%" stop-color="var(--paper-1)" stop-opacity="0" />
+        </radialGradient>
         @if (!string.IsNullOrEmpty(ImageSrc))
         {
-            <clipPath id="@_clipId"><circle cx="@_cxStr" cy="@_cyStr" r="@_innerRStr" /></clipPath>
+            <clipPath id="nbi-@_uid"><circle cx="50" cy="50" r="@_coreRStr" /></clipPath>
         }
     </defs>
-    @foreach (var a in _aura)
+
+    @* back nebula — origin glow + blurred filaments weaving out from behind the core *@
+    @if (_hasAura)
     {
-        <circle cx="@_cxStr" cy="@_cyStr" r="@_auraRStr" fill="url(#@a.Id)" />
+        <circle cx="50" cy="50" r="50" fill="url(#nbo-@_uid)" />
+        <g filter="url(#nbb-@_uid)">
+            @foreach (var f in _filaments)
+            {
+                <path d="@f.D" fill="none" stroke="var(--@f.Colour)" stroke-width="@f.W"
+                      stroke-linecap="round" stroke-opacity="@f.O" />
+            }
+        </g>
     }
-    <circle cx="@_cxStr" cy="@_cyStr" r="@_ringRStr" fill="var(--paper-1)" opacity="0.55" />
+
+    @* soft-edged core — the cloud blends into it *@
+    <circle cx="50" cy="50" r="@_coreOuterStr" fill="url(#nbc-@_uid)" />
     @if (!string.IsNullOrEmpty(ImageSrc))
     {
-        <image href="@ImageSrc" x="0" y="0" width="@Size" height="@Size"
-               preserveAspectRatio="xMidYMid slice" clip-path="url(#@_clipId)" />
+        <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
+               preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)" />
     }
     else
     {
-        <g><text x="@_cxStr" y="@_cyStr"
-              text-anchor="middle"
-              dominant-baseline="central"
-              font-family="var(--serif)"
-              font-size="@_fontSizeStr"
-              font-weight="500"
+        <g><text x="50" y="50" text-anchor="middle" dominant-baseline="central"
+              font-family="var(--serif)" font-size="@_fontSizeStr" font-weight="500"
               fill="currentColor">@FirstLetter</text></g>
     }
-    <circle cx="@_cxStr" cy="@_cyStr" r="@_ringRStr" fill="none"
-            stroke="var(--@_ringColour)" stroke-width="@_swStr" />
+
+    @* faint front haze — depth: colour drifting over the avatar *@
+    @if (_hasAura)
+    {
+        <g filter="url(#nbf-@_uid)">
+            @foreach (var h in _haze)
+            {
+                <circle cx="@h.X" cy="@h.Y" r="@h.R" fill="var(--@h.Colour)" fill-opacity="@h.O" />
+            }
+        </g>
+    }
 </svg>
 @code {
     [Parameter, EditorRequired] public string FirstLetter { get; set; } = "?";
-    /// Optional photo. When set, the image is clipped into the ring; otherwise the initial shows.
+    /// Optional photo — clipped into the core.
     [Parameter] public string? ImageSrc { get; set; }
-    /// Discipline element weights. Key = element name (wood/fire/earth/metal/water).
-    /// Empty = plain --sumi-4 ring, no aura.
+    /// Discipline element weights. Key = element (wood/fire/earth/metal/water). Empty = a neutral core, no aura.
     [Parameter] public IReadOnlyDictionary<string, double> Disciplines { get; set; }
         = new Dictionary<string, double>();
     [Parameter] public int Size { get; set; } = 48;
+    /// Practice (≈ accumulated events / mastery) → nebula richness. Base + additive per event × multipliers.
+    [Parameter] public int Practice { get; set; } = 28;
+    /// Довіра (0..1) → nebula saturation/brightness. Never rendered as a number.
+    [Parameter] public double Trust { get; set; } = 0.75;
 
     private const string Fallback = "sumi-4";
-    // Preset aura offsets — a small "nebula" spread (mirrors the profile hero aura).
-    private static readonly (string Cx, string Cy)[] Spots =
-        [("38%", "36%"), ("66%", "44%"), ("48%", "66%")];
+    private const double CoreR = 15.0;   // core radius in the 0..100 viewBox (0.30 * 50)
 
-    private record Aura(string Id, string Colour, string Cx, string Cy, string Op);
+    private record Filament(string D, string Colour, string W, string O);
+    private record Haze(string X, string Y, string R, string Colour, string O);
 
-    private List<Aura> _aura = [];
-    private string _ringColour = Fallback;
-    private string _cxStr = "24";
-    private string _cyStr = "24";
-    private string _ringRStr = "20";
-    private string _innerRStr = "19";
-    private string _auraRStr = "24";
-    private string _swStr = "2.0";
-    private string _fontSizeStr = "18";
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
-    private string _clipId = "clip";
+    private bool _hasAura;
+    private string _dom = Fallback;
+    private string _o0 = "0.2", _o1 = "0.3";
+    private List<Filament> _filaments = [];
+    private List<Haze> _haze = [];
+    private string _coreRStr = "15";
+    private string _coreOuterStr = "17";
+    private string _imgXY = "35", _imgWH = "30";
+    private string _fontSizeStr = "18";
 
     protected override void OnParametersSet()
     {
-        var cx = Size / 2.0;
-        var sw = Size <= 36 ? 1.5 : Size <= 47 ? 2.0 : 2.5;
-        var r = cx - sw - 1.0;
-        _cxStr = cx.ToString("F1", CultureInfo.InvariantCulture);
-        _cyStr = cx.ToString("F1", CultureInfo.InvariantCulture);
-        _ringRStr = r.ToString("F1", CultureInfo.InvariantCulture);
-        _innerRStr = (r - sw / 2.0).ToString("F1", CultureInfo.InvariantCulture);
-        _auraRStr = cx.ToString("F1", CultureInfo.InvariantCulture);
-        _swStr = sw.ToString("F2", CultureInfo.InvariantCulture);
-        _fontSizeStr = (Size * 0.38).ToString("F1", CultureInfo.InvariantCulture);
-        _clipId = $"clip-{_uid}";
+        _fontSizeStr = "18";                       // fits a serif capital inside the 30-unit core, in viewBox units
+        _coreRStr = CoreR.ToString("F1", CultureInfo.InvariantCulture);
+        _coreOuterStr = (CoreR * 1.15).ToString("F1", CultureInfo.InvariantCulture);
+        var img = CoreR * 2;
+        _imgXY = (50 - CoreR).ToString("F1", CultureInfo.InvariantCulture);
+        _imgWH = img.ToString("F1", CultureInfo.InvariantCulture);
+
+        _hasAura = Practice > 0 && Disciplines.Count > 0;
+        if (!_hasAura) { _filaments = []; _haze = []; return; }
+
+        var sorted = Disciplines.OrderByDescending(d => d.Value).ToList();
+        _dom = sorted[0].Key;
+        _o0 = (0.12 + 0.18 * Trust).ToString("F3", CultureInfo.InvariantCulture);
+        _o1 = (0.16 + 0.22 * Trust).ToString("F3", CultureInfo.InvariantCulture);
         Build();
     }
 
     private void Build()
     {
-        _aura = [];
-        if (Disciplines.Count == 0)
+        // Deterministic per person → stable nebula (no flicker across renders).
+        var seed = FirstLetter.GetHashCode() ^ string.Concat(Disciplines.Keys.OrderBy(k => k)).GetHashCode() ^ Practice;
+        var rng = new Random(seed);
+        var disc = Disciplines.OrderByDescending(d => d.Value).ToList();
+        var total = disc.Sum(d => d.Value);
+        string Pick()
         {
-            _ringColour = Fallback;
-            return;
+            var p = rng.NextDouble() * total; var acc = 0.0;
+            foreach (var (k, w) in disc) { acc += w; if (p <= acc) return k; }
+            return disc[^1].Key;
+        }
+        double Gauss(double sd) => sd * Math.Sqrt(-2 * Math.Log(rng.NextDouble() + 1e-9)) * Math.Cos(2 * Math.PI * rng.NextDouble());
+
+        _filaments = [];
+        var count = Math.Min(14 + Practice, 160);
+        for (var i = 0; i < count; i++)
+        {
+            var theta = rng.NextDouble() * Math.Tau;
+            var colour = Pick();
+            var r = CoreR * 0.85; var drift = 0.0;
+            var sb = new StringBuilder("M ");
+            var pts = 0;
+            while (r < 51)
+            {
+                drift += Gauss(0.20);
+                var th = theta + drift;
+                var x = 50 + Math.Cos(th) * r;
+                var y = 50 + Math.Sin(th) * r;
+                sb.Append(pts == 0 ? "" : "L ")
+                  .Append(x.ToString("F1", CultureInfo.InvariantCulture)).Append(' ')
+                  .Append(y.ToString("F1", CultureInfo.InvariantCulture)).Append(' ');
+                pts++;
+                r += 1.2 + rng.NextDouble() * 1.4;
+            }
+            if (pts < 2) continue;
+            var op = Math.Min(0.42, (0.09 + 0.13 * Trust) * (0.6 + rng.NextDouble() * 0.8));
+            var w = 2.8 + rng.NextDouble() * 2.4;
+            _filaments.Add(new(sb.ToString().TrimEnd(),
+                colour,
+                w.ToString("F1", CultureInfo.InvariantCulture),
+                op.ToString("F3", CultureInfo.InvariantCulture)));
         }
 
-        var sorted = Disciplines.OrderByDescending(d => d.Value).ToList();
-        _ringColour = sorted[0].Key;
-
-        // Same discipline-light aura at every size — the profile just renders a larger Size.
-        var total = sorted.Sum(d => d.Value);
-        var top = sorted.Take(Spots.Length).ToList();
-        for (var i = 0; i < top.Count; i++)
+        _haze = [];
+        var hazeN = Math.Min(5 + Practice / 12, 11);
+        for (var i = 0; i < hazeN; i++)
         {
-            var share = total > 0 ? top[i].Value / total : 0;
-            var op = (0.20 + 0.30 * share).ToString("F2", CultureInfo.InvariantCulture);
-            _aura.Add(new($"aura-{_uid}-{i}", top[i].Key, Spots[i].Cx, Spots[i].Cy, op));
+            var a = rng.NextDouble() * Math.Tau;
+            var r = CoreR * (0.2 + rng.NextDouble() * 1.1);
+            var x = 50 + Math.Cos(a) * r;
+            var y = 50 + Math.Sin(a) * r;
+            var rr = 6 + rng.NextDouble() * 10;
+            _haze.Add(new(
+                x.ToString("F1", CultureInfo.InvariantCulture),
+                y.ToString("F1", CultureInfo.InvariantCulture),
+                rr.ToString("F1", CultureInfo.InvariantCulture),
+                Pick(),
+                (0.05 + 0.05 * Trust).ToString("F3", CultureInfo.InvariantCulture)));
         }
     }
 }

@@ -1,5 +1,12 @@
 # Avatar — ouroboros ring (discipline-light ligature)
 
+> **Ratified evolution (2026-07, smith).** The RENDER has moved from the ouroboros arc + concentric
+> tonal plateaus to a **discipline colour nebula**: colour emanates from behind a soft-edged core and
+> weaves chaotically outward as smooth blurred filaments — saturated near the avatar, fading with
+> distance, no visible dots, the avatar sitting *inside* the cloud (depth via a faint front haze). The
+> **principle is unchanged** — the same axes drive it: intensity/richness ← practice, hue ← disciplines,
+> saturation ← Довіра (trust-economy.md §Act Weight Model). Component: `FlowAvatar` (renamed from
+> `FlowOuroborosAvatar`; there is one avatar). The arc/plateau sections below are historical.
 Trace ID: TRC-AVATAR-OUROBOROS-001
 Status: DIRECTION CONFIRMED (owner 2026-06-19). Component spec for the feed-item / profile avatar.
 Mockup: `docs/ui/_mockup-14-avatar-ouroboros.html`. Related: TRC-FEED-VOCAB-001, design-philosophy aura
