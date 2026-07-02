@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowCalendar — views × modes (§5)</title>
+<!-- §5 calendar across form-factors × representations:
+     WEB (wide → master-detail: grid + day panel) · MOBILE full-screen · MOBILE COMPACT (date selected →
+     bottom-sheet slides up, calendar pushed to top ~50/50, sheet = typed-feed mini-menu) · each in MONTH & WEEK.
+     Month grid §5: rounded cells+gap, day-number top, event-lines by feed-type up-to-5 +N, today=take number,
+     active=raised tone (no border). Top controls = one composed group (period switcher + mode toggle, active =
+     take colour only, NO underline; period pages by month/week per mode). Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--line-1:rgba(42,38,32,.26);--take:#5e7a3f;--ouchre:#a8802f;--ai:#5b6f8f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.12);--line-1:rgba(235,226,207,.24);--take:#8fb15f;--ouchre:#c79a4a;--ai:#8296b6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:20px 16px 40px}
+h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);font-size:12px;margin:0 0 18px;max-width:640px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.frames{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.frame{background:var(--paper);border-radius:20px;padding:14px}
+.flab{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:8px}
+.phone{width:230px}.web{width:440px}
+/* header (adapted from reference): arrows at the far EDGES, month — year centred TEXT; «Сьогодні» quiet
+   line below (no filled pill, §4); small Week/Month toggle. All tone/lines, no boxes. */
+.chead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;margin-bottom:2px}
+.chead .mode{justify-self:center}   /* month/week toggle sits in the CENTRE, arrows at the edges */
+.arw{appearance:none;border:0;background:none;font-family:var(--sans);color:var(--sumi-3);font-size:18px;line-height:1;padding:4px 6px;cursor:pointer}
+.arw:hover{color:var(--sumi)}
+.today{text-align:center;font-size:10.5px;font-weight:500;color:var(--sumi-3);padding:2px 0 7px;border-bottom:1px solid var(--line);margin-bottom:8px}   /* lighter & smaller month-year; hairline separates header from grid */
+.mode{display:inline-flex;align-items:center}.mode button{appearance:none;border:0;background:none;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--sumi-3);padding:4px 14px;cursor:pointer}
+.mode button.on{color:var(--take)}  /* active = take colour only, NO underline */
+.mode .divider{width:1px;height:13px;background:var(--line-1)}
+/* month grid — cells are NOT filled panels; only the ACTIVE date is a raised tone */
+.dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}.dow span{text-align:center;font-size:9.5px;color:var(--sumi-3)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cell{aspect-ratio:.8;border-radius:8px;background:transparent;padding:4px 3px 3px;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
+.cell.out{opacity:.35}.cell.active{background:var(--paper-2)}   /* raised tone only on active — no per-cell panels */
+.dnum{font-size:10px;color:var(--sumi-2);line-height:1}.cell.today .dnum{color:var(--take);font-weight:700}
+.ev{height:2.5px;border-radius:2px}.ev.cls{background:var(--take)}.ev.pay{background:var(--ouchre)}.ev.stu{background:var(--ai)}
+.more{font-size:8px;color:var(--sumi-3)}
+/* web master-detail — detail separated by TONE step, not a boxed panel */
+.md{display:grid;grid-template-columns:1fr 150px;gap:14px}
+.daypanel{padding:0 0 0 12px}.daypanel .dh{font-size:12px;font-weight:600;margin-bottom:8px;color:var(--sumi-2)}
+.drow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px}.dot.cls{background:var(--take)}.dot.pay{background:var(--ouchre)}
+/* week list (feed-barrel day rows) */
+.week{display:flex;flex-direction:column}
+.wday{opacity:var(--op);border-bottom:1px solid var(--line);padding:calc(var(--fs)*9px) 2px;display:flex;gap:10px;align-items:baseline}
+.wday{min-width:0}
+.wday .d{font-size:calc(var(--fs)*13px);font-weight:600;min-width:44px;flex:0 0 auto}.wday .e{font-size:calc(var(--fs)*12px);color:var(--sumi-3);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.w0{--fs:1.05;--op:1}.w1{--fs:.95;--op:.75}.w2{--fs:.85;--op:.5}
+/* mobile compact bottom-sheet — screen paper (not a panel); sheet is a frosted tonal plane (§2), no heavy shadow */
+.compact{position:relative;height:300px;border-radius:12px;overflow:hidden;background:var(--paper)}
+.compact .cgrid{padding:8px}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:52%;background:var(--paper-2);border-radius:16px 16px 0 0;padding:12px}
+.sheet .sh{font-size:12px;font-weight:600;margin-bottom:10px}
+.mini{display:flex;gap:10px}
+.mtype{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--sumi-3)}
+.mtype .sq{width:34px;height:34px;border-radius:33%;border:1.5px solid var(--tc);display:grid;place-items:center;color:var(--tc);font-size:11px;font-weight:600}
+.dock{display:flex;justify-content:space-around;color:var(--sumi-3);font-size:10px;padding-top:10px;margin-top:6px}.dock .on{color:var(--take)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowCalendar — views × modes</h1>
+<p class="subx">One component, several representations: <b>Web</b> (master-detail) · <b>Mobile</b> full-screen · <b>Mobile compact</b> (date selected → bottom-sheet slides up, calendar to top half) · each in <b>Month</b> &amp; <b>Week</b>. Top controls = one composed group; active mode = take colour only (no underline); period pages by month/week per mode.</p>
+<div class="frames">
+
+  <div class="frame web">
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
+    <div class="today">Липень 2026</div>
+    <div class="md">
+      <div><div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="grid" id="gWeb"></div></div>
+      <div class="daypanel"><div class="dh">15 лип · пн</div>
+        <div class="drow"><span class="dot cls"></span>Ранкова йога · 08:00</div>
+        <div class="drow"><span class="dot cls"></span>Hatha · 18:00</div>
+        <div class="drow"><span class="dot pay"></span>Оплата · Марія</div></div>
+    </div>
+    <div class="flab">Web · Month (master-detail: date → day panel)</div>
+  </div>
+
+  <div class="frame phone">
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
+    <div class="today">Липень 2026</div>
+    <div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+    <div class="grid" id="gMob"></div>
+    <div class="dock"><span>Стрічка</span><span class="on">Календар</span><span>Профіль</span></div>
+    <div class="flab">Mobile · Month (full-screen, up to dock)</div>
+  </div>
+
+  <div class="frame phone">
+    <div class="compact">
+      <div class="cgrid"><div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="grid" id="gCmp"></div></div>
+      <div class="sheet"><div class="sh">15 лип · що показати?</div>
+        <div class="mini">
+          <div class="mtype"><span class="sq" style="--tc:var(--take)">3</span>Заняття</div>
+          <div class="mtype"><span class="sq" style="--tc:var(--ouchre)">1</span>Оплати</div>
+          <div class="mtype"><span class="sq" style="--tc:var(--ai)">2</span>Учні</div>
+        </div></div>
+    </div>
+    <div class="flab">Mobile compact · date selected → bottom-sheet (typed-feed mini-menu)</div>
+  </div>
+
+  <div class="frame phone">
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button class="on">Тиждень</button><span class="divider"></span><button>Місяць</button></span><button class="arw">›</button></div>
+    <div class="today">Липень 2026</div>
+    <div class="week">
+      <div class="wday w2"><span class="d">Пн 14</span><span class="e">2 заняття</span></div>
+      <div class="wday w1"><span class="d">Вт 15</span><span class="e">Ранкова · Hatha · оплата</span></div>
+      <div class="wday w0"><span class="d">Ср 16</span><span class="e">Ashtanga · 19:30</span></div>
+      <div class="wday w1"><span class="d">Чт 17</span><span class="e">1 заняття</span></div>
+      <div class="wday w2"><span class="d">Пт 18</span><span class="e">—</span></div>
+    </div>
+    <div class="flab">Mobile · Week (feed-barrel day list)</div>
+  </div>
+
+</div>
+<script>
+const ev={2:['cls'],5:['pay','cls'],7:['cls','stu'],10:['cls','cls','cls','pay','stu','cls'],12:['stu'],15:['cls','pay'],16:['cls'],18:['cls','cls'],22:['pay'],24:['cls','stu'],29:['cls']};
+function build(id){const g=document.getElementById(id);let h='';for(let o=29;o<=30;o++)h+=`<div class="cell out"><div class="dnum">${o}</div></div>`;
+for(let d=1;d<=31;d++){const e=ev[d]||[];const s=e.slice(0,5);const x=e.length-s.length;let l=s.map(t=>`<div class="ev ${t}"></div>`).join('');if(x>0)l+=`<div class="more">+${x}</div>`;h+=`<div class="cell${d===7?' today':''}${d===15?' active':''}"><div class="dnum">${d}</div>${l}</div>`;}g.innerHTML=h;}
+['gWeb','gMob','gCmp'].forEach(build);
+</script></body></html>

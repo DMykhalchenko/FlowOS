@@ -1,0 +1,34 @@
+# FlowIcon — spec
+
+| field | value |
+|---|---|
+| **Type** | `FlowIcon` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowIcon.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §8 — Icons · TRC-ICON-SYSTEM-001 / TRC-ICON-ADAPTER-001 |
+| **Vocabulary** | *(icon primitive)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Status** | spec-done |
+
+Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: currentColor`, `viewBox 24×24` (2px padding, live 20×20). Requested by **semantic name** via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Name` | `string` | — | **EditorRequired.** Semantic name (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …). |
+| `Size` | `int` | `20` | Px. Optical tier: **sm ≤18** (minimal) · **md 19–27** (moderate) · **lg ≥28** (full detail). |
+
+## Behaviour (§8)
+
+- Stroke-width context-driven; one accent fill permitted, otherwise no fills. `currentColor` — inherits state colour; optional take-glow only when the icon **is** the accent (never colour-as-meaning alone).
+- **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **ouroboros/circle** (not from the icon set — see [FlowOuroborosAvatar](../FlowOuroborosAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
+
+## Composition
+
+- **Composes:** the Solar registry SVG (inline).
+- **Composed by:** `FlowButton`/keys, `FlowDock`, `FlowFeedItem`, fields (search lead), empty states — everywhere an icon appears.
+
+## Discrepancies / backlog
+
+- Some surfaces still inline raw `MarkupString` SVGs instead of `FlowIcon` semantic names (e.g. `FlowDock` close/guide/check, `SettingsCategoryDrum` lock/check). Route them through `FlowIcon`/`IIconRegistry` for one source. (#1884)
+- Confirm the `.s-crest` utility is the single source (canon §8) and used for shell/empty-state lead icons. (#1884)

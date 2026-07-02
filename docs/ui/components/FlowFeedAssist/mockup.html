@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeedAssist — assist cards look like feed-items</title>
+<!-- §6a: assist cards ARE feed-items in appearance. Each carries a SHORT GOAL + the REASON for assisting
+     in the feed-item text (context = reason, essence = goal, next-move = forward). NO headline block above —
+     the former «В вашій стрічці тихо» is now the card's own text. Cards recede UPWARD, active LOWEST (front,
+     thumb zone). Feed perspective on all objects + fade, no distortion. Tokens from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.16);--take:#5e7a3f;--wood:#6e8c4a;--ai:#5b6f8f;--ouchre:#a8802f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.14);--take:#8fb15f;--wood:#8fb15f;--ai:#8296b6;--ouchre:#c79a4a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:22px 16px 34px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.feed{max-width:400px;margin:0 auto;display:flex;flex-direction:column}
+/* assist card = feed-item shape; scale + fade by distance; ACTIVE lowest (front) */
+.fi{opacity:var(--op);display:grid;grid-template-columns:calc(var(--fs)*44px) 1fr auto;align-items:center;gap:calc(var(--fs)*12px);padding:calc(var(--fs)*13px) 2px;border-bottom:1px solid var(--line)}
+.acc{width:calc(var(--fs)*42px);height:calc(var(--fs)*42px);border-radius:33%;border:1.5px solid var(--tc);display:grid;place-items:center}
+.acc svg{width:calc(var(--fs)*20px);height:calc(var(--fs)*20px);stroke:var(--tc);fill:none;stroke-width:1.7}
+.ctx{font-size:calc(var(--fs)*12px);color:var(--sumi-3)}          /* the REASON for assisting */
+.ess{font-size:calc(var(--fs)*16px);color:var(--sumi-2);font-weight:600;line-height:1.15}  /* the GOAL / action */
+.active .ess{color:var(--sumi)}
+.go{color:var(--take);font-size:calc(var(--fs)*18px)}
+/* upper cards recede; active lowest = front/full */
+.u2{--fs:.82;--op:.42}.u1{--fs:.92;--op:.68}.active{--fs:1.06;--op:1}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFeedAssist — cards look like feed-items</h1>
+<p class="sub">No headline above. Each assist card is a <b>feed-item</b> carrying a short <b>goal</b> (essence) + the <b>reason for assisting</b> (context). Cards recede upward; the active one is lowest (front, thumb zone). Same feed perspective + fade.</p>
+<div class="feed">
+  <div class="fi u2"><div class="acc" style="--tc:var(--ai)"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2 20c1-4 11-4 12 0"/></svg></div>
+    <div><div class="ctx">давно не було нових записів</div><div class="ess">Запросити учня</div></div><div class="go">›</div></div>
+  <div class="fi u1"><div class="acc" style="--tc:var(--ouchre)"><svg viewBox="0 0 24 24"><path d="M8 6h11M8 12h11M8 18h7M4 6v.01M4 12v.01M4 18v.01"/></svg></div>
+    <div><div class="ctx">минулий тиждень завершено</div><div class="ess">Підбити підсумки</div></div><div class="go">›</div></div>
+  <div class="fi active"><div class="acc" style="--tc:var(--wood)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
+    <div><div class="ctx">у стрічці «Актуальне» поки тихо</div><div class="ess">Створити заняття</div></div><div class="go">→</div></div>
+</div></body></html>

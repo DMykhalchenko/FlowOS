@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowDataGrid — washi admin table</title>
+<!-- §10/§0: admin table for dense back-office data. Rows = hairline bottom-borders + tone (NOT a boxed grid,
+     no cell borders/zebra fills). Quiet tone header; selected row = raised tone; row-action = take colour (C).
+     Virtualize/paging for large tenant data. Tokens from radzen-theme.css. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--line:rgba(42,38,32,.14);--take:#5e7a3f;--ouchre:#a8802f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--line:rgba(235,226,207,.12);--take:#8fb15f;--ouchre:#c79a4a}
+body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:22px 18px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.scr{width:460px;background:var(--paper);border-radius:14px;padding:8px 12px 12px}
+.tr{display:grid;grid-template-columns:1.4fr 1fr .8fr auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:12px}
+.th{color:var(--sumi-3);font-weight:600;font-size:11px}
+.tr.sel{background:var(--paper-2)}   /* selected = raised tone, no border */
+.st{font-size:11px}.st.ok{color:var(--take)}.st.warn{color:var(--ouchre)}
+.act{color:var(--take);font-size:11px;cursor:pointer;text-align:right}   /* row action = take colour (C) */
+.page{display:flex;justify-content:flex-end;gap:12px;color:var(--sumi-3);font-size:11px;padding-top:10px}
+.page .on{color:var(--sumi)}
+.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:6px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowDataGrid</h1><p class="sub">Dense back-office table: hairline rows + tone, no boxed grid / zebra. Selected = raised tone; row-action = take colour. Virtualize/paging.</p>
+<div class="scr">
+  <div class="tr th"><span>Клієнт</span><span>Пошта</span><span>Статус</span><span></span></div>
+  <div class="tr"><span>Анна Коваленко</span><span>anna@ex.ua</span><span class="st ok">активний</span><span class="act">Деталі</span></div>
+  <div class="tr sel"><span>Марія Савченко</span><span>maria@studio.ua</span><span class="st ok">активний</span><span class="act">Деталі</span></div>
+  <div class="tr"><span>Олег Кравець</span><span>oleg@ex.com</span><span class="st warn">прострочено</span><span class="act">Деталі</span></div>
+  <div class="tr"><span>Іван Лесь</span><span>ivan@ex.ua</span><span class="st ok">активний</span><span class="act">Деталі</span></div>
+  <div class="page"><span>‹</span><span class="on">1</span><span>2</span><span>3</span><span>›</span></div>
+</div><div class="cap">lines + tone, no boxes; selected raised tone; action take colour (C)</div>
+</body></html>

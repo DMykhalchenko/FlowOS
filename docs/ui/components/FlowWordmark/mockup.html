@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowWordmark — flowOS ink mark</title>
+<!-- "flowOS" wordmark: inline SVG (canonical geometry = docs/ui/brand-assets/wordmark-mono.svg), currentColor
+     → --sumi ink, flips with [data-theme]. Sizes Nav/Header/Splash. Text approximation here; real is the SVG path. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-3:#897e6c;--take:#5e7a3f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-3:#7b7261;--take:#8fb15f}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 26px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.row{display:flex;align-items:baseline;gap:40px;flex-wrap:wrap}
+.cell{display:flex;flex-direction:column;gap:8px}.cap{font-size:11px;color:var(--sumi-3)}
+.wm{font-weight:700;letter-spacing:.01em;color:var(--sumi)}.wm .os{color:var(--take)}
+.nav{font-size:16px}.header{font-size:26px}.splash{font-size:44px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowWordmark</h1><p class="sub">Ink mark, currentColor → --sumi, flips with theme. One asset, three sizes. (Text approximation — real is the wordmark-mono.svg path.)</p>
+<div class="row">
+  <div class="cell"><span class="wm nav">flow<span class="os">OS</span></span><span class="cap">Nav</span></div>
+  <div class="cell"><span class="wm header">flow<span class="os">OS</span></span><span class="cap">Header</span></div>
+  <div class="cell"><span class="wm splash">flow<span class="os">OS</span></span><span class="cap">Splash (cold-start seal)</span></div>
+</div></body></html>

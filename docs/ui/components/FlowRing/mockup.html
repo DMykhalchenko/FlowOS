@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowRing — one primitive, two uses</title>
+<!-- Consolidation B1: FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing. Horizontal wrap ring:
+     active centred, peek neighbours (scale+opacity, same width), fixed stripe separators, wrap-around.
+     Cell decoration: count (feed) | ✓ filled (settings) | lock (gated). CLICK a peek to ratchet.
+     Tokens mirrored from radzen-theme.css (light + dark). -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.34);--sep:rgba(137,126,108,.6)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.4);--sep:rgba(123,114,97,.6)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:26px 20px 60px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 10px}
+.stage{background:var(--paper);border-radius:16px;padding:24px 12px}
+.cap{font-size:11px;color:var(--sumi-4);margin-top:10px;text-align:center}
+.ring{display:flex;align-items:center;justify-content:center;gap:0;min-height:64px}
+.cell{width:132px;flex:0 0 132px;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 8px;position:relative;transition:opacity .3s,transform .3s;cursor:pointer;text-align:center}
+.peek{opacity:.4;transform:scale(.86)}
+.active{opacity:1;transform:scale(1);cursor:default}
+.active .lbl{color:var(--sumi);font-weight:700}
+.active.lit .lbl{color:var(--take)}
+.lbl{font-size:14px;color:var(--sumi-3);font-weight:600}
+.badge{font-size:11px;color:var(--sumi-3);background:none}
+.active .badge{color:var(--take)}
+.chk{width:15px;height:15px;stroke:var(--take);fill:none;stroke-width:2.1}
+.lk{width:13px;height:13px;stroke:var(--sumi-4);fill:none;stroke-width:1.9}
+.cell.locked{cursor:not-allowed}
+.stripe{width:1px;height:20px;background:var(--sep);flex:0 0 1px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowRing — one primitive, two uses</h1>
+<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. Active centred, peek neighbours, fixed stripe separators, wrap-around. Cell decoration = count / ✓ / lock. <b>Click a peek to ratchet.</b></p>
+
+<h2>Use 1 · Стрічка feed-groups (cell = count)</h2>
+<div class="stage"><div class="ring" id="feed"></div>
+  <div class="cap">Актуальне · Розклад · Нові учні · Студія — active lit + count. Same width; active is contrast not size.</div>
+</div>
+
+<h2>Use 2 · settings-category drum (cell = ✓ filled / lock)</h2>
+<div class="stage"><div class="ring" id="settings"></div>
+  <div class="cap">Профіль · Дисципліни · Безпека · Сповіщення(🔒) — filled shows ✓, locked sibling shows lock (inert).</div>
+</div>
+
+<script>
+const feed=[{l:'Актуальне',c:12},{l:'Розклад',c:5},{l:'Нові учні',c:3},{l:'Студія',c:8}];
+const sett=[{l:'Профіль',f:true},{l:'Дисципліни',f:true},{l:'Безпека'},{l:'Сповіщення',lk:true}];
+const CHK='<svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.3L19 7"/></svg>';
+const LK='<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+const st={feed:0,settings:0};
+function cell(item,cls,lit){
+  let dec='';
+  if(cls==='active'){ if(item.c!=null)dec='<span class="badge">'+item.c+'</span>'; if(item.f)dec=CHK; }
+  else { if(item.lk)dec=LK; }
+  return '<div class="cell '+cls+(lit&&item.f===undefined&&item.lk===undefined?' lit':(lit?' lit':''))+(item.lk?' locked':'')+'">'+
+    '<span class="lbl">'+item.l+'</span>'+dec+'</div>';
+}
+function render(id,data){
+  const n=data.length,a=st[id];
+  const p=(a-1+n)%n,nx=(a+1)%n;
+  const el=document.getElementById(id);
+  el.innerHTML=
+    cell(data[p],'peek')+'<span class="stripe"></span>'+
+    cell(data[a],'active',true)+'<span class="stripe"></span>'+
+    cell(data[nx],'peek');
+  el.children[0].onclick=()=>{st[id]=p;render(id,data)};
+  el.children[4].onclick=()=>{if(!data[nx].lk){st[id]=nx;render(id,data)}};
+}
+render('feed',feed);render('settings',sett);
+</script></body></html>

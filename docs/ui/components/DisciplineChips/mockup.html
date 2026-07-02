@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisciplineChips — canon chips (§2)</title>
+<!-- §2 chips: no per-chip подложка. Unselected = plain text tap-target. Selected = tonal plane + text in the
+     discipline's element colour (wood/fire/earth/metal/water). Element never labelled — colour is the signal.
+     Search = ratified line-field. Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.16);
+  --wood:#6e8c4a;--fire:#b0604f;--earth:#a8802f;--metal:#8a8f96;--water:#5578a0;
+  --wood-lo:rgba(110,140,74,.14);--fire-lo:rgba(176,96,79,.14);--earth-lo:rgba(168,128,47,.14);--metal-lo:rgba(138,143,150,.14);--water-lo:rgba(85,120,160,.14)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.14);
+  --wood:#8fb15f;--fire:#c87a68;--earth:#c79a4a;--metal:#aab0b6;--water:#7592b8;
+  --wood-lo:rgba(143,177,95,.16);--fire-lo:rgba(200,122,104,.16);--earth-lo:rgba(199,154,74,.16);--metal-lo:rgba(170,176,182,.16);--water-lo:rgba(117,146,184,.16)}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px;max-width:560px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.wrap{max-width:380px}
+.search{position:relative;margin-bottom:16px}.search input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font-size:16px;color:var(--sumi);padding:5px 0 6px 22px;outline:none;font-family:inherit}
+.search svg{position:absolute;left:0;bottom:9px;width:15px;height:15px;stroke:var(--sumi-3);fill:none;stroke-width:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;color:var(--sumi-2);padding:7px 13px;border-radius:16px;cursor:pointer}   /* unselected = plain text, no box */
+.chip.on{color:var(--c);background:var(--c-lo)}   /* selected = tonal plane + text in element colour */
+.wood.on{--c:var(--wood);--c-lo:var(--wood-lo)}.fire.on{--c:var(--fire);--c-lo:var(--fire-lo)}.earth.on{--c:var(--earth);--c-lo:var(--earth-lo)}.metal.on{--c:var(--metal);--c-lo:var(--metal-lo)}.water.on{--c:var(--water);--c-lo:var(--water-lo)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>DisciplineChips</h1><p class="sub">No per-chip box. Unselected = plain text. Selected = tonal plane + text in the discipline's <b>element colour</b> (wood/fire/earth/metal/water). The element is never labelled — colour is the only signal.</p>
+<div class="wrap">
+  <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Пошук дисципліни"></div>
+  <div class="chips">
+    <span class="chip wood on">Hatha</span>
+    <span class="chip water on">Yin</span>
+    <span class="chip">Vinyasa</span>
+    <span class="chip fire on">Ashtanga</span>
+    <span class="chip">Kundalini</span>
+    <span class="chip earth on">Медитація</span>
+    <span class="chip">Pranayama</span>
+    <span class="chip metal on">Пілатес</span>
+    <span class="chip">Стретчинг</span>
+  </div>
+</div></body></html>

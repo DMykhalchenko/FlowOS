@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar — thin ring on backing + discipline-light aura</title>
+<!-- smith (this session): DROP ouroboros geometry (segmented open arc). KEEP discipline-light — same as
+     the profile everywhere; on cards it is a MINIATURE of the same treatment. So: plain THIN RING (closed
+     1px) on a tonal BACKING (frosted disc) + serif initial + a discipline-light AURA behind it (diffuse
+     nebula of the person's discipline colours; intensity ← practice, hue ← disciplines). No segmented arc.
+     Element colours MIRROR design-tokens (approx — verify --wood/--fire/--earth/--metal/--water). -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,'Times New Roman',serif;
+  --paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;
+  --wood:#6e8c4a;--fire:#b0604f;--earth:#b08a3a;--metal:#9aa0a6;--water:#5578a0}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;
+  --wood:#8fb15f;--fire:#c87a68;--earth:#c7a24a;--metal:#b3b8bd;--water:#7592b8}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 26px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.row{display:flex;align-items:flex-end;gap:38px;flex-wrap:wrap}
+.cell{display:flex;flex-direction:column;align-items:center;gap:12px;font-size:11px;color:var(--sumi-3);text-align:center}
+
+/* wrapper holds aura (behind) + disc (front). Same treatment at every size. */
+.av{position:relative;display:grid;place-items:center;border-radius:50%}
+.av .aura{position:absolute;border-radius:50%;filter:blur(var(--blur));z-index:0}
+.av .disc{position:relative;z-index:1;border-radius:50%;background:var(--paper-2);
+  border:1px solid var(--sumi-4);display:grid;place-items:center;color:var(--sumi);width:100%;height:100%}
+.av .ini{font-family:var(--serif);font-weight:500;line-height:1}
+
+/* aura = diffuse nebula of the person's discipline colours; intensity by practice */
+.wood-water{background:radial-gradient(45% 55% at 38% 42%,var(--wood),transparent 70%),radial-gradient(50% 45% at 68% 62%,var(--water),transparent 72%)}
+.multi{background:radial-gradient(40% 50% at 35% 40%,var(--wood),transparent 68%),radial-gradient(45% 40% at 70% 58%,var(--water),transparent 70%),radial-gradient(42% 45% at 55% 30%,var(--fire),transparent 72%),radial-gradient(40% 40% at 45% 72%,var(--earth),transparent 72%)}
+.faint{opacity:.35}.mid{opacity:.6}.strong{opacity:.85}
+
+.s32{width:32px;height:32px}.s32 .ini{font-size:13px}.s32 .aura{inset:-4px}
+.s48{width:48px;height:48px}.s48 .ini{font-size:19px}.s48 .aura{inset:-6px}
+.s120{width:120px;height:120px}.s120 .disc{background:rgba(243,236,221,.55);backdrop-filter:blur(4px)}.s120 .ini{font-size:44px}.s120 .aura{inset:-16px}
+html[data-theme=dark] .s120 .disc{background:rgba(40,36,29,.5)}
+.s32,.s48{--blur:6px}.s120{--blur:16px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>Avatar — thin ring + discipline-light aura</h1>
+<p class="sub">Plain <b>thin ring</b> on a backing + serif initial + <b>discipline-light aura</b> (diffuse nebula of discipline colours; intensity ← practice, hue ← disciplines). <b>No ouroboros / no segmented arc.</b> Same treatment everywhere — on cards it's a miniature of the profile.</p>
+<div class="row">
+  <div class="cell"><div class="av s32"><div class="aura wood-water faint"></div><div class="disc"><span class="ini">М</span></div></div>card miniature<br>(novice, faint aura)</div>
+  <div class="cell"><div class="av s48"><div class="aura wood-water mid"></div><div class="disc"><span class="ini">А</span></div></div>feed / list (48)<br>mid practice</div>
+  <div class="cell"><div class="av s48"><div class="aura multi strong"></div><div class="disc"><span class="ini">Д</span></div></div>master<br>(multi-discipline, strong)</div>
+  <div class="cell"><div class="av s120"><div class="aura multi strong"></div><div class="disc"><span class="ini">С</span></div></div>profile hero (120)<br>same aura, scaled up</div>
+</div></body></html>

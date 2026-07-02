@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowLoadingScreen — cold-start splash</title>
+<!-- §4/§9 full-page splash: centred wordmark seal, fade-in. Cold start only. reduced-motion → static. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-3:#897e6c;--take:#5e7a3f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-3:#7b7261;--take:#8fb15f}
+body{margin:0;background:var(--paper-1);font-family:'Inter',system-ui,sans-serif;padding:20px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper);border:0;border-radius:8px;padding:6px 12px;cursor:pointer;z-index:2}
+.cap{position:fixed;bottom:16px;left:0;right:0;text-align:center;font-size:11px;color:var(--sumi-3)}
+.screen{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.seal{font-size:34px;font-weight:700;letter-spacing:.02em;color:var(--sumi);animation:fi .4s ease both}
+.seal .os{color:var(--take)}
+@keyframes fi{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.seal{animation:none}}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<div class="screen"><div class="seal">flow<span class="os">OS</span></div></div>
+<div class="cap">Full-page cold-start splash — centred wordmark seal, fade-in (§9). Transient, once.</div>
+</body></html>

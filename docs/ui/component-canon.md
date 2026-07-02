@@ -43,8 +43,8 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 ## 3. Buttons (NO fill)
 
-- **Primary / confirm = a lit key**, not a filled button: take-coloured bold text with a **text glow** (`text-shadow` with `--take-glow`) + a take underline (line glow). No background подложка. Press = sunken.
-- **Dock-plate keys** (`FlowDock` / `FlowPlate`): keys on a grouping plate, **no fill**; the accent (confirm) key stands out by **tone + line + glow** only (like an active key). Vertical hairline slits between keys (static, fading to the ends). The plate is a tonal plane (`--paper-1`), not a shadowed island. Press = sunken; slits don't move.
+- **Primary / confirm = take-coloured text, NORMAL weight, NO glow** (smith, this session) — the take **colour alone** marks the primary. **No bold, no `text-shadow` glow, no fill, no underline.** Distinguished from secondary/ghost purely by the take colour. (Supersedes the earlier "lit key = take bold text + glow + underline" — the green bold text was rejected.) Press = sunken (panel-through).
+- **Dock-plate keys** (`FlowDock` / `FlowPlate`): keys on a grouping plate, **no fill**; the accent (confirm) key stands out by **take colour only** (same weight as its neighbours — no bold/glow). Vertical hairline slits between keys (static, fading to the ends). The plate is a tonal plane (`--paper-1`), not a shadowed island. Press = sunken; slits don't move.
 - **Ghost / secondary** = transparent, `--sumi-2`; tone-on-press only.
 - One primary action per surface; everything else is secondary/ghost.
 
@@ -84,6 +84,7 @@ Canonical renders: `brand-assets/pages/onboarding-gate.html` (settings / gate �
 
 ## 6. Feed-item (`FlowFeedItem`, z2 canon, TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001)
 
+- **Perspective is applied to EVERY object in the item — with NO distortion (ratified, smith; эталон `brand-assets/pages/flow-feeds.png`).** The **line** (bottom border), the **text**, and the **avatar** all take the perspective *together*, by distance `N` from the «зараз» focus: objects **scale** (one factor per row) and the **line shortens** (right edge anchored → left edges converge to an off-screen-right point), plus a **contrast/opacity fade**. Nothing is skewed/rotated (§6a: rotation must never distort the text you read). Focus = full size, avatar aura, lit take line under it. Two layers: `FlowFeedItem` = the object composition; `FlowFeed` = the drum that places the composition with this perspective.
 - **One unified grid, not N cards per type.** **Accent = the tuning-fork**: the graphic slot is the tallest object and **sets the row height**; every other size is `calc()`-derived from `--accent` — never per-breakpoint absolutes (essence stays ~15px, not scaled from the accent).
 - **Accent shape distinguishes the entity** (both thin-contour, one light family): **person = circle** (interim; → ouroboros ring) · **feed-type = squircle** (`border-radius:33%`, no fill, type icon inside in type colour).
 - Rectangle beside accent: **left 2/3 = Контекст · Суть · Подробиці** stacked (canonical order, a stripe renders iff data present); **right 1/3 = same role-stripes, reorderable**. Roles are **semantic** — that is why an event, a payment and a CRM contact fit one frame.
@@ -107,10 +108,10 @@ Visual canon: `brand-assets/pages/flow-feeds.html` (supersedes the intermediate 
 
 ## 7. Avatar (default) — TRC-AVATAR-OUROBOROS-001
 
-- **Default = circle + initial** (serif), interim until the ouroboros ring geometry is finished. The disc is **frosted glass**: translucent (`rgba(--paper2-rgb, ~.5)`) + `backdrop-filter: blur` — **not a solid fill**; the glow shows through. Edge by tone (no border, no shadow). Initial holds full contrast.
-- **Glow = aura-disc of discipline-light**: a radial gradient of the person's **discipline colours** (wood/fire/earth/metal/water), **diffuse with no defined outer edge** (soft falloff + blur, dissolving into paper). **Intensity ← practice** (novice faint → master strong); **hue ← disciplines**; saturation ← Довіра. Shows accumulated light across disciplines, not the current event's discipline.
-- **Future:** ouroboros open ring (tapered arc, gap per glyph, arc length & colour by mastery) layered over the aura. The card never depends on the ring being finished.
+- **Default = a plain thin ring + initial** (serif) on a **backing** (подложка). The ring is a **single thin `1px` closed circle** (`--sumi-4`) — no gap, **no segmented arc** (the ouroboros geometry is dropped, smith). The disc backing is **frosted glass** (translucent `rgba(--paper2-rgb, ~.5)` + `backdrop-filter: blur`) so the aura shows through. Initial holds full contrast; active/focus → ring + initial to `--take`.
+- **Glow = aura-disc of discipline-light** (KEPT — the same treatment everywhere): a radial gradient of the person's **discipline colours** (wood/fire/earth/metal/water), **diffuse with no defined outer edge** (soft falloff + blur, dissolving into paper). **Intensity ← practice** (novice faint → master strong); **hue ← disciplines**; saturation ← Довіра. Shows accumulated light across disciplines, not the current event's discipline. **On cards it is a miniature** of the profile aura (smaller blur/inset), never a different treatment.
 - **Profile hero variant:** on the profile page the aura is a **nebula background** — uneven, wispy clouds of the person's discipline colours behind/through the frosted avatar (not a neat radial). Ambient identity, not a metric; trust is never rendered as a number.
+- **No ouroboros ring.** The former "future ouroboros open ring (tapered arc, gap per glyph, arc length by mastery)" direction is **dropped** (smith, this session). Discipline signalling lives entirely in the aura, not in ring geometry.
 
 ## 8. Icons (`FlowIcon`, TRC-ICON-ADAPTER-001)
 

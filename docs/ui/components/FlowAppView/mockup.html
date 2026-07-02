@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowAppView — toolbar + feed master + inspector</title>
+<!-- §2 app-shell: Toolbar (full-width) + Master = the FlowFeed (perspective feed) + Inspector (expanded item).
+     Tone step like VS Code (§2 "boundaries by tone, like VS Code"): feed = subtle darker (sidebar), inspector =
+     lighter base (editor), no line. = FlowMasterDetail + a Toolbar slot (consolidation candidate). -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-rec:#e1d6bf;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--wood:#6e8c4a}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#221f19;--paper-rec:#15130e;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.12);--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--wood:#8fb15f}
+body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:22px 18px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.scr{width:460px;background:var(--paper);border-radius:14px;overflow:hidden}
+.toolbar{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.toolbar .act{color:var(--take);font-size:12px;font-weight:600}
+.body{display:flex;height:240px}
+/* master = FlowFeed on the subtle-darker (sidebar) tone */
+.feed{width:200px;flex:0 0 200px;background:var(--paper-rec);padding:8px 10px;overflow:hidden}
+.fi{width:var(--w);margin-left:auto;opacity:var(--op);display:grid;grid-template-columns:calc(var(--fs)*30px) 1fr auto;align-items:center;gap:calc(var(--fs)*8px);padding:calc(var(--fs)*9px) 0;border-bottom:1px solid var(--line)}
+.av{width:calc(var(--fs)*28px);height:calc(var(--fs)*28px);border-radius:50%;background:var(--paper-2);display:grid;place-items:center;font-family:var(--serif);font-size:calc(var(--fs)*13px);color:var(--sumi-3);position:relative}
+.now .av{color:var(--sumi)}.now .av::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle,var(--wood),transparent 70%);opacity:.5;z-index:-1}
+.nm{font-size:calc(var(--fs)*13px);color:var(--sumi-2);font-weight:600}.now .nm{color:var(--sumi);font-weight:700}.ctx{font-size:calc(var(--fs)*10px);color:var(--sumi-3)}
+.rt{font-size:calc(var(--fs)*10.5px);color:var(--sumi-3)}
+.n1{--w:96%;--fs:.9;--op:.76}.now{--w:100%;--fs:1.04;--op:1}.f1{--w:96%;--fs:.9;--op:.62}.f2{--w:91%;--fs:.82;--op:.44}
+.litline{height:2px;background:var(--take);box-shadow:0 0 8px var(--take-glow);border-radius:2px;width:100%}
+/* inspector = lighter base (editor) */
+.insp{flex:1;background:var(--paper);padding:12px 14px}
+.dhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dav{width:40px;height:40px;border-radius:50%;background:var(--paper-1);border:1px solid var(--take);display:grid;place-items:center;font-family:var(--serif);font-size:17px}
+.dname{font-size:15px;font-weight:700}.drole{font-size:11px;color:var(--sumi-3)}
+.dl{font-size:12px;color:var(--sumi-2);padding:7px 0;border-bottom:1px solid var(--line)}
+.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:6px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowAppView</h1><p class="sub">Toolbar + <b>FlowFeed master</b> + inspector. Tone step like VS Code — feed (sidebar) subtle darker, inspector (editor) lighter base, no line. = FlowMasterDetail + toolbar.</p>
+<div class="scr">
+  <div class="toolbar"><span>CRM · клієнти</span><span class="act">Новий</span></div>
+  <div class="body">
+    <div class="feed">
+      <div class="fi n1"><div class="av">А</div><div><div class="ctx">CRM</div><div class="nm">Анна</div></div><div class="rt">10:00</div></div>
+      <div class="fi now"><div class="av">М</div><div><div class="ctx">Заняття</div><div class="nm">Марія</div></div><div class="rt">18:00</div></div>
+      <div class="litline"></div>
+      <div class="fi f1"><div class="av">О</div><div><div class="ctx">Оплата</div><div class="nm">Олег</div></div><div class="rt">•</div></div>
+      <div class="fi f2"><div class="av">І</div><div><div class="ctx">CRM</div><div class="nm">Іван</div></div><div class="rt">чт</div></div>
+    </div>
+    <div class="insp">
+      <div class="dhead"><div class="dav">М</div><div><div class="dname">Марія Савченко</div><div class="drole">Клієнт · активний</div></div></div>
+      <div class="dl">maria@studio.ua</div><div class="dl">Абонемент · 5 з 8</div><div class="dl">Останній візит · 3 дні тому</div>
+    </div>
+  </div>
+</div><div class="cap">Toolbar / feed master / inspector — VS-Code tone step, no line</div>
+</body></html>

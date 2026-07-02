@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowLanguageSwitcher — EN/UA cycle</title>
+<!-- OS-style: shows ACTIVE language badge, cycles en↔uk on click. Badge decoupled from culture code (uk→UA). -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--take:#5e7a3f;--key-hover:rgba(42,38,32,.045)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--take:#8fb15f;--key-hover:rgba(0,0,0,.16)}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.lang{appearance:none;border:0;outline:none;background:none;color:var(--sumi-2);font-family:'Inter',system-ui,sans-serif;font-size:13px;font-weight:700;letter-spacing:.04em;min-width:44px;height:44px;border-radius:10px;cursor:pointer;transition:background .15s,color .15s}
+.lang:hover{color:var(--sumi);background:var(--key-hover)}
+.cap{font-size:11px;color:var(--sumi-3);margin-top:12px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowLanguageSwitcher</h1><p class="sub">Shows active language, cycles en↔uk on click. Badge decoupled from code (uk → UA). Click it.</p>
+<button class="lang" id="lng" onclick="this.textContent=this.textContent.trim()==='EN'?'UA':'EN'" title="Українська ↔ English" aria-label="Language">EN</button>
+<div class="cap">bare badge, currentColor, no fill; native form POST /culture/set (works without JS)</div>
+</body></html>

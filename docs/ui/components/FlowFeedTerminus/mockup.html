@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowFeedTerminus — «в календар» cap</title>
+<!-- §6a: the feed's always-last element — a downward jump to the calendar (history continues there),
+     never infinite scroll. Forward destination, quiet tone. Nothing renders below it. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-3:#897e6c;--line:rgba(42,38,32,.16);--take:#5e7a3f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-3:#7b7261;--line:rgba(235,226,207,.14);--take:#8fb15f}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.feedtail{max-width:380px}
+.rowline{height:1px;background:var(--line);margin:0 0 2px}
+.faded{color:var(--sumi-3);opacity:.4;font-size:13px;padding:10px 2px}
+.term{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--sumi-3);font-size:13px;padding:18px 0 4px;cursor:pointer}
+.term svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.term .sub2{font-size:11px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowFeedTerminus</h1><p class="sub">The feed's always-last element — a downward jump to the calendar, never infinite scroll. Forward destination, quiet tone.</p>
+<div class="feedtail">
+  <div class="faded">Вечірня практика · ✓ зроблено</div><div class="rowline"></div>
+  <div class="term"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>в календар</div>
+</div></body></html>

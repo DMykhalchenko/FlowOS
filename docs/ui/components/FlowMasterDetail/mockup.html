@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowMasterDetail — feed master + detail</title>
+<!-- §2 layout law. The MASTER is the FlowFeed (same perspective feed as everywhere — «зараз» focus lit, rows
+     scale + fade), a bit wider; the DETAIL is the expanded feed-item. Narrow → single feed (item → detail in
+     place). Wide → feed | detail, separated by a quiet TONE STEP (§2 boundaries by tone, not a gradient bar). -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--paper-deep:#dccdb2;--paper-rec:#e1d6bf;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--take:#5e7a3f;--take-glow:rgba(94,122,63,.5);--wood:#6e8c4a;--water:#5578a0}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#221f19;--paper-deep:#12100c;--paper-rec:#15130e;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.12);--take:#8fb15f;--take-glow:rgba(143,177,95,.5);--wood:#8fb15f;--water:#7592b8}
+body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:22px 18px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.row{display:flex;gap:24px;flex-wrap:wrap}.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:6px}
+.scr{background:var(--paper);border-radius:14px;overflow:hidden;height:270px;display:flex}
+.narrow{width:230px}.wide{width:460px}
+/* MASTER = FlowFeed (ratified perspective) */
+.feed{padding:10px 12px;overflow:hidden;background:var(--paper-rec)}   /* feed = darker/recessed tone */
+.wide .feed{width:250px;flex:0 0 250px}   /* a bit wider */
+.narrow .feed{width:100%}
+.fi{width:var(--w);margin-left:auto;opacity:var(--op);display:grid;grid-template-columns:calc(var(--fs)*34px) 1fr auto;align-items:center;gap:calc(var(--fs)*9px);padding:calc(var(--fs)*10px) 0;border-bottom:1px solid var(--line)}
+.av{width:calc(var(--fs)*32px);height:calc(var(--fs)*32px);border-radius:50%;background:var(--paper-2);display:grid;place-items:center;font-family:var(--serif);font-size:calc(var(--fs)*14px);color:var(--sumi-3);position:relative}
+.now .av{color:var(--sumi)}.now .av::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:radial-gradient(circle,var(--wood),transparent 70%);opacity:.5;z-index:-1}
+.ctx{font-size:calc(var(--fs)*10.5px);color:var(--sumi-3)}.nm{font-size:calc(var(--fs)*14px);color:var(--sumi-2);font-weight:600}.now .nm{color:var(--sumi);font-weight:700}
+.rt{font-size:calc(var(--fs)*11px);color:var(--sumi-3);text-align:right}
+.n1{--w:96%;--fs:.9;--op:.78}.now{--w:100%;--fs:1.04;--op:1}.f1{--w:96%;--fs:.9;--op:.66}.f2{--w:91%;--fs:.82;--op:.46}
+.litline{height:2px;background:var(--take);box-shadow:0 0 8px var(--take-glow);border-radius:2px;width:100%}
+/* DETAIL = expanded feed-item, on a quiet TONE STEP (no gradient bar) */
+.detail{flex:1;background:var(--paper);padding:16px 16px}   /* detail = the lighter base tone (like the VS Code editor); feed is a subtle step darker (like the sidebar) — boundary by tone, no line */
+.dhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dav{width:44px;height:44px;border-radius:50%;background:var(--paper);border:1px solid var(--take);display:grid;place-items:center;font-family:var(--serif);font-size:19px}
+.dname{font-size:16px;font-weight:700}.drole{font-size:11px;color:var(--sumi-3)}
+.dl{font-size:12px;color:var(--sumi-2);padding:8px 0;border-bottom:1px solid var(--line)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowMasterDetail</h1><p class="sub">Master = the <b>FlowFeed</b> (same perspective feed as everywhere, a bit wider). Detail = the <b>expanded feed-item</b>. Narrow → single feed (item → detail in place). Wide → feed | detail, divided by a quiet <b>tone step</b> (not a gradient bar).</p>
+<div class="row">
+  <div><div class="scr narrow"><div class="feed">
+    <div class="fi n1"><div class="av">А</div><div><div class="ctx">Бронювання</div><div class="nm">Анна Коваленко</div></div><div class="rt">10:00</div></div>
+    <div class="fi now"><div class="av">М</div><div><div class="ctx">Заняття · Hatha</div><div class="nm">Марія Савченко</div></div><div class="rt">18:00</div></div>
+    <div class="litline"></div>
+    <div class="fi f1"><div class="av">О</div><div><div class="ctx">Заняття</div><div class="nm">Олег Кравець</div></div><div class="rt">19:30</div></div>
+    <div class="fi f2"><div class="av">І</div><div><div class="ctx">Заняття</div><div class="nm">Іван Лесь</div></div><div class="rt">18:00</div></div>
+  </div></div><div class="cap">narrow · single feed (item → detail in place)</div></div>
+
+  <div><div class="scr wide"><div class="feed">
+    <div class="fi n1"><div class="av">А</div><div><div class="ctx">Бронювання</div><div class="nm">Анна Коваленко</div></div><div class="rt">10:00</div></div>
+    <div class="fi now"><div class="av">М</div><div><div class="ctx">Заняття · Hatha</div><div class="nm">Марія Савченко</div></div><div class="rt">18:00</div></div>
+    <div class="litline"></div>
+    <div class="fi f1"><div class="av">О</div><div><div class="ctx">Заняття</div><div class="nm">Олег Кравець</div></div><div class="rt">19:30</div></div>
+    <div class="fi f2"><div class="av">І</div><div><div class="ctx">Заняття</div><div class="nm">Іван Лесь</div></div><div class="rt">18:00</div></div>
+  </div><div class="detail">
+    <div class="dhead"><div class="dav">М</div><div><div class="dname">Марія Савченко</div><div class="drole">Заняття · Hatha · зараз</div></div></div>
+    <div class="dl">Час · сьогодні 18:00 · 40 хв</div>
+    <div class="dl">Місце · зал 2</div>
+    <div class="dl">Записані · 3 з 6</div>
+    <div class="dl">Абонемент · діє</div>
+  </div></div><div class="cap">wide · feed | expanded item — quiet tone step (no gradient bar)</div></div>
+</div></body></html>

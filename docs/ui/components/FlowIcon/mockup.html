@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowIcon — semantic line icons</title>
+<!-- §8 icon system: thin mono-line, round caps, stroke currentColor, viewBox 24 (2px pad, live 20). Semantic
+     names via Solar adapter. Optical tiers sm/md/lg. Container shapes: squircle (type) · crest (shell/empty).
+     Illustrative icons below approximate the real Solar set. Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--paper:#e8ddc8;--paper-1:#eee5d3;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;--ouchre:#a8802f;--ai:#5b6f8f}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;--ouchre:#c79a4a;--ai:#8296b6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 12px}
+.grid{display:flex;flex-wrap:wrap;gap:20px 22px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:10px;color:var(--sumi-3);width:64px}
+svg{stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--sumi-2)}
+.tiers{display:flex;align-items:center;gap:26px}
+.tiers .ic svg{color:var(--sumi)}
+.sq{width:34px;height:34px;border-radius:34%;border:1.4px solid var(--take);display:grid;place-items:center}
+.sq svg{width:18px;height:18px;color:var(--take)}
+.crest{width:34px;height:34px;border-radius:50%;border:1.4px solid var(--sumi-3);display:grid;place-items:center}
+.crest svg{width:18px;height:18px;color:var(--sumi-3)}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowIcon</h1><p class="sub">Thin mono-line, round caps, stroke currentColor, viewBox 24 (live 20). Semantic names via Solar adapter. Optical tiers sm/md/lg. Container shapes: squircle (type) · crest (shell/empty-state).</p>
+
+<h2>Semantic set (md, 22px)</h2>
+<div class="grid">
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>feed</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>calendar</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-4 12-4 14 0"/></svg>profile</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>class</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 3v18M6 8h9a3 3 0 010 6H8"/></svg>payment</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2 20c1-4 11-4 12 0M15 19c.6-2.4 6-2.4 7 0"/></svg>students</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M18 8a6 6 0 10-12 0c0 7-2 9-2 9h16s-2-2-2-9M10 21h4"/></svg>bell</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>search</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg>settings</div>
+</div>
+
+<h2>Optical tiers — same icon</h2>
+<div class="tiers">
+  <div class="ic"><svg width="16" height="16" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>sm 16</div>
+  <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>md 22</div>
+  <div class="ic"><svg width="32" height="32" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 9h16M8 3v4M16 3v4"/></svg>lg 32</div>
+</div>
+
+<h2>Container shapes</h2>
+<div class="grid">
+  <div class="ic"><span class="sq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>squircle (type)</div>
+  <div class="ic"><span class="crest"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>crest (shell/empty)</div>
+</div>
+</body></html>

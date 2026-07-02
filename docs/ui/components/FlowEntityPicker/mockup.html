@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowEntityPicker&lt;T&gt; — one picker, three uses</title>
+<!-- Consolidation B (3→1): FlowClientPicker + FlowSlotPicker + FlowProductPicker → one generic picker.
+     search/list → washi line-rows → pick → selected chip, GUID hidden. Modes: Search|Load × select|add.
+     Tokens mirrored from radzen-theme.css. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-2:#f3ecdd;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--take:#5e7a3f;--take-glow:rgba(94,122,63,.3);--key-hover:rgba(42,38,32,.045)}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-2:#28241d;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.14);--take:#8fb15f;--take-glow:rgba(143,177,95,.36);--key-hover:rgba(0,0,0,.16)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:26px 20px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px;max-width:600px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:900px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+h2{font-size:11px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px}
+.pick{background:var(--paper-2);border-radius:14px;padding:12px}
+.lbl{font-size:11.5px;color:var(--sumi-3);margin-bottom:6px}
+.search{position:relative;margin-bottom:8px}
+.search input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font-size:15px;color:var(--sumi);padding:5px 0 6px 22px;outline:none;font-family:inherit}
+.search svg{position:absolute;left:0;bottom:9px;width:15px;height:15px;stroke:var(--sumi-3);fill:none;stroke-width:1.7}
+.list{background:var(--paper-1);border-radius:10px;overflow:hidden}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;font-size:13px;cursor:pointer;position:relative}
+.opt:not(:last-child)::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:1px;background:var(--line)}
+.opt:hover{background:var(--key-hover)}.opt .m{color:var(--sumi-3);font-size:11px}
+.opt .add{color:var(--take);font-weight:600}
+.chip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--paper-1);border-radius:10px;padding:10px 12px;font-size:13px}
+.chip .x{color:var(--sumi-3);cursor:pointer}
+.cap{font-size:11px;color:var(--sumi-4);margin-top:8px}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowEntityPicker&lt;T&gt; — one picker, three uses</h1>
+<p class="sub">Consolidation <b>3→1</b>: Client + Slot + Product pickers → one generic. search/list → washi line-rows → pick → selected chip; <b>GUID always hidden</b>. Modes: Search|Load × select|add.</p>
+<div class="grid">
+  <div>
+    <h2>Client · Search + select</h2>
+    <div class="pick">
+      <div class="lbl">Клієнт</div>
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input value="мар" placeholder="Ім’я або пошта"></div>
+      <div class="list">
+        <div class="opt"><span>Марія Савченко <span class="m">· maria@studio.ua</span></span></div>
+        <div class="opt"><span>Марина Іль <span class="m">· marina@ex.com</span></span></div>
+      </div>
+      <div class="cap">search-driven → single-select</div>
+    </div>
+  </div>
+  <div>
+    <h2>Slot · Load + select</h2>
+    <div class="pick">
+      <div class="lbl">Заняття</div>
+      <div class="chip"><span>Ранкова йога <span class="m">· завтра 08:00</span></span><span class="x">✕</span></div>
+      <div class="cap">list-driven → selected chip (clear ✕)</div>
+    </div>
+  </div>
+  <div>
+    <h2>Product · Load + add</h2>
+    <div class="pick">
+      <div class="lbl">Додати товар</div>
+      <div class="list">
+        <div class="opt"><span>Мат для йоги <span class="m">· ₴600</span></span><span class="add">+ додати</span></div>
+        <div class="opt"><span>Абонемент 8 <span class="m">· ₴1 200</span></span><span class="add">+ додати</span></div>
+      </div>
+      <div class="cap">list-driven → add (stays open)</div>
+    </div>
+  </div>
+</div></body></html>
