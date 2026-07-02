@@ -21,7 +21,7 @@ Washi icon system — thin **mono-line** icons, round caps/joins, `stroke: curre
 ## Behaviour (§8)
 
 - Stroke-width context-driven; one accent fill permitted, otherwise no fills. `currentColor` — inherits state colour; optional take-glow only when the icon **is** the accent (never colour-as-meaning alone).
-- **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **ouroboros/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
+- **Container shapes are one family:** type → **squircle** (thin contour, type colour); person → **nebula/circle** (not from the icon set — see [FlowAvatar](../FlowAvatar/spec.md)); shell-chrome / standalone / empty-state lead → **crest** (thin `currentColor` ring via the global `.s-crest` utility). **NavDock keeps bare icons.** Never containers on data-dense list rows.
 
 ## Composition
 
