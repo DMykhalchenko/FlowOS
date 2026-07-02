@@ -61,7 +61,7 @@ Components (finite — from the shell/feed package):
 - FlowCalendar (month grid + type-spines + date→mini-menu→launch; TRC-CALENDAR-001)
 - Header / top-bar (facet · active-feed indicator · bell · gear; TRC-SHELL-001)
 - Nav-dock (three buttons, identical form, adaptive width; TRC-SHELL-001)
-- Accent (circle = person / squircle = type; TRC-FEED-VOCAB-001, TRC-AVATAR-OUROBOROS-001)
+- Accent (circle = person / squircle = type; TRC-FEED-VOCAB-001, TRC-AVATAR-001)
 - FlowIcon (Solar via adapter; TRC-ICON-ADAPTER-001)
 - Master-detail + layout law (narrow=sheet, wide=master-detail; TRC-SHELL-001)
 - Fade edge under dock (TRC-SHELL-001)

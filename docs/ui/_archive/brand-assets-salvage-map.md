@@ -6,7 +6,7 @@ exploration — light+dark themed, grain texture, profile/admin/mobile/landing/i
 Some of it is excellent and should feed the current shell/feed package; some conflicts with decisions
 already made (trust = light, no numbers, no Щаблі; lines rejected) and must be archived, not used as
 эталон. This doc records the per-file verdict so a fresh session doesn't mistake a stale screen for
-canon. Related: TRC-FEED-VOCAB-001, TRC-AVATAR-OUROBOROS-001, TRC-ICON-ADAPTER-001, TRC-SHELL-001,
+canon. Related: TRC-FEED-VOCAB-001, TRC-AVATAR-001, TRC-ICON-ADAPTER-001, TRC-SHELL-001,
 trust-economy.md (light model).
 
 ---
@@ -28,7 +28,7 @@ trust-economy.md (light model).
    page), where vertical centring reads better than a horizontal row. NOT for the feed-item (that stays
    the accent-tuning-fork composition, TRC-FEED-VOCAB-001). "не все ж горизонтально."
 4. **Avatar circle** (ochre thin contour, serif initial, soft ring shadow): consistent with
-   person-accent = circle (interim) → ouroboros later. Good interim treatment.
+   person-accent = circle (interim) → nebula later. Good interim treatment.
 5. **Grain texture** (SVG fractalNoise, multiply on light / overlay on dark): the paper feel. Adopt as an
    optional surface utility; keep it cheap on mobile/weak-Android (it's a static data-URI, fine).
 6. **Zen Antique numeric font** (`--num:'Zen Kaku Gothic Antique'`): for numerals (times, counts, money).
@@ -60,7 +60,7 @@ trust-economy.md (light model).
 `washi-icon-style-options.html` is the style picker. CHOSEN: **Solar for the MVP** (via the adapter).
 The **crest container** (style 4 — silhouette in a thin ring) is **promoted to shell slots now**
 (top-bar + empty-state / standalone lead) as the global `.s-crest` ring — see icon-system-spec
-§Container shapes (issue #1785). It rhymes with the ouroboros ring and the type squircle; NavDock keeps
+§Container shapes (issue #1785). It rhymes with the nebula ring and the type squircle; NavDock keeps
 its own bare icons. The **custom-drawn washi glyph set** in that style remains the **post-MVP meta** —
 keep `washi-icon-style-options.html` as its reference; do NOT draw a custom set now.
 

@@ -27,7 +27,7 @@ Projection providers (CRM/Bookings/Payments/Scheduling) map their data into the 
 ## Layout (§6)
 
 - **Tuning-fork accent:** the graphic slot is the **tallest object and sets the row height**; every other size is `calc()`-derived from `--accent` — **never per-breakpoint absolutes** (essence stays ~15px).
-- **Accent shape = entity kind** (thin-contour, one light family): **person = circle/avatar** (thin ring + discipline aura, see [FlowOuroborosAvatar](../FlowOuroborosAvatar/spec.md)); **feed-type = squircle** (`border-radius:33%`, no fill, type icon in type colour).
+- **Accent shape = entity kind** (thin-contour, one light family): **person = circle/avatar** (thin ring + discipline aura, see [FlowAvatar](../FlowAvatar/spec.md)); **feed-type = squircle** (`border-radius:33%`, no fill, type icon in type colour).
 - **Left 2/3:** `Контекст · Суть · Подробиці` stacked (a stripe renders iff data present). **Right 1/3:** same role-stripes, reorderable. Roles are **semantic** — the reason cross-type items share a frame.
 - **Row = a constant full-width BOTTOM BORDER** (`--line-1`), no frame/card (**only** the bottom border — never a full frame). **Focus row = its bottom border lit to the take line + glow (+ avatar aura)**; no tonal fill.
 - **Perspective applies to EVERY object in the item (smith; canon `brand-assets/pages/flow-feeds.png`)** — the **line** (bottom border), the **text**, and the **avatar** all take the perspective, together, by distance `N` from «зараз». **No distortion** — nothing is skewed/rotated (§6a: "rotation must never distort the text you read"); objects stay crisp, they **scale**, and the **line shortens** (right edge anchored → left edges converge to an off-screen-right point):
@@ -43,7 +43,7 @@ Projection providers (CRM/Bookings/Payments/Scheduling) map their data into the 
 
 ## Composition
 
-- **Composes:** `FlowOuroborosAvatar` (person accent) / `FlowIcon` squircle (type accent).
+- **Composes:** `FlowAvatar` (person accent) / `FlowIcon` squircle (type accent).
 - **Composed by:** `FlowFeed` (the vertical drum renders these), detail sheets (expanded item).
 
 ## Migration / discrepancies (consolidation)

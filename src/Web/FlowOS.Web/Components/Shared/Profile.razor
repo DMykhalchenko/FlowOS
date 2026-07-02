@@ -10,7 +10,6 @@
 
 <div class="pf">
     <div class="pf-hero pf-hero--@PrimaryElement">
-        <div class="pf-nebula" aria-hidden="true"></div>
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)
         {
@@ -131,16 +130,14 @@
     private IReadOnlyList<string> GalleryImageSrcs =>
         GalleryRefs.Select(r => $"/media/{r}").ToList();
 
-    private RenderFragment AvatarVisual => @<text>
-        @if (!string.IsNullOrEmpty(AvatarRef))
-        {
-            <img src="/media/@AvatarRef" class="pf-av pf-av--img" alt="@DisplayName" />
-        }
-        else
-        {
-            <span class="pf-av" aria-hidden="true">@Initial</span>
-        }
-    </text>;
+    // The one avatar, larger — same ring + discipline-light aura as everywhere (§7). Aura driven by the
+    // primary element (Profile carries a display string, not per-element weights).
+    private IReadOnlyDictionary<string, double> AuraWeights =>
+        new Dictionary<string, double> { [PrimaryElement] = 1.0 };
+
+    private RenderFragment AvatarVisual => @<FlowAvatar FirstLetter="@Initial"
+        ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
+        Disciplines="@AuraWeights" Size="96" />;
 
     private void StartEditingLocation()
     {

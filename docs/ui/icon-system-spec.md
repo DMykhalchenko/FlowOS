@@ -45,7 +45,7 @@ thin-contour containers form one family, each owning a class of icon:
 | Container | Owns | Mechanism |
 |-----------|------|-----------|
 | **squircle** (`border-radius:~33%`) | type / entity icons, in type colour | wrapper at call site (e.g. `FlowMonthGrid`) |
-| **ouroboros / circle** | person / avatar | avatar wrapper |
+| **nebula / circle** | person / avatar | avatar wrapper |
 | **crest** — thin ring (kamon / Style 4) | shell-chrome actions and standalone / empty-state lead icons | global `.s-crest` utility (`app.css`) |
 
 `.s-crest` is a **1px `currentColor` ring** (a hairline tuned to the icon line weight — the

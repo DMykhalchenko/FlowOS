@@ -27,7 +27,7 @@ bars + count; mobile = dots (per the TRC-SHELL-001 layout law).
 ## Type icon shape
 
 Feed-type icon = **squircle** (thin solid contour, rounded/cut-corner square, no fill, type icon inside
-in the type colour). Distinct from the person ouroboros ring (TRC-AVATAR-OUROBOROS-001) — different
+in the type colour). Distinct from the person nebula ring (TRC-AVATAR-001) — different
 entities, different shapes, one thin-contour light family.
 
 ## Guide / helper intent (проводник)

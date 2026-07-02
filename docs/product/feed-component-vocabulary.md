@@ -3,7 +3,7 @@
 Trace ID: TRC-FEED-VOCAB-001
 Status: CONFIRMED (owner 2026-06-19). The component vocabulary for the feed surface. Mockup:
 `docs/ui/_mockup-13-generic-feed-card.html`. Related: TRC-FEED-PROJECTION-001 (feed-item = projection
-of an event), TRC-AVATAR-OUROBOROS-001, TRC-SHELL-001.
+of an event), TRC-AVATAR-001, TRC-SHELL-001.
 
 ---
 
@@ -18,7 +18,7 @@ of an event), TRC-AVATAR-OUROBOROS-001, TRC-SHELL-001.
 ### Фід-айтем / Feed-item — the CARD (molecule)
 - Adaptive to device AND to feed-specifics (the same underlying item can look different across feeds).
 - Card accent = discipline gradient at −20% (rgba fixed-stop technique), NOT a left colour bar.
-- Avatar = ouroboros ring (TRC-AVATAR-OUROBOROS-001).
+- Avatar = nebula ring (TRC-AVATAR-001).
 - Web click → master-detail (opens the focused/selected item in the detail pane; see TRC-SHELL-001).
 - Shows distinguishing essentials only; email/phone/dates/amounts/ids → DETAIL, not the card.
 
@@ -34,8 +34,8 @@ payment is **placement and size of the same objects**, never the objects themsel
   size tuning).
 - **Accent shape distinguishes the entity** (both thin-contour, one light family):
   - **person** = **circle** (centred). Currently a plain thin circle in the discipline colour with the
-    first letter inside; LATER it becomes the open **ouroboros ring** (TRC-AVATAR-OUROBOROS-001) of the
-    SAME circular shape. The card does not depend on the ouroboros being finished — the accent is an
+    first letter inside; LATER it becomes the open **nebula ring** (TRC-AVATAR-001) of the
+    SAME circular shape. The card does not depend on the nebula being finished — the accent is an
     abstract slot; swap its contents later without touching the card.
   - **feed-type** = **squircle** (rounded/cut-corner square, `border-radius:33%`, no fill), the type
     icon inside in the type colour (via the Solar adapter, TRC-ICON-ADAPTER-001).
@@ -75,7 +75,7 @@ still applies to the month-projection drill-in (date → mini-menu of feed types
 4. Card shows essentials only; detail holds the rest (master-detail per TRC-SHELL-001).
 5. Composition: ONE `--accent` absolute size = tuning fork; Context/Essence/Details sizes are `calc()`
    derived from it; never per-breakpoint absolute sizes. Detail = same feed-item, expanded layout.
-6. Accent = abstract graphic slot. person = circle (now plain, later ouroboros ring of the same shape);
+6. Accent = abstract graphic slot. person = circle (now plain, later nebula ring of the same shape);
    feed-type = squircle. Both thin-contour; shape distinguishes the entity.
 7. Roles are semantic (Accent·Context·Essence·Details); a stripe renders only if data present; right 1/3
    keeps the structure but allows reordering the stripes.

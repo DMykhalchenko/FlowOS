@@ -2,7 +2,7 @@
 
 Trace ID: TRC-UI-LIGHTNESS-001
 Status: PRINCIPLE (owner 2026-06-21). A cross-cutting visual law for the whole UI, derived from the
-washi-v2 exploration + a VS Code reference. Referenced by TRC-AVATAR-OUROBOROS-001 (aura glow),
+washi-v2 exploration + a VS Code reference. Referenced by TRC-AVATAR-001 (aura glow),
 TRC-SHELL-001 (shell zones), TRC-FEED-VOCAB-001 (feed item). Reference mockups:
 `docs/ui/seamless-zones.html`, `docs/ui/avatar-aura-final.html`.
 
@@ -63,7 +63,7 @@ move the lightness into the STRUCTURE layer (tonal joins) and keep content opaqu
   no lines between the three OS-like layers. The seamless-zones mockup is the reference.
 - **Feed item (TRC-FEED-VOCAB-001):** no border around the card; only a bottom divider between items
   (and even that may shorten/curve per the barrel treatment). Focus = tonal shift + aura, not a frame.
-- **Avatar aura (TRC-AVATAR-OUROBOROS-001):** disc = tone-only edge (no border); aura = concentric
+- **Avatar aura (TRC-AVATAR-001):** disc = tone-only edge (no border); aura = concentric
   tonal plateaus (no stroke). Canonical aura render; closes the old mask+blur bug.
 
 ## CODE / IMPLEMENTATION FLAGS

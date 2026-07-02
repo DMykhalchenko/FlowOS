@@ -1,8 +1,15 @@
-# Avatar — ouroboros ring (discipline-light ligature)
+# Avatar — nebula ring (discipline-light ligature)
 
-Trace ID: TRC-AVATAR-OUROBOROS-001
+> **Ratified evolution (2026-07, smith).** The RENDER has moved from the nebula arc + concentric
+> tonal plateaus to a **discipline colour nebula**: colour emanates from behind a soft-edged core and
+> weaves chaotically outward as smooth blurred filaments — saturated near the avatar, fading with
+> distance, no visible dots, the avatar sitting *inside* the cloud (depth via a faint front haze). The
+> **principle is unchanged** — the same axes drive it: intensity/richness ← practice, hue ← disciplines,
+> saturation ← Довіра (trust-economy.md §Act Weight Model). Component: `FlowAvatar` (renamed from
+> `FlowNebulaAvatar`; there is one avatar). The arc/plateau sections below are historical.
+Trace ID: TRC-AVATAR-001
 Status: DIRECTION CONFIRMED (owner 2026-06-19). Component spec for the feed-item / profile avatar.
-Mockup: `docs/ui/_mockup-14-avatar-ouroboros.html`. Related: TRC-FEED-VOCAB-001, design-philosophy aura
+Mockup: `docs/ui/_mockup-14-avatar-nebula.html`. Related: TRC-FEED-VOCAB-001, design-philosophy aura
 (2 axes: saturation←Довіра, glow←practice), light model, trust-economy.md (+1 mastery base per event).
 
 ---
@@ -10,14 +17,14 @@ Mockup: `docs/ui/_mockup-14-avatar-ouroboros.html`. Related: TRC-FEED-VOCAB-001,
 ## Concept
 
 The avatar is NOT a filled "tile" (the old PowerPoint-cube look — diagonal gradient + box-shadow — is
-rejected). It is a **plain open ring (ouroboros)** drawn around the name's first letter, carrying the
+rejected). It is a **plain open ring (nebula)** drawn around the name's first letter, carrying the
 person's discipline-light. Transparent centre; the card background shows through. The ring is the first
 object in the group and **sets the composition height**.
 
 ## Geometry (owner)
 
 - **First letter of the name sits INSIDE the ring** — the ring frames the letter.
-- The ring is an **open circle** (a gap = ouroboros: it never quite bites its own tail = practice is
+- The ring is an **open circle** (a gap = nebula: it never quite bites its own tail = practice is
   never finished).
 - **Tapered stroke** (brush-stroke / mazok): thin tail → slightly thicker head. The thickening is
   small. Implemented as a thin body arc + a short thicker head arc (round linecaps).
@@ -53,7 +60,7 @@ One path, different radius:
 
 ## Aura glow behind the avatar — concentric tonal plateaus (owner 2026-06-21)
 
-Separate layer from the ouroboros ring. The ring is the lettering (contour + glyph); the **aura glow** is
+Separate layer from the nebula ring. The ring is the lettering (contour + glyph); the **aura glow** is
 the soft light radiating from the avatar as a source, sitting BEHIND it (z-index below the disc). Two
 distinct things — don't conflate: ring = the drawn ligature, glow = the radiant field under it.
 
