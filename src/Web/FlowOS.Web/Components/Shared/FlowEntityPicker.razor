@@ -1,0 +1,181 @@
+@* Washi entity picker (consolidation B, 3→1): the shared chrome behind FlowClientPicker /
+   FlowSlotPicker / FlowProductPicker — search/list an entity and pick one so admins never see or
+   type a GUID. Two source modes (Searchable = search-on-click vs. AutoLoad = load-on-open) and two
+   selection modes (single-select chip via Selected/OnClear, or add via OnSelect with no chip). The
+   caller supplies the display columns and the chip template; this component owns the search field,
+   the results grid, the select/add action, and the empty/loading states. *@
+@typeparam T where T : class
+
+<div class="@RootClass">
+    @if (Selected is not null && SelectedTemplate is not null)
+    {
+        <FlowField Label="@Label">
+            <div class="flow-picker-selected">
+                @SelectedTemplate(Selected)
+                <FlowButton Text="Change"
+                            Icon="close"
+                            Style="FlowButtonStyle.Ghost"
+                            Size="FlowButtonSize.Small"
+                            Click="@(_ => ClearAsync())" />
+            </div>
+        </FlowField>
+    }
+    else
+    {
+        @if (Searchable)
+        {
+            <div class="flow-search-row">
+                <FlowField Label="@Label">
+                    <FlowInput Name="@SearchName"
+                               Value="@_search"
+                               ValueExpression="@(() => _search)"
+                               ValueChanged="@(v => _search = v ?? string.Empty)"
+                               Placeholder="@Placeholder" />
+                </FlowField>
+                <FlowButton Text="@(_isBusy ? SearchingText : SearchText)"
+                            Icon="search"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@_isBusy"
+                            Click="@(_ => SearchAsync())" />
+            </div>
+        }
+        else
+        {
+            <div class="flow-field">
+                <span class="flow-field-label-text">@Label</span>
+                <span class="flow-field-help">@Help</span>
+            </div>
+        }
+
+        @if (!Searchable && _isBusy)
+        {
+            <p class="flow-muted">@LoadingText</p>
+        }
+        else if (_items.Count > 0)
+        {
+            <FlowDataGrid TItem="T"
+                          Items="@_items"
+                          Columns="@AllColumns"
+                          AllowPaging="false"
+                          AllowSorting="false"
+                          EmptyText="@EmptyText" />
+        }
+        else if (_hasQueried)
+        {
+            <p class="flow-muted">@EmptyMessage</p>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Func<string?, Task<IReadOnlyList<T>>> Load { get; set; } = default!;
+
+    [Parameter] public bool Searchable { get; set; }
+
+    /// <summary>List-mode only: the caller signals (e.g. tenant resolved) that the initial load may run.</summary>
+    [Parameter] public bool AutoLoad { get; set; }
+
+    [Parameter, EditorRequired] public string RootClass { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public IReadOnlyList<FlowDataGridColumn<T>> Columns { get; set; } = [];
+
+    [Parameter] public RenderFragment<T>? SelectedTemplate { get; set; }
+
+    [Parameter] public T? Selected { get; set; }
+
+    [Parameter] public EventCallback<T> OnSelect { get; set; }
+
+    [Parameter] public EventCallback OnClear { get; set; }
+
+    [Parameter] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public string? Help { get; set; }
+
+    [Parameter] public string? Placeholder { get; set; }
+
+    [Parameter] public string SearchName { get; set; } = "entity-picker-search";
+
+    [Parameter] public string ActionText { get; set; } = "Select";
+
+    [Parameter] public string ActionIcon { get; set; } = "check";
+
+    [Parameter] public string SearchText { get; set; } = "Search";
+
+    [Parameter] public string SearchingText { get; set; } = "Searching…";
+
+    [Parameter] public string LoadingText { get; set; } = "Loading…";
+
+    /// <summary>Grid empty-state attribute (grid renders only when non-empty, so this stays out of view).</summary>
+    [Parameter] public string EmptyText { get; set; } = "No records found.";
+
+    /// <summary>The visible empty line shown after a query returns nothing.</summary>
+    [Parameter] public string EmptyMessage { get; set; } = "No records found.";
+
+    private string _search = string.Empty;
+    private List<T> _items = [];
+    private bool _isBusy;
+    private bool _hasQueried;
+    private bool _loaded;
+
+    private IReadOnlyList<FlowDataGridColumn<T>> AllColumns => _allColumns ??= [.. Columns, ActionColumn()];
+    private IReadOnlyList<FlowDataGridColumn<T>>? _allColumns;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Searchable || _loaded || !AutoLoad) return;
+        _loaded = true;
+        await LoadOnceAsync();
+    }
+
+    private FlowDataGridColumn<T> ActionColumn() => new()
+    {
+        Header = string.Empty,
+        Template = item => @<FlowButton Text="@ActionText"
+                                        Icon="@ActionIcon"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Size="FlowButtonSize.Small"
+                                        Click="@(_ => SelectAsync(item))" />
+    };
+
+    private async Task LoadOnceAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            _items = [.. await Load(null)];
+            _hasQueried = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            _items = [.. await Load(string.IsNullOrWhiteSpace(_search) ? null : _search)];
+            _hasQueried = true;
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task SelectAsync(T item) => OnSelect.InvokeAsync(item);
+
+    private async Task ClearAsync()
+    {
+        if (Searchable)
+        {
+            _search = string.Empty;
+            _items = [];
+            _hasQueried = false;
+        }
+
+        await OnClear.InvokeAsync();
+    }
+}

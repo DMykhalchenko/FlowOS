@@ -1,35 +1,25 @@
 @* Washi product picker (#864, brief §5): list available catalog products and add one to an order —
-   so admins never type a product GUID. Reuses the shop products query; emits the chosen product. *@
+   so admins never type a product GUID. A thin wrapper over FlowEntityPicker in load + add mode
+   (no persistent selection); reuses the shop products query and emits the chosen product. *@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Shop.Application.Queries
 @using FlowOS.Web.Shop
 @inject IShopAdminClient ShopClient
 
-<div class="flow-product-picker">
-    <div class="flow-field">
-        <span class="flow-field-label-text">@Label</span>
-        <span class="flow-field-help">Available catalog products.</span>
-    </div>
-
-    @if (_isLoading)
-    {
-        <p class="flow-muted">Loading products…</p>
-    }
-    else if (_products.Count > 0)
-    {
-        <FlowDataGrid TItem="ProductDto"
-                      Items="@_products"
-                      Columns="@Columns"
-                      AllowPaging="false"
-                      AllowSorting="false"
-                      EmptyText="No products." />
-    }
-    else
-    {
-        <p class="flow-muted">No available products.</p>
-    }
-</div>
+<FlowEntityPicker T="ProductDto"
+                  RootClass="flow-product-picker"
+                  AutoLoad="@(TenantId != default)"
+                  Help="Available catalog products."
+                  Label="@Label"
+                  Load="@LoadProductsAsync"
+                  Columns="@DisplayColumns"
+                  OnSelect="@OnProductAddedAsync"
+                  ActionText="Add"
+                  ActionIcon="add"
+                  LoadingText="Loading products…"
+                  EmptyText="No products."
+                  EmptyMessage="No available products." />
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -38,47 +28,21 @@
 
     [Parameter] public string Label { get; set; } = "Add product";
 
-    private List<ProductDto> _products = [];
-    private bool _isLoading;
-    private bool _loaded;
-
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>> Columns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<ProductDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ProductDto>>? _columns;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (_loaded || TenantId == default) return;
-        _loaded = true;
-        await LoadAsync();
-    }
 
     private IReadOnlyList<FlowDataGridColumn<ProductDto>> BuildColumns() =>
     [
         new() { Header = "Product", Value = p => p.Name },
         new() { Header = "Category", Value = p => p.Category },
-        new() { Header = "Price", Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() },
-        new()
-        {
-            Header = string.Empty,
-            Template = p => @<FlowButton Text="Add"
-                                         Icon="add"
-                                         Style="FlowButtonStyle.Secondary"
-                                         Size="FlowButtonSize.Small"
-                                         Click="@(_ => OnAdd.InvokeAsync(p))" />
-        }
+        new() { Header = "Price", Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() }
     ];
 
-    private async Task LoadAsync()
+    private async Task<IReadOnlyList<ProductDto>> LoadProductsAsync(string? query)
     {
-        _isLoading = true;
-        try
-        {
-            var result = await ShopClient.GetProductsAsync(TenantId, 1, 50, CancellationToken.None);
-            _products = result.Items.Where(p => p.IsAvailable).ToList();
-        }
-        finally
-        {
-            _isLoading = false;
-        }
+        var result = await ShopClient.GetProductsAsync(TenantId, 1, 50, CancellationToken.None);
+        return result.Items.Where(p => p.IsAvailable).ToList();
     }
+
+    private Task OnProductAddedAsync(ProductDto product) => OnAdd.InvokeAsync(product);
 }

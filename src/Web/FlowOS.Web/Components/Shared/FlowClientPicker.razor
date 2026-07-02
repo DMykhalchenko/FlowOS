@@ -1,56 +1,28 @@
 @* Washi client picker (#853, brief §5): search a client by name/email and select one — so admins
-   never see or type a client GUID. Reuses the CRM search query; emits the chosen client. *@
+   never see or type a client GUID. A thin wrapper over FlowEntityPicker in search + single-select
+   mode; reuses the CRM search query and emits the chosen client. *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.CRM
 @inject ICrmAdminClient CrmClient
 
-<div class="flow-client-picker">
-    @if (Selected is null)
-    {
-        <div class="flow-search-row">
-            <FlowField Label="@Label">
-                <FlowInput Name="client-picker-search"
-                           Value="@_search"
-                           ValueExpression="@(() => _search)"
-                           ValueChanged="@(v => _search = v ?? string.Empty)"
-                           Placeholder="Search by name or email" />
-            </FlowField>
-            <FlowButton Text="@(_isSearching ? "Searching…" : "Search")"
-                        Icon="search"
-                        Style="FlowButtonStyle.Secondary"
-                        Disabled="@_isSearching"
-                        Click="@(_ => SearchAsync())" />
-        </div>
-
-        @if (_results.Count > 0)
-        {
-            <FlowDataGrid TItem="ClientDto"
-                          Items="@_results"
-                          Columns="@Columns"
-                          AllowPaging="false"
-                          AllowSorting="false"
-                          EmptyText="No clients found." />
-        }
-        else if (_searched)
-        {
-            <p class="flow-muted">No clients found.</p>
-        }
-    }
-    else
-    {
-        <FlowField Label="@Label">
-            <div class="flow-picker-selected">
-                <span>@Selected.FirstName @Selected.LastName <span class="flow-muted">· @Selected.Email</span></span>
-                <FlowButton Text="Change"
-                            Icon="close"
-                            Style="FlowButtonStyle.Ghost"
-                            Size="FlowButtonSize.Small"
-                            Click="@(_ => ClearAsync())" />
-            </div>
-        </FlowField>
-    }
-</div>
+<FlowEntityPicker T="ClientDto"
+                  RootClass="flow-client-picker"
+                  Searchable="true"
+                  SearchName="client-picker-search"
+                  Placeholder="Search by name or email"
+                  Label="@Label"
+                  Load="@LoadClientsAsync"
+                  Columns="@DisplayColumns"
+                  Selected="@Selected"
+                  OnSelect="@OnClientSelectedAsync"
+                  OnClear="@OnClearedAsync"
+                  EmptyText="No clients found."
+                  EmptyMessage="No clients found.">
+    <SelectedTemplate Context="client">
+        <span>@client.FirstName @client.LastName <span class="flow-muted">· @client.Email</span></span>
+    </SelectedTemplate>
+</FlowEntityPicker>
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -61,59 +33,30 @@
 
     [Parameter] public string Label { get; set; } = "Client";
 
-    private string _search = string.Empty;
-    private List<ClientDto> _results = [];
-    private bool _isSearching;
-    private bool _searched;
-
-    private IReadOnlyList<FlowDataGridColumn<ClientDto>> Columns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<ClientDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _columns;
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildColumns() =>
     [
         new() { Header = "Name", Value = c => $"{c.FirstName} {c.LastName}" },
-        new() { Header = "Email", Value = c => c.Email },
-        new()
-        {
-            Header = string.Empty,
-            Template = c => @<FlowButton Text="Select"
-                                         Icon="check"
-                                         Style="FlowButtonStyle.Secondary"
-                                         Size="FlowButtonSize.Small"
-                                         Click="@(_ => SelectAsync(c))" />
-        }
+        new() { Header = "Email", Value = c => c.Email }
     ];
 
-    private async Task SearchAsync()
+    private async Task<IReadOnlyList<ClientDto>> LoadClientsAsync(string? query)
     {
-        _isSearching = true;
-        try
-        {
-            var result = await CrmClient.SearchClientsAsync(
-                TenantId,
-                string.IsNullOrWhiteSpace(_search) ? null : _search,
-                1, 10, CancellationToken.None);
-            _results = [.. result.Items];
-            _searched = true;
-        }
-        finally
-        {
-            _isSearching = false;
-        }
+        var result = await CrmClient.SearchClientsAsync(TenantId, query, 1, 10, CancellationToken.None);
+        return [.. result.Items];
     }
 
-    private async Task SelectAsync(ClientDto client)
+    private async Task OnClientSelectedAsync(ClientDto client)
     {
         Selected = client;
         await SelectedChanged.InvokeAsync(client);
     }
 
-    private async Task ClearAsync()
+    private async Task OnClearedAsync()
     {
         Selected = null;
-        _results = [];
-        _search = string.Empty;
-        _searched = false;
         await SelectedChanged.InvokeAsync(null);
     }
 }

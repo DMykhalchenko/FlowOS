@@ -1,50 +1,28 @@
 @* Washi slot picker (#857, brief §5): list upcoming schedule slots and select one — so admins never
-   see or type a slot GUID or a manual capacity. Reuses the scheduling list query; emits the chosen slot. *@
+   see or type a slot GUID or a manual capacity. A thin wrapper over FlowEntityPicker in load +
+   single-select mode; reuses the scheduling list query and emits the chosen slot. *@
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Scheduling
 @inject IScheduleAdminClient ScheduleClient
 
-<div class="flow-slot-picker">
-    @if (Selected is null)
-    {
-        <div class="flow-field">
-            <span class="flow-field-label-text">@Label</span>
-            <span class="flow-field-help">Upcoming open classes in this studio.</span>
-        </div>
-
-        @if (_isLoading)
-        {
-            <p class="flow-muted">Loading slots…</p>
-        }
-        else if (_slots.Count > 0)
-        {
-            <FlowDataGrid TItem="ScheduleSlotDto"
-                          Items="@_slots"
-                          Columns="@Columns"
-                          AllowPaging="false"
-                          AllowSorting="false"
-                          EmptyText="No upcoming slots." />
-        }
-        else
-        {
-            <p class="flow-muted">No upcoming open slots.</p>
-        }
-    }
-    else
-    {
-        <FlowField Label="@Label">
-            <div class="flow-picker-selected">
-                <span>@Selected.Title <span class="flow-muted">· @FormatWhen(Selected)</span></span>
-                <FlowButton Text="Change"
-                            Icon="close"
-                            Style="FlowButtonStyle.Ghost"
-                            Size="FlowButtonSize.Small"
-                            Click="@(_ => ClearAsync())" />
-            </div>
-        </FlowField>
-    }
-</div>
+<FlowEntityPicker T="ScheduleSlotDto"
+                  RootClass="flow-slot-picker"
+                  AutoLoad="@(TenantId != default)"
+                  Help="Upcoming open classes in this studio."
+                  Label="@Label"
+                  Load="@LoadSlotsAsync"
+                  Columns="@DisplayColumns"
+                  Selected="@Selected"
+                  OnSelect="@OnSlotSelectedAsync"
+                  OnClear="@OnClearedAsync"
+                  LoadingText="Loading slots…"
+                  EmptyText="No upcoming slots."
+                  EmptyMessage="No upcoming open slots.">
+    <SelectedTemplate Context="slot">
+        <span>@slot.Title <span class="flow-muted">· @FormatWhen(slot)</span></span>
+    </SelectedTemplate>
+</FlowEntityPicker>
 
 @code {
     [Parameter, EditorRequired] public TenantId TenantId { get; set; }
@@ -55,61 +33,33 @@
 
     [Parameter] public string Label { get; set; } = "Slot";
 
-    private List<ScheduleSlotDto> _slots = [];
-    private bool _isLoading;
-    private bool _loaded;
-
-    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> Columns => _columns ??= BuildColumns();
+    private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> DisplayColumns => _columns ??= BuildColumns();
     private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>>? _columns;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (_loaded || TenantId == default) return;
-        _loaded = true;
-        await LoadAsync();
-    }
 
     private IReadOnlyList<FlowDataGridColumn<ScheduleSlotDto>> BuildColumns() =>
     [
         new() { Header = "Class", Value = s => s.Title },
         new() { Header = "When", Value = s => FormatWhen(s) },
-        new() { Header = "Capacity", Value = s => s.Capacity.ToString() },
-        new()
-        {
-            Header = string.Empty,
-            Template = s => @<FlowButton Text="Select"
-                                         Icon="check"
-                                         Style="FlowButtonStyle.Secondary"
-                                         Size="FlowButtonSize.Small"
-                                         Click="@(_ => SelectAsync(s))" />
-        }
+        new() { Header = "Capacity", Value = s => s.Capacity.ToString() }
     ];
 
-    private async Task LoadAsync()
+    private async Task<IReadOnlyList<ScheduleSlotDto>> LoadSlotsAsync(string? query)
     {
-        _isLoading = true;
-        try
-        {
-            var result = await ScheduleClient.GetSlotsAsync(TenantId, 1, 50, CancellationToken.None);
-            _slots = result.Items
-                .Where(s => s.StartUtc >= DateTimeOffset.UtcNow
-                    && !string.Equals(s.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(s => s.StartUtc)
-                .ToList();
-        }
-        finally
-        {
-            _isLoading = false;
-        }
+        var result = await ScheduleClient.GetSlotsAsync(TenantId, 1, 50, CancellationToken.None);
+        return result.Items
+            .Where(s => s.StartUtc >= DateTimeOffset.UtcNow
+                && !string.Equals(s.Status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(s => s.StartUtc)
+            .ToList();
     }
 
-    private async Task SelectAsync(ScheduleSlotDto slot)
+    private async Task OnSlotSelectedAsync(ScheduleSlotDto slot)
     {
         Selected = slot;
         await SelectedChanged.InvokeAsync(slot);
     }
 
-    private async Task ClearAsync()
+    private async Task OnClearedAsync()
     {
         Selected = null;
         await SelectedChanged.InvokeAsync(null);
