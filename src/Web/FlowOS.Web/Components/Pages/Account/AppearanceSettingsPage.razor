@@ -2,22 +2,11 @@
 @layout MainLayout
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Components.Shared.Settings
-@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
 
-<PageTitle>@Localizer["AppearanceSettings.PageTitle"] — FlowOS</PageTitle>
+@* AppearanceSettingsBody now lives only inside the settings-drum shells (#1890) — this route is a
+   deep-link fallback, not a second rendering surface (resolves the dual-entry-point duplication). *@
 
-<section class="appearance-settings flow-admin-page">
-    <header class="flow-admin-page-header">
-        <div>
-            <a href="/me/settings" class="flow-back-link">
-                <FlowIcon Name="arrow_back" Size="16" />
-                @Localizer["Settings.PageTitle"]
-            </a>
-            <h1>@Localizer["AppearanceSettings.Title"]</h1>
-        </div>
-    </header>
-
-    <AppearanceSettingsBody />
-</section>
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo("/me/settings?active=appearance");
+}

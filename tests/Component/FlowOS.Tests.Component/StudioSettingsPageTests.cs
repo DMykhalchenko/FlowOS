@@ -3,7 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Admin;
-using FlowOS.Web.Components.Pages.Admin.Settings;
+using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -75,7 +75,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
-            .AddChildContent<StudioSettingsPage>());
+            .AddChildContent<StudioSettingsBody>());
     }
 
     private sealed class FakeStudioSettingsClient : IStudioSettingsClient

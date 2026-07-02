@@ -1,0 +1,103 @@
+@* Disciplines category body (admin, shared with the studio-level taxonomy — page-canon settings):
+   the studio's own onboarding hard-gate (AdminDisciplineGateState/ShellGateState) also renders this
+   same body via DisciplineGate. Self-contained — loads/saves via IStudioSettingsClient. Shared by the
+   admin settings drum and the /admin/settings/disciplines deep-link fallback. *@
+
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components
+@using System.Security.Claims
+@inject IStudioSettingsClient StudioSettings
+@inject IDisciplineTaxonomyReader TaxonomyReader
+@inject AdminDisciplineGateState Gate
+@inject ShellGateState ShellGate
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+
+@if (_loading)
+{
+    <div class="disc-loading" aria-busy="true">
+        <p>@Localizer["Onboarding.Loading"]</p>
+    </div>
+}
+else
+{
+    <DisciplineGate Entries="_all"
+                    Selected="_selected"
+                    OnToggle="Toggle"
+                    OnSave="SubmitAsync"
+                    SaveLabel="@Localizer["Disciplines.Save"]"
+                    CloseTarget="/admin/settings"
+                    HardGate="ShellGate.HardGateActive"
+                    Error="@_error" />
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+    private TenantId? _tenantId;
+    private string _actor = "system";
+    private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (tenantId, actor) = await GetTenantContextAsync();
+        if (tenantId is null) { Nav.NavigateTo("/"); return; }
+        _tenantId = tenantId;
+        _actor = actor;
+
+        var existing = await StudioSettings.GetDisciplinesWelcomedAsync(tenantId.Value, CancellationToken.None);
+        foreach (var d in existing)
+            _selected.Add(d);
+
+        _all = TaxonomyReader.GetAll()
+            .OrderBy(e => e.Element)
+            .ThenBy(e => e.Name)
+            .ToList();
+
+        _loading = false;
+    }
+
+    private void Toggle(string name)
+    {
+        if (!_selected.Add(name))
+            _selected.Remove(name);
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_saving || _selected.Count == 0 || _tenantId is null) return;
+        _saving = true;
+        _error = null;
+        try
+        {
+            await StudioSettings.SetDisciplinesWelcomedAsync(
+                _tenantId.Value, _actor, [.._selected], CancellationToken.None);
+            Gate.MarkCleared();
+            Nav.NavigateTo("/admin/crm");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _error = ex.Message;
+        }
+        finally { _saving = false; }
+    }
+
+    private async Task<(TenantId? tenantId, string actor)> GetTenantContextAsync()
+    {
+        if (AuthState is null) return (null, "system");
+        var state = await AuthState;
+        var tenantValue = state.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? state.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        var actor = state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "system";
+        return tenantValue is not null && Guid.TryParse(tenantValue, out var guid)
+            ? (new TenantId(guid), actor)
+            : (null, actor);
+    }
+}

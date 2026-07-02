@@ -1,0 +1,213 @@
+@* Telegram category body (page-canon settings): bot connect/disconnect + status. Self-contained —
+   loads/saves via ITelegramAdminClient. Shared by the admin settings drum and the
+   /admin/settings/telegram deep-link fallback. *@
+
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Telegram.Application.Queries
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Telegram
+@inject ITelegramAdminClient TelegramClient
+@inject NavigationManager Nav
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+@if (_forbidden)
+{
+    <section class="flow-panel flow-state-panel" role="alert">
+        <h2>@Shared["Common.AccessUnavailable"]</h2>
+        <p>@Localizer["TelegramSettings.ForbiddenBody"]</p>
+    </section>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(_message))
+    {
+        <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
+    }
+
+    <section class="flow-panel" aria-label="@Localizer["TelegramSettings.StatusAria"]">
+        <h2>@Localizer["TelegramSettings.StatusHeading"]</h2>
+        @if (_status is null)
+        {
+            <p class="flow-muted">@Localizer["TelegramSettings.Loading"]</p>
+        }
+        else
+        {
+            <dl class="flow-definition-list">
+                <dt>@Localizer["TelegramSettings.State"]</dt>
+                <dd>@_status.Status</dd>
+                @if (_status.BotUsername is not null)
+                {
+                    <dt>@Localizer["TelegramSettings.Bot"]</dt>
+                    <dd>@@@_status.BotUsername</dd>
+                }
+                @if (_status.WebhookUrl is not null)
+                {
+                    <dt>@Localizer["TelegramSettings.Webhook"]</dt>
+                    <dd><code>@_status.WebhookUrl</code></dd>
+                }
+            </dl>
+
+            @if (_status.IsConnected)
+            {
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Disconnecting"] : Localizer["TelegramSettings.DisconnectBot"])"
+                                Icon="link_off"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_isLoading"
+                                Click="@DisconnectAsync" />
+                </div>
+            }
+        }
+    </section>
+
+    @if (_status is null || !_status.IsConnected)
+    {
+        <section class="flow-panel" aria-label="@Localizer["TelegramSettings.ConnectAria"]">
+            <h2>@Localizer["TelegramSettings.ConnectHeading"]</h2>
+            <p class="flow-muted">@ConnectIntroMarkup</p>
+            <FlowForm>
+                <FlowField Label="@Localizer["TelegramSettings.BotToken"]">
+                    <FlowInput Name="telegram-bot-token"
+                               Type="password"
+                               @bind-Value="_botToken"
+                               Placeholder="1234567890:ABC..." />
+                </FlowField>
+                <div class="flow-form-actions">
+                    <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Connecting"] : Localizer["TelegramSettings.Connect"])"
+                                Icon="link"
+                                Disabled="@(!CanConnect || _isLoading)"
+                                Click="@ConnectAsync" />
+                </div>
+            </FlowForm>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private TenantId? _tenantId;
+    private TelegramBotStatusDto? _status;
+    private string _botToken = string.Empty;
+    private string? _message;
+    private bool _isError;
+    private bool _isLoading;
+    private bool _forbidden;
+
+    private bool CanConnect => !string.IsNullOrWhiteSpace(_botToken);
+
+    private MarkupString ConnectIntroMarkup
+    {
+        get
+        {
+            const string link = "<a href=\"https://t.me/BotFather\" target=\"_blank\" rel=\"noopener noreferrer\">@BotFather</a>";
+            return new MarkupString(Localizer["TelegramSettings.ConnectIntro", link]);
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+        if (!_forbidden)
+            await LoadStatusAsync();
+    }
+
+    private async Task LoadStatusAsync()
+    {
+        if (_tenantId is null) return;
+        try
+        {
+            _status = await TelegramClient.GetStatusAsync(_tenantId.Value, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+        }
+        catch
+        {
+            _message = Localizer["TelegramSettings.LoadStatusFailed"];
+            _isError = true;
+        }
+    }
+
+    private async Task ConnectAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null || string.IsNullOrWhiteSpace(_botToken)) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var result = await TelegramClient.ConnectAsync(_tenantId.Value, _botToken, Nav.BaseUri.TrimEnd('/'), CancellationToken.None);
+            if (result.Success)
+            {
+                _botToken = string.Empty;
+                _message = Localizer["TelegramSettings.Connected", result.BotUsername ?? string.Empty];
+                _isError = false;
+                await LoadStatusAsync();
+            }
+            else
+            {
+                _message = MapConnectError(result.Error);
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = Localizer["TelegramSettings.ConnectError"];
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task DisconnectAsync(MouseEventArgs _)
+    {
+        if (_tenantId is null) return;
+
+        _isLoading = true;
+        _message = null;
+
+        try
+        {
+            var result = await TelegramClient.DisconnectAsync(_tenantId.Value, CancellationToken.None);
+            if (result.Success)
+            {
+                _message = Localizer["TelegramSettings.Disconnected"];
+                _isError = false;
+                await LoadStatusAsync();
+            }
+            else
+            {
+                _message = result.Error ?? Localizer["TelegramSettings.DisconnectFailed"];
+                _isError = true;
+            }
+        }
+        catch
+        {
+            _message = Localizer["TelegramSettings.ConnectError"];
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private string MapConnectError(string? errorCode) => errorCode switch
+    {
+        "telegram.bot.invalid_token" => Localizer["TelegramSettings.ErrInvalidToken"],
+        "telegram.bot.webhook_registration_failed" => Localizer["TelegramSettings.ErrWebhookFailed"],
+        "telegram.bot.banned" => Localizer["TelegramSettings.ErrBanned"],
+        _ => Localizer["TelegramSettings.ErrGeneric"],
+    };
+}

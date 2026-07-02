@@ -3,17 +3,20 @@ namespace FlowOS.Tests.Component;
 // Guard for #1778 follow-on: DisciplineGate.Error is a string parameter, so binding it as
 // `Error="_error"` passes the literal text "_error" (which the gate then renders in its rose error
 // <p> on every load) instead of the field value. The expression form `Error="@_error"` is required.
-// This guards all three disciplines settings pages against re-regressing to the literal form.
+// This guards the disciplines settings surfaces against re-regressing to the literal form.
+// #1890: Admin's instance moved from a standalone @page route into the settings-drum body
+// component under Components/Shared/Settings/. Practitioner's moved into its facet-drum page
+// (Pages/Practitioner/SettingsPage.razor, disciplines category — DisciplineChips, not DisciplineGate).
 public sealed class DisciplineGateErrorBindingGuardTests
 {
     [Theory]
-    [InlineData("Admin/Settings/DisciplinesSettingsPage.razor")]
-    [InlineData("Practitioner/DisciplinesSettingsPage.razor")]
-    [InlineData("Student/DisciplinesSettingsPage.razor")]
-    public void DisciplinesPage_BindsGateError_AsExpression_NotLiteral(string relativePath)
+    [InlineData("Shared/Settings/AdminDisciplinesSettingsBody.razor")]
+    [InlineData("Pages/Practitioner/SettingsPage.razor")]
+    [InlineData("Pages/Student/DisciplinesSettingsPage.razor")]
+    public void DisciplinesSurface_BindsGateError_AsExpression_NotLiteral(string relativePath)
     {
         var path = Path.Combine(
-            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages",
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components",
             Path.Combine(relativePath.Split('/')));
         var markup = File.ReadAllText(path);
 
