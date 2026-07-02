@@ -70,6 +70,15 @@
         color: var(--sumi-4, #b3a68d);
     }
 
+    .me-empty-action {
+        margin-top: 4px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+    }
+
     .me-card {
         display: flex;
         flex-direction: column;
