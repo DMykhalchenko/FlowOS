@@ -10,7 +10,7 @@
     background: var(--paper-1);
     position: relative;
     z-index: 5;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, .07);
+    /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
     -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
@@ -94,7 +94,7 @@
 
 .fr-peek-label {
     font: 600 14px/1 var(--sans);
-    color: var(--sumi-3);
+    color: var(--sumi-2);   /* a touch more readable (smith) */
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
