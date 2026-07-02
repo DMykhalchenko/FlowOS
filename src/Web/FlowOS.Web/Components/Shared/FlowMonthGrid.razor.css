@@ -228,11 +228,13 @@
 }
 
 @media (max-width: 767px) {
-    /* The calendar fills the content area down to the dock by default; its week rows distribute to
-       fill the height (header + dock-clearance reserved; notch-adaptive). The day-detail sheet only
-       claims the bottom half when the user opens it. #1779 */
+    /* Compact on mobile (smith): the month grid is its natural, tight height — NOT stretched to fill the
+       screen. Cells fall to their compact min-height instead of distributing across 100dvh. */
     .mg-shell {
-        height: calc(100dvh - 168px - env(safe-area-inset-top, 0px));
+        height: auto;
+    }
+    .mg-grid {
+        grid-auto-rows: auto;
     }
 
     /* User-opened sheet → a vertical split: the calendar compresses into the top, the sheet takes
