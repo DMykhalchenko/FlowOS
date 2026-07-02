@@ -336,10 +336,7 @@
 
     private void OnCreateType(string type) => Nav.NavigateTo("/admin/schedule/new");
 
-    private void OpenItem(IEventFeedItem item)
-    {
-        // Event-detail route lands with F2/T1; no-op until then.
-    }
+    private void OpenItem(IEventFeedItem item) => Nav.NavigateTo($"/me/event/{item.Id}");
 
     private async Task ResolveIdentityAsync()
     {
