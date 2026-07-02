@@ -21,17 +21,14 @@
 }
 
 /* Toolbar — serif month label on the left, plain chevrons grouped on the right (no boxes) */
+/* §5 header — arrows at the far EDGES, month-year centred; hairline separates it from the grid. */
 .mg-toolbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    padding: 0 var(--space-2);
-}
-
-.mg-nav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
+    padding: 0 var(--space-2) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--space-2);
 }
 
 .mg-nav-btn {
@@ -48,12 +45,13 @@
     transition: background .1s ease, color .1s ease;
 }
 
-.mg-nav-btn:hover { background: var(--take-lo); color: var(--take); }
+.mg-nav-btn:hover { color: var(--take); }   /* take colour only, no fill (accent C / §3) */
 .mg-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .mg-nav-label {
+    justify-self: center;
     font-family: var(--serif, var(--sans));
-    font-size: 19px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--sumi);
     text-transform: capitalize;

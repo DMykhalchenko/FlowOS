@@ -2,22 +2,21 @@
 @inject IStringLocalizer<PublicResource> Localizer
 
 <div class="cg-shell">
+    @* §5 header — paging arrows at the far edges, the week range centred; hairline separates it from the grid. *@
     <div class="cg-toolbar">
-        <div class="cg-nav">
-            <button type="button"
-                    class="cg-nav-btn"
-                    @onclick="GoBack"
-                    aria-label="@Localizer["Feed.NavBack"]">
-                <FlowIcon Name="chevron-left" Size="16" />
-            </button>
-            <span class="cg-nav-label">@WindowLabel</span>
-            <button type="button"
-                    class="cg-nav-btn"
-                    @onclick="GoForward"
-                    aria-label="@Localizer["Feed.NavForward"]">
-                <FlowIcon Name="chevron-right" Size="16" />
-            </button>
-        </div>
+        <button type="button"
+                class="cg-nav-btn"
+                @onclick="GoBack"
+                aria-label="@Localizer["Feed.NavBack"]">
+            <FlowIcon Name="chevron-left" Size="16" />
+        </button>
+        <span class="cg-nav-label">@WindowLabel</span>
+        <button type="button"
+                class="cg-nav-btn"
+                @onclick="GoForward"
+                aria-label="@Localizer["Feed.NavForward"]">
+            <FlowIcon Name="chevron-right" Size="16" />
+        </button>
     </div>
 
     @if (_state == CalState.Loading)

@@ -6,16 +6,14 @@
 }
 
 /* Toolbar + week nav */
+/* §5 header — arrows at the far EDGES, week range centred; hairline separates it from the grid. */
 .cg-toolbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    padding: 0 var(--space-1);
-}
-
-.cg-nav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    padding: 0 var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--space-2);
 }
 
 .cg-nav-btn {
@@ -24,15 +22,15 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--line-1);
+    border: none;
     border-radius: 6px;
     background: transparent;
-    color: var(--sumi-2);
+    color: var(--sumi-3);
     cursor: pointer;
-    transition: background .1s ease, color .1s ease;
+    transition: color .1s ease;
 }
 
-.cg-nav-btn:hover { background: var(--take-lo); color: var(--take); }
+.cg-nav-btn:hover { color: var(--take); }   /* take colour only, no fill (accent C / §3) */
 .cg-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 .cg-nav-label {
