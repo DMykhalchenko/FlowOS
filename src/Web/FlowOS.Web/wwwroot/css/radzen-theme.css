@@ -476,22 +476,16 @@
     font-weight: 600;
 }
 
-/* Primary/confirm = a lit key, not a solid fill (control-language §3): take text + glow + a take
-   underline on a faint tonal plane (--take-lo), press = sunken. No solid --take подложка. */
+/* Primary/confirm = take COLOUR only (control-language §3, variant C — smith): NO fill, NO glow, NO bold,
+   NO underline. Colour alone marks the primary; press = sunken. The green bold lit-key was rejected. */
 .flow-button.rz-button-primary {
-    background: var(--take-lo);
     color: var(--take);
     border-color: transparent;
-    font-weight: 700;
-    text-shadow: 0 0 8px var(--take-glow);
-    box-shadow: inset 0 -2px 0 -1px var(--take);
-    transition: box-shadow 0.15s ease, text-shadow 0.15s ease, transform 0.1s ease;
+    transition: color 0.15s ease, transform 0.1s ease;
 }
 
 .flow-button.rz-button-primary:hover {
-    background: var(--take-lo);
-    text-shadow: 0 0 13px var(--take-glow);
-    box-shadow: inset 0 -2px 0 0 var(--take);
+    color: var(--take);
 }
 
 .flow-button.rz-button-primary:active {
