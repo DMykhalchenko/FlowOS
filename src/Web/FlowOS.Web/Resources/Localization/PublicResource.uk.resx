@@ -1093,6 +1093,9 @@
   <data name="MyMembership.NoActiveHint" xml:space="preserve">
     <value>Зверніться до своєї студії, щоб придбати план абонемента.</value>
   </data>
+  <data name="MyMembership.BrowseStudios" xml:space="preserve">
+    <value>Переглянути студії</value>
+  </data>
   <data name="MyMembership.StatusActive" xml:space="preserve">
     <value>Активний</value>
   </data>

@@ -1093,6 +1093,9 @@
   <data name="MyMembership.NoActiveHint" xml:space="preserve">
     <value>Contact your studio to purchase a membership plan.</value>
   </data>
+  <data name="MyMembership.BrowseStudios" xml:space="preserve">
+    <value>Browse studios</value>
+  </data>
   <data name="MyMembership.StatusActive" xml:space="preserve">
     <value>Active</value>
   </data>
