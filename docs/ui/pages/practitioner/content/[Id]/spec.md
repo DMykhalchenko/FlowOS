@@ -1,0 +1,44 @@
+# Content page editor (`/practitioner/content/{Id}`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/practitioner/content/{Id:guid}` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/EditPlatformContentPage.razor` |
+| **Layout** | `PractitionerGateLayout` (folder default) |
+| **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
+| **Archetype** | Tenant-Mobile/Desktop — editing surface (contextual dock + block editor) |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | none dedicated — closest analog is the admin content editor pattern |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Full editor for one content page: title/slug metadata, a block-based body editor, collapsible SEO fields, and publish lifecycle (Publish / Unpublish / Archive). The canonical "editing-surface = drum + contextual dock + Guide" pattern from page-canon §0–§4a.
+
+> Same #1867 rebuild caveat as `/practitioner/content` and `/practitioner/content/new` — this documents current behaviour.
+
+## Component inventory
+
+`FlowIcon` (back, link, save, publish, unpublished, archive) · `FlowField`/`FlowInput` (title/slug/meta fields) · `ContentBlockEditor` (the block drum) · `FlowButton` (Unpublish/Archive secondary actions) · hand-rolled `ch-dock` contextual dock (Закрити · Guide (disabled) · Save/Publish).
+
+## Behaviour
+
+Loads the page by `Id`; `Guide` dock key is present but disabled ("coming soon"). Editing the slug shows a live warning that the public URL will change. The primary dock action is state-dependent: "Зберегти" (submits the meta form) when already `Published`, "Опублікувати" (save-then-publish) otherwise. Secondary actions (Unpublish/Archive) appear conditionally based on current status. SEO fields (meta title/description/OG image) are inside a native `<details>` disclosure, collapsed by default.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| forbidden (actor unresolved) | `ch-state` panel, "Practitioner account could not be resolved" + back link |
+| initial loading | `ch-state` with `aria-busy`, plain "Loading…" text |
+| not found / no access | `ch-state` panel, "does not exist or you do not have access" + back link |
+| validation failure | `ValidationMessage` under Title/Slug |
+| mutation failure (domain) | Inline message via `MessageClass` (error variant), localized through `DomainErrorLocalizer` |
+| mutation success | Same inline message slot (success variant) — "Збережено." / "Опубліковано." / etc., page stays open |
+| mutating in-flight | Dock's primary key shows "…" and disables; secondary actions disable too |
+
+## Discrepancies / backlog
+
+- **Contextual dock is hand-rolled** (`ch-dock` div with plain `<button>`s), not built on `FlowPlate`/`FlowDock` — does not yet reflect the ratified button/dock interaction language (flat plate-cell keys, static vertical hairline separators, panel-through press). Worth a follow-up once `FlowDock` lands.
+- `ContentBlockEditor`'s gallery/embed sub-fields were already flagged elsewhere as using a raw `<textarea>` for Markdown blocks — no `FlowTextarea` primitive exists yet (component-consolidation gap B3, per Zenbook's #1882 pass); this page is one of the two known consumers.
+- Guide key is present but permanently disabled — dead affordance until the Guide feature ships; consider hiding rather than showing a disabled, unexplained key.

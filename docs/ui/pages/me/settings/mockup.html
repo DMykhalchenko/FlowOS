@@ -1,0 +1,116 @@
+<!-- Mockup for docs/ui/pages/me/settings/spec.md — /me/settings (editing surface, component-canon §4a).
+     Layout: MainLayout (explicit override). Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
+     Illustrates: Security category (ready) + Disciplines category under the hard gate (locked siblings).
+     Contextual dock + drum follow the ratified FlowButton/FlowPlate/FlowDock language; the category
+     drum is the FlowRing settings-drum (§7) — a ring-tab visual (scale+fade by distance from the
+     selected cell), not a plain flat tab strip. Primary-accent (Зберегти) = variant C — take-coloured
+     text, normal weight, no glow.
+     Line-fields follow the ratified field/form family (FlowLineField — bottom line only, floating label). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /me/settings</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:100px; }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; padding:12px 16px 0; max-width:460px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.shell { max-width:460px; margin:0 auto; padding:16px; }
+
+/* Drum (category ring) */
+.drum { display:flex; background:var(--paper-1); border-radius:var(--r-lg); overflow:hidden; margin-bottom:16px; }
+.drum .cell { flex:1; text-align:center; padding:12px 4px; font-size:11px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); opacity:.55; transform:scale(.95); transition:opacity .15s,transform .15s; cursor:pointer; position:relative; }
+.drum .cell:last-child { border-right:none; }
+.drum .cell[aria-selected="true"] { opacity:1; color:var(--sumi); font-weight:600; transform:scale(1); }
+.drum .cell .lock { display:block; font-size:9px; color:var(--sumi-4); margin-top:2px; }
+.drum .cell.filled::after { content:'✓'; position:absolute; top:3px; right:6px; font-size:9px; color:var(--take); }
+
+/* Line-field family */
+.lf { position:relative; margin-bottom:26px; }
+.lf input { width:100%; border:none; border-bottom:1px solid var(--line); background:transparent; color:var(--sumi); font:16px var(--sans); padding:10px 2px 8px; outline:none; }
+.lf label { position:absolute; left:2px; top:10px; color:var(--sumi-3); font-size:16px; pointer-events:none; transition:all .15s; }
+.lf.is-filled label, .lf input:focus + label { transform:translateY(-16px) scale(.75); color:var(--sumi-2); transform-origin:left top; }
+.lf::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--take); transform:scaleX(0); transition:transform .2s; }
+.lf.is-focus::after { transform:scaleX(1); }
+
+/* Discipline chips (component-canon §2 — no per-chip подложка, colour-only signal) */
+.chips { display:flex; flex-wrap:wrap; gap:10px 16px; }
+.chip { font-size:13px; color:var(--sumi-2); cursor:pointer; padding:2px 0; }
+.chip.sel { color:var(--wood); font-weight:600; }
+.chip.sel.fire { color:var(--fire); }
+.chip.sel.water { color:var(--water); }
+
+.guide { background:var(--paper-2); border-radius:var(--r-md); padding:12px; font-size:12px; color:var(--sumi-2); margin-bottom:14px; }
+
+/* Contextual dock — ratified language: flat, panel-border only, static hairline separators, key-through press */
+.ctx-dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:var(--r-pill); overflow:hidden; min-width:280px; }
+.ctx-dock .key { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:10px 20px; cursor:pointer; border-right:1px solid var(--line); }
+.ctx-dock .key:last-child { border-right:none; }
+.ctx-dock .key:disabled { opacity:.4; cursor:not-allowed; }
+.ctx-dock .key:not(:disabled):active { background:var(--key-press); }
+.ctx-dock .key:not(:disabled):focus-visible { outline:none; background:var(--key-press); }
+.ctx-dock .key--save { color:var(--take); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="state-tabs">
+  <button data-state="security" aria-pressed="true" onclick="showState('security')">Security</button>
+  <button data-state="gate" aria-pressed="false" onclick="showState('gate')">Hard gate (Disciplines)</button>
+</div>
+
+<div class="state-panel is-active" data-state="security">
+  <div class="shell">
+    <div class="drum" role="tablist">
+      <div class="cell" aria-selected="true">Безпека</div>
+      <div class="cell" aria-selected="false">Роль і студії</div>
+      <div class="cell filled" aria-selected="false">Дисципліни</div>
+      <div class="cell" aria-selected="false">Вигляд</div>
+    </div>
+    <div class="lf is-filled"><input value="student@studio.com" readonly><label>Email</label></div>
+    <div class="lf is-focus"><input type="password" value="••••••••"><label>Новий пароль</label></div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="gate">
+  <div class="shell">
+    <div class="drum" role="tablist">
+      <div class="cell" aria-selected="false"><span>Безпека</span><span class="lock">🔒</span></div>
+      <div class="cell" aria-selected="false"><span>Роль і студії</span><span class="lock">🔒</span></div>
+      <div class="cell" aria-selected="true">Дисципліни</div>
+      <div class="cell" aria-selected="false"><span>Вигляд</span><span class="lock">🔒</span></div>
+    </div>
+    <div class="guide"><strong>Guide.</strong> Оберіть дисципліни, щоб сформувати вашу стрічку.</div>
+    <div class="chips">
+      <span class="chip sel">Йога</span>
+      <span class="chip">Пілатес</span>
+      <span class="chip sel fire">Сумі-е</span>
+      <span class="chip">Тай-чі</span>
+      <span class="chip sel water">Дихальні практики</span>
+    </div>
+  </div>
+</div>
+
+<nav class="ctx-dock" role="toolbar" aria-label="Дії налаштувань">
+  <button class="key" type="button" disabled>Закрити</button>
+  <button class="key" type="button">Guide</button>
+  <button class="key key--save" type="button">Зберегти й активувати</button>
+</nav>
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

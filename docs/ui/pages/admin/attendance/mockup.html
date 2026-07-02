@@ -1,0 +1,132 @@
+<!-- Mockup for docs/ui/pages/admin/attendance/spec.md — /admin/attendance
+     Layout: AdminDisciplineGateLayout. Tokens linked from radzen-theme.css (provenance).
+     States tabbed: SelectBooking / Ready / AlreadyMarked / NotFound / Forbidden / Error. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/attendance</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle, .state-toggle { position:fixed; top:12px; z-index:10; display:flex; gap:2px; flex-wrap:wrap; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; max-width:320px; }
+.theme-toggle { right:12px; } .state-toggle { right:340px; }
+.theme-toggle button, .state-toggle button { border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:5px 10px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"], .state-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-content { max-width:560px; margin:0 auto; padding:24px 20px 100px; }
+.flow-toolbar { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+.flow-toolbar-title { font-family:var(--serif); font-size:var(--text-xl); }
+/* Ratified key language: border=panel border (plate cell, edge-to-edge, no per-key
+   border/radius/outline), static vertical hairline separators, panel-through press
+   (whole cell sinks in tone, no focus-outline). Primary-accent C: take-colored text,
+   normal weight, no glow/bold/underline. */
+.flow-plate { display:inline-flex; border:1px solid var(--line-1); border-radius:8px; overflow:hidden; }
+.flow-key { border:none; background:transparent; font:13px var(--sans); color:var(--sumi-2); padding:8px 16px; cursor:pointer; border-right:1px solid var(--line); }
+.flow-key:last-child { border-right:none; }
+.flow-key:hover, .flow-key:active, .flow-key:focus-visible { background:var(--paper-deep); outline:none; }
+.flow-key-primary { color:var(--take); font-weight:400; }
+.flow-key[disabled] { color:var(--sumi-4,var(--sumi-3)); cursor:default; }
+.flow-panel { border:1px solid var(--line-1); border-radius:8px; background:var(--paper-1); padding:18px; margin-bottom:14px; }
+.flow-state-panel { display:grid; gap:8px; }
+.flow-muted { color:var(--sumi-2); font-size:13px; }
+.flow-field label { display:block; font-size:11px; color:var(--sumi-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+.picker-value { border-bottom:1px solid var(--line-1); padding:8px 0; font-size:14px; margin-bottom:12px; }
+table.flow-data-grid { width:100%; border-collapse:collapse; font-size:13px; }
+table.flow-data-grid th { text-align:left; font-size:11px; color:var(--sumi-3); text-transform:uppercase; padding:8px 6px; border-bottom:1px solid var(--line-1); }
+table.flow-data-grid td { padding:10px 6px; border-bottom:1px solid var(--line); }
+/* Status = tone+text only, never a pill fill (component-canon §4). */
+.flow-status { font-size:12px; color:var(--sumi-2); }
+.flow-status-present { color:var(--take); }
+.flow-status-noshow { color:#b42318; }
+.flow-status-requested { color:var(--ai,var(--sumi-2)); }
+.flow-inline-message { border:1px solid var(--line-1); border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:14px; }
+.flow-inline-message-success { border-color:var(--take); background:var(--take-lo); }
+.flow-inline-message-warning { border-color:var(--ouchre); background:var(--ouchre-lo); }
+.flow-attendance-actions .flow-key { padding:10px 18px; }
+.flow-attendance-actions .flow-key-primary { color:var(--take); }
+.flow-attendance-actions .flow-key[disabled] { opacity:.5; }
+[data-view] { display:none; } [data-view].is-active { display:block; }
+</style>
+</head>
+<body>
+<div class="state-toggle">
+  <button data-state="select" aria-pressed="true" onclick="setView('select')">SelectBooking</button>
+  <button data-state="ready" aria-pressed="false" onclick="setView('ready')">Ready</button>
+  <button data-state="alreadymarked" aria-pressed="false" onclick="setView('alreadymarked')">AlreadyMarked</button>
+  <button data-state="notfound" aria-pressed="false" onclick="setView('notfound')">NotFound</button>
+  <button data-state="forbidden" aria-pressed="false" onclick="setView('forbidden')">Forbidden</button>
+  <button data-state="error" aria-pressed="false" onclick="setView('error')">Error</button>
+</div>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<main class="flow-content">
+
+  <div data-view="forbidden">
+    <div class="flow-toolbar"><span class="flow-toolbar-title">Відвідуваність</span></div>
+    <section class="flow-panel flow-state-panel" role="alert">
+      <h2 style="margin:0;">Access unavailable</h2>
+      <p class="flow-muted">Only hosts can record attendance.</p>
+      <div class="flow-plate"><button class="flow-key">⚙ Go to settings</button></div>
+    </section>
+  </div>
+
+  <div data-view="select" class="is-active">
+    <div class="flow-toolbar"><span class="flow-toolbar-title">Відвідуваність</span></div>
+    <section class="flow-panel">
+      <div class="flow-field"><label>Client</label><div class="picker-value">Марко Іваненко</div></div>
+      <table class="flow-data-grid">
+        <thead><tr><th>Status</th><th>Booked</th></tr></thead>
+        <tbody>
+          <tr><td><span class="flow-status flow-status-requested">Confirmed</span></td><td>Jul 1, 07:00</td></tr>
+          <tr><td><span class="flow-status flow-status-requested">Confirmed</span></td><td>Jun 24, 07:00</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div data-view="ready">
+    <div class="flow-toolbar"><div class="flow-plate"><button class="flow-key">← Back</button></div><span class="flow-toolbar-title">Відвідуваність</span><span class="flow-status">Pending</span></div>
+    <section class="flow-panel">
+      <dl style="margin:0 0 16px;"><dt style="font-size:11px;color:var(--sumi-3);text-transform:uppercase;">Current status</dt><dd style="margin:4px 0 0;">Pending</dd></dl>
+      <div class="flow-attendance-actions flow-plate">
+        <button class="flow-key flow-key-primary">✓ Present</button>
+        <button class="flow-key">✕ No-show</button>
+      </div>
+    </section>
+  </div>
+
+  <div data-view="alreadymarked">
+    <div class="flow-toolbar"><div class="flow-plate"><button class="flow-key">← Back</button></div><span class="flow-toolbar-title">Відвідуваність</span><span class="flow-status flow-status-present">Present</span></div>
+    <div class="flow-inline-message flow-inline-message-warning">This booking's attendance is already marked.</div>
+    <section class="flow-panel">
+      <dl style="margin:0 0 16px;"><dt style="font-size:11px;color:var(--sumi-3);text-transform:uppercase;">Current status</dt><dd style="margin:4px 0 0;">Present</dd></dl>
+      <div class="flow-attendance-actions flow-plate">
+        <button class="flow-key flow-key-primary" disabled>✓ Present</button>
+        <button class="flow-key">✕ No-show</button>
+      </div>
+    </section>
+  </div>
+
+  <div data-view="notfound">
+    <div class="flow-toolbar"><div class="flow-plate"><button class="flow-key">← Back</button></div><span class="flow-toolbar-title">Відвідуваність</span><span class="flow-status">Not found</span></div>
+    <section class="flow-panel"><p class="flow-muted">No attendance record found for this booking.</p></section>
+  </div>
+
+  <div data-view="error">
+    <div class="flow-toolbar"><span class="flow-toolbar-title">Відвідуваність</span></div>
+    <section class="flow-panel flow-state-panel" role="alert">
+      <h2 style="margin:0;">Something went wrong</h2>
+      <p class="flow-muted">Couldn't load this booking's attendance — try again.</p>
+    </section>
+  </div>
+
+</main>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function setView(v){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v));document.querySelectorAll('.state-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===v));}
+</script>
+</body>
+</html>

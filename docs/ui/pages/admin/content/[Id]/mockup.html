@@ -1,0 +1,150 @@
+<!-- Mockup for docs/ui/pages/admin/content/[Id]/spec.md — /admin/content/{Id} -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/content/{Id}</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-header { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid var(--line); }
+.flow-brand-cluster { display:flex; align-items:center; gap:16px; }
+.flow-brand { font-family:var(--serif); font-size:var(--text-lg); color:var(--sumi); text-decoration:none; }
+.role-label { font-size:12px; color:var(--sumi-3); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:3px 10px; }
+.flow-header-actions { display:flex; align-items:center; gap:14px; color:var(--sumi-3); font-size:13px; }
+.flow-hact-sep { width:1px; height:16px; background:var(--line-1); }
+.flow-content { max-width:640px; margin:0 auto; padding:40px 20px 100px; }
+.back-link { font-size:12px; color:var(--sumi-3); text-decoration:none; display:inline-block; margin-bottom:12px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 10px; }
+.meta-row { display:flex; align-items:center; gap:10px; margin-bottom:24px; font-size:12px; color:var(--sumi-3); }
+.status-badge { padding:2px 0; }
+.status-published { color:var(--take); border-color:var(--take-line); }
+.status-draft { color:var(--sumi-2); }
+.status-archived { color:var(--sumi-3); }
+.state-tabs { display:flex; gap:6px; margin-bottom:24px; flex-wrap:wrap; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-3); font-size:12px; padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); border-color:var(--take-line); }
+.state-panel { display:none; }
+.state-panel.active { display:block; }
+.flow-field-row { margin-bottom:18px; }
+.flow-field-row label { display:block; font-size:var(--text-sm); color:var(--sumi-2); margin-bottom:6px; }
+.flow-input { width:100%; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; font:14px var(--sans); background:var(--paper); color:var(--sumi); }
+.block-editor { border:1px dashed var(--line-1); border-radius:var(--r-md); padding:16px; color:var(--sumi-3); font-size:13px; }
+details.seo { margin-bottom:18px; }
+details.seo summary { font-size:13px; color:var(--sumi-3); cursor:pointer; }
+.flow-btn { border:none; background:none; color:var(--sumi-2); font:13px var(--sans); padding:8px 16px; cursor:pointer; margin-right:8px; }
+.flow-btn-primary { color:var(--take); }
+.flow-btn-destructive { color:var(--rose); }
+.action-row { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); display:flex; }
+.action-row .flow-btn { margin-right:0; position:relative; }
+.action-row .flow-btn:not(:first-child)::before { content:''; position:absolute; left:0; top:20%; bottom:20%; width:1px; background:var(--line-1); }
+.action-row .flow-btn:active { background:var(--paper-deep); }
+.action-row .flow-btn:focus-visible { background:var(--paper-2); outline:none; }
+.inline-msg-success { color:var(--take); font-size:13px; margin-bottom:12px; }
+.state-panel.loading-state, .state-panel.notfound-state, .state-panel.forbidden-state { text-align:center; padding:60px 20px; color:var(--sumi-3); }
+.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:0; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
+.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; position:relative; }
+.nav-dock button { position:relative; }
+.nav-dock button:not(:first-child)::before { content:''; position:absolute; left:0; top:22%; bottom:22%; width:1px; background:linear-gradient(var(--paper-1), var(--line-1) 45%, var(--line-1) 55%, var(--paper-1)); }
+.nav-dock button:active { background:var(--paper-deep); }
+.nav-dock button:focus-visible { background:var(--paper-2); outline:none; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<header class="flow-header">
+  <div class="flow-brand-cluster">
+    <a class="flow-brand" href="#">flowOS</a>
+    <span class="role-label">Host</span>
+  </div>
+  <div class="flow-header-actions">
+    <span>EN</span><span class="flow-hact-sep"></span>
+    <span>🔔</span><span class="flow-hact-sep"></span>
+    <span>⚙</span><span class="flow-hact-sep"></span>
+    <span>Sign out</span>
+  </div>
+</header>
+<main class="flow-content">
+  <a class="back-link" href="#">← Content Hub</a>
+  <h1 class="page-title">About us</h1>
+  <div class="meta-row"><span class="status-badge status-draft" id="status-badge">Draft</span><span>Updated 28 Jun 2026</span></div>
+
+  <div class="state-tabs" role="tablist" aria-label="Mockup state selector">
+    <button aria-pressed="true" onclick="showState('draft')">Ready · Draft</button>
+    <button onclick="showState('published')">Ready · Published</button>
+    <button onclick="showState('loading')">Loading</button>
+    <button onclick="showState('notfound')">Not found</button>
+    <button onclick="showState('forbidden')">Forbidden</button>
+  </div>
+
+  <section class="state-panel active" data-state="draft">
+    <div class="inline-msg-success">Saved.</div>
+    <div class="flow-field-row"><label>Title</label><input class="flow-input" value="About us"></div>
+    <div class="flow-field-row"><label>Slug</label><input class="flow-input" value="about-us"></div>
+    <div class="flow-field-row"><label>Blocks</label><div class="block-editor">2 blocks · RichText, Image</div></div>
+    <details class="seo"><summary>SEO</summary>
+      <div class="flow-field-row"><label>Meta title</label><input class="flow-input" placeholder="(falls back to Title)"></div>
+      <div class="flow-field-row"><label>Meta description</label><input class="flow-input"></div>
+      <div class="flow-field-row"><label>OG image URL</label><input class="flow-input"></div>
+    </details>
+    <button class="flow-btn flow-btn-primary">Save</button>
+    <div class="action-row">
+      <button class="flow-btn flow-btn-primary">Publish</button>
+      <button class="flow-btn flow-btn-destructive">Archive</button>
+    </div>
+  </section>
+
+  <section class="state-panel" data-state="published">
+    <div class="flow-field-row"><label>Title</label><input class="flow-input" value="About us"></div>
+    <div class="flow-field-row"><label>Slug</label><input class="flow-input" value="about-us"></div>
+    <div class="flow-field-row"><label>Blocks</label><div class="block-editor">2 blocks · RichText, Image</div></div>
+    <details class="seo"><summary>SEO</summary>
+      <div class="flow-field-row"><label>Meta title</label><input class="flow-input"></div>
+      <div class="flow-field-row"><label>Meta description</label><input class="flow-input"></div>
+      <div class="flow-field-row"><label>OG image URL</label><input class="flow-input"></div>
+    </details>
+    <button class="flow-btn flow-btn-primary">Save</button>
+    <div class="action-row">
+      <button class="flow-btn">Unpublish</button>
+      <button class="flow-btn flow-btn-destructive">Archive</button>
+    </div>
+  </section>
+
+  <section class="state-panel loading-state" data-state="loading">
+    <p>Loading…</p>
+  </section>
+
+  <section class="state-panel notfound-state" data-state="notfound">
+    <h2>Page not found</h2>
+    <p>This content page doesn't exist or was removed.</p>
+  </section>
+
+  <section class="state-panel forbidden-state" data-state="forbidden">
+    <h2>Access unavailable</h2>
+    <p>Your account isn't linked to a studio tenant.</p>
+  </section>
+</main>
+<div class="nav-dock">
+  <button>◱ Стрічка</button>
+  <button>▦ Календар</button>
+  <button>◉ Профіль</button>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(name){
+  document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('active', p.dataset.state===name));
+  document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed', b.getAttribute('onclick').includes("'"+name+"'")));
+  var badge=document.getElementById('status-badge');
+  if(name==='published'){badge.textContent='Published';badge.className='status-badge status-published';}
+  else if(name==='draft'){badge.textContent='Draft';badge.className='status-badge status-draft';}
+}
+</script>
+</body>
+</html>

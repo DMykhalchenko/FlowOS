@@ -1,0 +1,113 @@
+<!-- Mockup for docs/ui/pages/admin/content/new/spec.md — /admin/content/new -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/content/new</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-header { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid var(--line); }
+.flow-brand-cluster { display:flex; align-items:center; gap:16px; }
+.flow-brand { font-family:var(--serif); font-size:var(--text-lg); color:var(--sumi); text-decoration:none; }
+.role-label { font-size:12px; color:var(--sumi-3); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:3px 10px; }
+.flow-header-actions { display:flex; align-items:center; gap:14px; color:var(--sumi-3); font-size:13px; }
+.flow-hact-sep { width:1px; height:16px; background:var(--line-1); }
+.flow-content { max-width:640px; margin:0 auto; padding:40px 20px 100px; }
+.back-link { font-size:12px; color:var(--sumi-3); text-decoration:none; display:inline-block; margin-bottom:12px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 28px; }
+.state-tabs { display:flex; gap:6px; margin-bottom:24px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-3); font-size:12px; padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); border-color:var(--take-line); }
+.state-panel { display:none; }
+.state-panel.active { display:block; }
+.flow-field-row { margin-bottom:18px; }
+.flow-field-row label { display:block; font-size:var(--text-sm); color:var(--sumi-2); margin-bottom:6px; }
+.flow-input { width:100%; border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; font:14px var(--sans); background:var(--paper); color:var(--sumi); }
+.flow-input.err { border-color:var(--rose); }
+.field-err { color:var(--rose); font-size:12px; margin-top:4px; }
+.block-editor { border:1px dashed var(--line-1); border-radius:var(--r-md); padding:16px; color:var(--sumi-3); font-size:13px; }
+.flow-btn-primary { border:none; background:none; color:var(--take); font:13px var(--sans); padding:8px 0; cursor:pointer; margin-top:8px; }
+.inline-msg-error { color:var(--rose); font-size:13px; margin-bottom:12px; }
+.state-panel.forbidden-state { text-align:center; padding:60px 20px; color:var(--sumi-3); }
+.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:0; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
+.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; position:relative; }
+.nav-dock button { position:relative; }
+.nav-dock button:not(:first-child)::before { content:''; position:absolute; left:0; top:22%; bottom:22%; width:1px; background:linear-gradient(var(--paper-1), var(--line-1) 45%, var(--line-1) 55%, var(--paper-1)); }
+.nav-dock button:active { background:var(--paper-deep); }
+.nav-dock button:focus-visible { background:var(--paper-2); outline:none; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<header class="flow-header">
+  <div class="flow-brand-cluster">
+    <a class="flow-brand" href="#">flowOS</a>
+    <span class="role-label">Host</span>
+  </div>
+  <div class="flow-header-actions">
+    <span>EN</span><span class="flow-hact-sep"></span>
+    <span>🔔</span><span class="flow-hact-sep"></span>
+    <span>⚙</span><span class="flow-hact-sep"></span>
+    <span>Sign out</span>
+  </div>
+</header>
+<main class="flow-content">
+  <a class="back-link" href="#">← Content Hub</a>
+  <h1 class="page-title">New content page</h1>
+
+  <div class="state-tabs" role="tablist" aria-label="Mockup state selector">
+    <button aria-pressed="true" onclick="showState('ready')">Ready</button>
+    <button aria-pressed="false" onclick="showState('validation')">Validation error</button>
+    <button aria-pressed="false" onclick="showState('server-error')">Server error</button>
+    <button aria-pressed="false" onclick="showState('forbidden')">Forbidden</button>
+  </div>
+
+  <section class="state-panel active" data-state="ready">
+    <div class="flow-field-row"><label>Title</label><input class="flow-input" placeholder="e.g. About us"></div>
+    <div class="flow-field-row"><label>Slug</label><input class="flow-input" placeholder="e.g. about-us"></div>
+    <div class="flow-field-row"><label>Blocks</label><div class="block-editor">1 block · RichText</div></div>
+    <button class="flow-btn-primary">Create page</button>
+  </section>
+
+  <section class="state-panel" data-state="validation">
+    <div class="flow-field-row"><label>Title</label><input class="flow-input err" value=""><div class="field-err">Title is required.</div></div>
+    <div class="flow-field-row"><label>Slug</label><input class="flow-input err" value=""><div class="field-err">Slug is required.</div></div>
+    <div class="flow-field-row"><label>Blocks</label><div class="block-editor">1 block · RichText</div></div>
+    <button class="flow-btn-primary">Create page</button>
+  </section>
+
+  <section class="state-panel" data-state="server-error">
+    <div class="inline-msg-error">This slug is already used by another page.</div>
+    <div class="flow-field-row"><label>Title</label><input class="flow-input" value="About us"></div>
+    <div class="flow-field-row"><label>Slug</label><input class="flow-input err" value="about-us"></div>
+    <div class="flow-field-row"><label>Blocks</label><div class="block-editor">1 block · RichText</div></div>
+    <button class="flow-btn-primary">Create page</button>
+  </section>
+
+  <section class="state-panel forbidden-state" data-state="forbidden">
+    <h2>Access unavailable</h2>
+    <p>Your account isn't linked to a studio tenant.</p>
+  </section>
+</main>
+<div class="nav-dock">
+  <button>◱ Стрічка</button>
+  <button>▦ Календар</button>
+  <button>◉ Профіль</button>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(name){
+  document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('active', p.dataset.state===name));
+  document.querySelectorAll('.state-tabs button').forEach((b,i)=>b.setAttribute('aria-pressed', ['ready','validation','server-error','forbidden'][i]===name));
+}
+</script>
+</body>
+</html>

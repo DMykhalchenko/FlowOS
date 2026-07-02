@@ -1,0 +1,44 @@
+# Verify email (`/account/verify-email`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/account/verify-email` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/VerifyEmailPage.razor` |
+| **Layout** | AccountLayout |
+| **Auth** | anon |
+| **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
+| **Mockup** | *(none yet)* |
+| **Эталон** | TRC-UI-AUTH-001 |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Landing page for the emailed "verify your email" link. Pure display — no form, no fields; the verification itself already happened server-side (via the emailed token) before this page renders its result.
+
+## Component inventory
+
+None beyond plain text/links — no canon form controls on this page (there is nothing to input).
+
+## Behaviour
+
+Three mutually exclusive states, driven entirely by query flags — no fetch, no `@code` logic beyond two boolean parameters:
+
+| Query | Rendered |
+|---|---|
+| `?Success=true` | Success message + inline link to sign-in. |
+| `?Failed=true` | Failure message + link to "request a new link" (`/account/forgot-password` — reused, not a dedicated resend-verification flow, see Discrepancies) + a "back to sign-in" footer link. |
+| *(neither)* | Hint copy only ("check your email") — this is the state shown immediately after registration, before the user has clicked the link. |
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| initial loading | N/A — no fetch. |
+| mutation success | `Success` flag state. |
+| mutation failure | `Failed` flag state, with a recovery link. |
+
+All other required-states rows do not apply — this is a static, stateless landing page for a link that already did its work server-side.
+
+## Discrepancies / backlog
+
+- The "Failed" state's recovery link points at `/account/forgot-password` (password reset), not a dedicated "resend verification email" action — reusing the password-reset flow to re-trigger email verification is a mismatch of intent that a user could find confusing. Worth confirming with product whether this is intentional reuse or a placeholder.

@@ -1,0 +1,41 @@
+# Create content page (`/admin/content/new`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/admin/content/new` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Content/CreateContentPage.razor` |
+| **Layout** | AdminDisciplineGateLayout (nests `MainLayout` — see `../../notifications/spec.md` Discrepancies) |
+| **Auth** | gate / auth |
+| **Archetype** | Admin — see [`../../../../archetypes.md`](../../../../archetypes.md) |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | TRC-CONTENT-HUB-001 |
+| **Status** | washi-done — this pass |
+
+## Purpose
+
+Creates a new `ContentPage` (title + slug + Markdown/rich-text blocks) for the tenant's Content Hub, then redirects to the list on success. The sibling list page (`/admin/content`) already has its own (pre-existing, partial) spec at `../spec.md` — not touched by this pass; this covers only the create form.
+
+## Component inventory
+
+`FlowCreatePanel` (title + "back to list" chrome, `ParentHref="/admin/content"`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` / `FlowField` / `FlowInput` (Title, Slug) · `ContentBlockEditor` (the page's content blocks — starts pre-seeded with one `RichText` block) · `FlowButton` (submit, icon `add`).
+
+## Behaviour
+
+Client-side validation on `Title`/`Slug` (`[Required]`, max-length) via `DataAnnotationsValidator`; on valid submit, calls `CreatePageWithBlocksAsync` and navigates to `/admin/content` on success. Domain errors (`content.slug_invalid`, `content.slug_taken`, etc. — see `../spec.md` §Domain grounding) are localized via `DomainErrorLocalizer` and shown inline; the form is **not** cleared or navigated away from on failure, so the author doesn't lose their work.
+
+## Required states (page-canon §8)
+
+| State | Trigger | Behaviour in code |
+|---|---|---|
+| forbidden | Tenant claim doesn't resolve | `flow-state-panel[role=alert]`, access-unavailable copy — form isn't rendered at all. |
+| ready | Default | Empty form, one seeded `RichText` block. |
+| validation failure (client) | `Title`/`Slug` empty or over max-length | Per-field `ValidationMessage`; submit blocked by `EditForm`. |
+| validation failure (server) | `CreatePageWithBlocksAsync` throws `InvalidOperationException` (`content.slug_taken` etc.) | Inline error message via `DomainErrorLocalizer`; form stays filled and editable, no navigation. |
+| mutation success | Command succeeds | Immediate `NavigationManager.NavigateTo("/admin/content")` — no intermediate success toast/confirmation on this page (the confirmation is implicitly "you're back on the list"). |
+| submitting | `_isLoading` | Submit button text swaps to "Creating…" and disables; no field-level lock, no skeleton. |
+
+## Discrepancies / backlog
+
+- **No skeleton/loading state** before the form itself appears — it's always immediately interactive (there's nothing to fetch before creating). Consistent with the rest of the facet's "no skeletons" gap in the sense that submitting state is button-text-only, no broader loading affordance.
+- **No success confirmation before navigating away** — success is communicated only by landing back on `/admin/content`, not by an inline "page created" message first. Page-canon §8's "mutation success" guidance (confirm inline or via toast) is only partially met — arguably the navigation itself functions as the confirmation, but there's no toast if the author wants a beat to notice it worked.
+- Reuses the same `MainLayout`-vs-archetypes.md-sidebar drift documented once in `../../notifications/spec.md`.

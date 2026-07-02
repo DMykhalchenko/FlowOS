@@ -1,0 +1,147 @@
+<!-- Mockup for docs/ui/pages/me/feed/spec.md — /me/feed (Стрічка, SHELL-tier).
+     Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
+     Illustrates: ready (ring + drum, «зараз» focus lit per §6), loading skeleton, empty assist,
+     new-students relationship feed. Perspective/rotateX is approximated (static illustration) —
+     the real component owns the 3D barrel motion (component-canon §6a); this shows the resting state.
+     Dock/plate elements follow the ratified FlowButton/FlowPlate/FlowDock interaction language.
+     Primary-accent = variant C (take-coloured text, normal weight, no glow/bold/underline) —
+     feed-item focus border keeps its own §6 lit-border+glow rule (separate law, not a button accent).
+     New-students avatar uses the §7 thin-ring + discipline-aura treatment (no ouroboros yet). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /me/feed (Стрічка)</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:100px; }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.shell { max-width:400px; margin:0 auto; }
+
+/* Feed ring (§6a) */
+.ring { display:flex; background:var(--paper-1); border-radius:var(--r-lg) var(--r-lg) 0 0; overflow:hidden; margin-top:10px; }
+.ring .tab { flex:1; text-align:center; padding:12px 6px; font-size:12px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); position:relative; cursor:pointer; opacity:.55; transform:scale(.94); transition:opacity .15s,transform .15s; }
+.ring .tab:last-child { border-right:none; }
+.ring .tab .cnt { display:block; font-size:10px; color:var(--sumi-4); }
+.ring .tab[aria-selected="true"] { opacity:1; transform:scale(1); color:var(--sumi); font-weight:600; }
+
+/* Toolbar */
+.fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:8px 10px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.fd-toolbar .lf-inline { flex:1; border:none; background:transparent; border-bottom:1px solid var(--line); font:13px var(--sans); padding:4px 2px; color:var(--sumi); }
+.fd-toolbar button.mode { border:none; background:transparent; color:var(--sumi-3); font-size:11px; cursor:pointer; }
+.fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; }
+
+/* Drum item */
+.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; opacity:.6; transform:scale(.95); transition:all .15s; }
+.fd-item--focus { opacity:1; transform:scale(1); border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+.fd-ctx { font-size:11px; color:var(--sumi-3); }
+.fd-title { font-size:var(--text-md); margin:2px 0; }
+.fd-det { font-size:12px; color:var(--sumi-2); }
+
+/* Empty assist */
+.fd-assist { text-align:center; padding:40px 20px; }
+.fd-assist-h { font-family:var(--serif); font-size:var(--text-lg); margin-bottom:6px; }
+.fd-assist-s { color:var(--sumi-3); font-size:13px; margin-bottom:20px; }
+.fd-assist-link { color:var(--take); font-size:13px; text-decoration:none; }
+
+/* Skeleton */
+.fd-skel { height:64px; border-radius:var(--r-md); background:linear-gradient(90deg, var(--paper-1) 25%, var(--paper-2) 50%, var(--paper-1) 75%); background-size:200% 100%; animation:sk 1.4s infinite; margin-bottom:10px; }
+@keyframes sk { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+/* New students */
+.fd-ns-card { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--line-1); }
+.fd-ns-av { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 18%, transparent), transparent 70%); color:var(--sumi); display:flex; align-items:center; justify-content:center; font-weight:400; }
+.fd-ns-body { flex:1; }
+.fd-ns-name { font-size:var(--text-sm); }
+.fd-ns-det { font-size:11px; color:var(--sumi-3); }
+.fd-ns-greet { border:none; background:transparent; color:var(--take); font-size:12px; font-weight:400; cursor:pointer; }
+
+.fd-terminus { text-align:center; padding:20px; font-size:12px; color:var(--sumi-3); }
+
+/* Nav-dock — ratified language */
+.nav-dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:var(--r-pill); overflow:hidden; }
+.nav-dock .key { display:flex; flex-direction:column; align-items:center; gap:2px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:10px 22px; cursor:pointer; border-right:1px solid var(--line); }
+.nav-dock .key:last-child { border-right:none; }
+.nav-dock .key:active,.nav-dock .key[aria-current="page"] { background:var(--key-press); }
+.nav-dock .key[aria-current="page"] { color:var(--take); }
+.nav-dock .key:focus-visible { outline:none; background:var(--key-press); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="state-tabs">
+  <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready (Актуальне)</button>
+  <button data-state="ns" aria-pressed="false" onclick="showState('ns')">Ready (Нові учні)</button>
+  <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Loading</button>
+  <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty (assist)</button>
+</div>
+
+<div class="shell">
+
+<div class="state-panel is-active" data-state="ready">
+  <div class="ring" role="tablist">
+    <div class="tab" aria-selected="true">Актуальне<span class="cnt">3</span></div>
+    <div class="tab" aria-selected="false">Розклад</div>
+    <div class="tab" aria-selected="false">Нові учні</div>
+  </div>
+  <div class="fd-toolbar">
+    <span class="mode">по одному</span>
+    <input class="lf-inline" placeholder="Пошук…">
+    <button class="create">Створити</button>
+  </div>
+  <div class="fd-item"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Ранкова йога</div><div class="fd-det">завтра · 09:00</div></div>
+  <div class="fd-item fd-item--focus"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Вечірня йога</div><div class="fd-det">сьогодні · 18:00 · «зараз»</div></div>
+  <div class="fd-item"><div class="fd-ctx">Дихальна практика</div><div class="fd-title">Пранаяма</div><div class="fd-det">пт · 17:30</div></div>
+  <div class="fd-terminus">↓ в календар</div>
+</div>
+
+<div class="state-panel" data-state="ns">
+  <div class="ring" role="tablist">
+    <div class="tab" aria-selected="false">Актуальне</div>
+    <div class="tab" aria-selected="false">Розклад</div>
+    <div class="tab" aria-selected="true">Нові учні<span class="cnt">2</span></div>
+  </div>
+  <div class="fd-ns-card"><div class="fd-ns-av">М</div><div class="fd-ns-body"><div class="fd-ns-name">Марія К.</div><div class="fd-ns-det">приєдналась сьогодні</div></div><button class="fd-ns-greet">Привітати ›</button></div>
+  <div class="fd-ns-card"><div class="fd-ns-av">О</div><div class="fd-ns-body"><div class="fd-ns-name">Олег П.</div><div class="fd-ns-det">приєднався 2 дн тому</div></div><button class="fd-ns-greet">Привітати ›</button></div>
+</div>
+
+<div class="state-panel" data-state="loading">
+  <div style="padding-top:16px;">
+    <div class="fd-skel"></div><div class="fd-skel"></div><div class="fd-skel"></div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="empty">
+  <div class="ring" role="tablist"><div class="tab" aria-selected="true">Актуальне</div></div>
+  <div class="fd-assist">
+    <div class="fd-assist-h">Поки що тихо</div>
+    <div class="fd-assist-s">Знайдіть заняття за вашими дисциплінами</div>
+    <a class="fd-assist-link" href="#">До пошуку →</a>
+  </div>
+</div>
+
+</div>
+
+<nav class="nav-dock" aria-label="Основна навігація">
+  <button class="key" type="button" aria-current="page">◐ Стрічка</button>
+  <button class="key" type="button">▦ Календар</button>
+  <button class="key" type="button">◔ Профіль</button>
+</nav>
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

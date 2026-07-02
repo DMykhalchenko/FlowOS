@@ -1,0 +1,67 @@
+<!-- Mockup for docs/ui/pages/admin/bookings/new/spec.md — /admin/bookings/new
+     Layout: AdminDisciplineGateLayout. Tokens linked from radzen-theme.css (provenance). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/bookings/new</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle, .state-toggle { position:fixed; top:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle { right:12px; } .state-toggle { right:170px; }
+.theme-toggle button, .state-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"], .state-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-content { max-width:520px; margin:0 auto; padding:40px 20px 100px; }
+.crumb { font-size:12px; color:var(--sumi-3); margin-bottom:6px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 24px; }
+.flow-panel { border:1px solid var(--line-1); border-radius:8px; background:var(--paper-1); padding:20px; }
+.flow-field { margin-bottom:16px; }
+.flow-field label { display:block; font-size:12px; color:var(--sumi-3); text-transform:uppercase; letter-spacing:.06em; margin-bottom:4px; }
+.picker-value { border-bottom:1px solid var(--line-1); padding:8px 0; font-size:14px; }
+/* Status = tone+text only, never a pill fill (component-canon §4). */
+.flow-status { font-size:12px; color:var(--sumi-2); }
+.flow-status-confirmed { color:var(--take); }
+.flow-status-cancelled { color:#b42318; }
+.flow-warn { border:1px solid var(--ouchre); background:var(--ouchre-lo); border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:16px; }
+.flow-form-actions { margin-top:20px; }
+/* Ratified key language: border=panel border (plate cell, edge-to-edge, no per-key
+   border/radius/outline), panel-through press (no focus-outline). Primary-accent C:
+   take-colored text, normal weight, no glow/bold/underline. */
+.flow-plate { display:inline-flex; border:1px solid var(--line-1); border-radius:8px; overflow:hidden; }
+.flow-key { border:none; background:transparent; font:13px var(--sans); color:var(--sumi-2); padding:10px 20px; cursor:pointer; }
+.flow-key:hover, .flow-key:active, .flow-key:focus-visible { background:var(--paper-deep); outline:none; }
+.flow-key-primary { color:var(--take); font-weight:400; }
+.flow-key[disabled] { color:var(--sumi-3); opacity:.6; cursor:default; }
+[data-view] { display:none; } [data-view].is-active { display:block; }
+</style>
+</head>
+<body>
+<div class="state-toggle">
+  <button data-state="open" aria-pressed="true" onclick="setView('open')">Open slot</button>
+  <button data-state="full" aria-pressed="false" onclick="setView('full')">Full slot</button>
+</div>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<main class="flow-content">
+  <div class="crumb">← Бронювання</div>
+  <h1 class="page-title">New booking</h1>
+  <section class="flow-panel">
+    <div class="flow-field"><label>Client</label><div class="picker-value">Олена Коваль</div></div>
+    <div class="flow-field"><label>Slot</label><div class="picker-value">Ashtanga — Mon 07:00</div></div>
+    <div class="flow-field" data-view="open"><label>Availability</label><div class="picker-value">8 / 12 <span class="flow-status flow-status-confirmed">Open</span></div></div>
+    <div class="flow-field" data-view="full"><label>Availability</label><div class="picker-value">12 / 12 <span class="flow-status flow-status-cancelled">Full</span></div></div>
+    <div class="flow-warn" data-view="full">This slot is at capacity — creating a booking anyway may overbook it (see spec Discrepancies).</div>
+    <div class="flow-form-actions"><div class="flow-plate"><button class="flow-key flow-key-primary">+ Create booking</button></div></div>
+  </section>
+</main>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function setView(v){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v));document.querySelectorAll('.state-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===v));}
+setView('open');
+</script>
+</body>
+</html>

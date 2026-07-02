@@ -1,0 +1,150 @@
+<!-- Mockup for docs/ui/pages/admin/settings/disciplines/spec.md — /admin/settings/disciplines
+     Layout: MainLayout directly (explicit override — see spec). This is the drum + contextual
+     dock + Guide editing surface (component-canon §4a), reused from onboarding: drum-of-categories
+     on top (only "Дисципліни" is meaningful here — this route IS that category), chip-based
+     DisciplinePicker below (canon-correct, unlike the raw checkboxes on ../studio), and the
+     normal 3-key nav-dock replaced by Закрити · Guide · Зберегти while the surface is open.
+     The drum is approximated as a static row here — real motion/perspective is a live-component
+     concern, not something a static mockup fakes. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/settings/disciplines</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { position:fixed; top:12px; left:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.state-tabs button { border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:6px 10px; border-radius:var(--r-pill); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-header { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid var(--line); }
+.flow-brand-cluster { display:flex; align-items:center; gap:16px; }
+.flow-brand { font-family:var(--serif); font-size:var(--text-lg); color:var(--sumi); text-decoration:none; }
+.role-label { font-size:12px; color:var(--sumi-3); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:3px 10px; }
+.flow-content { max-width:640px; margin:0 auto; padding:40px 20px 120px; }
+.drum-row { display:flex; gap:10px; justify-content:center; margin:0 0 32px; }
+.drum-cell { padding:8px 18px; font-size:13px; color:var(--sumi-3); }
+.drum-cell.active { color:var(--take); font-weight:normal; border-bottom:1.5px solid var(--take); }
+.gate-title { font-family:var(--serif); font-size:var(--text-xl); text-align:center; margin:0 0 8px; }
+.gate-sub { text-align:center; color:var(--sumi-3); font-size:var(--text-sm); margin:0 0 32px; }
+.disc-group { margin:0 0 20px; }
+.disc-group-label { font-size:11px; color:var(--sumi-3); text-transform:uppercase; letter-spacing:.06em; margin:0 0 8px; }
+.chip-wrap { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { padding:6px 14px; border-radius:var(--r-pill); font-size:13px; color:var(--sumi-3); cursor:pointer; }
+.chip.selected.wood { color:#5e7a3f; background:rgba(94,122,63,.12); }
+.chip.selected.fire { color:#a8472f; background:rgba(168,71,47,.12); }
+.chip.selected.earth { color:#a67c3d; background:rgba(166,124,61,.12); }
+.error-msg { text-align:center; color:var(--rose); font-size:13px; margin:16px 0 0; }
+.contextual-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:0; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
+.contextual-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 18px; position:relative; }
+.contextual-dock button { position:relative; }
+.contextual-dock button:not(:first-child)::before { content:''; position:absolute; left:0; top:22%; bottom:22%; width:1px; background:linear-gradient(var(--paper-1), var(--line-1) 45%, var(--line-1) 55%, var(--paper-1)); }
+.contextual-dock button:active { background:var(--paper-deep); }
+.contextual-dock button:focus-visible { background:var(--paper-2); outline:none; }
+.contextual-dock button.save { color:var(--take); font-weight:normal; }
+.contextual-dock button.close[disabled] { opacity:.35; }
+.state-panel { display:none; }
+.state-panel[data-active="true"] { display:block; }
+.loading-text { text-align:center; color:var(--sumi-3); font-size:14px; margin-top:60px; }
+</style>
+</head>
+<body>
+<div class="state-tabs">
+  <button data-state="ready" aria-pressed="true" onclick="setState('ready')">Ready (soft gate)</button>
+  <button data-state="hard" onclick="setState('hard')">Hard gate</button>
+  <button data-state="loading" onclick="setState('loading')">Loading</button>
+  <button data-state="error" onclick="setState('error')">Error</button>
+</div>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<header class="flow-header">
+  <div class="flow-brand-cluster">
+    <a class="flow-brand" href="#">flowOS</a>
+    <span class="role-label">Host</span>
+  </div>
+</header>
+<main class="flow-content">
+
+  <section class="state-panel" data-state="loading" data-active="true">
+    <p class="loading-text">Loading…</p>
+  </section>
+
+  <section class="state-panel" data-state="ready">
+    <div class="drum-row">
+      <span class="drum-cell">Студія</span>
+      <span class="drum-cell active">Дисципліни</span>
+      <span class="drum-cell">Telegram</span>
+    </div>
+    <h1 class="gate-title">Дисципліни</h1>
+    <p class="gate-sub">Select at least one discipline to activate the host facet.</p>
+    <div class="disc-group">
+      <div class="disc-group-label">wood</div>
+      <div class="chip-wrap">
+        <span class="chip selected wood">Yoga</span>
+        <span class="chip">Tai Chi</span>
+      </div>
+    </div>
+    <div class="disc-group">
+      <div class="disc-group-label">fire</div>
+      <div class="chip-wrap">
+        <span class="chip selected fire">Capoeira</span>
+        <span class="chip">Kickboxing</span>
+      </div>
+    </div>
+    <div class="disc-group">
+      <div class="disc-group-label">earth</div>
+      <div class="chip-wrap">
+        <span class="chip">Pilates</span>
+        <span class="chip selected earth">Ceramics</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="state-panel" data-state="hard">
+    <div class="drum-row"><span class="drum-cell active">Дисципліни</span></div>
+    <h1 class="gate-title">Дисципліни</h1>
+    <p class="gate-sub">Select at least one discipline to unlock the rest of Admin.</p>
+    <div class="disc-group">
+      <div class="disc-group-label">wood</div>
+      <div class="chip-wrap"><span class="chip">Yoga</span><span class="chip">Tai Chi</span></div>
+    </div>
+    <!-- Hard gate: no other drum cells shown, Закрити disabled below — matches page-canon §5
+         "shown, not hidden — lock glyph in the drum, dimmed dock". -->
+  </section>
+
+  <section class="state-panel" data-state="error">
+    <div class="drum-row">
+      <span class="drum-cell">Студія</span>
+      <span class="drum-cell active">Дисципліни</span>
+      <span class="drum-cell">Telegram</span>
+    </div>
+    <h1 class="gate-title">Дисципліни</h1>
+    <div class="disc-group">
+      <div class="disc-group-label">wood</div>
+      <div class="chip-wrap"><span class="chip selected wood">Yoga</span></div>
+    </div>
+    <p class="error-msg">tenant.disciplines_save_failed</p>
+  </section>
+
+</main>
+<div class="contextual-dock" id="dock">
+  <button class="close" id="close-btn">Закрити</button>
+  <button>Guide</button>
+  <button class="save">Зберегти</button>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function setState(s){
+  document.querySelectorAll('.state-panel').forEach(p=>p.setAttribute('data-active',p.dataset.state===s));
+  document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));
+  document.getElementById('close-btn').disabled = (s === 'hard');
+}
+</script>
+</body>
+</html>
