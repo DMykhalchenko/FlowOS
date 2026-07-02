@@ -255,7 +255,7 @@
         align-items: center;
         justify-content: center;
         background: var(--take, #5e7a3f);
-        color: #fff;
+        color: var(--ink-on-take, #181712);
         border-radius: 50%;
         font-size: 14px;
     }
@@ -276,11 +276,11 @@
         min-height: 44px;
     }
 
-    .sc-week-slot--0 { background: rgba(94,122,63,.12); color: var(--take, #5e7a3f); }
-    .sc-week-slot--1 { background: rgba(184,146,60,.12); color: var(--ouchre, #b8923c); }
-    .sc-week-slot--2 { background: rgba(80,130,170,.12); color: #4682a0; }
-    .sc-week-slot--3 { background: rgba(150,80,150,.12); color: #965096; }
-    .sc-week-slot--4 { background: rgba(170,80,80,.12); color: #b87470; }
+    .sc-week-slot--0 { background: color-mix(in srgb, var(--series-1, #5e7a3f) 12%, transparent); color: var(--series-1, #5e7a3f); }
+    .sc-week-slot--1 { background: color-mix(in srgb, var(--series-2, #b87333) 12%, transparent); color: var(--series-2, #b87333); }
+    .sc-week-slot--2 { background: color-mix(in srgb, var(--series-3, #4682a0) 12%, transparent); color: var(--series-3, #4682a0); }
+    .sc-week-slot--3 { background: color-mix(in srgb, var(--series-4, #965096) 12%, transparent); color: var(--series-4, #965096); }
+    .sc-week-slot--4 { background: color-mix(in srgb, var(--series-5, #b87470) 12%, transparent); color: var(--series-5, #b87470); }
 
     .sc-week-slot-title {
         font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);

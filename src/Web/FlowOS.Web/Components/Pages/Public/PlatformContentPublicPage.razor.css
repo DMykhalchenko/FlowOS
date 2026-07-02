@@ -54,7 +54,7 @@
     padding: var(--space-3, 0.75rem) var(--space-5, 1.25rem);
     border-radius: var(--r-md, 6px);
     background: var(--take, #4a7c5f);
-    color: #fff;
+    color: var(--ink-on-take, #fff);
     font-size: 1rem;
     font-weight: 600;
     text-decoration: none;

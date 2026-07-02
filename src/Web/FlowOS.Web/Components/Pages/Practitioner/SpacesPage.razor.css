@@ -136,7 +136,7 @@
 
     .sp-action-btn--primary {
         background: var(--take, #5e7a3f);
-        color: #fff;
+        color: var(--ink-on-take, #181712);
     }
 
     .sp-action-btn--secondary {
