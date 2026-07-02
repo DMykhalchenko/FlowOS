@@ -174,7 +174,7 @@
 
 .ml-message--error {
     background: rgba(168, 71, 47, 0.1);
-    color: #a8472f;
+    color: var(--rose, #a8472f);
 }
 
 .ml-message--success {

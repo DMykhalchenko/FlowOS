@@ -293,6 +293,16 @@
     --ai-lo: rgba(58,84,102,.10);
     --sakura:#c08a7a;
 
+    /* Qualitative series — categorical, no inherent meaning (e.g. distinguishing
+       N studio columns in the practitioner week-view); never reuse semantic
+       (--take/--ouchre/--ai/--rose) or element (wood/fire/earth/metal/water) tokens
+       for this purpose. */
+    --series-1: #5e7a3f;
+    --series-2: #b87333;
+    --series-3: #4682a0;
+    --series-4: #965096;
+    --series-5: #b87470;
+
     /* Text on bamboo-green buttons */
     --ink-on-take: #181712;
 
@@ -428,6 +438,13 @@
     --ai:    #6a8aa0;
     --ai-lo: rgba(106,138,160,.12);
     --sakura:#c08a7a;
+
+    /* Qualitative series — dark lightens, same as --take/--ouchre above */
+    --series-1: #88a55f;
+    --series-2: #c98843;
+    --series-3: #6fa8c8;
+    --series-4: #b374b3;
+    --series-5: #d29691;
 
     --ink-on-take: #181712;
 
