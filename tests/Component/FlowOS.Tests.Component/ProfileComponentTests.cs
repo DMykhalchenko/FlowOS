@@ -19,8 +19,9 @@ public sealed class ProfileComponentTests : FlowOSTestContext
             .Add(c => c.DisplayName, "Daria Koval")
             .Add(c => c.RoleLabel, "Викладач"));
 
-        Assert.Empty(cut.FindAll("img.pf-av--img"));
-        Assert.Equal("D", cut.Find(".pf-av").TextContent.Trim());
+        // Profile renders the shared FlowAvatar SVG (#1902): the initial shows as an SVG <text>, no <image>.
+        Assert.Empty(cut.FindAll("image"));
+        Assert.Contains("D", cut.Find("text").TextContent);
     }
 
     [Fact]
@@ -30,8 +31,9 @@ public sealed class ProfileComponentTests : FlowOSTestContext
             .Add(c => c.DisplayName, "Daria Koval")
             .Add(c => c.AvatarRef, "p.abc123.def456"));
 
-        var img = cut.Find("img.pf-av--img");
-        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("src"));
+        // FlowAvatar clips the photo into the ring via an SVG <image href="/media/…">.
+        var img = cut.Find("image");
+        Assert.Equal("/media/p.abc123.def456", img.GetAttribute("href"));
     }
 
     [Fact]
