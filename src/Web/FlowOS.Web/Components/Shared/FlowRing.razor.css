@@ -1,6 +1,6 @@
-/* Стрічка ring — horizontal drum; active centred + take glow; neighbours recede via Y-axis
-   rotation (barrel drum effect); edges fade via mask.
-   No fills — state is colour + contrast + coming forward (component-canon §6a). */
+/* FlowRing — horizontal drum shared by the Стрічка feed ring (component-canon §6a) and the settings
+   category drum (§4a). Active centred + take colour; ±1 neighbours recede via Y-axis rotation
+   (barrel drum effect); edges fade via mask. No fills — state is colour + contrast + coming forward. */
 .fr {
     display: flex;
     align-items: center;
@@ -17,7 +17,8 @@
     perspective: 700px;
 }
 
-/* Each ring item — same width, centred label + optional badge */
+/* Each ring cell — same width, centred label + optional marker. Feed cells are 140px; the settings
+   drum widens them to 150px (contrast is colour, not size). */
 .fr-active,
 .fr-peek {
     flex: 0 0 140px;
@@ -29,7 +30,12 @@
     position: relative;
 }
 
-/* Active item — take colour + soft glow */
+.fr--settings .fr-active,
+.fr--settings .fr-peek {
+    flex-basis: 150px;
+}
+
+/* Active cell — take colour + soft glow */
 .fr-active {
     color: var(--take);
 }
@@ -41,6 +47,7 @@
     text-shadow: 0 0 8px var(--take-glow);
 }
 
+/* Count badge on the active cell (feed) */
 .fr-count {
     min-width: 16px;
     height: 16px;
@@ -53,6 +60,18 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 0 6px var(--take-glow);
+}
+
+/* ✓ marker on the active cell (settings) */
+.fr-check {
+    display: inline-flex;
+    color: var(--take);
+}
+
+.fr-check ::deep svg {
+    width: 14px;
+    height: 14px;
+    filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
 /* Peeking neighbours — barrel drum: prev recedes left, next right */
@@ -81,6 +100,23 @@
     text-overflow: ellipsis;
 }
 
+/* Locked peek (settings) — dimmer and inert, showing the lock glyph */
+.fr-peek--lk {
+    cursor: default;
+    opacity: .38;
+    pointer-events: none;
+}
+
+.fr-lkic {
+    display: inline-flex;
+    color: var(--sumi-4);
+}
+
+.fr-lkic ::deep svg {
+    width: 13px;
+    height: 13px;
+}
+
 /* Vertical stripe separators between the ring labels. A 1px hairline needs a visible tone to read
    vertically (--line-1 at 18% disappears here), so it uses --sumi-4 faded at the ends. */
 .fr-stripe {
@@ -96,7 +132,7 @@
     padding: 0;
 }
 
-/* Barrel entry animations */
+/* Barrel entry animations — clicking next: label rolls in from the right; clicking prev: from the left */
 @keyframes fr-rn {
     from { transform: rotateY(40deg); opacity: 0; }
     to   { transform: rotateY(0deg); opacity: 1; }
