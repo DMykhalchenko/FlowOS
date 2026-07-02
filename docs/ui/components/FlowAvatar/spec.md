@@ -1,9 +1,9 @@
-# FlowOuroborosAvatar — spec
+# FlowAvatar — spec
 
 | field | value |
 |---|---|
-| **Type** | `FlowOuroborosAvatar` |
-| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowOuroborosAvatar.razor` |
+| **Type** | `FlowAvatar` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowAvatar.razor` |
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §7 — Avatar (ouroboros) · TRC-AVATAR-OUROBOROS-001 |
 | **Vocabulary** | *(identity primitive)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
@@ -38,4 +38,4 @@
 ## Discrepancies / backlog
 
 - **Canon §7 update** — drop the "future ouroboros open ring" direction and the weighted-arc geometry; **keep** the discipline-light aura / nebula-hero. §7 becomes: plain thin ring on a backing + discipline-light aura, same treatment everywhere (cards = miniature). Pending smith's mockup ratification. (#1884)
-- **Simplify + rename the component:** `FlowOuroborosAvatar` → `FlowAvatar`; strip the 300° arc / weighted-**segment** / head-overlay drawing; **keep** the `Disciplines` parameter (now drives the aura hue, not arc segments); render the aura as a radial nebula instead. (#1884)
+- **Simplify + rename the component:** `FlowAvatar` → `FlowAvatar`; strip the 300° arc / weighted-**segment** / head-overlay drawing; **keep** the `Disciplines` parameter (now drives the aura hue, not arc segments); render the aura as a radial nebula instead. (#1884)

@@ -1,5 +1,5 @@
 @* FlowCard — event feed-item card, TRC-FEED-VOCAB-001.
-   Avatar: FlowOuroborosAvatar (48px, discipline-element ring).
+   Avatar: FlowAvatar (48px, discipline-element ring).
    Accent: discipline gradient −20% background (rgba fixed-stop, no left bar).
    Body: studio context + title + time/location meta + capacity dots.
    Action: open-detail chevron. *@
@@ -7,7 +7,7 @@
 
 <div class="fc-card @_elementClass @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
     <div class="fc-avatar">
-        <span class="fc-av fc-av--@_avElement" aria-hidden="true">@_initial</span>
+        <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" Size="48" />
         @if (Item.BookingId.HasValue)
         {
             <span class="fc-booked-badge" aria-label="@Localizer["Feed.Booked"]">

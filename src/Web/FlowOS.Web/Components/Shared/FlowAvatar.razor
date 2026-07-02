@@ -1,0 +1,116 @@
+@* FlowAvatar — TRC-AVATAR-OUROBOROS-001 (ratified §7 — smith)
+   The one avatar, identical everywhere: a thin FULL ring on a backing + a soft discipline-light aura,
+   with the initial (or photo) inside. Tinted by the dominant discipline; the aura is a layered radial
+   "nebula" in the person's element colours. Same treatment and glow at every size — the profile just
+   uses a larger Size. No disciplines → a neutral --sumi-4 ring, no aura. *@
+@using System.Globalization
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 @Size @Size"
+     width="@Size" height="@Size"
+     role="img"
+     aria-label="@FirstLetter"
+     pointer-events="none">
+    <defs>
+        @foreach (var a in _aura)
+        {
+            <radialGradient id="@a.Id" cx="@a.Cx" cy="@a.Cy" r="55%">
+                <stop offset="0%" stop-color="var(--@a.Colour)" stop-opacity="@a.Op" />
+                <stop offset="100%" stop-color="var(--@a.Colour)" stop-opacity="0" />
+            </radialGradient>
+        }
+        @if (!string.IsNullOrEmpty(ImageSrc))
+        {
+            <clipPath id="@_clipId"><circle cx="@_cxStr" cy="@_cyStr" r="@_innerRStr" /></clipPath>
+        }
+    </defs>
+    @foreach (var a in _aura)
+    {
+        <circle cx="@_cxStr" cy="@_cyStr" r="@_auraRStr" fill="url(#@a.Id)" />
+    }
+    <circle cx="@_cxStr" cy="@_cyStr" r="@_ringRStr" fill="var(--paper-1)" opacity="0.55" />
+    @if (!string.IsNullOrEmpty(ImageSrc))
+    {
+        <image href="@ImageSrc" x="0" y="0" width="@Size" height="@Size"
+               preserveAspectRatio="xMidYMid slice" clip-path="url(#@_clipId)" />
+    }
+    else
+    {
+        <g><text x="@_cxStr" y="@_cyStr"
+              text-anchor="middle"
+              dominant-baseline="central"
+              font-family="var(--serif)"
+              font-size="@_fontSizeStr"
+              font-weight="500"
+              fill="currentColor">@FirstLetter</text></g>
+    }
+    <circle cx="@_cxStr" cy="@_cyStr" r="@_ringRStr" fill="none"
+            stroke="var(--@_ringColour)" stroke-width="@_swStr" />
+</svg>
+@code {
+    [Parameter, EditorRequired] public string FirstLetter { get; set; } = "?";
+    /// Optional photo. When set, the image is clipped into the ring; otherwise the initial shows.
+    [Parameter] public string? ImageSrc { get; set; }
+    /// Discipline element weights. Key = element name (wood/fire/earth/metal/water).
+    /// Empty = plain --sumi-4 ring, no aura.
+    [Parameter] public IReadOnlyDictionary<string, double> Disciplines { get; set; }
+        = new Dictionary<string, double>();
+    [Parameter] public int Size { get; set; } = 48;
+
+    private const string Fallback = "sumi-4";
+    // Preset aura offsets — a small "nebula" spread (mirrors the profile hero aura).
+    private static readonly (string Cx, string Cy)[] Spots =
+        [("38%", "36%"), ("66%", "44%"), ("48%", "66%")];
+
+    private record Aura(string Id, string Colour, string Cx, string Cy, string Op);
+
+    private List<Aura> _aura = [];
+    private string _ringColour = Fallback;
+    private string _cxStr = "24";
+    private string _cyStr = "24";
+    private string _ringRStr = "20";
+    private string _innerRStr = "19";
+    private string _auraRStr = "24";
+    private string _swStr = "2.0";
+    private string _fontSizeStr = "18";
+    private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
+    private string _clipId = "clip";
+
+    protected override void OnParametersSet()
+    {
+        var cx = Size / 2.0;
+        var sw = Size <= 36 ? 1.5 : Size <= 47 ? 2.0 : 2.5;
+        var r = cx - sw - 1.0;
+        _cxStr = cx.ToString("F1", CultureInfo.InvariantCulture);
+        _cyStr = cx.ToString("F1", CultureInfo.InvariantCulture);
+        _ringRStr = r.ToString("F1", CultureInfo.InvariantCulture);
+        _innerRStr = (r - sw / 2.0).ToString("F1", CultureInfo.InvariantCulture);
+        _auraRStr = cx.ToString("F1", CultureInfo.InvariantCulture);
+        _swStr = sw.ToString("F2", CultureInfo.InvariantCulture);
+        _fontSizeStr = (Size * 0.38).ToString("F1", CultureInfo.InvariantCulture);
+        _clipId = $"clip-{_uid}";
+        Build();
+    }
+
+    private void Build()
+    {
+        _aura = [];
+        if (Disciplines.Count == 0)
+        {
+            _ringColour = Fallback;
+            return;
+        }
+
+        var sorted = Disciplines.OrderByDescending(d => d.Value).ToList();
+        _ringColour = sorted[0].Key;
+
+        // Same discipline-light aura at every size — the profile just renders a larger Size.
+        var total = sorted.Sum(d => d.Value);
+        var top = sorted.Take(Spots.Length).ToList();
+        for (var i = 0; i < top.Count; i++)
+        {
+            var share = total > 0 ? top[i].Value / total : 0;
+            var op = (0.20 + 0.30 * share).ToString("F2", CultureInfo.InvariantCulture);
+            _aura.Add(new($"aura-{_uid}-{i}", top[i].Key, Spots[i].Cx, Spots[i].Cy, op));
+        }
+    }
+}

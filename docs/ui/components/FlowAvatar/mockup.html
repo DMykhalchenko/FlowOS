@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowAvatar — one avatar (§7)</title>
+<!-- §7 ratified (smith): ONE avatar everywhere — a thin FULL ring on a backing + a soft discipline-light
+     AURA (layered radial nebula in the person's element colours), initial or photo inside. Same treatment
+     & glow at every size; the profile just uses a larger size. No ouroboros arc/gap/head. -->
+<style>
+:root{--sans:'Inter',system-ui,sans-serif;--serif:Georgia,serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;
+  --wood:#6e8c4a;--fire:#b0604f;--earth:#a8802f;--metal:#8a8f96;--water:#5578a0}
+html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;
+  --wood:#8fb15f;--fire:#c87a68;--earth:#c79a4a;--metal:#aab0b6;--water:#7592b8}
+body{margin:0;background:var(--paper);color:var(--sumi);font-family:var(--sans);padding:28px 22px}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:560px;line-height:1.5}
+.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.row{display:flex;align-items:flex-end;gap:34px;flex-wrap:wrap}
+.av{position:relative;display:grid;place-items:center;border-radius:50%}
+/* aura = layered radial nebula in element colours; ring = thin full stroke; backing = faint paper */
+.av::before{content:"";position:absolute;inset:-14%;border-radius:50%;z-index:0;
+  background:radial-gradient(38% 40% at 38% 36%,var(--e1),transparent 70%),radial-gradient(36% 38% at 66% 44%,var(--e2),transparent 72%),radial-gradient(34% 40% at 48% 66%,var(--e3),transparent 72%);
+  opacity:.55;filter:blur(1px)}
+.av .disc{position:absolute;inset:0;border-radius:50%;background:var(--paper-1);opacity:.55;z-index:1}
+.av .ring{position:absolute;inset:0;border-radius:50%;border:var(--sw) solid var(--rc);z-index:2;box-sizing:border-box}
+.av .ini{position:relative;z-index:3;font-family:var(--serif);color:var(--sumi);line-height:1}
+.s48{width:48px;height:48px;--sw:2px}.s48 .ini{font-size:18px}
+.s64{width:64px;height:64px;--sw:2.5px}.s64 .ini{font-size:24px}
+.s96{width:96px;height:96px;--sw:2.5px}.s96 .ini{font-size:37px}
+.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:10px}
+/* element mixes */
+.mix-a{--e1:var(--wood);--e2:var(--water);--e3:var(--fire);--rc:var(--wood)}
+.mix-b{--e1:var(--water);--e2:var(--metal);--e3:var(--water);--rc:var(--water)}
+.mix-n{--e1:transparent;--e2:transparent;--e3:transparent;--rc:var(--sumi-4)}
+.grp{text-align:center}
+</style></head><body>
+<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
+<h1>FlowAvatar — one avatar</h1>
+<p class="sub">The same everywhere: thin full ring + discipline-light aura (nebula in the person's element colours), initial or photo inside. Same treatment &amp; glow at every size — the profile just uses a larger size. No ouroboros arc.</p>
+<div class="row">
+  <div class="grp"><div class="av s48 mix-a"><span class="disc"></span><span class="ring"></span><span class="ini">О</span></div><div class="cap">48 · картка</div></div>
+  <div class="grp"><div class="av s64 mix-b"><span class="disc"></span><span class="ring"></span><span class="ini">М</span></div><div class="cap">64 · список</div></div>
+  <div class="grp"><div class="av s96 mix-a"><span class="disc"></span><span class="ring"></span><span class="ini">О</span></div><div class="cap">96 · профіль (крупніше, те саме свічення)</div></div>
+  <div class="grp"><div class="av s96 mix-b"><span class="disc"></span><span class="ring"></span><span class="ini">Д</span></div><div class="cap">96 · профіль (інша дисципліна)</div></div>
+  <div class="grp"><div class="av s48 mix-n"><span class="disc"></span><span class="ring"></span><span class="ini">?</span></div><div class="cap">48 · без дисциплін (нейтральне кільце)</div></div>
+</div></body></html>
