@@ -4,22 +4,21 @@
 @inject NavigationManager Nav
 
 <div class="mg-shell @(_panelDay is not null ? "mg-shell--has-panel" : "") @(_panelDay is not null && !_panelUserOpened ? "mg-shell--panel-default" : "")">
+    @* §5 header — paging arrows at the far edges, the month-year centred; a hairline separates it from the grid. *@
     <div class="mg-toolbar">
+        <button type="button"
+                class="mg-nav-btn"
+                @onclick="PrevMonth"
+                aria-label="@Localizer["Feed.NavBack"]">
+            <FlowIcon Name="chevron-left" Size="16" />
+        </button>
         <span class="mg-nav-label">@MonthLabel</span>
-        <div class="mg-nav">
-            <button type="button"
-                    class="mg-nav-btn"
-                    @onclick="PrevMonth"
-                    aria-label="@Localizer["Feed.NavBack"]">
-                <FlowIcon Name="chevron-left" Size="16" />
-            </button>
-            <button type="button"
-                    class="mg-nav-btn"
-                    @onclick="NextMonth"
-                    aria-label="@Localizer["Feed.NavForward"]">
-                <FlowIcon Name="chevron-right" Size="16" />
-            </button>
-        </div>
+        <button type="button"
+                class="mg-nav-btn"
+                @onclick="NextMonth"
+                aria-label="@Localizer["Feed.NavForward"]">
+            <FlowIcon Name="chevron-right" Size="16" />
+        </button>
     </div>
 
     @if (_state == MgState.Loading)
