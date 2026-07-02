@@ -699,7 +699,7 @@ a {
 .flow-status-badge-noshow,
 .flow-status-badge-no-show {
     background: rgba(180,35,24,.10);
-    color: #b42318;
+    color: var(--rose, #b42318);
 }
 
 .flow-status-badge-requested {
@@ -709,7 +709,7 @@ a {
 
 .flow-status-badge-failed {
     background: rgba(180,35,24,.10);
-    color: #b42318;
+    color: var(--rose, #b42318);
 }
 
 .flow-status-badge-sent {

@@ -71,6 +71,21 @@ public sealed class ThemeTokenCssGuardTests
     }
 
     [Fact]
+    public void AppCss_StatusBadges_UseRoseToken()
+    {
+        var css = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+
+        var noShowRule = ExtractRuleBlock(css, ".flow-status-badge-no-show");
+        Assert.Contains("var(--rose,", noShowRule);
+
+        var failedRule = ExtractRuleBlock(css, ".flow-status-badge-failed");
+        Assert.Contains("var(--rose,", failedRule);
+
+        Assert.DoesNotContain("color: #b42318;", css);
+    }
+
+    [Fact]
     public void RadzenTheme_DefinesQualitativeSeriesTokens_ForBothLightAndDark()
     {
         var css = File.ReadAllText(Path.Combine(
