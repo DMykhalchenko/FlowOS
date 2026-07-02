@@ -1813,8 +1813,8 @@
   <data name="Collaborations.EmptyHint" xml:space="preserve">
     <value>Студії зможуть запросити вас до співпраці, щойно ваш профіль стане активним.</value>
   </data>
-  <data name="Collaborations.StudioLabel" xml:space="preserve">
-    <value>Студія {0}…</value>
+  <data name="Collaborations.StudioLabelUnknown" xml:space="preserve">
+    <value>Студія</value>
   </data>
   <data name="Collaborations.PorukaGranted" xml:space="preserve">
     <value>Поруку надано</value>

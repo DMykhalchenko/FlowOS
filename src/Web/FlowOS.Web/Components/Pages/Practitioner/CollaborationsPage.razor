@@ -1,10 +1,14 @@
 @page "/practitioner/collaborations"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
+@inject ITenantRepository Tenants
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -30,7 +34,7 @@
     {
         @if (!string.IsNullOrWhiteSpace(_message))
         {
-            <p class="cl-message cl-message--@(_isSuccess ? "success" : "error")" role="status">@_message</p>
+            <p class="cl-message cl-message--@(_isSuccess ? "success" : "error")" role="@(_isSuccess ? "status" : "alert")">@_message</p>
         }
 
         <div class="cl-list">
@@ -38,7 +42,7 @@
             {
                 <div class="cl-card">
                     <div class="cl-card-header">
-                        <div class="cl-studio-name">@Localizer["Collaborations.StudioLabel", c.TenantId.ToString()[..8]]</div>
+                        <div class="cl-studio-name">@StudioLabel(c.TenantId)</div>
                         <div class="cl-badges">
                             @if (c.PorukaGranted)
                             {
@@ -50,7 +54,7 @@
 
                     @if (c.Status == "Invited")
                     {
-                        <div class="cl-actions">
+                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
                             <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => AcceptAsync(c.Id))">
                                 @ActionText(Localizer["Collaborations.Accept"], c.Id)
@@ -63,11 +67,11 @@
                                     @onclick="@(() => WithdrawAsync(c.Id))">
                                 @ActionText(Localizer["Collaborations.Withdraw"], c.Id)
                             </button>
-                        </div>
+                        </FlowPlate>
                     }
                     else if (c.Status == "Active")
                     {
-                        <div class="cl-actions">
+                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
                             <button class="cl-btn cl-btn--secondary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PauseAsync(c.Id))">
                                 @ActionText(Localizer["Collaborations.Pause"], c.Id)
@@ -79,24 +83,24 @@
                                     @ActionText(Localizer["Collaborations.GrantPoruka"], c.Id)
                                 </button>
                             }
-                            <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
+                            <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
                                 @Localizer["Collaborations.End"]
                             </button>
-                        </div>
+                        </FlowPlate>
                     }
                     else if (c.Status == "Paused")
                     {
-                        <div class="cl-actions">
+                        <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.Title"]">
                             <button class="cl-btn cl-btn--primary" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => ResumeAsync(c.Id))">
                                 @ActionText(Localizer["Collaborations.Resume"], c.Id)
                             </button>
-                            <button class="cl-btn cl-btn--ghost cl-btn--danger" disabled="@IsBusy(c.Id)"
+                            <button class="cl-btn cl-btn--danger" disabled="@IsBusy(c.Id)"
                                     @onclick="@(() => PromptEndAsync(c.Id))">
                                 @Localizer["Collaborations.End"]
                             </button>
-                        </div>
+                        </FlowPlate>
                     }
 
                     @if (_endingId == c.Id)
@@ -109,14 +113,14 @@
                                        value="@_endReason"
                                        @oninput="@(e => _endReason = e.Value?.ToString())" />
                             </div>
-                            <div class="cl-actions">
+                            <FlowPlate Class="cl-actions" Role="group" AriaLabel="@Localizer["Collaborations.ConfirmEnd"]">
                                 <button class="cl-btn cl-btn--danger-fill"
                                         disabled="@(string.IsNullOrWhiteSpace(_endReason) || IsBusy(c.Id))"
                                         @onclick="@(() => EndAsync(c.Id))">
                                     @Localizer["Collaborations.ConfirmEnd"]
                                 </button>
                                 <button class="cl-btn cl-btn--ghost" @onclick="CancelEnd">@Localizer["Collaborations.Cancel"]</button>
-                            </div>
+                            </FlowPlate>
                         </div>
                     }
                 </div>
@@ -130,6 +134,7 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<CollaborationDto> _collaborations = [];
+    private Dictionary<Guid, string> _studioNames = [];
     private string? _message;
     private bool _isSuccess;
     private Guid? _busyId;
@@ -163,8 +168,25 @@
 
         var list = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
         _collaborations = list.ToList();
+        await LoadStudioNamesAsync(_collaborations);
         State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
     }
+
+    // Client-side batch resolve, mirroring FeedSlotMapper.MapAsync — CollaborationDto only carries
+    // TenantId today; adding TenantName to the query/DTO is deferred as a follow-up (#1911).
+    private async Task LoadStudioNamesAsync(List<CollaborationDto> collaborations)
+    {
+        var names = new Dictionary<Guid, string>();
+        foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
+        {
+            var tenant = await Tenants.FindAsync(new TenantId(tenantId), CancellationToken.None);
+            names[tenantId] = tenant?.Name ?? Localizer["Collaborations.StudioLabelUnknown"];
+        }
+        _studioNames = names;
+    }
+
+    private string StudioLabel(Guid tenantId) =>
+        _studioNames.GetValueOrDefault(tenantId, Localizer["Collaborations.StudioLabelUnknown"]);
 
     private async Task AcceptAsync(Guid id)
     {
@@ -247,7 +269,7 @@
         }
         catch (InvalidOperationException ex)
         {
-            _message = ex.Message;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
         }
         finally { _busyId = null; }
     }
