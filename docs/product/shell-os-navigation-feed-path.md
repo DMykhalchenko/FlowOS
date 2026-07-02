@@ -5,7 +5,7 @@ Status: CONFIRMED (owner 2026-06-19, revised). The application shell: how naviga
 detail compose across devices. Mockups: `docs/ui/_mockup-17-shell-final.html` (nav/dock/fade),
 `docs/ui/_mockup-18-feed-path-detail.html` (feed-path + focus-detail), `docs/ui/_mockup-16-dock-edge.html`
 (fade study). Builds on TRC-IA-NAV-001, TRC-FEED-VOCAB-001, TRC-FEED-PROJECTION-001,
-TRC-AVATAR-OUROBOROS-001, TRC-CALENDAR-001. Code: `FlowFeed.razor` already has a Week/Month toggle +
+TRC-AVATAR-001, TRC-CALENDAR-001. Code: `FlowFeed.razor` already has a Week/Month toggle +
 day-grouping.
 
 > REVISION NOTE (owner 2026-06-19): the dock is **three** buttons, not four (Пошук removed until used;
@@ -112,14 +112,14 @@ detail (the focused step) on the right.
 
 ## Icons: type-icon vs person-avatar (distinct shapes, one light language)
 
-- **Person** (feed-item, profile) = ouroboros ring (TRC-AVATAR-OUROBOROS-001): open tapered ring of the
+- **Person** (feed-item, profile) = nebula ring (TRC-AVATAR-001): open tapered ring of the
   person's discipline-light around the first letter.
 - **Feed-type** (calendar/menu type icon) = **squircle**: a thin solid contour (rounded/cut-corner
   square), no fill, the type icon inside in the type colour. Different entities → different shapes; both
   are thin-contour light, one family.
 - Card accent = discipline gradient at −20% (rgba fixed-stop technique), NOT a left colour bar.
 - Icon PACK = **Solar** (MIT, bold-duotone), sourced via a thin adapter (TRC-ICON-ADAPTER-001). One
-  set, no hybrid. Person avatar (ouroboros) is NOT from this set.
+  set, no hybrid. Person avatar (nebula) is NOT from this set.
 
 ## CODE / IMPLEMENTATION FLAGS
 
@@ -138,11 +138,11 @@ detail (the focused step) on the right.
    narrow, master/detail on wide). Replaces the "delete vs keep FlowDataGrid" question.
 6. master fixed ~400px; detail `flex:1`. Do not widen feed-items on large screens.
 7. FADE mask at the dock level (gradient to `--paper`); not blur. Bell + gear + facet in the top bar.
-8. Type icon = squircle thin-contour; person = ouroboros ring. Keep the two shapes distinct.
+8. Type icon = squircle thin-contour; person = nebula ring. Keep the two shapes distinct.
 9. Top-bar context shows the ACTIVE FEED (mobile + web): active-window-title indicator (Стрічка / a
    launched feed / Календар), compact, collapses studio name on narrow. Indicator, not a control.
 10. Icons via the Solar adapter (TRC-ICON-ADAPTER-001): `FlowIcon` + `IIconRegistry`, embedded JSON,
-    semantic names; person avatar (ouroboros) stays separate.
+    semantic names; person avatar (nebula) stays separate.
 
 ## Status
 

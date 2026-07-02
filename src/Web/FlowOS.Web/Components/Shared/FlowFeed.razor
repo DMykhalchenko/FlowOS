@@ -67,7 +67,7 @@
                 <div class="ff-day-hdr" role="heading" aria-level="2">@group.DayLabel</div>
                 @foreach (var item in group.Items)
                 {
-                    <FlowCard Item="@item" OnOpen="@(() => OpenDetail(item))" />
+                    <FlowCard Item="@item" Depth="@DepthOf(item)" OnOpen="@(() => OpenDetail(item))" />
                 }
             </div>
         }
@@ -94,6 +94,17 @@
     private FeedState _state = FeedState.Loading;
     private DateTimeOffset _windowStart;
     private List<DayGroup> _groups = [];
+
+    // The «зараз» focus: the item nearest to now. Every row's Depth = its distance from this index in the
+    // flat sequence — the perspective anchor (§6). The focus renders full-size + lit line; others recede.
+    private int _focusIndex;
+    private List<TItem> _flat = [];
+
+    private int DepthOf(TItem item)
+    {
+        var idx = _flat.IndexOf(item);
+        return idx < 0 ? 0 : Math.Abs(idx - _focusIndex);
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -123,6 +134,8 @@
         {
             var items = await LoadItems(_windowStart, _windowStart + TimeSpan.FromDays(7));
             _groups = BuildGroups(items);
+            _flat = _groups.SelectMany(g => g.Items).ToList();
+            _focusIndex = ComputeFocusIndex(_flat);
             _state = FeedState.Loaded;
         }
         catch
@@ -137,6 +150,20 @@
             .GroupBy(i => i.FeedTime.ToLocalTime().Date)
             .Select(g => new DayGroup(g.Key.ToString("dddd, d MMMM"), g.ToList()))
             .ToList();
+
+    private static int ComputeFocusIndex(List<TItem> flat)
+    {
+        if (flat.Count == 0) return 0;
+        var now = DateTimeOffset.UtcNow;
+        var focus = 0;
+        var best = TimeSpan.MaxValue;
+        for (var i = 0; i < flat.Count; i++)
+        {
+            var delta = (flat[i].FeedTime - now).Duration();
+            if (delta < best) { best = delta; focus = i; }
+        }
+        return focus;
+    }
 
     private async Task OpenDetail(TItem item) => await OnOpenDetail.InvokeAsync(item);
 

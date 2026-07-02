@@ -1,6 +1,6 @@
 # Component Canon — display rules for controls, components, icons, avatars
 
-Trace IDs: TRC-UI-CONTROLS-001 · TRC-UI-LIGHTNESS-001 · TRC-FEED-VOCAB-001 · TRC-AVATAR-OUROBOROS-001 · TRC-ICON-ADAPTER-001
+Trace IDs: TRC-UI-CONTROLS-001 · TRC-UI-LIGHTNESS-001 · TRC-FEED-VOCAB-001 · TRC-AVATAR-001 · TRC-ICON-ADAPTER-001
 Related: #1414, #1537
 
 The single authoritative reference for **how a FlowOS control/component looks and behaves**. Derived from the эталон docs in `docs/product/` (the TRC-* above) — where this doc and a mockup disagree, the эталон wins; where the эталon is silent, this doc is the rule. Builders read this before touching `src/Web/**` UI.
@@ -86,7 +86,7 @@ Canonical renders: `brand-assets/pages/onboarding-gate.html` (settings / gate �
 
 - **Perspective is applied to EVERY object in the item — with NO distortion (ratified, smith; эталон `brand-assets/pages/flow-feeds.png`).** The **line** (bottom border), the **text**, and the **avatar** all take the perspective *together*, by distance `N` from the «зараз» focus: objects **scale** (one factor per row) and the **line shortens** (right edge anchored → left edges converge to an off-screen-right point), plus a **contrast/opacity fade**. Nothing is skewed/rotated (§6a: rotation must never distort the text you read). Focus = full size, avatar aura, lit take line under it. Two layers: `FlowFeedItem` = the object composition; `FlowFeed` = the drum that places the composition with this perspective.
 - **One unified grid, not N cards per type.** **Accent = the tuning-fork**: the graphic slot is the tallest object and **sets the row height**; every other size is `calc()`-derived from `--accent` — never per-breakpoint absolutes (essence stays ~15px, not scaled from the accent).
-- **Accent shape distinguishes the entity** (both thin-contour, one light family): **person = circle** (interim; → ouroboros ring) · **feed-type = squircle** (`border-radius:33%`, no fill, type icon inside in type colour).
+- **Accent shape distinguishes the entity** (both thin-contour, one light family): **person = circle** (interim; → nebula ring) · **feed-type = squircle** (`border-radius:33%`, no fill, type icon inside in type colour).
 - Rectangle beside accent: **left 2/3 = Контекст · Суть · Подробиці** stacked (canonical order, a stripe renders iff data present); **right 1/3 = same role-stripes, reorderable**. Roles are **semantic** — that is why an event, a payment and a CRM contact fit one frame.
 - Each row is expressed by a **constant full-width BOTTOM BORDER** (`--line-1`), no frame around the card — *not* a width-converging line (the barrel's `rotateX` does the foreshortening, §6a). **Focus row = its bottom border lit to the take line + glow** (+ avatar aura); no tonal fill. Barrel motion (`translateZ`/`rotateX` by distance from centre, with a **flat readable band** holding the focus + neighbours upright — §6a) animates `transform`+`opacity` only; `prefers-reduced-motion` → flat fade.
 - **Feed = projection, not a list.** Sources project into this vocabulary; the item carries its **next move** (assist / forward-navigation). **Detail = the same feed-item expanded**, not a separate component. (CRM/Bookings/Payments are projection providers — see `page-canon.md`.)
@@ -106,19 +106,19 @@ Visual canon: `brand-assets/pages/flow-feeds.html` (supersedes the intermediate 
 - **The gallery (profile) is the same drum, horizontal** — centre tile in focus.
 - `prefers-reduced-motion` → both drums flatten (no depth/parallax; plain list/strip).
 
-## 7. Avatar (default) — TRC-AVATAR-OUROBOROS-001
+## 7. Avatar (default) — TRC-AVATAR-001
 
-- **Default = a plain thin ring + initial** (serif) on a **backing** (подложка). The ring is a **single thin `1px` closed circle** (`--sumi-4`) — no gap, **no segmented arc** (the ouroboros geometry is dropped, smith). The disc backing is **frosted glass** (translucent `rgba(--paper2-rgb, ~.5)` + `backdrop-filter: blur`) so the aura shows through. Initial holds full contrast; active/focus → ring + initial to `--take`.
+- **Default = a plain thin ring + initial** (serif) on a **backing** (подложка). The ring is a **single thin `1px` closed circle** (`--sumi-4`) — no gap, **no segmented arc** (the nebula geometry is dropped, smith). The disc backing is **frosted glass** (translucent `rgba(--paper2-rgb, ~.5)` + `backdrop-filter: blur`) so the aura shows through. Initial holds full contrast; active/focus → ring + initial to `--take`.
 - **Glow = aura-disc of discipline-light** (KEPT — the same treatment everywhere): a radial gradient of the person's **discipline colours** (wood/fire/earth/metal/water), **diffuse with no defined outer edge** (soft falloff + blur, dissolving into paper). **Intensity ← practice** (novice faint → master strong); **hue ← disciplines**; saturation ← Довіра. Shows accumulated light across disciplines, not the current event's discipline. **On cards it is a miniature** of the profile aura (smaller blur/inset), never a different treatment.
 - **Profile hero variant:** on the profile page the aura is a **nebula background** — uneven, wispy clouds of the person's discipline colours behind/through the frosted avatar (not a neat radial). Ambient identity, not a metric; trust is never rendered as a number.
-- **No ouroboros ring.** The former "future ouroboros open ring (tapered arc, gap per glyph, arc length by mastery)" direction is **dropped** (smith, this session). Discipline signalling lives entirely in the aura, not in ring geometry.
+- **No nebula ring.** The former "future nebula open ring (tapered arc, gap per glyph, arc length by mastery)" direction is **dropped** (smith, this session). Discipline signalling lives entirely in the aura, not in ring geometry.
 
 ## 8. Icons (`FlowIcon`, TRC-ICON-ADAPTER-001)
 
 - Geometric **line** icons, `stroke: currentColor`, viewBox `0 0 24 24`. Requested by **semantic name** (`feed`, `calendar`, `profile`, `class`, `payment`, `students`, `bell`, `search`, `settings`, …) via the **Solar adapter** (`IIconRegistry`, embedded JSON, inline SVG, offline-safe) — never a Solar glyph name at the call site.
 - **Optical tiers**, sized to context: inline ~14 · nav ~18–20 · card/summary ~22 · empty-state ~34. Stroke-width context-driven; one accent fill permitted, otherwise no fills.
-- **Type icons sit in a squircle** (thin contour, type colour). **Person = ouroboros/circle, not from the icon set.** Icons may carry an optional take-glow when they ARE the accent; never colour-as-meaning alone.
-- **Accent containers are one family:** type → **squircle**, person → **ouroboros/circle**, **shell-chrome actions and standalone / empty-state lead icons → crest** — a thin `currentColor` ring via the global **`.s-crest`** utility (single source in `app.css`; padding-only → no layout shift; no fill; inherits state colour, resting `--sumi-2` → focus/active `--take`). **NavDock keeps its own bare icons** (top-bar and nav-dock may diverge); never on data-dense list rows. See icon-system-spec §Container shapes (TRC-ICON-ADAPTER-001).
+- **Type icons sit in a squircle** (thin contour, type colour). **Person = nebula/circle, not from the icon set.** Icons may carry an optional take-glow when they ARE the accent; never colour-as-meaning alone.
+- **Accent containers are one family:** type → **squircle**, person → **nebula/circle**, **shell-chrome actions and standalone / empty-state lead icons → crest** — a thin `currentColor` ring via the global **`.s-crest`** utility (single source in `app.css`; padding-only → no layout shift; no fill; inherits state colour, resting `--sumi-2` → focus/active `--take`). **NavDock keeps its own bare icons** (top-bar and nav-dock may diverge); never on data-dense list rows. See icon-system-spec §Container shapes (TRC-ICON-ADAPTER-001).
 
 ---
 

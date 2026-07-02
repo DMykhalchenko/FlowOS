@@ -42,7 +42,7 @@ else
 {
     <div class="pub-shell">
 
-        @* Hero — nebula aura + ouroboros avatar, centred *@
+        @* Hero — nebula aura + nebula avatar, centred *@
         <div class="pub-hero">
             <div class="pub-nebula" @attributes="@_nebulaAttrs" aria-hidden="true"></div>
             @foreach (var entry in AuraEntries())
@@ -53,7 +53,7 @@ else
                 @if (Profile.AvatarRef is not null)
                 {
                     <div class="pub-av-ring">
-                        <FlowOuroborosAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
+                        <FlowAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
                     </div>
                     <img src="/media/@Profile.AvatarRef"
                          class="pub-av-img"
@@ -62,7 +62,7 @@ else
                 }
                 else
                 {
-                    <FlowOuroborosAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
+                    <FlowAvatar FirstLetter="@Initials" Disciplines="@DisciplineWeights" Size="96" />
                 }
             </div>
             <h1 class="pub-name">@Profile.DisplayName</h1>
