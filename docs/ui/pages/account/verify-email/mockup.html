@@ -1,0 +1,73 @@
+<!-- Mockup for docs/ui/pages/account/verify-email/spec.md — /account/verify-email -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/verify-email</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; text-align:center; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 12px; }
+.body-copy { color:var(--sumi-2); font-size:var(--text-sm); line-height:1.6; margin:0 0 16px; }
+.body-copy.is-error { color:var(--rose); }
+.body-copy.is-success { color:var(--take); }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); display:block; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs">
+      <button data-state="pending" aria-pressed="true" onclick="showState('pending')">Neither (just registered)</button>
+      <button data-state="success" aria-pressed="false" onclick="showState('success')">?Success=true</button>
+      <button data-state="failed" aria-pressed="false" onclick="showState('failed')">?Failed=true</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="pending">
+        <h1 class="page-title">Verify your email</h1>
+        <p class="body-copy">We sent a verification link to your inbox. Click it to activate your account.</p>
+      </div>
+
+      <div class="state-panel" data-state="success">
+        <h1 class="page-title">Email verified</h1>
+        <p class="body-copy is-success">Your email has been verified.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Continue to sign in</a>
+      </div>
+
+      <div class="state-panel" data-state="failed">
+        <h1 class="page-title">Verification failed</h1>
+        <p class="body-copy is-error">That link is invalid or has expired.</p>
+        <a class="flow-link" href="../forgot-password/mockup.html">Request a new link</a>
+        <a class="flow-link" href="../sign-in/mockup.html">Back to sign in</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

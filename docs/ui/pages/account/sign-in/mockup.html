@@ -1,0 +1,115 @@
+<!-- Mockup for docs/ui/pages/account/sign-in/spec.md — /account/sign-in
+     Layout: AccountLayout. Replaces the previous 0-byte dangling file (see spec Discrepancies). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/sign-in</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; background:var(--paper); padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-card-utils { display:flex; justify-content:flex-end; margin-bottom:-16px; font-size:12px; color:var(--sumi-3); }
+.account-brand { display:flex; align-items:center; gap:8px; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); color:var(--sumi); text-decoration:none; }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--sumi); margin:0 0 20px; text-align:center; }
+.flow-field { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+.flow-field label { font-size:var(--text-sm); color:var(--sumi-2); }
+.flow-field input { border:none; border-bottom:1px solid var(--line-1); background:transparent; color:var(--sumi); font:var(--text-base) var(--sans); padding:8px 2px; outline:none; width:100%; }
+.flow-field input:focus { border-bottom-color:var(--take); }
+.flow-field-hint { font-size:11px; color:var(--sumi-3); text-align:right; }
+.auth-sheet { border:1px solid var(--line-1); border-radius:var(--r-md); margin-top:16px; overflow:hidden; display:flex; flex-direction:column; }
+.auth-sheet button { border:none; border-bottom:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi); font:13px var(--sans); padding:10px; cursor:pointer; }
+.auth-sheet button:last-child { border-bottom:none; }
+.auth-sheet button:hover { background:var(--paper-2); }
+.auth-sheet button:active { background:var(--paper-deep); }
+.auth-sheet button:focus-visible { background:var(--paper-2); outline:none; }
+.auth-dock { display:grid; grid-template-columns:1fr 1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
+.auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
+.auth-dock button:last-child { border-right:none; }
+.auth-dock button:hover { background:var(--paper-2); }
+.auth-dock button:active { background:var(--paper-deep); }
+.auth-dock button:focus-visible { background:var(--paper-2); outline:none; }
+.auth-dock button.adk-confirm { color:var(--take); }
+.banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; }
+.banner--error { color:var(--rose); background:var(--rose-lo); border-color:var(--rose-line); }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs">
+      <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready (sign-in)</button>
+      <button data-state="register" aria-pressed="false" onclick="showState('register')">Ready (register mode)</button>
+      <button data-state="error" aria-pressed="false" onclick="showState('error')">Validation failure</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <div class="account-card-utils">EN ▾</div>
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="ready">
+        <h1 class="page-title">Sign in</h1>
+        <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
+        <div class="flow-field"><label>Password</label><input type="password" placeholder="••••••••"><div class="flow-field-hint"><a class="flow-link">Forgot password?</a></div></div>
+        <div class="auth-dock">
+          <button>Register instead</button>
+          <button>Socials</button>
+          <button class="adk-confirm">Sign in</button>
+        </div>
+      </div>
+
+      <div class="state-panel" data-state="register">
+        <h1 class="page-title">Register</h1>
+        <div class="flow-field"><label>Full name</label><input placeholder="Ada Lovelace"></div>
+        <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
+        <div class="flow-field"><label>Password</label><input type="password"></div>
+        <div class="flow-field"><label>Confirm password</label><input type="password"></div>
+        <div class="auth-sheet">
+          <button>Continue with Google</button>
+          <button>Continue with Facebook</button>
+        </div>
+        <div class="auth-dock">
+          <button>Sign in instead</button>
+          <button>Hide socials</button>
+          <button class="adk-confirm">Register</button>
+        </div>
+      </div>
+
+      <div class="state-panel" data-state="error">
+        <h1 class="page-title">Sign in</h1>
+        <div class="banner banner--error" role="alert">Incorrect email or password. Please try again.</div>
+        <div class="flow-field"><label>Email</label><input type="email" value="you@studio.com"></div>
+        <div class="flow-field"><label>Password</label><input type="password"></div>
+        <div class="auth-dock">
+          <button>Register instead</button>
+          <button>Socials</button>
+          <button class="adk-confirm">Sign in</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

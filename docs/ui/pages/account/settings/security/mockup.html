@@ -1,0 +1,71 @@
+<!-- Mockup for docs/ui/pages/account/settings/security/spec.md — /account/settings/security
+     Layout: MainLayout (not AccountLayout — see spec). This route contributes only the
+     header shell; body content lives in the out-of-scope `SecuritySettingsBody` shared
+     component (its own future component-track spec), so the body area here is a labeled
+     placeholder, not an invented UI. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/settings/security</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-header { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid var(--line); }
+.flow-brand-cluster { display:flex; align-items:center; gap:16px; }
+.flow-brand { font-family:var(--serif); font-size:var(--text-lg); color:var(--sumi); text-decoration:none; }
+.role-label { font-size:12px; color:var(--sumi-3); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:3px 10px; }
+.flow-header-actions { display:flex; align-items:center; gap:14px; color:var(--sumi-3); font-size:13px; }
+.flow-hact-sep { width:1px; height:16px; background:var(--line-1); }
+.flow-content { max-width:640px; margin:0 auto; padding:40px 20px 100px; }
+.flow-eyebrow { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:0 0 4px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 28px; }
+.body-placeholder { border:1px dashed var(--line-1); border-radius:var(--r-lg); padding:28px; color:var(--sumi-3); font-size:var(--text-sm); line-height:1.6; }
+.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:0; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
+.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; border-right:1px solid var(--line); }
+.nav-dock button:last-child { border-right:none; }
+.gap-note { position:absolute; top:8px; right:8px; font-size:11px; color:var(--rose); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<header class="flow-header">
+  <div class="flow-brand-cluster">
+    <a class="flow-brand" href="#">flowOS</a>
+    <span class="role-label">Student</span>
+  </div>
+  <div class="flow-header-actions">
+    <span>EN</span><span class="flow-hact-sep"></span>
+    <span>🔔</span><span class="flow-hact-sep"></span>
+    <span>⚙</span><span class="flow-hact-sep"></span>
+    <span>Sign out</span>
+  </div>
+</header>
+<main class="flow-content" style="position:relative;">
+  <div class="flow-eyebrow">Account</div>
+  <h1 class="page-title">Security</h1>
+  <div class="body-placeholder">
+    Body content (email · password change) lives in the shared <code>SecuritySettingsBody</code>
+    component — out of this route-level spec's scope (see spec Discrepancies). This route
+    contributes only the eyebrow + heading shell shown above.
+  </div>
+  <!-- Discrepancy (see spec.md): unlike ../appearance, this page has NO back-link to
+       /me/settings — that gap is deliberately reflected here, not silently fixed. -->
+</main>
+<div class="nav-dock">
+  <button>◱ Стрічка</button>
+  <button>▦ Календар</button>
+  <button>◉ Профіль</button>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

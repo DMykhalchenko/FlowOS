@@ -1,0 +1,53 @@
+<!-- Mockup for docs/ui/pages/admin/shop/products/new/spec.md — /admin/shop/products/new -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/shop/products/new</title>
+<link rel="stylesheet" href="../../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-admin-page-header { display:flex; align-items:center; justify-content:space-between; padding:24px 24px 0; }
+.flow-eyebrow { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:0 0 4px; }
+h1 { font-family:var(--serif); font-size:var(--text-2xl); margin:0; }
+.back-link { font-size:13px; color:var(--sumi-2); text-decoration:none; }
+.flow-content { max-width:520px; margin:0 auto; padding:24px 20px 100px; }
+.field { margin-bottom:16px; }
+.field label { display:block; font-size:12px; color:var(--sumi-3); margin-bottom:4px; }
+.field input { width:100%; font:14px var(--sans); color:var(--sumi); background:var(--paper); border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; }
+.field input.err { border-color:var(--rose); }
+.field .verr { color:var(--rose); font-size:11px; margin-top:4px; }
+.row { display:flex; gap:12px; }
+.row .field { flex:1; }
+button.submit { margin-top:8px; font:14px var(--sans); font-weight:normal; color:var(--take); background:none; border:none; cursor:pointer; }
+.fix-note { font-size:11px; color:var(--take); margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="flow-admin-page-header">
+  <div><div class="flow-eyebrow">Товари</div><h1>Новий товар</h1></div>
+  <a class="back-link" href="#">‹ До товарів</a>
+</div>
+<div class="flow-content">
+  <div class="field"><label>Назва</label><input placeholder="Килимок для йоги"></div>
+  <div class="field"><label>Категорія</label><input class="err" placeholder=""><div class="verr">Категорія обов'язкова</div></div>
+  <div class="row">
+    <div class="field"><label>Ціна (грн)</label><input type="number" placeholder="850"></div>
+    <div class="field"><label>Залишок</label><input type="number" placeholder="12"></div>
+  </div>
+  <button class="submit">+ Створити товар</button>
+  <p class="fix-note">Reference-quality: real per-field inline validation (DataAnnotationsValidator) — contrast with checkout/place-order forms in this group, which lack it.</p>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

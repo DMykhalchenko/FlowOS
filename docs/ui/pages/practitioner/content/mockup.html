@@ -1,0 +1,64 @@
+<!-- Mockup for docs/ui/pages/practitioner/content/spec.md — /practitioner/content -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /practitioner/content</title>
+<!-- Tokens mirrored from src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css (source of truth). -->
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-header { display:flex; align-items:center; padding:12px 24px; border-bottom:1px solid var(--line); }
+.flow-brand { font-family:var(--serif); font-size:var(--text-lg); }
+.page { max-width:900px; margin:0 auto; padding:28px 24px 60px; }
+.eyebrow { font-size:12px; color:var(--sumi-3); text-transform:uppercase; letter-spacing:.04em; margin:0; }
+.hdr { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:20px; }
+.hdr h1 { font-family:var(--serif); font-size:22px; margin:4px 0 0; }
+.mock-btn { border:none; background:transparent; color:var(--take); font:13px var(--sans); cursor:pointer; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; color:var(--sumi-3); font-weight:400; padding:8px 4px; border-bottom:1px solid var(--line-1); }
+td { padding:12px 4px; border-bottom:1px solid var(--line); }
+.badge { font-size:11px; padding:2px 8px; border-radius:var(--r-pill); }
+.badge-published { color:var(--take); }
+.badge-draft { color:var(--sumi-3); }
+.edit-link { color:var(--sumi-2); font-size:12px; background:none; border:none; cursor:pointer; }
+.empty { text-align:center; color:var(--sumi-3); padding:60px 0; font-size:13px; }
+.gap-note { font-size:11px; color:var(--rose); margin-top:16px; }
+.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; background:var(--paper-1); border-radius:var(--r-pill); overflow:hidden; }
+.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; padding:8px 18px; border-right:1px solid var(--line); }
+.nav-dock button:last-child { border-right:none; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<header class="flow-header"><span class="flow-brand">flowOS</span></header>
+<div class="page">
+  <div class="hdr">
+    <div><p class="eyebrow">Контент-хаб</p><h1>Мій контент</h1></div>
+    <button class="mock-btn">+ Нова сторінка</button>
+  </div>
+  <table>
+    <thead><tr><th>Назва</th><th>Slug</th><th>Статус</th><th>Оновлено</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Про мою практику</td><td><code>pro-praktyku</code></td><td><span class="badge badge-published">Published</span></td><td>28 чер 2026</td><td><button class="edit-link">Редагувати</button></td></tr>
+      <tr><td>Розклад на літо</td><td><code>rozklad-lito</code></td><td><span class="badge badge-draft">Draft</span></td><td>25 чер 2026</td><td><button class="edit-link">Редагувати</button></td></tr>
+    </tbody>
+  </table>
+  <p class="empty" style="display:none">Ще немає контенту. Створіть першу сторінку.</p>
+  <p class="gap-note">Discrepancy: статус без локалізації (сирий C#-рядок). Rebuild target: FlowOS#1867.</p>
+</div>
+<div class="nav-dock">
+  <button>Стрічка</button><button>Календар</button><button>Профіль</button>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

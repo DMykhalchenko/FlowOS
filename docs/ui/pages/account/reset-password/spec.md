@@ -1,0 +1,45 @@
+# Reset password (`/account/reset-password`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/account/reset-password` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/ResetPasswordPage.razor` |
+| **Layout** | AccountLayout |
+| **Auth** | anon |
+| **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
+| **Mockup** | *(none yet)* |
+| **Эталон** | TRC-UI-AUTH-001 |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Landing page for the emailed password-reset link (`?Email=&Token=`); sets a new password and hands back to [`../sign-in/spec.md`](../sign-in/spec.md).
+
+## Component inventory
+
+Plain `<input class="flow-field">` fields (not the canon `FlowLineField`) with a **password show/hide toggle** (`FlowIcon Name="visibility"/"visibility_off"`) on both New password and Confirm password · **`AuthDock`** (back-to-sign-in · set-new-password).
+
+## Behaviour
+
+Four mutually exclusive render states, resolved in this order:
+1. **Invalid link** — `Token` or `Email` missing from the query string → inline error, no form.
+2. **Done** (`?Done=true`) — success message + inline link to sign-in; form not rendered.
+3. **Error** (`?Error=<code>`) — form rendered *with* an inline error banner above it (`mismatch` / `failed` / `missing`, localized).
+4. **Ready** — the default: hidden `Email`/`Token` fields + New password + Confirm password, posted to `/account/reset-password`.
+
+A "Back to sign-in" footer link is shown whenever the form itself is not the primary content (Done, or Invalid-link).
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| initial loading | None — state is derived synchronously from query params, no fetch. |
+| validation failure | Server round-trip only (`?Error=mismatch|failed|missing`) — no client-side password-confirmation-match check before submit. |
+| mutation pending | Not implemented — no disabled/spinner state on Set-new-password during the POST. |
+| mutation success | `Done` state. |
+| mutation failure | `Error` state, form re-rendered so the user can retry without re-navigating. |
+
+## Discrepancies / backlog
+
+- No client-side "passwords match" check — a mismatch is only caught after a full server round-trip (`error=mismatch`). Could be tightened to instant inline validation per component-canon §4a ("Validation … per-field, inline").
+- Plain `<input>` fields rather than `FlowLineField`, same drift noted on `/account/forgot-password`.

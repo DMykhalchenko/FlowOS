@@ -1,0 +1,64 @@
+<!-- Mockup for docs/ui/pages/pages/[TenantSlug]/[Slug]/spec.md — /pages/{TenantSlug}/{Slug}
+     Layout: LandingLayout — always light, no dark toggle. Tenant-scoped sibling of
+     ../../p/[ActorSlug]/pages/[PageSlug]/. More SEO-complete but has NO loading state at all
+     (spec Discrepancy) — the "loading" tab here shows that gap (blank), not a fabricated fix. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /pages/{TenantSlug}/{Slug}</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); }
+.lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
+.lp-shell { max-width:640px; margin:0 auto; padding:32px 20px 80px; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 24px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; min-height:200px; }
+.pub-header { margin-bottom:20px; }
+.pub-header time { color:var(--sumi-3); font-size:12px; }
+h1.block-heading { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 8px; }
+.block { margin-bottom:22px; line-height:1.7; color:var(--sumi-2); }
+.notfound-text { color:var(--sumi-3); font-size:var(--text-sm); }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
+.blank-gap-note { color:var(--rose); font-size:12px; padding-top:24px; }
+</style>
+</head>
+<body>
+<div class="lp-root">
+  <div class="lp-shell">
+    <div class="state-tabs">
+      <button data-state="loaded" aria-pressed="true" onclick="showState('loaded')">Loaded</button>
+      <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading (GAP — none implemented)</button>
+      <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
+    </div>
+
+    <div class="state-panel is-active" data-state="loaded">
+      <div class="pub-header"><time datetime="2026-06-15">Published June 15, 2026</time></div>
+      <h1 class="block-heading">Studio policies</h1>
+      <div class="block">Please arrive 10 minutes before class starts. Cancellations within
+      24 hours are non-refundable...</div>
+      <div class="block">Our studio provides mats, but you're welcome to bring your own.</div>
+    </div>
+
+    <div class="state-panel" data-state="loading">
+      <p class="blank-gap-note">Discrepancy: no loading branch at all — the page renders
+      BLANK here until OnParametersSetAsync resolves, unlike the sibling actor-scoped route
+      which at least shows "Loading…" text. This blank space is the accurate mockup.</p>
+    </div>
+
+    <div class="state-panel" data-state="notfound">
+      <p class="notfound-text">Page not found.</p>
+      <a class="flow-link" href="#">Go home</a>
+    </div>
+
+  </div>
+</div>
+<script>
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

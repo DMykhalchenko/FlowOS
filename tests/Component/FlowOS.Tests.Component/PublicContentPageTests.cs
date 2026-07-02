@@ -29,7 +29,9 @@ public sealed class PublicContentPageTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Contains("About Us", cut.Markup);
-            Assert.Contains("## Our story", cut.Markup);
+            // RichText Markdown now renders to HTML (#1866) — the heading appears rendered, not as raw '##'.
+            Assert.Contains("<h2>Our story</h2>", cut.Markup);
+            Assert.DoesNotContain("## Our story", cut.Markup);
         });
     }
 

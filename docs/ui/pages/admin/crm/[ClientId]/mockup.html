@@ -1,0 +1,96 @@
+<!-- Mockup for docs/ui/pages/admin/crm/[ClientId]/spec.md — /admin/crm/{ClientId}
+     Layout: AdminDisciplineGateLayout. Tokens linked from radzen-theme.css (provenance).
+     States tabbed: Ready / NotFound / Forbidden.
+     NOTE (discrepancy, not a rendering choice): this surface duplicates /admin/crm's inspector —
+     see spec.md. Mockup intentionally mirrors that inspector's markup 1:1 to make the duplication visible. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/crm/{ClientId}</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle, .state-toggle { position:fixed; top:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle { right:12px; } .state-toggle { right:220px; }
+.theme-toggle button, .state-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"], .state-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-content { max-width:640px; margin:0 auto; padding:24px 20px 100px; }
+.cdp-back { font-size:12px; color:var(--sumi-3); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.flow-panel { border:1px solid var(--line-1); border-radius:8px; background:var(--paper-1); padding:20px; margin-bottom:12px; }
+.flow-muted { color:var(--sumi-2); font-size:13px; }
+.cdp-stat-strip { display:flex; gap:22px; margin:10px 0 14px; }
+.cdp-stat { font-size:12px; color:var(--sumi-3); }
+.cdp-stat b { display:block; font-size:18px; color:var(--sumi); font-weight:700; }
+/* Ratified key language: border=panel border (plate cell, edge-to-edge, no per-key
+   border/radius/outline), static vertical hairline separators, panel-through press
+   (whole cell sinks in tone, no focus-outline). */
+.flow-plate { display:inline-flex; border:1px solid var(--line-1); border-radius:8px; overflow:hidden; }
+.flow-key { border:none; background:transparent; font:13px var(--sans); color:var(--sumi-2); padding:8px 16px; cursor:pointer; border-right:1px solid var(--line); }
+.flow-key:last-child { border-right:none; }
+.flow-key:hover, .flow-key:active, .flow-key:focus-visible { background:var(--paper-deep); outline:none; }
+.cdp-actions { display:flex; margin-bottom:16px; }
+.cdp-actions .flow-key { flex:1; font-size:12px; padding:9px 4px; text-align:center; }
+.flow-detail-list { display:grid; gap:0; margin:0; }
+.flow-detail-list > div { display:grid; grid-template-columns:90px 1fr; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+.flow-detail-list > div:last-child { border-bottom:none; }
+.flow-detail-list dt { color:var(--sumi-3); font-size:11px; font-weight:600; text-transform:uppercase; }
+.flow-detail-list dd { margin:0; font-size:13px; }
+[data-view] { display:none; } [data-view].is-active { display:block; }
+.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
+.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; border-right:1px solid var(--line); }
+.nav-dock button:last-child { border-right:none; }
+.gap-note { font-size:11px; color:var(--rose); margin-top:16px; border-top:1px dashed var(--line-1); padding-top:10px; }
+</style>
+</head>
+<body>
+<div class="state-toggle">
+  <button data-state="ready" aria-pressed="true" onclick="setView('ready')">Ready</button>
+  <button data-state="notfound" aria-pressed="false" onclick="setView('notfound')">NotFound</button>
+  <button data-state="forbidden" aria-pressed="false" onclick="setView('forbidden')">Forbidden</button>
+</div>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<main class="flow-content">
+  <div class="cdp-back">← CRM</div>
+
+  <div data-view="forbidden">
+    <section class="flow-panel" role="alert"><h2 style="margin:0 0 6px;">Access unavailable</h2><p class="flow-muted">This section isn't available for your account.</p></section>
+  </div>
+
+  <div data-view="notfound">
+    <section class="flow-panel" role="alert"><h2 style="margin:0 0 6px;">Client not found</h2><p class="flow-muted">This client may have been removed.</p></section>
+  </div>
+
+  <div data-view="ready" class="is-active">
+    <section class="flow-panel">
+      <h2 style="margin:0;font-size:18px;">Олена Коваль</h2>
+      <div class="cdp-stat-strip">
+        <div class="cdp-stat"><b>3</b>Memberships</div>
+        <div class="cdp-stat"><b>12</b>Visits</div>
+        <div class="cdp-stat"><b>Active</b>Status</div>
+      </div>
+      <div class="cdp-actions flow-plate">
+        <button class="flow-key">✎ Edit</button>
+        <button class="flow-key">◷ Membership</button>
+        <button class="flow-key">⊘ Inactivate</button>
+      </div>
+      <dl class="flow-detail-list">
+        <div><dt>Email</dt><dd>olena@example.com</dd></div>
+        <div><dt>Phone</dt><dd>+380 67 123 4567</dd></div>
+        <div><dt>Note</dt><dd class="flow-muted">Prefers evening classes.</dd></div>
+      </dl>
+      <p class="gap-note">Discrepancy: this exact card/actions/edit-form/inactivate-confirm flow is duplicated verbatim on /admin/crm's inspector (?id=…) — see spec.md, FlowOS#1864.</p>
+    </section>
+  </div>
+</main>
+<div class="nav-dock"><button>◱ Стрічка</button><button>▦ Календар</button><button>◉ Профіль</button></div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function setView(v){document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('is-active',el.dataset.view===v));document.querySelectorAll('.state-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===v));}
+</script>
+</body>
+</html>
