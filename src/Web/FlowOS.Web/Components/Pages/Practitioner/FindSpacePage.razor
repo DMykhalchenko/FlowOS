@@ -35,7 +35,14 @@
     else if (_results.Count == 0)
     {
         <div class="fsp-empty">
-            <p class="fsp-empty-text">No studios found yet. Complete your practitioner profile to improve matching.</p>
+            @if (_noDisciplinesConfigured)
+            {
+                <p class="fsp-empty-text">Set your disciplines to find studios that welcome them.</p>
+            }
+            else
+            {
+                <p class="fsp-empty-text">No studios currently welcome your disciplines. Try adjusting them.</p>
+            }
             <a class="fsp-link" href="/practitioner/profile">Edit profile</a>
         </div>
     }
@@ -69,6 +76,7 @@
     private IReadOnlyList<SpaceSearchResultDto> _results = [];
     private bool _loading = true;
     private string? _error;
+    private bool _noDisciplinesConfigured;
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,6 +93,7 @@
             if (profile is null || profile.Disciplines.Count == 0)
             {
                 _results = [];
+                _noDisciplinesConfigured = true;
                 _loading = false;
                 return;
             }
@@ -92,9 +101,9 @@
             var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
             _results = await DiscoverClient.SearchSpacesAsync(disciplineNames, CancellationToken.None);
         }
-        catch (InvalidOperationException ex)
+        catch (InvalidOperationException)
         {
-            _error = ex.Message;
+            _error = "Something went wrong while searching for studios. Please try again.";
         }
 
         _loading = false;
