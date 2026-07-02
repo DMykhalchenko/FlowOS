@@ -1,0 +1,72 @@
+<!-- Mockup for docs/ui/pages/account/tenant-unavailable/spec.md — /account/tenant-unavailable -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/tenant-unavailable</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; text-align:center; }
+.tu-icon-wrap { width:52px; height:52px; border-radius:50%; display:grid; place-items:center; margin:0 auto 16px; font-size:22px; }
+.tu-icon-wrap--incomplete { background:var(--ouchre-lo); color:var(--ouchre); }
+.tu-icon-wrap--suspended { background:var(--rose-lo); color:var(--rose); }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 12px; }
+.body-copy { color:var(--sumi-2); font-size:var(--text-sm); line-height:1.6; margin:0 0 20px; }
+.tu-action { display:block; color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); margin-bottom:10px; }
+.tu-action.secondary { color:var(--sumi-3); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs">
+      <button data-state="incomplete" aria-pressed="true" onclick="showState('incomplete')">?state=setup-incomplete</button>
+      <button data-state="suspended" aria-pressed="false" onclick="showState('suspended')">Suspended (default)</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="incomplete">
+        <div class="tu-icon-wrap tu-icon-wrap--incomplete">⚠</div>
+        <h1 class="page-title">Setup incomplete</h1>
+        <p class="body-copy">Your studio's setup isn't finished yet. Finish onboarding to continue.</p>
+        <a class="tu-action" href="../../onboarding/host/mockup.html">Continue setup</a>
+        <a class="tu-action secondary" href="../sign-out/mockup.html">Sign out</a>
+      </div>
+
+      <div class="state-panel" data-state="suspended">
+        <div class="tu-icon-wrap tu-icon-wrap--suspended">⛔</div>
+        <h1 class="page-title">Studio suspended</h1>
+        <p class="body-copy">This studio is currently suspended. Contact support if you believe this is a mistake.</p>
+        <a class="tu-action" href="mailto:support@flowos.app">Contact support</a>
+        <a class="tu-action secondary" href="../sign-out/mockup.html">Sign out</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

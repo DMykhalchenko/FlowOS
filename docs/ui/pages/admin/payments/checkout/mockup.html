@@ -1,0 +1,63 @@
+<!-- Mockup for docs/ui/pages/admin/payments/checkout/spec.md — /admin/payments/checkout -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /admin/payments/checkout</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.flow-admin-page-header { display:flex; align-items:center; justify-content:space-between; padding:24px 24px 0; }
+.flow-eyebrow { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:0 0 4px; }
+h1 { font-family:var(--serif); font-size:var(--text-2xl); margin:0; }
+.back-link { font-size:13px; color:var(--sumi-2); text-decoration:none; }
+.flow-content { max-width:520px; margin:0 auto; padding:24px 20px 100px; }
+.field { margin-bottom:16px; }
+.field label { display:block; font-size:12px; color:var(--sumi-3); margin-bottom:4px; }
+.field input, .field textarea { width:100%; font:14px var(--sans); color:var(--sumi); background:var(--paper); border:none; border-bottom:1px solid var(--line-1); border-radius:0; padding:8px 10px; }
+.row { display:flex; gap:12px; }
+.row .field { flex:1; }
+.result { border-top:1px dashed var(--line-1); margin-top:20px; padding-top:16px; }
+.result textarea { height:52px; font-family:var(--font-family-mono); font-size:11px; margin-top:8px; }
+.success-msg { color:var(--take); font-size:13px; }
+button.submit { margin-top:16px; font:14px var(--sans); font-weight:normal; color:var(--take); background:none; border:none; cursor:pointer; }
+.gap-note { font-size:11px; color:var(--rose); margin-top:24px; border-top:1px dashed var(--line-1); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="flow-admin-page-header">
+  <div><div class="flow-eyebrow">Платежі</div><h1>Новий чекаут</h1></div>
+  <a class="back-link" href="#">‹ До платежів</a>
+</div>
+<div class="flow-content">
+  <div class="field"><label>Клієнт</label><input placeholder="Пошук клієнта…"></div>
+  <div class="row">
+    <div class="field"><label>ID замовлення</label><input placeholder="order-42"></div>
+    <div class="field"><label>Сума (копійки)</label><input type="number" placeholder="120000"></div>
+  </div>
+  <div class="field"><label>Опис</label><input placeholder="Абонемент на місяць"></div>
+  <div class="row">
+    <div class="field"><label>Callback URL</label><input type="url" placeholder="https://…"></div>
+    <div class="field"><label>Return URL</label><input type="url" placeholder="https://…"></div>
+  </div>
+  <div class="result">
+    <p class="success-msg">✓ Чекаут згенеровано (id: pay_8f21)</p>
+    <label>Data<textarea readonly>eyJhY3Rpb24iOiJwYXkiLCJ2ZXJzaW9uIjozfQ==</textarea></label>
+    <label>Signature<textarea readonly>k3f9s1a0d8f7g6h5j4k3l2</textarea></label>
+  </div>
+  <button class="submit">Згенерувати чекаут →</button>
+  <p class="gap-note">Discrepancy: no per-field validation errors — an invalid amount just leaves this button disabled with no explanation, unlike the DataAnnotationsValidator-driven /admin/shop/products/new form.</p>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

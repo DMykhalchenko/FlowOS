@@ -1,0 +1,40 @@
+# Create booking (`/admin/bookings/new`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/admin/bookings/new` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/CreateBookingPage.razor` |
+| **Layout** | AdminDisciplineGateLayout |
+| **Auth** | auth (gate) |
+| **Archetype** | Admin |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | TRC-SHELL-001 |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Manually book a client into a slot on their behalf (host-initiated booking, mirrors the student-initiated booking flow at `/s/{slug}/book/{slotId}` but from the Admin side).
+
+## Component inventory
+
+`FlowCreatePanel` (breadcrumb back to `Nav.Bookings` / `/admin/bookings`) · `FlowForm` · `FlowClientPicker` · `FlowSlotPicker` · `FlowField` (read-only availability readout once a slot is picked) · `FlowButton` (submit).
+
+## Behaviour
+
+- Client and slot are picked independently; picking a slot triggers an async availability check (`booked/capacity` + an Open/Full status badge).
+- A full slot shows a warning message but does **not** block submission client-side — `CanCreate` only requires a client and a slot to be selected, not `IsOpen`. Whether the server enforces capacity is not visible from this page alone.
+- On success, navigates to `/admin/bookings` (list is the confirmation, same pattern as slot creation).
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| forbidden | Full swap to `flow-state-panel[role=alert]`. |
+| validation failure | Submit disabled until both client and slot are selected (`CanCreate`); no other client-side field validation (there are no free-text fields). |
+| mutation pending | Availability check shows "checking…" text while awaiting; submit swaps to "Creating…" and disables. |
+| mutation failure | Domain errors localized; unexpected errors get a generic fallback message. |
+
+## Discrepancies / backlog
+
+- **At-capacity slots are not blocked client-side**: the "full" warning is advisory only — `CanCreate` doesn't factor in `_slotAvailability.IsOpen`. If the server enforces capacity, the admin gets a late rejection after already filling the form; if it doesn't, this page can silently create an overbooked slot. Needs a decision (client-side block vs. confirmed server-side invariant) rather than silent pass-through — flag for whoever owns the Booking module invariants.
+- No loading indicator on initial page paint beyond the pickers themselves (no dedicated `Loading` state in the enum — only `Ready`/`Forbidden`) — consistent with this being a synchronous-ready form, not a gap.

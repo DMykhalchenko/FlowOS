@@ -1,0 +1,67 @@
+<!-- Mockup for docs/ui/pages/error/403/spec.md — /error/403
+     The role-aware reference case: action link branches on <AuthorizeView>, unlike
+     /error/404 and /error/500, which hardcode /admin/schedule. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /error/403</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; text-align:center; }
+.error-code { font-family:var(--serif); font-size:56px; color:var(--sumi-3); line-height:1; margin:0 0 8px; }
+.error-title { font-size:var(--text-xl); margin:0 0 8px; }
+.error-body { color:var(--sumi-2); font-size:var(--text-sm); margin:0 0 24px; }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.gap-note { font-size:11px; color:var(--ouchre); margin-top:20px; border-top:1px dashed var(--line-1); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs">
+      <button data-state="authed" aria-pressed="true" onclick="showState('authed')">Authorized (AuthorizeView)</button>
+      <button data-state="anon" aria-pressed="false" onclick="showState('anon')">Anonymous</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <div class="account-card-body">
+      <div class="error-code">403</div>
+      <h1 class="error-title">Forbidden</h1>
+      <p class="error-body">You don't have permission to access this page.</p>
+
+      <div class="state-panel is-active" data-state="authed">
+        <a class="flow-link" href="#">Back to workspace</a>
+      </div>
+      <div class="state-panel" data-state="anon">
+        <a class="flow-link" href="../../account/sign-in/mockup.html">Sign in</a>
+      </div>
+
+      <p class="gap-note">Good reference pattern: role-aware action via &lt;AuthorizeView&gt;.
+      No support/contact affordance though — page-canon §8's forbidden row calls for one
+      (contrast /account/tenant-unavailable's suspended branch, which has a mailto: link).</p>
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

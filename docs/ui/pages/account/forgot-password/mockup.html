@@ -1,0 +1,79 @@
+<!-- Mockup for docs/ui/pages/account/forgot-password/spec.md — /account/forgot-password -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /account/forgot-password</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:400px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 12px; text-align:center; }
+.hint { color:var(--sumi-2); font-size:var(--text-sm); text-align:center; margin:0 0 20px; line-height:1.5; }
+.flow-field { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+.flow-field label { font-size:var(--text-sm); color:var(--sumi-2); }
+.flow-field input { border:none; border-bottom:1px solid var(--line-1); background:transparent; color:var(--sumi); font:var(--text-base) var(--sans); padding:8px 2px; outline:none; width:100%; }
+.auth-dock { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
+.auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
+.auth-dock button:last-child { border-right:none; }
+.auth-dock button:hover { background:var(--paper-2); }
+.auth-dock button:active { background:var(--paper-deep); }
+.auth-dock button:focus-visible { background:var(--paper-2); outline:none; }
+.auth-dock button.adk-confirm { color:var(--take); }
+.banner--success-text { color:var(--take); text-align:center; font-size:var(--text-sm); line-height:1.6; }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); display:block; text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:400px;">
+    <div class="state-tabs">
+      <button data-state="notsent" aria-pressed="true" onclick="showState('notsent')">Not sent (default)</button>
+      <button data-state="sent" aria-pressed="false" onclick="showState('sent')">Sent (mutation success)</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="notsent">
+        <h1 class="page-title">Forgot password</h1>
+        <p class="hint">Enter the email on your account and we'll send a reset link.</p>
+        <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
+        <div class="auth-dock">
+          <button>Back to sign in</button>
+          <button class="adk-confirm">Send reset link</button>
+        </div>
+      </div>
+
+      <div class="state-panel" data-state="sent">
+        <h1 class="page-title">Check your email</h1>
+        <p class="banner--success-text">If an account exists for that email, a reset link is on its way.</p>
+        <a class="flow-link" href="../sign-in/mockup.html">Back to sign in</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

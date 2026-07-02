@@ -1,0 +1,46 @@
+# My settings (`/me/settings`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/me/settings` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Student/SettingsPage.razor` |
+| **Layout** | **MainLayout** — explicit `@layout MainLayout` override (this page opts *out* of `Student/_Imports.razor`'s default `StudentMeLayout`), matching page-canon §8's layout matrix note that settings pages override to `MainLayout`. |
+| **Auth** | auth (base `[Authorize]`, no policy) |
+| **Archetype** | Tenant-Mobile / Tenant-Desktop — the canon **editing surface** (component-canon §4a: drum + contextual dock + Guide). |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | TRC-IA-NAV-001 (onboarding gate, page-canon §5) |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+The Account/settings surface reached via the top-bar gear (page-canon §5a). This is the **only** page in the codebase that actually uses `SettingsCategoryDrum` today. **Ratified IA note (2026-07-02):** there is **no** cross-facet shared settings-drum shell — `/practitioner/settings/*`, `/admin/settings/*`, and `/account/settings/*` are each independent standalone pages with their own `@page` route, not additional cells on this drum. Unifying them into one shell is tracked separately as **#1890** (a future feature, out of scope for this blueprint pass) — this spec documents `/me/settings` exactly as it exists today.
+
+It also implements the **hard onboarding gate** (page-canon §5): a fresh Student lands here with only «Дисципліни» unlocked until disciplines are saved.
+
+## Component inventory
+
+`SettingsCategoryDrum` (the category ring, component-canon §4a) · `SecuritySettingsBody` · `RolesSettingsBody` · `DisciplineChips` · `AppearanceSettingsBody` · two `settings-linkout` rows (Practice, Content Hub — Teacher-only, navigate away to `/practitioner/settings/practice` and `/practitioner/content` rather than rendering inline) · the shell's contextual dock (`ShellDockState`, replacing the nav-dock while this surface is open, per component-canon §4a) · a Guide strip (`ShellDockState.GuideOpen`).
+
+## Behaviour
+
+- Categories are built dynamically: **Security · Role & studios · Disciplines · Appearance** always; **Practice** and **Content Hub** (as link-out rows, not inline bodies) are added only when the caller `IsInRole(Teacher)`.
+- **Hard gate**: if `ShellGate.HardGateActive` (no disciplines saved yet), the active category is forced to `disciplines`, every other category is shown but locked (`Locked: true` on the `SettingsCategory` record — visible with a lock glyph, not hidden, per page-canon §5), and the contextual dock's Close key is disabled.
+- Selecting a category is blocked entirely while the hard gate is active, except for `disciplines` itself.
+- The contextual dock (`Dock.Enter`) is re-armed on every category switch: `OnSave` only does real work for the `disciplines` category (`SubmitDisciplinesAsync`); every other category's dock save handler is a no-op `Task.CompletedTask` (see Discrepancies — the dock still shows a save key even when there's nothing to save).
+- Saving disciplines calls `StudentClient.SetDisciplinePreferencesAsync`, marks the onboarding gate complete, and navigates to `/me/feed` — the same destination as the dock's Close action.
+- Disposes cleanly: unsubscribes from `Dock.Changed` and calls `Dock.Exit()`.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| hard gate (first-run, no disciplines saved) | Every category but Disciplines locked (shown + lock glyph, dock Close disabled) — page-canon §5's documented first-run behaviour, implemented faithfully. |
+| validation failure (disciplines save) | `InvalidOperationException.Message` surfaced via `DisciplineChips`'s `Error` parameter — inline, per component-canon §4a's "per-field, inline" validation law. |
+| mutation pending | `_saving` flag guards double-submit on the disciplines save path only (the only category with a real save handler). |
+| other categories (security/role/appearance/practice/contenthub) | **No page-level loading/error/success state at all** — each renders its own body component (`SecuritySettingsBody` etc.), whose own states aren't covered by this pass (component-level, tracked separately). |
+
+## Discrepancies / backlog
+
+- **Dock save key is live even on no-op categories.** Switching to Security/Role/Appearance still arms a dock with a `Save` action bound to `() => Task.CompletedTask` — the key is present and (per `UpdateCanSave`, which only returns `true` for the `disciplines` category) likely disabled, but the *pattern* of always re-arming a save handler even where there's nothing to save is worth a second look against component-canon §4a's "the save key is the lit key" language, which implies a save action that does something.
+- **Duplicate entry points confirmed, tracked by #1890 (not fixed here):** the `security` and `appearance` categories on this drum render `SecuritySettingsBody`/`AppearanceSettingsBody` — the **exact same components** rendered by the standalone `/account/settings/security` and `/account/settings/appearance` pages (already spec'd, `../../account/settings/security/spec.md`, `../../account/settings/appearance/spec.md`, #1872). A user can reach identical security/appearance editing UI from two different routes today. #1890 (settings-drum unification) is the tracked place to resolve this, not this spec.
+- **Practice/Content Hub are link-outs, not drum cells** — despite being listed in `_categories` and rendered as ring tabs, selecting them doesn't show inline content like the other four categories; they immediately navigate away. This is a real inconsistency in what "a category in this drum" means (four render inline, two redirect) that #1890's unification work should resolve one way or the other.

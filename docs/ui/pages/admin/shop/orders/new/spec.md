@@ -1,0 +1,39 @@
+# Place order (`/admin/shop/orders/new`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/admin/shop/orders/new` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Shop/PlaceOrderPage.razor` |
+| **Layout** | AdminDisciplineGateLayout |
+| **Auth** | auth (gate) |
+| **Archetype** | Admin (create-form) |
+| **Mockup** | [`mockup.html`](mockup.html) |
+| **Эталон** | page-canon §8 (Admin archetype) — no dedicated TRC for Shop |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Place a shop order on a client's behalf — pick a client, add products one at a time (each becomes an editable line item with quantity), submit. Reached from `/admin/shop/orders`'s "Place order" action.
+
+## Component inventory
+
+`FlowClientPicker` · dynamic line-item rows (`FlowInput` quantity + remove `FlowButton` per row) · `FlowProductPicker` (add-product search) · `FlowButton` (submit) — **no `FlowForm`/`EditForm` validation wrapper**, same gap as `/admin/payments/checkout`.
+
+## Behaviour
+
+Adding an already-present product increments its quantity instead of duplicating the row. Submit is gated by a computed `CanSubmit` (client selected + at least one line item + every quantity parses as a positive int). On success, navigates back to `/admin/shop/orders`.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| forbidden | Dedicated `flow-state-panel` (no tenant resolved) |
+| empty line items | `FlowField`/line-item list only renders once at least one product has been added — no placeholder copy for the "nothing added yet" moment |
+| validation failure | **Gap** — same as checkout: submit just stays disabled, no per-field/per-row inline errors |
+| mutation success | Full navigation back to `/admin/shop/orders` — no inline confirmation |
+| mutation failure | Inline `flow-inline-message-error` |
+
+## Discrepancies / backlog
+
+- Same missing-per-field-validation gap as `/admin/payments/checkout` — contrast with `/admin/shop/products/new`'s `DataAnnotationsValidator` pattern, which should be the target to converge on.
+- No empty-state copy before any product is added (the line-items `FlowField` simply doesn't render) — a first-time user sees only the client picker and product picker with no cue that line items will appear once a product is added.

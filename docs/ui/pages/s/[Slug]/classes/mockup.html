@@ -1,0 +1,95 @@
+<!-- Mockup for docs/ui/pages/s/[Slug]/classes/spec.md — /s/{Slug}/classes
+     Layout: LandingLayout — always light, no dark toggle. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /s/{Slug}/classes</title>
+<link rel="stylesheet" href="../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); }
+.lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
+.lp-shell { max-width:640px; margin:0 auto; padding:32px 20px 80px; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 24px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.studio-header { display:flex; align-items:center; gap:14px; margin-bottom:28px; }
+.studio-avatar { width:48px; height:48px; border-radius:50%; background:var(--take-lo); color:var(--take); display:grid; place-items:center; font-weight:600; font-family:var(--serif); }
+.studio-name { font-family:var(--serif); font-size:var(--text-xl); margin:0; }
+.studio-sub { color:var(--sumi-3); font-size:var(--text-sm); margin:2px 0 0; }
+.cls-day-group { margin-bottom:24px; }
+.cls-day-label { font-size:var(--text-sm); text-transform:uppercase; letter-spacing:.06em; color:var(--sumi-3); margin:0 0 10px; }
+.cls-card { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); }
+.cls-card-main strong { display:block; font-size:var(--text-base); }
+.cls-time { color:var(--sumi-3); font-size:12px; }
+.cls-spots { font-size:var(--text-xs); color:var(--sumi-3); display:block; margin-bottom:4px; }
+.cls-spots--urgent { color:var(--rose); }
+.cls-book-link { color:var(--take); font-size:13px; text-decoration:none; }
+.loading-text, .notfound-text, .empty-text { color:var(--sumi-3); font-size:var(--text-sm); }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
+</style>
+</head>
+<body>
+<div class="lp-root">
+  <div class="lp-shell">
+    <div class="state-tabs">
+      <button data-state="loaded" aria-pressed="true" onclick="showState('loaded')">Loaded (with slots)</button>
+      <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Initial loading</button>
+      <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty data</button>
+      <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
+    </div>
+
+    <div class="state-panel is-active" data-state="loaded">
+      <div class="studio-header">
+        <div class="studio-avatar">AL</div>
+        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio · View on Google Maps</p></div>
+      </div>
+      <div class="cls-day-group">
+        <div class="cls-day-label">Today</div>
+        <div class="cls-card">
+          <div class="cls-card-main"><strong>Vinyasa Flow</strong><span class="cls-time">6:00 – 7:00 PM</span></div>
+          <div style="text-align:right;"><span class="cls-spots cls-spots--urgent">Only 2 spots left</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+        </div>
+        <div class="cls-card">
+          <div class="cls-card-main"><strong>Restorative</strong><span class="cls-time">7:30 – 8:15 PM</span></div>
+          <div style="text-align:right;"><span class="cls-spots">6 of 10 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+        </div>
+      </div>
+      <div class="cls-day-group">
+        <div class="cls-day-label">Tomorrow</div>
+        <div class="cls-card">
+          <div class="cls-card-main"><strong>Pilates Basics</strong><span class="cls-time">9:00 – 10:00 AM</span></div>
+          <div style="text-align:right;"><span class="cls-spots">8 of 12 available</span><a class="cls-book-link" href="../book/%5BSlotId%5D/mockup.html">Book →</a></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="state-panel" data-state="loading">
+      <p class="loading-text">Loading…</p>
+    </div>
+
+    <div class="state-panel" data-state="empty">
+      <div class="studio-header">
+        <div class="studio-avatar">AL</div>
+        <div><h1 class="studio-name">Ada's Yoga Loft</h1><p class="studio-sub">Downtown studio</p></div>
+      </div>
+      <p class="empty-text">No classes scheduled right now.</p>
+      <p style="font-size:11px;color:var(--rose);">Discrepancy: no follow-up action/link here —
+      page-canon §8 calls for "the one relevant next action," this is just a sentence.</p>
+    </div>
+
+    <div class="state-panel" data-state="notfound">
+      <p class="notfound-text">This studio could not be found.</p>
+      <a class="flow-link" href="#">Go home</a>
+    </div>
+
+  </div>
+</div>
+<script>
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

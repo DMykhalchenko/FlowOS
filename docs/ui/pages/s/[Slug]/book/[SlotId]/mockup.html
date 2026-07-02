@@ -1,0 +1,106 @@
+<!-- Mockup for docs/ui/pages/s/[Slug]/book/[SlotId]/spec.md — /s/{Slug}/book/{SlotId}
+     Layout: LandingLayout — always light, no dark toggle (this route IS [Authorize], the
+     conversion point, but still renders on the anonymous-browsing LandingLayout shell). -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /s/{Slug}/book/{SlotId}</title>
+<link rel="stylesheet" href="../../../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); }
+.lp-root { background:var(--paper); color:var(--sumi); min-height:100dvh; }
+.lp-shell { max-width:480px; margin:0 auto; padding:32px 20px 80px; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 24px; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.bk-slot-card { border:1px solid var(--line-1); border-radius:var(--r-lg); padding:20px; margin-bottom:20px; background:var(--paper-1); }
+.bk-slot-card.is-confirmed { border-color:var(--take); }
+.bk-slot-card strong { display:block; font-family:var(--serif); font-size:var(--text-lg); margin-bottom:4px; }
+.bk-slot-meta { color:var(--sumi-3); font-size:12px; margin:2px 0; }
+.bk-spots { font-size:12px; color:var(--sumi-3); margin-top:8px; }
+.bk-spots--urgent { color:var(--rose); }
+.bk-confirm-btn { border:none; background:none; color:var(--take); font:var(--text-base) var(--sans); text-decoration:none; cursor:pointer; padding:10px 0; }
+.bk-confirm-btn[disabled] { color:var(--sumi-3); cursor:not-allowed; }
+.banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; color:var(--rose); background:var(--rose-lo); border-color:var(--rose-line); }
+.loading-text, .notfound-text { color:var(--sumi-3); font-size:var(--text-sm); }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; }
+.success-check { color:var(--take); font-size:32px; margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="lp-root">
+  <div class="lp-shell">
+    <div class="state-tabs">
+      <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Loading</button>
+      <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready</button>
+      <button data-state="pending" aria-pressed="false" onclick="showState('pending')">Mutation pending</button>
+      <button data-state="failure" aria-pressed="false" onclick="showState('failure')">Mutation failure</button>
+      <button data-state="success" aria-pressed="false" onclick="showState('success')">Success</button>
+      <button data-state="notfound" aria-pressed="false" onclick="showState('notfound')">Not found</button>
+    </div>
+
+    <div class="state-panel" data-state="loading">
+      <p class="loading-text">Loading…</p>
+    </div>
+
+    <div class="state-panel is-active" data-state="ready">
+      <div class="bk-slot-card">
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
+      </div>
+      <button class="bk-confirm-btn">Confirm booking</button>
+    </div>
+
+    <div class="state-panel" data-state="pending">
+      <div class="bk-slot-card">
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+        <p class="bk-spots bk-spots--urgent">Only 2 spots left</p>
+      </div>
+      <button class="bk-confirm-btn" disabled>Submitting…</button>
+      <p style="font-size:11px;color:var(--take);margin-top:8px;">The one page in this facet
+      that correctly implements mutation-pending (disabled + relabeled button).</p>
+    </div>
+
+    <div class="state-panel" data-state="failure">
+      <div class="banner" role="alert">This class is already full.</div>
+      <div class="bk-slot-card">
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+      </div>
+      <button class="bk-confirm-btn">Confirm booking</button>
+    </div>
+
+    <div class="state-panel" data-state="success">
+      <div class="success-check">✓</div>
+      <div class="bk-slot-card is-confirmed">
+        <strong>Vinyasa Flow</strong>
+        <p class="bk-slot-meta">Today · 6:00 – 7:00 PM</p>
+        <p class="bk-slot-meta">Ada's Yoga Loft</p>
+      </div>
+      <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
+      <p style="font-size:11px;color:var(--rose);margin-top:8px;">Discrepancy: no payment
+      step (booking ≠ payment per §8a is correct, but the canonical pattern's pay-timing
+      choice is entirely absent), and no cancel/trust-reflection hooks after success.</p>
+    </div>
+
+    <div class="state-panel" data-state="notfound">
+      <p class="notfound-text">This class could not be found.</p>
+      <a class="flow-link" href="../classes/mockup.html">Back to classes</a>
+    </div>
+
+  </div>
+</div>
+<script>
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>

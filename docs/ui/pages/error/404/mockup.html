@@ -1,0 +1,46 @@
+<!-- Mockup for docs/ui/pages/error/404/spec.md — /error/404 -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /error/404</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:24px 16px; }
+.account-card { width:100%; max-width:400px; }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; text-align:center; }
+.error-code { font-family:var(--serif); font-size:56px; color:var(--sumi-3); line-height:1; margin:0 0 8px; }
+.error-title { font-size:var(--text-xl); margin:0 0 8px; }
+.error-body { color:var(--sumi-2); font-size:var(--text-sm); margin:0 0 24px; }
+.flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); }
+.gap-note { font-size:11px; color:var(--rose); margin-top:20px; border-top:1px dashed var(--line-1); padding-top:12px; }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div class="account-card">
+    <div class="account-card-body">
+      <div class="error-code">404</div>
+      <h1 class="error-title">Page not found</h1>
+      <p class="error-body">The page you're looking for doesn't exist or may have been moved.</p>
+      <a class="flow-link" href="#">Go to dashboard</a>
+      <p class="gap-note">Discrepancy: target is hardcoded to <code>/admin/schedule</code>
+      regardless of role/auth — shared with /error/500 and /account/sign-out's Cancel. Contrast
+      with /error/403, which is role-aware.</p>
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

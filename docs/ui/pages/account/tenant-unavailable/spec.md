@@ -1,0 +1,44 @@
+# Tenant unavailable (`/account/tenant-unavailable`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/account/tenant-unavailable` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Account/TenantUnavailablePage.razor` |
+| **Layout** | AccountLayout |
+| **Auth** | auth (reached via middleware redirect for a signed-in user whose tenant isn't usable) |
+| **Archetype** | Public-Marketing (auth surface) — see [`../sign-in/spec.md`](../sign-in/spec.md) Discrepancies |
+| **Mockup** | *(none yet)* |
+| **Эталон** | TRC-UI-AUTH-001 |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+The page-canon §8 **"tenant missing / suspended"** required state, given its own dedicated route rather than an inline banner — reached by server middleware when an authenticated user's tenant is not usable (setup incomplete or suspended).
+
+## Component inventory
+
+`FlowIcon` (warning-triangle for setup-incomplete, forbidden for suspended) inside a state-tinted wrapper (`tu-icon-wrap--<state>`) + two/three plain action links (no `AuthDock` here — see Discrepancies).
+
+## Behaviour
+
+Two states, selected by the `?state=` query parameter (anything other than literally `setup-incomplete` is treated as `suspended` — the fallback, not a third distinct case):
+
+| `?state=` | Icon | Copy | Primary action |
+|---|---|---|---|
+| `setup-incomplete` | warning-triangle | "Setup incomplete" copy | → `/onboarding/host` |
+| *(anything else, incl. absent)* | forbidden | "Suspended" copy | → `mailto:support@flowos.app` |
+
+Both states also show a secondary "Sign out" link → `/account/sign-out`.
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| tenant missing / suspended | This page *is* that state's dedicated surface — both its variants (setup-incomplete / suspended) map directly to the canon row. |
+
+No other required-states rows apply.
+
+## Discrepancies / backlog
+
+- Plain `<a class="tu-action">` links rather than `AuthDock`, unlike most of the rest of the auth funnel — worth confirming whether that's deliberate (this page has 2–3 actions of unequal weight — primary + secondary + implicit sign-out — which doesn't map cleanly onto the dock's fixed 3-key shape) or should be reconciled.
+- The suspended branch's mailto action bypasses any in-app support/contact surface — acceptable per page-canon §8 "forbidden … offer a support/contact action", but note there is no tracked/authenticated support-request flow behind it, just a raw `mailto:`.

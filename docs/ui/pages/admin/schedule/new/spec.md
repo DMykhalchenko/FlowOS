@@ -1,0 +1,41 @@
+# Create schedule slot (`/admin/schedule/new`) — page spec
+
+| field | value |
+|---|---|
+| **Route** | `/admin/schedule/new` |
+| **Page file** | `src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/CreateSlotPage.razor` |
+| **Layout** | AdminDisciplineGateLayout |
+| **Auth** | auth (gate) |
+| **Archetype** | Admin |
+| **Mockup** | `./mockup.html` |
+| **Эталон** | TRC-SHELL-001 |
+| **Status** | scaffolded — spec pending → this pass |
+
+## Purpose
+
+Create a new class slot: title, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
+
+## Component inventory
+
+`FlowCreatePanel` (title + breadcrumb back to `Nav.Schedule` / `/admin/schedule`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` · `FlowField` + `FlowInput` (title; start/end as paired `datetime-local` inputs in a `flow-field-range-group`; capacity as a number input) · `FlowIcon` (chevron between the start/end pair) · `FlowButton` (submit).
+
+## Behaviour
+
+- Start defaults to the next full hour (UTC), End defaults to Start + 1h — prefilled, not blank.
+- `datetime-local` values are wall-clock with no zone; the page treats them as UTC on parse (`AssumeUniversal|AdjustToUniversal`) — the form copy calls this out ("studio time") but the actual parse assumption is UTC, not the studio's configured time zone. Worth double-checking against `ScheduleListPage`'s use of `_studioTimeZone` for display — creation and display may reason about time zone differently.
+- Client-side guard rejects an end time at or before start, and a non-positive capacity, before calling the API.
+- On success, navigates back to `/admin/schedule` (no inline confirmation — the list is the confirmation).
+
+## Required states (page-canon §8)
+
+| State | Handling |
+|---|---|
+| forbidden | Swaps the whole panel body for a `flow-state-panel[role=alert]` if tenant resolution fails. |
+| validation failure | `DataAnnotationsValidator` + per-field `ValidationMessage` (required/max-length on title; required on start/end/capacity) plus three custom checks in code (invalid start, invalid/earlier end, invalid capacity) surfaced via the shared inline-message slot, not field-level. |
+| mutation pending | Submit button swaps label to "Creating…" and disables; no other field lock (a double-submit of *different* values while pending isn't prevented, just the button itself). |
+| mutation failure | Domain errors localized via `DomainErrorLocalizer`; unexpected errors fall back to a generic message. |
+
+## Discrepancies / backlog
+
+- **Time-zone reasoning may diverge from the list page**: creation parses `datetime-local` values as UTC directly; the list page (`ScheduleListPage`) explicitly resolves and displays `_studioTimeZone`. If a studio isn't on UTC, the "studio time" label on the create form and the actual stored/interpreted time could disagree with what the list later shows. Not confirmed as a bug from this spec pass alone — flag for the owning team to verify against `StudioSettingsClient`/`ScheduleTimeFormatter`.
+- No skeleton/loading state needed here (the form is synchronous-ready on load) — consistent with page-canon, not a gap.

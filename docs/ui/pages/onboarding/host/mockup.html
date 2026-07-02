@@ -1,0 +1,101 @@
+<!-- Mockup for docs/ui/pages/onboarding/host/spec.md — /onboarding/host
+     3-step linear wizard, client-side step state, no URL/query reflection. -->
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — /onboarding/host</title>
+<link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.state-tabs { display:flex; gap:6px; margin:0 0 20px; max-width:440px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:12px var(--sans); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.account-shell { min-height:100dvh; display:grid; place-items:center; padding:60px 16px 24px; }
+.account-card { width:100%; max-width:440px; display:flex; flex-direction:column; gap:28px; }
+.account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
+.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; }
+h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 4px; text-align:center; }
+.step-note { text-align:center; color:var(--sumi-3); font-size:11px; margin:0 0 20px; }
+.ob-group { margin-bottom:18px; }
+.ob-group label { display:block; font-size:var(--text-sm); color:var(--sumi-2); margin-bottom:6px; }
+.ob-text-input { width:100%; border:none; border-bottom:1px solid var(--line-1); background:transparent; color:var(--sumi); font:var(--text-base) var(--sans); padding:8px 2px; outline:none; }
+.ob-option { display:flex; align-items:center; gap:8px; padding:8px 0; font-size:var(--text-sm); }
+.ob-checkbox-input { accent-color: var(--take); width:16px; height:16px; }
+.auth-dock { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
+.auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
+.auth-dock button:last-child { border-right:none; }
+.auth-dock button:hover { background:var(--paper-2); }
+.auth-dock button:active { background:var(--paper-deep); }
+.auth-dock button:focus-visible { background:var(--paper-2); outline:none; }
+.auth-dock button.adk-confirm { color:var(--take); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+<div class="account-shell">
+  <div style="width:100%;max-width:440px;">
+    <div class="state-tabs">
+      <button data-state="step1" aria-pressed="true" onclick="showState('step1')">Step 1</button>
+      <button data-state="step2" aria-pressed="false" onclick="showState('step2')">Step 2</button>
+      <button data-state="step3" aria-pressed="false" onclick="showState('step3')">Step 3</button>
+    </div>
+  </div>
+  <div class="account-card">
+    <a class="account-brand" href="#">flowOS</a>
+    <div class="account-card-body">
+
+      <div class="state-panel is-active" data-state="step1">
+        <h1 class="page-title">Set up your studio</h1>
+        <p class="step-note">Step 1 of 3 — no progress indicator in code, shown here for the mockup only</p>
+        <div class="ob-group"><label>Studio name</label><input class="ob-text-input" placeholder="Ada's Yoga Loft"></div>
+        <div class="auth-dock">
+          <button>Use my name</button>
+          <button class="adk-confirm">Next</button>
+        </div>
+      </div>
+
+      <div class="state-panel" data-state="step2">
+        <h1 class="page-title">Where's it located?</h1>
+        <p class="step-note">Step 2 of 3 — both fields optional</p>
+        <div class="ob-group"><label>Street address</label><input class="ob-text-input" placeholder="Optional"></div>
+        <div class="ob-group"><label>City</label><input class="ob-text-input" placeholder="Optional"></div>
+        <div class="auth-dock">
+          <button>Back</button>
+          <button class="adk-confirm">Next</button>
+        </div>
+      </div>
+
+      <div class="state-panel" data-state="step3">
+        <h1 class="page-title">What do you teach?</h1>
+        <p class="step-note">Step 3 of 3 — checkbox grid (not the canon DisciplinePicker chip, see Discrepancies)</p>
+        <div class="ob-group">
+          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Yoga</label>
+          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input" checked> Pilates</label>
+          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Martial Arts</label>
+          <label class="ob-option"><input type="checkbox" class="ob-checkbox-input"> Dance</label>
+        </div>
+        <div class="auth-dock">
+          <button>Back</button>
+          <button class="adk-confirm">Open my studio</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
+</script>
+</body>
+</html>
