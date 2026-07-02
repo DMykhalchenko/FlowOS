@@ -1942,6 +1942,9 @@
   <data name="PractitionerSchedule.StudioLabel" xml:space="preserve">
     <value>Студія {0}</value>
   </data>
+  <data name="PractitionerSchedule.StudioLabelUnknown" xml:space="preserve">
+    <value>Студія</value>
+  </data>
   <data name="Spaces.PageTitle" xml:space="preserve">
     <value>Мої простори</value>
   </data>

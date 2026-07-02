@@ -289,7 +289,7 @@
         var idx = _studioTenantIds.IndexOf(tenantId);
         return idx >= 0
             ? Localizer["PractitionerSchedule.StudioLabel", ((char)('A' + idx)).ToString()]
-            : Localizer["PractitionerSchedule.StudioLabel", tenantId.ToString()[..6]];
+            : Localizer["PractitionerSchedule.StudioLabelUnknown"];
     }
 
     private string StudioColorIndex(Guid tenantId)
