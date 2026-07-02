@@ -1777,52 +1777,6 @@ a {
     max-width: clamp(300px, 30%, 420px);
 }
 
-/* ── Settings category drum — peek button fallback (elements now rendered via Razor markup and
-   receive Blazor scope attributes; directional rotateY transforms live in the scoped .razor.css) ── */
-.scd-peek {
-    appearance: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
-    opacity: .52;
-    transition: transform .22s ease, opacity .18s ease;
-    flex: 0 0 150px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 7px 8px;
-    position: relative;
-}
-
-.scd-peek-label {
-    font: 600 14px/1 var(--sans);
-    color: var(--sumi-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.scd-peek--lk {
-    opacity: .38;
-    cursor: default;
-    pointer-events: none;
-}
-
-.scd-peek--lk .scd-lkic {
-    display: inline-flex;
-    color: var(--sumi-4);
-}
-
-.scd-lkic svg {
-    width: 13px;
-    height: 13px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .scd-peek { transition: none; }
-}
-
 /* ── Hide browser-native number-input spinners globally ── */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {

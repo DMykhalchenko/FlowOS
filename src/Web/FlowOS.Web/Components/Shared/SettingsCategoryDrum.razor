@@ -1,58 +1,13 @@
 @* SettingsCategoryDrum — the canonical category drum for the settings surface (component-canon §4a,
-   page-canon §47-56). Active cell centred (its label IS the page title, ✓ when filled); ±1 neighbours
-   peek/dim with wrap-around and are clickable, except a locked sibling shows the lock glyph and is
-   inert. Modelled on FlowFeedGroupBar's ring geometry, kept self-contained. *@
+   page-canon §47-56). A thin adapter over FlowRing: each category becomes a ring cell — the active
+   one's label is the page title with a ✓ when filled; a locked sibling shows the lock glyph and is
+   inert. Geometry, tone, and behaviour live in FlowRing. *@
 
-@if (Categories.Count > 0)
-{
-    <div class="scd" role="tablist" aria-label="@AriaLabel">
-        @if (Categories.Count > 1)
-        {
-            @if (PrevCategory.Locked)
-            {
-                <div class="scd-peek scd-prev scd-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    <span class="scd-peek-label">@PrevCategory.Label</span>
-                    <span class="scd-lkic">@LockGlyph</span>
-                </div>
-            }
-            else
-            {
-                <button type="button" class="scd-peek scd-prev" role="tab" aria-selected="false"
-                        @onclick="SelectPrev">
-                    <span class="scd-peek-label">@PrevCategory.Label</span>
-                </button>
-            }
-            <span class="scd-stripe" role="none" aria-hidden="true"></span>
-        }
-
-        <div class="scd-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
-            <span class="scd-active-label">@Active.Label</span>
-            @if (Active.Filled)
-            {
-                <span class="scd-check" aria-hidden="true">@CheckGlyph</span>
-            }
-        </div>
-
-        @if (Categories.Count > 1)
-        {
-            <span class="scd-stripe" role="none" aria-hidden="true"></span>
-            @if (NextCategory.Locked)
-            {
-                <div class="scd-peek scd-next scd-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    <span class="scd-peek-label">@NextCategory.Label</span>
-                    <span class="scd-lkic">@LockGlyph</span>
-                </div>
-            }
-            else
-            {
-                <button type="button" class="scd-peek scd-next" role="tab" aria-selected="false"
-                        @onclick="SelectNext">
-                    <span class="scd-peek-label">@NextCategory.Label</span>
-                </button>
-            }
-        }
-    </div>
-}
+<FlowRing Items="_items"
+          ActiveId="ActiveId"
+          OnActivate="OnActivate"
+          AriaLabel="@AriaLabel"
+          Variant="FlowRingVariant.Settings" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<SettingsCategory> Categories { get; set; } = [];
@@ -60,46 +15,8 @@
     [Parameter] public EventCallback<string> OnActivate { get; set; }
     [Parameter] public string AriaLabel { get; set; } = string.Empty;
 
-    private string _enterClass = string.Empty;
+    private IReadOnlyList<FlowRingItem> _items = [];
 
-    private int ActiveIndex
-    {
-        get
-        {
-            if (Categories.Count == 0) return 0;
-            var i = ActiveId is null ? -1 : IndexOf(ActiveId);
-            return i < 0 ? 0 : i;
-        }
-    }
-
-    private SettingsCategory Active => Categories[ActiveIndex];
-    private SettingsCategory PrevCategory => Categories[(ActiveIndex - 1 + Categories.Count) % Categories.Count];
-    private SettingsCategory NextCategory => Categories[(ActiveIndex + 1) % Categories.Count];
-
-    private int IndexOf(string id)
-    {
-        for (var i = 0; i < Categories.Count; i++)
-            if (Categories[i].Id == id) return i;
-        return -1;
-    }
-
-    private Task SelectPrev()
-    {
-        _enterClass = "scd-active--rp";
-        return OnActivate.InvokeAsync(PrevCategory.Id);
-    }
-
-    private Task SelectNext()
-    {
-        _enterClass = "scd-active--rn";
-        return OnActivate.InvokeAsync(NextCategory.Id);
-    }
-
-    private static readonly MarkupString LockGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
-        "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
-
-    private static readonly MarkupString CheckGlyph = new(
-        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\">" +
-        "<path d=\"M5 12.5l4.2 4.3L19 7\"/></svg>");
+    protected override void OnParametersSet() =>
+        _items = [.. Categories.Select(c => new FlowRingItem(c.Id, c.Label, Filled: c.Filled, Locked: c.Locked))];
 }

@@ -1,37 +1,14 @@
 @* FlowFeedGroupBar — the Стрічка ring of feed groups (component-canon §6a, TRC-FEED-PROJECTION-001).
-   Active group is centred with take glow; neighbours peek (scale+opacity, same width); the ring wraps.
-   All items are 140px wide — the active is contrast not size. *@
+   A thin adapter over FlowRing: each feed group becomes a ring cell, the active one carrying its
+   unread Count badge. Geometry, tone, and behaviour live in FlowRing. *@
 
-@if (Tabs.Count > 0)
-{
-    <div class="fr" role="tablist" aria-label="@AriaLabel">
-        @if (Tabs.Count > 1)
-        {
-            <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
-                    @onclick="GoPrev" aria-label="@PrevLabel">
-                <span class="fr-peek-label">@PrevTab.Label</span>
-            </button>
-            <span class="fr-stripe" role="none" aria-hidden="true"></span>
-        }
-
-        <div class="fr-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
-            <span class="fr-active-label">@Active.Label</span>
-            @if (Active.Count is > 0)
-            {
-                <span class="fr-count" aria-label="@Active.Count">@Active.Count</span>
-            }
-        </div>
-
-        @if (Tabs.Count > 1)
-        {
-            <span class="fr-stripe" role="none" aria-hidden="true"></span>
-            <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
-                    @onclick="GoNext" aria-label="@NextLabel">
-                <span class="fr-peek-label">@NextTab.Label</span>
-            </button>
-        }
-    </div>
-}
+<FlowRing Items="_items"
+          ActiveId="ActiveId"
+          OnActivate="OnActivate"
+          AriaLabel="@AriaLabel"
+          Variant="FlowRingVariant.Feed"
+          PrevPeekLabel="@PrevLabel"
+          NextPeekLabel="@NextLabel" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<FlowFeedTab> Tabs { get; set; } = [];
@@ -41,38 +18,8 @@
     [Parameter] public string PrevLabel { get; set; } = "Попередня стрічка";
     [Parameter] public string NextLabel { get; set; } = "Наступна стрічка";
 
-    private int ActiveIndex
-    {
-        get
-        {
-            if (Tabs.Count == 0) return 0;
-            var i = ActiveId is null ? -1 : IndexOf(ActiveId);
-            return i < 0 ? 0 : i;
-        }
-    }
+    private IReadOnlyList<FlowRingItem> _items = [];
 
-    private FlowFeedTab Active => Tabs[ActiveIndex];
-    private FlowFeedTab PrevTab => Tabs[(ActiveIndex - 1 + Tabs.Count) % Tabs.Count];
-    private FlowFeedTab NextTab => Tabs[(ActiveIndex + 1) % Tabs.Count];
-
-    private int IndexOf(string id)
-    {
-        for (var i = 0; i < Tabs.Count; i++)
-            if (Tabs[i].Id == id) return i;
-        return -1;
-    }
-
-    private string _enterClass = string.Empty;
-
-    private Task GoPrev()
-    {
-        _enterClass = "fr-active--rp";
-        return OnActivate.InvokeAsync(PrevTab.Id);
-    }
-
-    private Task GoNext()
-    {
-        _enterClass = "fr-active--rn";
-        return OnActivate.InvokeAsync(NextTab.Id);
-    }
+    protected override void OnParametersSet() =>
+        _items = [.. Tabs.Select(t => new FlowRingItem(t.Id, t.Label, Count: t.Count))];
 }

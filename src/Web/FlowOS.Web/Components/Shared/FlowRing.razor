@@ -1,0 +1,116 @@
+@* FlowRing — the shared horizontal ring/drum geometry behind the Стрічка feed-group bar
+   (component-canon §6a) and the settings category drum (§4a). Active cell centred with take
+   COLOUR only (no fill/glow-box); ±1 neighbours peek via barrel rotation with wrap-around; edges
+   fade via mask. Extras layer on top: a Count badge (feed), a Filled ✓ marker, and Locked inert
+   siblings that show the lock glyph. FlowFeedGroupBar and SettingsCategoryDrum are thin adapters
+   over this component and carry no geometry of their own. *@
+
+@if (Items.Count > 0)
+{
+    <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
+        @if (Items.Count > 1)
+        {
+            @if (PrevItem.Locked)
+            {
+                <div class="fr-peek fr-prev fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
+                    <span class="fr-peek-label">@PrevItem.Label</span>
+                    <span class="fr-lkic">@LockGlyph</span>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
+                        @onclick="GoPrev" aria-label="@PrevPeekLabel">
+                    <span class="fr-peek-label">@PrevItem.Label</span>
+                </button>
+            }
+            <span class="fr-stripe" role="none" aria-hidden="true"></span>
+        }
+
+        <div class="fr-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
+            <span class="fr-active-label">@Active.Label</span>
+            @if (Active.Count is > 0)
+            {
+                <span class="fr-count" aria-label="@Active.Count">@Active.Count</span>
+            }
+            @if (Active.Filled)
+            {
+                <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
+            }
+        </div>
+
+        @if (Items.Count > 1)
+        {
+            <span class="fr-stripe" role="none" aria-hidden="true"></span>
+            @if (NextItem.Locked)
+            {
+                <div class="fr-peek fr-next fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
+                    <span class="fr-peek-label">@NextItem.Label</span>
+                    <span class="fr-lkic">@LockGlyph</span>
+                </div>
+            }
+            else
+            {
+                <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
+                        @onclick="GoNext" aria-label="@NextPeekLabel">
+                    <span class="fr-peek-label">@NextItem.Label</span>
+                </button>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<FlowRingItem> Items { get; set; } = [];
+    [Parameter] public string? ActiveId { get; set; }
+    [Parameter] public EventCallback<string> OnActivate { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = string.Empty;
+    [Parameter] public FlowRingVariant Variant { get; set; } = FlowRingVariant.Feed;
+    [Parameter] public string? PrevPeekLabel { get; set; }
+    [Parameter] public string? NextPeekLabel { get; set; }
+
+    private string _enterClass = string.Empty;
+
+    private string _rootClass => Variant == FlowRingVariant.Settings ? "fr fr--settings" : "fr";
+
+    private int ActiveIndex
+    {
+        get
+        {
+            if (Items.Count == 0) return 0;
+            var i = ActiveId is null ? -1 : IndexOf(ActiveId);
+            return i < 0 ? 0 : i;
+        }
+    }
+
+    private FlowRingItem Active => Items[ActiveIndex];
+    private FlowRingItem PrevItem => Items[(ActiveIndex - 1 + Items.Count) % Items.Count];
+    private FlowRingItem NextItem => Items[(ActiveIndex + 1) % Items.Count];
+
+    private int IndexOf(string id)
+    {
+        for (var i = 0; i < Items.Count; i++)
+            if (Items[i].Id == id) return i;
+        return -1;
+    }
+
+    private Task GoPrev()
+    {
+        _enterClass = "fr-active--rp";
+        return OnActivate.InvokeAsync(PrevItem.Id);
+    }
+
+    private Task GoNext()
+    {
+        _enterClass = "fr-active--rn";
+        return OnActivate.InvokeAsync(NextItem.Id);
+    }
+
+    private static readonly MarkupString LockGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\">" +
+        "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 018 0v3\"/></svg>");
+
+    private static readonly MarkupString CheckGlyph = new(
+        "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.1\">" +
+        "<path d=\"M5 12.5l4.2 4.3L19 7\"/></svg>");
+}
