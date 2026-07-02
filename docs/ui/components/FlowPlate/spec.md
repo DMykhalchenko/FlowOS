@@ -42,4 +42,4 @@ Per **cell**, inherited from the ratified key language: `hover` (faint cell-tone
 ## Discrepancies / backlog
 
 - **Separators owned by children, not the plate.** Today each child adds its own `::before` slit — fragile and easy to forget (a child without it breaks the rhythm). The ratified language treats separators as the **plate's structure**. → the plate should own/derive separators between its cells. Candidate refactor under #1885.
-- **`AuthDock` folds into `FlowPlate`** (its comment: "a FlowPlate of `.adk` keys") — see [component-consolidation](../../_drafts/…) (`AuthDock` → `FlowPlate` decoration).
+- **`AuthDock` folds into `FlowPlate`** (its comment: "a FlowPlate of `.adk` keys") — a component-consolidation decoration (`AuthDock` → `FlowPlate`).
