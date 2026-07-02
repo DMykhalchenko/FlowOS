@@ -196,3 +196,35 @@
 @media (min-width: 640px) {
     .fc-card { min-height: 80px; }
 }
+
+/* ── §6 feed perspective — every object scales + fades by its distance from the «зараз» focus.
+   No 3D distortion (no rotate/skew): pure scale + opacity + line-width. --k is the depth scale,
+   inherited by the row's text/avatar. The focus (fc-focus) is full-size with a lit take line. ── */
+.fc-card { --k: 1; transition: opacity .2s ease; }
+.fc-depth-1 { --k: .90; opacity: .82; }
+.fc-depth-2 { --k: .82; opacity: .60; }
+.fc-depth-3 { --k: .76; opacity: .45; }
+.fc-depth-4 { --k: .70; opacity: .35; }
+.fc-depth-1, .fc-depth-2, .fc-depth-3, .fc-depth-4 { min-height: calc(72px * var(--k)); }
+
+.fc-title  { font-size: calc(var(--text-base) * var(--k)); }
+.fc-studio { font-size: calc(var(--text-xs) * var(--k)); }
+.fc-loc    { font-size: calc(var(--text-xs) * var(--k)); }
+.fc-rtime  { font-size: calc(var(--text-base) * var(--k)); }
+.fc-avatar { transform: scale(var(--k)); transform-origin: center; }
+
+/* Focus — full contrast; its avatar nebula reads at full size; the bottom line lights to the take focus-line. */
+.fc-focus { opacity: 1; }
+.fc-focus .fc-title { font-size: calc(var(--text-base) * 1.06); }
+.fc-focus::after {
+    width: 100%;
+    height: 2px;
+    background: var(--take);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--take) 55%, transparent);
+}
+/* Recede — the hairline shortens and right-anchors as distance grows (§6). */
+.fc-depth-2::after { width: 80%; left: auto; right: 0; transform: none; }
+.fc-depth-3::after { width: 64%; left: auto; right: 0; transform: none; }
+.fc-depth-4::after { width: 52%; left: auto; right: 0; transform: none; }
+
+@media (prefers-reduced-motion: reduce) { .fc-card { transition: none; } }

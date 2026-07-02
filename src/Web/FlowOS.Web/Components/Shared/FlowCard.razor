@@ -5,7 +5,7 @@
    Action: open-detail chevron. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="fc-card @_elementClass @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
+<div class="fc-card @_elementClass fc-depth-@(Math.Min(Depth, 4)) @(Depth == 0 ? "fc-focus" : "") @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
     <div class="fc-avatar">
         <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" Size="48" />
         @if (Item.BookingId.HasValue)
@@ -67,6 +67,8 @@
 @code {
     [Parameter, EditorRequired] public IEventFeedItem Item { get; set; } = default!;
     [Parameter] public EventCallback OnOpen { get; set; }
+    /// Distance from the «зараз» focus (§6 perspective): 0 = focus (full size + lit line), higher = recede.
+    [Parameter] public int Depth { get; set; }
 
     private string _initial = "?";
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
