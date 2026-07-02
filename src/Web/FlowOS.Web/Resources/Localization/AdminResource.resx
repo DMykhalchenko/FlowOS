@@ -1813,8 +1813,8 @@
   <data name="Collaborations.EmptyHint" xml:space="preserve">
     <value>Studios can invite you to collaborate once your profile is active.</value>
   </data>
-  <data name="Collaborations.StudioLabel" xml:space="preserve">
-    <value>Studio {0}…</value>
+  <data name="Collaborations.StudioLabelUnknown" xml:space="preserve">
+    <value>Studio</value>
   </data>
   <data name="Collaborations.PorukaGranted" xml:space="preserve">
     <value>Poruka granted</value>
