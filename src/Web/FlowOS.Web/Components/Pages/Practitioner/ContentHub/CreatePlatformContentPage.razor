@@ -94,6 +94,7 @@ else
         new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
     ];
     private bool _slugManuallyEdited;
+    private Guid? _createdPageId;
 
     private void DeriveSlug()
     {
@@ -125,19 +126,23 @@ else
 
         try
         {
-            var page = await ContentClient.CreatePageAsync(
-                _actorId.Value, _model.Slug!, _model.Title!, CancellationToken.None);
+            // Create is not atomic (IPlatformContentAdminClient has no create-with-blocks call). If the
+            // page was already created on a prior attempt but the block save then failed, retry the block
+            // save against that same page instead of calling CreatePageAsync again — a second create would
+            // either orphan a blockless page or fail outright on the now-taken slug.
+            var pageId = _createdPageId ??= (await ContentClient.CreatePageAsync(
+                _actorId.Value, _model.Slug!, _model.Title!, CancellationToken.None)).Id;
 
             if (_blocks.Count > 0)
             {
                 await ContentClient.UpdatePageAsync(
-                    _actorId.Value, page.Id, _model.Title!,
+                    _actorId.Value, pageId, _model.Title!,
                     _blocks.Select(b => b.ToRequest()).ToList(),
                     metaTitle: null, metaDescription: null, ogImageUrl: null,
                     CancellationToken.None);
             }
 
-            Navigation.NavigateTo($"/practitioner/content/{page.Id}");
+            Navigation.NavigateTo($"/practitioner/content/{pageId}");
         }
         catch (InvalidOperationException ex)
         {

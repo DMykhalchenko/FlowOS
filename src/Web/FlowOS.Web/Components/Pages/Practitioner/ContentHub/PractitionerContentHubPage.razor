@@ -47,6 +47,7 @@ else
             <div class="flow-toolbar-actions">
                 <FlowButton Text="@Localizer["ContentHub.NewPage"]"
                             Icon="add"
+                            Disabled="@(_actorId is null)"
                             Click="@(() => Navigation.NavigateTo("/practitioner/content/new"))" />
             </div>
         </Toolbar>
@@ -327,7 +328,7 @@ else
             var updated = await ContentClient.PublishAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
             _inspectorSuccess = true;
             _inspectorMessage = Localizer["ContentHub.Published", updated.Title];
-            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.PublishedAt, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
         {
@@ -356,7 +357,7 @@ else
             var updated = await ContentClient.UnpublishAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
             _inspectorSuccess = true;
             _inspectorMessage = Localizer["ContentHub.Unpublished", updated.Title];
-            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.PublishedAt, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
         {
@@ -385,7 +386,7 @@ else
             var updated = await ContentClient.ArchiveAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
             _inspectorSuccess = true;
             _inspectorMessage = Localizer["ContentHub.Archived", updated.Title];
-            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.PublishedAt, updated.UpdatedAt);
         }
         catch (InvalidOperationException ex)
         {
@@ -403,12 +404,12 @@ else
         }
     }
 
-    private ContentPageListItemDto? UpdateInList(Guid id, string status, DateTimeOffset updatedAt)
+    private ContentPageListItemDto? UpdateInList(Guid id, string status, DateTimeOffset? publishedAt, DateTimeOffset updatedAt)
     {
         var idx = _pages.FindIndex(p => p.Id == id);
         if (idx < 0) return _selectedPage;
         var p = _pages[idx];
-        var updated = new ContentPageListItemDto(p.Id, p.Slug, p.Title, status, p.PublishedAt, updatedAt);
+        var updated = new ContentPageListItemDto(p.Id, p.Slug, p.Title, status, publishedAt, updatedAt);
         _pages[idx] = updated;
         return updated;
     }

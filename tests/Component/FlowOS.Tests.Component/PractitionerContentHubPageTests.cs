@@ -79,7 +79,7 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
     {
         _client.Pages = [];
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.NotNull(_client.LastRequestedStatus is null ? "seeded" : null));
+        cut.WaitForAssertion(() => Assert.Null(_client.LastRequestedStatus));
 
         var draftFilterButton = cut.FindAll("button").First(b => b.TextContent.Trim() == "Draft");
         draftFilterButton.Click();
