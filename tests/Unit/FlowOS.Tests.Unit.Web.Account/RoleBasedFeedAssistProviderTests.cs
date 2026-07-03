@@ -10,12 +10,13 @@ public sealed class RoleBasedFeedAssistProviderTests
     private readonly IFeedAssistProvider _provider = new RoleBasedFeedAssistProvider();
 
     [Fact]
-    public void StudentActual_Empty_HasThreeCardsAndChangeDisciplinesLink()
+    public void StudentActual_Empty_HasOneCardAndChangeDisciplinesLink()
     {
         var set = _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        Assert.Equal(3, set!.Cards.Count);
+        // #1886 catalog: role-expansion (become host/teacher) dropped — only «Знайти заняття» remains.
+        Assert.Single(set!.Cards);
         Assert.NotNull(set.InlineLink);
         Assert.Equal("/me/settings/disciplines", set.InlineLink!.NavigateTo);
         Assert.Contains("{disciplines}", set.SubHeadlineKey is null ? "" : "{disciplines}");
@@ -32,12 +33,13 @@ public sealed class RoleBasedFeedAssistProviderTests
     }
 
     [Fact]
-    public void PractitionerSchedule_Empty_HasThreeCards()
+    public void PractitionerSchedule_Empty_HasTwoCards()
     {
         var set = _provider.GetAssist(FeedRole.Teacher, FeedGroupPolicy.ScheduleId, FeedAssistContext.Empty);
 
         Assert.NotNull(set);
-        Assert.Equal(3, set!.Cards.Count);
+        // #1886 catalog: «Профіль» (setup) dropped — join-studio + create-class remain.
+        Assert.Equal(2, set!.Cards.Count);
         Assert.Null(set.InlineLink);
     }
 
