@@ -36,7 +36,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 ## 3. Navigation = movement TOWARD (TRC-FEED-PROJECTION-001 F2)
 
 - Correct navigation is movement **toward a named destination** ("До списку клієнтів", "До розкладу") — **not** a "← Назад" back-arrow.
-- Three distinct movements: (1) through **time** — prev/next week/month is `FlowFeed` GoBack/GoForward, **not** navigation; (2) **inward** — list → detail; (3) **toward-parent** — a named TOWARD link.
+- Three distinct movements: (1) through **time** — prev/next week/month is the feed drum's window shift (scroll / range load), **not** navigation; (2) **inward** — list → detail; (3) **toward-parent** — a named TOWARD link.
 
 ## 4. Calendar as home (TRC-CALENDAR-001)
 
@@ -91,10 +91,10 @@ The projection lives in the **Web layer** (the composition root — the only lay
 - **Contract:** `IFeedItem` (`src/Web/FlowOS.Web/Components/Shared/IFeedItem.cs`) — base shape `Id · Title · FeedTime · AccentElement`; **`IEventFeedItem`** extends it with event fields (`StartUtc/EndUtc · Instructor/Studio · Location · Capacity · BookingId`). `FeedTime` is the item's own presentation time (an event item maps `FeedTime = StartUtc`).
 - **Per-module adapters:** `Web/<Module>/*FeedItem.cs` adapt a module's Application-query DTO to `IFeedItem` (`ScheduleSlotFeedItem(ScheduleSlotDto) : IEventFeedItem`, plus `ContentPageFeedItem`, `MembershipFeedItem`, `PaymentFeedItem`). The adapter (Web) is where module data becomes a feed-item — modules expose DTOs, never feed-items.
 - **Feed sources:** `Web/Feed/*FeedSource.cs` (`StudentFeedSource`, `DiscoveryFeedSource`) fetch via a client and return `IReadOnlyList<IEventFeedItem>`; the active feed is held by `DefaultActiveFeedStore`.
-- **Host:** `FlowFeed<TItem>` (`Components/Shared/FlowFeed.razor`) — generic over the item type, lazy `LoadItems(from,to)`, `OnOpenDetail`, day-grouping. Detail = the same item expanded.
+- **Host:** the **Стрічка drum** in `FeedPage` (`Components/Pages/Student/FeedPage.razor`) — the scroll-driven perspective barrel (component-canon §6a): lazy window load, «зараз»-focused rows via `FlowCard`, end-of-feed assist, and a «в календар» terminus. Detail = the same item expanded. (A former generic `FlowFeed<TItem>` host — flat day-grouped list with prev/next chevrons — was removed in #1865: it had zero production callers and implemented none of §6a.)
 
 **Gaps vs the full "feed = projection" vision (forward work, not yet built):**
-- `FlowFeed<TItem>` currently constrains `TItem : IEventFeedItem` — event-centric. Generalising so non-event sources (CRM contact, payment, membership) are first-class **non-event** feed-items needs the host to accept `IFeedItem`, not only `IEventFeedItem`.
+- The drum consumes `IEventFeedItem` — event-centric. Generalising so non-event sources (CRM contact, payment, membership) are first-class **non-event** feed-items needs the drum + adapters to accept `IFeedItem`, not only `IEventFeedItem`.
 - **Status** and **next-move / primary-action** are carried ad-hoc today (e.g. `ScheduleSlotFeedItem` stuffs status into `StudioName`); formalising them as `IFeedItem` members is pending.
 - The **relevance predicate** (deferred "surface when apt") and **per-facet availability read-models** are conceptual — current loading is date-range lazy via `LoadItems`, not predicate-driven.
 

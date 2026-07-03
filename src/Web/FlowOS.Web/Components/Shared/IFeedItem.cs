@@ -1,6 +1,7 @@
 namespace FlowOS.Web.Components.Shared;
 
-// Base UI contract for FlowFeed<TItem>. Event-specific properties live in IEventFeedItem.
+// Base UI contract for a feed item rendered by the Стрічка drum (FeedPage). Event-specific
+// properties live in IEventFeedItem.
 public interface IFeedItem
 {
     Guid Id { get; }
