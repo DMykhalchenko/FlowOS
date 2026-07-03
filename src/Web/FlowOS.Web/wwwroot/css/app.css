@@ -92,12 +92,11 @@ a {
    surface's text colour via currentColor, so it follows nav/hover/active state
    (resting ~--sumi-2) instead of pinning a dead colour. Padding-only sizing → no
    layout shift; wrap a bare shell-slot FlowIcon, not data-dense list rows. ── */
+/* Header shell icons — bare (smith): no ring/outline; the icon itself carries the state colour.
+   Size is set at the call site via FlowIcon (enlarged in the header). */
 .s-crest {
     display: grid;
     place-items: center;
-    padding: 5px;
-    border: 1px solid currentColor;
-    border-radius: 50%;
     line-height: 0;
 }
 
