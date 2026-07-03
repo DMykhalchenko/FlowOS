@@ -226,6 +226,9 @@
   <data name="Table.ClientId" xml:space="preserve">
     <value>Client ID</value>
   </data>
+  <data name="Common.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
   <data name="Common.Publish" xml:space="preserve">
     <value>Publish</value>
   </data>

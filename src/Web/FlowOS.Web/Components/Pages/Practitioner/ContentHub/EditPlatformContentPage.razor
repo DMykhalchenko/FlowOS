@@ -6,28 +6,32 @@
 @using FlowOS.Modules.ContentHub.Application.Commands
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @inject IPlatformContentAdminClient ContentClient
+@inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>@(_page?.Title ?? "Edit page") — FlowOS</PageTitle>
+<PageTitle>@(_page?.Title ?? Localizer["EditContent.FallbackTitle"]) — FlowOS</PageTitle>
 
 @if (_forbidden)
 {
     <div class="ch-state" role="alert">
-        <p>Practitioner account could not be resolved.</p>
-        <a href="/practitioner/content">Back</a>
+        <p>@Localizer["EditContent.ForbiddenBody"]</p>
+        <a href="/practitioner/content">@Shared["Common.Back"]</a>
     </div>
 }
 else if (_loading)
 {
-    <div class="ch-state" aria-busy="true"><p class="flow-muted">Loading…</p></div>
+    <div class="ch-state" aria-busy="true"><p class="flow-muted">@Localizer["EditContent.Loading"]</p></div>
 }
 else if (_page is null)
 {
     <div class="ch-state" role="alert">
-        <p>This content page does not exist or you do not have access.</p>
-        <a href="/practitioner/content">Back</a>
+        <p>@Localizer["EditContent.NotFoundBody"]</p>
+        <a href="/practitioner/content">@Shared["Common.Back"]</a>
     </div>
 }
 else
@@ -36,59 +40,62 @@ else
 
         @* ── Top bar: back + eyebrow ─────────────────────────────────── *@
         <div class="ch-ptitle">
-            <button class="ch-back" @onclick="GoBack" aria-label="Back to Content Hub">
+            <button class="ch-back" @onclick="GoBack" aria-label="@Shared["Common.Back"]">
                 <FlowIcon Name="chevron-left" Size="18" />
             </button>
-            <span class="ch-eyebrow">Контент-хаб</span>
+            <span class="ch-eyebrow">@Shared["Nav.ContentHub"]</span>
             <span class="ch-status @BadgeClass(_page.Status)">@_page.Status</span>
         </div>
 
         @* ── Slug display row ────────────────────────────────────────── *@
         <div class="ch-slug-row">
             <FlowIcon Name="link" Size="14" />
-            <span class="ch-slug-url">/p/…/pages/<b>@(_model.Slug ?? _page.Slug)</b></span>
+            <span class="ch-slug-url">/p/@(_actorSlug ?? "…")/pages/<b>@(_model.Slug ?? _page.Slug)</b></span>
             @if (_slugChanged)
             {
-                <span class="ch-slug-badge">URL зміниться</span>
+                <span class="ch-slug-badge">@Localizer["PlatformContentEditor.SlugWillChange"]</span>
             }
         </div>
         @if (_slugChanged)
         {
             <div class="ch-slug-warn" role="alert">
-                Зміна slug переміщує публічну URL-адресу. Старі посилання перестануть працювати.
+                <p>@Localizer["PlatformContentEditor.SlugChangeWarning"]</p>
+                <FlowCheckbox Value="@_slugChangeAcknowledged"
+                              ValueChanged="@(v => _slugChangeAcknowledged = v)"
+                              Label="@Localizer["PlatformContentEditor.ConfirmSlugChange"]" />
             </div>
         }
 
         @* ── Title + Slug fields ──────────────────────────────────────── *@
         <EditForm Model="@_model" OnValidSubmit="@SaveAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
-            <FlowField Label="Назва сторінки">
-                <FlowInput Name="page-title" @bind-Value="@_model.Title" Placeholder="Назва" />
+            <FlowField Label="@Localizer["EditContent.FieldTitle"]">
+                <FlowInput Name="page-title" @bind-Value="@_model.Title" Placeholder="@Localizer["EditContent.TitlePlaceholder"]" />
                 <ValidationMessage For="@(() => _model.Title)" />
             </FlowField>
-            <FlowField Label="Slug">
-                <FlowInput Name="page-slug" @bind-Value="@_model.Slug" Placeholder="page-slug"
-                           @oninput="@OnSlugInput" />
+            <FlowField Label="@Localizer["EditContent.Slug"]">
+                <FlowInput Name="page-slug" @bind-Value="@_model.Slug" @bind-Value:after="@OnSlugChanged"
+                           Placeholder="@Localizer["EditContent.SlugPlaceholder"]" />
                 <ValidationMessage For="@(() => _model.Slug)" />
             </FlowField>
         </EditForm>
 
         @* ── Block drum ───────────────────────────────────────────────── *@
-        <div class="ch-drum" aria-label="Blocks">
+        <div class="ch-drum" aria-label="@Localizer["CreateContent.Blocks"]">
             <ContentBlockEditor Blocks="@_blocks" Disabled="@_isMutating" />
         </div>
 
         @* ── SEO (collapsed by default) ──────────────────────────────── *@
         <details class="ch-seo">
-            <summary>SEO</summary>
-            <FlowField Label="Meta title">
-                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="Назва для пошуковиків" />
+            <summary>@Localizer["EditContent.SeoSummary"]</summary>
+            <FlowField Label="@Localizer["EditContent.MetaTitle"]">
+                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="@Localizer["EditContent.MetaTitlePlaceholder"]" />
             </FlowField>
-            <FlowField Label="Meta description">
-                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="Короткий опис" />
+            <FlowField Label="@Localizer["EditContent.MetaDescription"]">
+                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="@Localizer["EditContent.MetaDescriptionPlaceholder"]" />
             </FlowField>
-            <FlowField Label="OG image URL">
-                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="https://…" />
+            <FlowField Label="@Localizer["EditContent.OgImageUrl"]">
+                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="@Localizer["EditContent.OgImagePlaceholder"]" />
             </FlowField>
         </details>
 
@@ -97,44 +104,60 @@ else
         {
             <p class="@MessageClass" role="status">@_message</p>
         }
-        <div class="ch-secondary">
-            @if (_page.Status == "Published")
-            {
-                <FlowButton Text="Скасувати публікацію" Icon="unpublished"
-                            Style="FlowButtonStyle.Secondary"
-                            Disabled="@_isMutating" Click="@UnpublishAsync" />
-            }
-            @if (_page.Status != "Archived")
-            {
-                <FlowButton Text="Архів" Icon="archive"
-                            Style="FlowButtonStyle.Destructive"
-                            Disabled="@_isMutating" Click="@ArchiveAsync" />
-            }
-        </div>
 
-        @* ── Contextual dock: Закрити · Guide · Save/Publish ─────────── *@
+        @if (_pendingAction is null)
+        {
+            <div class="ch-secondary">
+                @if (_page.Status == "Published")
+                {
+                    <FlowButton Text="@Shared["Common.Unpublish"]" Icon="unpublished"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isMutating" Click="@(() => RequestConfirm(PendingAction.Unpublish))" />
+                }
+                @if (_page.Status != "Archived")
+                {
+                    <FlowButton Text="@Shared["Common.Archive"]" Icon="archive"
+                                Style="FlowButtonStyle.Destructive"
+                                Disabled="@_isMutating" Click="@(() => RequestConfirm(PendingAction.Archive))" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="ch-secondary ch-secondary-confirm" role="alert">
+                <p>@(_pendingAction == PendingAction.Unpublish ? Localizer["PlatformContentEditor.ConfirmUnpublish"] : Localizer["PlatformContentEditor.ConfirmArchive"])</p>
+                <FlowButton Text="@Shared["Common.Yes"]" Icon="check"
+                            Style="FlowButtonStyle.Destructive"
+                            Disabled="@_isMutating" Click="@ConfirmPendingActionAsync" />
+                <FlowButton Text="@Shared["Common.No"]" Icon="close"
+                            Style="FlowButtonStyle.Secondary"
+                            Disabled="@_isMutating" Click="@(() => _pendingAction = null)" />
+            </div>
+        }
+
+        @* ── Contextual dock: Close · Guide · Save/Publish ─────────── *@
         <div class="ch-dock-fade" aria-hidden="true"></div>
-        <div class="ch-dock" role="toolbar" aria-label="Editing actions">
+        <div class="ch-dock" role="toolbar" aria-label="@Localizer["PlatformContentEditor.DockAria"]">
             <button class="ch-dk" @onclick="GoBack">
                 <FlowIcon Name="close" Size="20" />
-                <span>Закрити</span>
+                <span>@Localizer["PlatformContentEditor.Close"]</span>
             </button>
-            <button class="ch-dk" disabled title="Guide — coming soon">
+            <button class="ch-dk" disabled title="@Localizer["PlatformContentEditor.GuideComingSoon"]">
                 <FlowIcon Name="guide" Size="20" />
-                <span>Guide</span>
+                <span>@Localizer["PlatformContentEditor.Guide"]</span>
             </button>
             @if (_page.Status == "Published")
             {
-                <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@_isMutating">
+                <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@(_isMutating || !CanSave)">
                     <FlowIcon Name="save" Size="20" />
-                    <span>@(_isMutating ? "…" : "Зберегти")</span>
+                    <span>@(_isMutating ? Localizer["EditContent.Saving"] : Localizer["EditContent.Save"])</span>
                 </button>
             }
             else
             {
-                <button class="ch-dk ch-dk-prim" @onclick="SaveThenPublishAsync" disabled="@_isMutating">
+                <button class="ch-dk ch-dk-prim" @onclick="SaveThenPublishAsync" disabled="@(_isMutating || !CanSave)">
                     <FlowIcon Name="publish" Size="20" />
-                    <span>@(_isMutating ? "…" : "Опублікувати")</span>
+                    <span>@(_isMutating ? Localizer["EditContent.Saving"] : Shared["Common.Publish"])</span>
                 </button>
             }
         </div>
@@ -150,15 +173,20 @@ else
 
     private ContentPageDto? _page;
     private PlatformActorId? _actorId;
+    private string? _actorSlug;
     private string? _message;
     private bool _isSuccess;
     private bool _isMutating;
     private bool _loading = true;
     private bool _forbidden;
     private bool _slugChanged;
+    private bool _slugChangeAcknowledged;
+    private PendingAction? _pendingAction;
 
     private readonly List<ContentBlockEditorItem> _blocks = [];
     private readonly EditModel _model = new();
+
+    private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -177,6 +205,12 @@ else
             return;
         }
 
+        if (_actorSlug is null)
+        {
+            var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+            _actorSlug = profile?.Slug;
+        }
+
         await LoadPageAsync();
     }
 
@@ -184,6 +218,7 @@ else
     {
         _loading = true;
         _slugChanged = false;
+        _slugChangeAcknowledged = false;
 
         try
         {
@@ -206,51 +241,34 @@ else
         _model.OgImageUrl = page.OgImageUrl;
 
         _blocks.Clear();
-        foreach (var b in page.Blocks.OrderBy(x => x.Order))
-        {
-            _blocks.Add(new ContentBlockEditorItem
-            {
-                ExistingId = b.Id,
-                BlockType = b.BlockType,
-                Order = b.Order,
-                HeadingText = b.HeadingText,
-                HeadingLevel = b.HeadingLevel ?? 2,
-                Markdown = b.Markdown,
-                CtaLabel = b.CtaLabel,
-                CtaUrl = b.CtaUrl,
-                EmbedUrl = b.EmbedUrl,
-                EmbedCaption = b.EmbedCaption,
-                ImageMediaRef = b.ImageMediaRef,
-                ImageAltText = b.ImageAltText,
-                ImageCaption = b.ImageCaption,
-                GalleryItems = b.GalleryItems?
-                    .Select(g => new GalleryEditorItem { MediaRef = g.MediaRef, AltText = g.AltText, Caption = g.Caption })
-                    .ToList() ?? []
-            });
-        }
+        _blocks.AddRange(page.Blocks.OrderBy(b => b.Order).Select(b => b.ToEditorItem()));
     }
 
-    private void OnSlugInput(ChangeEventArgs e)
+    private void OnSlugChanged()
     {
-        _model.Slug = e.Value?.ToString();
         _slugChanged = _model.Slug != _page?.Slug;
+        if (!_slugChanged) _slugChangeAcknowledged = false;
     }
 
     private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
-    private IReadOnlyList<ContentBlockRequest> BuildBlockRequests() =>
-        _blocks.Select((b, i) => new ContentBlockRequest(
-            b.BlockType, i + 1,
-            b.HeadingText, b.HeadingLevel,
-            b.Markdown,
-            b.CtaLabel, b.CtaUrl,
-            b.EmbedUrl, b.EmbedCaption,
-            b.ImageMediaRef, b.ImageAltText, b.ImageCaption,
-            b.GalleryItems.Select(g => new GalleryItemRequest(g.MediaRef, g.AltText, g.Caption)).ToList())).ToList();
+    private void RequestConfirm(PendingAction action) => _pendingAction = action;
+
+    private Task ConfirmPendingActionAsync(MouseEventArgs args)
+    {
+        var action = _pendingAction;
+        _pendingAction = null;
+        return action switch
+        {
+            PendingAction.Unpublish => UnpublishAsync(args),
+            PendingAction.Archive => ArchiveAsync(args),
+            _ => Task.CompletedTask
+        };
+    }
 
     private async Task SaveAsync()
     {
-        if (_actorId is null || _page is null) return;
+        if (_actorId is null || _page is null || !CanSave) return;
 
         _isMutating = true;
         _message = null;
@@ -262,15 +280,16 @@ else
                 _page = await ContentClient.ChangeSlugAsync(
                     _actorId.Value, Id, _model.Slug, CancellationToken.None);
                 _slugChanged = false;
+                _slugChangeAcknowledged = false;
             }
 
             _page = await ContentClient.UpdatePageAsync(
-                _actorId.Value, Id, _model.Title!, BuildBlockRequests(),
+                _actorId.Value, Id, _model.Title!, _blocks.Select(b => b.ToRequest()).ToList(),
                 _model.MetaTitle, _model.MetaDescription, _model.OgImageUrl,
                 CancellationToken.None);
 
             _isSuccess = true;
-            _message = "Збережено.";
+            _message = Localizer["EditContent.Saved"];
             PopulateModel(_page);
         }
         catch (InvalidOperationException ex)
@@ -281,7 +300,7 @@ else
         catch
         {
             _isSuccess = false;
-            _message = "Сталася помилка.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -306,7 +325,7 @@ else
         {
             _page = await ContentClient.PublishAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Опубліковано.";
+            _message = Localizer["EditContent.PublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -316,7 +335,7 @@ else
         catch
         {
             _isSuccess = false;
-            _message = "Сталася помилка.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -334,7 +353,7 @@ else
         {
             _page = await ContentClient.UnpublishAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Публікацію скасовано.";
+            _message = Localizer["EditContent.UnpublishedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -344,7 +363,7 @@ else
         catch
         {
             _isSuccess = false;
-            _message = "Сталася помилка.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -362,7 +381,7 @@ else
         {
             _page = await ContentClient.ArchiveAsync(_actorId.Value, Id, CancellationToken.None);
             _isSuccess = true;
-            _message = "Заархівовано.";
+            _message = Localizer["EditContent.ArchivedMsg"];
         }
         catch (InvalidOperationException ex)
         {
@@ -372,7 +391,7 @@ else
         catch
         {
             _isSuccess = false;
-            _message = "Сталася помилка.";
+            _message = Shared["Common.UnexpectedError"];
         }
         finally
         {
@@ -387,6 +406,8 @@ else
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
+
+    private enum PendingAction { Unpublish, Archive }
 
     private sealed class EditModel
     {

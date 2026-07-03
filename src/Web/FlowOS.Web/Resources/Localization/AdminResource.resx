@@ -1084,6 +1084,9 @@
   <data name="ContentHub.ColPublished" xml:space="preserve">
     <value>Published</value>
   </data>
+  <data name="ContentHub.MyContentTitle" xml:space="preserve">
+    <value>My content</value>
+  </data>
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>New Page</value>
   </data>
@@ -1110,6 +1113,9 @@
   </data>
   <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
     <value>about-us</value>
+  </data>
+  <data name="CreateContent.Blocks" xml:space="preserve">
+    <value>Blocks</value>
   </data>
   <data name="CreateContent.Body" xml:space="preserve">
     <value>Body (Markdown)</value>
@@ -1215,6 +1221,33 @@
   </data>
   <data name="EditContent.ArchivedMsg" xml:space="preserve">
     <value>Page archived.</value>
+  </data>
+  <data name="PlatformContentEditor.SlugWillChange" xml:space="preserve">
+    <value>URL will change</value>
+  </data>
+  <data name="PlatformContentEditor.SlugChangeWarning" xml:space="preserve">
+    <value>Changing the slug moves the public URL. Old links will stop working.</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmSlugChange" xml:space="preserve">
+    <value>I understand the public URL will change</value>
+  </data>
+  <data name="PlatformContentEditor.DockAria" xml:space="preserve">
+    <value>Editing actions</value>
+  </data>
+  <data name="PlatformContentEditor.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PlatformContentEditor.Guide" xml:space="preserve">
+    <value>Guide</value>
+  </data>
+  <data name="PlatformContentEditor.GuideComingSoon" xml:space="preserve">
+    <value>Guide — coming soon</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmUnpublish" xml:space="preserve">
+    <value>Unpublish this page? It will no longer be publicly visible.</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
+    <value>Archive this page? It will be hidden and marked archived.</value>
   </data>
   <data name="Attendance.PageTitle" xml:space="preserve">
     <value>Attendance</value>

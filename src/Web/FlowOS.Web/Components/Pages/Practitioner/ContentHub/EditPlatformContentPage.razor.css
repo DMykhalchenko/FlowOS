@@ -137,6 +137,17 @@
     flex-wrap: wrap;
 }
 
+.ch-secondary-confirm {
+    align-items: center;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ch-secondary-confirm p {
+    flex-basis: 100%;
+    margin: 0 0 4px;
+}
+
 /* ── Contextual dock ───────────────────────────────────────── */
 
 .ch-dock-fade {

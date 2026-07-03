@@ -48,7 +48,19 @@ else
             {
                 @if (block.BlockType == "Heading" && block.HeadingText is not null)
                 {
-                    @((MarkupString)$"<h{block.HeadingLevel ?? 2} class=\"pub-content-heading\">{System.Net.WebUtility.HtmlEncode(block.HeadingText)}</h{block.HeadingLevel ?? 2}>")
+                    @switch (block.HeadingLevel)
+                    {
+                        case 1:
+                        case 2:
+                            <h2 class="pub-content-h2">@block.HeadingText</h2>
+                            break;
+                        case 3:
+                            <h3 class="pub-content-h3">@block.HeadingText</h3>
+                            break;
+                        default:
+                            <h4 class="pub-content-h4">@block.HeadingText</h4>
+                            break;
+                    }
                 }
                 else if (block.BlockType == "RichText" && block.Markdown is not null)
                 {

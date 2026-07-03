@@ -1084,6 +1084,9 @@
   <data name="ContentHub.ColPublished" xml:space="preserve">
     <value>Опубліковано</value>
   </data>
+  <data name="ContentHub.MyContentTitle" xml:space="preserve">
+    <value>Мій контент</value>
+  </data>
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>Нова сторінка</value>
   </data>
@@ -1110,6 +1113,9 @@
   </data>
   <data name="CreateContent.SlugPlaceholder" xml:space="preserve">
     <value>about-us</value>
+  </data>
+  <data name="CreateContent.Blocks" xml:space="preserve">
+    <value>Блоки</value>
   </data>
   <data name="CreateContent.Body" xml:space="preserve">
     <value>Текст (Markdown)</value>
@@ -1215,6 +1221,33 @@
   </data>
   <data name="EditContent.ArchivedMsg" xml:space="preserve">
     <value>Сторінку заархівовано.</value>
+  </data>
+  <data name="PlatformContentEditor.SlugWillChange" xml:space="preserve">
+    <value>URL зміниться</value>
+  </data>
+  <data name="PlatformContentEditor.SlugChangeWarning" xml:space="preserve">
+    <value>Зміна slug переміщує публічну URL-адресу. Старі посилання перестануть працювати.</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmSlugChange" xml:space="preserve">
+    <value>Я розумію, що публічна URL-адреса зміниться</value>
+  </data>
+  <data name="PlatformContentEditor.DockAria" xml:space="preserve">
+    <value>Дії редагування</value>
+  </data>
+  <data name="PlatformContentEditor.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="PlatformContentEditor.Guide" xml:space="preserve">
+    <value>Guide</value>
+  </data>
+  <data name="PlatformContentEditor.GuideComingSoon" xml:space="preserve">
+    <value>Guide — скоро</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmUnpublish" xml:space="preserve">
+    <value>Скасувати публікацію цієї сторінки? Вона більше не буде публічно доступною.</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
+    <value>Заархівувати цю сторінку? Вона буде прихована та позначена як заархівована.</value>
   </data>
   <data name="Attendance.PageTitle" xml:space="preserve">
     <value>Відвідуваність</value>
