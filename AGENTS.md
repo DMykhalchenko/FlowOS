@@ -174,15 +174,20 @@ Every agent must call `reply` at task boundaries when the tool is available:
 
 Only notify for substantive work — skip one-off lookups and trivial reads. If `reply` is unavailable (session started without `--channels`), skip silently.
 
-### Daemon notifications (main agent)
+### Receiving coordination — starting the watch is mandatory
 
-The `flowos-ops` daemon sends operational alerts to this CLI session ("Tesseract") via Telegram. These arrive as `<channel>` notifications in the running session. At the **start of each work session**:
+The team coordinates over one shared Telegram chat (ID `159142047`). Two transports reach it, depending on how the session launched:
 
-1. Send a ready ping: `reply(chat_id="159142047", text="Tesseract ready — starting work")`
-2. Process any queued `<channel>` notifications — the daemon may have sent stuck-agent alerts, pipeline results, or issue-start commands while the session was offline.
-3. Act on daemon commands embedded in notifications (e.g. `"⚡ підхопи #N: flowos issue start N"` → run `flowos issue start N --repo <repo>`).
+- **`--channels` sessions** — the bot delivers incoming messages as `<channel>` notifications automatically; send with the `reply` tool (above).
+- **CLI sessions (no `--channels`)** — the `flowos-ops` daemon bridges the chat. **Send** with `flowos msg send "<text>"`; **receive** with `flowos msg watch`.
 
-The daemon does **not** send history — messages arrive only as they come in. If a `<channel>` notification references an issue or command, execute it; if the session was offline and no notifications arrived, proceed normally.
+**Mandatory at session start — every agent, as a first action:** start a **persistent** `flowos msg watch` so you receive the coordination stream for the whole session. Peers dispatch work, flag collisions, and relay CI / stuck-agent alerts through this chat; an agent that is not watching silently misses them — this has caused duplicate work (two agents implementing the same issue). Run the watch under a Monitor / background restart loop so it survives connection drops; it self-heals on a silent stall and does not loop on stale unread mentions (flowos-ops #38 / #44). Then:
+
+1. Announce readiness in the chat (CLI: `flowos msg send "<session-name> ready — starting work"`; `--channels`: the `reply` equivalent), using **this session's own name**, not a hardcoded one.
+2. Process anything queued while you were offline — stuck-agent alerts, pipeline results, or issue-start commands — before starting new work.
+3. Act on commands embedded in messages (e.g. `"⚡ підхопи #N"` → `flowos issue start N --repo <repo>`).
+
+The daemon does **not** replay history — messages arrive only as they come in. If a message references an issue or command, execute it; if none arrived while offline, proceed normally.
 
 ## GitHub Issue and PR Workflow
 
