@@ -2008,14 +2008,29 @@
   <data name="Spaces.ViewSchedule" xml:space="preserve">
     <value>View my schedule</value>
   </data>
-  <data name="Spaces.TakeSlotTitle" xml:space="preserve">
-    <value>Slot selection coming soon</value>
-  </data>
   <data name="Spaces.TakeSlot" xml:space="preserve">
     <value>Take a slot</value>
   </data>
   <data name="Spaces.StudioLabel" xml:space="preserve">
     <value>Studio {0}</value>
+  </data>
+  <data name="Spaces.OpenSlotsAria" xml:space="preserve">
+    <value>Open slots at {0}</value>
+  </data>
+  <data name="Spaces.OpenSlotsLoading" xml:space="preserve">
+    <value>Loading open slots…</value>
+  </data>
+  <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
+    <value>No open slots right now.</value>
+  </data>
+  <data name="Spaces.Claim" xml:space="preserve">
+    <value>Claim</value>
+  </data>
+  <data name="Spaces.Claiming" xml:space="preserve">
+    <value>Claiming…</value>
+  </data>
+  <data name="Spaces.ClaimSuccess" xml:space="preserve">
+    <value>You're now teaching "{0}".</value>
   </data>
   <data name="TrustLedger.PageTitle" xml:space="preserve">
     <value>Trust ledger</value>
