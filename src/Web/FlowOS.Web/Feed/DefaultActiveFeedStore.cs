@@ -26,6 +26,31 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
         => (from, to) => _student.GetAsync(actorId, from, to);
 
+    // The calendar shows ALL of an actor's events over time — the union of every time-axis event feed
+    // they own (bookings as a student + classes they teach + studio events they host), not just the
+    // consumer feed. Without this the calendar used GetLoader (student-only), so a teacher/host's own
+    // created events never appeared on it (#1985).
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+        PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        => (from, to) => AggregateAsync(actorId, tenantId, roles, from, to);
+
+    private async Task<IReadOnlyList<IEventFeedItem>> AggregateAsync(
+        PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, DateTimeOffset from, DateTimeOffset to)
+    {
+        var seen = new HashSet<Guid>();
+        var all = new List<IEventFeedItem>();
+        foreach (var group in GetGroups(actorId, tenantId, roles))
+        {
+            // Only time-axis event feeds belong on the calendar; the NewStudents relationship feed is not one.
+            if (group.Role == FeedRole.NewStudents)
+                continue;
+            foreach (var item in await group.Loader(from, to))
+                if (seen.Add(item.Id))
+                    all.Add(item);
+        }
+        return all;
+    }
+
     public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
     {
         var groups = new List<FeedGroup>();

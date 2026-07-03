@@ -1,6 +1,8 @@
 @page "/calendar"
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Identity
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
@@ -20,7 +22,7 @@
     {
         <FlowCalendar TItem="IEventFeedItem"
                       Mode="CalendarMode.Month"
-                      LoadItems="FeedStore.GetLoader(_actorId.Value)"
+                      LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, ResolveRoles())"
                       EmptyMessage="@Localizer["Calendar.Empty"]" />
     }
 </div>
@@ -30,19 +32,39 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private PlatformActorId? _actorId;
+    private TenantId? _tenantId;
     private bool _initialized;
 
     protected override async Task OnParametersSetAsync()
     {
-        _actorId = await GetActorIdAsync();
+        await ResolveIdentityAsync();
         _initialized = true;
     }
 
-    private async Task<PlatformActorId?> GetActorIdAsync()
+    private async Task ResolveIdentityAsync()
     {
-        if (AuthenticationStateTask is null) return null;
-        var state = await AuthenticationStateTask;
-        var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
+        if (AuthenticationStateTask is null)
+            return;
+        var user = (await AuthenticationStateTask).User;
+
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actorId = actor is not null && Guid.TryParse(actor, out var ag) ? new PlatformActorId(ag) : null;
+
+        var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
+        _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+    }
+
+    // The calendar shows all of the actor's event feeds; roles select which loaders the aggregate
+    // unions (everyone is a consumer; creator feeds are added by facet role) — mirrors FeedPage.
+    private IReadOnlyList<string> ResolveRoles()
+    {
+        var user = AuthenticationStateTask?.Result.User;
+        var roles = new List<string> { FlowOSRoles.Student };
+        if (user is not null)
+        {
+            if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
+            if (user.IsInRole(FlowOSRoles.Host)) roles.Add(FlowOSRoles.Host);
+        }
+        return roles;
     }
 }
