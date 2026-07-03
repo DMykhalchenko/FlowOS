@@ -103,6 +103,10 @@
 
         var user = await GetUserAsync();
         BuildFacets(user);
+        // A deep link can land directly on a facet-owned route (e.g. a bookmark to
+        // /practitioner/schedule) before any explicit facet switch — reconcile against the
+        // route actually being viewed, not just the sticky default (#1928 follow-up).
+        ReconcileActiveFacetFromRoute(Nav.Uri);
         if (TryGetTenantId(user, out var tenantId))
         {
             _tenantId = tenantId;
@@ -144,6 +148,34 @@
             && e.Location.Contains("/admin/notifications", StringComparison.OrdinalIgnoreCase))
         {
             _ = MarkReadAsync();
+        }
+
+        ReconcileActiveFacetFromRoute(e.Location);
+    }
+
+    // Keeps the top-bar's active-facet label in sync with whichever facet's routes are actually
+    // being viewed — MainLayout only initializes once per circuit, so without this the label stays
+    // stuck at whatever was last explicitly chosen (RolesSettingsBody) even after navigating to a
+    // different facet's pages via a direct link (#1928 follow-up: "лейбл≠страница").
+    // /calendar and /account/* are genuinely cross-facet (every facet's Home can be /calendar; account
+    // settings aren't facet-owned) — left alone. Public/error/onboarding pages are also left alone.
+    private void ReconcileActiveFacetFromRoute(string location)
+    {
+        var path = Nav.ToBaseRelativePath(location);
+        AppFacet? facet = path switch
+        {
+            _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
+            _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
+            _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("discover", StringComparison.OrdinalIgnoreCase) => AppFacet.Student,
+            _ => null,
+        };
+
+        if (facet is { } f && f != ActiveFacet.Active && _facets.Any(opt => opt.Facet == f))
+        {
+            _activeFacet = f;
+            ActiveFacet.SetFacet(f);
+            InvokeAsync(StateHasChanged);
         }
     }
 
