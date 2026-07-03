@@ -92,10 +92,10 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         },
     };
 
-    public string Resolve(string templateKey, string locale)
+    public string? Resolve(string templateKey, string locale)
     {
         if (!Templates.TryGetValue(templateKey, out var byLocale))
-            return templateKey;
+            return null;
 
         if (byLocale.TryGetValue(locale, out var exact))
             return exact;
@@ -104,6 +104,6 @@ internal sealed class TelegramMessageTemplateResolver : ITelegramMessageTemplate
         if (byLocale.TryGetValue(lang, out var byLang))
             return byLang;
 
-        return byLocale.TryGetValue("en", out var fallback) ? fallback : templateKey;
+        return byLocale.TryGetValue("en", out var fallback) ? fallback : null;
     }
 }

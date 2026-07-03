@@ -48,6 +48,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.RecipientNotResolved] = "Не вдалося визначити отримувача сповіщення.",
         [DomainErrorCodes.Notification.DeliveryFailed] = "Не вдалося доставити сповіщення.",
         [DomainErrorCodes.Notification.NotFound] = "Сповіщення не знайдено.",
+        [DomainErrorCodes.Notification.InvalidRecipientRef] = "Некоректний отримувач для цього каналу сповіщень.",
 
         [DomainErrorCodes.Membership.VisitsInvalid] = "Кількість відвідувань повинна бути більше нуля.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Недійсний термін дії абонементу.",
@@ -145,6 +146,7 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Notification.RecipientNotResolved] = "Could not resolve the notification recipient.",
         [DomainErrorCodes.Notification.DeliveryFailed] = "Failed to deliver the notification.",
         [DomainErrorCodes.Notification.NotFound] = "Notification not found.",
+        [DomainErrorCodes.Notification.InvalidRecipientRef] = "Invalid recipient for this notification channel.",
 
         [DomainErrorCodes.Membership.VisitsInvalid] = "Visit count must be greater than zero.",
         [DomainErrorCodes.Membership.InvalidValidityPeriod] = "Membership validity period is invalid.",

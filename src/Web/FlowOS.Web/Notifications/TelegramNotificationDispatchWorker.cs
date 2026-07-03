@@ -75,8 +75,20 @@ internal sealed class TelegramNotificationDispatchWorker : BackgroundService
 
         foreach (var notification in due)
         {
-            var outcome = await ProcessOneAsync(notification, bindings, sender, markSent, markFailed, cancellationToken);
-            if (outcome) sentCount++; else failedCount++;
+            try
+            {
+                var outcome = await ProcessOneAsync(notification, bindings, sender, markSent, markFailed, cancellationToken);
+                if (outcome) sentCount++; else failedCount++;
+            }
+            catch (Exception ex)
+            {
+                // One poisoned item must not starve the rest of the batch — GetDueForDeliveryAsync
+                // orders oldest-first, so an unhandled throw here would otherwise block every other
+                // due notification behind it on every future cycle.
+                _logger.LogError(ex, "Failed to process notification {NotificationId}; continuing with the rest of the batch",
+                    notification.Id);
+                failedCount++;
+            }
         }
 
         _logger.LogInformation(

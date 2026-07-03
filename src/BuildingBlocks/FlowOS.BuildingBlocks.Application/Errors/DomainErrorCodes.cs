@@ -58,6 +58,7 @@ public static class DomainErrorCodes
         public const string RecipientNotResolved = "notification.recipient_not_resolved";
         public const string DeliveryFailed = "notification.delivery_failed";
         public const string NotFound = "notification.not_found";
+        public const string InvalidRecipientRef = "notification.invalid_recipient_ref";
     }
 
     public static class Shop

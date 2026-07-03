@@ -41,7 +41,7 @@ public sealed class NotificationsHandlerTests
     private static readonly TenantId Tenant = TenantId.New();
 
     private static RequestNotificationCommand Cmd(bool channelConfigured = true, bool duplicate = false) =>
-        new(Tenant, NotificationChannel.Telegram, "attendance.present", "client:1", "booking:abc", channelConfigured, duplicate);
+        new(Tenant, NotificationChannel.Telegram, "attendance.present", $"client:{Guid.NewGuid()}", "booking:abc", channelConfigured, duplicate);
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
@@ -59,6 +59,21 @@ public sealed class NotificationsHandlerTests
         var repo = new FakeNotificationRepository();
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             new RequestNotificationHandler(repo).HandleAsync(Cmd(channelConfigured: false), CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("client:1")]
+    [InlineData("actor:3fa85f64-5717-4562-b3fc-2c963f66afa6")]
+    public async Task RequestNotification_TelegramWithUnroutableRecipientRef_Throws(string recipientRef)
+    {
+        var repo = new FakeNotificationRepository();
+        var command = new RequestNotificationCommand(
+            Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef, "booking:abc", true, false);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new RequestNotificationHandler(repo).HandleAsync(command, CancellationToken.None));
+        Assert.Equal("notification.invalid_recipient_ref", ex.Message);
     }
 
     [Fact]

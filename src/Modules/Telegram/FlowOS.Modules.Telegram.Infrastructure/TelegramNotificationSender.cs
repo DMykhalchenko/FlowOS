@@ -43,6 +43,12 @@ internal sealed class TelegramNotificationSender : INotificationSender
 
         var locale = !string.IsNullOrWhiteSpace(userLocale) ? userLocale : (config.DefaultLocale ?? "en");
         var text = _templates.Resolve(templateKey, locale);
+        if (text is null)
+        {
+            _logger.LogWarning("No Telegram template registered for key {TemplateKey}; notification not sent", templateKey);
+            return new TelegramSendResult(false, null);
+        }
+
         var botClient = new TelegramBotClient(config.BotToken);
 
         try
