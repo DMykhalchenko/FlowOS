@@ -42,6 +42,34 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slotId}", nav.Uri);
     }
 
+    // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
+    // a forward-only range, so recent past events remain visible alongside upcoming ones.
+    [Fact]
+    public void ActualGroup_LoadsWeekPlusMinusWindow_NotForwardOnly()
+    {
+        var store = new WindowCapturingFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var beforeLoad = DateTimeOffset.UtcNow;
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotNull(store.CapturedFrom));
+
+        var span = store.CapturedTo!.Value - store.CapturedFrom!.Value;
+        Assert.True(store.CapturedFrom!.Value <= beforeLoad, "window must start in the past, not at now");
+        Assert.InRange(span.TotalDays, 13, 15); // ~7 days back + ~7 days forward
+    }
+
     private sealed class SingleItemFeedStore(Guid slotId) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -57,6 +85,27 @@ public sealed class FeedPageTests : FlowOSTestContext
         private TestEventItem MakeItem() =>
             new(slotId, "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null);
+    }
+
+    private sealed class WindowCapturingFeedStore : IActiveFeedStore
+    {
+        public DateTimeOffset? CapturedFrom { get; private set; }
+        public DateTimeOffset? CapturedTo { get; private set; }
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (from, to) =>
+                {
+                    CapturedFrom = from;
+                    CapturedTo = to;
+                    return Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+                }),
+        ];
     }
 
     private sealed record TestEventItem(
