@@ -1,0 +1,501 @@
+@typeparam TItem where TItem : IEventFeedItem
+@using System.Globalization
+@inject IStringLocalizer<PublicResource> Localizer
+@inject NavigationManager Nav
+
+@* FlowCalendar — the consolidated calendar (component-canon §5 · §4a, TRC-CALENDAR-001).
+   One component, two representations of the same LoadItems window:
+     Mode=Month → a grid of rounded day cells with stacked event lines + drill-in mini-menu.
+     Mode=Week  → a feed-barrel day list of FlowFeedItem rows.
+   Supersedes FlowMonthGrid + FlowCalendarGrid. *@
+
+<div class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
+    @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; a quiet
+       selected-date line below (tone + lines only, no filled plate — §5). *@
+    <div class="fcal-header">
+        <div class="fcal-toolbar">
+            <button type="button"
+                    class="fcal-nav-btn"
+                    @onclick="PagePrev"
+                    aria-label="@Localizer["Feed.NavBack"]">
+                <FlowIcon Name="chevron-left" Size="16" />
+            </button>
+            <FlowSegmented Items="_modeLabels"
+                           ActiveIndex="_modeIndex"
+                           ActiveIndexChanged="OnModeChanged"
+                           Divided="true"
+                           Class="fcal-seg" />
+            <button type="button"
+                    class="fcal-nav-btn"
+                    @onclick="PageNext"
+                    aria-label="@Localizer["Feed.NavForward"]">
+                <FlowIcon Name="chevron-right" Size="16" />
+            </button>
+        </div>
+        <div class="fcal-date-line">@SelectedDateLabel</div>
+    </div>
+
+    @if (_state == CalState.Loading)
+    {
+        @if (_mode == CalendarMode.Month)
+        {
+            <div class="fcal-grid" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                @foreach (var hdr in DayHeaders)
+                {
+                    <div class="fcal-day-hdr">@hdr</div>
+                }
+                @for (int i = 0; i < 35; i++)
+                {
+                    <div class="fcal-cell fcal-cell--skel"><div class="fcal-skel fcal-skel--num"></div></div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="fcal-week" aria-busy="true" aria-label="@Localizer["Feed.Loading"]">
+                @for (int i = 0; i < 3; i++)
+                {
+                    <div class="fcal-skel fcal-skel--row"></div>
+                }
+            </div>
+        }
+    }
+    else if (_state == CalState.Error)
+    {
+        <div class="fcal-empty">
+            <p class="fcal-empty-msg">@Localizer["Feed.Error"]</p>
+            <button type="button" class="fcal-retry" @onclick="Reload">@Localizer["Feed.Retry"]</button>
+        </div>
+    }
+    else if (_mode == CalendarMode.Month)
+    {
+        @* The grid always renders so the calendar keeps its shape and navigation when empty;
+           the empty message is a quiet note above it, not a replacement for the grid. *@
+        @if (_cells.All(c => c.Items.Count == 0))
+        {
+            <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+        }
+        <div class="fcal-grid">
+            @foreach (var hdr in DayHeaders)
+            {
+                <div class="fcal-day-hdr">@hdr</div>
+            }
+            @foreach (var cell in _cells)
+            {
+                var c = cell;
+                var isSelected = _panelDay?.Date == c.Date;
+                <div class="fcal-cell @(c.IsToday ? "fcal-cell--today" : "") @(c.IsCurrentMonth ? "" : "fcal-cell--other") @(isSelected ? "fcal-cell--selected" : "")"
+                     role="button"
+                     tabindex="0"
+                     aria-label="@c.Date.ToString("d MMMM")"
+                     aria-expanded="@isSelected.ToString().ToLower()"
+                     @onclick="() => ToggleDay(c)"
+                     @onkeydown="@(async (e) => { if (e.Key == "Enter" || e.Key == " ") await ToggleDay(c); })">
+                    <span class="fcal-cell-num @(c.IsToday ? "fcal-cell-num--today" : "")">@c.Date.Day</span>
+
+                    @if (c.Items.Count > 0)
+                    {
+                        <div class="fcal-lines" aria-hidden="true">
+                            @foreach (var it in c.Items.Take(MaxLines))
+                            {
+                                <span class="fcal-line @LineClass(it)"></span>
+                            }
+                            @if (c.Items.Count > MaxLines)
+                            {
+                                <span class="fcal-more">@Localizer["Calendar.MoreEvents", c.Items.Count - MaxLines]</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (_panelDay is not null)
+        {
+            @* Narrow: the sheet pushes the calendar to the top half (in-flow split, no overlay — §5).
+               Wide: it becomes the master-detail side column. *@
+            <div class="fcal-panel"
+                 role="dialog"
+                 aria-label="@_panelDay.Date.ToString("d MMMM")"
+                 tabindex="-1"
+                 @ref="_panelRef"
+                 @onkeydown="OnPanelKeyDown">
+                <div class="fcal-panel-grip" aria-hidden="true"></div>
+                <div class="fcal-panel-hdr">
+                    <div class="fcal-panel-hdr-sub">@Localizer["Calendar.DayMenuSub"]</div>
+                    <span class="fcal-panel-date">@_panelDay.Date.ToString("d MMMM")</span>
+                    <button type="button"
+                            class="fcal-panel-close"
+                            @onclick="ClosePanel"
+                            aria-label="@Localizer["Calendar.DayClose"]">×</button>
+                </div>
+
+                <div class="fcal-panel-body">
+                    @if (_panelTypes.Count == 0)
+                    {
+                        <p class="fcal-panel-empty">@Localizer["Calendar.DayEmpty"]</p>
+                    }
+                    else
+                    {
+                        @foreach (var entry in _panelTypes)
+                        {
+                            var e = entry;
+                            <button type="button"
+                                    class="fcal-type-entry"
+                                    @onclick="() => OpenFeed(e.Element)">
+                                <span class="fcal-type-squircle fcal-type-squircle--@(e.Element ?? "default")" aria-hidden="true">
+                                    <FlowIcon Name="schedule" Size="16" />
+                                </span>
+                                <span class="fcal-type-info">
+                                    <span class="fcal-type-name">@ElementLabel(e.Element)</span>
+                                    <span class="fcal-type-sub">@Localizer["Calendar.DayTypeSchedule"]</span>
+                                </span>
+                                <span class="fcal-type-count">@e.Count</span>
+                            </button>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        @* Week — the animated scroll-timeline drum barrel (canon §4a · §6a), the same wheel as the
+           Стрічка feed (FeedPage): day-grouped sections whose item ROWS recede and fade with scroll,
+           the row centred in the scrollport is the focus. Items selectable → OnItemSelected. *@
+        @if (_weekDays.All(d => d.Items.Count == 0))
+        {
+            <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
+        }
+        <div class="fcal-week">
+            @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))
+            {
+                var d = day;
+                <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "")">
+                    <div class="fcal-week-dayhdr">
+                        <span class="fcal-week-dayname">@d.DayName</span>
+                        <span class="fcal-week-daynum">@d.DayNum</span>
+                    </div>
+                    @foreach (var item in d.Items)
+                    {
+                        var it = item;
+                        <div class="fcal-week-item">
+                            <FlowCard Item="@it" OnOpen="@(() => OnItemSelected.InvokeAsync(it))" />
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private const int MaxLines = 5;
+
+    [Parameter]
+    public CalendarMode Mode { get; set; } = CalendarMode.Month;
+
+    [Parameter, EditorRequired]
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<TItem>>> LoadItems { get; set; } = default!;
+
+    [Parameter]
+    public string EmptyMessage { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<DateOnly> OnDateClick { get; set; }
+
+    [Parameter]
+    public EventCallback<TItem> OnItemSelected { get; set; }
+
+    private enum CalState { Loading, Loaded, Error }
+
+    private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
+    private sealed record WeekDay(string DayName, string DayNum, DateOnly Date, bool IsToday, List<TItem> Items);
+    private sealed record FeedTypeEntry(string? Element, int Count, IReadOnlyList<string> Titles);
+
+    private CalState _state = CalState.Loading;
+    private CalendarMode _mode = CalendarMode.Month;
+
+    // Month state.
+    private int _year;
+    private int _month;
+    private List<DayCell> _cells = [];
+    private DayCell? _panelDay;
+    private List<FeedTypeEntry> _panelTypes = [];
+    // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
+    // panel the user opened by tapping a day (sheet shows on mobile too). #1779
+    private bool _panelUserOpened;
+    private ElementReference _panelRef;
+    private bool _focusPanelOnRender;
+
+    // Week state.
+    private DateTimeOffset _weekStart;
+    private List<WeekDay> _weekDays = [];
+
+    private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
+    private string[] _modeLabels => [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
+
+    private static string[] DayHeaders =>
+        Enumerable.Range(0, 7)
+            .Select(i => CultureInfo.CurrentCulture.DateTimeFormat
+                .GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7)))
+            .ToArray();
+
+    private string SelectedDateLabel
+    {
+        get
+        {
+            var date = _mode == CalendarMode.Month
+                ? (_panelDay?.Date ?? new DateOnly(_year, _month, 1))
+                : DateOnly.FromDateTime(_weekStart.UtcDateTime);
+            return date.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _mode = Mode;
+        var today = DateTime.UtcNow;
+        _year = today.Year;
+        _month = today.Month;
+        _weekStart = CurrentWeekStart();
+        await LoadAsync();
+    }
+
+    private async Task OnModeChanged(int index)
+    {
+        var next = index == 0 ? CalendarMode.Week : CalendarMode.Month;
+        if (next == _mode) return;
+        _mode = next;
+        ClosePanel();
+        await LoadAsync();
+    }
+
+    private async Task PagePrev()
+    {
+        if (_mode == CalendarMode.Month)
+        {
+            ClosePanel();
+            if (_month == 1) { _month = 12; _year--; } else _month--;
+        }
+        else
+        {
+            _weekStart -= TimeSpan.FromDays(7);
+        }
+        await LoadAsync();
+    }
+
+    private async Task PageNext()
+    {
+        if (_mode == CalendarMode.Month)
+        {
+            ClosePanel();
+            if (_month == 12) { _month = 1; _year++; } else _month++;
+        }
+        else
+        {
+            _weekStart += TimeSpan.FromDays(7);
+        }
+        await LoadAsync();
+    }
+
+    private async Task Reload() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _state = CalState.Loading;
+        StateHasChanged();
+        try
+        {
+            if (_mode == CalendarMode.Month)
+            {
+                var from = new DateTimeOffset(new DateTime(_year, _month, 1), TimeSpan.Zero);
+                var to = from.AddMonths(1);
+                var items = await LoadItems(from, to);
+                _cells = BuildCells(items);
+                SelectTodayByDefault();
+            }
+            else
+            {
+                var to = _weekStart + TimeSpan.FromDays(7);
+                var items = await LoadItems(_weekStart, to);
+                _weekDays = BuildWeekDays(items);
+            }
+            _state = CalState.Loaded;
+        }
+        catch
+        {
+            _state = CalState.Error;
+        }
+        StateHasChanged();
+    }
+
+    // Focus today on first open (calendar canon — "наступний крок": lead to the nearest event).
+    // Wide screens render it as the master-detail; mobile keeps the sheet closed (CSS) until the
+    // user taps a day. Month navigation does not re-trigger this. #1779
+    private void SelectTodayByDefault()
+    {
+        if (_panelUserOpened) return;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cell = _cells.FirstOrDefault(c => c.Date == today && c.IsCurrentMonth);
+        if (cell is null)
+        {
+            _panelDay = null;
+            _panelTypes = [];
+            return;
+        }
+        _panelDay = cell;
+        _panelTypes = ComputeTypes(cell.Items);
+        _panelUserOpened = false;
+        _focusPanelOnRender = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusPanelOnRender && _panelDay is not null)
+        {
+            _focusPanelOnRender = false;
+            await _panelRef.FocusAsync();
+        }
+    }
+
+    private async Task ToggleDay(DayCell cell)
+    {
+        // Only a user-opened panel toggles shut on re-tap; tapping the default today-focus opens it
+        // (so the mobile sheet, hidden by default, appears) rather than closing the selection. #1779
+        if (_panelDay?.Date == cell.Date && _panelUserOpened)
+        {
+            ClosePanel();
+        }
+        else
+        {
+            _panelDay = cell;
+            _panelTypes = ComputeTypes(cell.Items);
+            _panelUserOpened = true;
+            _focusPanelOnRender = true;
+            await OnDateClick.InvokeAsync(cell.Date);
+        }
+    }
+
+    private void ClosePanel()
+    {
+        _panelDay = null;
+        _panelTypes = [];
+        _panelUserOpened = false;
+        _focusPanelOnRender = false;
+    }
+
+    private void OnPanelKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") ClosePanel();
+    }
+
+    private void OpenFeed(string? element)
+    {
+        if (_panelDay is null) return;
+        var date = _panelDay.Date;
+        ClosePanel();
+        var url = string.IsNullOrEmpty(element)
+            ? $"/me/feed?date={date:yyyy-MM-dd}"
+            : $"/me/feed?date={date:yyyy-MM-dd}&element={element}";
+        Nav.NavigateTo(url);
+    }
+
+    private static string ElementLabel(string? element) => element?.ToLowerInvariant() switch
+    {
+        "wood"  => "Дерево",
+        "fire"  => "Вогонь",
+        "water" => "Вода",
+        "earth" => "Земля",
+        "metal" => "Метал",
+        _       => "Заняття",
+    };
+
+    private List<DayCell> BuildCells(IReadOnlyList<TItem> items)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var firstDay = new DateOnly(_year, _month, 1);
+        // Monday-first offset: Mon=0, Tue=1, ... Sun=6
+        int leading = ((int)firstDay.DayOfWeek - 1 + 7) % 7;
+        int daysInMonth = DateTime.DaysInMonth(_year, _month);
+        int totalCells = (int)Math.Ceiling((leading + daysInMonth) / 7.0) * 7;
+        var gridStart = firstDay.AddDays(-leading);
+
+        var grouped = items
+            .GroupBy(i => DateOnly.FromDateTime(i.FeedTime.UtcDateTime))
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.FeedTime).ToList());
+
+        return Enumerable.Range(0, totalCells)
+            .Select(i =>
+            {
+                var date = gridStart.AddDays(i);
+                var dayItems = grouped.TryGetValue(date, out var list) ? list : [];
+                return new DayCell(date, date.Month == _month, date == today, dayItems);
+            })
+            .ToList();
+    }
+
+    private List<WeekDay> BuildWeekDays(IReadOnlyList<TItem> items)
+    {
+        var today = DateTime.UtcNow.Date;
+        var start = _weekStart.UtcDateTime.Date;
+        return Enumerable.Range(0, 7)
+            .Select(d =>
+            {
+                var day = start.AddDays(d);
+                var dayItems = items
+                    .Where(i => i.FeedTime.UtcDateTime.Date == day)
+                    .OrderBy(i => i.FeedTime)
+                    .ToList();
+                return new WeekDay(
+                    day.ToString("ddd", CultureInfo.CurrentCulture),
+                    day.Day.ToString(),
+                    DateOnly.FromDateTime(day),
+                    day == today,
+                    dayItems);
+            })
+            .ToList();
+    }
+
+    private static List<FeedTypeEntry> ComputeTypes(List<TItem> items) =>
+        items
+            .GroupBy(i => i.AccentElement?.ToLowerInvariant())
+            .Select(g => new FeedTypeEntry(
+                g.Key,
+                g.Count(),
+                g.Select(i => i.Title).Distinct().Take(2).ToList()))
+            .OrderBy(e => e.Element is null ? 1 : 0)
+            .ThenBy(e => e.Element)
+            .ToList();
+
+    // One line per event, coloured PER FEED-TYPE per §5 (colour is the signal — §0):
+    //   Schedule (розклад) → --take · Payment (оплата) → --ouchre · Student (учні) → --ai.
+    // §5 dictates a type colour only for those three; for the rest (Content, Membership, Other) it
+    // says nothing, so we keep the discipline element accent (--wood/--fire/… falling back to --take).
+    private static string LineClass(TItem item) =>
+        item.Kind switch
+        {
+            FeedItemKind.Schedule => "fcal-line--take",
+            FeedItemKind.Payment  => "fcal-line--ouchre",
+            FeedItemKind.Student  => "fcal-line--ai",
+            _                     => ElementLineClass(item.AccentElement),
+        };
+
+    private static string ElementLineClass(string? element) =>
+        element?.ToLowerInvariant() switch
+        {
+            "wood"  => "fcal-line--wood",
+            "fire"  => "fcal-line--fire",
+            "earth" => "fcal-line--earth",
+            "metal" => "fcal-line--metal",
+            "water" => "fcal-line--water",
+            _       => "fcal-line--take",
+        };
+
+    private static DateTimeOffset CurrentWeekStart()
+    {
+        var today = DateTime.UtcNow.Date;
+        var diff = ((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        return new DateTimeOffset(today.AddDays(-diff), TimeSpan.Zero);
+    }
+}

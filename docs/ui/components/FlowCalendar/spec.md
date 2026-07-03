@@ -8,7 +8,7 @@
 | **Vocabulary** | Calendar |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | `brand-assets/pages/15-calendar.html` |
-| **Status** | **ratified** (smith) — header (‹ toggle ›, light month-year + divider), no panels |
+| **Status** | **spec-done** — built (#1958): `FlowCalendar.razor` consolidates month grid + week feed-barrel; `FlowMonthGrid`/`FlowCalendarGrid` retired. Header = ‹ FlowSegmented(Тиждень\|Місяць) ›, quiet selected-date line, no panels |
 
 The calendar — **month grid** and **week** views in one component (§4a: "Тиждень = feed-barrel day list; Місяць = the `FlowCalendar` grid — same data, two representations"). Consolidates `FlowMonthGrid` + `FlowCalendarGrid`.
 
@@ -32,7 +32,7 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 - **Rounded day cells separated by a gap** (not a hairline table grid).
 - **Day number fixed at the top** of every cell — identical baseline across the row (numbers never shift when event counts differ).
-- Below it, **event lines stack vertically**, one per event, **coloured per feed-type** (class `--take` · payment `--ouchre`/`--el` · students `--ai`), **up to 5**; remainder → a small **`+N`**.
+- Below it, **event lines stack vertically**, one per event, **coloured per feed-type** via `IFeedItem.Kind` — schedule `--take` · payment `--ouchre` · students `--ai`; other kinds fall back to the discipline element accent — **up to 5**; remainder → a small **`+N`**.
 - **Today = take number**; the **active date is lifted by tone** (raised tonal plane `--paper-2`/`--sel`), **never a border or shadow**.
 - **Drill-in in separate steps:** date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow.
 - **Mobile:** calendar **full-screen up to the dock** until a date is selected; on selection a **bottom-sheet slides up and pushes the calendar to the top half** (~50/50; never an overlay). Deselect → expands back. The grid **reserves space above the floating dock** (never overlapped, §4a).
@@ -48,5 +48,5 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 ## Discrepancies / backlog
 
-- `FlowMonthGrid` (month) + `FlowCalendarGrid` (week) are two components today → merge to `FlowCalendar` + `Mode`. (#1886/#1887)
-- Confirm the day-cell event-line colour tokens exist per feed-type (`--take`/`--ouchre`/`--el`/`--ai`). (#1887)
+- ~~`FlowMonthGrid` (month) + `FlowCalendarGrid` (week) are two components today → merge to `FlowCalendar` + `Mode`.~~ **Resolved (#1958):** single `FlowCalendar<TItem>` with a `Mode` parameter; both legacy components deleted, both consumers (`/calendar`, `/discover`) migrated.
+- ~~Confirm the day-cell event-line colour tokens exist per feed-type (`--take`/`--ouchre`/`--el`/`--ai`).~~ **Resolved (#1958, extended):** the tokens exist (`--take`/`--ouchre`/`--ai`) **and** the contract now carries the feed-type discriminator. `IFeedItem.Kind` (enum `FeedItemKind`: `Schedule`/`Payment`/`Student`/`Content`/`Membership`/`Other`) is set by every adapter, and the month-grid lines colour **per feed-type**: schedule→`--take`, payment→`--ouchre`, students→`--ai`. §5 dictates a type colour only for those three; other kinds keep the discipline element accent (`--wood/--fire/--earth/--metal/--water`, falling back to `--take`).

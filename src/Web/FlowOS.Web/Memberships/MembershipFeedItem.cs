@@ -11,6 +11,7 @@ public sealed record MembershipFeedItem(MembershipDto Membership) : IEventFeedIt
     string IFeedItem.Title => Membership.PlanName;
     DateTimeOffset IFeedItem.FeedTime => Membership.ValidFrom;
     string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Membership;
     DateTimeOffset IEventFeedItem.StartUtc => Membership.ValidFrom;
     DateTimeOffset IEventFeedItem.EndUtc => Membership.ValidUntil;
     string? IEventFeedItem.InstructorName => null;

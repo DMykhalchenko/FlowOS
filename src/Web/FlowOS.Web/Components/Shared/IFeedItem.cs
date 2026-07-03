@@ -8,4 +8,8 @@ public interface IFeedItem
     string Title { get; }
     DateTimeOffset FeedTime { get; }
     string? AccentElement { get; }
+
+    // Feed-TYPE discriminator (schedule / payment / student / …). Drives per-feed-type colour on
+    // surfaces the discipline AccentElement can't express (e.g. the calendar month-grid lines, §5).
+    FeedItemKind Kind { get; }
 }

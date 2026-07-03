@@ -1,13 +1,13 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
-using FlowOS.Media;
 using FlowOS.Modules.ContentHub.Application.Commands;
 using FlowOS.Modules.ContentHub.Application.Queries;
 using FlowOS.Modules.ContentHub.Domain.Aggregates;
 using FlowOS.Modules.Practitioner.Application.Queries;
-using FlowOS.Modules.Practitioner.Domain.TrustLedger;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.ContentHub;
 using FlowOS.Web.Components;
@@ -15,7 +15,6 @@ using FlowOS.Web.Components.Pages.Practitioner.ContentHub;
 using FlowOS.Web.Practitioner;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -43,7 +42,7 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void RendersPages_AsCardList_WithLifecycleActionsAvailable()
+    public void RendersPages_AsFlatDividedRows_WithStatusPill_NotCardsOrToolbar()
     {
         _client.Pages =
         [
@@ -53,38 +52,98 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.WaitForAssertion(() => Assert.Contains("Draft Page", cut.Markup));
+        // Flat hairline rows + inline status pill — no card list, no panel box.
+        Assert.Contains("ch-row", cut.Markup);
+        Assert.Contains("ch-st", cut.Markup);
+        Assert.DoesNotContain("ch-card-list", cut.Markup);
+        Assert.DoesNotContain("flow-panel", cut.Markup);
+        // No toolbar status-filter group and no Inspector lifecycle surface.
+        Assert.DoesNotContain("flow-toolbar", cut.Markup);
+        Assert.DoesNotContain("flow-inspector", cut.Markup);
         Assert.DoesNotContain("<table", cut.Markup);
     }
 
     [Fact]
-    public void SelectingPage_ThenPublish_CallsPublishAndUpdatesInspector()
+    public void Row_LinksDirectlyToBlockEditorRoute_NoInspectorQuery()
     {
         var pageId = Guid.NewGuid();
         _client.Pages = [new ContentPageListItemDto(pageId, "draft-page", "Draft Page", "Draft", null, DateTimeOffset.UtcNow)];
 
-        // Navigate before render so Id is set from the query string (mirrors admin ContentHubPageTests
-        // — SupplyParameterFromQuery doesn't re-bind on a post-render NavigateTo without a Router in bUnit).
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/practitioner/content?id={pageId}");
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Contains("Publish", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("Draft Page", cut.Markup));
 
-        var publishButton = cut.FindAll(".flow-inspector-body button").First(b => b.TextContent.Trim() == "Publish");
-        publishButton.Click();
-
-        cut.WaitForAssertion(() => Assert.True(_client.PublishCalled));
+        // The whole row is a single link straight into the block editor route.
+        var row = cut.Find("a.ch-row");
+        Assert.Equal($"/practitioner/content/{pageId}", row.GetAttribute("href"));
+        // No standalone Publish/Unpublish/Archive controls and no ?id= inspector navigation.
+        Assert.DoesNotContain("?id=", cut.Markup);
+        Assert.DoesNotContain(">Publish<", cut.Markup);
     }
 
     [Fact]
-    public void StatusFilter_Draft_RequestsDraftStatusFromClient()
+    public void StatusPill_RendersLocalizedText_NotRawStatusString()
+    {
+        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        var uk = new CultureInfo("uk");
+        CultureInfo.CurrentCulture = uk;
+        CultureInfo.CurrentUICulture = uk;
+        try
+        {
+            _client.Pages =
+            [
+                new ContentPageListItemDto(Guid.NewGuid(), "live-page", "Live Page", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+            ];
+
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Live Page", cut.Markup));
+            // Localized status text, not the raw C# "Published" enum name.
+            Assert.Contains("Опубліковано", cut.Markup);
+            Assert.Contains("ch-st-pub", cut.Markup);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+        }
+    }
+
+    [Fact]
+    public void AllPagesLoaded_ShowsQuietListEndTerminus_NoLoadMore()
+    {
+        _client.Pages =
+        [
+            new ContentPageListItemDto(Guid.NewGuid(), "only-page", "Only Page", "Draft", null, DateTimeOffset.UtcNow),
+        ];
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("ch-end", cut.Markup));
+        Assert.DoesNotContain("ch-more-link", cut.Markup);
+    }
+
+    [Fact]
+    public void EmptyList_ShowsQuietInlineCreateLink_NoToolbar()
     {
         _client.Pages = [];
+
         var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Null(_client.LastRequestedStatus));
 
-        var draftFilterButton = cut.FindAll("button").First(b => b.TextContent.Trim() == "Draft");
-        draftFilterButton.Click();
+        cut.WaitForAssertion(() => Assert.Contains("ch-add", cut.Markup));
+        var create = cut.Find("a.ch-add");
+        Assert.Equal("/practitioner/content/new", create.GetAttribute("href"));
+        Assert.DoesNotContain("flow-toolbar", cut.Markup);
+    }
 
-        cut.WaitForAssertion(() => Assert.Equal(ContentPageStatus.Draft, _client.LastRequestedStatus));
+    [Fact]
+    public void ActorUnresolved_ShowsSoftCompleteProfileState_NotShellForbidden()
+    {
+        _client.Pages = [new ContentPageListItemDto(Guid.NewGuid(), "p", "P", "Draft", null, DateTimeOffset.UtcNow)];
+
+        var cut = RenderPageWithoutActor();
+
+        cut.WaitForAssertion(() => Assert.Contains("ch-soft", cut.Markup));
+        Assert.DoesNotContain("ch-row", cut.Markup);
+        Assert.DoesNotContain("flow-state-panel", cut.Markup);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
@@ -93,6 +152,14 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
         [
             new Claim(FlowClaimTypes.PlatformActorId, _actorId.ToString()),
         ], "test"));
+        return RenderWith(user);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPageWithoutActor()
+        => RenderWith(new ClaimsPrincipal(new ClaimsIdentity([], "test")));
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderWith(ClaimsPrincipal user)
+    {
         var authState = Task.FromResult(new AuthenticationState(user));
 
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
@@ -104,12 +171,9 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
     {
         public List<ContentPageListItemDto> Pages { get; set; } = [];
         public InvalidOperationException? ThrowOnGetPages { get; set; }
-        public ContentPageStatus? LastRequestedStatus { get; private set; }
-        public bool PublishCalled { get; private set; }
 
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(PlatformActorId actorId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
         {
-            LastRequestedStatus = status;
             if (ThrowOnGetPages is not null) throw ThrowOnGetPages;
             return Task.FromResult(new PagedResult<ContentPageListItemDto>(Pages, Pages.Count, page, pageSize));
         }
@@ -127,11 +191,7 @@ public sealed class PractitionerContentHubPageTests : FlowOSTestContext
             => throw new NotSupportedException();
 
         public Task<ContentPageDto> PublishAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
-        {
-            PublishCalled = true;
-            var p = Pages.First(x => x.Id == id);
-            return Task.FromResult(new ContentPageDto(p.Id, p.Slug, p.Title, [], null, null, null, "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow));
-        }
+            => throw new NotSupportedException();
 
         public Task<ContentPageDto> UnpublishAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
             => throw new NotSupportedException();
