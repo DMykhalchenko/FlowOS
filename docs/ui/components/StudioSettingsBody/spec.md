@@ -1,0 +1,94 @@
+# StudioSettingsBody — spec
+
+| field | value |
+|---|---|
+| **Type** | `StudioSettingsBody` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/Settings/StudioSettingsBody.razor` |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §1 (lines, not boxes) · §1.3 (perspective & lines, not cards) · §2 (line field / chips / switch) · §4 (status, grouped actions) · §4a (editing surface — settings) |
+| **Vocabulary** | Settings *(drum-cell body — the «Студія» category detail)* |
+| **Related page** | [`../../pages/admin/settings/studio/spec.md`](../../pages/admin/settings/studio/spec.md) (`/admin/settings/studio` deep-link fallback host) |
+| **Primitives** | [`FlowLineField`](../FlowLineField/spec.md) · [`DisciplineChips`](../DisciplineChips/spec.md) · Switch (§2) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Issue** | #1976 (forms canon-alignment — Tier A first target) · parent #1612 |
+| **Status** | **spec-done — for approval** (owner reviews before the follow-up code PR) |
+
+The **studio business-profile settings body**: the controls-only detail rendered inside the §4a settings surface when the **«Студія»** category is active (and the `/admin/settings/studio` deep-link fallback). This spec realigns it from the current **non-canon puffy-panel + boxed-input** shape to the **flat / line canon** — the pattern the rest of the settings bodies (and forms) copy. Owner (Smith) flagged this as the worst settings offender and the first target.
+
+**Scope of this spec:** the visual/structural realignment only. The field set, the load/save clients (`IStudioSettingsClient`, `IDisciplineTaxonomyReader`, `IAuthenticationSchemeProvider`), the tenant resolution, and the domain error keys are **preserved** — nothing about *what* is edited changes, only *how* it is presented.
+
+## Fields preserved (what the body carries)
+
+The body carries **only controls** (§4a — hint text moves to the Guide panel). Every current field survives, regrouped as flat line-rows under quiet tonal section labels:
+
+| Section (tonal hairline + label) | Fields | Control (canon §2) |
+|---|---|---|
+| **Completeness** | NAP missing-fields signal (Name / Street / City / Phone) | Status line — dot + text (§4), not a panel |
+| **Business info** | Street address · City *(2-col row)* · Phone (`tel`) · Timezone (`select`) | `FlowLineField` line-rows; Timezone = line **Select** (line + chevron, no box) |
+| **Google Business Profile** | GBP URL (`url`) | `FlowLineField` line-row |
+| **Disciplines welcomed** | Multi-select of taxonomy disciplines the *space* welcomes, grouped by element | `DisciplineChips` (flat chip wrap, element-colour signal, **no box, no checkbox grid**) |
+| **Sign-in providers** | Google / Facebook enable-disable (each rendered only when its auth scheme is configured server-side) | Line-row: provider name + canon **Switch** (§2) |
+
+## API
+
+Self-contained — no presentational parameters. State is loaded/saved internally.
+
+| Parameter | Type | Purpose |
+|---|---|---|
+| `AuthenticationStateTask` | `[CascadingParameter] Task<AuthenticationState>?` | Resolves `TenantId` + actor (existing). |
+
+No `RenderFragment` slots. The **drum** (category selector) and the **contextual dock** (Закрити · Guide · Зберегти) are owned by the **shell**, not by this body — the body renders inside the detail region only.
+
+## Layout (canon §1.3 / §4a)
+
+- **No `.flow-panel` cards.** Sections are separated by a **quiet tonal step + a single brush-stroke hairline** (`--line`, faded to the ends) with a small serif eyebrow label — never a raised rounded `--paper-1` plane per group (§1.3: "if you reach for a box, stop"). One flat column, not stacked cards.
+- **Line fields, not boxed inputs.** Each text field is a `FlowLineField`: bottom line only, **floating label**, live grow-underline (`scaleX 0→1` from centre) on focus, input **≥ 16px** (no iOS auto-zoom), touch target ≥ 44px. Timezone is the line **Select** (line + chevron).
+- **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
+- **Disciplines welcomed = `DisciplineChips`** (§2): a flat, logically-ordered chip wrap; each selected discipline tones in **its element colour** (`--wood/--fire/--earth/--metal/--water`) — colour is the only signal, the element is never labelled. Replaces the raw `<fieldset>` + `<input type="checkbox">` grid.
+- **Providers = line-rows** (§2 / §4): provider name + a canon **Switch** (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`). No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
+- **Actions live on the contextual dock, not in the body** (§4 / §4a): the surface's **Зберегти** (take accent) persists the dirty sections; **Закрити** and **Guide** flank it. **No stack of full-width `flow-form-actions` buttons** inside the body.
+- **Guide panel** (§4a): the current inline hints — timezone help, GBP intro, disciplines intro — are **hidden by default** and revealed by **Guide** as a `--paper-2` strip under the top panel. The detail carries only controls.
+
+## Placement in the §4a settings surface
+
+The body is the **detail of one drum cell**. The shell renders: the **category drum** on top (…· Безпека · Роль і студії · **Студія** · …, active cell centred, neighbours displaced + dimmed, wrap-around ±1) → **this body** below → the **contextual dock** at the bottom (Закрити · Guide · Зберегти). This body must **not** render a page title, a header, the drum, or the dock — those belong to the shell. (Sub-sections within the body are hairline groups, not sub-drum cells; if the studio form grows, the drum — not this body — sub-blocks it.)
+
+## Validation (§4a)
+
+Per-field, **inline**: the erroring line-field shows its line + floating label in `--err` plus a message directly below it. The two current business-logic errors map to their own fields:
+
+- `tenant.invalid_gbp_url` → inline on the **GBP URL** line-field.
+- `tenant.invalid_timezone` → inline on the **Timezone** select.
+
+This replaces the single top-of-form `flow-inline-message` banner that covered the whole section. Save success is a brief inline confirmation on the dock/surface, not a boxed panel.
+
+## States
+
+`loading` · `forbidden` · `default` · `field validation error` · `mutation pending` · `mutation success/failure` — all preserved from the current body.
+
+- **Loading:** quiet line-skeletons that reserve the final row dimensions (zero layout shift) — upgrade from the current plain «Loading…» text (existing gap, page-spec §Required states).
+- **Forbidden:** the access-unavailable message as a centred line block (tone, no `.flow-panel`).
+- **Mutation pending:** the dock **Зберегти** shows the pending/disabled state; provider Switches disable individually while toggling.
+
+## Composition
+
+- **Composes:** `FlowLineField` (text/tel/url/select rows), `DisciplineChips` (disciplines welcomed), Switch (§2, providers), status line (§4).
+- **Composed by:** the §4a settings shell (the «Студія» drum cell), and the `/admin/settings/studio` deep-link fallback page.
+
+## Discrepancies / backlog — current non-canon elements to remove (follow-up code PR)
+
+Itemized against `StudioSettingsBody.razor` (current, 374 lines). These are what the code PR deletes:
+
+- **`.flow-panel` puffy cards — remove all.** `StudioSettingsBody.razor:18` (forbidden/state panel), `:34` (Completeness), `:55` (Business info), `:88` (Google Business Profile), `:101` (Disciplines welcomed), `:140` (Sign-in providers). Replace with flat tonal-hairline section groups (§1.3).
+- **Boxed `FlowField` → `FlowInput` / `FlowSelect`** (`:57`–`:97`) — replace with `FlowLineField` line-rows (bottom line, floating label, ≥16px). `FlowInput`/`FlowField` are the pre-canon boxed pair (`FlowInput` overlap tracked in [FlowLineField](../FlowLineField/spec.md) discrepancies, #1882).
+- **Raw checkbox grid** (`:110`–`:121`, `<fieldset class="flow-fieldset-group">` + `<input type="checkbox">` + `flow-checkbox-label`) → `DisciplineChips` (multi-select, element-colour signal, §2).
+- **`flow-warning-list` completeness box** (`:46`–`:52`) → a status line (dot + text, §4).
+- **Full-width / stacked action buttons** (`:123`–`:136` `flow-form-actions` — «Save disciplines» + «Save studio settings», and the provider enable/disable buttons `:150`) → the surface **Зберегти** on the contextual dock (§4a); providers become Switches. (Forbidden: full-width single-action buttons, §4.)
+- **Provider enabled/disabled `flow-badge` pill** (`:149`) → status is colour + text/dot, no filled pill (§4).
+- **Single top-of-form validation banner** (`:29`–`:32`, `flow-inline-message`) → per-field inline validation (§4a).
+- **Inline hint paragraphs** (`:83` timezone help, `:90` GBP intro, `:103` disciplines intro) → Guide panel (§4a — detail carries only controls).
+
+## Open questions — flag for owner review
+
+1. **Multiple independent saves vs one dock Зберегти.** The current body has **three** independent persistence actions: business-info+GBP save, a *separate* disciplines save, and provider toggles that persist immediately. The §4a dock exposes **one** Зберегти. Recommended: unify business-info + GBP + disciplines under the single dock Зберегти (persist all dirty sections together), and keep providers as **instant-apply Switches** (no save press). Needs owner ratification — an alternative is per-section save affordances, which §4a discourages.
+2. **Providers: Switch vs enable/disable button.** Recommended canon control is the §2 **Switch** (instant-apply). The current destructive-styled enable/disable **button** implies a deliberate press. Confirm instant-apply is acceptable for enabling a sign-in provider (a security-adjacent toggle) or whether it should keep a confirm step (§4a consequential-action bottom-sheet).
+3. **«Disciplines welcomed» is a distinct concept from a practitioner's own disciplines.** It selects what the *space* welcomes (practitioner-space matching), not a person's practice. `DisciplineChips` is the right *control*, but confirm the element-colour-only signal reads correctly for a "space welcomes" semantic (no per-chip label beyond the discipline name). Sibling route `/admin/settings/disciplines` uses the same chip family for the practitioner's own set — reconciling both onto one component is component-track work (already flagged in the page spec), not this realignment.
