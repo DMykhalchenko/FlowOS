@@ -37,7 +37,7 @@ public sealed class DiscoverPageTests : FlowOSTestContext
         var authState = BuildAuthState(ActorGuid);
         var cut = Render<DiscoverPage>(p => p.AddCascadingValue(authState));
 
-        cut.WaitForAssertion(() => Assert.Contains("cg-shell", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("fcal-shell", cut.Markup));
     }
 
     [Fact]
@@ -51,10 +51,10 @@ public sealed class DiscoverPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // The grid scaffold stays rendered when empty (keeps calendar shape + navigation)...
-            Assert.Contains("cg-grid", cut.Markup);
+            // The barrel scaffold stays rendered when empty (keeps calendar shape + navigation)...
+            Assert.Contains("fcal-week", cut.Markup);
             // ...with the empty message as a quiet note, not a full-screen replacement.
-            Assert.Contains("cg-empty-note", cut.Markup);
+            Assert.Contains("fcal-empty-note", cut.Markup);
         });
     }
 

@@ -8,7 +8,7 @@
 | **Vocabulary** | Calendar |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | `brand-assets/pages/15-calendar.html` |
-| **Status** | **ratified** (smith) — header (‹ toggle ›, light month-year + divider), no panels |
+| **Status** | **spec-done** — built (#1958): `FlowCalendar.razor` consolidates month grid + week feed-barrel; `FlowMonthGrid`/`FlowCalendarGrid` retired. Header = ‹ FlowSegmented(Тиждень\|Місяць) ›, quiet selected-date line, no panels |
 
 The calendar — **month grid** and **week** views in one component (§4a: "Тиждень = feed-barrel day list; Місяць = the `FlowCalendar` grid — same data, two representations"). Consolidates `FlowMonthGrid` + `FlowCalendarGrid`.
 
@@ -48,5 +48,5 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 
 ## Discrepancies / backlog
 
-- `FlowMonthGrid` (month) + `FlowCalendarGrid` (week) are two components today → merge to `FlowCalendar` + `Mode`. (#1886/#1887)
-- Confirm the day-cell event-line colour tokens exist per feed-type (`--take`/`--ouchre`/`--el`/`--ai`). (#1887)
+- ~~`FlowMonthGrid` (month) + `FlowCalendarGrid` (week) are two components today → merge to `FlowCalendar` + `Mode`.~~ **Resolved (#1958):** single `FlowCalendar<TItem>` with a `Mode` parameter; both legacy components deleted, both consumers (`/calendar`, `/discover`) migrated.
+- ~~Confirm the day-cell event-line colour tokens exist per feed-type (`--take`/`--ouchre`/`--el`/`--ai`).~~ **Resolved with a caveat (#1958):** the tokens exist (`--take`/`--ouchre`/`--ai`), but the generic `IEventFeedItem` contract exposes only `AccentElement` (discipline element), not a feed-type discriminator. Event lines are therefore coloured by **element accent** (`--wood/--fire/--earth/--metal/--water`, falling back to `--take`) — colour is the signal per canon §0. Per-feed-type tinting (schedule→take / payment→ouchre / students→ai) needs a type discriminator added to the item contract; tracked for a follow-up.

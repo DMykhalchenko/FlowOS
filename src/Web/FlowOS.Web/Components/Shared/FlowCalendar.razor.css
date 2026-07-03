@@ -1,0 +1,476 @@
+/* Shell — single column by default; 2-column master-detail on wide when a day panel is open. */
+.fcal-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    gap: var(--space-3);
+}
+
+@media (min-width: 768px) {
+    .fcal-shell--has-panel {
+        grid-template-columns: 1fr 288px;
+        grid-template-rows: auto 1fr;
+        gap: var(--space-3);
+    }
+
+    .fcal-shell--has-panel .fcal-header     { grid-column: 1 / -1; }
+    .fcal-shell--has-panel .fcal-grid       { grid-column: 1; grid-row: 2; }
+    .fcal-shell--has-panel .fcal-empty-note { grid-column: 1; }
+    .fcal-shell--has-panel .fcal-empty      { grid-column: 1; }
+    .fcal-shell--has-panel .fcal-panel      { grid-column: 2; grid-row: 2; }
+}
+
+/* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
+   below. Tone + lines only, no filled plate (§5). */
+.fcal-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 var(--space-2) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: var(--space-2);
+}
+
+.fcal-toolbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+}
+
+.fcal-seg {
+    justify-self: center;
+}
+
+.fcal-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--sumi-3);
+    cursor: pointer;
+    transition: color .1s ease;
+}
+
+.fcal-nav-btn:hover { color: var(--take); }   /* take colour only, no fill (accent C / §3) */
+.fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* Quiet selected-date line — never a "Today" plate, just tone. */
+.fcal-date-line {
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--sumi-3);
+    text-transform: capitalize;
+}
+
+/* ── Month grid ─────────────────────────────────────────────────────────── */
+/* 7 columns, rounded day cells separated by a gap (not a hairline table grid, §5). */
+.fcal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto;
+    grid-auto-rows: 1fr;
+    gap: 4px;
+    min-height: 0;
+}
+
+.fcal-day-hdr {
+    padding: var(--space-1) 0 var(--space-2);
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+/* Day cell — rounded, the number fixed at the TOP (identical baseline across the row so numbers
+   never shift when event counts differ, §5); event lines stack below it. */
+.fcal-cell {
+    background: transparent;
+    min-height: 56px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    position: relative;
+}
+
+.fcal-cell-num {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sumi-2);
+    line-height: 1;
+    position: relative;
+    z-index: 1;
+}
+
+.fcal-cell--other .fcal-cell-num { color: var(--sumi-4, #bbb); }
+.fcal-cell-num--today { color: var(--take); font-weight: 700; }   /* today = take number (§5) */
+
+/* Active date lifted by TONE only — a raised tonal plane, never a border or shadow (§5). */
+.fcal-cell--selected {
+    background: var(--paper-2);
+}
+
+/* Event lines — one thin line per event, stacked (§5). Coloured by the item's element accent
+   (colour is the signal, §0); a take line when no accent. */
+.fcal-lines {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 70%;
+    position: relative;
+    z-index: 1;
+}
+
+.fcal-line {
+    height: 2px;
+    border-radius: 2px;
+    background: var(--take);
+}
+
+.fcal-line--take  { background: var(--take); }
+.fcal-line--wood  { background: var(--wood); }
+.fcal-line--fire  { background: var(--fire); }
+.fcal-line--earth { background: var(--earth); }
+.fcal-line--metal { background: var(--metal); }
+.fcal-line--water { background: var(--water); }
+
+/* Remainder beyond MaxLines → a small +N count. */
+.fcal-more {
+    font-family: var(--num, var(--sans));
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--sumi-3);
+    line-height: 1.2;
+    text-align: center;
+}
+
+/* Clickable day cells */
+.fcal-cell[role="button"] { cursor: pointer; }
+.fcal-cell[role="button"]:hover .fcal-cell-num { color: var(--take); }
+.fcal-cell[role="button"]:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; border-radius: 12px; }
+
+/* Skeleton */
+.fcal-cell--skel { pointer-events: none; }
+
+.fcal-skel {
+    background: var(--paper-2);
+    border-radius: 4px;
+    animation: fcal-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fcal-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+}
+
+.fcal-skel--num { width: 22px; height: 16px; margin-top: 4px; }
+.fcal-skel--row { height: 56px; width: 100%; margin-bottom: var(--space-2); }
+
+/* Empty / error */
+.fcal-empty {
+    text-align: center;
+    padding: var(--space-8) var(--space-4);
+}
+
+.fcal-empty-msg {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+.fcal-empty-note {
+    margin: 0 0 var(--space-3);
+    text-align: center;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.fcal-retry {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--line-1);
+    border-radius: 6px;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-2);
+    cursor: pointer;
+    transition: background .1s ease, color .1s ease;
+}
+
+.fcal-retry:hover { background: var(--take-lo); color: var(--take); }
+.fcal-retry:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
+
+/* ── Day mini-menu (drill-in) ───────────────────────────────────────────── */
+/* Narrow: it PUSHES the calendar to the top half (a 50/50 split, never an overlay — §5).
+   Wide: the master-detail side column. */
+.fcal-panel {
+    overflow-y: auto;
+    animation: fcal-sheet-in .18s ease;
+}
+
+.fcal-panel-grip { display: none; }
+
+@keyframes fcal-sheet-in {
+    from { transform: translateY(24px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+}
+
+@media (max-width: 767px) {
+    /* Compact on mobile (smith #1935): the month grid is its natural, tight height — NOT stretched. */
+    .fcal-shell {
+        height: auto;
+    }
+    .fcal-grid {
+        grid-auto-rows: auto;
+    }
+
+    /* User-opened sheet → the calendar recedes (dim) while the sheet has focus. The default
+       today-focus (.fcal-shell--panel-default) keeps the sheet closed until the user taps. */
+    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-grid {
+        opacity: .5;
+        transition: opacity .18s ease;
+    }
+
+    /* Canonical bottom-sheet: fixed, FULL WIDTH, slides up from the bottom over the nav-dock. */
+    .fcal-shell--has-panel:not(.fcal-shell--panel-default) .fcal-panel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 41;
+        max-height: 56dvh;
+        background: var(--paper-1);
+        border-radius: 18px 18px 0 0;
+        box-shadow: 0 -12px 32px -12px rgba(0, 0, 0, .4);
+        padding-bottom: max(env(safe-area-inset-bottom), 14px);
+        animation: fcal-sheet-in .2s ease;
+    }
+
+    .fcal-panel-grip {
+        display: block;
+        width: 36px;
+        height: 4px;
+        border-radius: 99px;
+        background: var(--line-1);
+        margin: 8px auto 2px;
+    }
+
+    .fcal-shell--panel-default .fcal-panel { display: none; }
+}
+
+/* Wide: the day-detail is the master-detail side column, separated by a single vertical line. */
+@media (min-width: 768px) {
+    .fcal-panel {
+        align-self: stretch;
+        border-left: 1px solid var(--line-1);
+        animation: fcal-panel-in .15s ease;
+    }
+
+    @keyframes fcal-panel-in {
+        from { opacity: 0; transform: translateY(-4px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+}
+
+.fcal-panel-hdr {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line-1);
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.fcal-panel-hdr-sub {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.fcal-panel-date {
+    font-family: var(--serif, var(--sans));
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--sumi);
+    flex: 1;
+}
+
+.fcal-panel-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sumi-3);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .1s ease, color .1s ease;
+}
+
+.fcal-panel-close:hover { background: var(--take-lo); color: var(--take); }
+.fcal-panel-close:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+.fcal-panel-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.fcal-panel-empty {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--sumi-3);
+    text-align: center;
+    padding: var(--space-6) var(--space-4);
+}
+
+.fcal-type-entry {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-4) var(--space-4);
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    cursor: pointer;
+    text-align: left;
+    transition: background .1s ease;
+    min-height: 48px;
+}
+
+.fcal-type-entry:last-child { border-bottom: none; }
+.fcal-type-entry:hover { background: var(--take-lo); }
+.fcal-type-entry:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* Squircle type icon — thin solid contour, element colour (TRC-ICON-ADAPTER-001) */
+.fcal-type-squircle {
+    width: 32px;
+    height: 32px;
+    border-radius: 33%;
+    border: 1.5px solid var(--sumi-3);
+    background: var(--paper-1);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--sumi-2);
+}
+
+.fcal-type-squircle--wood  { border-color: var(--wood);  background: color-mix(in srgb, var(--wood)  10%, var(--paper)); color: var(--wood);  }
+.fcal-type-squircle--fire  { border-color: var(--fire);  background: color-mix(in srgb, var(--fire)  10%, var(--paper)); color: var(--fire);  }
+.fcal-type-squircle--earth { border-color: var(--earth); background: color-mix(in srgb, var(--earth) 10%, var(--paper)); color: var(--earth); }
+.fcal-type-squircle--metal { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 10%, var(--paper)); color: var(--metal); }
+.fcal-type-squircle--water { border-color: var(--water); background: color-mix(in srgb, var(--water) 10%, var(--paper)); color: var(--water); }
+
+.fcal-type-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fcal-type-name {
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sumi);
+    line-height: 1.1;
+}
+
+.fcal-type-sub {
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+.fcal-type-count {
+    font-family: var(--num, var(--sans));
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--sumi-3);
+    background: var(--paper-1);
+    padding: 2px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--line-1);
+}
+
+/* ── Week — feed-barrel day list ────────────────────────────────────────── */
+/* Perspective day rows composing FlowFeedItem (§4a): a gentle drum where receding rows foreshorten
+   but stay legible. Each day section carries a quiet day header; items are FlowCard rows. */
+.fcal-week {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    perspective: 900px;
+    perspective-origin: 50% 40%;
+}
+
+.fcal-week-day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+/* Quiet day label — tone + a hairline, no filled band (§0). */
+.fcal-week-dayhdr {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--line-1);
+}
+
+.fcal-week-day--today .fcal-week-dayhdr {
+    border-bottom-color: var(--take);
+}
+
+.fcal-week-dayname {
+    font-family: var(--sans);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+}
+
+.fcal-week-day--today .fcal-week-dayname { color: var(--take); }
+
+.fcal-week-daynum {
+    font-family: var(--num, var(--sans));
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sumi-2);
+}
+
+.fcal-week-item {
+    position: relative;
+}
+
+/* The FlowCard already renders its own row line (§6); no extra frame here. */

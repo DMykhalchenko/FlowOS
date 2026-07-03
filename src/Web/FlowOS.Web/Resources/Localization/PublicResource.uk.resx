@@ -1202,6 +1202,15 @@
   <data name="Calendar.DayTypeSchedule" xml:space="preserve">
     <value>розклад дня</value>
   </data>
+  <data name="Calendar.ModeWeek" xml:space="preserve">
+    <value>Тиждень</value>
+  </data>
+  <data name="Calendar.ModeMonth" xml:space="preserve">
+    <value>Місяць</value>
+  </data>
+  <data name="Calendar.MoreEvents" xml:space="preserve">
+    <value>ще {0}</value>
+  </data>
   <data name="TenantUnavailable.PageTitle" xml:space="preserve">
     <value>Студія недоступна</value>
   </data>
