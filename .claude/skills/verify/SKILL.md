@@ -1,6 +1,6 @@
 ---
 name: verify
-description: How to start the FlowOS dev server and take UI screenshots with Playwright. Load when verifying runtime behaviour, taking screenshots for a UI PR, or debugging visual issues. The Chrome DevTools MCP cannot reach localhost or LAN IPs — use Playwright instead.
+description: How to start the FlowOS dev server and take UI screenshots via raw Chrome DevTools Protocol (cdpshot.js — Playwright is version-broken on this host). Load when verifying runtime behaviour, taking screenshots for a UI PR, or debugging visual issues. The Chrome DevTools MCP cannot reach localhost or LAN IPs.
 ---
 
 # FlowOS — Runtime Verification & Screenshots
@@ -48,19 +48,25 @@ Default dev seed (from `DevAdminSeeder.cs`, overridable via `appsettings`):
 
 > **Note**: `dev-owner@flowos.local` has no tenant/studio until the seeder runs or you register at `/account/register`. Admin UI (`/admin/*`) gates out without a tenant — use `/me/feed` to land in the student space.
 
-## Screenshots — reusable script
+## Screenshots — reusable script (raw CDP — canonical)
 
-Use [`screenshot.js`](screenshot.js) (Node + system chromium; logs in via the dev seed):
+**Use [`cdpshot.js`](cdpshot.js)** — a raw Chrome DevTools Protocol shooter (no Playwright). The bundled `playwright-core` (1.38) can't launch the system Chromium (149) — `ERR_ASSERTION` in `processLauncher`, zero PNGs — so `cdpshot.js` drives `/usr/bin/chromium` over `--remote-debugging-port` + a `ws` connection + `Page.captureScreenshot`. Version-independent; it also logs in and attempts the disciplines gate.
 
 ```bash
-node .claude/skills/verify/screenshot.js /me/feed /me/settings/disciplines
-#   options: --base http://<LAN-IP>:5000  --theme light|dark
-#            --viewports 390x844,1440x900  --no-login  --out .tmp
+# 1) launch chromium with a debugging port + fresh profile
+/usr/bin/chromium --headless=new --no-sandbox --remote-debugging-port=9224 --user-data-dir=/tmp/cdp-1 about:blank &
+# 2) shoot (logs in, passes the disciplines gate best-effort, mobile viewport):
+node .claude/skills/verify/cdpshot.js 9224 http://<LAN-IP>:5000 <email> '<password>' .tmp 390x844 /me/feed /calendar
+#   → .tmp/live-<route>.png  (send with SendUserFile)
 ```
 
-Captures each route at mobile (390) + desktop (1440) into `.tmp/v-<route>-<vp>-<theme>.png` (gitignored) — send with `SendUserFile`. Login clicks the AuthDock confirm key **`button.adk-confirm`** (submits form `#af`); fields are `input[name="Email"]` / `input[name="Password"]`.
+Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.adk-confirm` (form `#af`).
 
-> `dev-owner@flowos.local` has **no tenant**, so `/admin/*` and most `/practitioner/*` gate out — `/me/*` (student space) is reachable. Register at `/account/register` or run the seeder to get a tenant for admin/practitioner pages.
+**Seed profiles / accounts:**
+- Empty (default): `dev-owner@flowos.local` / `DevOwner!2026` — Host, **no tenant**; `/admin/*` and most `/practitioner/*` gate out, `/me/*` reachable.
+- Populated: restart the dev server with `FLOWOS_SEED_PROFILE=demo` for demo studios/teachers/schedules. Accounts: `sN.student@demo.flowos.ua` / `sN.teacher@demo.flowos.ua`; `s6.teacher@demo.flowos.ua` / `Demo!S6#2026`; studios `Demo!Studio#2026`.
+
+> **Disciplines hard-gate.** Every account with `disciplines.Count == 0` lands in the disciplines onboarding gate (`ShellGateState.HardGateActive`), so `/me/feed` etc. redirect to it. `cdpshot.js` attempts to pass it (real CDP `Input.dispatchMouseEvent` on two chips + Save), but **Blazor Server can resist synthetic clicks** — if the shot still shows the gate, seed disciplines for the account first (bypasses the gate deterministically). The old Playwright [`screenshot.js`](screenshot.js) is retained only as a historical reference — it does not run on this host.
 
 ## Checking the server LAN IP
 
