@@ -2,7 +2,11 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 
 namespace FlowOS.Modules.Telegram.Application;
 
+public sealed record TelegramSendResult(bool Success, string? ProviderMessageId);
+
 public interface INotificationSender
 {
-    Task SendAsync(TenantId tenantId, long chatId, string templateKey, string locale, CancellationToken cancellationToken);
+    // userLocale is a hint (e.g. the recipient's known Telegram client language); the sender falls
+    // back to the tenant's bot-config default locale, then "en", when null/blank.
+    Task<TelegramSendResult> SendAsync(TenantId tenantId, long chatId, string templateKey, string? userLocale, CancellationToken cancellationToken);
 }

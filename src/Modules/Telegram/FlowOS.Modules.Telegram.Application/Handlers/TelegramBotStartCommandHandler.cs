@@ -11,20 +11,17 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
     private readonly GetTelegramIdentityBindingHandler _getBinding;
     private readonly UpdateLastSeenHandler _updateLastSeen;
     private readonly INotificationSender _sender;
-    private readonly ITelegramBotConfigurationProvider _configProvider;
 
     public TelegramBotStartCommandHandler(
         BindTelegramIdentityHandler bind,
         GetTelegramIdentityBindingHandler getBinding,
         UpdateLastSeenHandler updateLastSeen,
-        INotificationSender sender,
-        ITelegramBotConfigurationProvider configProvider)
+        INotificationSender sender)
     {
         _bind = bind;
         _getBinding = getBinding;
         _updateLastSeen = updateLastSeen;
         _sender = sender;
-        _configProvider = configProvider;
     }
 
     public bool CanHandle(TelegramUpdate update) =>
@@ -60,19 +57,9 @@ public sealed class TelegramBotStartCommandHandler : ITelegramUpdateHandler
             };
         }
 
-        var locale = await ResolveLocaleAsync(tenantId, userLocale, cancellationToken);
-        await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken);
+        await _sender.SendAsync(tenantId, chatId, templateKey, userLocale, cancellationToken);
 
         await _updateLastSeen.HandleAsync(
             new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
-    }
-
-    private async Task<string> ResolveLocaleAsync(TenantId tenantId, string? userLocale, CancellationToken ct)
-    {
-        if (!string.IsNullOrWhiteSpace(userLocale))
-            return userLocale;
-
-        var botConfig = await _configProvider.GetByTenantIdAsync(tenantId, ct);
-        return botConfig?.DefaultLocale ?? "en";
     }
 }

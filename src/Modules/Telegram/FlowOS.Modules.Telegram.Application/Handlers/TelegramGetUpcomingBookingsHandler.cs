@@ -12,20 +12,17 @@ public sealed class TelegramGetUpcomingBookingsHandler : ITelegramUpdateHandler
     private readonly UpdateLastSeenHandler _updateLastSeen;
     private readonly INotificationSender _sender;
     private readonly ITelegramBookingPort _bookingPort;
-    private readonly ITelegramBotConfigurationProvider _configProvider;
 
     public TelegramGetUpcomingBookingsHandler(
         GetTelegramIdentityBindingHandler getBinding,
         UpdateLastSeenHandler updateLastSeen,
         INotificationSender sender,
-        ITelegramBookingPort bookingPort,
-        ITelegramBotConfigurationProvider configProvider)
+        ITelegramBookingPort bookingPort)
     {
         _getBinding = getBinding;
         _updateLastSeen = updateLastSeen;
         _sender = sender;
         _bookingPort = bookingPort;
-        _configProvider = configProvider;
     }
 
     public bool CanHandle(TelegramUpdate update) =>
@@ -39,7 +36,7 @@ public sealed class TelegramGetUpcomingBookingsHandler : ITelegramUpdateHandler
         var binding = await _getBinding.HandleAsync(
             new GetTelegramIdentityBindingQuery(tenantId, userId), cancellationToken);
 
-        var locale = await ResolveLocaleAsync(tenantId, binding?.LanguageCode, cancellationToken);
+        var locale = binding?.LanguageCode;
 
         if (binding is null || binding.Status != TelegramBindingStatus.Active)
         {
@@ -60,12 +57,5 @@ public sealed class TelegramGetUpcomingBookingsHandler : ITelegramUpdateHandler
 
         await _sender.SendAsync(tenantId, chatId, templateKey, locale, cancellationToken);
         await _updateLastSeen.HandleAsync(new UpdateLastSeenCommand(tenantId, userId), cancellationToken);
-    }
-
-    private async Task<string> ResolveLocaleAsync(TenantId tenantId, string? userLocale, CancellationToken ct)
-    {
-        if (!string.IsNullOrWhiteSpace(userLocale)) return userLocale;
-        var cfg = await _configProvider.GetByTenantIdAsync(tenantId, ct);
-        return cfg?.DefaultLocale ?? "en";
     }
 }
