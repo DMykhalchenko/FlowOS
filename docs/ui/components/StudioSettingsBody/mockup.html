@@ -103,6 +103,18 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
 .lf-select{width:100%;border:none;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;color:var(--sumi);
   font-family:var(--sans);font-size:16px;padding:5px 24px 5px 0;outline:none;-webkit-appearance:none;appearance:none;cursor:pointer;}
 .lf-chev{position:absolute;right:2px;bottom:8px;color:var(--sumi-3);pointer-events:none;font-size:12px;}
+/* custom select — the trigger is a line (no box); the dropdown ITEMS are canon-styled line-rows in a
+   floating tonal menu. Native <option> is OS-rendered / uncsstable, so FlowSelect must render its OWN
+   menu of styled items (this fixes the "select-items unstyled" gap). */
+.lf-value{width:100%;border:none;border-bottom:1.5px solid var(--line);background:transparent;color:var(--sumi);
+  font:16px/1.4 var(--sans);padding:5px 24px 5px 0;cursor:pointer;text-align:left;}
+.lf-menu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:5;background:var(--paper-1);
+  border-radius:10px;box-shadow:0 8px 22px -10px rgba(0,0,0,.28);padding:5px;}
+.lf-opt{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:15px;
+  color:var(--sumi-2);border-radius:7px;cursor:pointer;}
+.lf-opt:hover{background:var(--paper-2);color:var(--sumi);}
+.lf-opt.sel{color:var(--take);font-weight:600;}
+.lf-opt.sel::after{content:'✓';}
 /* error state (§4a per-field inline) */
 .lf.err .lf-input,.lf.err .lf-select{border-bottom-color:var(--err);}
 .lf.err .lf-label{color:var(--err);top:2px;font-size:11px;}
@@ -198,9 +210,14 @@ body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--sumi);
         <input class="lf-input" type="tel" placeholder=" "><label class="lf-label">Телефон</label><span class="lf-bar"></span>
       </div>
       <div class="lf lf-has-select tz">
-        <select class="lf-select"><option>Europe/Kyiv</option><option>UTC</option><option>America/New_York</option></select>
+        <button type="button" class="lf-value">Europe/Kyiv</button>
         <label class="lf-label" style="top:2px;font-size:11px;color:var(--sumi-3)">Часовий пояс</label>
         <span class="lf-chev">v</span><span class="lf-bar"></span>
+        <div class="lf-menu">
+          <div class="lf-opt sel">Europe/Kyiv</div>
+          <div class="lf-opt">UTC</div>
+          <div class="lf-opt">America/New_York</div>
+        </div>
         <div class="lf-msg" data-err="tz" style="display:none">Невідомий часовий пояс.</div>
       </div>
     </section>
