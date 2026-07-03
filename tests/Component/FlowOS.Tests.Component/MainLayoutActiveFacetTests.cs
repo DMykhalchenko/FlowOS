@@ -1,0 +1,89 @@
+using System.Security.Claims;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Layout;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #1936 (follow-up to #1928) — the top-bar active-facet label must follow whichever facet's route
+// is actually being viewed, not just the last explicitly-chosen facet. MainLayout only initializes
+// once per circuit, so this covers both the deep-link (initial load) and in-session-navigation paths.
+public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
+{
+    public MainLayoutActiveFacetTests()
+    {
+        JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
+    }
+
+    [Fact]
+    public void DeepLinkToPractitionerRoute_SetsActiveFacetToTeacher()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/schedule");
+
+        RenderShell(FlowOSRoles.Teacher);
+
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    [Fact]
+    public void DeepLinkToAdminRoute_SetsActiveFacetToHost()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("admin/settings");
+
+        RenderShell(FlowOSRoles.Host);
+
+        Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    [Fact]
+    public void NavigatingToStudentRoute_AfterMountedOnTeacherFacet_SwitchesBackToStudent()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/schedule");
+
+        RenderShell(FlowOSRoles.Teacher);
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        nav.NavigateTo("me/feed");
+
+        Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    [Fact]
+    public void CrossFacetRoute_DoesNotOverrideTheActiveFacet()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/schedule");
+
+        RenderShell(FlowOSRoles.Teacher);
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        // /calendar is every facet's shared home surface — must not force it back to Student.
+        nav.NavigateTo("calendar");
+
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    private void RenderShell(string role)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Test user"),
+            new Claim(ClaimTypes.Role, role),
+            new Claim("tenant_id", Guid.NewGuid().ToString()),
+        ], "test"));
+
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<MainLayout>(layout => layout
+                .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
+    }
+}
