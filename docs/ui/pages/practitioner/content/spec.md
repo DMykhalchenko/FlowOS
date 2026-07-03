@@ -74,9 +74,9 @@ Concrete pieces this page composes:
   - A separate **`Inspector` panel** shows a `flow-detail-list` summary plus standalone **Publish / Unpublish / Archive / Edit** `FlowButton`s — exactly the summary+action layer the canon removes.
   - Selecting a row opens the Inspector (query `?id=`) rather than navigating into the block editor.
   These must be realigned to the flat divided list + master-detail (list→editor) in a **follow-up implementation task** (this pass reworks spec + mockup only).
-- **`Admin/Content/ContentHubPage.razor` likely shares the same deviation** (admin master/inspector pattern). Needs a **separate audit** to confirm and, if so, its own realignment task — the admin Content Hub may legitimately keep a heavier admin archetype, so do not assume the practitioner canon applies unchanged; decide per surface.
+- **`Admin/Content/ContentHubPage.razor` likely shares the same deviation** (admin master/inspector pattern). Needs a **separate audit** to confirm and, if so, its own realignment task — the admin Content Hub may legitimately keep a heavier admin archetype, so do not assume the practitioner canon applies unchanged; decide per surface. **(Under collective decision — raised in TG with pros/cons.)**
 - Status badge text in the current code renders the **raw C# status string** (`@item.Status` / `flow-status-badge-{status}`) — not localized. Target canon shows localized «Чернетка / Опубліковано / Архів». Fix during realignment.
-- Pagination: current code paginates 20/page with prev/next `FlowButton`s. The canon flat list favours a simple scroll; decide whether to keep numbered pagination or switch to load-more/scroll during realignment.
-- «Actor unresolved» is an in-page soft state rather than the shell `/error/403`. Confirm this divergence is intentional for this facet.
+- **Pagination → resolved (owner): finite scroll.** Replace the 20/page numbered prev/next with **bounded scroll / load-more** (better on mobile) — but **never infinite**: the list has a clear end, marked by a quiet «кінець списку» terminus once everything is loaded. Realign the code to this during implementation.
+- **«Actor unresolved» → resolved (owner): keep** the in-page soft "complete your profile" state (not the shell `/error/403`) for this facet.
 
 Cross-links: FlowOS #1945 (this rework), #1867 (rebuild/realignment target).
