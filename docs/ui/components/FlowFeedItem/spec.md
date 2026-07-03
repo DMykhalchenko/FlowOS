@@ -1,53 +1,104 @@
-# FlowFeedItem — spec (consolidation target)
+# FlowFeedItem — spec
 
 | field | value |
 |---|---|
-| **Type** | `FlowFeedItem` *(canon name; today `FlowCard`)* |
-| **Supersedes** | `FlowCard` + `CrmClientCard` + `CrmClientDetail` (projection-fold) |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — Feed-item (z2) · TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001 |
+| **Type** | `FlowFeedItem` *(canon name; shipped today as `FlowCard`)* |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowCard.razor` + `FlowCard.razor.css` |
+| **Supersedes** | `FlowCard` — folds here ([`../FlowCard/spec.md`](../FlowCard/spec.md) is a redirect stub). Projection target for `CrmClientCard` + `CrmClientDetail`. |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — Feed-item (z2) · §6a flow-feed groups · TRC-FEED-VOCAB-001 / TRC-FEED-PROJECTION-001 |
 | **Vocabulary** | FeedItem |
-| **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | `brand-assets/pages/feed-barrel-z2.html` |
-| **Status** | **ratified** (smith) — the feed perspective language for the whole stack |
+| **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
+| **Status** | spec-done |
 
-**One unified grid, not N cards per type.** Sources (classes, payments, CRM contacts, new students) **project** into this single vocabulary — that is why an event, a payment and a contact fit one frame. Detail = the same item **expanded**, not a separate component.
+The **feed-item** — the single row composition every source projects into (classes, payments, CRM contacts, new students). One unified grid, not N cards per type; that is why an event, a payment, and a contact fit one frame. **Detail = the same item expanded**, not a separate component.
 
-**Two layers (smith):** the objects inside a row **are grouped into one composition = `FlowFeedItem`** (the semantic role-stripe grid: accent + Контекст/Суть/Подробиці + right stripes). The **perspective drum placement** (cylinder axis, vanishing points, focus, lit bottom border) is a **separate** concern owned by [`FlowFeed`](../FlowFeed/spec.md) — it positions `FlowFeedItem` compositions on the drum. Benefit: `detail = expanded item` is literal — the **same `FlowFeedItem` composition** renders large in a detail sheet, not a second layout.
+**Two layers (smith).** `FlowFeedItem` = the *object composition* (accent + Контекст/Суть/Подробиці + right stripes + next-move). The **perspective drum placement** (cylinder axis, focus, lit bottom border) belongs to the **feed host** — today the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`), which wraps each item in a `.fd-item` and rolls the column. The generic `FlowFeed<TItem>` host was **removed as dead code — #1944**; there is no separate `FlowFeed` component. The item ships its own per-row perspective knob (`Depth`, below) so it also reads correctly outside a moving drum.
 
-## API (target)
+## API
+
+Reflects the shipped `FlowCard.razor` (#1944).
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Item` | `IFeedItem` (projection) | — | The projected row: accent kind + colour, context/essence/details, right role-stripes, next-move. |
-| `Focused` | `bool` | `false` | The «зараз» item — bottom border lit + avatar aura. |
-| `OnOpen` | `EventCallback` | — | Next-move (detail / assist). |
+| `Item` | `IEventFeedItem` | — *(EditorRequired)* | The projected row: instructor/studio, title, time/location, capacity, `AccentElement`, `BookingId`. |
+| `OnOpen` | `EventCallback` | — | Next-move — invoked by the trailing open-detail chevron (`fc-open`). |
+| `Depth` | `int` | `0` | Distance from the «зараз» focus (§6 perspective). `0` = focus (full size + lit take line + avatar aura); higher recedes and fades. Clamped to `[0..4]` for the CSS class. |
 
-Projection providers (CRM/Bookings/Payments/Scheduling) map their data into the feed-item shape — see `page-canon.md`. `CrmClientCard`/`CrmClientDetail` become the **CRM projection** (card = row, detail = expanded row).
+EventCallbacks: `OnOpen`. Slots (`RenderFragment`): none — the row is fully data-driven from `Item`.
 
-## Layout (§6)
+## The tuning-fork law (the one sizing knob)
 
-- **Tuning-fork accent:** the graphic slot is the **tallest object and sets the row height**; every other size is `calc()`-derived from `--accent` — **never per-breakpoint absolutes** (essence stays ~15px).
-- **Accent shape = entity kind** (thin-contour, one light family): **person = circle/avatar** (thin ring + discipline aura, see [FlowAvatar](../FlowAvatar/spec.md)); **feed-type = squircle** (`border-radius:33%`, no fill, type icon in type colour).
-- **Left 2/3:** `Контекст · Суть · Подробиці` stacked (a stripe renders iff data present). **Right 1/3:** same role-stripes, reorderable. Roles are **semantic** — the reason cross-type items share a frame.
-- **Row = a constant full-width BOTTOM BORDER** (`--line-1`), no frame/card (**only** the bottom border — never a full frame). **Focus row = its bottom border lit to the take line + glow (+ avatar aura)**; no tonal fill.
-- **Perspective applies to EVERY object in the item (smith; canon `brand-assets/pages/flow-feeds.png`)** — the **line** (bottom border), the **text**, and the **avatar** all take the perspective, together, by distance `N` from «зараз». **No distortion** — nothing is skewed/rotated (§6a: "rotation must never distort the text you read"); objects stay crisp, they **scale**, and the **line shortens** (right edge anchored → left edges converge to an off-screen-right point):
-  - **Line** = bottom border; length shrinks with `N` (right-anchored).
-  - **Text** = size scales with `N` (focus name largest/boldest; receding smaller).
-  - **Avatar** = size scales with `N`.
-  - Plus **contrast/opacity fade**; **focus** = full size, avatar **aura**, **lit take line under it**, `детальніше ›`; past rows ghosted + `✓ зроблено`.
-  - Ordering: near-future above → «зараз» → further/past below. One scale factor drives all objects per row; implement with CSS `calc(var(--fs)*…)` on every object + per-row width — **no transforms**.
+`FlowFeedItem` obeys **one `--accent` knob** — the avatar is the tallest object and **sets the row height**; every other size is `calc()`-derived from it. **No per-breakpoint px absolutes.**
+
+```css
+.fc-card { --accent: 48px; min-height: calc(var(--accent) + 2 * var(--space-3)); }
+@media (min-width: 640px) { .fc-card { --accent: 56px; } }  /* tune the single knob; all derived sizes follow */
+```
+
+- `.fc-av` (avatar) = `var(--accent)` square, thin `1.5px` ring + discipline aura.
+- Essence/title, context, meta, and right time all scale from the depth factor (below) — the essence resting size stays ~15px, never scaled *up* from the accent.
+
+## Feed perspective (the `--k` depth scale)
+
+Perspective applies to **every object in the row together** — line, text, avatar — by distance from focus, **with NO distortion** (no rotate/skew; §6a: rotation must never distort the text you read). Pure **scale + opacity + line-length**, driven by one inherited depth scale `--k`:
+
+| Depth | Class | `--k` | opacity | Bottom line |
+|---|---|---|---|---|
+| 0 (focus) | `.fc-focus` | `1` (title ×1.06) | `1` | **full-width, lit to `--take` + glow** |
+| 1 | `.fc-depth-1` | `.90` | `.82` | full-width `--line` |
+| 2 | `.fc-depth-2` | `.82` | `.60` | `80%`, right-anchored |
+| 3 | `.fc-depth-3` | `.76` | `.45` | `64%`, right-anchored |
+| 4 | `.fc-depth-4` | `.70` | `.35` | `52%`, right-anchored |
+
+- Title/studio/loc/time font-sizes are `calc(var(--text-*) * var(--k))`; the avatar slot is `transform: scale(var(--k))`; a receding `min-height` is `calc((--accent + 2*--space-3) * --k)`.
+- **The line shortens and right-anchors** as depth grows (left edges converge to an off-screen-right point) — the item's own hairline. The drum's `rotateX` foreshortening is the **host's** job; the item ships this flat-scale form so it reads correctly with reduced motion.
+- **Focus row boosts its avatar aura.** Each element variant declares its colour once as a per-element `--el`; `.fc-focus .fc-av` swells the aura distinctly — `box-shadow: 0 0 26px 0 color-mix(in srgb, var(--el) 72%, transparent)` — brighter and wider than a receded row, so the «зараз» element glow is unmistakable.
+- `prefers-reduced-motion` → the `opacity` transition is dropped; scale/fade stay static.
+
+## Variants — element accents
+
+`fc-card--<element>`, each setting `--el` (drives ring colour + aura). Element colours only — **never invent a palette** (washi discipline set):
+
+| Variant | `--el` (shipped mapping) |
+|---|---|
+| `wood` | `--wood` |
+| `fire` | `--fire` |
+| `water` | `--water` |
+| `earth` | `--ouchre` |
+| `metal` | `--sumi-3` |
+| `default` / neutral | `--sumi-4` (no discipline) |
+
+`AccentElement` on the item picks the variant; absent → `fc-card--default`. The element itself is **never labelled** — colour (aura) is the only signal (canon §2 disciplines rule).
+
+## Capacity
+
+The meta slot shows one of three, driven by `CapacityBooked` / `CapacityTotal`:
+
+- **6 lantern dots** (`fc-dot`, filled `fc-dot--on` in `--take`) — filled count = `round(6 · booked / total)`.
+- **«Заповнено»** (`fc-cap-full`, `--ouchre` text on `--ouchre-lo`) when booked ≥ total.
+- **`N місць`** count (`fc-cap-count`) when only a total is known.
 
 ## States
 
-`default` (receded, faded per barrel) · `focus` («зараз» — lit bottom border + aura) · `booked` (✓ badge) · `past` (desaturated + ✓ зроблено + attendance count). No card fill in any state.
+`default` (receded per depth) · `focus` (Depth 0 — lit bottom border + swelled aura, title ×1.06) · `booked` (`fc-card--booked` + a `--take` check badge on the avatar) · `hover`/`focus-visible` on the open chevron (`--take-lo` / take outline). No card fill, no frame, no drop-shadow in any state — **only the bottom border** expresses the row (canon §0/§6).
+
+## Accessibility
+
+- Row is `role="article"`; the open action is a real `<button>` (`fc-open`) with `aria-label` = «Відкрити» + title, hit-area `44px` (canon §1 touch-target guard).
+- Booked badge carries `aria-label`; capacity block carries `aria-label` = «N з M місць».
+- Colour is never the only signal — element aura is decorative; capacity has dots **and** text; booked has a check glyph. Focus-visible = `2px --take` outline.
+- `prefers-reduced-motion` respected (static fade). `prefers-contrast` → deepen tone, never add lines.
 
 ## Composition
 
-- **Composes:** `FlowAvatar` (person accent) / `FlowIcon` squircle (type accent).
-- **Composed by:** `FlowFeed` (the vertical drum renders these), detail sheets (expanded item).
+- **Composes:** `FlowAvatar` (person accent — thin ring + discipline aura), `FlowIcon` (check badge, location pin, open chevron). Type-accent projections use the squircle `FlowIcon` (border-radius 33%, type colour).
+- **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor` → `.fd-item` wrappers), and detail sheets (the *expanded* same item). **Not** composed by any `FlowFeed<TItem>` — that host was removed (#1944).
 
-## Migration / discrepancies (consolidation)
+## Discrepancies / backlog
 
-- **Today's `FlowCard` is event-specific** (studio/title/meta/capacity/time) — it is **one projection**, not the unified grid. Generalise to the §6 projection frame (context/essence/details + role-stripes), then map events, payments, CRM, students onto it. (#1886)
-- **Fold `CrmClientCard` + `CrmClientDetail`** into the CRM projection (card = row; detail = expanded item) — canon §6 "detail = same item expanded, not a separate component." (#1886)
-- `Focused` state not modelled in current `FlowCard` (focus handled by the feed drum) — confirm where the «зараз» lit-border lives (item vs feed). (#1886)
+- **`FlowFeed<TItem>` host removed (#1944)** as dead code — the real host is the FeedPage drum. Any older spec text saying "composed by FlowFeed" is corrected here.
+- **`FlowCard` is still event-specific** (studio/title/capacity/time) — one projection, not yet the fully generalised §6 frame (Контекст/Суть/Подробиці + reorderable right role-stripes). Generalise, then map payments/CRM/students onto it. (#1886)
+- **Fold `CrmClientCard` + `CrmClientDetail`** into the CRM projection (card = row, detail = expanded row). (#1886)
+- Three **ratified-but-unbuilt** feeds (`payments`, `bookings`, `crm-reminders`) will project into this frame once built — each a future domain-projection + UI task.
+- Sparse-fill (filler rows after the terminus so an empty and full feed look identical) is an **open context** — proposal in #1943.
+- Related: #1886 (feed system) · #1943 (sparse-fill) · #1949 (follow/subscribe).
