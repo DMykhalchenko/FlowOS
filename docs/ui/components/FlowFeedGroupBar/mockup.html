@@ -27,15 +27,20 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 /* ── the ring ─ a raised --paper-1 panel; active centred/full, neighbours peek + recede ── */
 .ring{background:var(--paper-1);border-radius:14px;display:flex;align-items:stretch;justify-content:center;
   gap:0;overflow:hidden;padding:2px}
-.cell{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-  padding:12px 16px;min-height:44px;position:relative;color:var(--sumi-3);font-size:13px;white-space:nowrap}
+.cell{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;
+  padding:19px 16px 12px;min-height:54px;position:relative;color:var(--sumi-3);font-size:13px;white-space:nowrap}
 .cell + .cell::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:1px;background:var(--sumi-4);opacity:.5}
 .cell.peek{transform:perspective(300px) rotateY(38deg);opacity:.5;color:var(--sumi-4);font-size:12px}
 .cell.peek.r{transform:perspective(300px) rotateY(-38deg)}
 .cell.on{color:var(--take);font-weight:600;font-size:14.5px}
 .cell.on .lab{position:relative}
-.cell .cnt{font-size:11px;color:var(--sumi-3);background:var(--take-lo);border-radius:100px;padding:1px 7px}
-.cell.on .cnt{color:var(--take)}
+/* the activity indicator floats ABOVE the label — absolute + out of flow, so it never lifts the label
+   (every label sits on the same baseline); it rides the cell's rotateY, so a peek feed carries its
+   indicator back with it in the ring's spatial perspective. */
+.cell .cnt{position:absolute;top:3px;left:50%;transform:translateX(-50%);font-size:10px;line-height:1.5;
+  color:var(--sumi-3);background:var(--take-lo);border-radius:100px;padding:1px 6px}
+.cell.on .cnt{color:var(--take);font-weight:600}
+.cell.peek .cnt{background:none;color:var(--sumi-4);font-size:9px;padding:0}
 /* the active underline — a take line, minimal glow */
 .cell.on::after{content:"";position:absolute;left:16px;right:16px;bottom:6px;height:2px;border-radius:2px;
   background:var(--take);box-shadow:0 0 6px var(--take-glow)}
@@ -52,14 +57,14 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowFeedGroupBar — the feed ring (inventory)</h1>
-<p class="sub">A horizontal <b>ring of feeds</b>: one active (centred, full, take underline + count), the rest <b>displaced</b> (peek via rotateY, wrapping around). Label + count only. <b>Default active = «Актуальне»</b>; selecting a feed displaces the current and <b>lazily loads</b> its content. Geometry is delegated to FlowRing.</p>
+<p class="sub">A horizontal <b>ring of feeds</b>: one active (centred, full, take underline), the rest <b>displaced</b> (peek via rotateY, wrapping around). Each feed's <b>activity indicator floats above its label</b> — out of flow, so it never lifts the label (all labels share one baseline) — and <b>rides the ring's perspective</b>, receding with its feed. <b>Default active = «Актуальне»</b>; selecting a feed displaces the current and <b>lazily loads</b> its content. Geometry is delegated to FlowRing.</p>
 
 <h2>Host facet — [actual · … · studio]</h2>
 <div class="phone">
   <div class="ring">
-    <div class="cell peek">Нові учні</div>
+    <div class="cell peek"><span class="lab">Нові учні</span><span class="cnt">2</span></div>
     <div class="cell on"><span class="lab">Актуальне</span><span class="cnt">4</span></div>
-    <div class="cell peek r">Студія</div>
+    <div class="cell peek r"><span class="lab">Студія</span><span class="cnt">1</span></div>
   </div>
   <div class="drumhint">▾ активна стрічка розгортається у вертикальний барабан нижче</div>
 </div>
@@ -67,9 +72,9 @@ h1{font-size:15px;margin:0 0 2px}h2{font-size:12px;font-weight:700;letter-spacin
 <h2>Teacher facet — [actual · schedule · new-students]</h2>
 <div class="phone">
   <div class="ring">
-    <div class="cell peek">Нові учні</div>
+    <div class="cell peek"><span class="lab">Нові учні</span><span class="cnt">2</span></div>
     <div class="cell on"><span class="lab">Розклад</span><span class="cnt">3</span></div>
-    <div class="cell peek r">Актуальне</div>
+    <div class="cell peek r"><span class="lab">Актуальне</span><span class="cnt">5</span></div>
   </div>
 </div>
 

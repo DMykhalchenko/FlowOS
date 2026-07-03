@@ -14,7 +14,7 @@ The **Стрічка feed ring** — the actor's **feed inventory** rendered as 
 ## Ring behaviour (§6a)
 
 - **Horizontal ring of feed tabs** — a tonal panel separated from the drum by tone + a soft shadow. The **active tab is centred and full**; neighbours **peek** (receding via `rotateY`, a barrel turned sideways); the ring **wraps** (after the last comes the first); **snap ratchet** (по одному by default); **fixed vertical stripe separators** between labels (the peek `rotateY` carries the movement, not the stripes).
-- **Label + count only** — no sub-text. The active tab carries its unread `Count` badge.
+- **Label with the activity indicator floating above it** — each feed's `Count` renders **above the label, out of flow**, so it never lifts the label (all labels share one baseline). The indicator **rides the ring's `rotateY` perspective**, receding *with* its feed — a peek feed carries its indicator back in space. No sub-text; colour is never the only signal.
 - **Default active = «Актуальне» (week ±)** — `_active = _groups[0]`; `FeedGroupPolicy` orders the consumer feed first.
 - **Activating a tab displaces the current** — `ActivateAsync(id)` swaps `_active`, resets the search query, and **lazily loads that feed's content on selection** (`LoadActiveAsync` calls the group's loader for `now … now+90d`). Content is not fetched until its feed becomes active.
 - `prefers-reduced-motion` → the ring flattens to a plain strip (delegated to `FlowRing`).
