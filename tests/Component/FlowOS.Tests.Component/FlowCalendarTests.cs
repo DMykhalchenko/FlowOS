@@ -71,6 +71,30 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     }
 
     [Fact]
+    public async Task Month_EventLines_ColouredPerFeedType()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var items = new[]
+        {
+            MakeItem("Class", today, element: null, kind: FeedItemKind.Schedule),
+            MakeItem("Payment", today, element: null, kind: FeedItemKind.Payment),
+            MakeItem("New student", today, element: null, kind: FeedItemKind.Student),
+            // §5 dictates no type colour for Content → keeps the discipline element accent.
+            MakeItem("Article", today, element: "fire", kind: FeedItemKind.Content),
+        };
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--take"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ouchre"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ai"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--fire"));
+    }
+
+    [Fact]
     public async Task Month_PrevNav_TriggersReload()
     {
         int loadCount = 0;
@@ -286,10 +310,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
                 Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
     }
 
-    private static TestCalItem MakeItem(string title, DateOnly date, string? element = "wood")
+    private static TestCalItem MakeItem(
+        string title, DateOnly date, string? element = "wood",
+        FeedItemKind kind = FeedItemKind.Schedule)
     {
         var start = new DateTimeOffset(date.Year, date.Month, date.Day, 10, 0, 0, TimeSpan.Zero);
-        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Studio", element, 0, null, null);
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Studio", element, 0, null, null, kind);
     }
 
     private sealed record TestCalItem(
@@ -297,7 +323,7 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         DateTimeOffset StartUtc, DateTimeOffset EndUtc,
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
-        Guid? BookingId) : IEventFeedItem
+        Guid? BookingId, FeedItemKind Kind) : IEventFeedItem
     {
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;

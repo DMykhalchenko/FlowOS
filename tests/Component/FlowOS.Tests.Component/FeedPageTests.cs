@@ -117,6 +117,7 @@ public sealed class FeedPageTests : FlowOSTestContext
     {
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
+        FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
         string? IEventFeedItem.InstructorName => null;
         string? IEventFeedItem.InstructorPhotoUrl => null;
         string? IEventFeedItem.StudioPhotoUrl => null;

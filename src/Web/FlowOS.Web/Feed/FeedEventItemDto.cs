@@ -22,5 +22,6 @@ public sealed record FeedEventItemDto(
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
     string? IFeedItem.AccentElement => DisciplineElement;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
 }

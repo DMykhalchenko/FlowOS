@@ -160,8 +160,9 @@
     }
     else
     {
-        @* Week — a feed-barrel day list. Perspective day rows compose FlowFeedItem, one section per
-           day that has events; items selectable → OnItemSelected (canon §4a). *@
+        @* Week — the animated scroll-timeline drum barrel (canon §4a · §6a), the same wheel as the
+           Стрічка feed (FeedPage): day-grouped sections whose item ROWS recede and fade with scroll,
+           the row centred in the scrollport is the focus. Items selectable → OnItemSelected. *@
         @if (_weekDays.All(d => d.Items.Count == 0))
         {
             <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
@@ -467,12 +468,21 @@
             .ThenBy(e => e.Element)
             .ToList();
 
-    // One line per event, coloured by the item's accent element (colour is the signal — §0); a
-    // plain take line when no element accent. (The §5 feed-type palette — take/ouchre/ai — needs a
-    // type discriminator the generic IEventFeedItem does not carry; element accent is the signal it
-    // does expose.)
+    // One line per event, coloured PER FEED-TYPE per §5 (colour is the signal — §0):
+    //   Schedule (розклад) → --take · Payment (оплата) → --ouchre · Student (учні) → --ai.
+    // §5 dictates a type colour only for those three; for the rest (Content, Membership, Other) it
+    // says nothing, so we keep the discipline element accent (--wood/--fire/… falling back to --take).
     private static string LineClass(TItem item) =>
-        item.AccentElement?.ToLowerInvariant() switch
+        item.Kind switch
+        {
+            FeedItemKind.Schedule => "fcal-line--take",
+            FeedItemKind.Payment  => "fcal-line--ouchre",
+            FeedItemKind.Student  => "fcal-line--ai",
+            _                     => ElementLineClass(item.AccentElement),
+        };
+
+    private static string ElementLineClass(string? element) =>
+        element?.ToLowerInvariant() switch
         {
             "wood"  => "fcal-line--wood",
             "fire"  => "fcal-line--fire",

@@ -122,8 +122,9 @@
     background: var(--paper-2);
 }
 
-/* Event lines — one thin line per event, stacked (§5). Coloured by the item's element accent
-   (colour is the signal, §0); a take line when no accent. */
+/* Event lines — one thin line per event, stacked (§5). Coloured PER FEED-TYPE (§5): розклад→take,
+   оплата→ouchre, учні→ai; other kinds fall back to the discipline element accent (colour is the
+   signal, §0), a take line when no accent. */
 .fcal-lines {
     display: flex;
     flex-direction: column;
@@ -140,7 +141,9 @@
     background: var(--take);
 }
 
-.fcal-line--take  { background: var(--take); }
+.fcal-line--take   { background: var(--take); }
+.fcal-line--ouchre { background: var(--ouchre); }
+.fcal-line--ai     { background: var(--ai); }
 .fcal-line--wood  { background: var(--wood); }
 .fcal-line--fire  { background: var(--fire); }
 .fcal-line--earth { background: var(--earth); }
@@ -421,15 +424,25 @@
     border: 1px solid var(--line-1);
 }
 
-/* ── Week — feed-barrel day list ────────────────────────────────────────── */
-/* Perspective day rows composing FlowFeedItem (§4a): a gentle drum where receding rows foreshorten
-   but stay legible. Each day section carries a quiet day header; items are FlowCard rows. */
+/* ── Week — the animated scroll-timeline drum barrel (§4a · §6a) ─────────────
+   The same barrel as the Стрічка feed (FeedPage .fd): a scroll-driven wheel where the row centred in
+   the scrollport is the focus (forward, full contrast, take line) and others recede + fade by their
+   distance from the centre. Day-grouped — a quiet day header, then its item rows as drum subjects.
+   Pure CSS scroll-timeline — no JS, no inline style (#602). The scoped drum CSS is DUPLICATED (not
+   shared) from FeedPage.razor.css so Week owns its own barrel without coupling to the feed page. */
 .fcal-week {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    perspective: 900px;
-    perspective-origin: 50% 40%;
+    /* Perspective = a real cylinder: rows foreshorten and wrap over the drum's horizontal axis as they
+       recede (canon §6a barrel), kept gentle so receding rows stay legible. */
+    perspective: 860px;
+    perspective-origin: 50% 50%;
+    /* Long bottom lead-out so the last row can still roll to centre. */
+    padding-block: 0 26vh;
+    /* Soft top/bottom edge fade so rows emerge and roll off. */
+    -webkit-mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
+    mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
 }
 
 .fcal-week-day {
@@ -469,8 +482,66 @@
     color: var(--sumi-2);
 }
 
+/* Each item is a drum subject — it foreshortens and recedes over the barrel's horizontal axis as it
+   leaves the readable centre band. A true rotateX tilt distorts text, so the centre 40–60% (the focus
+   row + its neighbours, the rows you actually read) stays rotateX(0), full-size; the curl is carried
+   by the OUTER rows only, which are faded enough that the foreshortening reads as depth, not
+   distortion (canon §6a barrel). Driven by the pure-CSS view() scroll timeline. */
 .fcal-week-item {
     position: relative;
+    transform-style: preserve-3d;
+    transform-origin: 50% 50%;
+    animation: fcal-depth linear both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
 }
 
-/* The FlowCard already renders its own row line (§6); no extra frame here. */
+@keyframes fcal-depth {
+    0%   { transform: translateZ(-66px) rotateX(-46deg) scale(.84); opacity: .2; }
+    22%  { transform: translateZ(-20px) rotateX(-16deg) scale(.94); opacity: .56; }
+    40%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
+    60%  { transform: translateZ(0)     rotateX(0)      scale(1);   opacity: 1; }
+    78%  { transform: translateZ(-20px) rotateX(16deg)  scale(.94); opacity: .56; }
+    100% { transform: translateZ(-66px) rotateX(46deg)  scale(.84); opacity: .2; }
+}
+
+/* Perspective LINE — each item's row is expressed by its bottom border (canon §0 line law). The
+   «зараз» focus lights it to the take line + glow at the scrollport centre; quiet --line-1 as the row
+   recedes. Replaces FlowCard's static row line (suppressed below). Driven by the view() timeline. */
+.fcal-week-item::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--space-2) * -0.5);
+    transform: translateX(-50%);
+    height: 1px;
+    width: 90%;
+    background: var(--line-1);
+    pointer-events: none;
+    animation: fcal-line linear both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
+}
+
+@keyframes fcal-line {
+    0%   { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .65; }
+    50%  { background: var(--take);   box-shadow: 0 0 6px var(--take-glow); opacity: 1; }
+    100% { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .65; }
+}
+
+/* The wheel draws its own converging line; suppress FlowCard's static row line inside the drum. */
+.fcal-week ::deep .fc-card::after { display: none; }
+
+/* No scroll-timeline support → a flat readable list with a static quiet separator. */
+@supports not (animation-timeline: view()) {
+    .fcal-week { perspective: none; padding-block: 0; -webkit-mask: none; mask: none; }
+    .fcal-week-item { animation: none; transform: none; opacity: 1; }
+    .fcal-week-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+}
+
+/* Reduced motion → static fade, no wheel/recede (as the feed does). */
+@media (prefers-reduced-motion: reduce) {
+    .fcal-week { perspective: none; padding-block: 0; }
+    .fcal-week-item { animation: none; transform: none; opacity: 1; }
+    .fcal-week-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
+}
