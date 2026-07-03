@@ -15,6 +15,15 @@ file sealed class FakeNotificationRepository : INotificationRepository
     public Task<IReadOnlyList<NotificationRequest>> GetPendingAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<NotificationRequest>>(
             _store.Where(n => n.TenantId == tenantId && n.Status == NotificationDeliveryStatus.Requested).ToList());
+    public Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(
+        NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<NotificationRequest>>(_store
+            .Where(n => n.Channel == channel
+                && (n.Status == NotificationDeliveryStatus.Requested
+                    || (n.Status == NotificationDeliveryStatus.Failed && n.RetryCount < maxRetryCount)))
+            .OrderBy(n => n.RequestedAtUtc)
+            .Take(batchSize)
+            .ToList());
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(n => n.TenantId == tenantId && !n.IsRead));
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct)
@@ -78,5 +87,90 @@ public sealed class NotificationsHandlerTests
 
         Assert.Equal(2, result.Count);
         Assert.All(result, n => Assert.Equal("Requested", n.Status));
+    }
+
+    [Fact]
+    public async Task MarkNotificationSent_TransitionsToSent()
+    {
+        var repo = new FakeNotificationRepository();
+        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+
+        var changed = await new MarkNotificationSentHandler(repo).HandleAsync(
+            new MarkNotificationSentCommand(new NotificationId(dto.Id), Tenant, "attempt-1", "msg-123", DateTimeOffset.UtcNow),
+            CancellationToken.None);
+
+        Assert.True(changed);
+        var found = await repo.FindAsync(new NotificationId(dto.Id), Tenant, CancellationToken.None);
+        Assert.Equal(NotificationDeliveryStatus.Sent, found!.Status);
+    }
+
+    [Fact]
+    public async Task MarkNotificationSent_AlreadySent_IsIdempotent()
+    {
+        var repo = new FakeNotificationRepository();
+        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var handler = new MarkNotificationSentHandler(repo);
+        var id = new NotificationId(dto.Id);
+
+        var first = await handler.HandleAsync(
+            new MarkNotificationSentCommand(id, Tenant, "attempt-1", "msg-123", DateTimeOffset.UtcNow), CancellationToken.None);
+        var second = await handler.HandleAsync(
+            new MarkNotificationSentCommand(id, Tenant, "attempt-2", "msg-456", DateTimeOffset.UtcNow), CancellationToken.None);
+
+        Assert.True(first);
+        Assert.False(second);
+    }
+
+    [Fact]
+    public async Task MarkNotificationFailed_TransitionsToFailed_AndIncrementsRetryCount()
+    {
+        var repo = new FakeNotificationRepository();
+        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+
+        var changed = await new MarkNotificationFailedHandler(repo).HandleAsync(
+            new MarkNotificationFailedCommand(new NotificationId(dto.Id), Tenant, "attempt-1", "notification.delivery_failed", DateTimeOffset.UtcNow, true),
+            CancellationToken.None);
+
+        Assert.True(changed);
+        var found = await repo.FindAsync(new NotificationId(dto.Id), Tenant, CancellationToken.None);
+        Assert.Equal(NotificationDeliveryStatus.Failed, found!.Status);
+        Assert.Equal(1, found.RetryCount);
+    }
+
+    [Fact]
+    public async Task MarkNotificationFailed_NotFound_Throws()
+    {
+        var repo = new FakeNotificationRepository();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new MarkNotificationFailedHandler(repo).HandleAsync(
+                new MarkNotificationFailedCommand(NotificationId.New(), Tenant, "attempt-1", "notification.delivery_failed", DateTimeOffset.UtcNow, false),
+                CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetDueForDelivery_ReturnsRequestedAndUnderRetryCeilingFailed_ExcludesOverCeiling()
+    {
+        var repo = new FakeNotificationRepository();
+        var requested = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var toFail = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+
+        var failHandler = new MarkNotificationFailedHandler(repo);
+        var failId = new NotificationId(toFail.Id);
+        // Fail it twice (RetryCount -> 2), still under a ceiling of 3.
+        await failHandler.HandleAsync(new MarkNotificationFailedCommand(failId, Tenant, "a1", "x", DateTimeOffset.UtcNow, true), CancellationToken.None);
+        await failHandler.HandleAsync(new MarkNotificationFailedCommand(failId, Tenant, "a2", "x", DateTimeOffset.UtcNow, true), CancellationToken.None);
+
+        var due = await repo.GetDueForDeliveryAsync(NotificationChannel.Telegram, maxRetryCount: 3, batchSize: 25, CancellationToken.None);
+
+        Assert.Equal(2, due.Count);
+        Assert.Contains(due, n => n.Id.Value == requested.Id);
+        Assert.Contains(due, n => n.Id.Value == toFail.Id);
+
+        // Fail a third time -> RetryCount reaches the ceiling, excluded from the next sweep.
+        await failHandler.HandleAsync(new MarkNotificationFailedCommand(failId, Tenant, "a3", "x", DateTimeOffset.UtcNow, false), CancellationToken.None);
+        var dueAfterCeiling = await repo.GetDueForDeliveryAsync(NotificationChannel.Telegram, maxRetryCount: 3, batchSize: 25, CancellationToken.None);
+
+        Assert.Single(dueAfterCeiling);
+        Assert.DoesNotContain(dueAfterCeiling, n => n.Id.Value == toFail.Id);
     }
 }

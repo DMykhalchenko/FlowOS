@@ -109,6 +109,7 @@ builder.Services.AddScoped<ITelegramSchedulePort, TelegramScheduleAdapter>();
 builder.Services.AddScoped<ITelegramBookingPort, TelegramBookingAdapter>();
 builder.Services.AddScoped<IJwtTokenService, TelegramJwtService>();
 builder.Services.AddScoped<IssueTelegramMiniAppTokenHandler>();
+builder.Services.AddHostedService<FlowOS.Web.Notifications.TelegramNotificationDispatchWorker>();
 builder.Services.AddContentHubInfrastructure(builder.Configuration);
 builder.Services.AddLearningPathsInfrastructure(builder.Configuration);
 builder.Services.AddMediaCapability(builder.Configuration);

@@ -15,6 +15,12 @@ internal sealed class TelegramIdentityBindingRepository : ITelegramIdentityBindi
         _context.TelegramIdentityBindings
             .FirstOrDefaultAsync(b => b.TenantId == tenantId && b.TelegramUserId == telegramUserId, cancellationToken);
 
+    public Task<TelegramIdentityBinding?> FindActiveByClientIdAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken) =>
+        _context.TelegramIdentityBindings
+            .FirstOrDefaultAsync(b => b.TenantId == tenantId
+                && b.ClientId == clientId
+                && b.Status == TelegramBindingStatus.Active, cancellationToken);
+
     public async Task AddAsync(TelegramIdentityBinding binding, CancellationToken cancellationToken) =>
         await _context.TelegramIdentityBindings.AddAsync(binding, cancellationToken);
 

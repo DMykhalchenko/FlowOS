@@ -167,13 +167,6 @@ public sealed class TelegramScheduleAndBookingHandlerTests
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static ITelegramBotConfigurationProvider NoOpConfigProvider()
-    {
-        var p = Substitute.For<ITelegramBotConfigurationProvider>();
-        p.GetByTenantIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>()).Returns((TelegramBotConfiguration?)null);
-        return p;
-    }
-
     private static TelegramGetScheduleHandler BuildScheduleHandler(FakeTelegramBindingRepository repo, INotificationSender? sender)
     {
         var schedulePort = Substitute.For<ITelegramSchedulePort>();
@@ -183,8 +176,7 @@ public sealed class TelegramScheduleAndBookingHandlerTests
             new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
             sender ?? Substitute.For<INotificationSender>(),
-            schedulePort,
-            NoOpConfigProvider());
+            schedulePort);
     }
 
     private static TelegramCreateBookingHandler BuildCreateBookingHandler(
@@ -192,22 +184,19 @@ public sealed class TelegramScheduleAndBookingHandlerTests
         new(new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
             sender ?? Substitute.For<INotificationSender>(),
-            bookingPort ?? Substitute.For<ITelegramBookingPort>(),
-            NoOpConfigProvider());
+            bookingPort ?? Substitute.For<ITelegramBookingPort>());
 
     private static TelegramCancelBookingHandler BuildCancelBookingHandler(
         FakeTelegramBindingRepository repo, INotificationSender? sender, ITelegramBookingPort? bookingPort) =>
         new(new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
             sender ?? Substitute.For<INotificationSender>(),
-            bookingPort ?? Substitute.For<ITelegramBookingPort>(),
-            NoOpConfigProvider());
+            bookingPort ?? Substitute.For<ITelegramBookingPort>());
 
     private static TelegramGetUpcomingBookingsHandler BuildUpcomingBookingsHandler(
         FakeTelegramBindingRepository repo, INotificationSender? sender, ITelegramBookingPort? bookingPort) =>
         new(new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
             sender ?? Substitute.For<INotificationSender>(),
-            bookingPort ?? Substitute.For<ITelegramBookingPort>(),
-            NoOpConfigProvider());
+            bookingPort ?? Substitute.For<ITelegramBookingPort>());
 }

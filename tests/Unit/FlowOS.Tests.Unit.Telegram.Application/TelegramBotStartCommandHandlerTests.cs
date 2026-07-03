@@ -91,15 +91,10 @@ public sealed class TelegramBotStartCommandHandlerTests
         FakeTelegramBindingRepository repo,
         INotificationSender? sender = null)
     {
-        var configProvider = Substitute.For<ITelegramBotConfigurationProvider>();
-        configProvider.GetByTenantIdAsync(Arg.Any<TenantId>(), Arg.Any<CancellationToken>())
-            .Returns((TelegramBotConfiguration?)null);
-
         return new TelegramBotStartCommandHandler(
             new BindTelegramIdentityHandler(repo),
             new GetTelegramIdentityBindingHandler(repo),
             new UpdateLastSeenHandler(repo),
-            sender ?? Substitute.For<INotificationSender>(),
-            configProvider);
+            sender ?? Substitute.For<INotificationSender>());
     }
 }

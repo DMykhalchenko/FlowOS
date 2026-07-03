@@ -11,6 +11,10 @@ internal sealed class FakeTelegramBindingRepository : ITelegramIdentityBindingRe
     public Task<TelegramIdentityBinding?> FindAsync(TenantId tenantId, long telegramUserId, CancellationToken cancellationToken) =>
         Task.FromResult(_store.FirstOrDefault(b => b.TenantId == tenantId && b.TelegramUserId == telegramUserId));
 
+    public Task<TelegramIdentityBinding?> FindActiveByClientIdAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken) =>
+        Task.FromResult(_store.FirstOrDefault(b =>
+            b.TenantId == tenantId && b.ClientId == clientId && b.Status == TelegramBindingStatus.Active));
+
     public Task AddAsync(TelegramIdentityBinding binding, CancellationToken cancellationToken)
     {
         _store.Add(binding);

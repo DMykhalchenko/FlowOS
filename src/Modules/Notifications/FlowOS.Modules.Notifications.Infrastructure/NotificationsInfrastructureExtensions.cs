@@ -25,6 +25,8 @@ public static class NotificationsInfrastructureExtensions
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationPreferenceRepository, NotificationPreferenceRepository>();
         services.AddScoped<RequestNotificationHandler>();
+        services.AddScoped<MarkNotificationSentHandler>();
+        services.AddScoped<MarkNotificationFailedHandler>();
         services.AddScoped<GetPendingNotificationsQueryHandler>();
         services.AddScoped<GetUnreadNotificationCountQueryHandler>();
         services.AddScoped<MarkNotificationsReadHandler>();

@@ -23,11 +23,11 @@ internal sealed class TelegramNotificationSender : INotificationSender
         _templates = templates;
     }
 
-    public async Task SendAsync(
+    public async Task<TelegramSendResult> SendAsync(
         TenantId tenantId,
         long chatId,
         string templateKey,
-        string locale,
+        string? userLocale,
         CancellationToken cancellationToken)
     {
         var config = await _db.TelegramBotConfigs
@@ -38,21 +38,24 @@ internal sealed class TelegramNotificationSender : INotificationSender
         if (config is null)
         {
             _logger.LogWarning("No active bot config for tenant {TenantId}; notification suppressed", tenantId);
-            return;
+            return new TelegramSendResult(false, null);
         }
 
+        var locale = !string.IsNullOrWhiteSpace(userLocale) ? userLocale : (config.DefaultLocale ?? "en");
         var text = _templates.Resolve(templateKey, locale);
         var botClient = new TelegramBotClient(config.BotToken);
 
         try
         {
-            await botClient.SendMessage(chatId, text, cancellationToken: cancellationToken)
+            var sent = await botClient.SendMessage(chatId, text, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
+            return new TelegramSendResult(true, sent.Id.ToString());
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send Telegram notification to chat {ChatId} for tenant {TenantId}",
                 chatId, tenantId);
+            return new TelegramSendResult(false, null);
         }
     }
 }

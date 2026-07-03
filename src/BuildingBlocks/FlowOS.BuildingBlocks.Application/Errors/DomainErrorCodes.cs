@@ -55,6 +55,9 @@ public static class DomainErrorCodes
     {
         public const string ChannelNotConfigured = "notification.channel_not_configured";
         public const string DuplicateRequest = "notification.duplicate_request";
+        public const string RecipientNotResolved = "notification.recipient_not_resolved";
+        public const string DeliveryFailed = "notification.delivery_failed";
+        public const string NotFound = "notification.not_found";
     }
 
     public static class Shop
