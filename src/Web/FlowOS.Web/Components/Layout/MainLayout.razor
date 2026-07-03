@@ -100,6 +100,7 @@
     {
         Nav.LocationChanged += OnLocationChanged;
         ShellGate.Changed += OnGateChanged;
+        ActiveFacet.Changed += OnActiveFacetChanged;
 
         var user = await GetUserAsync();
         BuildFacets(user);
@@ -208,6 +209,19 @@
 
     private void OnGateChanged() => _ = InvokeAsync(StateHasChanged);
 
+    // ActiveFacetState.Changed fires on an explicit switch (e.g. RolesSettingsBody) that doesn't
+    // itself navigate to a different facet's route — without this, the header's local _activeFacet
+    // (bound to RoleFacetMenu) only resyncs on the NEXT route change via ReconcileActiveFacetFromRoute
+    // (#1937), so the label silently goes stale until then (#1994).
+    private void OnActiveFacetChanged()
+    {
+        if (ActiveFacet.Active is { } facet && facet != _activeFacet)
+        {
+            _activeFacet = facet;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     private void BuildFacets(ClaimsPrincipal user)
     {
         var held = new List<FacetOption> { new(AppFacet.Student, Localizer["Facet.Student"]) };
@@ -223,6 +237,7 @@
     {
         Nav.LocationChanged -= OnLocationChanged;
         ShellGate.Changed -= OnGateChanged;
+        ActiveFacet.Changed -= OnActiveFacetChanged;
         if (_cts is not null)
         {
             await _cts.CancelAsync();
