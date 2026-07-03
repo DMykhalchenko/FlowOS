@@ -315,7 +315,12 @@
         try
         {
             var now = DateTimeOffset.UtcNow;
-            var items = await _active.Loader(now, now.AddDays(90));
+            // Актуальне is week ± per page-canon.md §6; other groups (Schedule/Studio/NewStudents)
+            // keep the wider forward window — canon only specifies a range for the default feed.
+            var (from, to) = _active.Id == FeedGroupPolicy.ActualId
+                ? (now.AddDays(-7), now.AddDays(7))
+                : (now, now.AddDays(90));
+            var items = await _active.Loader(from, to);
             // Relationship feeds (NewStudents): newest-first so most-recent joiners appear at top.
             // Event feeds: nearest upcoming first → drum focus (top); later items recede below.
             _items = _active.Role == FeedRole.NewStudents
