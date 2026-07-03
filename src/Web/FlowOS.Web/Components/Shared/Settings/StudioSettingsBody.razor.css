@@ -1,0 +1,331 @@
+/* StudioSettingsBody — flat/line canon (#1976): tonal-hairline section groups + FlowLineField
+   line-rows, a canon-menu Select, DisciplineChips, provider Switches, and a status-line
+   completeness signal. No .flow-panel cards, no boxed inputs, no inline styles (CSP #602).
+   Tokens: washi theme (radzen-theme.css :root). */
+
+.ssb {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 22px 24px;
+}
+
+/* ── State blocks (no panel) ── */
+.ssb-state {
+    padding: 24px 0;
+    text-align: center;
+}
+
+.ssb-state-title {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.ssb-state-body {
+    margin: 0;
+    font-size: 13px;
+    color: var(--sumi-3);
+}
+
+.ssb-loading {
+    padding: 20px 0;
+    font-size: 14px;
+    color: var(--sumi-3);
+}
+
+/* ── Completeness status line (§4 — dot + text, no подложка) ── */
+.ssb-status {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 9px;
+    padding: 14px 0 4px;
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ssb-status .dot {
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.ssb-status--ok { color: var(--take); }
+.ssb-status--ok .dot { background: var(--take); }
+.ssb-status--warn .dot { background: var(--ouchre); }
+.ssb-status .miss { color: var(--sumi-3); }
+
+/* ── Section group: quiet tonal step + brush-stroke hairline + serif eyebrow (§1.3) ── */
+.ssb-grp {
+    padding: 6px 0;
+}
+
+.ssb-grp-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 16px 0 8px;
+}
+
+.ssb-grp-head .lbl {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+    letter-spacing: .02em;
+    white-space: nowrap;
+}
+
+.ssb-grp-head .rule {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-1) 0%, var(--line-1) 70%, transparent);
+}
+
+/* ── Two-column line-field row ── */
+.ssb-row2 {
+    display: flex;
+    gap: 16px;
+}
+
+.ssb-row2 > .ssb-col {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .ssb-row2 { flex-direction: column; gap: 0; }
+}
+
+/* ── Per-field inline validation (§4a): recolour the child FlowLineField line + label ── */
+.ssb-field { position: relative; }
+
+.ssb-field--err ::deep .lf-input { border-bottom-color: var(--rose); }
+.ssb-field--err ::deep .lf-label { color: var(--rose); }
+
+.ssb-msg {
+    margin: 5px 0 0;
+    font-size: 11px;
+    color: var(--rose);
+}
+
+/* ── Custom canon-menu Select (Timezone): line trigger + floating styled line-row items ──
+   NEVER a native <select>/<option> — browsers render option lists OS-default/unstyled, so the
+   menu items are our own .ssb-opt line-rows carrying canon styling. */
+.ssb-sel {
+    position: relative;
+    padding-top: 18px;
+    margin-top: 2px;
+}
+
+.ssb-sel-value {
+    width: 100%;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--sumi);
+    font-family: var(--sans);
+    font-size: 1rem; /* ≥16px — no iOS auto-zoom */
+    line-height: 1.35;
+    padding: 5px 24px 5px 0;
+    min-height: 44px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ssb-sel-label {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+    pointer-events: none;
+}
+
+.ssb-sel-chev {
+    position: absolute;
+    right: 0;
+    bottom: 12px;
+    color: var(--sumi-3);
+    pointer-events: none;
+    display: flex;
+}
+
+.ssb-sel-chev ::deep svg,
+.ssb-sel-chev svg {
+    width: 16px;
+    height: 16px;
+}
+
+.ssb-sel-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--take);
+    box-shadow: 0 0 5px rgba(var(--take-rgb), .40);
+    transform: scaleX(0);
+    transform-origin: center bottom;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1);
+    pointer-events: none;
+}
+
+.ssb-sel-value:focus ~ .ssb-sel-bar { transform: scaleX(1); }
+.ssb-sel-value:focus ~ .ssb-sel-label { color: var(--take); }
+
+.ssb-sel--err .ssb-sel-value { border-bottom-color: var(--rose); }
+.ssb-sel--err .ssb-sel-label { color: var(--rose); }
+
+/* click-outside catcher */
+.ssb-sel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+
+.ssb-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin-top: 4px;
+    z-index: 5;
+    max-height: 280px;
+    overflow-y: auto;
+    background: var(--paper-1);
+    border-radius: 10px;
+    box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .28);
+    padding: 5px;
+}
+
+.ssb-opt {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 12px;
+    font-family: var(--sans);
+    font-size: 15px;
+    color: var(--sumi-2);
+    text-align: left;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.ssb-opt:hover { background: var(--paper-2); color: var(--sumi); }
+.ssb-opt.sel { color: var(--take); font-weight: 600; }
+.ssb-opt .tick { color: var(--take); }
+
+/* ── Provider line-rows (§2 Switch, §4 no pill badge) ── */
+.ssb-prow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 11px 0;
+    min-height: 44px;
+}
+
+.ssb-prow + .ssb-prow { border-top: 1px solid var(--line); }
+
+.ssb-prow .pname {
+    flex: 1;
+    font-size: 15px;
+    color: var(--sumi);
+}
+
+.ssb-prow .pstat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--sumi-3);
+}
+
+.ssb-prow .pstat.on { color: var(--take); }
+
+.ssb-prow .pstat .d {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Switch — 44px touch area, 40×22 visual track (§2) */
+.ssb-sw {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.ssb-sw::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 11px;
+    width: 40px;
+    height: 22px;
+    border-radius: 100px;
+    background: var(--paper-deep);
+    transition: background .2s ease;
+}
+
+.ssb-sw .knob {
+    position: absolute;
+    top: 14px;
+    left: 5px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--sumi-4);
+    transition: left .2s ease, background .2s ease;
+}
+
+.ssb-sw.on::before { background: var(--take-lo); }
+.ssb-sw.on .knob { left: 23px; background: var(--take); }
+.ssb-sw:disabled { cursor: default; opacity: .6; }
+
+/* ── Guide panel (§4a — tonal strip, toggled from the dock Guide key) ── */
+.ssb-guide {
+    margin: 8px 0 2px;
+    background: var(--paper-2);
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+
+.ssb-guide-head {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--sumi-2);
+}
+
+.ssb-guide p:not(.ssb-guide-head) {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--sumi-3);
+    line-height: 1.5;
+}
+
+.ssb-guide p:last-child { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ssb-sel-bar,
+    .ssb-sw::before,
+    .ssb-sw .knob { transition: none; }
+}

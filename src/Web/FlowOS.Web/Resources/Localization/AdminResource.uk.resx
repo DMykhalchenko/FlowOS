@@ -1672,6 +1672,18 @@
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Соціальний вхід оновлено.</value>
   </data>
+  <data name="StudioSettings.DisciplinesHeading" xml:space="preserve">
+    <value>Дисципліни, які приймає простір</value>
+  </data>
+  <data name="StudioSettings.DisciplinesIntro" xml:space="preserve">
+    <value>Оберіть, які дисципліни приймає ваш простір. Це визначає підбір «практик ↔ простір», окремо від власних дисциплін людини.</value>
+  </data>
+  <data name="StudioSettings.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="StudioSettings.GuideHeading" xml:space="preserve">
+    <value>Довідка</value>
+  </data>
   <data name="TelegramSettings.PageTitle" xml:space="preserve">
     <value>Telegram-бот</value>
   </data>

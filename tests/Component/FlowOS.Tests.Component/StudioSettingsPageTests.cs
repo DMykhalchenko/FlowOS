@@ -3,6 +3,7 @@ using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Admin;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Shared.Settings;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components;
@@ -24,7 +25,7 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void SocialSignIn_RendersToggle_OnlyForConfiguredProvider_AndTogglesThroughClient()
+    public void SocialSignIn_RendersSwitch_OnlyForConfiguredProvider_AndTogglesThroughClient()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -36,22 +37,24 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         cut.WaitForAssertion(() =>
         {
-            // Google provider row renders with an interactive toggle.
+            // Google provider row renders with a canon Switch (role=switch), not a destructive button.
             Assert.Contains("Google", cut.Markup);
-            Assert.Contains("Disable", cut.Markup);
-            // Facebook is not configured → no provider row / no fake toggle.
+            Assert.Contains("role=\"switch\"", cut.Markup);
+            // Facebook is not configured → no provider row / no switch for it.
             Assert.DoesNotContain("Facebook", cut.Markup);
+            // No pill badge (§4 — status is colour + text, never a filled pill).
+            Assert.DoesNotContain("flow-badge", cut.Markup);
             // No legacy server-side form-post path.
             Assert.DoesNotContain("/account/google-sign-in-enabled", cut.Markup);
         });
 
-        cut.FindAll("button").First(b => b.TextContent.Contains("Disable", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.Find("button[role=\"switch\"]").Click();
 
         cut.WaitForAssertion(() => Assert.False(_settingsClient.GoogleEnabled));
     }
 
     [Fact]
-    public void SocialSignIn_PanelHidden_WhenNoProviderConfigured()
+    public void SocialSignIn_SectionHidden_WhenNoProviderConfigured()
     {
         var tenantId = Guid.NewGuid();
         _settingsClient.Settings = new StudioSettingsDto(
@@ -60,7 +63,118 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         var cut = RenderStudioSettingsPage(tenantId);
 
-        cut.WaitForAssertion(() => Assert.DoesNotContain("Social sign-in", cut.Markup));
+        cut.WaitForAssertion(() => Assert.DoesNotContain("role=\"switch\"", cut.Markup));
+    }
+
+    [Fact]
+    public void Body_RendersFlatLineFields_NoPuffyPanelsOrBoxedInputs()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            // Flat/line canon: tonal-hairline groups + FlowLineField line-rows.
+            Assert.Contains("ssb-grp", cut.Markup);
+            Assert.Contains("lf-input", cut.Markup);
+            // No .flow-panel cards, no legacy boxed form scaffolding.
+            Assert.DoesNotContain("flow-panel", cut.Markup);
+            Assert.DoesNotContain("flow-form-actions", cut.Markup);
+            Assert.DoesNotContain("flow-inline-message", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void Timezone_RendersCustomCanonMenu_NotNativeSelect()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            // The timezone control is a line trigger, never a native <select>/<option>.
+            Assert.Contains("ssb-sel-value", cut.Markup);
+            Assert.DoesNotContain("<select", cut.Markup);
+            Assert.DoesNotContain("<option", cut.Markup);
+        });
+
+        // Opening the trigger reveals a floating menu of canon-styled line-row items.
+        cut.Find(".ssb-sel-value").Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("ssb-menu", cut.Markup);
+            Assert.Contains("ssb-opt", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public void DisciplinesWelcomed_RenderAsChips_NotCheckboxGrid()
+    {
+        var cut = RenderReady();
+
+        cut.WaitForAssertion(() =>
+        {
+            // DisciplineChips (flat chip wrap), not the raw <fieldset> + <input type=checkbox> grid.
+            Assert.Contains("chip", cut.Markup);
+            Assert.DoesNotContain("type=\"checkbox\"", cut.Markup);
+            Assert.DoesNotContain("flow-fieldset-group", cut.Markup);
+            // Taxonomy entries surface as chip labels.
+            Assert.Contains("Hatha Yoga", cut.Markup);
+        });
+    }
+
+    [Fact]
+    public async Task DockSave_PersistsBusinessInfoAndDisciplines_UnderOneSave()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        // The body wires its unified save into the shell's contextual dock (§4a).
+        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
+        Assert.NotNull(dock.Current);
+
+        await cut.InvokeAsync(() => dock.Current!.OnSave());
+
+        // One save press persists business-info+GBP AND disciplines together.
+        Assert.True(_settingsClient.UpdateCalled);
+        Assert.True(_settingsClient.DisciplinesSetCalled);
+    }
+
+    [Fact]
+    public async Task DockSave_InvalidGbpUrl_ShowsInlineFieldError_NotTopBanner()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", null, null, null, "bad", "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        _settingsClient.UpdateThrows = "tenant.invalid_gbp_url";
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+
+        var cut = RenderStudioSettingsPage(tenantId);
+        var dock = Services.GetRequiredService<ShellDockState>();
+
+        cut.WaitForAssertion(() => Assert.True(dock.ContextActive));
+        await cut.InvokeAsync(() => dock.Current!.OnSave());
+
+        cut.WaitForAssertion(() =>
+        {
+            // Per-field inline validation (§4a), not a top-of-form banner.
+            Assert.Contains("ssb-field--err", cut.Markup);
+            Assert.Contains("ssb-msg", cut.Markup);
+            Assert.DoesNotContain("flow-inline-message", cut.Markup);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderReady()
+    {
+        var tenantId = Guid.NewGuid();
+        _settingsClient.Settings = new StudioSettingsDto(
+            "Studio", "1 St", "Kyiv", "123", null, "UTC", IsGoogleSignInEnabled: false, IsFacebookSignInEnabled: false);
+        Services.AddSingleton<IAuthenticationSchemeProvider>(new FakeAuthenticationSchemeProvider());
+        return RenderStudioSettingsPage(tenantId);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderStudioSettingsPage(Guid tenantId)
@@ -83,6 +197,9 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         public StudioSettingsDto? Settings { get; set; }
         public bool? GoogleEnabled { get; private set; }
         public bool? FacebookEnabled { get; private set; }
+        public bool UpdateCalled { get; private set; }
+        public bool DisciplinesSetCalled { get; private set; }
+        public string? UpdateThrows { get; set; }
 
         public Task<StudioSettingsDto?> GetAsync(TenantId tenantId, CancellationToken cancellationToken)
         {
@@ -94,7 +211,12 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
         }
 
         public Task UpdateAsync(TenantId tenantId, string actor, string? streetAddress, string? addressLocality, string? telephone, string? googleBusinessProfileUrl, string timeZoneId, CancellationToken cancellationToken)
-            => Task.CompletedTask;
+        {
+            UpdateCalled = true;
+            if (UpdateThrows is not null)
+                throw new InvalidOperationException(UpdateThrows);
+            return Task.CompletedTask;
+        }
 
         public Task SetGoogleSignInEnabledAsync(TenantId tenantId, string actor, bool enabled, CancellationToken cancellationToken)
         {
@@ -112,7 +234,10 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<string>>([]);
 
         public Task SetDisciplinesWelcomedAsync(TenantId tenantId, string actor, IReadOnlyList<string> disciplines, CancellationToken cancellationToken)
-            => Task.CompletedTask;
+        {
+            DisciplinesSetCalled = true;
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FakeDisciplineTaxonomyReader : IDisciplineTaxonomyReader
@@ -140,5 +265,4 @@ public sealed class StudioSettingsPageTests : FlowOSTestContext
 
         public IReadOnlyList<DisciplineTaxonomyEntry> GetAll() => Entries;
     }
-
 }
