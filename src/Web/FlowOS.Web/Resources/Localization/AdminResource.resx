@@ -1093,6 +1093,9 @@
   <data name="ContentHub.SubLine" xml:space="preserve">
     <value>your pages</value>
   </data>
+  <data name="ContentHub.StudioSubLine" xml:space="preserve">
+    <value>studio pages</value>
+  </data>
   <data name="ContentHub.CreatePage" xml:space="preserve">
     <value>Create page</value>
   </data>

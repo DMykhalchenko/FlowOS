@@ -1093,6 +1093,9 @@
   <data name="ContentHub.SubLine" xml:space="preserve">
     <value>ваші сторінки</value>
   </data>
+  <data name="ContentHub.StudioSubLine" xml:space="preserve">
+    <value>сторінки студії</value>
+  </data>
   <data name="ContentHub.CreatePage" xml:space="preserve">
     <value>Створити сторінку</value>
   </data>

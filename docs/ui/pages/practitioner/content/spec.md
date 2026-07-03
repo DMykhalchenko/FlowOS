@@ -37,7 +37,7 @@ Concrete pieces this page composes:
 
 ## Master-detail behaviour
 
-- **Desktop (wide):** two panes in one frame — the **flat list is the master pane**, the **block editor is the detail pane** (canon's "web master-detail"). Selecting a row loads that page's editor in the detail pane; the selected row takes a `--sel` wash. A hairline separates the panes.
+- **Desktop (wide):** **navigate-away** (owner decision #1959 Q3 = A) — the list fills the frame and a row-click **navigates** to the editor route (`/practitioner/content/{Id}`), exactly as on mobile. There is **no** embedded side-by-side detail pane; a true two-pane master-detail would require the block editor to be refactored into an embeddable component (a deferred follow-up), so it is out of scope here.
 - **Mobile (narrow):** single pane. The list fills the screen; tapping a row **navigates** to the editor route (`/practitioner/content/{Id}`), which replaces the list. Back returns to the list. No side-by-side, no inspector sheet.
 - **Selection navigates straight into the editor** — there is no intermediate summary/inspector panel and no standalone Publish/Unpublish/Archive controls on the list. The whole page lifecycle (Чернетка → Опубліковано → Архів, slug change, live-edit notice) lives **inside** the editor's contextual dock, not on this list.
 
