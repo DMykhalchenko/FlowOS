@@ -6,7 +6,7 @@
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowComponent.razor` |
 | **Canon** | [`../component-canon.md`](../component-canon.md) §N — <section name> |
 | **Vocabulary** | Header / Plate / DrumFeed / FeedGroup / Feed / FeedItem / Calendar / Profile / Settings / Editor-Form / *(primitive)* |
-| **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
+| **Mockup** | `mockup.html` — **required** beside this spec |
 | **Status** | scaffolded / spec-done / washi-done |
 
 ## API

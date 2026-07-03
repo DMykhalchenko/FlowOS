@@ -11,4 +11,13 @@ public static class FacetRoutes
         AppFacet.Host => "/calendar",
         _ => "/me/feed",
     };
+
+    // The role-profile destination for a facet (page-canon §5a) — shared profile page for
+    // Teacher/Host, the student projection otherwise. Used by the nav-dock's «Профіль» key so it
+    // always agrees with the top-bar's active-facet label (#1928).
+    public static string Profile(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher or AppFacet.Host => "/practitioner/profile",
+        _ => "/me/profile",
+    };
 }

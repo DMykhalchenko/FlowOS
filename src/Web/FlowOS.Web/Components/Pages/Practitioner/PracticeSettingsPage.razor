@@ -2,86 +2,11 @@
 @layout MainLayout
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.Modules.Platform.Domain.Identity
-@using FlowOS.Modules.Practitioner.Application.Queries
-@using FlowOS.Web.Localization
-@using FlowOS.Web.Practitioner
-@inject IPractitionerClient PractitionerClient
 @inject NavigationManager Nav
-@inject IStringLocalizer<AdminResource> Localizer
 
-@* Practice qualities (saturation + glow per discipline) — a derived read-only view, rehomed into
-   settings when the legacy profile edit-form was retired (B1b T-c). The hero itself (page-canon §5a)
-   never shows Довіра; this depth view lives behind settings. *@
-
-<PageTitle>@Localizer["Profile.PracticeQualities"] — FlowOS</PageTitle>
-
-<div class="pqs">
-    <header class="pqs-head">
-        <h1 class="pqs-title">@Localizer["Profile.PracticeQualities"]</h1>
-    </header>
-
-    @if (_loading)
-    {
-        <p class="pqs-muted" aria-busy="true">@Localizer["Profile.Loading"]</p>
-    }
-    else if (_qualities is null || _qualities.Disciplines.Count == 0)
-    {
-        <p class="pqs-muted">@Localizer["Profile.PracticeQualitiesNone"]</p>
-    }
-    else
-    {
-        <div class="pq-list" role="list">
-            @foreach (var q in _qualities.Disciplines)
-            {
-                var elem = _disciplineElements.GetValueOrDefault(q.DisciplineName, "earth");
-                <div class="pq-row pq-row--@elem" role="listitem">
-                    <span class="pq-name">@q.DisciplineName</span>
-                    <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesDepth"]">
-                        @for (var i = 1; i <= 5; i++)
-                        {
-                            var stepCls = i <= q.SaturationStep ? "pq-step--filled"
-                                          : (i == 1 && q.HasPartialBalance ? "pq-step--partial" : "");
-                            <span class="pq-step @stepCls" aria-hidden="true"></span>
-                        }
-                    </div>
-                    <div class="pq-channel" title="@Localizer["Profile.PracticeQualitiesPractice"]">
-                        @for (var i = 1; i <= 5; i++)
-                        {
-                            <span class="pq-dot @(i <= q.GlowStep ? "pq-dot--filled" : "")" aria-hidden="true"></span>
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
+@* PracticeSettingsBody now lives only inside /practitioner/settings (#1890) — this route is a
+   deep-link fallback, not a second rendering surface. *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
-
-    private bool _loading = true;
-    private PracticeQualitiesDto? _qualities;
-    private Dictionary<string, string> _disciplineElements = new(StringComparer.Ordinal);
-
-    protected override async Task OnInitializedAsync()
-    {
-        if (AuthState is null) { _loading = false; return; }
-        var auth = await AuthState;
-        var value = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
-        if (value is null || !Guid.TryParse(value, out var guid)) { Nav.NavigateTo("/"); return; }
-
-        var actorId = new PlatformActorId(guid);
-        var profile = await PractitionerClient.GetOwnProfileAsync(actorId, CancellationToken.None);
-        if (profile is null) { _loading = false; return; }
-
-        _disciplineElements = profile.Disciplines
-            .GroupBy(d => d.Name, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First().Element.ToLowerInvariant(), StringComparer.Ordinal);
-        _qualities = await PractitionerClient.GetPracticeQualitiesAsync(actorId, CancellationToken.None);
-        _loading = false;
-    }
+    protected override void OnInitialized() => Nav.NavigateTo("/practitioner/settings?active=practice");
 }
