@@ -24,7 +24,7 @@ The canonical **role-projection surface** — **one** presentational component r
 
 ## Behaviour (§5a / §7)
 
-- **Identity hero:** a **nebula aura** background (the person's discipline colours, wispy clouds — §7 profile hero variant) behind a **frosted avatar** (the ratified **thin ring + discipline-light aura**, no nebula) + name + role + disciplines + meta.
+- **Identity hero:** a **nebula aura** that **fills the hero as an ambient background** (the person's discipline colours, wispy clouds bleeding past the hero sides and running its full height — §7 profile hero variant) — **not** a small clipped blob behind the avatar. The clouds fade to transparent so the hero's `overflow:hidden` clip lands on transparent pixels (no hard edge). It sits behind a **frosted avatar** (the ratified **thin ring + discipline-light aura**, no nebula) + name + role + disciplines + meta.
 - **Grows per role:** student = hero + minimal meta, **no gallery, no creator actions**; practitioner/host = + `Gallery` drum + role-action `FlowPlate`. Same component, more surfaces unlocked.
 - **Actions** grouped on a `FlowPlate` → menu (never a stack of full-width buttons); primary = take colour only (accent C).
 - **Own vs peer:** peer → read-only. **Own → an edit FORM available to the owner** (page-canon §5a): the profile's editable fields open in the **§4a editing surface** — a category **drum** (Фото · Основне · Дисципліни · Галерея) with the **contextual dock** (Закрити · Guide · Зберегти, Зберегти = take accent). The hero's inline avatar + location are quick-edits; the full **edit form** is the structured owner surface for name/handle, disciplines, bio, location, and gallery. (Deep account config still lives in settings — the edit form is profile-scoped.)
