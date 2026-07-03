@@ -19,7 +19,6 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     public void Empty_RendersAllCards_FocusOnLast()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "Тихо у ваших дисциплінах")
             .Add(p => p.Cards, ThreeCards));
 
         Assert.Contains("Знайти практиків і студії", cut.Markup);
@@ -36,7 +35,6 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     public void Empty_CardsAreAnchors_WithCorrectHref()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "h")
             .Add(p => p.Cards, ThreeCards));
 
         var anchors = cut.FindAll("a.fa-card");
@@ -46,24 +44,19 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     }
 
     [Fact]
-    public void Sub_InterpolatesDisciplineNames()
+    public void Empty_RendersNoHeadlineBlock()
     {
+        // #1955 — assist cards carry their own text; there is no separate headline block (§6a).
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "h")
-            .Add(p => p.SubHeadline, "На «{disciplines}» немає подій.")
-            .Add(p => p.Disciplines, "Хатха · Yin")
             .Add(p => p.Cards, ThreeCards));
 
-        Assert.Contains("Хатха · Yin", cut.Markup);
-        Assert.DoesNotContain("{disciplines}", cut.Markup);
+        Assert.Empty(cut.FindAll(".fa-ft"));
     }
 
     [Fact]
     public void InlineLink_RendersWhenProvided()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "h")
-            .Add(p => p.SubHeadline, "s")
             .Add(p => p.InlineLinkText, "Змінити дисципліни →")
             .Add(p => p.InlineLinkHref, "/me/settings/disciplines")
             .Add(p => p.Cards, ThreeCards));
@@ -77,7 +70,6 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     public void EndOfFeed_RendersSingleFocusedButton_NotAnchor()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "Це поки все")
             .Add(p => p.IsEndOfFeed, true)
             .Add(p => p.Cards, new[] { ThreeCards[^1] }));
 
@@ -91,7 +83,6 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     public void EndOfFeed_Tap_RevealsDetailSheet_WithCtaHref()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "Це поки все")
             .Add(p => p.IsEndOfFeed, true)
             .Add(p => p.Cards, new[] { ThreeCards[^1] }));
 
@@ -106,7 +97,6 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     public void EndOfFeed_TapThenScrim_ClosesDetail()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Headline, "h")
             .Add(p => p.IsEndOfFeed, true)
             .Add(p => p.Cards, new[] { ThreeCards[^1] }));
 

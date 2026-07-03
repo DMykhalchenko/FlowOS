@@ -1,29 +1,20 @@
-@* FlowFeedAssist — the role-contextual action barrel that replaces a blank empty state and is
-   inlined at the tail of a non-empty feed (component-canon §6a, TRC-FEED-PROJECTION-001).
-   A message block above; below, a perspective barrel of tonal action planes — the focused card is
-   lowest (front, thumb zone), the rest recede UPWARD. Navigation is always toward a named
-   destination (TRC-IA-NAV-001), never back. Empty → full barrel; EndOfFeed → one focused card whose
-   tap reveals a detail sheet (phone) / panel (≥ tablet) with the primary CTA.
-   Canon renders: docs/ui/brand-assets/pages/feed-empty-roles.html · feed-empty-teacher.html *@
+@* FlowFeedAssist — the role-contextual action barrel that replaces a blank empty state
+   (component-canon §6a, TRC-FEED-PROJECTION-001). A perspective barrel of tonal action planes —
+   the focused card is lowest (front, thumb zone), the rest recede UPWARD. Assist cards carry their
+   own context/goal text; there is no separate headline block (§6a). Navigation is always toward a
+   named destination (TRC-IA-NAV-001), never back. An optional refine link (e.g. «Змінити
+   дисципліни») sits above the barrel. Canon renders: docs/ui/brand-assets/pages/feed-empty-roles.html *@
 @using FlowOS.Web.Feed
 
 <div class="fa @(IsEndOfFeed ? "fa--end" : "fa--empty")">
-    <div class="fa-msg">
-        <div class="fa-ft">@Headline</div>
-        @if (!string.IsNullOrWhiteSpace(_subText) || _hasInlineLink)
-        {
+    @if (_hasInlineLink)
+    {
+        <div class="fa-msg">
             <div class="fa-fs">
-                @if (!string.IsNullOrWhiteSpace(_subText))
-                {
-                    <span>@_subText</span>
-                }
-                @if (_hasInlineLink)
-                {
-                    <a class="fa-flink" href="@InlineLinkHref">@InlineLinkText</a>
-                }
+                <a class="fa-flink" href="@InlineLinkHref">@InlineLinkText</a>
             </div>
-        }
-    </div>
+        </div>
+    }
 
     <div class="fa-wrap">
         <div class="fa-feed">
@@ -67,25 +58,15 @@
 }
 
 @code {
-    [Parameter, EditorRequired] public string Headline { get; set; } = string.Empty;
-
-    // May contain a "{disciplines}" token interpolated with Disciplines.
-    [Parameter] public string? SubHeadline { get; set; }
-
-    // Joined discipline names for the student empty message (e.g. "Хатха · Yin").
-    [Parameter] public string? Disciplines { get; set; }
-
     [Parameter] public string? InlineLinkText { get; set; }
     [Parameter] public string? InlineLinkHref { get; set; }
 
     [Parameter, EditorRequired] public IReadOnlyList<FeedAssistCardView> Cards { get; set; } = [];
 
     // Empty → full barrel; EndOfFeed → one focused card whose tap reveals the detail sheet/panel.
+    // End-of-feed is terminus-only in production (#1955); the flag remains part of the component API.
     [Parameter] public bool IsEndOfFeed { get; set; }
 
-    private const string DisciplinesToken = "{disciplines}";
-
-    private string? _subText;
     private bool _hasInlineLink;
     private FeedAssistCardView? _open;
 
@@ -104,10 +85,6 @@
 
     protected override void OnParametersSet()
     {
-        _subText = SubHeadline is null
-            ? null
-            : SubHeadline.Replace(DisciplinesToken, Disciplines ?? string.Empty, StringComparison.Ordinal);
-
         _hasInlineLink = !string.IsNullOrWhiteSpace(InlineLinkText) && !string.IsNullOrWhiteSpace(InlineLinkHref);
     }
 

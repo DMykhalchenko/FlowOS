@@ -31,15 +31,18 @@ public sealed class FeedAssistRoutingGuardTests
     }
 
     [Fact]
-    // Regression: the onboarding barrel must key off true feed emptiness, and the end-of-feed slot
-    // must be suppressed while a search filter is active — never off the search-filtered view, which
-    // would show onboarding/end-of-feed content over a non-matching search (a misleading dead end).
+    // Regression: the onboarding barrel must key off true feed emptiness, and the finite tail must be
+    // suppressed while a search filter is active — never off the search-filtered view, which would
+    // show onboarding/tail content over a non-matching search (a misleading dead end). End-of-feed is
+    // terminus-only (#1955): there is no end-of-feed assist, and the terminus is search-suppressed.
     public void FeedPage_AssistGatesOnTrueEmptiness_NotSearchFiltered()
     {
         var feed = Read(FeedPage);
 
         Assert.Contains("else if (_items.Count == 0)", feed);
-        Assert.Contains("!Searching && ResolveAssist(FeedAssistContext.EndOfFeed)", feed);
+        // The feed is finite: no end-of-feed assist is resolved, and the terminus tail is gated on !Searching.
+        Assert.DoesNotContain("FeedAssistContext.EndOfFeed", feed);
+        Assert.Contains("!Searching", feed);
     }
 
     [Theory]

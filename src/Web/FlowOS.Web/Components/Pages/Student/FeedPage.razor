@@ -7,11 +7,9 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Feed
 @using FlowOS.Web.Localization
-@using FlowOS.Web.Student
 @using Microsoft.AspNetCore.Authorization
 @inject IActiveFeedStore FeedStore
 @inject IFeedAssistProvider AssistProvider
-@inject IStudentClient StudentClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -49,10 +47,7 @@
                (so the query is clearable) and shows a no-results message below. *@
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
             {
-                <FlowFeedAssist Headline="@assist.Headline"
-                                SubHeadline="@assist.SubHeadline"
-                                Disciplines="@_disciplines"
-                                InlineLinkText="@assist.LinkText"
+                <FlowFeedAssist InlineLinkText="@assist.LinkText"
                                 InlineLinkHref="@assist.LinkHref"
                                 Cards="@assist.Cards"
                                 IsEndOfFeed="false" />
@@ -166,21 +161,10 @@
                     }
                 </div>
 
-                @* Inline assist slot at the TRUE tail of a populated feed — suppressed while a search
-                   filter is active, so it never implies the end of a filtered subset (§6a). *@
-                @if (!Searching && ResolveAssist(FeedAssistContext.EndOfFeed) is { } endAssist)
-                {
-                    <FlowFeedAssist Headline="@endAssist.Headline"
-                                    SubHeadline="@endAssist.SubHeadline"
-                                    InlineLinkText="@endAssist.LinkText"
-                                    InlineLinkHref="@endAssist.LinkHref"
-                                    Cards="@endAssist.Cards"
-                                    IsEndOfFeed="true" />
-                }
-
-                @* «в календар» terminus — always the feed's last element; the end-of-feed assist sits
-                   directly above it, nothing below (component-canon §6a, #1784). Suppressed during a
-                   search filter, where the tail isn't the true end of the feed. *@
+                @* «в календар» terminus — always the feed's finite tail (#1955): end-of-feed is
+                   terminus-only, so no assist card renders here. Nothing below the terminus
+                   (component-canon §6a, #1784). Suppressed during a search filter, where the tail
+                   isn't the true end of the feed. *@
                 @if (!Searching)
                 {
                     <FlowFeedTerminus Label="@Localizer["Feed.ToCalendar"]"
@@ -211,14 +195,11 @@
     private List<IEventFeedItem> _items = [];
     private string _query = string.Empty;
     private bool _scrollFree;
-    private string _disciplines = string.Empty;
     private readonly HashSet<Guid> _welcomed = [];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
     // role→assist mapping of its own — that is the provider's job (FeedAssistRoutingGuardTests).
     private sealed record AssistView(
-        string Headline,
-        string? SubHeadline,
         string? LinkText,
         string? LinkHref,
         IReadOnlyList<FeedAssistCardView> Cards);
@@ -233,8 +214,6 @@
             return null;
 
         return new AssistView(
-            Localizer[set.HeadlineKey].Value,
-            set.SubHeadlineKey is null ? null : Localizer[set.SubHeadlineKey].Value,
             set.InlineLink is null ? null : Localizer[set.InlineLink.TextKey].Value,
             set.InlineLink?.NavigateTo,
             [.. set.Cards.Select(c => new FeedAssistCardView(
@@ -264,28 +243,7 @@
             _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
             _active = _groups.Count > 0 ? _groups[0] : null;
             _activeId = _active?.Id;
-            await LoadDisciplinesAsync();
             await LoadActiveAsync();
-        }
-    }
-
-    // The student's chosen disciplines, interpolated into the empty «Актуальне» assist message.
-    private async Task LoadDisciplinesAsync()
-    {
-        if (_actorId is null)
-            return;
-
-        try
-        {
-            var profile = await StudentClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
-            var names = profile?.DisciplinePreferences ?? [];
-            _disciplines = names.Count > 0
-                ? string.Join(" · ", names)
-                : Localizer["FeedAssist.Student.YourDisciplines"].Value;
-        }
-        catch
-        {
-            _disciplines = Localizer["FeedAssist.Student.YourDisciplines"].Value;
         }
     }
 

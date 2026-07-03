@@ -19,17 +19,7 @@ public sealed class RoleBasedFeedAssistProviderTests
         Assert.Single(set!.Cards);
         Assert.NotNull(set.InlineLink);
         Assert.Equal("/me/settings/disciplines", set.InlineLink!.NavigateTo);
-        Assert.Contains("{disciplines}", set.SubHeadlineKey is null ? "" : "{disciplines}");
         Assert.All(set.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.NavigateTo)));
-    }
-
-    [Fact]
-    public void StudentActual_Sub_CarriesDisciplinesToken()
-    {
-        // The component interpolates {disciplines}; the provider must expose a token-bearing sub key.
-        var set = _provider.GetAssist(FeedRole.Student, FeedGroupPolicy.ActualId, FeedAssistContext.Empty);
-
-        Assert.Equal("FeedAssist.Student.Sub", set!.SubHeadlineKey);
     }
 
     [Fact]
@@ -65,14 +55,10 @@ public sealed class RoleBasedFeedAssistProviderTests
     [InlineData(FeedRole.Student, FeedGroupPolicy.ActualId)]
     [InlineData(FeedRole.Teacher, FeedGroupPolicy.ScheduleId)]
     [InlineData(FeedRole.Host, FeedGroupPolicy.StudioId)]
-    public void EndOfFeed_EventFeeds_ReturnExactlyOneCard(FeedRole role, string groupId)
+    public void EndOfFeed_EventFeeds_ReturnNull(FeedRole role, string groupId)
     {
-        var set = _provider.GetAssist(role, groupId, FeedAssistContext.EndOfFeed);
-
-        Assert.NotNull(set);
-        Assert.Single(set!.Cards);
-        Assert.Null(set.SubHeadlineKey);
-        Assert.Null(set.InlineLink);
+        // #1955 — end-of-feed is terminus-only (the feed is finite): no assist card at the tail.
+        Assert.Null(_provider.GetAssist(role, groupId, FeedAssistContext.EndOfFeed));
     }
 
     [Fact]
