@@ -114,22 +114,21 @@
     min-height: 24px;
 }
 
-/* Session slot — compact card with type spine */
+/* Session slot — a tone+lines line-row (canon §0: no box, no fill, no left colour bar). The element accent
+   is carried by the studio label's colour (colour is the signal); slots are divided by a quiet hairline. */
 .cg-slot {
-    border-left: 3px solid var(--line-1);
-    border-radius: 0 4px 4px 0;
-    padding: 5px 7px;
-    background: var(--paper-1);
+    width: 100%;
+    text-align: left;
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 6px 2px;
     display: flex;
     flex-direction: column;
     gap: 1px;
+    cursor: pointer;
 }
-
-.cg-slot--wood  { border-left-color: var(--wood); }
-.cg-slot--fire  { border-left-color: var(--fire); }
-.cg-slot--earth { border-left-color: var(--earth); }
-.cg-slot--metal { border-left-color: var(--metal); }
-.cg-slot--water { border-left-color: var(--water); }
+.cg-slot + .cg-slot { border-top: 1px solid var(--line); }
 
 .cg-slot-studio {
     font-family: var(--sans);
@@ -139,6 +138,12 @@
     text-transform: uppercase;
     color: var(--sumi-3);
 }
+/* element accent — the studio label tones in the discipline's element colour (no bar, no fill) */
+.cg-slot--wood  .cg-slot-studio { color: var(--wood); }
+.cg-slot--fire  .cg-slot-studio { color: var(--fire); }
+.cg-slot--earth .cg-slot-studio { color: var(--earth); }
+.cg-slot--metal .cg-slot-studio { color: var(--metal); }
+.cg-slot--water .cg-slot-studio { color: var(--water); }
 
 .cg-slot-title {
     font-family: var(--sans);
