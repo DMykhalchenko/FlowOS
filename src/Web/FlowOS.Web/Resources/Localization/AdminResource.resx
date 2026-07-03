@@ -1672,6 +1672,18 @@
   <data name="StudioSettings.SocialUpdated" xml:space="preserve">
     <value>Social sign-in updated.</value>
   </data>
+  <data name="StudioSettings.DisciplinesHeading" xml:space="preserve">
+    <value>Disciplines welcomed</value>
+  </data>
+  <data name="StudioSettings.DisciplinesIntro" xml:space="preserve">
+    <value>Choose which disciplines your space welcomes. This drives practitioner–space matching, separate from a person's own disciplines.</value>
+  </data>
+  <data name="StudioSettings.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="StudioSettings.GuideHeading" xml:space="preserve">
+    <value>Guide</value>
+  </data>
   <data name="TelegramSettings.PageTitle" xml:space="preserve">
     <value>Telegram Bot</value>
   </data>
