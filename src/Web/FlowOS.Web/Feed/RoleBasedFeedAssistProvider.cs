@@ -8,10 +8,8 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 {
     private static class Routes
     {
-        public const string Activate = "/activate";
         public const string StudentDisciplines = "/me/settings/disciplines";
         public const string Discover = "/discover";
-        public const string PractitionerProfile = "/practitioner/profile";
         public const string FindSpace = "/practitioner/find-space";
         public const string CreateClass = "/admin/schedule/new";
         public const string Practitioners = "/admin/practitioners";
@@ -19,17 +17,8 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
     }
 
     // Cards reused across empty barrels and end-of-feed slots.
-    private static readonly FeedAssistCard StudentBecomeHost = new(
-        "room", "FeedAssist.Ctx.NewRole", "FeedAssist.Student.HostTitle", "FeedAssist.Student.HostDetail", Routes.Activate);
-
-    private static readonly FeedAssistCard StudentBecomeTeacher = new(
-        "teacher-profile", "FeedAssist.Ctx.NewRole", "FeedAssist.Student.TeachTitle", "FeedAssist.Student.TeachDetail", Routes.Activate);
-
     private static readonly FeedAssistCard StudentDiscover = new(
         "search", "FeedAssist.Ctx.Start", "FeedAssist.Student.FindTitle", "FeedAssist.Student.FindDetail", Routes.Discover);
-
-    private static readonly FeedAssistCard PractitionerProfile = new(
-        "profile", "FeedAssist.Ctx.Profile", "FeedAssist.Practitioner.ProfileTitle", "FeedAssist.Practitioner.ProfileDetail", Routes.PractitionerProfile);
 
     private static readonly FeedAssistCard PractitionerJoinStudio = new(
         "studio-collaboration", "FeedAssist.Ctx.Collab", "FeedAssist.Practitioner.JoinTitle", "FeedAssist.Practitioner.JoinDetail", Routes.FindSpace);
@@ -53,14 +42,19 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 
     private static FeedAssistSet? Empty(FeedRole role, string feedGroupId) => (role, feedGroupId) switch
     {
+        // Participation intention (#1886 catalog): find events to join. Role-expansion (become
+        // host/teacher) is dropped — that is onboarding, not the participation intention. A
+        // «Стежити за викладачем» follow card joins here once #1949 (follow) ships.
         (FeedRole.Student, FeedGroupPolicy.ActualId) => new FeedAssistSet(
             "FeedAssist.Student.Headline", "FeedAssist.Student.Sub",
-            [StudentBecomeHost, StudentBecomeTeacher, StudentDiscover],
+            [StudentDiscover],
             ChangeDisciplines),
 
+        // Conduct-a-class intention (#1886 catalog): join a studio + create a class.
+        // «Профіль» (setup) dropped — not an intention-act.
         (FeedRole.Teacher, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(
             "FeedAssist.Practitioner.Headline", "FeedAssist.Practitioner.Sub",
-            [PractitionerProfile, PractitionerJoinStudio, CreateClass]),
+            [PractitionerJoinStudio, CreateClass]),
 
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
             "FeedAssist.Host.Headline", "FeedAssist.Host.Sub",
