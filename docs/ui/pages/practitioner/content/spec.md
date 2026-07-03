@@ -1,41 +1,82 @@
-# Practitioner content hub (`/practitioner/content`) — page spec
+# Practitioner Content Hub — list (`/practitioner/content`) — page spec
 
 | field | value |
 |---|---|
 | **Route** | `/practitioner/content` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/PractitionerContentHubPage.razor` |
 | **Layout** | `PractitionerGateLayout` (folder default) |
-| **Auth** | auth (gate) — `AuthorizationPolicies.Practitioner` |
-| **Archetype** | Admin-style (list → detail), Tenant-Desktop |
+| **Auth** | auth (gate) — `[Authorize]`, practitioner-and-above (self-presentation is a role capability, page-canon §7) |
+| **Archetype** | Tenant-Desktop — canon "web master-detail" (list master + editor detail). Not Admin master/inspector, not a feed. See [`../../archetypes.md`](../../../archetypes.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | none dedicated — admin `content-hub`-style list pattern |
-| **Status** | scaffolded — spec pending → this pass |
+| **Эталон** | `docs/ui/brand-assets/pages/content-hub.html` (page-canon §7) |
+| **Status** | spec-done |
 
 ## Purpose
 
-The practitioner's own content-page list (public profile pages, per `p/{ActorSlug}/pages/{PageSlug}`). Table of the actor's pages with title/slug/status/updated, entry points to create (`/practitioner/content/new`) and edit (`/practitioner/content/{Id}`) each row.
-
-> **Planned rebuild:** FlowOS#1867 ("[Feature] practitioner Content Hub — rebuild to parity") is an open Feature tracking a rebuild of this exact surface (dual-language editor, no lifecycle actions on this list today per that issue's title). This spec documents the **current** implementation as a blueprint of what exists — not the #1867 rebuild target. Keep the two in sync; don't let this spec silently drift from what #1867 ships.
+The practitioner's own list of portable content pages (`/p/{ActorSlug}/pages/{PageSlug}`), reached via the gear → «Контент-хаб». It is a **thin index**: pick a page and go straight into its block editor. It is a composition surface, **not a feed** and **not an admin console** — the canon (page-canon §7) is a quiet, flat, divided list, not a master/inspector with lifecycle buttons.
 
 ## Component inventory
 
-`FlowButton` (New page, per-row Edit ghost) · plain `<table class="flow-table">` — no `FlowDataGrid`/`FlowFeedItem` projection.
+Canon vocabulary (from [`../../component-canon.md`](../../../component-canon.md)): **Header** · **Feed** (as a plain divided list, not projection cards) · **Editor/Form** (the detail target, a separate route). No **Plate**, no toolbar of pill filters, no Inspector panel.
 
-## Behaviour
+Concrete pieces this page composes:
 
-Loads up to 50 of the actor's content pages on init. Each row's status renders via a `flow-status-badge-{status}` class (lowercased raw status string, not localized). "New page" is disabled while the actor can't be resolved.
+- **List header** — page title «Контент-хаб» + muted sub-line (`ваші сторінки · /p/{slug}`). No prominent action button.
+- **Flat divided rows** — one per page; hairline `--line` divider between rows; **no card border, no `flow-panel` box**.
+- **Status pill** — inline `dot + text` (coloured dot + «Чернетка» / «Опубліковано» / «Архів»). State is conveyed by **text**, never colour alone (a11y). Colours only from the sanctioned palette: published `--take`, draft `--sumi-3/4`, archived `--sumi-4` at reduced opacity.
+- **Create affordance** — «+ Створити сторінку», a **quiet inline link** (`--take`, link-style) placed **under the list**, not a toolbar button.
 
-## Required states (page-canon §8)
+### Row anatomy
 
-| State | Handling |
+```
+[ Title (serif-adjacent, --sumi)          · status pill (dot+text) · › ]
+[ /p/{slug}/pages/{page-slug}  (muted --sumi-3, --num) ]
+```
+
+`Title` + `muted URL` stack on the left (flex:1, truncated); the **status pill** and a **chevron** sit at the right edge. The whole row is one click target → navigates to the editor. There are **no per-row action buttons** (no Edit/Publish/Archive ghost buttons on the row).
+
+## Master-detail behaviour
+
+- **Desktop (wide):** two panes in one frame — the **flat list is the master pane**, the **block editor is the detail pane** (canon's "web master-detail"). Selecting a row loads that page's editor in the detail pane; the selected row takes a `--sel` wash. A hairline separates the panes.
+- **Mobile (narrow):** single pane. The list fills the screen; tapping a row **navigates** to the editor route (`/practitioner/content/{Id}`), which replaces the list. Back returns to the list. No side-by-side, no inspector sheet.
+- **Selection navigates straight into the editor** — there is no intermediate summary/inspector panel and no standalone Publish/Unpublish/Archive controls on the list. The whole page lifecycle (Чернетка → Опубліковано → Архів, slug change, live-edit notice) lives **inside** the editor's contextual dock, not on this list.
+
+### Detail target — the block editor (already canon; not redesigned here)
+
+`EditPlatformContentPage.razor` (`/practitioner/content/{Id}`) is the detail target and **already matches canon**: back + eyebrow «Контент-хаб», status pill, slug row (change = URL-change warning), ordered blocks (Заголовок · Текст · Кнопка · Вбудова · Зображення · Галерея) + «Додати блок» bottom-sheet, and the contextual dock (Закрити · Guide · Зберегти/Опублікувати). This spec references it as the navigation target and **does not restyle it**. The «+ Створити сторінку» link routes to the create flow (`/practitioner/content/new`), which lands in the same editor shape.
+
+## Required states
+
+`loading` · `empty` · `ready` · `error` · `permission-denied` — see [`../../page-canon.md`](../../../page-canon.md) §8.
+
+| State | Handling (target canon) |
 |---|---|
-| initial loading | `flow-panel` with `aria-busy` + "Loading…" plain text (no skeleton) |
-| forbidden (actor unresolved) | Dedicated `flow-state-panel` with "Complete your profile first" — a soft in-page state, not a redirect to `/error/403` |
-| empty data | `flow-state-panel` "No content yet. Create your first page." |
-| populated | `flow-table` rows |
+| `loading` | In-list hairline skeleton rows (title + sub placeholders) under the header — no separate `flow-panel`, no spinner. |
+| `empty` | Quiet in-list message («Ще немає сторінок…») centred, with the same «+ Створити сторінку» inline link. No boxed state panel. |
+| `ready` | The flat divided list of rows. |
+| `error` | Inline `role="status"` message above the list (localized domain-error text); the list stays rendered. |
+| `permission-denied` (actor unresolved) | Soft in-page state «Complete your profile first» — a gentle prompt, not a shell 403. (Divergence flagged below; keep as a deliberate soft state or reconcile with the facet's 403 convention.) |
+
+## Accessibility
+
+- Each row is a single, keyboard-focusable link/button (whole-row target); chevron is decorative (`aria-hidden`).
+- Status is `dot + text`: never rely on the dot colour alone. Pills read as real text to screen readers.
+- The list is a `list` / `listitem` structure with an `aria-label` («ваші сторінки»); the page has an `sr-only` H1 region title.
+- The create link is a normal focusable link with visible text; not an icon-only control.
+- Mobile row min tap target ≥ 44px (row padding satisfies this); body/label sizes respect the washi ramp (mobile body ≥ 16px where inputs focus — n/a here, no inputs).
+- Selected-row state (desktop) is not conveyed by the `--sel` wash alone — it also drives which page the editor pane shows and should carry `aria-current`.
 
 ## Discrepancies / backlog
 
-- Status badges use the raw C# status string directly as both the CSS class suffix and the display text (`@item.Status`) — no localization, unlike other admin-style lists.
-- "Actor unresolved" is handled as an in-page soft state rather than the shell's `/error/403`, which is inconsistent with how most other gated pages in this facet behave (page-level `[Authorize]` + policy normally produces the shell 403, not a custom in-page message) — worth confirming this divergence is intentional.
-- No pagination beyond the first 50 pages; no explicit control if an actor has more.
+- **#1867 / #1945 — current implementation deviates from canon.** `PractitionerContentHubPage.razor` (#1867) is built as an **admin master/inspector**, not the canon flat list:
+  - Uses `FlowAppView` with a `Toolbar` (title + **pill status-filter group** `Усі/Чернетки/Опубліковані/Архів` + a **prominent "New page" `FlowButton`** with `add` icon).
+  - `Master` renders rows as **`FlowCard`-boxed items inside a `flow-panel`** (`ch-card-list`) — card borders + panel box, not hairline-divided flat rows.
+  - A separate **`Inspector` panel** shows a `flow-detail-list` summary plus standalone **Publish / Unpublish / Archive / Edit** `FlowButton`s — exactly the summary+action layer the canon removes.
+  - Selecting a row opens the Inspector (query `?id=`) rather than navigating into the block editor.
+  These must be realigned to the flat divided list + master-detail (list→editor) in a **follow-up implementation task** (this pass reworks spec + mockup only).
+- **`Admin/Content/ContentHubPage.razor` likely shares the same deviation** (admin master/inspector pattern). Needs a **separate audit** to confirm and, if so, its own realignment task — the admin Content Hub may legitimately keep a heavier admin archetype, so do not assume the practitioner canon applies unchanged; decide per surface.
+- Status badge text in the current code renders the **raw C# status string** (`@item.Status` / `flow-status-badge-{status}`) — not localized. Target canon shows localized «Чернетка / Опубліковано / Архів». Fix during realignment.
+- Pagination: current code paginates 20/page with prev/next `FlowButton`s. The canon flat list favours a simple scroll; decide whether to keep numbered pagination or switch to load-more/scroll during realignment.
+- «Actor unresolved» is an in-page soft state rather than the shell `/error/403`. Confirm this divergence is intentional for this facet.
+
+Cross-links: FlowOS #1945 (this rework), #1867 (rebuild/realignment target).
