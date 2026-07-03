@@ -12,6 +12,7 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot) : IEventFeedItem
     string IFeedItem.Title => Slot.Title;
     DateTimeOffset IFeedItem.FeedTime => Slot.StartUtc;
     string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     DateTimeOffset IEventFeedItem.StartUtc => Slot.StartUtc;
     DateTimeOffset IEventFeedItem.EndUtc => Slot.EndUtc;
     string? IEventFeedItem.InstructorName => null;

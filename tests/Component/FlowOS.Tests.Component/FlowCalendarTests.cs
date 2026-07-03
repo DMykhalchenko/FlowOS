@@ -1,0 +1,335 @@
+using Bunit;
+using FlowOS.Web.Components.Shared;
+using Microsoft.AspNetCore.Components;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// FlowCalendar — the consolidated calendar (supersedes FlowMonthGrid + FlowCalendarGrid).
+// Covers Month grid (day headers, event-lines ≤5 + +N, drill-in mini-menu, #1779 default-today),
+// the Week feed-barrel (FlowFeedItem rows, item selection), and the header Тиждень/Місяць toggle.
+public sealed class FlowCalendarTests : FlowOSTestContext
+{
+    // ── Month grid ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Month_ShowsSevenDayHeadersAndCellRange()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-day-hdr").Count == 7);
+
+        Assert.Equal(7, cut.FindAll(".fcal-day-hdr").Count);
+        var cells = cut.FindAll(".fcal-cell").Count;
+        Assert.True(cells is >= 28 and <= 42, $"Expected 28–42 cells, got {cells}");
+    }
+
+    [Fact]
+    public async Task Month_WhenEmpty_StillRendersGridWithQuietNote()
+    {
+        var cut = RenderMonth([]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-day-hdr").Count == 7);
+
+        Assert.Equal(7, cut.FindAll(".fcal-day-hdr").Count);
+        Assert.True(cut.FindAll(".fcal-cell").Count >= 28);
+        Assert.Single(cut.FindAll(".fcal-empty-note"));
+        Assert.Empty(cut.FindAll(".fcal-empty"));
+    }
+
+    [Fact]
+    public async Task Month_EventLines_OnePerEvent_UpToFive()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var items = Enumerable.Range(0, 3).Select(i => MakeItem($"Class {i}", today)).ToArray();
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        // Three events → three stacked lines, no overflow chip.
+        Assert.Equal(3, todayCell.QuerySelectorAll(".fcal-line").Length);
+        Assert.Empty(todayCell.QuerySelectorAll(".fcal-more"));
+    }
+
+    [Fact]
+    public async Task Month_EventLines_CapAtFive_WithPlusNRemainder()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var items = Enumerable.Range(0, 8).Select(i => MakeItem($"Class {i}", today)).ToArray();
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        // Eight events → five lines capped + a single +N remainder chip.
+        Assert.Equal(5, todayCell.QuerySelectorAll(".fcal-line").Length);
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-more"));
+    }
+
+    [Fact]
+    public async Task Month_EventLines_ColouredPerFeedType()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var items = new[]
+        {
+            MakeItem("Class", today, element: null, kind: FeedItemKind.Schedule),
+            MakeItem("Payment", today, element: null, kind: FeedItemKind.Payment),
+            MakeItem("New student", today, element: null, kind: FeedItemKind.Student),
+            // §5 dictates no type colour for Content → keeps the discipline element accent.
+            MakeItem("Article", today, element: "fire", kind: FeedItemKind.Content),
+        };
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--take"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ouchre"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--ai"));
+        Assert.Single(todayCell.QuerySelectorAll(".fcal-line--fire"));
+    }
+
+    [Fact]
+    public async Task Month_PrevNav_TriggersReload()
+    {
+        int loadCount = 0;
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) =>
+            {
+                loadCount++;
+                return Task.FromResult<IReadOnlyList<TestCalItem>>([]);
+            }));
+
+        await cut.WaitForStateAsync(() => loadCount >= 1);
+        var before = loadCount;
+
+        await cut.FindAll(".fcal-nav-btn").First().ClickAsync(new());
+        await cut.WaitForStateAsync(() => loadCount > before);
+
+        Assert.True(loadCount > before);
+    }
+
+    [Fact]
+    public async Task Month_DateWithItems_OpensMiniMenu()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Wood class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        Assert.Single(cut.FindAll(".fcal-panel"));
+        Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
+        Assert.Single(cut.FindAll(".fcal-type-entry"));
+    }
+
+    [Fact]
+    public async Task Month_OnDateClick_FiredWhenDayOpened()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly? received = null;
+
+        var cut = RenderMonth([MakeItem("Fire class", today)],
+            onDateClick: d => { received = d; return Task.CompletedTask; });
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        Assert.NotNull(received);
+        Assert.Equal(today, received.Value);
+    }
+
+    [Fact]
+    public async Task Month_MultipleElements_GroupsTypeEntries()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var items = new[]
+        {
+            MakeItem("Wood A", today, "wood"),
+            MakeItem("Wood B", today, "wood"),
+            MakeItem("Fire C", today, "fire"),
+        };
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        await todayCell.ClickAsync(new());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-type-entry").Count >= 2);
+        Assert.Equal(2, cut.FindAll(".fcal-type-entry").Count);
+    }
+
+    [Fact]
+    public async Task Month_CloseButton_ClosesPanel()
+    {
+        var cut = RenderMonth([MakeItem("Earth class", DateOnly.FromDateTime(DateTime.UtcNow))]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+        Assert.Single(cut.FindAll(".fcal-panel"));
+
+        await cut.Find(".fcal-panel-close").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".fcal-panel"));
+        Assert.Empty(cut.FindAll(".fcal-shell--has-panel"));
+    }
+
+    [Fact]
+    public async Task Month_OnLoad_SelectsTodayWithDefaultPanel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var selected = cut.FindAll(".fcal-cell--selected");
+        Assert.Single(selected);
+        Assert.Contains("fcal-cell--today", selected[0].ClassList);
+        Assert.Single(cut.FindAll(".fcal-panel"));
+        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
+    }
+
+    [Fact]
+    public async Task Month_TappingDefaultToday_PromotesToUserPanel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        Assert.Single(cut.FindAll(".fcal-shell--panel-default"));
+
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+
+        Assert.Empty(cut.FindAll(".fcal-shell--panel-default"));
+        Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
+        Assert.Single(cut.FindAll(".fcal-panel"));
+    }
+
+    // ── Week feed-barrel ───────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Week_RendersFeedBarrel_WithFlowFeedItemRows()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderWeek([MakeItem("Yoga", today), MakeItem("Pilates", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        // The Week barrel composes FlowFeedItem (FlowCard) rows, not a 7-column slot grid.
+        Assert.NotEmpty(cut.FindAll(".fcal-week"));
+        Assert.Empty(cut.FindAll(".fcal-grid"));
+        Assert.Equal(2, cut.FindAll(".fc-card").Count);
+        Assert.NotEmpty(cut.FindAll(".fcal-week-day"));
+    }
+
+    [Fact]
+    public async Task Week_WhenEmpty_StillRendersBarrelWithQuietNote()
+    {
+        var cut = RenderWeek([]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        Assert.NotEmpty(cut.FindAll(".fcal-week"));
+        Assert.Single(cut.FindAll(".fcal-empty-note"));
+    }
+
+    [Fact]
+    public async Task Week_ItemSelected_FiresOnItemSelected()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        TestCalItem? selected = null;
+
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Yoga", today)]))
+            .Add(c => c.OnItemSelected,
+                EventCallback.Factory.Create<TestCalItem>(this, i => selected = i)));
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
+
+        await cut.Find(".fc-open").ClickAsync(new());
+
+        Assert.NotNull(selected);
+        Assert.Equal("Yoga", selected!.Title);
+    }
+
+    // ── Header toggle ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Header_Toggle_SwitchesFromMonthToWeek()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-grid").Count > 0);
+        Assert.NotEmpty(cut.FindAll(".fcal-grid"));
+        Assert.Empty(cut.FindAll(".fcal-week"));
+
+        // The centred segmented control's first item is Тиждень (Week) → switches the representation.
+        await cut.FindAll(".seg-item").First().ClickAsync(new());
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+        Assert.NotEmpty(cut.FindAll(".fcal-week"));
+        Assert.Empty(cut.FindAll(".fcal-grid"));
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────────
+
+    private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
+        TestCalItem[] items,
+        Func<DateOnly, Task>? onDateClick = null)
+    {
+        return Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>(items))
+            .Add(c => c.OnDateClick,
+                onDateClick is not null
+                    ? EventCallback.Factory.Create<DateOnly>(this, onDateClick)
+                    : EventCallback<DateOnly>.Empty));
+    }
+
+    private IRenderedComponent<FlowCalendar<TestCalItem>> RenderWeek(TestCalItem[] items)
+    {
+        return Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Week)
+            .Add(c => c.LoadItems, (_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>(items)));
+    }
+
+    private static TestCalItem MakeItem(
+        string title, DateOnly date, string? element = "wood",
+        FeedItemKind kind = FeedItemKind.Schedule)
+    {
+        var start = new DateTimeOffset(date.Year, date.Month, date.Day, 10, 0, 0, TimeSpan.Zero);
+        return new(Guid.NewGuid(), title, start, start.AddHours(1), "Studio", element, 0, null, null, kind);
+    }
+
+    private sealed record TestCalItem(
+        Guid Id, string Title,
+        DateTimeOffset StartUtc, DateTimeOffset EndUtc,
+        string StudioName, string? DisciplineElement,
+        int CapacityTotal, int? CapacityBooked,
+        Guid? BookingId, FeedItemKind Kind) : IEventFeedItem
+    {
+        DateTimeOffset IFeedItem.FeedTime => StartUtc;
+        string? IFeedItem.AccentElement => DisciplineElement;
+        string? IEventFeedItem.InstructorName => null;
+        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.StudioPhotoUrl => null;
+        string? IEventFeedItem.Location => null;
+    }
+}

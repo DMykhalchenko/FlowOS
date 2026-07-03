@@ -11,6 +11,7 @@ public sealed record ContentPageFeedItem(ContentPageListItemDto Page) : IEventFe
     string IFeedItem.Title => Page.Title;
     DateTimeOffset IFeedItem.FeedTime => Page.PublishedAt ?? Page.UpdatedAt;
     string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Content;
     DateTimeOffset IEventFeedItem.StartUtc => Page.PublishedAt ?? Page.UpdatedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Page.UpdatedAt;
     string? IEventFeedItem.InstructorName => null;

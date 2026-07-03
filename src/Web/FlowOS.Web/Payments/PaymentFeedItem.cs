@@ -13,6 +13,7 @@ public sealed record PaymentFeedItem(PaymentDto Payment) : IEventFeedItem
     string IFeedItem.Title => Payment.Description;
     DateTimeOffset IFeedItem.FeedTime => Payment.CreatedAt;
     string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Payment;
     DateTimeOffset IEventFeedItem.StartUtc => Payment.CreatedAt;
     DateTimeOffset IEventFeedItem.EndUtc => Payment.CompletedAt ?? Payment.FailedAt ?? Payment.CreatedAt;
     string? IEventFeedItem.InstructorName => null;

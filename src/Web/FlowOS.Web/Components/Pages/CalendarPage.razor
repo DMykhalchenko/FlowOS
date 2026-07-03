@@ -18,9 +18,10 @@
     }
     else if (_actorId is not null)
     {
-        <FlowMonthGrid TItem="IEventFeedItem"
-                       LoadItems="FeedStore.GetLoader(_actorId.Value)"
-                       EmptyMessage="@Localizer["Calendar.Empty"]" />
+        <FlowCalendar TItem="IEventFeedItem"
+                      Mode="CalendarMode.Month"
+                      LoadItems="FeedStore.GetLoader(_actorId.Value)"
+                      EmptyMessage="@Localizer["Calendar.Empty"]" />
     }
 </div>
 

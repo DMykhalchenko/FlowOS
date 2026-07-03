@@ -64,6 +64,7 @@ public sealed record DiscoverySlotFeedItemDto(
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
     string? IFeedItem.AccentElement => null;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;

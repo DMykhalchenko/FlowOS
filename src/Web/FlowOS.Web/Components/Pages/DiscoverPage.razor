@@ -11,10 +11,11 @@
 <PageTitle>@Localizer["Discover.PageTitle"]</PageTitle>
 
 <div class="disc-shell">
-    <FlowCalendarGrid TItem="DiscoverySlotFeedItemDto"
-                      LoadItems="LoadSlots"
-                      OnItemSelected="NavigateToBooking"
-                      EmptyMessage="@Localizer["Discover.Empty"]" />
+    <FlowCalendar TItem="DiscoverySlotFeedItemDto"
+                  Mode="CalendarMode.Week"
+                  LoadItems="LoadSlots"
+                  OnItemSelected="NavigateToBooking"
+                  EmptyMessage="@Localizer["Discover.Empty"]" />
 </div>
 
 @code {

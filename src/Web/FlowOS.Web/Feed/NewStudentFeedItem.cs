@@ -18,6 +18,7 @@ public sealed record NewStudentFeedItem(
     string IFeedItem.Title => DisplayName;
     DateTimeOffset IFeedItem.FeedTime => EstablishedAt;
     string? IFeedItem.AccentElement => PrimaryElement;
+    FeedItemKind IFeedItem.Kind => FeedItemKind.Student;
     DateTimeOffset IEventFeedItem.StartUtc => EstablishedAt;
     DateTimeOffset IEventFeedItem.EndUtc => EstablishedAt;
     string? IEventFeedItem.InstructorName => DisplayName;
