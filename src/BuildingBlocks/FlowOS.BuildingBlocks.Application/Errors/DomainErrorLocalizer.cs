@@ -21,6 +21,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
         [DomainErrorCodes.Schedule.ClassCancelled] = "Заняття скасовано.",
         [DomainErrorCodes.Schedule.SlotNotFound] = "Слот розкладу не знайдено.",
+        [DomainErrorCodes.Schedule.SlotNotOpenForClaim] = "Цей слот наразі не відкритий для запису.",
+        [DomainErrorCodes.Schedule.SlotAlreadyClaimed] = "Цей слот вже зайнято іншим викладачем.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "На це заняття більше немає вільних місць.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "У вас вже є активне бронювання на це заняття.",
@@ -113,6 +115,8 @@ public static class DomainErrorLocalizer
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
         [DomainErrorCodes.Schedule.ClassCancelled] = "The class has been cancelled.",
         [DomainErrorCodes.Schedule.SlotNotFound] = "Schedule slot not found.",
+        [DomainErrorCodes.Schedule.SlotNotOpenForClaim] = "This slot is not currently open for claiming.",
+        [DomainErrorCodes.Schedule.SlotAlreadyClaimed] = "This slot has already been claimed by another instructor.",
 
         [DomainErrorCodes.Booking.ClassIsFull] = "The class is full.",
         [DomainErrorCodes.Booking.DuplicateActiveBooking] = "You already have an active booking for this class.",

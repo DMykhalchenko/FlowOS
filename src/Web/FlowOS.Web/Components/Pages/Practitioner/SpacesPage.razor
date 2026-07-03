@@ -1,11 +1,17 @@
 @page "/practitioner/spaces"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Practitioner.Application.Queries
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Practitioner
+@using FlowOS.Web.Scheduling
 @inject ICollaborationClient CollaborationClient
+@inject IPractitionerScheduleClient ScheduleClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 
 <PageTitle>@Localizer["Spaces.PageTitle"] — FlowOS</PageTitle>
 
@@ -66,11 +72,47 @@
                            aria-label="@Localizer["Spaces.ViewScheduleAria", tile.StudioLabel]">
                             @Localizer["Spaces.ViewSchedule"]
                         </a>
-                        <button class="sp-action-btn sp-action-btn--secondary" disabled
-                                title="@Localizer["Spaces.TakeSlotTitle"]">
+                        <button class="sp-action-btn sp-action-btn--secondary"
+                                @onclick="@(() => ToggleSlotsAsync(tile))">
                             @Localizer["Spaces.TakeSlot"]
                         </button>
                     </div>
+
+                    @if (_expandedTiles.Contains(tile.CollaborationId))
+                    {
+                        <div class="sp-slots-panel" aria-label="@Localizer["Spaces.OpenSlotsAria", tile.StudioLabel]">
+                            @if (_slotsMessage.TryGetValue(tile.CollaborationId, out var msg) && !string.IsNullOrWhiteSpace(msg))
+                            {
+                                <p class="@MessageClass(tile.CollaborationId)" role="status">@msg</p>
+                            }
+
+                            @if (_slotsLoading.Contains(tile.CollaborationId))
+                            {
+                                <div class="sp-slot-row sp-slot-row--skeleton" aria-busy="true"></div>
+                            }
+                            else if (!_openSlotsByTile.TryGetValue(tile.CollaborationId, out var slots) || slots.Count == 0)
+                            {
+                                <p class="sp-slots-empty">@Localizer["Spaces.OpenSlotsEmpty"]</p>
+                            }
+                            else
+                            {
+                                @foreach (var slot in slots)
+                                {
+                                    <div class="sp-slot-row">
+                                        <div class="sp-slot-info">
+                                            <span class="sp-slot-title">@slot.Title</span>
+                                            <span class="sp-slot-time">@slot.StartUtc.ToLocalTime().ToString("ddd, d MMM · HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+                                        </div>
+                                        <button class="sp-action-btn sp-action-btn--primary sp-slot-claim"
+                                                disabled="@(_claimingSlotId is not null)"
+                                                @onclick="@(() => ClaimAsync(tile, slot))">
+                                            @(_claimingSlotId == slot.Id ? Localizer["Spaces.Claiming"] : Localizer["Spaces.Claim"])
+                                        </button>
+                                    </div>
+                                }
+                            }
+                        </div>
+                    }
                 </div>
             }
         </div>
@@ -83,19 +125,27 @@
 
     private List<SpaceTileVm> _tiles = [];
     private SpacesPageState State { get; set; } = SpacesPageState.Loading;
+    private PlatformActorId? _actorId;
+
+    private readonly HashSet<Guid> _expandedTiles = [];
+    private readonly HashSet<Guid> _slotsLoading = [];
+    private readonly Dictionary<Guid, List<ScheduleSlotDto>> _openSlotsByTile = [];
+    private readonly Dictionary<Guid, string?> _slotsMessage = [];
+    private readonly Dictionary<Guid, bool> _slotsMessageSuccess = [];
+    private Guid? _claimingSlotId;
 
     protected override async Task OnParametersSetAsync()
     {
         State = SpacesPageState.Loading;
 
-        var actorId = await GetActorIdAsync();
-        if (actorId is null)
+        _actorId = await GetActorIdAsync();
+        if (_actorId is null)
         {
             Navigation.NavigateTo("/");
             return;
         }
 
-        var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
+        var collaborations = await CollaborationClient.GetOwnCollaborationsAsync(_actorId.Value, CancellationToken.None);
 
         _tiles = collaborations
             .Where(c => c.Status == "Active")
@@ -108,6 +158,86 @@
 
         State = _tiles.Count == 0 ? SpacesPageState.Empty : SpacesPageState.Loaded;
     }
+
+    private async Task ToggleSlotsAsync(SpaceTileVm tile)
+    {
+        if (!_expandedTiles.Add(tile.CollaborationId))
+        {
+            _expandedTiles.Remove(tile.CollaborationId);
+            return;
+        }
+
+        if (_openSlotsByTile.ContainsKey(tile.CollaborationId))
+            return;
+
+        await LoadOpenSlotsAsync(tile);
+    }
+
+    private async Task LoadOpenSlotsAsync(SpaceTileVm tile)
+    {
+        _slotsLoading.Add(tile.CollaborationId);
+        _slotsMessage[tile.CollaborationId] = null;
+        StateHasChanged();
+
+        try
+        {
+            var now = DateTimeOffset.UtcNow;
+            var slots = await ScheduleClient.GetUnclaimedOpenSlotsAsync(
+                new TenantId(tile.TenantId), now, now.AddDays(30), CancellationToken.None);
+            _openSlotsByTile[tile.CollaborationId] = [.. slots];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _slotsMessageSuccess[tile.CollaborationId] = false;
+            _slotsMessage[tile.CollaborationId] = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _slotsMessageSuccess[tile.CollaborationId] = false;
+            _slotsMessage[tile.CollaborationId] = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _slotsLoading.Remove(tile.CollaborationId);
+        }
+    }
+
+    private async Task ClaimAsync(SpaceTileVm tile, ScheduleSlotDto slot)
+    {
+        if (_actorId is null || _claimingSlotId is not null) return;
+
+        _claimingSlotId = slot.Id;
+        _slotsMessage[tile.CollaborationId] = null;
+        StateHasChanged();
+
+        try
+        {
+            await ScheduleClient.ClaimSlotAsync(new TenantId(tile.TenantId), slot.Id, _actorId.Value, CancellationToken.None);
+
+            _openSlotsByTile[tile.CollaborationId]?.RemoveAll(s => s.Id == slot.Id);
+            _slotsMessageSuccess[tile.CollaborationId] = true;
+            _slotsMessage[tile.CollaborationId] = Localizer["Spaces.ClaimSuccess", slot.Title];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _slotsMessageSuccess[tile.CollaborationId] = false;
+            _slotsMessage[tile.CollaborationId] = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _slotsMessageSuccess[tile.CollaborationId] = false;
+            _slotsMessage[tile.CollaborationId] = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _claimingSlotId = null;
+        }
+    }
+
+    private string MessageClass(Guid collaborationId) =>
+        _slotsMessageSuccess.TryGetValue(collaborationId, out var success) && success
+            ? "flow-inline-message flow-inline-message-success"
+            : "flow-inline-message flow-inline-message-error";
 
     private async Task<PlatformActorId?> GetActorIdAsync()
     {

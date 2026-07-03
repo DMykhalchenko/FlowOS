@@ -19,6 +19,8 @@ public static class DomainErrorCodes
         public const string CapacityInvalid = "schedule.capacity_invalid";
         public const string ClassCancelled = "schedule.class_cancelled";
         public const string SlotNotFound = "schedule.slot_not_found";
+        public const string SlotNotOpenForClaim = "schedule.slot_not_open_for_claim";
+        public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
     }
 
     public static class Booking

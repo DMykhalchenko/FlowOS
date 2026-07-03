@@ -89,6 +89,23 @@ public sealed class ScheduleSlot : ITenantOwned
         AddDomainEvent(new SlotInstructorAssigned(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
     }
 
+    // #1904: self-service claim by a practitioner — narrower than AssignInstructor (admin substitution):
+    // only from BookingOpen, only when unassigned. Distinct event keeps "studio moved someone in" vs
+    // "practitioner claimed it themselves" separately auditable.
+    public void ClaimByPractitioner(StudioInstructorId instructorId)
+    {
+        EnsureNotCancelled();
+
+        if (Status != ScheduleSlotStatus.BookingOpen)
+            throw new InvalidOperationException("schedule.slot_not_open_for_claim");
+
+        if (InstructorId.HasValue)
+            throw new InvalidOperationException("schedule.slot_already_claimed");
+
+        InstructorId = instructorId;
+        AddDomainEvent(new SlotClaimedByPractitioner(TenantId, Id, instructorId, DateTimeOffset.UtcNow));
+    }
+
     public void UpdateTimeRange(TimeRange timeRange)
     {
         if (!timeRange.IsValid())

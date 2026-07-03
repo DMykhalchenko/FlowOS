@@ -87,4 +87,53 @@ public sealed class ScheduleSlotTests
         var opened = Assert.Single(slot.DomainEvents.OfType<BookingOpened>());
         Assert.Equal(tenantId, opened.TenantId);
     }
+
+    [Fact]
+    public void ClaimByPractitioner_WhenDraft_ThrowsNotOpenForClaim()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
+
+        Assert.Equal("schedule.slot_not_open_for_claim", ex.Message);
+    }
+
+    [Fact]
+    public void ClaimByPractitioner_WhenCancelled_ThrowsCancelledError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8);
+        slot.Cancel("ops.cancelled");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
+
+        Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
+
+    [Fact]
+    public void ClaimByPractitioner_WhenAlreadyAssigned_ThrowsAlreadyClaimed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8);
+        slot.OpenBooking();
+        slot.AssignInstructor(StudioInstructorId.New());
+
+        var ex = Assert.Throws<InvalidOperationException>(() => slot.ClaimByPractitioner(StudioInstructorId.New()));
+
+        Assert.Equal("schedule.slot_already_claimed", ex.Message);
+    }
+
+    [Fact]
+    public void ClaimByPractitioner_WhenOpenAndUnassigned_AssignsAndEmitsSlotClaimedByPractitioner()
+    {
+        var tenantId = TenantId.New();
+        var slot = ScheduleSlot.Create(tenantId, "Flow", ValidRange(), 8);
+        slot.OpenBooking();
+        var instructorId = StudioInstructorId.New();
+
+        slot.ClaimByPractitioner(instructorId);
+
+        Assert.Equal(instructorId, slot.InstructorId);
+        var claimed = Assert.Single(slot.DomainEvents.OfType<SlotClaimedByPractitioner>());
+        Assert.Equal(tenantId, claimed.TenantId);
+        Assert.Equal(instructorId, claimed.InstructorId);
+    }
 }

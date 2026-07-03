@@ -2008,14 +2008,26 @@
   <data name="Spaces.ViewSchedule" xml:space="preserve">
     <value>Переглянути мій розклад</value>
   </data>
-  <data name="Spaces.TakeSlotTitle" xml:space="preserve">
-    <value>Вибір слотів незабаром</value>
-  </data>
   <data name="Spaces.TakeSlot" xml:space="preserve">
     <value>Взяти слот</value>
   </data>
   <data name="Spaces.StudioLabel" xml:space="preserve">
     <value>Студія {0}</value>
+  </data>
+  <data name="Spaces.OpenSlotsAria" xml:space="preserve">
+    <value>Відкриті слоти в {0}</value>
+  </data>
+  <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
+    <value>Наразі немає відкритих слотів.</value>
+  </data>
+  <data name="Spaces.Claim" xml:space="preserve">
+    <value>Взяти</value>
+  </data>
+  <data name="Spaces.Claiming" xml:space="preserve">
+    <value>Беремо…</value>
+  </data>
+  <data name="Spaces.ClaimSuccess" xml:space="preserve">
+    <value>Тепер ви ведете «{0}».</value>
   </data>
   <data name="TrustLedger.PageTitle" xml:space="preserve">
     <value>Реєстр довіри</value>

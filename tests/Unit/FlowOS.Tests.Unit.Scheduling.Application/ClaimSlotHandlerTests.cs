@@ -1,0 +1,136 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Commands;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+public sealed class ClaimSlotHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Later = Now.AddHours(1);
+    private const string DefaultTitle = "Morning Flow";
+    private const string PractitionerName = "Olena Kovalenko";
+
+    private static ScheduleSlot OpenSlot()
+    {
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        slot.OpenBooking();
+        return slot;
+    }
+
+    [Fact]
+    public async Task Claim_NoLinkedInstructorYet_CreatesLinksAndClaims()
+    {
+        var slots = new FakeScheduleSlotRepository();
+        var instructors = new FakeStudioInstructorRepository();
+        var slot = OpenSlot();
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var handler = new ClaimSlotHandler(slots, instructors);
+
+        var dto = await handler.HandleAsync(
+            new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None);
+
+        Assert.Equal("BookingOpen", dto.Status);
+
+        var linked = await instructors.GetByLinkedActorIdsAsync([actorId], CancellationToken.None);
+        var instructor = Assert.Single(linked);
+        Assert.Equal(Tenant, instructor.TenantId);
+        Assert.Equal(PractitionerName, instructor.DisplayName);
+        Assert.Equal(instructor.Id, slot.InstructorId);
+    }
+
+    [Fact]
+    public async Task Claim_ExistingLinkedInstructorAtTenant_ReusesIt_DoesNotCreateAnother()
+    {
+        var slots = new FakeScheduleSlotRepository();
+        var instructors = new FakeStudioInstructorRepository();
+        var slot = OpenSlot();
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var existing = StudioInstructor.Create(Tenant, PractitionerName);
+        existing.LinkActor(actorId);
+        await instructors.AddAsync(existing, CancellationToken.None);
+
+        var handler = new ClaimSlotHandler(slots, instructors);
+        await handler.HandleAsync(new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None);
+
+        var linked = await instructors.GetByLinkedActorIdsAsync([actorId], CancellationToken.None);
+        var instructor = Assert.Single(linked);
+        Assert.Equal(existing.Id, instructor.Id);
+        Assert.Equal(existing.Id, slot.InstructorId);
+    }
+
+    [Fact]
+    public async Task Claim_SlotAlreadyClaimed_Throws()
+    {
+        var slots = new FakeScheduleSlotRepository();
+        var instructors = new FakeStudioInstructorRepository();
+        var slot = OpenSlot();
+        slot.AssignInstructor(FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New());
+        await slots.AddAsync(slot, CancellationToken.None);
+
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var handler = new ClaimSlotHandler(slots, instructors);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(new ClaimSlotCommand(Tenant, slot.Id, actorId, PractitionerName), CancellationToken.None));
+
+        Assert.Equal("schedule.slot_already_claimed", ex.Message);
+    }
+
+    [Fact]
+    public async Task Claim_SlotNotFound_Throws()
+    {
+        var slots = new FakeScheduleSlotRepository();
+        var instructors = new FakeStudioInstructorRepository();
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var handler = new ClaimSlotHandler(slots, instructors);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new ClaimSlotCommand(Tenant, FlowOS.Modules.Scheduling.Domain.ValueObjects.ScheduleSlotId.New(), actorId, PractitionerName),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+    }
+}
+
+public sealed class GetUnclaimedOpenSlotsHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
+    private static readonly DateTimeOffset Later = Now.AddHours(1);
+    private const string DefaultTitle = "Morning Flow";
+
+    [Fact]
+    public async Task ReturnsOnlyBookingOpenSlotsWithNoInstructorAssigned()
+    {
+        var repo = new FakeScheduleSlotRepository();
+
+        var unclaimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        unclaimed.OpenBooking();
+        await repo.AddAsync(unclaimed, CancellationToken.None);
+
+        var claimed = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        claimed.OpenBooking();
+        claimed.AssignInstructor(FlowOS.Modules.Scheduling.Domain.ValueObjects.StudioInstructorId.New());
+        await repo.AddAsync(claimed, CancellationToken.None);
+
+        var draft = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        await repo.AddAsync(draft, CancellationToken.None);
+
+        var handler = new GetUnclaimedOpenSlotsHandler(repo);
+        var result = await handler.HandleAsync(
+            new GetUnclaimedOpenSlotsQuery(Tenant, Now.AddDays(-1), Now.AddDays(1)), CancellationToken.None);
+
+        var dto = Assert.Single(result);
+        Assert.Equal(unclaimed.Id.Value, dto.Id);
+    }
+}
