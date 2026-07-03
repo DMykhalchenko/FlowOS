@@ -100,16 +100,16 @@
     margin: 0;
 }
 
-/* Mobile: hide text labels (the icon ring stays — it has no .flow-hact-lb class), tighter padding.
-   The compact OS-style toggles (one ~40px language label + 32px theme key) stay in the header. */
-@media (max-width: 640px) {
-    .flow-hact-lb {
-        display: none;
-    }
+/* Icon-only action cluster at every width — page-canon §1 lists this cluster as bell/gear/logout
+   icons (no label text), matching the mobile-only treatment this rule already had; applying it
+   uniformly instead of only below 640px (#1973). The compact OS-style toggles (one ~40px language
+   label + 32px theme key) stay in the header, unaffected. */
+.flow-hact-lb {
+    display: none;
+}
 
-    .flow-hact {
-        padding: 8px 9px;
-    }
+.flow-hact {
+    padding: 8px 9px;
 }
 
 /* Notification bell badge wrapper */
