@@ -2017,9 +2017,6 @@
   <data name="Spaces.OpenSlotsAria" xml:space="preserve">
     <value>Відкриті слоти в {0}</value>
   </data>
-  <data name="Spaces.OpenSlotsLoading" xml:space="preserve">
-    <value>Завантаження відкритих слотів…</value>
-  </data>
   <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
     <value>Наразі немає відкритих слотів.</value>
   </data>

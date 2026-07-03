@@ -2017,9 +2017,6 @@
   <data name="Spaces.OpenSlotsAria" xml:space="preserve">
     <value>Open slots at {0}</value>
   </data>
-  <data name="Spaces.OpenSlotsLoading" xml:space="preserve">
-    <value>Loading open slots…</value>
-  </data>
   <data name="Spaces.OpenSlotsEmpty" xml:space="preserve">
     <value>No open slots right now.</value>
   </data>

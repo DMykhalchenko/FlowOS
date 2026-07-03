@@ -42,7 +42,7 @@ public sealed class ClaimSlotHandler
 
         slot.ClaimByPractitioner(instructor.Id);
 
-        await _instructors.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // Both repositories share the same scoped SchedulingDbContext — one SaveChanges persists both mutations.
         await _slots.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return ScheduleSlotDto.From(slot);

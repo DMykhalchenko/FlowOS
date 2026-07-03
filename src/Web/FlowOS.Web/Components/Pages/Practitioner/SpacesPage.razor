@@ -104,7 +104,7 @@
                                             <span class="sp-slot-time">@slot.StartUtc.ToLocalTime().ToString("ddd, d MMM · HH:mm") – @slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
                                         </div>
                                         <button class="sp-action-btn sp-action-btn--primary sp-slot-claim"
-                                                disabled="@(_claimingSlotId == slot.Id)"
+                                                disabled="@(_claimingSlotId is not null)"
                                                 @onclick="@(() => ClaimAsync(tile, slot))">
                                             @(_claimingSlotId == slot.Id ? Localizer["Spaces.Claiming"] : Localizer["Spaces.Claim"])
                                         </button>

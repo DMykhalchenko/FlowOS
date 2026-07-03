@@ -79,7 +79,7 @@ public sealed class PractitionerScheduleClient : IPractitionerScheduleClient
             .HandleAsync(new GetCollaborationsByActorQuery(practitionerActorId), cancellationToken)
             .ConfigureAwait(false);
 
-        var collaboration = collaborations.SingleOrDefault(c => c.TenantId == tenantId.Value && c.Status == "Active")
+        var collaboration = collaborations.FirstOrDefault(c => c.TenantId == tenantId.Value && c.Status == "Active")
             ?? throw new InvalidOperationException(DomainErrorCodes.StudioCollaboration.NotActive);
 
         var profile = await _profileHandler
