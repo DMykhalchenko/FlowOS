@@ -159,15 +159,56 @@
         white-space: nowrap;
     }
 
-    .tl-entry-delta {
-        font-family: var(--num, 'Zen Kaku Gothic Antique', system-ui, sans-serif);
+    /* Довіра is direction-only, never numeric (page-canon §5a/§8a). Shared indicator: a caret + word. */
+    .tl-direction {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 600;
         white-space: nowrap;
     }
 
-    .tl-entry-delta--pos { color: var(--take, #5e7a3f); }
-    .tl-entry-delta--zero { color: var(--sumi-3, #897e6c); }
+    .tl-direction-mark {
+        display: inline-block;
+        flex-shrink: 0;
+    }
+
+    .tl-direction--strengthened { color: var(--take, #5e7a3f); }
+    .tl-direction--strengthened .tl-direction-mark {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-bottom: 6px solid currentColor;
+    }
+
+    .tl-direction--weakened { color: var(--rose, #b87470); }
+    .tl-direction--weakened .tl-direction-mark {
+        width: 0;
+        height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 6px solid currentColor;
+    }
+
+    .tl-direction--neutral { color: var(--sumi-3, #897e6c); }
+    .tl-direction--neutral .tl-direction-mark {
+        width: 8px;
+        height: 2px;
+        border-radius: 1px;
+        background: currentColor;
+    }
+
+    .tl-direction--lg {
+        font-size: 17px;
+        gap: 7px;
+    }
+
+    .tl-direction--lg .tl-direction-mark {
+        transform: scale(1.4);
+    }
 
     .tl-btn {
         padding: 10px 24px;
@@ -242,16 +283,9 @@
 
     .tl-breakdown-stats {
         display: flex;
-        align-items: baseline;
+        align-items: center;
         gap: 6px;
         flex-shrink: 0;
-    }
-
-    .tl-breakdown-trust {
-        font-family: var(--serif, 'Zen Old Mincho', Georgia, serif);
-        font-size: 18px;
-        font-weight: 600;
-        color: var(--sumi, #2a2620);
     }
 
     .tl-breakdown-acts {

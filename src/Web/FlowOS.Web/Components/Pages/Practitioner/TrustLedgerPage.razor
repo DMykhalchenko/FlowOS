@@ -36,10 +36,14 @@
     }
     else if (State == TrustLedgerPageState.Active)
     {
+        var overall = DirectionOf(_ledger!.Balance);
         <div class="tl-summary-card">
             <div class="tl-summary-col">
-                <div class="tl-summary-value">@_ledger!.Balance.ToString("F0")</div>
-                <div class="tl-summary-label">@Localizer["TrustLedger.BalanceLabel"]</div>
+                <span class="tl-direction tl-direction--lg tl-direction--@Modifier(overall)">
+                    <span class="tl-direction-mark" aria-hidden="true"></span>
+                    <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{overall}"]</span>
+                </span>
+                <div class="tl-summary-label">@Localizer["TrustLedger.DirectionLabel"]</div>
             </div>
             <div class="tl-summary-divider"></div>
             <div class="tl-summary-col">
@@ -54,6 +58,7 @@
             <div class="tl-breakdown">
                 @foreach (var row in _breakdown)
                 {
+                    var roleDir = DirectionOf(row.Trust);
                     <div class="tl-breakdown-row">
                         <div class="tl-breakdown-role">
                             <span class="tl-breakdown-role-name">@Localizer[$"TrustLedger.Role.{row.Role}"]</span>
@@ -63,7 +68,10 @@
                             }
                         </div>
                         <div class="tl-breakdown-stats">
-                            <span class="tl-breakdown-trust">@row.Trust.ToString("F0")</span>
+                            <span class="tl-direction tl-direction--@Modifier(roleDir)">
+                                <span class="tl-direction-mark" aria-hidden="true"></span>
+                                <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{roleDir}"]</span>
+                            </span>
                             <span class="tl-breakdown-acts">@row.ActCount @Localizer["TrustLedger.Acts"]</span>
                         </div>
                     </div>
@@ -77,12 +85,14 @@
             <div class="tl-entries">
                 @foreach (var entry in _entries)
                 {
+                    var entryDir = DirectionOf(entry.EffectiveDelta);
                     <div class="tl-entry-row">
                         <div class="tl-entry-act">@FormatActType(entry.ActType)</div>
                         <div class="tl-entry-meta">@entry.OccurredAt.ToString("d MMM yyyy")</div>
-                        <div class="tl-entry-delta tl-entry-delta--@(entry.EffectiveDelta > 0 ? "pos" : "zero")">
-                            +@entry.EffectiveDelta.ToString("F0")
-                        </div>
+                        <span class="tl-direction tl-direction--@Modifier(entryDir)">
+                            <span class="tl-direction-mark" aria-hidden="true"></span>
+                            <span class="tl-direction-word">@Localizer[$"TrustLedger.Direction.{entryDir}"]</span>
+                        </span>
                     </div>
                 }
             </div>
@@ -158,6 +168,18 @@
     private static string FormatActType(string actType) =>
         System.Text.RegularExpressions.Regex.Replace(actType, "([A-Z])", " $1").Trim();
 
+    // Довіра is shown as direction only, never a number, score, or star rating (page-canon §5a/§8a).
+    // In the M6 neutral phase every recordable act is positive (EffectiveDelta floored at 0), so this
+    // yields Strengthened/Neutral today; the Weakened branch lights up once M6 negative weights land.
+    private static TrustDirection DirectionOf(decimal value) =>
+        value > 0 ? TrustDirection.Strengthened
+        : value < 0 ? TrustDirection.Weakened
+        : TrustDirection.Neutral;
+
+    // The CSS modifier and the resx key both derive from the enum name (lower- vs PascalCase),
+    // so a new TrustDirection member needs no edit here — only its resx entry and CSS rule.
+    private static string Modifier(TrustDirection direction) => direction.ToString().ToLowerInvariant();
+
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
         if (AuthenticationStateTask is null) return null;
@@ -167,4 +189,6 @@
     }
 
     private enum TrustLedgerPageState { Loading, NoLedger, Active }
+
+    private enum TrustDirection { Strengthened, Weakened, Neutral }
 }

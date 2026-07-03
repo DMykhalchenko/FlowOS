@@ -2005,8 +2005,17 @@
   <data name="TrustLedger.OpenLedger" xml:space="preserve">
     <value>Open ledger</value>
   </data>
-  <data name="TrustLedger.BalanceLabel" xml:space="preserve">
-    <value>Довіра balance</value>
+  <data name="TrustLedger.DirectionLabel" xml:space="preserve">
+    <value>Trust direction</value>
+  </data>
+  <data name="TrustLedger.Direction.Strengthened" xml:space="preserve">
+    <value>Strengthened</value>
+  </data>
+  <data name="TrustLedger.Direction.Weakened" xml:space="preserve">
+    <value>Weakened</value>
+  </data>
+  <data name="TrustLedger.Direction.Neutral" xml:space="preserve">
+    <value>No change</value>
   </data>
   <data name="TrustLedger.ActsRecorded" xml:space="preserve">
     <value>Acts recorded</value>
