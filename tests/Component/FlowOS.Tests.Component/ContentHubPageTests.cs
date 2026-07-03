@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
@@ -12,7 +13,7 @@ using FlowOS.Web.ContentHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
-using Radzen;
+using Xunit;
 
 namespace FlowOS.Tests.Component;
 
@@ -22,96 +23,123 @@ public sealed class ContentHubPageTests : FlowOSTestContext
 
     public ContentHubPageTests()
     {
-        Services.AddRadzenComponents();
         Services.AddSingleton<IContentAdminClient>(_contentClient);
         Services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
     }
 
     [Fact]
-    public void Should_Render_Forbidden_When_No_Tenant()
+    public void GetPagesFailure_ShowsErrorState_InsteadOfCrashing()
     {
-        var cut = RenderPage(tenantId: null);
+        _contentClient.ThrowOnGetPages = new InvalidOperationException("content.load_failed");
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("Access unavailable", cut.Markup);
-            Assert.DoesNotContain("flow-table", cut.Markup);
-        });
-    }
-
-    [Fact]
-    public void Should_Render_Empty_State_When_No_Pages()
-    {
         var cut = RenderPage(Guid.NewGuid());
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("No content pages yet", cut.Markup);
-            Assert.DoesNotContain("flow-table", cut.Markup);
-        });
+        cut.WaitForAssertion(() => Assert.Contains("flow-inline-message-error", cut.Markup));
     }
 
     [Fact]
-    public void Should_Render_List_When_Pages_Exist()
+    public void RendersPages_AsFlatDividedRows_WithStatusPill_NotCardsOrToolbar()
     {
-        _contentClient.Pages = [
+        _contentClient.Pages =
+        [
             new ContentPageListItemDto(Guid.NewGuid(), "about", "About Us", "Draft", null, DateTimeOffset.UtcNow),
-            new ContentPageListItemDto(Guid.NewGuid(), "pricing", "Pricing", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
         ];
 
         var cut = RenderPage(Guid.NewGuid());
 
-        // Slugs are shown only in the Inspector (not in list columns)
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("About Us", cut.Markup);
-            Assert.Contains("Pricing", cut.Markup);
-        });
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+        // Flat hairline rows + inline status pill — no card list, no panel box.
+        Assert.Contains("ch-row", cut.Markup);
+        Assert.Contains("ch-st", cut.Markup);
+        Assert.DoesNotContain("ch-card-list", cut.Markup);
+        Assert.DoesNotContain("flow-panel", cut.Markup);
+        // No toolbar status-filter group and no Inspector lifecycle surface.
+        Assert.DoesNotContain("flow-toolbar", cut.Markup);
+        Assert.DoesNotContain("flow-inspector", cut.Markup);
+        Assert.DoesNotContain("<table", cut.Markup);
     }
 
     [Fact]
-    public void Should_Show_Publish_Button_For_Draft_Pages()
-    {
-        _contentClient.Pages = [
-            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Draft", null, DateTimeOffset.UtcNow)
-        ];
-
-        var cut = RenderPage(Guid.NewGuid());
-
-        cut.WaitForAssertion(() =>
-            Assert.Contains("Publish", cut.Markup));
-    }
-
-    [Fact]
-    public void Should_Show_Unpublish_Button_For_Published_Pages()
+    public void Row_LinksDirectlyToBlockEditorRoute_NoInspectorQuery()
     {
         var pageId = Guid.NewGuid();
-        _contentClient.Pages = [
-            new ContentPageListItemDto(pageId, "about", "About", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow)
-        ];
+        _contentClient.Pages = [new ContentPageListItemDto(pageId, "about", "About Us", "Draft", null, DateTimeOffset.UtcNow)];
 
-        // Navigate before render so Id is set from query string; LoadPageAsync then sets _selectedPage
-        Services.GetRequiredService<NavigationManager>().NavigateTo($"/admin/content?id={pageId}");
         var cut = RenderPage(Guid.NewGuid());
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
 
-        cut.WaitForAssertion(() =>
-            Assert.Contains("Unpublish", cut.Markup));
+        // The whole row is a single link straight into the admin block editor route.
+        var row = cut.Find("a.ch-row");
+        Assert.Equal($"/admin/content/{pageId}", row.GetAttribute("href"));
+        // No standalone Publish/Unpublish/Archive controls and no ?id= inspector navigation.
+        Assert.DoesNotContain("?id=", cut.Markup);
+        Assert.DoesNotContain(">Publish<", cut.Markup);
     }
 
     [Fact]
-    public void Should_Not_Show_Archive_Action_Button_For_Archived_Pages()
+    public void StatusPill_RendersLocalizedText_NotRawStatusString()
     {
-        _contentClient.Pages = [
-            new ContentPageListItemDto(Guid.NewGuid(), "about", "About", "Archived", null, DateTimeOffset.UtcNow)
+        var previous = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
+        var uk = new CultureInfo("uk");
+        CultureInfo.CurrentCulture = uk;
+        CultureInfo.CurrentUICulture = uk;
+        try
+        {
+            _contentClient.Pages =
+            [
+                new ContentPageListItemDto(Guid.NewGuid(), "pricing", "Pricing", "Published", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow),
+            ];
+
+            var cut = RenderPage(Guid.NewGuid());
+
+            cut.WaitForAssertion(() => Assert.Contains("Pricing", cut.Markup));
+            // Localized status text, not the raw C# "Published" enum name.
+            Assert.Contains("Опубліковано", cut.Markup);
+            Assert.Contains("ch-st-pub", cut.Markup);
+        }
+        finally
+        {
+            (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = previous;
+        }
+    }
+
+    [Fact]
+    public void AllPagesLoaded_ShowsQuietListEndTerminus_NoLoadMore()
+    {
+        _contentClient.Pages =
+        [
+            new ContentPageListItemDto(Guid.NewGuid(), "about", "About Us", "Draft", null, DateTimeOffset.UtcNow),
         ];
 
         var cut = RenderPage(Guid.NewGuid());
 
-        cut.WaitForAssertion(() =>
-        {
-            Assert.Contains("Archived", cut.Markup);
-            Assert.DoesNotContain(">Archive<", cut.Markup);
-        });
+        cut.WaitForAssertion(() => Assert.Contains("ch-end", cut.Markup));
+        Assert.DoesNotContain("ch-more-link", cut.Markup);
+    }
+
+    [Fact]
+    public void EmptyList_ShowsQuietInlineCreateLink_NoToolbar()
+    {
+        _contentClient.Pages = [];
+
+        var cut = RenderPage(Guid.NewGuid());
+
+        cut.WaitForAssertion(() => Assert.Contains("ch-add", cut.Markup));
+        var create = cut.Find("a.ch-add");
+        Assert.Equal("/admin/content/new", create.GetAttribute("href"));
+        Assert.DoesNotContain("flow-toolbar", cut.Markup);
+    }
+
+    [Fact]
+    public void TenantUnresolved_ShowsSoftState_NotBoxedForbiddenPanel()
+    {
+        _contentClient.Pages = [new ContentPageListItemDto(Guid.NewGuid(), "about", "About Us", "Draft", null, DateTimeOffset.UtcNow)];
+
+        var cut = RenderPage(tenantId: null);
+
+        cut.WaitForAssertion(() => Assert.Contains("ch-soft", cut.Markup));
+        Assert.DoesNotContain("ch-row", cut.Markup);
+        Assert.DoesNotContain("flow-state-panel", cut.Markup);
     }
 
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid? tenantId)
@@ -135,11 +163,12 @@ public sealed class ContentHubPageTests : FlowOSTestContext
     private sealed class FakeContentAdminClient : IContentAdminClient
     {
         public IReadOnlyList<ContentPageListItemDto> Pages { get; set; } = [];
-        public bool ThrowOnMutation { get; set; }
+        public InvalidOperationException? ThrowOnGetPages { get; set; }
 
         public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(
             TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken cancellationToken)
         {
+            if (ThrowOnGetPages is not null) throw ThrowOnGetPages;
             var filtered = status is null
                 ? Pages
                 : Pages.Where(p => p.Status == status.ToString()).ToList();
@@ -150,52 +179,28 @@ public sealed class ContentHubPageTests : FlowOSTestContext
             => Task.FromResult<ContentPageDto?>(null);
 
         public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(Guid.NewGuid(), slug, title, "Draft"));
-        }
+            => Task.FromResult(MakeDto(Guid.NewGuid(), slug, title, "Draft"));
 
         public Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(Guid.NewGuid(), slug, title, "Draft"));
-        }
+            => Task.FromResult(MakeDto(Guid.NewGuid(), slug, title, "Draft"));
 
         public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(id, "slug", title, "Draft"));
-        }
+            => Task.FromResult(MakeDto(id, "slug", title, "Draft"));
 
         public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(id, "slug", title, "Draft"));
-        }
+            => Task.FromResult(MakeDto(id, "slug", title, "Draft"));
 
         public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("content.slug_taken");
-            return Task.FromResult(MakeDto(id, slug, "Title", "Draft"));
-        }
+            => Task.FromResult(MakeDto(id, slug, "Title", "Draft"));
 
         public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(id, "slug", "Title", "Published"));
-        }
+            => Task.FromResult(MakeDto(id, "slug", "Title", "Published"));
 
         public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(id, "slug", "Title", "Draft"));
-        }
+            => Task.FromResult(MakeDto(id, "slug", "Title", "Draft"));
 
         public Task<ContentPageDto> ArchiveAsync(TenantId tenantId, Guid id, CancellationToken cancellationToken)
-        {
-            if (ThrowOnMutation) throw new InvalidOperationException("Unexpected error occurred.");
-            return Task.FromResult(MakeDto(id, "slug", "Title", "Archived"));
-        }
+            => Task.FromResult(MakeDto(id, "slug", "Title", "Archived"));
 
         private static ContentPageDto MakeDto(Guid id, string slug, string title, string status)
             => new(id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);

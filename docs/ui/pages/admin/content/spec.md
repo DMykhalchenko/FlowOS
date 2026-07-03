@@ -61,10 +61,11 @@ on the row).
 
 ## Master-detail behaviour
 
-- **Desktop (wide):** two panes in one frame — the **flat list is the master pane**,
-  the **block editor is the detail pane** (canon's "web master-detail"). Selecting a row
-  loads that page's editor in the detail pane; the selected row takes a `--sel` wash. A
-  hairline separates the panes.
+- **Desktop (wide):** **navigate-away** (owner decision #1959 Q3 = A) — the list fills the
+  frame and a row-click **navigates** to the editor route (`/admin/content/{Id}`), exactly
+  as on mobile. There is **no** embedded side-by-side detail pane; a true two-pane master-
+  detail would require the block editor to be refactored into an embeddable component (a
+  deferred follow-up), so it is out of scope here.
 - **Mobile (narrow):** single pane. The list fills the screen; tapping a row
   **navigates** to the editor route (`/admin/content/{Id}`), which replaces the list.
   Back returns to the list. No side-by-side, no inspector sheet.
