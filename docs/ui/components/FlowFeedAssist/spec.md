@@ -9,7 +9,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) — **required** beside this spec |
 | **Status** | spec-done |
 
-The role-contextual **action barrel** that replaces a blank empty state and continues at the **tail** of a non-empty feed — so an empty feed and a full feed look identical (§6a). Assist cards **look like ordinary feed-items** (same [`FlowFeedItem`](../FlowFeedItem/spec.md) shape/perspective); each carries a **short goal + the reason for assisting** in its own text. Cards recede **upward** in the same drum, the focused/active card **lowest (front, thumb zone)**. Navigation is always toward a **named destination** (never «← Назад», TRC-IA-NAV-001).
+The role-contextual **action barrel** that replaces a blank empty state (§6a). Assist cards **look like ordinary feed-items** (same [`FlowFeedItem`](../FlowFeedItem/spec.md) shape/perspective); each carries a **short goal + the reason for assisting** in its own text. Cards recede **upward** in the same drum, the focused/active card **lowest (front, thumb zone)**. Navigation is always toward a **named destination** (never «← Назад», TRC-IA-NAV-001). The feed is **finite**: its tail is always the «в календар» [terminus](../FlowFeedTerminus/spec.md), so the assist barrel is an **empty-state only** surface — there is no end-of-feed assist (#1955).
 
 ## API
 
@@ -17,18 +17,17 @@ Reflects the shipped `FlowFeedAssist.razor`.
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `Headline` | `string` | — *(EditorRequired)* | Message block headline. **Vestigial** — see Discrepancies. |
-| `SubHeadline` | `string?` | `null` | Secondary line; may hold a `{disciplines}` token interpolated with `Disciplines`. **Vestigial.** |
-| `Disciplines` | `string?` | `null` | Joined discipline names for the student empty message (e.g. «Хатха · Yin»). |
 | `InlineLinkText` / `InlineLinkHref` | `string?` | — | The refine-link (e.g. «Змінити дисципліни»). |
 | `Cards` | `IReadOnlyList<FeedAssistCardView>` | `[]` *(EditorRequired)* | The suggested-action planes (each an assist feed-item). |
-| `IsEndOfFeed` | `bool` | `false` | Tail mode (one focused card → opens a detail sheet) vs empty (full barrel that navigates). |
+| `IsEndOfFeed` | `bool` | `false` | Component API mode flag (one focused card → detail sheet) vs empty (full barrel that navigates). **In production the feed is finite — the tail is always the «в календар» terminus, never an assist; no caller renders this mode (#1955).** |
+
+No headline/sub-headline block: assist **cards carry their own context/goal text** (§6a). The former `Headline` / `SubHeadline` / `Disciplines` message-block API was retired (#1955).
 
 EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a detail sheet in end-of-feed mode). Slots: none — content is data-driven.
 
 ## Behaviour (§6a)
 
-- **Empty → full barrel** of assist cards (each `<a>` navigates to its `Href`); **EndOfFeed → one focused card** whose tap opens a detail sheet/panel with the primary CTA.
+- **Empty → full barrel** of assist cards (each `<a>` navigates to its `Href`). The feed is finite, so there is **no end-of-feed assist** — the tail is the «в календар» terminus (#1955). (The `IsEndOfFeed` one-focused-card / detail-sheet mode remains part of the component API but has no production caller.)
 - **Active action lowest** (front, thumb zone); others recede upward — nothing below the active (canon §0 law 3).
 - Perspective on the cards follows the ratified feed law (scale + fade, no distortion) — shares the drum with `FlowFeedItem`.
 - Every card is a **forward destination**.
@@ -36,20 +35,20 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 
 ## Feed × Assist catalog (redefined — intention-aligned)
 
-**Principle (product-owner approved).** Each intention-feed's assist buttons help the actor **act on that feed's intention, nothing else**. **Role-expansion buttons are dropped** — becoming a teacher/host is an *onboarding/activate* concern, not part of the participation intention. Empty and end-of-feed are the two contexts; the end-of-feed tail sits directly above the «в календар» terminus.
+**Principle (product-owner approved).** Each intention-feed's assist buttons help the actor **act on that feed's intention, nothing else**. **Role-expansion buttons are dropped** — becoming a teacher/host is an *onboarding/activate* concern, not part of the participation intention. Empty is the **only** assist context: the feed is finite, so its tail is always the «в календар» terminus, never an assist (#1955).
 
 | Feed (owner · intention) | Empty barrel | End-of-feed tail | Dropped from current code |
 |---|---|---|---|
-| `actual` (Student · **participate**) | «Знайти заняття» → *discover* **(PRIMARY, front/thumb-zone)** · «Стежити за викладачем» → *follow* **(PLANNED, pending #1949)** · refine-link «Змінити дисципліни» | «в календар» (the terminus) | «Стати простором» / «Стати вчителем» (role-expansion → belongs to onboarding/activate) |
-| `schedule` (Teacher · **conduct a class**) | «Створити заняття» **(PRIMARY)** · «Приєднатись до студії» | «в календар» | «Профіль» (setup, not an intention-act) |
-| `studio` (Host · **organize an event**) | «Створити подію» **(PRIMARY)** · «Запросити викладача» | «в календар» | — |
-| `new-students` (Host · **relationship**) | «Перейти в CRM» | **none** — the item action is «Привітати» (greet); no end-of-feed tail | — |
-| `payments` · `bookings` · `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | *to be defined* | — |
+| `actual` (Student · **participate**) | «Знайти заняття» → *discover* **(PRIMARY, front/thumb-zone)** · «Стежити за викладачем» → *follow* **(PLANNED, pending #1949)** · refine-link «Змінити дисципліни» | «в календар» terminus only — no assist | «Стати простором» / «Стати вчителем» (role-expansion → belongs to onboarding/activate) |
+| `schedule` (Teacher · **conduct a class**) | «Створити заняття» **(PRIMARY)** · «Приєднатись до студії» | «в календар» terminus only — no assist | «Профіль» (setup, not an intention-act) |
+| `studio` (Host · **organize an event**) | «Створити подію» **(PRIMARY)** · «Запросити викладача» | «в календар» terminus only — no assist | — |
+| `new-students` (Host · **relationship**) | «Перейти в CRM» | **none** — the item action is «Привітати» (greet); its own greet UI | — |
+| `payments` · `bookings` · `crm-reminders` | *to be defined when the feed is built* (ratified-unbuilt) | terminus only | — |
 
 **Notes**
-- The `new-students` feed renders its own greet UI in FeedPage (`WelcomeStudent`); it **never requests an end-of-feed assist** — there is no tail mapping for it.
+- End-of-feed is **terminus-only** across every feed (#1955): `RoleBasedFeedAssistProvider.EndOfFeed` returns `null` for all `(role, group)`.
+- The `new-students` feed renders its own greet UI in FeedPage (`WelcomeStudent`).
 - «Стежити за викладачем» (follow/subscribe) is **planned, not built** — pending #1949.
-- The current `RoleBasedFeedAssistProvider` still lists `StudentBecomeHost` / `StudentBecomeTeacher` in the `actual` empty set and `PractitionerProfile` in the `schedule` empty set — those are the **dropped** buttons above; reconcile the provider to this catalog. (#1886)
 
 ## States
 
@@ -64,12 +63,13 @@ EventCallbacks: none (cards are `<a href>` in empty mode, `<button>` opening a d
 ## Composition
 
 - **Composes:** assist feed-items (`FlowFeedItem`-shaped tonal planes), `FlowIcon` (`s-crest` lead), the detail bottom-sheet.
-- **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`) — as the empty-feed state and as the inline tail directly above [`FlowFeedTerminus`](../FlowFeedTerminus/spec.md). **Not** composed by `FlowFeed<TItem>` — that host was **removed (#1944)**.
+- **Composed by:** the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`) — as the **empty-feed state only**; the finite feed's tail is [`FlowFeedTerminus`](../FlowFeedTerminus/spec.md), not an assist (#1955). **Not** composed by `FlowFeed<TItem>` — that host was **removed (#1944)**.
 
 ## Discrepancies / backlog
 
-- **Vestigial `Headline` / `SubHeadline` API.** Canon §6a says assist cards **carry their own text — no separate headline block above** (the former «В вашій стрічці тихо» is now the card's own context/essence). The component still exposes and renders a `Headline`/`SubHeadline` message block; treat these params as **vestigial to reconcile** — fold the message into the focused card's own text and retire the block. (#1886)
-- **Provider not yet aligned to the redefined catalog** — `RoleBasedFeedAssistProvider` still carries the dropped role-expansion / setup buttons (`StudentBecomeHost`, `StudentBecomeTeacher`, `PractitionerProfile`). Reconcile to the intention-aligned catalog above. (#1886)
+- **Headline / SubHeadline block retired (#1955).** Canon §6a says assist cards **carry their own text — no separate headline block above**. The former `Headline` / `SubHeadline` / `Disciplines` message-block API (and the «В вашій стрічці тихо» block it rendered) has been removed; cards now stand on their own.
+- **End-of-feed is terminus-only (#1955).** The feed is finite, so its tail is always the «в календар» terminus — no assist card renders at end-of-feed. `RoleBasedFeedAssistProvider.EndOfFeed` returns `null` for every feed; `IsEndOfFeed` remains a component API mode but has no production caller.
+- **Provider aligned to the redefined catalog (#1886)** — the dropped role-expansion / setup buttons (`StudentBecomeHost`, `StudentBecomeTeacher`, `PractitionerProfile`) are gone; only the intention-aligned cards remain.
 - **«Стежити за викладачем» (follow/subscribe)** is planned, not built — pending #1949.
 - **Sparse-fill context is open** — how a barely-populated feed fills the column height so it reads like a full feed. Proposal: **non-focusable filler cards AFTER the real terminus**. Tracked in #1943.
 - **`FlowFeed<TItem>` host removed (#1944)** — the assist barrel is placed by the FeedPage drum; older "composed by FlowFeed" text is corrected here.

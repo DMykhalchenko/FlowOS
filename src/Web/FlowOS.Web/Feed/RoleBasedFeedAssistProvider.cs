@@ -46,41 +46,26 @@ public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
         // host/teacher) is dropped — that is onboarding, not the participation intention. A
         // «Стежити за викладачем» follow card joins here once #1949 (follow) ships.
         (FeedRole.Student, FeedGroupPolicy.ActualId) => new FeedAssistSet(
-            "FeedAssist.Student.Headline", "FeedAssist.Student.Sub",
             [StudentDiscover],
             ChangeDisciplines),
 
         // Conduct-a-class intention (#1886 catalog): join a studio + create a class.
         // «Профіль» (setup) dropped — not an intention-act.
         (FeedRole.Teacher, FeedGroupPolicy.ScheduleId) => new FeedAssistSet(
-            "FeedAssist.Practitioner.Headline", "FeedAssist.Practitioner.Sub",
             [PractitionerJoinStudio, CreateClass]),
 
         (FeedRole.Host, FeedGroupPolicy.StudioId) => new FeedAssistSet(
-            "FeedAssist.Host.Headline", "FeedAssist.Host.Sub",
             [HostInviteTeacher, CreateClass]),
 
         // Secondary feed: a single primary card — the most relevant next action for that feed.
         (FeedRole.NewStudents, FeedGroupPolicy.NewStudentsId) => new FeedAssistSet(
-            "FeedAssist.NewStudents.Headline", "FeedAssist.NewStudents.Sub",
             [NewStudentsCrm]),
 
         _ => null,
     };
 
-    // End-of-feed: exactly one focused card — the single primary next action for that feed. Only the
-    // event feeds carry a tail slot; the NewStudents relationship feed renders its own greet UI and
-    // never requests an end-of-feed assist, so it has no mapping here.
-    private static FeedAssistSet? EndOfFeed(FeedRole role, string feedGroupId)
-    {
-        var card = (role, feedGroupId) switch
-        {
-            (FeedRole.Student, FeedGroupPolicy.ActualId) => StudentDiscover,
-            (FeedRole.Teacher, FeedGroupPolicy.ScheduleId) => CreateClass,
-            (FeedRole.Host, FeedGroupPolicy.StudioId) => CreateClass,
-            _ => (FeedAssistCard?)null,
-        };
-
-        return card is null ? null : new FeedAssistSet("FeedAssist.End.Headline", null, [card]);
-    }
+    // End-of-feed is terminus-only: the feed is finite, so its tail is always the «в календар»
+    // terminus (rendered by FlowFeedTerminus in FeedPage), never an assist card. No feed carries an
+    // end-of-feed assist. (#1955)
+    private static FeedAssistSet? EndOfFeed(FeedRole role, string feedGroupId) => null;
 }

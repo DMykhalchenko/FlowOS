@@ -1,7 +1,8 @@
 namespace FlowOS.Tests.Architecture.Web;
 
-// Guard for #1784 (component-canon §6a): the «в календар» terminus is the feed's last element. The
-// end-of-feed assist card sits directly above it; nothing renders below the terminus.
+// Guard for #1784 / #1955 (component-canon §6a): the «в календар» terminus is the feed's last
+// element — end-of-feed is terminus-only (the feed is finite), so nothing feed-bearing renders
+// below the terminus.
 public sealed class FeedTerminusGuardTests
 {
     private static readonly string RepoRoot = FindRepoRoot();
@@ -15,20 +16,25 @@ public sealed class FeedTerminusGuardTests
     }
 
     [Fact]
-    public void FeedPage_Terminus_FollowsEndOfFeedAssist_AsLastElement()
+    public void FeedPage_Terminus_IsTail_WithNothingFeedBearingAfter()
     {
         var feed = Read(FeedPage);
 
-        var assistIdx = feed.IndexOf("IsEndOfFeed=\"true\"", StringComparison.Ordinal);
         var terminusIdx = feed.IndexOf("<FlowFeedTerminus", StringComparison.Ordinal);
+        Assert.True(terminusIdx >= 0, "the «в календар» terminus must be present");
 
-        Assert.True(assistIdx >= 0, "end-of-feed assist must be present");
-        Assert.True(terminusIdx > assistIdx, "the «в календар» terminus must follow the end-of-feed assist");
-
-        // Nothing feed-bearing below the terminus: no FlowCard/FlowFeedAssist after it.
+        // End-of-feed is terminus-only (#1955): nothing feed-bearing renders below the terminus —
+        // no FlowCard, and no end-of-feed FlowFeedAssist tail after it.
         var tail = feed[terminusIdx..];
         Assert.DoesNotContain("<FlowCard", tail);
         Assert.DoesNotContain("<FlowFeedAssist", tail);
+    }
+
+    [Fact]
+    public void FeedPage_HasNoEndOfFeedAssist()
+    {
+        // The feed is finite: the terminus is the tail, so no assist is rendered in end-of-feed mode.
+        Assert.DoesNotContain("IsEndOfFeed=\"true\"", Read(FeedPage));
     }
 
     private static string Read(string relative) =>
