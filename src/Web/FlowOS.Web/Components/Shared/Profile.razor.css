@@ -20,15 +20,19 @@
     overflow: hidden;
 }
 
-/* Nebula aura — discipline-colour radial clouds, blurred */
+/* Nebula aura — discipline-colour radial clouds, blurred. Fills the hero as an ambient
+   background (page-canon §5a), not a small clipped blob behind the avatar — it bleeds past the
+   hero sides and runs the full hero height; the radial clouds fade to transparent so the
+   overflow:hidden clip lands on already-transparent pixels (no hard edge). */
 .pf-nebula {
     position: absolute;
-    top: -40px;
+    top: -60px;
     left: 50%;
     transform: translateX(-50%);
-    width: 380px;
-    height: 320px;
-    filter: blur(30px);
+    width: 150%;
+    height: calc(100% + 60px);
+    filter: blur(44px);
+    opacity: .85;
     pointer-events: none;
     z-index: 0;
 }
