@@ -70,7 +70,25 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
-    private void RenderShell(string role)
+    [Fact]
+    public void ExplicitFacetSwitch_WithoutNavigation_UpdatesRenderedHeaderLabel()
+    {
+        // #1994 — RolesSettingsBody calls ActiveFacetState.SetFacet() directly, with no route
+        // navigation. MainLayout must resync its rendered label from that event alone, not only
+        // from the next Nav.LocationChanged (#1937's fix, covered by the tests above).
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("me/feed");
+
+        var cut = RenderShell(FlowOSRoles.Teacher);
+        Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
+        Assert.Contains("Student", cut.Find(".rfm-current").TextContent);
+
+        Services.GetRequiredService<ActiveFacetState>().SetFacet(AppFacet.Teacher);
+
+        Assert.Contains("Teacher", cut.Find(".rfm-current").TextContent);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderShell(string role)
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -81,7 +99,7 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
 
         var authState = Task.FromResult(new AuthenticationState(user));
 
-        Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<MainLayout>(layout => layout
                 .Add(p => p.Body, (RenderFragment)(builder => builder.AddContent(0, "Page body")))));
