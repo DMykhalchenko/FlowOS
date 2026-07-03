@@ -7,65 +7,78 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IPlatformContentAdminClient ContentClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>New content page — FlowOS</PageTitle>
+<PageTitle>@Localizer["CreateContent.PageTitle"] — FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="cpcp-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">Content hub</p>
-            <h1 id="cpcp-title">New page</h1>
+@if (_actorId is null)
+{
+    <div class="ch-state" role="alert">
+        <p>@Localizer["CreateContent.ForbiddenBody"]</p>
+        <a href="/practitioner/content">@Shared["Common.Back"]</a>
+    </div>
+}
+else
+{
+    <div class="ch-editor-shell">
+
+        @* ── Top bar: back + eyebrow ─────────────────────────────────── *@
+        <div class="ch-ptitle">
+            <button class="ch-back" @onclick="GoBack" aria-label="@Shared["Common.Back"]">
+                <FlowIcon Name="chevron-left" Size="18" />
+            </button>
+            <span class="ch-eyebrow">@Shared["Nav.ContentHub"]</span>
         </div>
-        <FlowButton Text="Back"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/practitioner/content"))" />
-    </header>
 
-    @if (_actorId is null)
-    {
-        <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Your practitioner account could not be resolved.</p>
-        </section>
-    }
-    else
-    {
-        <section class="flow-panel">
-            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
-                <DataAnnotationsValidator />
-                <FlowForm>
-                    <FlowField Label="Title">
-                        <FlowInput Name="page-title"
-                                   @bind-Value="@_model.Title"
-                                   @bind-Value:after="@DeriveSlug"
-                                   Placeholder="My first article" />
-                        <ValidationMessage For="@(() => _model.Title)" />
-                    </FlowField>
-                    <FlowField Label="Slug">
-                        <FlowInput Name="page-slug"
-                                   @bind-Value="@_model.Slug"
-                                   @bind-Value:after="@OnSlugEdited"
-                                   Placeholder="my-first-article" />
-                        <ValidationMessage For="@(() => _model.Slug)" />
-                    </FlowField>
+        @* ── Title + Slug fields ──────────────────────────────────────── *@
+        <EditForm Model="@_model" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
+            <DataAnnotationsValidator />
+            <FlowField Label="@Localizer["CreateContent.FieldTitle"]">
+                <FlowInput Name="page-title"
+                           @bind-Value="@_model.Title"
+                           @bind-Value:after="@DeriveSlug"
+                           Placeholder="@Localizer["CreateContent.TitlePlaceholder"]" />
+                <ValidationMessage For="@(() => _model.Title)" />
+            </FlowField>
+            <FlowField Label="@Localizer["CreateContent.Slug"]">
+                <FlowInput Name="page-slug"
+                           @bind-Value="@_model.Slug"
+                           @bind-Value:after="@OnSlugEdited"
+                           Placeholder="@Localizer["CreateContent.SlugPlaceholder"]" />
+                <ValidationMessage For="@(() => _model.Slug)" />
+            </FlowField>
+        </EditForm>
 
-                    @if (!string.IsNullOrWhiteSpace(_error))
-                    {
-                        <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
-                    }
+        @* ── Block drum ───────────────────────────────────────────────── *@
+        <div class="ch-drum" aria-label="@Localizer["CreateContent.Blocks"]">
+            <ContentBlockEditor Blocks="@_blocks" Disabled="@_saving" />
+        </div>
 
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_saving ? "Creating…" : "Create page")"
-                                    Icon="add"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_saving" />
-                    </div>
-                </FlowForm>
-            </EditForm>
-        </section>
-    }
-</section>
+        @if (!string.IsNullOrWhiteSpace(_error))
+        {
+            <p class="flow-inline-message flow-inline-message-error" role="alert">@_error</p>
+        }
+
+        @* ── Contextual dock: Close · Guide · Create ─────────────────── *@
+        <div class="ch-dock-fade" aria-hidden="true"></div>
+        <div class="ch-dock" role="toolbar" aria-label="@Localizer["PlatformContentEditor.DockAria"]">
+            <button class="ch-dk" @onclick="GoBack">
+                <FlowIcon Name="close" Size="20" />
+                <span>@Localizer["PlatformContentEditor.Close"]</span>
+            </button>
+            <button class="ch-dk" disabled title="@Localizer["PlatformContentEditor.GuideComingSoon"]">
+                <FlowIcon Name="guide" Size="20" />
+                <span>@Localizer["PlatformContentEditor.Guide"]</span>
+            </button>
+            <button class="ch-dk ch-dk-prim" type="submit" form="ch-meta" disabled="@_saving">
+                <FlowIcon Name="add" Size="20" />
+                <span>@(_saving ? Localizer["CreateContent.Creating"] : Localizer["CreateContent.CreatePage"])</span>
+            </button>
+        </div>
+
+    </div>
+}
 
 @code {
     [CascadingParameter]
@@ -76,6 +89,10 @@
     private bool _saving;
 
     private readonly CreateModel _model = new();
+    private readonly List<ContentBlockEditorItem> _blocks =
+    [
+        new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
+    ];
     private bool _slugManuallyEdited;
 
     private void DeriveSlug()
@@ -91,6 +108,8 @@
 
     private static string ToSlug(string title) =>
         System.Text.RegularExpressions.Regex.Replace(title.ToLowerInvariant().Trim(), @"[^a-z0-9]+", "-").Trim('-');
+
+    private void GoBack() => Navigation.NavigateTo("/practitioner/content");
 
     protected override async Task OnInitializedAsync()
     {
@@ -108,6 +127,16 @@
         {
             var page = await ContentClient.CreatePageAsync(
                 _actorId.Value, _model.Slug!, _model.Title!, CancellationToken.None);
+
+            if (_blocks.Count > 0)
+            {
+                await ContentClient.UpdatePageAsync(
+                    _actorId.Value, page.Id, _model.Title!,
+                    _blocks.Select(b => b.ToRequest()).ToList(),
+                    metaTitle: null, metaDescription: null, ogImageUrl: null,
+                    CancellationToken.None);
+            }
+
             Navigation.NavigateTo($"/practitioner/content/{page.Id}");
         }
         catch (InvalidOperationException ex)
@@ -116,7 +145,7 @@
         }
         catch
         {
-            _error = "An unexpected error occurred.";
+            _error = Shared["Common.UnexpectedError"];
         }
         finally
         {

@@ -1,106 +1,420 @@
 @page "/practitioner/content"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.Modules.ContentHub.Application.Queries
+@using FlowOS.Modules.ContentHub.Domain.Aggregates
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
 @inject IPlatformContentAdminClient ContentClient
+@inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>My content — FlowOS</PageTitle>
+<PageTitle>@Localizer["ContentHub.MyContentTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="pch-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">Content hub</p>
-            <h1 id="pch-title">My content</h1>
-        </div>
-        <FlowButton Text="New page"
-                    Icon="add"
-                    Click="@(() => Navigation.NavigateTo("/practitioner/content/new"))"
-                    Disabled="@(_actorId is null)" />
-    </header>
+<h1 class="sr-only" id="content-region-title">@Localizer["ContentHub.MyContentTitle"]</h1>
 
-    @if (_loading)
-    {
-        <section class="flow-panel" aria-busy="true">
-            <p class="flow-muted">Loading…</p>
-        </section>
-    }
-    else if (_actorId is null)
-    {
+@if (_state == ContentListState.Forbidden)
+{
+    <section class="flow-admin-page" aria-labelledby="content-region-title">
         <section class="flow-panel flow-state-panel" role="alert">
-            <h2>Access unavailable</h2>
-            <p>Your practitioner account could not be resolved. Complete your profile first.</p>
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["ContentHub.ForbiddenBody"]</p>
         </section>
-    }
-    else if (_pages.Count == 0)
-    {
-        <section class="flow-panel flow-state-panel">
-            <p class="flow-muted">No content yet. Create your first page.</p>
-        </section>
-    }
-    else
-    {
-        <section class="flow-panel" aria-label="Content pages">
-            <div class="flow-table-wrapper">
-                <table class="flow-table">
-                    <thead>
-                        <tr>
-                            <th>Title</th>
-                            <th>Slug</th>
-                            <th>Status</th>
-                            <th>Updated</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var item in _pages)
-                        {
-                            <tr>
-                                <td>@item.Title</td>
-                                <td><code>@item.Slug</code></td>
-                                <td><span class="@BadgeClass(item.Status)">@item.Status</span></td>
-                                <td>@item.UpdatedAt.ToString("d MMM yyyy")</td>
-                                <td>
-                                    <FlowButton Text="Edit"
-                                                Icon="edit"
-                                                Style="FlowButtonStyle.Ghost"
-                                                Click="@(() => Navigation.NavigateTo($"/practitioner/content/{item.Id}"))" />
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+    </section>
+}
+else
+{
+    <FlowAppView InspectorOpen="@(_selectedId.HasValue)"
+                 InspectorOpenChanged="@CloseInspector"
+                 MasterLabel="@Localizer["ContentHub.ListAria"]"
+                 InspectorLabel="@Localizer["ContentHub.MyContentTitle"]">
+
+        <Toolbar>
+            <span class="flow-toolbar-title">@Localizer["ContentHub.MyContentTitle"]</span>
+            <div class="flow-toolbar-search" role="group" aria-label="@Localizer["ContentHub.FilterByStatus"]">
+                @foreach (var key in StatusFilters)
+                {
+                    <FlowButton Text="@FilterLabel(key)"
+                                Style="@(ActiveFilter == key ? FlowButtonStyle.Primary : FlowButtonStyle.Ghost)"
+                                Click="@(() => SetStatusFilterAsync(key))" />
+                }
             </div>
-        </section>
-    }
-</section>
+            <div class="flow-toolbar-actions">
+                <FlowButton Text="@Localizer["ContentHub.NewPage"]"
+                            Icon="add"
+                            Click="@(() => Navigation.NavigateTo("/practitioner/content/new"))" />
+            </div>
+        </Toolbar>
+
+        <Master>
+            @if (!string.IsNullOrWhiteSpace(_listMessage))
+            {
+                <p class="@ListMessageClass" role="status">@_listMessage</p>
+            }
+
+            @if (_state == ContentListState.Loading)
+            {
+                <section class="flow-panel" aria-busy="true">
+                    <p class="flow-muted">@Localizer["ContentHub.Loading"]</p>
+                </section>
+            }
+            else if (_pages.Count == 0)
+            {
+                <section class="flow-panel flow-state-panel">
+                    <p class="flow-muted">@Localizer["ContentHub.EmptyBody"]</p>
+                </section>
+            }
+            else
+            {
+                <section class="flow-panel" aria-label="@Localizer["ContentHub.ListAria"]">
+                    <div class="ch-card-list" role="list" aria-label="@Localizer["ContentHub.ListAria"]">
+                        @foreach (var page in _pages)
+                        {
+                            var p = page;
+                            var feedItem = new ContentPageFeedItem(p);
+                            <div role="listitem">
+                                <FlowCard Item="@feedItem"
+                                          OnOpen="@(() => SelectPageAsync(p))" />
+                            </div>
+                        }
+                    </div>
+
+                    @if (_totalPages > 1)
+                    {
+                        <div class="flow-pagination">
+                            <FlowButton Text="@Shared["Common.Previous"]"
+                                        Icon="chevron_left"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page <= 1 || _isMutating)"
+                                        Click="@PreviousPageAsync" />
+                            <span class="flow-muted">@Shared["Common.PageOf", _page, _totalPages]</span>
+                            <FlowButton Text="@Shared["Common.Next"]"
+                                        Icon="chevron_right"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@(_page >= _totalPages || _isMutating)"
+                                        Click="@NextPageAsync" />
+                        </div>
+                    }
+                </section>
+            }
+        </Master>
+
+        <Inspector>
+            @if (_selectedPage is not null)
+            {
+                @if (!string.IsNullOrWhiteSpace(_inspectorMessage))
+                {
+                    <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
+                }
+
+                <section class="flow-panel" aria-label="@Localizer["ContentHub.InspectorAria"]">
+                    <dl class="flow-detail-list">
+                        <div><dt>@Localizer["ContentHub.ColTitle"]</dt><dd>@_selectedPage.Title</dd></div>
+                        <div><dt>@Localizer["ContentHub.ColSlug"]</dt>
+                            <dd>
+                                @if (!string.IsNullOrWhiteSpace(_actorSlug))
+                                {
+                                    <a class="flow-link flow-muted" href="/p/@_actorSlug/pages/@_selectedPage.Slug" target="_blank" rel="noopener noreferrer">/p/@_actorSlug/pages/@_selectedPage.Slug</a>
+                                }
+                                else
+                                {
+                                    <span>@_selectedPage.Slug</span>
+                                }
+                            </dd>
+                        </div>
+                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedPage.Status)">@_selectedPage.Status</span></dd></div>
+                        <div><dt>@Shared["Table.Updated"]</dt><dd>@_selectedPage.UpdatedAt.ToString("d MMM yyyy")</dd></div>
+                        @if (_selectedPage.PublishedAt.HasValue)
+                        {
+                            <div><dt>@Localizer["ContentHub.ColPublished"]</dt><dd>@_selectedPage.PublishedAt.Value.ToString("d MMM yyyy")</dd></div>
+                        }
+                    </dl>
+
+                    <div class="flow-action-row">
+                        <FlowButton Text="@Shared["Common.Edit"]"
+                                    Icon="edit"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Click="@(() => Navigation.NavigateTo($"/practitioner/content/{_selectedPage.Id}"))" />
+                    </div>
+
+                    @if (_selectedPage.Status == "Draft")
+                    {
+                        <div class="flow-action-row">
+                            <FlowButton Text="@Shared["Common.Publish"]"
+                                        Icon="publish"
+                                        Disabled="@_isMutating"
+                                        Click="@PublishAsync" />
+                        </div>
+                    }
+                    @if (_selectedPage.Status == "Published")
+                    {
+                        <div class="flow-action-row">
+                            <FlowButton Text="@Shared["Common.Unpublish"]"
+                                        Icon="unpublished"
+                                        Style="FlowButtonStyle.Secondary"
+                                        Disabled="@_isMutating"
+                                        Click="@UnpublishAsync" />
+                        </div>
+                    }
+                    @if (_selectedPage.Status != "Archived")
+                    {
+                        <div class="flow-action-row">
+                            <FlowButton Text="@Shared["Common.Archive"]"
+                                        Icon="archive"
+                                        Style="FlowButtonStyle.Destructive"
+                                        Disabled="@_isMutating"
+                                        Click="@ArchiveAsync" />
+                        </div>
+                    }
+                </section>
+            }
+        </Inspector>
+
+    </FlowAppView>
+}
 
 @code {
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? Id { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private IReadOnlyList<ContentPageListItemDto> _pages = [];
+    private List<ContentPageListItemDto> _pages = [];
+    private ContentPageListItemDto? _selectedPage;
+    private Guid? _selectedId;
+
+    private string? _listMessage;
+    private string? _inspectorMessage;
+    private bool _listSuccess;
+    private bool _inspectorSuccess;
+    private bool _isMutating;
+    private bool _initialized;
+    private int _page = 1;
+    private int _totalPages;
+    private const int PageSize = 20;
+    private ContentPageStatus? _statusFilter;
     private PlatformActorId? _actorId;
-    private bool _loading = true;
+    private string? _actorSlug;
+    private ContentListState _state = ContentListState.Loading;
+
+    private static readonly string[] StatusFilters = ["All", "Draft", "Published", "Archived"];
+
+    private string ActiveFilter => _statusFilter switch
+    {
+        ContentPageStatus.Draft     => "Draft",
+        ContentPageStatus.Published => "Published",
+        ContentPageStatus.Archived  => "Archived",
+        _                           => "All"
+    };
+
+    private string FilterLabel(string key) => key switch
+    {
+        "Draft"     => Localizer["ContentHub.FilterDraft"],
+        "Published" => Localizer["ContentHub.FilterPublished"],
+        "Archived"  => Localizer["ContentHub.FilterArchived"],
+        _           => Localizer["ContentHub.FilterAll"]
+    };
+
+    private string ListMessageClass => _listSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    private string InspectorMessageClass => _inspectorSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        var newId = Id;
+        if (newId != _selectedId)
+        {
+            _selectedId = newId;
+            _selectedPage = newId.HasValue ? _pages.FirstOrDefault(p => p.Id == newId.Value) : null;
+            _inspectorMessage = null;
+        }
+
+        if (_initialized) return;
+
         _actorId = await ResolveActorIdAsync();
         if (_actorId is null)
         {
-            _loading = false;
+            _state = ContentListState.Forbidden;
             return;
         }
 
-        var result = await ContentClient.GetPagesAsync(_actorId.Value, null, 1, 50, CancellationToken.None);
-        _pages = result.Items;
-        _loading = false;
+        var profile = await PractitionerClient.GetOwnProfileAsync(_actorId.Value, CancellationToken.None);
+        _actorSlug = profile?.Slug;
+        _initialized = true;
+
+        await LoadPageAsync();
     }
+
+    private Task SelectPageAsync(ContentPageListItemDto page)
+    {
+        var newId = _selectedId == page.Id ? (Guid?)null : page.Id;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", newId?.ToString()), replace: true);
+        return Task.CompletedTask;
+    }
+
+    private void CloseInspector(bool _)
+        => Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("id", (string?)null), replace: true);
+
+    private async Task SetStatusFilterAsync(string label)
+    {
+        _statusFilter = label switch
+        {
+            "Draft"     => ContentPageStatus.Draft,
+            "Published" => ContentPageStatus.Published,
+            "Archived"  => ContentPageStatus.Archived,
+            _           => (ContentPageStatus?)null
+        };
+        _page = 1;
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        _isMutating = true;
+        _listMessage = null;
+
+        try
+        {
+            var result = await ContentClient.GetPagesAsync(
+                _actorId!.Value, _statusFilter, _page, PageSize, CancellationToken.None);
+
+            _pages = [.. result.Items];
+            _totalPages = result.TotalPages;
+            _state = ContentListState.Ready;
+
+            if (_selectedId.HasValue)
+                _selectedPage = _pages.FirstOrDefault(p => p.Id == _selectedId.Value);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _listSuccess = false;
+            _listMessage = DomainErrorLocalizer.Localize(ex.Message);
+            _state = ContentListState.Ready;
+        }
+        catch
+        {
+            _listSuccess = false;
+            _listMessage = Shared["Common.UnexpectedError"];
+            _state = ContentListState.Ready;
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task PublishAsync(MouseEventArgs _)
+    {
+        if (_selectedPage is null || _actorId is null) return;
+        _isMutating = true;
+        _inspectorMessage = null;
+
+        try
+        {
+            var updated = await ContentClient.PublishAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["ContentHub.Published", updated.Title];
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task UnpublishAsync(MouseEventArgs _)
+    {
+        if (_selectedPage is null || _actorId is null) return;
+        _isMutating = true;
+        _inspectorMessage = null;
+
+        try
+        {
+            var updated = await ContentClient.UnpublishAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["ContentHub.Unpublished", updated.Title];
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private async Task ArchiveAsync(MouseEventArgs _)
+    {
+        if (_selectedPage is null || _actorId is null) return;
+        _isMutating = true;
+        _inspectorMessage = null;
+
+        try
+        {
+            var updated = await ContentClient.ArchiveAsync(_actorId.Value, _selectedPage.Id, CancellationToken.None);
+            _inspectorSuccess = true;
+            _inspectorMessage = Localizer["ContentHub.Archived", updated.Title];
+            _selectedPage = UpdateInList(updated.Id, updated.Status, updated.UpdatedAt);
+        }
+        catch (InvalidOperationException ex)
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _inspectorSuccess = false;
+            _inspectorMessage = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isMutating = false;
+        }
+    }
+
+    private ContentPageListItemDto? UpdateInList(Guid id, string status, DateTimeOffset updatedAt)
+    {
+        var idx = _pages.FindIndex(p => p.Id == id);
+        if (idx < 0) return _selectedPage;
+        var p = _pages[idx];
+        var updated = new ContentPageListItemDto(p.Id, p.Slug, p.Title, status, p.PublishedAt, updatedAt);
+        _pages[idx] = updated;
+        return updated;
+    }
+
+    private Task PreviousPageAsync(MouseEventArgs _) { _page--; return LoadPageAsync(); }
+    private Task NextPageAsync(MouseEventArgs _) { _page++; return LoadPageAsync(); }
 
     private async Task<PlatformActorId?> ResolveActorIdAsync()
     {
@@ -109,4 +423,6 @@
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
     }
+
+    private enum ContentListState { Loading, Ready, Forbidden }
 }

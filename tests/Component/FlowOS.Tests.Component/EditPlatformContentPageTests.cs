@@ -1,0 +1,232 @@
+using System.Globalization;
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Media;
+using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.TrustLedger;
+using FlowOS.Modules.Practitioner.Domain.ValueObjects;
+using FlowOS.Web.ContentHub;
+using FlowOS.Web.Components;
+using FlowOS.Web.Components.Pages.Practitioner.ContentHub;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class EditPlatformContentPageTests : FlowOSTestContext
+{
+    private readonly FakePlatformContentAdminClient _client = new();
+    private readonly Guid _actorId = Guid.NewGuid();
+    private readonly Guid _pageId = Guid.NewGuid();
+
+    public EditPlatformContentPageTests()
+    {
+        _client.Page = MakePage(_pageId, "draft-page", "Draft Page", "Draft");
+        Services.AddSingleton<IPlatformContentAdminClient>(_client);
+        Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
+    }
+
+    [Fact]
+    public void RendersInEnglish_WhenCultureIsEnglish()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("en");
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Close", cut.Markup));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    [Fact]
+    public void RendersInUkrainian_WhenCultureIsUkrainian()
+    {
+        var original = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo("uk");
+            var cut = RenderPage();
+
+            cut.WaitForAssertion(() => Assert.Contains("Закрити", cut.Markup));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = original;
+        }
+    }
+
+    [Fact]
+    public void ChangingSlug_ShowsWarning_AndBlocksSaveUntilAcknowledged()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("draft-page", cut.Markup));
+
+        cut.Find("input[name='page-slug']").Change("new-slug");
+
+        cut.WaitForAssertion(() =>
+        {
+            var saveButton = cut.Find(".ch-dk-prim");
+            Assert.True(saveButton.HasAttribute("disabled"));
+        });
+
+        var checkbox = cut.Find(".ch-slug-warn input[type='checkbox']");
+        checkbox.Change(true);
+
+        cut.WaitForAssertion(() =>
+        {
+            var saveButton = cut.Find(".ch-dk-prim");
+            Assert.False(saveButton.HasAttribute("disabled"));
+        });
+    }
+
+    [Fact]
+    public void ClickingArchive_RequiresExplicitConfirm_BeforeCallingClient()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("draft-page", cut.Markup));
+
+        var archiveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Archive"));
+        archiveButton.Click();
+
+        cut.WaitForAssertion(() => Assert.False(_client.ArchiveCalled));
+        Assert.Contains("ch-secondary-confirm", cut.Markup);
+
+        var yesButton = cut.FindAll("button").First(b => b.TextContent.Contains("Yes"));
+        yesButton.Click();
+
+        cut.WaitForAssertion(() => Assert.True(_client.ArchiveCalled));
+    }
+
+    [Fact]
+    public void ClickingArchive_ThenNo_DoesNotCallClient()
+    {
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("draft-page", cut.Markup));
+
+        var archiveButton = cut.FindAll("button").First(b => b.TextContent.Contains("Archive"));
+        archiveButton.Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("ch-secondary-confirm", cut.Markup));
+
+        var noButton = cut.FindAll("button").First(b => b.TextContent.Contains("No"));
+        noButton.Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("ch-secondary-confirm", cut.Markup));
+        Assert.False(_client.ArchiveCalled);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, _actorId.ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<EditPlatformContentPage>(pb => pb.Add(c => c.Id, _pageId)));
+    }
+
+    private static ContentPageDto MakePage(Guid id, string slug, string title, string status) => new(
+        id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+    private sealed class FakePlatformContentAdminClient : IPlatformContentAdminClient
+    {
+        public ContentPageDto? Page { get; set; }
+        public bool ArchiveCalled { get; private set; }
+
+        public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(PlatformActorId actorId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto?> GetPageAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
+            => Task.FromResult(Page);
+
+        public Task<ContentPageDto> CreatePageAsync(PlatformActorId actorId, string slug, string title, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UpdatePageAsync(PlatformActorId actorId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct)
+        {
+            Page = Page! with { Title = title };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> ChangeSlugAsync(PlatformActorId actorId, Guid id, string slug, CancellationToken ct)
+        {
+            Page = Page! with { Slug = slug };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> PublishAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UnpublishAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> ArchiveAsync(PlatformActorId actorId, Guid id, CancellationToken ct)
+        {
+            ArchiveCalled = true;
+            Page = Page! with { Status = "Archived" };
+            return Task.FromResult(Page);
+        }
+    }
+
+    private sealed class FakePractitionerClient : IPractitionerClient
+    {
+        public Task<PractitionerProfileDto?> GetOwnProfileAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<PractitionerProfileDto?>(new PractitionerProfileDto(
+                Guid.NewGuid(), actorId.Value, "Practitioner", "practitioner", "Active", null,
+                [new DisciplineDto("Yoga", "Movement", "wood")], [], null, DateTimeOffset.UtcNow));
+
+        public Task<PractitionerProfileDto> CreateProfileAsync(PlatformActorId actorId, string displayName, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> ActivateProfileAsync(PractitionerProfileId profileId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> SetDisciplinesAsync(PractitionerProfileId profileId, IReadOnlyList<(string Name, string Category)> disciplines, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> AddDisciplineAsync(PractitionerProfileId profileId, string name, string category, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> RemoveDisciplineAsync(PractitionerProfileId profileId, string name, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public IReadOnlyList<DisciplineTaxonomyEntry> GetDisciplineTaxonomy() => [];
+
+        public Task<PublicPractitionerProfileDto?> GetPublicProfileBySlugAsync(string slug, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> SetAvatarAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> ClearAvatarAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> SetLocationAsync(PlatformActorId actorId, string city, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> AddGalleryItemAsync(PlatformActorId actorId, string contentType, Stream stream, long size, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PractitionerProfileDto> RemoveGalleryItemAsync(PlatformActorId actorId, string itemRef, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<PracticeQualitiesDto?>(new PracticeQualitiesDto([]));
+    }
+}

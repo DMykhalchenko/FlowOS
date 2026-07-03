@@ -1,11 +1,5 @@
-.flow-table-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-@media (max-width: 375px) {
-    .flow-table th:nth-child(2),
-    .flow-table td:nth-child(2) {
-        display: none;
-    }
+.ch-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
 }

@@ -4,6 +4,23 @@
     padding: var(--space-6, 1.5rem) var(--space-4, 1rem);
 }
 
+.pub-shell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40vh;
+}
+
+.pub-not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 40vh;
+    gap: 1rem;
+    text-align: center;
+}
+
 .pub-content-header {
     margin-bottom: var(--space-6, 1.5rem);
 }
@@ -33,10 +50,24 @@
     gap: var(--space-4, 1rem);
 }
 
-.pub-content-heading {
-    font-weight: 700;
+.pub-content-h2 {
+    font: 600 1.4rem/1.25 var(--serif);
     color: var(--sumi, #2a2620);
-    line-height: 1.3;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.pub-content-h3 {
+    font: 600 1.1rem/1.3 var(--serif);
+    color: var(--sumi, #2a2620);
+    margin: 1.2rem 0 0.4rem;
+}
+
+.pub-content-h4 {
+    font: 600 0.95rem/1.3 var(--sans);
+    color: var(--sumi-2, #6b6560);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin: 1rem 0 0.3rem;
 }
 
 .pub-content-richtext {
