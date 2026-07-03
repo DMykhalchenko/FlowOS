@@ -38,7 +38,18 @@ internal sealed class FakeNotificationRepository : INotificationRepository
             n.MarkRead(readAtUtc);
         return Task.CompletedTask;
     }
-    public Task AddAsync(NotificationRequest n, CancellationToken ct) { _store.Add(n); return Task.CompletedTask; }
+    public Task<bool> TryAddAsync(NotificationRequest n, CancellationToken ct)
+    {
+        // Mirrors the DB's filtered unique index (pending correlation) in-memory, for the race test.
+        var isDuplicate = _store.Any(existing =>
+            existing.TenantId == n.TenantId && existing.RecipientRef == n.RecipientRef
+            && existing.CorrelationKey == n.CorrelationKey && existing.Channel == n.Channel
+            && existing.TemplateKey == n.TemplateKey && existing.Status == NotificationDeliveryStatus.Requested
+            && existing.Id != n.Id);
+        if (isDuplicate) return Task.FromResult(false);
+        _store.Add(n);
+        return Task.FromResult(true);
+    }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 

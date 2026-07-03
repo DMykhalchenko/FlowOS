@@ -144,6 +144,11 @@ namespace FlowOS.Modules.Notifications.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "IsRead")
                         .HasDatabaseName("ix_notification_requests_tenant_unread");
 
+                    b.HasIndex("TenantId", "RecipientRef", "CorrelationKey", "Channel", "TemplateKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notification_requests_pending_correlation")
+                        .HasFilter("status = 1");
+
                     b.ToTable("notification_requests", "notifications");
                 });
 #pragma warning restore 612, 618

@@ -26,7 +26,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
     {
         var notification = MakeRequest("not-a-typed-ref");
         var notifications = new FakeNotificationRepository();
-        await notifications.AddAsync(notification, CancellationToken.None);
+        await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
@@ -47,7 +47,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var clientId = Guid.NewGuid();
         var notification = MakeRequest($"client:{clientId}");
         var notifications = new FakeNotificationRepository();
-        await notifications.AddAsync(notification, CancellationToken.None);
+        await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var result = await TelegramNotificationDispatchWorker.ProcessOneAsync(
             notification,
@@ -68,7 +68,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var clientId = Guid.NewGuid();
         var notification = MakeRequest($"client:{clientId}");
         var notifications = new FakeNotificationRepository();
-        await notifications.AddAsync(notification, CancellationToken.None);
+        await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
         binding.Activate(clientId);
@@ -92,7 +92,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         var clientId = Guid.NewGuid();
         var notification = MakeRequest($"client:{clientId}");
         var notifications = new FakeNotificationRepository();
-        await notifications.AddAsync(notification, CancellationToken.None);
+        await notifications.TryAddAsync(notification, CancellationToken.None);
 
         var binding = TelegramIdentityBinding.CreatePending(Tenant, telegramUserId: 111, telegramChatId: 999, displayName: null, languageCode: "uk");
         binding.Activate(clientId);
@@ -124,7 +124,7 @@ public sealed class TelegramNotificationDispatchWorkerTests
         public Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct) =>
             Task.FromResult(false);
         public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct) => Task.CompletedTask;
-        public Task AddAsync(NotificationRequest notification, CancellationToken ct) { _store.Add(notification); return Task.CompletedTask; }
+        public Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken ct) { _store.Add(notification); return Task.FromResult(true); }
         public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     }
 

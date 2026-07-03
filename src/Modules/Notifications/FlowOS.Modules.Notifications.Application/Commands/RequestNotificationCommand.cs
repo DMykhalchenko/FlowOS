@@ -33,10 +33,11 @@ public sealed class RequestNotificationHandler
 
         // ChannelConfigured / DuplicateRequest used to be caller-supplied and every caller hardcoded
         // them (true/false) — computed here instead so no future call site can get this wrong.
-        var channelConfigured = await IsChannelConfiguredAsync(command, cancellationToken).ConfigureAwait(false);
-        var duplicateRequest = await _repository.ExistsForCorrelationAsync(
-            command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken)
-            .ConfigureAwait(false);
+        // Independent lookups, run concurrently.
+        var channelConfiguredTask = IsChannelConfiguredAsync(command, cancellationToken);
+        var duplicateRequestTask = _repository.ExistsForCorrelationAsync(
+            command.TenantId, command.RecipientRef, command.CorrelationKey, command.Channel, command.TemplateKey, cancellationToken);
+        await Task.WhenAll(channelConfiguredTask, duplicateRequestTask).ConfigureAwait(false);
 
         var notification = NotificationRequest.Create(
             command.TenantId,
@@ -44,11 +45,18 @@ public sealed class RequestNotificationHandler
             command.TemplateKey,
             command.RecipientRef,
             command.CorrelationKey,
-            channelConfigured,
-            duplicateRequest);
+            channelConfiguredTask.Result,
+            duplicateRequestTask.Result);
 
-        await _repository.AddAsync(notification, cancellationToken).ConfigureAwait(false);
-        await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        // The in-memory ExistsForCorrelationAsync check above is a fast path only, not the real guard —
+        // two concurrent requests for the same (tenant, recipient, correlation, channel, template) can
+        // both pass it before either commits. TryAddAsync enforces the real guard via the DB's filtered
+        // unique index (ux_notification_requests_pending_correlation) and reports a conflict here
+        // instead of letting a raw constraint-violation exception leak out of the Infrastructure layer.
+        var added = await _repository.TryAddAsync(notification, cancellationToken).ConfigureAwait(false);
+        if (!added)
+            throw new InvalidOperationException(DomainErrorCodes.Notification.DuplicateRequest);
+
         return NotificationDto.From(notification);
     }
 
