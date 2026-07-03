@@ -1087,6 +1087,27 @@
   <data name="ContentHub.MyContentTitle" xml:space="preserve">
     <value>Мій контент</value>
   </data>
+  <data name="ContentHub.HubHeading" xml:space="preserve">
+    <value>Контент-хаб</value>
+  </data>
+  <data name="ContentHub.SubLine" xml:space="preserve">
+    <value>ваші сторінки</value>
+  </data>
+  <data name="ContentHub.CreatePage" xml:space="preserve">
+    <value>Створити сторінку</value>
+  </data>
+  <data name="ContentHub.ListEnd" xml:space="preserve">
+    <value>— кінець списку —</value>
+  </data>
+  <data name="ContentHub.ShowMore" xml:space="preserve">
+    <value>Показати більше</value>
+  </data>
+  <data name="ContentHub.ProfileIncompleteBody" xml:space="preserve">
+    <value>Спершу заповніть свій профіль — і ваші сторінки з’являться тут.</value>
+  </data>
+  <data name="ContentHub.CompleteProfile" xml:space="preserve">
+    <value>Заповнити профіль</value>
+  </data>
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>Нова сторінка</value>
   </data>

@@ -1087,6 +1087,27 @@
   <data name="ContentHub.MyContentTitle" xml:space="preserve">
     <value>My content</value>
   </data>
+  <data name="ContentHub.HubHeading" xml:space="preserve">
+    <value>Content Hub</value>
+  </data>
+  <data name="ContentHub.SubLine" xml:space="preserve">
+    <value>your pages</value>
+  </data>
+  <data name="ContentHub.CreatePage" xml:space="preserve">
+    <value>Create page</value>
+  </data>
+  <data name="ContentHub.ListEnd" xml:space="preserve">
+    <value>— end of list —</value>
+  </data>
+  <data name="ContentHub.ShowMore" xml:space="preserve">
+    <value>Show more</value>
+  </data>
+  <data name="ContentHub.ProfileIncompleteBody" xml:space="preserve">
+    <value>Complete your profile first — then your pages will appear here.</value>
+  </data>
+  <data name="ContentHub.CompleteProfile" xml:space="preserve">
+    <value>Complete profile</value>
+  </data>
   <data name="CreateContent.PageTitle" xml:space="preserve">
     <value>New Page</value>
   </data>

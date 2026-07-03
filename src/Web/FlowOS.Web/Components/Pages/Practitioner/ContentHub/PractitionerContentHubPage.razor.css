@@ -1,5 +1,258 @@
-.ch-card-list {
+/* Practitioner Content Hub — flat-canon list (spec: docs/ui/pages/practitioner/content).
+   Lines, not boxes (component-canon §1/§3): hairline-divided rows, no card frame, no panel box.
+   Status = coloured dot + text (never colour alone). Washi tokens only. */
+
+.ch-list {
+    display: block;
+    padding-bottom: 8px;
+}
+
+.ch-head {
+    padding: 2px 20px 12px;
+}
+
+.ch-title {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 17px;
+    color: var(--sumi);
+    margin: 0;
+}
+
+.ch-sub {
+    font-size: 11px;
+    color: var(--sumi-3);
+    font-family: var(--num);
+    margin-top: 4px;
+}
+
+/* ── flat divided rows — whole-row link, no box ─────────────────────────── */
+.ch-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ch-row-item {
+    margin: 0;
+}
+
+.ch-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    min-height: 44px;
+    position: relative;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ch-row::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.ch-row-item:last-child .ch-row::after {
+    display: none;
+}
+
+.ch-row:hover {
+    background: var(--paper-2);
+}
+
+.ch-row:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+}
+
+.ch-row-main {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+}
+
+.ch-row-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--sumi);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ch-row-url {
+    font-size: 11px;
+    color: var(--sumi-3);
+    font-family: var(--num);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ch-row-chev {
+    color: var(--sumi-4);
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+/* ── status pill — dot + text, no подложка (component-canon §Status) ─────── */
+.ch-st {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.ch-st-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.ch-st-pub {
+    color: var(--take);
+}
+
+.ch-st-draft {
+    color: var(--sumi-3);
+}
+
+.ch-st-draft .ch-st-dot {
+    background: var(--sumi-4);
+}
+
+.ch-st-arch {
+    color: var(--sumi-4);
+}
+
+.ch-st-arch .ch-st-dot {
+    opacity: .55;
+}
+
+/* ── quiet inline create link — NOT a toolbar button ────────────────────── */
+.ch-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 16px 20px 6px;
+    color: var(--take);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ch-add:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.ch-add-plus {
+    font-size: 16px;
+    line-height: 1;
+}
+
+/* ── finite scroll: quiet terminus + load-more (never infinite) ─────────── */
+.ch-end {
+    text-align: center;
+    font-size: 10.5px;
+    color: var(--sumi-4);
+    padding: 14px 0 2px;
+    letter-spacing: .05em;
+}
+
+.ch-more {
+    display: flex;
+    justify-content: center;
+    padding: 12px 0 2px;
+}
+
+.ch-more-link {
+    border: none;
+    background: transparent;
+    color: var(--take);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 16px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.ch-more-link:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* ── empty / soft-profile states — quiet, in-list, no boxed panel ───────── */
+.ch-empty,
+.ch-soft {
+    padding: 48px 24px;
+    text-align: center;
+    color: var(--sumi-3);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ch-empty .ch-add,
+.ch-soft .ch-add {
+    justify-content: center;
+    padding-top: 14px;
+}
+
+/* ── loading skeleton rows ──────────────────────────────────────────────── */
+.ch-sk {
+    padding: 14px 20px;
+    position: relative;
+}
+
+.ch-sk::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 0;
+    height: 1px;
+    background: var(--line);
+}
+
+.ch-sk-a,
+.ch-sk-b {
+    display: block;
+    height: 11px;
+    border-radius: 4px;
+    background: var(--paper-deep);
+    opacity: .7;
+}
+
+.ch-sk-a {
+    width: 52%;
+}
+
+.ch-sk-b {
+    width: 34%;
+    margin-top: 8px;
+    height: 9px;
+    opacity: .5;
+}
+
+/* wide: keep the index readable — a comfortable master column, not full-bleed */
+@media (min-width: 880px) {
+    .ch-list {
+        max-width: 720px;
+    }
 }
