@@ -47,6 +47,17 @@ public sealed class NotificationsDbContext : DbContext
              .HasDatabaseName("ix_notification_requests_tenant_correlation");
             b.HasIndex(nameof(NotificationRequest.TenantId), nameof(NotificationRequest.IsRead))
              .HasDatabaseName("ix_notification_requests_tenant_unread");
+            // Duplicate-request guard, enforced at the DB level (a check-then-insert in application
+            // code alone can't close the race between two concurrent requests for the same key —
+            // #1966 code review). Filtered to Status = Requested (1) only, so a terminal Sent/Failed
+            // row never blocks a legitimate later resend under the same correlation key.
+            b.HasIndex(
+                nameof(NotificationRequest.TenantId), nameof(NotificationRequest.RecipientRef),
+                nameof(NotificationRequest.CorrelationKey), nameof(NotificationRequest.Channel),
+                nameof(NotificationRequest.TemplateKey))
+             .IsUnique()
+             .HasFilter("status = 1")
+             .HasDatabaseName("ux_notification_requests_pending_correlation");
         });
 
         builder.Entity<NotificationPreference>(b =>

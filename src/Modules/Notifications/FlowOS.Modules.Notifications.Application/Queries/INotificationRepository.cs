@@ -12,7 +12,15 @@ public interface INotificationRepository
     // TenantId, which callers must pass explicitly into every downstream call.
     Task<IReadOnlyList<NotificationRequest>> GetDueForDeliveryAsync(NotificationChannel channel, int maxRetryCount, int batchSize, CancellationToken cancellationToken);
     Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken);
+    // Duplicate-request check: has this exact (recipient, correlation, channel, template) already
+    // been requested? Scoped to all four so an unrelated notification reusing the same correlation
+    // key (e.g. a different template for the same booking) isn't wrongly treated as a duplicate.
+    Task<bool> ExistsForCorrelationAsync(TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken);
     Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken);
-    Task AddAsync(NotificationRequest notification, CancellationToken cancellationToken);
+    // Persists a newly-created NotificationRequest, returning false (instead of throwing) if it
+    // violates the DB's filtered unique index on pending (Requested) correlations — the real guard
+    // against two concurrent RequestNotificationCommand calls both passing ExistsForCorrelationAsync
+    // before either commits. Keeps EF/Postgres-specific exception handling inside Infrastructure.
+    Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

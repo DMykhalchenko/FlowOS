@@ -3,6 +3,7 @@ using FlowOS.Modules.Notifications.Application.Queries;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FlowOS.Modules.Notifications.Infrastructure.Persistence;
 
@@ -35,6 +36,21 @@ public sealed class NotificationRepository : INotificationRepository
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);
 
+    public Task<bool> ExistsForCorrelationAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        // Only a still-pending (Requested) row counts as a duplicate — a terminal Sent/Failed row
+        // must not permanently block a later, deliberate resend under the same correlation key.
+        // This in-memory check is a fast-path only; the DB's filtered unique index is the real guard
+        // against two concurrent requests both passing this check (#1966 code review).
+        => _db.Notifications.AnyAsync(n =>
+            n.TenantId == tenantId
+            && n.RecipientRef == recipientRef
+            && n.CorrelationKey == correlationKey
+            && n.Channel == channel
+            && n.TemplateKey == templateKey
+            && n.Status == NotificationDeliveryStatus.Requested,
+            cancellationToken);
+
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
               .Where(n => n.TenantId == tenantId && !n.IsRead)
@@ -43,10 +59,23 @@ public sealed class NotificationRepository : INotificationRepository
                   .SetProperty(n => n.ReadAtUtc, readAtUtc),
                   cancellationToken);
 
-    public Task AddAsync(NotificationRequest notification, CancellationToken cancellationToken)
+    public async Task<bool> TryAddAsync(NotificationRequest notification, CancellationToken cancellationToken)
     {
         _db.Notifications.Add(notification);
-        return Task.CompletedTask;
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // ux_notification_requests_pending_correlation tripped — a concurrent request for the same
+            // (tenant, recipient, correlation, channel, template) committed first. Detach the failed
+            // entry so the DbContext isn't left tracking a half-added entity.
+            _db.Entry(notification).State = EntityState.Detached;
+            return false;
+        }
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
