@@ -35,6 +35,16 @@ public sealed class NotificationRepository : INotificationRepository
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken cancellationToken)
         => _db.Notifications.CountAsync(n => n.TenantId == tenantId && !n.IsRead, cancellationToken);
 
+    public Task<bool> ExistsForCorrelationAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken cancellationToken)
+        => _db.Notifications.AnyAsync(n =>
+            n.TenantId == tenantId
+            && n.RecipientRef == recipientRef
+            && n.CorrelationKey == correlationKey
+            && n.Channel == channel
+            && n.TemplateKey == templateKey,
+            cancellationToken);
+
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken cancellationToken)
         => _db.Notifications
               .Where(n => n.TenantId == tenantId && !n.IsRead)

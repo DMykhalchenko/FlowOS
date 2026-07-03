@@ -1,13 +1,14 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Notifications.Application.Commands;
 using FlowOS.Modules.Notifications.Application.Queries;
+using FlowOS.Modules.Notifications.Domain.Aggregates;
 using FlowOS.Modules.Notifications.Domain.Entities;
 using FlowOS.Modules.Notifications.Domain.ValueObjects;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Notifications.Application;
 
-file sealed class FakeNotificationRepository : INotificationRepository
+internal sealed class FakeNotificationRepository : INotificationRepository
 {
     private readonly List<NotificationRequest> _store = [];
     public Task<NotificationRequest?> FindAsync(NotificationId id, TenantId tenantId, CancellationToken ct)
@@ -26,6 +27,11 @@ file sealed class FakeNotificationRepository : INotificationRepository
             .ToList());
     public Task<int> GetUnreadCountAsync(TenantId tenantId, CancellationToken ct)
         => Task.FromResult(_store.Count(n => n.TenantId == tenantId && !n.IsRead));
+    public Task<bool> ExistsForCorrelationAsync(
+        TenantId tenantId, string recipientRef, string correlationKey, NotificationChannel channel, string templateKey, CancellationToken ct)
+        => Task.FromResult(_store.Any(n =>
+            n.TenantId == tenantId && n.RecipientRef == recipientRef && n.CorrelationKey == correlationKey
+            && n.Channel == channel && n.TemplateKey == templateKey));
     public Task MarkAllReadAsync(TenantId tenantId, DateTimeOffset readAtUtc, CancellationToken ct)
     {
         foreach (var n in _store.Where(n => n.TenantId == tenantId && !n.IsRead))
@@ -36,29 +42,78 @@ file sealed class FakeNotificationRepository : INotificationRepository
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
 
+internal sealed class FakeNotificationPreferenceRepository : INotificationPreferenceRepository
+{
+    private readonly List<NotificationPreference> _store = [];
+    public Task<NotificationPreference?> FindAsync(
+        TenantId tenantId, string recipientId, string notificationType, NotificationChannel channel, CancellationToken ct)
+        => Task.FromResult(_store.FirstOrDefault(p =>
+            p.TenantId == tenantId && p.RecipientId == recipientId && p.NotificationType == notificationType && p.Channel == channel));
+    public Task<IReadOnlyList<NotificationPreference>> GetByRecipientAsync(TenantId tenantId, string recipientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<NotificationPreference>>(
+            _store.Where(p => p.TenantId == tenantId && p.RecipientId == recipientId).ToList());
+    public Task AddAsync(NotificationPreference preference, CancellationToken ct) { _store.Add(preference); return Task.CompletedTask; }
+    public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
 public sealed class NotificationsHandlerTests
 {
     private static readonly TenantId Tenant = TenantId.New();
 
-    private static RequestNotificationCommand Cmd(bool channelConfigured = true, bool duplicate = false) =>
-        new(Tenant, NotificationChannel.Telegram, "attendance.present", $"client:{Guid.NewGuid()}", "booking:abc", channelConfigured, duplicate);
+    private static RequestNotificationCommand Cmd(string? recipientRef = null) =>
+        new(Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef ?? $"client:{Guid.NewGuid()}", "booking:abc");
+
+    private static RequestNotificationHandler Handler(FakeNotificationRepository repo, FakeNotificationPreferenceRepository? preferences = null)
+        => new(repo, preferences ?? new FakeNotificationPreferenceRepository());
 
     [Fact]
     public async Task RequestNotification_ValidInput_ReturnsRequestedDto()
     {
         var repo = new FakeNotificationRepository();
-        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var dto = await Handler(repo).HandleAsync(Cmd(), CancellationToken.None);
 
         Assert.Equal("Requested", dto.Status);
         Assert.Equal("Telegram", dto.Channel);
     }
 
     [Fact]
-    public async Task RequestNotification_ChannelNotConfigured_Throws()
+    public async Task RequestNotification_NoPreferenceRow_DefaultsToEnabled()
+    {
+        // No NotificationPreference row exists for this (recipient, type, channel) — opt-out model:
+        // absence of an explicit preference must not silently block delivery.
+        var repo = new FakeNotificationRepository();
+        var dto = await Handler(repo).HandleAsync(Cmd(), CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
+    }
+
+    [Fact]
+    public async Task RequestNotification_PreferenceDisabled_Throws()
     {
         var repo = new FakeNotificationRepository();
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RequestNotificationHandler(repo).HandleAsync(Cmd(channelConfigured: false), CancellationToken.None));
+        var preferences = new FakeNotificationPreferenceRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+        var preference = NotificationPreference.Create(
+            Tenant, recipientRef, "attendance.present", NotificationChannel.Telegram, isEnabled: false, isMandatory: false);
+        await preferences.AddAsync(preference, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo, preferences).HandleAsync(Cmd(recipientRef), CancellationToken.None));
+        Assert.Equal("notification.channel_not_configured", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestNotification_PreferenceEnabled_Succeeds()
+    {
+        var repo = new FakeNotificationRepository();
+        var preferences = new FakeNotificationPreferenceRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+        var preference = NotificationPreference.Create(
+            Tenant, recipientRef, "attendance.present", NotificationChannel.Telegram, isEnabled: true, isMandatory: false);
+        await preferences.AddAsync(preference, CancellationToken.None);
+
+        var dto = await Handler(repo, preferences).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+        Assert.Equal("Requested", dto.Status);
     }
 
     [Theory]
@@ -68,20 +123,38 @@ public sealed class NotificationsHandlerTests
     public async Task RequestNotification_TelegramWithUnroutableRecipientRef_Throws(string recipientRef)
     {
         var repo = new FakeNotificationRepository();
-        var command = new RequestNotificationCommand(
-            Tenant, NotificationChannel.Telegram, "attendance.present", recipientRef, "booking:abc", true, false);
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RequestNotificationHandler(repo).HandleAsync(command, CancellationToken.None));
+            Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None));
         Assert.Equal("notification.invalid_recipient_ref", ex.Message);
     }
 
     [Fact]
-    public async Task RequestNotification_Duplicate_Throws()
+    public async Task RequestNotification_SameCorrelationChannelTemplateRecipient_Throws()
     {
         var repo = new FakeNotificationRepository();
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            new RequestNotificationHandler(repo).HandleAsync(Cmd(duplicate: true), CancellationToken.None));
+        var recipientRef = $"client:{Guid.NewGuid()}";
+
+        await Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None));
+        Assert.Equal("notification.duplicate_request", ex.Message);
+    }
+
+    [Fact]
+    public async Task RequestNotification_SameCorrelationDifferentTemplate_IsNotADuplicate()
+    {
+        var repo = new FakeNotificationRepository();
+        var recipientRef = $"client:{Guid.NewGuid()}";
+
+        await Handler(repo).HandleAsync(Cmd(recipientRef), CancellationToken.None);
+
+        var dto = await Handler(repo).HandleAsync(
+            new RequestNotificationCommand(Tenant, NotificationChannel.Telegram, "booking.confirmed", recipientRef, "booking:abc"),
+            CancellationToken.None);
+
+        Assert.Equal("Requested", dto.Status);
     }
 
     [Fact]
@@ -89,12 +162,12 @@ public sealed class NotificationsHandlerTests
     {
         var otherTenant = TenantId.New();
         var repo = new FakeNotificationRepository();
-        var handler = new RequestNotificationHandler(repo);
+        var handler = Handler(repo);
 
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(Cmd(), CancellationToken.None);
         await handler.HandleAsync(
-            new RequestNotificationCommand(otherTenant, NotificationChannel.Email, "x", "r", "c", true, false),
+            new RequestNotificationCommand(otherTenant, NotificationChannel.Email, "x", "r", "c"),
             CancellationToken.None);
 
         var result = await new GetPendingNotificationsQueryHandler(repo).HandleAsync(
@@ -108,7 +181,7 @@ public sealed class NotificationsHandlerTests
     public async Task MarkNotificationSent_TransitionsToSent()
     {
         var repo = new FakeNotificationRepository();
-        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var dto = await Handler(repo).HandleAsync(Cmd(), CancellationToken.None);
 
         var changed = await new MarkNotificationSentHandler(repo).HandleAsync(
             new MarkNotificationSentCommand(new NotificationId(dto.Id), Tenant, "attempt-1", "msg-123", DateTimeOffset.UtcNow),
@@ -123,7 +196,7 @@ public sealed class NotificationsHandlerTests
     public async Task MarkNotificationSent_AlreadySent_IsIdempotent()
     {
         var repo = new FakeNotificationRepository();
-        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var dto = await Handler(repo).HandleAsync(Cmd(), CancellationToken.None);
         var handler = new MarkNotificationSentHandler(repo);
         var id = new NotificationId(dto.Id);
 
@@ -140,7 +213,7 @@ public sealed class NotificationsHandlerTests
     public async Task MarkNotificationFailed_TransitionsToFailed_AndIncrementsRetryCount()
     {
         var repo = new FakeNotificationRepository();
-        var dto = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var dto = await Handler(repo).HandleAsync(Cmd(), CancellationToken.None);
 
         var changed = await new MarkNotificationFailedHandler(repo).HandleAsync(
             new MarkNotificationFailedCommand(new NotificationId(dto.Id), Tenant, "attempt-1", "notification.delivery_failed", DateTimeOffset.UtcNow, true),
@@ -166,8 +239,9 @@ public sealed class NotificationsHandlerTests
     public async Task GetDueForDelivery_ReturnsRequestedAndUnderRetryCeilingFailed_ExcludesOverCeiling()
     {
         var repo = new FakeNotificationRepository();
-        var requested = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
-        var toFail = await new RequestNotificationHandler(repo).HandleAsync(Cmd(), CancellationToken.None);
+        var handler = Handler(repo);
+        var requested = await handler.HandleAsync(Cmd(), CancellationToken.None);
+        var toFail = await handler.HandleAsync(Cmd(), CancellationToken.None);
 
         var failHandler = new MarkNotificationFailedHandler(repo);
         var failId = new NotificationId(toFail.Id);

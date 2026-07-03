@@ -40,9 +40,7 @@ internal static class NotificationEndpoints
                     request.Channel,
                     request.TemplateKey,
                     request.RecipientRef,
-                    request.CorrelationKey,
-                    ChannelConfigured: true,
-                    DuplicateRequest: false), ct);
+                    request.CorrelationKey), ct);
             return Results.Created($"/notifications/{notification.Id}", notification);
         });
 

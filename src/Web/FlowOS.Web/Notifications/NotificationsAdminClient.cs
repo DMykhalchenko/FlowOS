@@ -87,9 +87,7 @@ public sealed class NotificationsAdminClient : INotificationsAdminClient
                     input.Channel,
                     input.TemplateKey.Trim(),
                     input.RecipientRef.Trim(),
-                    input.CorrelationKey.Trim(),
-                    ChannelConfigured: true,
-                    DuplicateRequest: false),
+                    input.CorrelationKey.Trim()),
                 cancellationToken).ConfigureAwait(false);
 
             return NotificationsAdminResult<NotificationDto>.Success(notification);
