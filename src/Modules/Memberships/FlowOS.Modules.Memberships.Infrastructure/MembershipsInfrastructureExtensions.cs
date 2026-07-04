@@ -26,6 +26,7 @@ public static class MembershipsInfrastructureExtensions
         services.AddScoped<ConsumeVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
+        services.AddScoped<GetClientMembershipsAcrossTenantsQueryHandler>();
 
         return services;
     }
