@@ -66,6 +66,20 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void DeepLink_ActiveDisciplines_RendersOnlyOneCategoryStrip_NotTheStandaloneDisciplineGateDrum()
+    {
+        // #2019 — AdminDisciplinesSettingsBody used to embed the full <DisciplineGate> (which owns
+        // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
+        // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
+        var cut = RenderPage(activeQuery: "disciplines");
+        cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup));
+
+        Assert.Single(cut.FindAll("[role=tablist]"));
+        Assert.Empty(cut.FindAll(".disc-gate"));
+        Assert.Empty(cut.FindAll(".fdrum"));
+    }
+
+    [Fact]
     public void OldStudioRoute_RedirectsToDrumWithActiveStudio()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
