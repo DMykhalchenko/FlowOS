@@ -48,15 +48,6 @@
     flex-shrink: 0;
 }
 
-/* Language + theme utility cluster — leftmost of the top-bar right group (page-canon §1).
-   The switchers are self-sized (32px) and self-styled; the wrapper only sets inline rhythm. */
-.flow-hact-toggles {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding-right: 12px;
-}
-
 /* Shared style: icon + label button / link */
 .flow-hact {
     position: relative;
