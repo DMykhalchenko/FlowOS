@@ -47,6 +47,9 @@ public abstract class FlowOSTestContext : BunitContext
 
         // MainLayout injects ActiveFacetState (top-bar role switcher). Concrete, no deps.
         Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
+
+        // FlowEntityPicker (client/slot/product pickers) injects EntityPickerLoadGate (#2015).
+        Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
     }
 
     private sealed class NullNotificationsAdminClient : INotificationsAdminClient
