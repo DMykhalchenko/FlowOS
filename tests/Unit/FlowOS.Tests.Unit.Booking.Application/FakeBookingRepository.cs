@@ -20,6 +20,9 @@ internal sealed class FakeBookingRepository : IBookingRepository
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(b => b.TenantId == tenantId && b.ClientId == clientId));
 
+    public Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.ClientId == clientId).ToList());
+
     public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => Task.FromResult(_store.Count(b =>
             b.TenantId == tenantId && b.ClientId == clientId && b.Status == BookingStatus.Confirmed));
