@@ -56,7 +56,7 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         Assert.NotNull(practiceButton);
         practiceButton!.Click();
 
-        cut.WaitForAssertion(() => Assert.Contains("pqs-muted", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("flow-state-panel", cut.Markup));
     }
 
     [Fact]
