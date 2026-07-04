@@ -64,7 +64,7 @@ else
                         @foreach (var slot in _slots)
                         {
                             var s = slot;
-                            var feedItem = new ScheduleSlotFeedItem(s);
+                            var feedItem = new ScheduleSlotFeedItem(s, StatusLabel(s.Status));
                             <div role="listitem">
                                 <FlowCard Item="@feedItem"
                                           OnOpen="@(() => SelectSlotAsync(s))" />
@@ -106,7 +106,7 @@ else
                         <div><dt>@Localizer["ScheduleList.Start"]</dt><dd>@ScheduleTimeFormatter.ToStudioLocal(_selectedSlot.StartUtc, _studioTimeZone)</dd></div>
                         <div><dt>@Localizer["ScheduleList.End"]</dt><dd>@ScheduleTimeFormatter.ToStudioLocal(_selectedSlot.EndUtc, _studioTimeZone)</dd></div>
                         <div><dt>@Localizer["ScheduleList.Capacity"]</dt><dd>@_selectedSlot.Capacity</dd></div>
-                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedSlot.Status)">@_selectedSlot.Status</span></dd></div>
+                        <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedSlot.Status)">@StatusLabel(_selectedSlot.Status)</span></dd></div>
                         <div>
                             <dt>@Localizer["ScheduleList.Availability"]</dt>
                             <dd>
@@ -402,6 +402,15 @@ else
 
     private static string BadgeClass(string status) =>
         $"flow-status-badge flow-status-badge-{status.ToLowerInvariant()}";
+
+    // Humanized, localized slot-status label — never the raw enum name (#2023).
+    private string StatusLabel(string status) => status switch
+    {
+        "Draft" => Localizer["ScheduleList.StatusDraft"].Value,
+        "BookingOpen" => Localizer["ScheduleList.StatusBookingOpen"].Value,
+        "Cancelled" => Localizer["ScheduleList.StatusCancelled"].Value,
+        _ => status,
+    };
 
     private enum ScheduleListState { Loading, Ready, Forbidden }
 }

@@ -35,7 +35,7 @@ else
         {
             <dl class="flow-definition-list">
                 <dt>@Localizer["TelegramSettings.State"]</dt>
-                <dd>@_status.Status</dd>
+                <dd>@StateLabel(_status.Status)</dd>
                 @if (_status.BotUsername is not null)
                 {
                     <dt>@Localizer["TelegramSettings.Bot"]</dt>
@@ -209,5 +209,14 @@ else
         "telegram.bot.webhook_registration_failed" => Localizer["TelegramSettings.ErrWebhookFailed"],
         "telegram.bot.banned" => Localizer["TelegramSettings.ErrBanned"],
         _ => Localizer["TelegramSettings.ErrGeneric"],
+    };
+
+    // Humanized, localized bot-state label — never the raw enum string (#2023).
+    private string StateLabel(string status) => status switch
+    {
+        "NotConfigured" => Localizer["TelegramSettings.StateNotConfigured"],
+        "Connected" => Localizer["TelegramSettings.StateConnected"],
+        "Error" => Localizer["TelegramSettings.StateError"],
+        _ => status,
     };
 }
