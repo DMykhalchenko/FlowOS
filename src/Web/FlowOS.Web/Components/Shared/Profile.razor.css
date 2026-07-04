@@ -34,7 +34,18 @@
     filter: blur(44px);
     opacity: .85;
     pointer-events: none;
-    z-index: 0;
+}
+
+/* Wraps everything in .pf-hero except .pf-nebula. A negative z-index on .pf-nebula itself does
+   NOT reliably paint here (confirmed empirically - it silently fails to render at all in this
+   rendering path, likely an interaction with .pf-hero's overflow:hidden). Instead this wrapper
+   is promoted into its own stacking position and, being LATER in DOM order than .pf-nebula,
+   paints on top of it without needing any z-index at all on the nebula (#1988). */
+.pf-hero-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .pf-hero--wood .pf-nebula {
