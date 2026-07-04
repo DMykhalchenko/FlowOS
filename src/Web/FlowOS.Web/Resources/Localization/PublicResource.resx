@@ -910,6 +910,45 @@
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Joined</value>
   </data>
+  <data name="Feed.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Feed.ScrollByOne" xml:space="preserve">
+    <value>One at a time</value>
+  </data>
+  <data name="Feed.ScrollFree" xml:space="preserve">
+    <value>Free scroll</value>
+  </data>
+  <data name="Feed.SearchApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Feed.SearchReset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Feed.CreateHintHost" xml:space="preserve">
+    <value>Space &amp; instructor — in the next step</value>
+  </data>
+  <data name="Feed.CreateHintTeacher" xml:space="preserve">
+    <value>You are the instructor of this class</value>
+  </data>
+  <data name="Feed.EventTypeClass" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Feed.EventTypeSeries" xml:space="preserve">
+    <value>Class series</value>
+  </data>
+  <data name="Feed.EventTypeMasterclass" xml:space="preserve">
+    <value>Masterclass</value>
+  </data>
+  <data name="Feed.RelYesterday" xml:space="preserve">
+    <value>yesterday</value>
+  </data>
+  <data name="Feed.RelToday" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="Feed.RelTomorrow" xml:space="preserve">
+    <value>tomorrow</value>
+  </data>
   <data name="Feed.Create" xml:space="preserve">
     <value>Create</value>
   </data>

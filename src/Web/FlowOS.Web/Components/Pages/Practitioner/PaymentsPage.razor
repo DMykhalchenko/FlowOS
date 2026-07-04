@@ -8,8 +8,9 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IHostPaymentClient Client
 @inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Платежі</PageTitle>
+<PageTitle>@Localizer["Payments.Title"]</PageTitle>
 
 <div class="pay-shell">
     @if (_state == ViewState.Loading)
@@ -20,19 +21,19 @@
     }
     else if (_state == ViewState.Error)
     {
-        <p class="pay-msg" role="alert">Не вдалося завантажити платежі.</p>
-        <button type="button" class="pay-link" @onclick="LoadAsync">Спробувати знову</button>
+        <p class="pay-msg" role="alert">@Localizer["Payments.LoadError"]</p>
+        <button type="button" class="pay-link" @onclick="LoadAsync">@Localizer["Payments.Retry"]</button>
     }
     else
     {
         <header class="pay-hero">
-            <h1 class="pay-title">Платежі</h1>
-            <p class="pay-sub">Очікують підтвердження</p>
+            <h1 class="pay-title">@Localizer["Payments.Title"]</h1>
+            <p class="pay-sub">@Localizer["Payments.PendingSubtitle"]</p>
         </header>
 
         @if (_payments.Count == 0)
         {
-            <p class="pay-empty">Немає платежів, що очікують підтвердження.</p>
+            <p class="pay-empty">@Localizer["Payments.Empty"]</p>
         }
         else
         {
@@ -43,7 +44,7 @@
                     <button type="button" class="pay-row" @onclick="@(() => OpenAccept(pay))">
                         <span class="pay-row-ic"><FlowIcon Name="payment" Size="18" /></span>
                         <span class="pay-row-body">
-                            <span class="pay-row-name">@(pay.ClientDisplayName ?? "Клієнт")</span>
+                            <span class="pay-row-name">@(pay.ClientDisplayName ?? Localizer["Payments.ClientFallback"])</span>
                             <span class="pay-row-meta">@pay.Description · @pay.CreatedAt.ToLocalTime().ToString("d MMM")</span>
                         </span>
                         <span class="pay-row-amt">@FormatAmount(pay.AmountKopecks)</span>
@@ -53,7 +54,7 @@
         }
 
         <button type="button" class="pay-add" @onclick="OpenRecord">
-            <FlowIcon Name="add" Size="17" />Записати платіж
+            <FlowIcon Name="add" Size="17" />@Localizer["Payments.Record"]
         </button>
     }
 </div>
@@ -62,11 +63,11 @@
 @if (_acceptPayment is not null)
 {
     <div class="pay-scrim" @onclick="CloseAccept"></div>
-    <div class="pay-sheet" role="dialog" aria-label="Підтвердити платіж">
+    <div class="pay-sheet" role="dialog" aria-label="@Localizer["Payments.AcceptDialogLabel"]">
         <div class="pay-grip" aria-hidden="true"></div>
-        <div class="pay-sheet-title">Спосіб оплати</div>
+        <div class="pay-sheet-title">@Localizer["Payments.PaymentMethod"]</div>
         <div class="pay-sheet-amt">@FormatAmount(_acceptPayment.AmountKopecks)</div>
-        <div class="pay-sheet-client">@(_acceptPayment.ClientDisplayName ?? "Клієнт")</div>
+        <div class="pay-sheet-client">@(_acceptPayment.ClientDisplayName ?? Localizer["Payments.ClientFallback"])</div>
 
         @foreach (var (id, label, sub) in _methods)
         {
@@ -87,9 +88,9 @@
         }
 
         <div class="pay-sheet-acts">
-            <button type="button" class="pay-ghost" @onclick="CloseAccept">Закрити</button>
+            <button type="button" class="pay-ghost" @onclick="CloseAccept">@Localizer["Payments.Close"]</button>
             <button type="button" class="pay-confirm" disabled="@(_busy || _method is null)" @onclick="ConfirmAcceptAsync">
-                @(_busy ? "…" : "Підтвердити")
+                @(_busy ? "…" : Localizer["Payments.Confirm"])
             </button>
         </div>
     </div>
@@ -99,14 +100,14 @@
 @if (_recordOpen)
 {
     <div class="pay-scrim" @onclick="CloseRecord"></div>
-    <div class="pay-sheet" role="dialog" aria-label="Записати платіж">
+    <div class="pay-sheet" role="dialog" aria-label="@Localizer["Payments.Record"]">
         <div class="pay-grip" aria-hidden="true"></div>
-        <div class="pay-sheet-title">Записати платіж</div>
-        <input class="pay-input" type="text" placeholder="Клієнт (ім'я / ID)" maxlength="200"
+        <div class="pay-sheet-title">@Localizer["Payments.Record"]</div>
+        <input class="pay-input" type="text" placeholder="@Localizer["Payments.ClientPlaceholder"]" maxlength="200"
                value="@_recordClient" @oninput="@(e => _recordClient = e.Value?.ToString() ?? string.Empty)" />
-        <input class="pay-input" type="text" placeholder="Опис (подія, дата)" maxlength="200"
+        <input class="pay-input" type="text" placeholder="@Localizer["Payments.DescPlaceholder"]" maxlength="200"
                value="@_recordDesc" @oninput="@(e => _recordDesc = e.Value?.ToString() ?? string.Empty)" />
-        <input class="pay-input pay-input--amt" type="number" placeholder="Сума (грн)" min="1" max="99999"
+        <input class="pay-input pay-input--amt" type="number" placeholder="@Localizer["Payments.AmountPlaceholder"]" min="1" max="99999"
                value="@_recordAmtHrn" @oninput="@(e => { if (decimal.TryParse(e.Value?.ToString(), out var v)) _recordAmtHrn = v; })" />
 
         @foreach (var (id, label, sub) in _methods)
@@ -128,9 +129,9 @@
         }
 
         <div class="pay-sheet-acts">
-            <button type="button" class="pay-ghost" @onclick="CloseRecord">Закрити</button>
+            <button type="button" class="pay-ghost" @onclick="CloseRecord">@Localizer["Payments.Close"]</button>
             <button type="button" class="pay-confirm" disabled="@(!CanRecord)" @onclick="ConfirmRecordAsync">
-                @(_busy ? "…" : "Записати")
+                @(_busy ? "…" : Localizer["Payments.RecordShort"])
             </button>
         </div>
     </div>
@@ -140,10 +141,10 @@
 @if (_refundPayment is not null)
 {
     <div class="pay-scrim" @onclick="CloseRefund"></div>
-    <div class="pay-sheet" role="dialog" aria-label="Повернення">
+    <div class="pay-sheet" role="dialog" aria-label="@Localizer["Payments.RefundTitle"]">
         <div class="pay-grip" aria-hidden="true"></div>
-        <div class="pay-sheet-title">Повернення @FormatAmount(_refundPayment.AmountKopecks)</div>
-        <input class="pay-input" type="text" placeholder="Причина повернення" maxlength="500"
+        <div class="pay-sheet-title">@Localizer["Payments.RefundAmount", FormatAmount(_refundPayment.AmountKopecks)]</div>
+        <input class="pay-input" type="text" placeholder="@Localizer["Payments.RefundReason"]" maxlength="500"
                value="@_refundReason" @oninput="@(e => _refundReason = e.Value?.ToString() ?? string.Empty)" />
 
         @if (_notice is not null)
@@ -152,9 +153,9 @@
         }
 
         <div class="pay-sheet-acts">
-            <button type="button" class="pay-ghost" @onclick="CloseRefund">Закрити</button>
+            <button type="button" class="pay-ghost" @onclick="CloseRefund">@Localizer["Payments.Close"]</button>
             <button type="button" class="pay-danger" disabled="@(_busy || string.IsNullOrWhiteSpace(_refundReason))" @onclick="ConfirmRefundAsync">
-                @(_busy ? "…" : "Повернути")
+                @(_busy ? "…" : Localizer["Payments.RefundAction"])
             </button>
         </div>
     </div>
@@ -189,11 +190,11 @@
     private HostPaymentView? _refundPayment;
     private string _refundReason = string.Empty;
 
-    private static readonly (string Id, string Label, string Sub)[] _methods =
+    private (string Id, string Label, string Sub)[] _methods =>
     [
-        ("cash",   "Готівка",    "отримано в студії"),
-        ("pos",    "Термінал",   "POS/безконтактно"),
-        ("online", "Онлайн",     "переказ / еквайринг"),
+        ("cash",   Localizer["Payments.MethodCash"],   Localizer["Payments.MethodCashSub"]),
+        ("pos",    Localizer["Payments.MethodPos"],    Localizer["Payments.MethodPosSub"]),
+        ("online", Localizer["Payments.MethodOnline"], Localizer["Payments.MethodOnlineSub"]),
     ];
 
     protected override async Task OnInitializedAsync()

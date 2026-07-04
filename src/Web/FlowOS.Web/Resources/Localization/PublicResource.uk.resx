@@ -910,6 +910,45 @@
   <data name="Feed.JoinedOn" xml:space="preserve">
     <value>Приєднався</value>
   </data>
+  <data name="Feed.Search" xml:space="preserve">
+    <value>Пошук</value>
+  </data>
+  <data name="Feed.ScrollByOne" xml:space="preserve">
+    <value>по одному</value>
+  </data>
+  <data name="Feed.ScrollFree" xml:space="preserve">
+    <value>вільно</value>
+  </data>
+  <data name="Feed.SearchApply" xml:space="preserve">
+    <value>Застосувати</value>
+  </data>
+  <data name="Feed.SearchReset" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="Feed.CreateHintHost" xml:space="preserve">
+    <value>Зал і викладач — у наступному кроці</value>
+  </data>
+  <data name="Feed.CreateHintTeacher" xml:space="preserve">
+    <value>Ти — викладач цього заняття</value>
+  </data>
+  <data name="Feed.EventTypeClass" xml:space="preserve">
+    <value>Заняття</value>
+  </data>
+  <data name="Feed.EventTypeSeries" xml:space="preserve">
+    <value>Серія занять</value>
+  </data>
+  <data name="Feed.EventTypeMasterclass" xml:space="preserve">
+    <value>Майстер-клас</value>
+  </data>
+  <data name="Feed.RelYesterday" xml:space="preserve">
+    <value>вчора</value>
+  </data>
+  <data name="Feed.RelToday" xml:space="preserve">
+    <value>сьогодні</value>
+  </data>
+  <data name="Feed.RelTomorrow" xml:space="preserve">
+    <value>завтра</value>
+  </data>
   <data name="Feed.Create" xml:space="preserve">
     <value>Створити</value>
   </data>
