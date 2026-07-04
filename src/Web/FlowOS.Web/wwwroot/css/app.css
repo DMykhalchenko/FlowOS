@@ -602,6 +602,17 @@ a {
     align-items: flex-end;
 }
 
+/* Mobile: the title + form + action must stack, not sit in one flex row where the heading overlaps
+   the (clipped) search input (#2020). Column direction keeps them on separate lines. */
+@media (max-width: 560px) {
+    .flow-attendance-actions,
+    .flow-attendance-lookup,
+    .flow-notification-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
 .flow-attendance-lookup label,
 .flow-notification-form label {
     display: grid;

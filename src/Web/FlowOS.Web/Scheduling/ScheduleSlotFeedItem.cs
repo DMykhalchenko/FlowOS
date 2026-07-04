@@ -4,9 +4,10 @@ using FlowOS.Web.Components.Shared;
 namespace FlowOS.Web.Scheduling;
 
 // Adapts ScheduleSlotDto to IEventFeedItem for FlowCard rendering in the admin schedule list.
-// StudioName carries the slot status ("Draft"/"Open"/"Cancelled") as the card's context label.
+// StudioName carries the slot status as the card's context label — a humanized, localized label
+// (#2023), not the raw enum name; the page resolves it via the localizer and passes it in.
 // AccentElement is null until discipline info is attached to schedule slots.
-public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot) : IEventFeedItem
+public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot, string StatusLabel) : IEventFeedItem
 {
     Guid IFeedItem.Id => Slot.Id;
     string IFeedItem.Title => Slot.Title;
@@ -18,7 +19,7 @@ public sealed record ScheduleSlotFeedItem(ScheduleSlotDto Slot) : IEventFeedItem
     string? IEventFeedItem.InstructorName => null;
     string? IEventFeedItem.InstructorPhotoUrl => null;
     string? IEventFeedItem.StudioPhotoUrl => null;
-    string IEventFeedItem.StudioName => Slot.Status;
+    string IEventFeedItem.StudioName => StatusLabel;
     string? IEventFeedItem.Location => null;
     int IEventFeedItem.CapacityTotal => Slot.Capacity;
     int? IEventFeedItem.CapacityBooked => null;
