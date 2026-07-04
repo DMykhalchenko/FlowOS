@@ -895,6 +895,9 @@
   <data name="Feed.GroupActual" xml:space="preserve">
     <value>Актуальне</value>
   </data>
+  <data name="Feed.GroupDiscover" xml:space="preserve">
+    <value>Досліджуй</value>
+  </data>
   <data name="Feed.GroupSchedule" xml:space="preserve">
     <value>Розклад</value>
   </data>

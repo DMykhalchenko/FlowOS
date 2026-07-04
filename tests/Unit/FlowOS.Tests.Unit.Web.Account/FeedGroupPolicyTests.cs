@@ -7,14 +7,15 @@ namespace FlowOS.Tests.Unit.Web.Account;
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
-    public void Resolve_StudentOnly_YieldsActualConsumerFeed()
+    public void Resolve_StudentOnly_YieldsActualThenDiscover()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
-        Assert.Single(groups);
-        Assert.Equal(FeedGroupPolicy.ActualId, groups[0].Id);
-        Assert.False(groups[0].AllowsCreate);
+        // Актуальне must stay first so it remains the default active group (§6a); Discover follows it (#1986).
+        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId], groups.Select(g => g.Id).ToArray());
         Assert.Equal(FeedRole.Student, groups[0].Role);
+        Assert.Equal(FeedRole.Discover, groups[1].Role);
+        Assert.False(groups[1].AllowsCreate);
     }
 
     [Fact]
@@ -45,7 +46,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
             groups.Select(g => g.Id).ToArray());
     }
 
