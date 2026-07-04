@@ -598,6 +598,33 @@
   <data name="ScheduleList.EmptyBody" xml:space="preserve">
     <value>No schedule slots yet. Create one to get started.</value>
   </data>
+  <data name="ContentBlock.Heading" xml:space="preserve">
+    <value>Heading</value>
+  </data>
+  <data name="ContentBlock.RichText" xml:space="preserve">
+    <value>Rich text</value>
+  </data>
+  <data name="ContentBlock.Cta" xml:space="preserve">
+    <value>Call to action</value>
+  </data>
+  <data name="ContentBlock.Embed" xml:space="preserve">
+    <value>Embed</value>
+  </data>
+  <data name="ContentBlock.Image" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="ContentBlock.Gallery" xml:space="preserve">
+    <value>Gallery</value>
+  </data>
+  <data name="ScheduleList.StatusDraft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="ScheduleList.StatusBookingOpen" xml:space="preserve">
+    <value>Open for booking</value>
+  </data>
+  <data name="ScheduleList.StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
   <data name="ScheduleList.ListAria" xml:space="preserve">
     <value>Schedule slot list</value>
   </data>
@@ -1704,6 +1731,15 @@
   </data>
   <data name="TelegramSettings.Loading" xml:space="preserve">
     <value>Loading…</value>
+  </data>
+  <data name="TelegramSettings.StateNotConfigured" xml:space="preserve">
+    <value>Not configured</value>
+  </data>
+  <data name="TelegramSettings.StateConnected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="TelegramSettings.StateError" xml:space="preserve">
+    <value>Error</value>
   </data>
   <data name="TelegramSettings.State" xml:space="preserve">
     <value>State</value>

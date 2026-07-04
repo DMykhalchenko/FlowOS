@@ -598,6 +598,33 @@
   <data name="ScheduleList.EmptyBody" xml:space="preserve">
     <value>Слотів розкладу ще немає. Створіть перший, щоб почати.</value>
   </data>
+  <data name="ContentBlock.Heading" xml:space="preserve">
+    <value>Заголовок</value>
+  </data>
+  <data name="ContentBlock.RichText" xml:space="preserve">
+    <value>Форматований текст</value>
+  </data>
+  <data name="ContentBlock.Cta" xml:space="preserve">
+    <value>Заклик до дії</value>
+  </data>
+  <data name="ContentBlock.Embed" xml:space="preserve">
+    <value>Вставка</value>
+  </data>
+  <data name="ContentBlock.Image" xml:space="preserve">
+    <value>Зображення</value>
+  </data>
+  <data name="ContentBlock.Gallery" xml:space="preserve">
+    <value>Галерея</value>
+  </data>
+  <data name="ScheduleList.StatusDraft" xml:space="preserve">
+    <value>Чернетка</value>
+  </data>
+  <data name="ScheduleList.StatusBookingOpen" xml:space="preserve">
+    <value>Відкрито для запису</value>
+  </data>
+  <data name="ScheduleList.StatusCancelled" xml:space="preserve">
+    <value>Скасовано</value>
+  </data>
   <data name="ScheduleList.ListAria" xml:space="preserve">
     <value>Список слотів розкладу</value>
   </data>
@@ -1704,6 +1731,15 @@
   </data>
   <data name="TelegramSettings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
+  </data>
+  <data name="TelegramSettings.StateNotConfigured" xml:space="preserve">
+    <value>Не налаштовано</value>
+  </data>
+  <data name="TelegramSettings.StateConnected" xml:space="preserve">
+    <value>Підключено</value>
+  </data>
+  <data name="TelegramSettings.StateError" xml:space="preserve">
+    <value>Помилка</value>
   </data>
   <data name="TelegramSettings.State" xml:space="preserve">
     <value>Стан</value>
