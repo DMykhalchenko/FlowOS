@@ -33,7 +33,10 @@
     }
     else if (_day.Lanes.Count == 0)
     {
-        <p class="hcal-empty">@Localizer["HostCalendar.Empty"]</p>
+        <section class="flow-panel flow-state-panel">
+            <h2>@Localizer["HostCalendar.EmptyTitle"]</h2>
+            <p>@Localizer["HostCalendar.Empty"]</p>
+        </section>
     }
     else
     {

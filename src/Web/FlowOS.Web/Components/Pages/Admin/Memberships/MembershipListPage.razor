@@ -53,7 +53,14 @@ else
                 <p class="@ListMessageClass" role="status">@_listMessage</p>
             }
 
-            @if (State == MembershipListState.Results)
+            @if (State == MembershipListState.Results && _memberships.Count == 0)
+            {
+                <section class="flow-panel flow-state-panel">
+                    <h2>@Localizer["MembershipList.EmptyTitle"]</h2>
+                    <p>@Localizer["MembershipList.EmptyText"]</p>
+                </section>
+            }
+            else if (State == MembershipListState.Results)
             {
                 <section class="flow-panel" aria-label="@Localizer["MembershipList.ListAria"]">
                     <div class="ml-card-list" role="list" aria-label="@Localizer["MembershipList.ListAria"]">

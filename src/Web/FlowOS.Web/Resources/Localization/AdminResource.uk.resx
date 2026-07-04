@@ -910,6 +910,9 @@
   <data name="MembershipList.ListAria" xml:space="preserve">
     <value>Список абонементів</value>
   </data>
+  <data name="MembershipList.EmptyTitle" xml:space="preserve">
+    <value>Ще немає абонементів</value>
+  </data>
   <data name="MembershipList.EmptyText" xml:space="preserve">
     <value>Для цього клієнта абонементів не знайдено.</value>
   </data>
@@ -1509,6 +1512,9 @@
   </data>
   <data name="Gamification.ListAria" xml:space="preserve">
     <value>Список досягнень</value>
+  </data>
+  <data name="Gamification.EmptyTitle" xml:space="preserve">
+    <value>Ще немає досягнень</value>
   </data>
   <data name="Gamification.EmptyText" xml:space="preserve">
     <value>Досягнень для цього клієнта не знайдено.</value>
@@ -2170,8 +2176,11 @@
   <data name="Profile.PracticeQualities" xml:space="preserve">
     <value>Якості практики</value>
   </data>
+  <data name="Profile.PracticeQualitiesNoneTitle" xml:space="preserve">
+    <value>Даних практики ще немає</value>
+  </data>
   <data name="Profile.PracticeQualitiesNone" xml:space="preserve">
-    <value>Даних практики ще немає.</value>
+    <value>Глибина практики накопичується з проведеними заняттями за вашими дисциплінами.</value>
   </data>
   <data name="Profile.PracticeQualitiesDepth" xml:space="preserve">
     <value>Глибина</value>
@@ -2346,6 +2355,9 @@
   </data>
   <data name="HostCalendar.Retry" xml:space="preserve">
     <value>Спробувати знову</value>
+  </data>
+  <data name="HostCalendar.EmptyTitle" xml:space="preserve">
+    <value>Нічого не заплановано</value>
   </data>
   <data name="HostCalendar.Empty" xml:space="preserve">
     <value>Немає занять на цей день.</value>
