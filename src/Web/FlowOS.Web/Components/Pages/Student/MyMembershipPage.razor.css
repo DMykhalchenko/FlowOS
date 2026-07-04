@@ -79,6 +79,12 @@
         text-decoration: none;
     }
 
+    .me-memberships {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
     .me-card {
         display: flex;
         flex-direction: column;
@@ -92,6 +98,16 @@
     .me-card--membership {
         border-color: var(--take-line, rgba(94,122,63,.25));
         background: linear-gradient(135deg, var(--paper-2, #f3ecdd) 0%, var(--take-lo, rgba(94,122,63,.06)) 100%);
+    }
+
+    /* Studio badge (#2017 — a student can hold a membership per studio) */
+    .me-card-studio {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: var(--take, #5a7d4a);
     }
 
     .me-card-plan {

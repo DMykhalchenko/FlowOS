@@ -41,7 +41,6 @@ public sealed class MainLayoutTests : FlowOSTestContext
         // page-canon §1: the top-bar right cluster carries the language + theme toggles (#1829).
         var cut = RenderShell();
 
-        Assert.NotNull(cut.Find(".flow-hact-toggles"));
         Assert.NotNull(cut.Find("form.flow-lang-switch"));
         Assert.NotNull(cut.Find("button.flow-theme-switch"));
     }

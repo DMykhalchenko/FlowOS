@@ -24,7 +24,7 @@
     {
         @if (_tabs.Count > 0)
         {
-            <FlowFeedGroupBar Tabs="_tabs" ActiveId="_activeId" OnActivate="ActivateAsync" />
+            <FlowFeedGroupBar Tabs="_tabs" ActiveId="@_activeId" OnActivate="ActivateAsync" />
         }
 
         @if (_feedState == FeedState.Loading)
@@ -180,6 +180,10 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // Pre-activates a feed group by id on load (e.g. the Discover redirect page → /me/feed?group=discover).
+    [SupplyParameterFromQuery(Name = "group")]
+    public string? RequestedGroup { get; set; }
+
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
     private bool _initialized;
@@ -241,7 +245,11 @@
         {
             _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
             _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
-            _active = _groups.Count > 0 ? _groups[0] : null;
+            // Default active is the first group («Актуальне», §6a); a ?group= query pre-activates a
+            // specific group so the Discover redirect page can land here with Discover already open (#1986).
+            _active = _groups.Count > 0
+                ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? _groups[0]
+                : null;
             _activeId = _active?.Id;
             await LoadActiveAsync();
         }
@@ -330,6 +338,7 @@
     private string GroupLabel(string id) => id switch
     {
         FeedGroupPolicy.ActualId => Localizer["Feed.GroupActual"],
+        FeedGroupPolicy.DiscoverId => Localizer["Feed.GroupDiscover"],
         FeedGroupPolicy.ScheduleId => Localizer["Feed.GroupSchedule"],
         FeedGroupPolicy.StudioId => Localizer["Feed.GroupStudio"],
         FeedGroupPolicy.NewStudentsId => Localizer["Feed.GroupNewStudents"],

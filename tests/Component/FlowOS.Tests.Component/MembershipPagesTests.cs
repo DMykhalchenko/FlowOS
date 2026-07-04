@@ -71,6 +71,23 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ZeroMemberships_RendersFilledAssistEmptyState_NotABlankList()
+    {
+        // #2024 — the card-list div rendered a @foreach over zero items with no surrounding
+        // check, i.e. a genuinely blank area once a client with no memberships was selected.
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [];
+
+        var cut = RenderMembershipListPage(tenantId);
+        SelectClientViaPicker(cut);
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-state-panel")));
+        Assert.Empty(cut.FindAll(".ml-card-list"));
+    }
+
+    [Fact]
     public void Should_Create_Membership_For_Selected_Tenant_Client()
     {
         var tenantId = Guid.NewGuid();

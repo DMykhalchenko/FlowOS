@@ -26,10 +26,25 @@
             <div class="flow-header-actions">
                 <AuthorizeView>
                     <Authorized>
-                        <span class="flow-hact-toggles">
-                            <FlowLanguageSwitcher />
-                            <FlowThemeSwitch />
-                        </span>
+                        <form method="post" action="/account/logout" class="flow-logout-form">
+                            <button type="submit"
+                                    class="flow-hact"
+                                    aria-label="@Localizer["Header.SignOut"]">
+                                <span class="s-crest"><FlowIcon Name="exit_to_app" Size="24" /></span>
+                                <span class="flow-hact-lb">@Localizer["Header.SignOut"]</span>
+                            </button>
+                        </form>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
+                        <FlowLanguageSwitcher />
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
+                        <a href="/me/settings"
+                           class="flow-hact"
+                           aria-label="@Localizer["Nav.Settings"]">
+                            <span class="s-crest"><FlowIcon Name="settings" Size="24" /></span>
+                            <span class="flow-hact-lb">@Localizer["Nav.Settings"]</span>
+                        </a>
+                        <span class="flow-hact-sep" aria-hidden="true"></span>
+                        <FlowThemeSwitch />
                         <span class="flow-hact-sep" aria-hidden="true"></span>
                         <span class="flow-header-badge-wrap">
                             <a href="/admin/notifications"
@@ -45,22 +60,6 @@
                                 </span>
                             }
                         </span>
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
-                        <a href="/me/settings"
-                           class="flow-hact"
-                           aria-label="@Localizer["Nav.Settings"]">
-                            <span class="s-crest"><FlowIcon Name="settings" Size="24" /></span>
-                            <span class="flow-hact-lb">@Localizer["Nav.Settings"]</span>
-                        </a>
-                        <span class="flow-hact-sep" aria-hidden="true"></span>
-                        <form method="post" action="/account/logout" class="flow-logout-form">
-                            <button type="submit"
-                                    class="flow-hact"
-                                    aria-label="@Localizer["Header.SignOut"]">
-                                <span class="s-crest"><FlowIcon Name="exit_to_app" Size="24" /></span>
-                                <span class="flow-hact-lb">@Localizer["Header.SignOut"]</span>
-                            </button>
-                        </form>
                     </Authorized>
                 </AuthorizeView>
             </div>

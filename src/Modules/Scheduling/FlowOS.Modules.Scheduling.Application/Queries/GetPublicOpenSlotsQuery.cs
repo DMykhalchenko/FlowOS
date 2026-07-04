@@ -31,27 +31,34 @@ public sealed class GetPublicOpenSlotsHandler
             .Distinct()
             .ToList();
 
-        var instructorMap = new Dictionary<Domain.ValueObjects.StudioInstructorId, string>();
+        var instructorMap = new Dictionary<Domain.ValueObjects.StudioInstructorId, (string DisplayName, Guid? ActorId)>();
         if (instructorIds.Count > 0)
         {
             var instructors = await _instructors
                 .GetByIdsAsync(instructorIds, cancellationToken)
                 .ConfigureAwait(false);
+            // LinkedActorId is the practitioner's PlatformActorId (null until they consent, DEC-032).
+            // The Web layer joins it to the practitioner profile for the teacher's aura + photo (#1987).
             foreach (var inst in instructors)
-                instructorMap[inst.Id] = inst.DisplayName;
+                instructorMap[inst.Id] = (inst.DisplayName, inst.LinkedActorId?.Value);
         }
 
         return slots
-            .Select(s => new PublicSlotDto(
-                s.Id.Value,
-                s.TenantId.Value,
-                s.Title,
-                s.TimeRange.StartUtc,
-                s.TimeRange.EndUtc,
-                s.Capacity,
-                s.InstructorId.HasValue
+            .Select(s =>
+            {
+                var (name, actorId) = s.InstructorId.HasValue
                     ? instructorMap.GetValueOrDefault(s.InstructorId.Value)
-                    : null))
+                    : default;
+                return new PublicSlotDto(
+                    s.Id.Value,
+                    s.TenantId.Value,
+                    s.Title,
+                    s.TimeRange.StartUtc,
+                    s.TimeRange.EndUtc,
+                    s.Capacity,
+                    name,
+                    actorId);
+            })
             .ToList();
     }
 }
@@ -63,4 +70,5 @@ public sealed record PublicSlotDto(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
-    string? InstructorDisplayName);
+    string? InstructorDisplayName,
+    Guid? InstructorActorId);

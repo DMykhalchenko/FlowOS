@@ -65,9 +65,29 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
 
         var todayCell = cut.FindAll(".fcal-cell--today").First();
-        // Eight events → five lines capped + a single +N remainder chip.
+        // Eight events → five lines rendered (desktop cap); CSS hides lines 4-5 on mobile (#2014).
         Assert.Equal(5, todayCell.QuerySelectorAll(".fcal-line").Length);
-        Assert.Single(todayCell.QuerySelectorAll(".fcal-more"));
+        // Two remainder chips pre-rendered, one per device tier — CSS shows only the matching one.
+        Assert.Equal("5 more", todayCell.QuerySelector(".fcal-more--mobile")!.TextContent);
+        Assert.Equal("3 more", todayCell.QuerySelector(".fcal-more--desktop")!.TextContent);
+    }
+
+    [Fact]
+    public async Task Month_EventLines_MobileTierChip_WhenBetweenMobileAndDesktopCaps()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // 4 events: over the mobile cap (3) but within the desktop cap (5) — only the mobile-tier
+        // remainder chip has anything to show; the desktop-tier chip must not render at all (#2014).
+        var items = Enumerable.Range(0, 4).Select(i => MakeItem($"Class {i}", today)).ToArray();
+
+        var cut = RenderMonth(items);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell--today").Count > 0);
+
+        var todayCell = cut.FindAll(".fcal-cell--today").First();
+        Assert.Equal(4, todayCell.QuerySelectorAll(".fcal-line").Length);
+        Assert.Equal("1 more", todayCell.QuerySelector(".fcal-more--mobile")!.TextContent);
+        Assert.Null(todayCell.QuerySelector(".fcal-more--desktop"));
     }
 
     [Fact]
@@ -264,6 +284,65 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.NotNull(selected);
         Assert.Equal("Yoga", selected!.Title);
+    }
+
+    [Fact]
+    public async Task Week_DateLine_DefaultsToWeekWindowStart()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderWeek([MakeItem("Yoga", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        // Diff.: the DEFAULT (nothing explicitly selected yet) date line shows the window start —
+        // this is what #2014 exists to change once a real day is picked, not the shipped default.
+        var mondayThisWeek = today.AddDays(-((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7);
+        Assert.Contains(mondayThisWeek.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+    }
+
+    [Fact]
+    public async Task Week_ClickingDayHeader_UpdatesDateLineToThatDay_NotWindowStart()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var tomorrow = today.AddDays(1);
+        var cut = RenderWeek([MakeItem("Yoga", today), MakeItem("Pilates", tomorrow)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+
+        var headers = cut.FindAll(".fcal-week-dayhdr");
+        await headers[1].ClickAsync(new());
+
+        Assert.Contains(tomorrow.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+    }
+
+    [Fact]
+    public async Task Week_OpeningAnItem_AlsoSelectsItsDay()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderWeek([MakeItem("Yoga", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
+
+        await cut.Find(".fc-open").ClickAsync(new());
+
+        Assert.Contains(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+    }
+
+    [Fact]
+    public async Task Week_PagingToAnotherWeek_ResetsSelectionBackToWindowStart()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderWeek([MakeItem("Yoga", today)]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+        await cut.Find(".fcal-week-dayhdr").ClickAsync(new());
+        Assert.Contains(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+
+        await cut.FindAll(".fcal-nav-btn").Last().ClickAsync(new());
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
+
+        // Back to showing the (new) window start, not the previous week's stale selected day.
+        Assert.DoesNotContain(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
     }
 
     // ── Header toggle ──────────────────────────────────────────────────────────

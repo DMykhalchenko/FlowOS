@@ -8,7 +8,8 @@ public sealed record CollaborationDto(
     Guid PractitionerActorId,
     Guid ProfileId,
     string Status,
-    bool PorukaGranted)
+    bool PorukaGranted,
+    string? TenantName = null)
 {
     public static CollaborationDto From(StudioCollaboration collaboration) =>
         new(collaboration.Id.Value,

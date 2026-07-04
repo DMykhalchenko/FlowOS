@@ -5,6 +5,7 @@
    caller supplies the display columns and the chip template; this component owns the search field,
    the results grid, the select/add action, and the empty/loading states. *@
 @typeparam T where T : class
+@inject EntityPickerLoadGate LoadGate
 
 <div class="@RootClass">
     @if (Selected is not null && SelectedTemplate is not null)
@@ -142,7 +143,8 @@
         _isBusy = true;
         try
         {
-            _items = [.. await Load(null)];
+            // Through the gate: a sibling picker may be loading on the same per-circuit DbContext (#2015).
+            _items = [.. await LoadGate.RunAsync(() => Load(null))];
             _hasQueried = true;
         }
         finally
@@ -156,7 +158,8 @@
         _isBusy = true;
         try
         {
-            _items = [.. await Load(string.IsNullOrWhiteSpace(_search) ? null : _search)];
+            var query = string.IsNullOrWhiteSpace(_search) ? null : _search;
+            _items = [.. await LoadGate.RunAsync(() => Load(query))];
             _hasQueried = true;
         }
         finally

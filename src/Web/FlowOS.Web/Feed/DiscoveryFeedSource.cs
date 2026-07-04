@@ -1,5 +1,7 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Web.Components.Shared;
 
@@ -9,11 +11,16 @@ internal sealed class DiscoveryFeedSource
 {
     private readonly GetPublicOpenSlotsHandler _handler;
     private readonly ITenantRepository _tenants;
+    private readonly GetOwnPractitionerProfileHandler _profiles;
 
-    public DiscoveryFeedSource(GetPublicOpenSlotsHandler handler, ITenantRepository tenants)
+    public DiscoveryFeedSource(
+        GetPublicOpenSlotsHandler handler,
+        ITenantRepository tenants,
+        GetOwnPractitionerProfileHandler profiles)
     {
         _handler = handler;
         _tenants = tenants;
+        _profiles = profiles;
     }
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
@@ -33,10 +40,26 @@ internal sealed class DiscoveryFeedSource
                 tenantInfo[tenantId] = (tenant.Name, tenant.Slug);
         }
 
+        // The Discover feed-item focuses the teacher: resolve each linked practitioner's primary
+        // discipline element (aura) + avatar (#1987). Deduped by actor — many slots share a teacher.
+        // Web-layer join, mirroring NewStudentsFeedSource; Scheduling stays clean and only yields the id.
+        var teacherInfo = new Dictionary<Guid, (string? Element, string? AvatarRef)>();
+        foreach (var actorId in slots.Where(s => s.InstructorActorId.HasValue).Select(s => s.InstructorActorId!.Value).Distinct())
+        {
+            var profile = await _profiles
+                .HandleAsync(new GetOwnPractitionerProfileQuery(new PlatformActorId(actorId)), cancellationToken)
+                .ConfigureAwait(false);
+            var primary = profile?.Disciplines.Count > 0 ? profile.Disciplines[0] : null;
+            teacherInfo[actorId] = (primary?.Element, profile?.AvatarRef);
+        }
+
         return slots
             .Select(s =>
             {
                 var (name, slug) = tenantInfo.GetValueOrDefault(s.TenantId, (string.Empty, string.Empty));
+                var (element, avatarRef) = s.InstructorActorId is { } aid
+                    ? teacherInfo.GetValueOrDefault(aid)
+                    : default;
                 return new DiscoverySlotFeedItemDto(
                     s.SlotId,
                     s.Title,
@@ -45,7 +68,9 @@ internal sealed class DiscoveryFeedSource
                     name,
                     slug,
                     s.InstructorDisplayName,
-                    s.Capacity);
+                    s.Capacity,
+                    element,
+                    avatarRef);
             })
             .ToList();
     }
@@ -59,14 +84,18 @@ public sealed record DiscoverySlotFeedItemDto(
     string StudioName,
     string StudioSlug,
     string? InstructorDisplayName,
-    int CapacityTotal) : IEventFeedItem
+    int CapacityTotal,
+    string? InstructorElement,
+    string? InstructorAvatarRef) : IEventFeedItem
 {
     Guid IFeedItem.Id => SlotId;
     DateTimeOffset IFeedItem.FeedTime => StartUtc;
-    string? IFeedItem.AccentElement => null;
+    // The teacher's accumulated-discipline aura (component-canon §7): hue ← the person's disciplines.
+    string? IFeedItem.AccentElement => InstructorElement;
     FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
     string? IEventFeedItem.InstructorName => InstructorDisplayName;
-    string? IEventFeedItem.InstructorPhotoUrl => null;
+    // Raw avatar ref (like NewStudentFeedItem); FlowCard builds the /media/{ref} URL.
+    string? IEventFeedItem.InstructorPhotoUrl => InstructorAvatarRef;
     string? IEventFeedItem.StudioPhotoUrl => null;
     string? IEventFeedItem.Location => null;
     int? IEventFeedItem.CapacityBooked => null;

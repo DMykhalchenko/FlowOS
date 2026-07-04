@@ -7,6 +7,7 @@ namespace FlowOS.Web.Feed;
 public static class FeedGroupPolicy
 {
     public const string ActualId = "actual";
+    public const string DiscoverId = "discover";
     public const string ScheduleId = "schedule";
     public const string StudioId = "studio";
     public const string NewStudentsId = "new-students";
@@ -16,7 +17,12 @@ public static class FeedGroupPolicy
         var groups = new List<FeedGroupDescriptor>();
 
         if (roles.Contains(FlowOSRoles.Student))
+        {
             groups.Add(new FeedGroupDescriptor(ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student));
+            // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone page.
+            // After Актуальне so the default active (index 0) stays «Актуальне» per component-canon §6a.
+            groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
+        }
 
         if (roles.Contains(FlowOSRoles.Teacher))
         {

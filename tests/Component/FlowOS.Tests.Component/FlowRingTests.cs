@@ -29,6 +29,28 @@ public sealed class FlowRingTests : FlowOSTestContext
     }
 
     [Fact]
+    public void TwoItems_ShowOnlyOnePeek_NotTheSameNeighbourTwice()
+    {
+        // #2026 — with exactly 2 items, prev and next both wrap to the same single other item;
+        // rendering it as a peek on both sides read as three tabs where two were identical
+        // ("Discover | Latest | Discover"). Only the next-side peek should render.
+        IReadOnlyList<FlowRingItem> two =
+        [
+            new("discover", "Discover"),
+            new("latest", "Latest"),
+        ];
+
+        var cut = Render<FlowRing>(ps => ps
+            .Add(p => p.Items, two)
+            .Add(p => p.ActiveId, "latest"));
+
+        Assert.Empty(cut.FindAll(".fr-prev"));
+        Assert.Single(cut.FindAll(".fr-peek"));
+        Assert.Single(cut.FindAll(".fr-next"));
+        Assert.Contains("Discover", cut.Markup);
+    }
+
+    [Fact]
     public void SingleItem_HasNoPeeksOrStripes()
     {
         var cut = Render<FlowRing>(ps => ps

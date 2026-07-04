@@ -67,6 +67,42 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fd"));
     }
 
+    // #1986 — Discover is a ring feed-group. Default active stays «Актуальне» (index 0); the ?group=
+    // query pre-activates a specific group so /discover can redirect into the feed with Discover open.
+    [Fact]
+    public void Feed_DefaultsToActual_AndGroupQueryPreactivatesDiscover()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new TwoGroupFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        // No ?group= → «Актуальне» is active: its item («Actual Item») shows, Discover's does not.
+        var def = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        def.WaitForAssertion(() => Assert.Contains("Actual Item", def.Markup));
+        Assert.DoesNotContain("Discover Item", def.Markup);
+
+        // ?group=discover → Discover is pre-activated instead. A SupplyParameterFromQuery value is
+        // supplied by navigating the NavigationManager, not via .Add (bUnit contract).
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo(nav.GetUriWithQueryParameter("group", FeedGroupPolicy.DiscoverId));
+        var disc = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+        disc.WaitForAssertion(() => Assert.Contains("Discover Item", disc.Markup));
+        Assert.DoesNotContain("Actual Item", disc.Markup);
+
+        // The ring's active cell must TRACK the active group, not stay pinned to the first tab. This
+        // fails if FeedPage binds ActiveId as a literal string (missing @) — the twin of #2001: the two
+        // renders would otherwise show the same active label.
+        Assert.NotEqual(def.Find(".fr-active-label").TextContent, disc.Find(".fr-active-label").TextContent);
+    }
+
     // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
     // a forward-only range, so recent past events remain visible alongside upcoming ones.
     [Fact]
@@ -138,6 +174,33 @@ public sealed class FeedPageTests : FlowOSTestContext
                 Guid.NewGuid(), $"Yoga Flow {i}",
                 DateTimeOffset.UtcNow.AddHours(i + 1), DateTimeOffset.UtcNow.AddHours(i + 2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null)),
+        ];
+    }
+
+    // Two student groups — Актуальне (index 0) + Discover — with distinguishable items, so a test can
+    // tell which group is active by which item title rendered (#1986 ring + ?group= pre-activation).
+    private sealed class TwoGroupFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items("Actual Item"));
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items("Actual Item"))),
+            new FeedGroup(FeedGroupPolicy.DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover,
+                (_, _) => Task.FromResult(Items("Discover Item"))),
+        ];
+
+        private static IReadOnlyList<IEventFeedItem> Items(string title) =>
+        [
+            new TestEventItem(Guid.NewGuid(), title, DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null),
         ];
     }
 

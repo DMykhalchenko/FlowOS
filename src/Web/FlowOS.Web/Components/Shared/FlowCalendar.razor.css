@@ -150,7 +150,7 @@
 .fcal-line--metal { background: var(--metal); }
 .fcal-line--water { background: var(--water); }
 
-/* Remainder beyond MaxLines → a small +N count. */
+/* Remainder beyond the visible line count → a small +N count. */
 .fcal-more {
     font-family: var(--num, var(--sans));
     font-size: 9px;
@@ -158,6 +158,19 @@
     color: var(--sumi-3);
     line-height: 1.2;
     text-align: center;
+}
+
+/* Line count adapts to the client device (#2014): mobile cells are too narrow at 70% width for
+   5 legible lines, so only the first MobileMaxLines (3) show; the desktop tier (768px+, matching
+   this file's existing mobile/desktop split) shows the full DesktopMaxLines (5, canon §5 "up to 5").
+   Two "+N" labels are pre-rendered (one per tier) so the remainder always matches what's visible. */
+.fcal-line:nth-child(n+4) { display: none; }
+.fcal-more--desktop { display: none; }
+
+@media (min-width: 768px) {
+    .fcal-line:nth-child(n+4) { display: block; }
+    .fcal-more--mobile { display: none; }
+    .fcal-more--desktop { display: block; }
 }
 
 /* Clickable day cells */
@@ -451,17 +464,30 @@
     gap: var(--space-1);
 }
 
-/* Quiet day label — tone + a hairline, no filled band (§0). */
+/* Quiet day label — tone + a hairline, no filled band (§0). A <button> (selectable, #2014) reset to
+   the same plain-row look; clicking it (or an item within the day) is what "the selected day" means
+   for the header's date line, instead of always showing the week-window start. */
 .fcal-week-dayhdr {
     display: flex;
     align-items: baseline;
     gap: var(--space-2);
-    padding-bottom: var(--space-1);
+    padding: 0 0 var(--space-1);
+    border: none;
     border-bottom: 1px solid var(--line-1);
+    background: none;
+    width: 100%;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .fcal-week-day--today .fcal-week-dayhdr {
     border-bottom-color: var(--take);
+}
+
+.fcal-week-dayhdr:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
 }
 
 .fcal-week-dayname {
