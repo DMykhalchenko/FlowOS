@@ -1,0 +1,38 @@
+/* Canon list surface (#2022, §0): content sits on the page tone, no bordered rounded box. */
+.fal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* Rows — the caller's FlowCard rows carry their own alive hairline separators (§6a); the container
+   adds nothing but flow. No border, no fill, no shadow (§0). */
+.fal-rows {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Loading / status note — a quiet line on tone, never a boxed panel. */
+.fal-note {
+    margin: 0;
+    padding: var(--space-4) 0;
+    font-family: var(--sans);
+    font-size: 14px;
+}
+
+/* Filled empty-state: a centred message + action on tone (§4/§6a — never a blank body or a box). */
+.fal-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-8) 0;
+    text-align: center;
+}
+
+.fal-empty-msg {
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    color: var(--sumi-3);
+}
