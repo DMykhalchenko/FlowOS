@@ -42,7 +42,14 @@ else
                 <p class="flow-inline-message flow-inline-message-error" role="status">@_message</p>
             }
 
-            @if (_selectedClient is not null && (_achievements.Count > 0 || _searched))
+            @if (_selectedClient is not null && _searched && _achievements.Count == 0)
+            {
+                <section class="flow-panel flow-state-panel">
+                    <h2>@Localizer["Gamification.EmptyTitle"]</h2>
+                    <p>@Localizer["Gamification.EmptyText"]</p>
+                </section>
+            }
+            else if (_selectedClient is not null && (_achievements.Count > 0 || _searched))
             {
                 <section class="flow-panel" aria-label="@Localizer["Gamification.ListAria"]">
                     <FlowDataGrid TItem="AchievementDto"

@@ -14,7 +14,10 @@
 }
 else if (_qualities is null || _qualities.Disciplines.Count == 0)
 {
-    <p class="pqs-muted">@Localizer["Profile.PracticeQualitiesNone"]</p>
+    <section class="flow-panel flow-state-panel">
+        <h2>@Localizer["Profile.PracticeQualitiesNoneTitle"]</h2>
+        <p>@Localizer["Profile.PracticeQualitiesNone"]</p>
+    </section>
 }
 else
 {
