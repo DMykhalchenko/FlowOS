@@ -25,15 +25,14 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
     [Fact]
     public void ActiveCollaboration_ShowsResolvedStudioName_NotRawGuid()
     {
+        // #1911 — CollaborationClient now resolves TenantName once server-side; the page just
+        // renders whatever the DTO carries, it no longer looks tenants up itself.
         var tenantId = Guid.NewGuid();
         var client = new FakeCollaborationClient
         {
-            Own = [MakeDto(tenantId, "Active")],
+            Own = [MakeDto(tenantId, "Active", tenantName: "Sakura Yoga Studio")],
         };
-        var tenants = new FakeTenantRepository();
-        tenants.Add(Tenant.Create(new TenantId(tenantId), "Sakura Yoga Studio", "sakura-yoga"));
         Services.AddSingleton<ICollaborationClient>(client);
-        Services.AddSingleton<ITenantRepository>(tenants);
 
         var cut = RenderPage();
 
@@ -47,10 +46,9 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var client = new FakeCollaborationClient
         {
-            Own = [MakeDto(tenantId, "Active")],
+            Own = [MakeDto(tenantId, "Active", tenantName: "")], // unresolved by CollaborationClient
         };
         Services.AddSingleton<ICollaborationClient>(client);
-        Services.AddSingleton<ITenantRepository>(new FakeTenantRepository()); // empty — FindAsync returns null
 
         var cut = RenderPage();
 
@@ -69,7 +67,6 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             AcceptThrows = new InvalidOperationException("studio_collaboration.not_invited"),
         };
         Services.AddSingleton<ICollaborationClient>(client);
-        Services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
@@ -89,7 +86,6 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             Own = [MakeDto(tenantId, "Invited", collaborationId)],
         };
         Services.AddSingleton<ICollaborationClient>(client);
-        Services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
 
         var cut = RenderPage();
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".cl-btn--primary")));
@@ -105,7 +101,6 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         var tenantId = Guid.NewGuid();
         var client = new FakeCollaborationClient { Own = [MakeDto(tenantId, "Invited")] };
         Services.AddSingleton<ICollaborationClient>(client);
-        Services.AddSingleton<ITenantRepository>(new FakeTenantRepository());
 
         var cut = RenderPage();
 
@@ -137,8 +132,8 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
             .AddChildContent<CollaborationsPage>());
     }
 
-    private static CollaborationDto MakeDto(Guid tenantId, string status, Guid? id = null) =>
-        new(id ?? Guid.NewGuid(), tenantId, Guid.NewGuid(), Guid.NewGuid(), status, PorukaGranted: false);
+    private static CollaborationDto MakeDto(Guid tenantId, string status, Guid? id = null, string tenantName = "Studio") =>
+        new(id ?? Guid.NewGuid(), tenantId, Guid.NewGuid(), Guid.NewGuid(), status, PorukaGranted: false, TenantName: tenantName);
 
     private static string ExtractRuleBlock(string css, string selector)
     {
@@ -163,23 +158,6 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         }
 
         throw new InvalidOperationException("Could not locate repository root containing FlowOS.sln.");
-    }
-
-    private sealed class FakeTenantRepository : ITenantRepository
-    {
-        private readonly Dictionary<Guid, Tenant> _byId = [];
-
-        public void Add(Tenant tenant) => _byId[tenant.Id.Value] = tenant;
-
-        public Task<Tenant?> FindAsync(TenantId id, CancellationToken cancellationToken) =>
-            Task.FromResult(_byId.GetValueOrDefault(id.Value));
-
-        public Task<Tenant?> FindBySlugAsync(string slug, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task AddAsync(Tenant tenant, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class FakeCollaborationClient : ICollaborationClient

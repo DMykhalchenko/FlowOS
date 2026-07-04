@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Practitioner.Application.Commands;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.Collaborations;
@@ -31,6 +32,7 @@ public sealed class CollaborationClient : ICollaborationClient
     private readonly ResumeCollaborationHandler _resume;
     private readonly EndCollaborationHandler _end;
     private readonly GrantPorukaHandler _grantPoruka;
+    private readonly ITenantRepository _tenants;
 
     public CollaborationClient(
         GetCollaborationsByActorHandler getByActor,
@@ -41,7 +43,8 @@ public sealed class CollaborationClient : ICollaborationClient
         PauseCollaborationHandler pause,
         ResumeCollaborationHandler resume,
         EndCollaborationHandler end,
-        GrantPorukaHandler grantPoruka)
+        GrantPorukaHandler grantPoruka,
+        ITenantRepository tenants)
     {
         _getByActor = getByActor;
         _invite = invite;
@@ -52,10 +55,29 @@ public sealed class CollaborationClient : ICollaborationClient
         _resume = resume;
         _end = end;
         _grantPoruka = grantPoruka;
+        _tenants = tenants;
     }
 
-    public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
-        => _getByActor.HandleAsync(new GetCollaborationsByActorQuery(actorId), cancellationToken);
+    // Batch-resolves each distinct studio's name once (mirrors StudentClient.GetFeedAsync /
+    // FeedSlotMapper) instead of CollaborationsPage doing its own per-render N-lookup loop (#1911).
+    public async Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+    {
+        var collaborations = await _getByActor.HandleAsync(new GetCollaborationsByActorQuery(actorId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (collaborations.Count == 0) return collaborations;
+
+        var tenantNames = new Dictionary<Guid, string>();
+        foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
+        {
+            var tenant = await _tenants.FindAsync(new TenantId(tenantId), cancellationToken).ConfigureAwait(false);
+            tenantNames[tenantId] = tenant?.Name ?? string.Empty;
+        }
+
+        return collaborations
+            .Select(c => c with { TenantName = tenantNames.GetValueOrDefault(c.TenantId, string.Empty) })
+            .ToList();
+    }
 
     public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
         => _invite.HandleAsync(new InviteCollaborationCommand(tenantId, actorId, profileId), cancellationToken);
