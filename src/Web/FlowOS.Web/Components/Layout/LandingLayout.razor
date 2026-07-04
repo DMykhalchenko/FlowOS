@@ -1,6 +1,23 @@
 @inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 
-@* Public marketing surface — always washi light, no studio chrome. *@
-<div class="lp-root" data-theme="light">
+@* Public marketing surface — always washi light, no studio chrome, for anonymous visitors.
+   An authenticated visitor (e.g. confirming a booking mid-session) keeps their own theme instead
+   of being unexpectedly flipped to light (#1990) — the forced-light attribute is only ever set
+   client-side by theme.js on <html>, so simply not overriding it here lets it inherit normally. *@
+<div class="lp-root" data-theme="@(_authenticated ? null : "light")">
     @Body
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _authenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        _authenticated = state.User.Identity?.IsAuthenticated ?? false;
+    }
+}
