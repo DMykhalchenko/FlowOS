@@ -685,6 +685,15 @@
   <data name="ProductList.ColPrice" xml:space="preserve">
     <value>Ціна</value>
   </data>
+  <data name="ProductList.InStock" xml:space="preserve">
+    <value>{0} на складі</value>
+  </data>
+  <data name="ProductList.Available" xml:space="preserve">
+    <value>Доступний</value>
+  </data>
+  <data name="ProductList.Unavailable" xml:space="preserve">
+    <value>Недоступний</value>
+  </data>
   <data name="ProductList.ColStock" xml:space="preserve">
     <value>Залишок</value>
   </data>
