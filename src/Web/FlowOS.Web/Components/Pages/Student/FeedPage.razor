@@ -65,7 +65,7 @@
                              IsHost="@(_active?.Role == FeedRole.Host)"
                              ScrollFree="_scrollFree"
                              ScrollFreeChanged="OnScrollFreeChanged"
-                             SearchText="_query"
+                             SearchText="@_query"
                              OnSearch="OnSearch"
                              OnCreateType="OnCreateType" />
 
