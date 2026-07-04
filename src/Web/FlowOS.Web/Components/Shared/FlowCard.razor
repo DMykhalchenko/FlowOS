@@ -7,7 +7,7 @@
 
 <div class="fc-card @_elementClass fc-depth-@(Math.Min(Depth, 4)) @(Depth == 0 ? "fc-focus" : "") @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
     <div class="fc-avatar">
-        <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" Size="48" />
+        <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" ImageSrc="@_photoUrl" Size="48" />
         @if (Item.BookingId.HasValue)
         {
             <span class="fc-booked-badge" aria-label="@Localizer["Feed.Booked"]">
@@ -16,7 +16,15 @@
         }
     </div>
     <div class="fc-body">
-        <div class="fc-studio">@Item.StudioName</div>
+        @* Context eyebrow — the teacher is the feed-item's focus (#1987), so their name leads; the
+           studio follows. Falls back to the studio alone when no instructor is known. *@
+        <div class="fc-studio">
+            @if (!string.IsNullOrEmpty(Item.InstructorName))
+            {
+                <span class="fc-teacher">@Item.InstructorName</span><span class="fc-ctx-sep" aria-hidden="true"> · </span>
+            }
+            @Item.StudioName
+        </div>
         <div class="fc-title">@Item.Title</div>
         <div class="fc-meta">
             @if (!string.IsNullOrEmpty(Item.Location))
@@ -71,6 +79,7 @@
     [Parameter] public int Depth { get; set; }
 
     private string _initial = "?";
+    private string? _photoUrl;
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private string _elementClass = "fc-card--default";
     private string _avElement = "neutral";
@@ -83,6 +92,9 @@
     {
         var name = !string.IsNullOrEmpty(Item.InstructorName) ? Item.InstructorName : Item.StudioName;
         _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
+
+        // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
+        _photoUrl = string.IsNullOrEmpty(Item.InstructorPhotoUrl) ? null : $"/media/{Item.InstructorPhotoUrl}";
 
         if (Item.AccentElement is { } el)
         {
