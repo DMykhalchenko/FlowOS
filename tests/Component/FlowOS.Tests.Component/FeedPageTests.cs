@@ -42,6 +42,31 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.EndsWith($"/me/event/{slotId}", nav.Uri);
     }
 
+    // TRC-FEED-PROJECTION-001 / #1984 — the feed drum must render its items on first load, driven only
+    // by the default group auto-selection; it must NOT wait for a ring/tab click. Locks the staging
+    // regression "feed appears only after clicking the ring".
+    [Fact]
+    public void Feed_RendersItemsByDefault_WithoutRingInteraction()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(3));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        // No .Click() on the ring/group-bar — the drum and its rows must be present from the first render.
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fd-item").Count));
+        Assert.Single(cut.FindAll(".fd"));
+    }
+
     // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
     // a forward-only range, so recent past events remain visible alongside upcoming ones.
     [Fact]
@@ -89,6 +114,31 @@ public sealed class FeedPageTests : FlowOSTestContext
         private TestEventItem MakeItem() =>
             new(slotId, "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
                 "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null);
+    }
+
+    private sealed class MultiItemFeedStore(int count) : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items())),
+        ];
+
+        private IReadOnlyList<IEventFeedItem> Items() =>
+        [
+            .. Enumerable.Range(0, count).Select(i => new TestEventItem(
+                Guid.NewGuid(), $"Yoga Flow {i}",
+                DateTimeOffset.UtcNow.AddHours(i + 1), DateTimeOffset.UtcNow.AddHours(i + 2),
+                "My Studio", DisciplineElement: null, CapacityTotal: 0, CapacityBooked: null, BookingId: null)),
+        ];
     }
 
     private sealed class WindowCapturingFeedStore : IActiveFeedStore
