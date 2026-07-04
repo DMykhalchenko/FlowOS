@@ -39,6 +39,22 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
         Assert.DoesNotContain("fr-peek", cut.Markup);
     }
 
+    // #1984-adjacent regression: FlowFeedGroupBar forwarded ActiveId to FlowRing as `ActiveId="ActiveId"`
+    // (no @), which Razor compiles as the literal string "ActiveId" rather than the parameter's value.
+    // FlowRing's IndexOf never matched, so it silently fell back to index 0 — the ring always centred
+    // the *first* tab regardless of ActiveId, decoupled from whatever feed group was actually active.
+    // `Assert.Contains(label, cut.Markup)` in the test above doesn't catch this: all three labels are
+    // present in the markup (active + both peeks) regardless of which one is centred.
+    [Fact]
+    public void ActiveTab_IsTheOneCentredInTheRing_NotJustTheFirst()
+    {
+        var cut = Render<FlowFeedGroupBar>(ps => ps
+            .Add(p => p.Tabs, ThreeTabs)
+            .Add(p => p.ActiveId, "schedule"));
+
+        Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
+    }
+
     [Fact]
     public void Toolbar_ConsumerFeed_KeepsFullSearch_AndOmitsCreate()
     {
