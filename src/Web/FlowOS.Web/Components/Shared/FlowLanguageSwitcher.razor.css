@@ -1,6 +1,8 @@
 /* OS-style language indicator (macOS/Cinnamon): a single control showing the ACTIVE language;
-   clicking cycles to the next. Height matches FlowThemeSwitch (32px) so the header utility cluster
-   keeps a single rhythm. */
+   clicking cycles to the next. Kept as a text badge, not converted to an icon (#1962 Q2) — no
+   universal glyph fits an arbitrary language code without misrepresenting language vs. country.
+   Same 40x40 shell as the icon buttons (bell/gear/logout/theme) so the cluster reads as one
+   coherent tray by size and spacing, the way an OS tray mixes icons and short text (e.g. a clock). */
 .flow-lang-switch {
     display: inline-flex;
 }
