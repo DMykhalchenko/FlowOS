@@ -32,7 +32,12 @@
 /* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
    negative margin) so the top feed rows are occluded by it and read as sliding out from underneath. */
 .me-shell ::deep .ftb {
-    position: relative;
+    /* Sticky UNDER the ring (which pins at top:0) so the top controls stay put while the drum scrolls
+       beneath them — previously position:relative let the toolbar scroll away with the content while
+       only the ring stayed (#1984). top = the ring's rendered height (.fr: 23px block padding + a ~37px
+       active cell ≈ 60px); a hair under so the two opaque --paper-1 plates overlap rather than gap. */
+    position: sticky;
+    top: 60px;
     z-index: 1;
     background: var(--paper-1);
     box-shadow: 0 6px 12px -4px rgba(0, 0, 0, .06);
