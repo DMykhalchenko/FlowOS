@@ -39,7 +39,9 @@
     aspect-ratio: 1;
     border-radius: var(--r-sm);
     overflow: hidden;
-    background: var(--paper-2);
+    /* Same washi gradient as Gallery's .gallery-thumb (#2018) — shows through a placeholder image
+       cleanly instead of reading as a flat, broken-looking fill. */
+    background: linear-gradient(135deg, var(--paper-deep), var(--paper-2));
 }
 
 .ml-thumb--skeleton {
@@ -156,7 +158,9 @@
     line-height: 1;
 }
 
-.ml-file-input {
+/* InputFile renders its <input> in its OWN isolation scope (same gotcha as Profile's avatar
+   upload, #1331) — the hide rule must pierce with ::deep or the raw file input stays visible (#2018). */
+::deep .ml-file-input {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -69,7 +69,10 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
     {
         var cut = Render<FlowFeedToolbar>(ps => ps.Add(p => p.AllowsCreate, true));
 
-        Assert.Contains("Створити", cut.Markup);
+        // Labels are localized (#2016): under the invariant/EN test culture they render in English,
+        // never the previously-hardcoded Ukrainian.
+        Assert.Contains("Create", cut.Markup);
+        Assert.DoesNotContain("Створити", cut.Markup);
         Assert.DoesNotContain("type=\"search\"", cut.Markup);  // collapsed behind the лупа until expanded
         Assert.Contains("ftb-icon", cut.Markup);
     }
@@ -83,9 +86,11 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
 
         cut.Find(".ftb-create").Click();
 
+        // Event types + host hint are localized (#2016) — English under the test culture.
         Assert.Contains("ftb-sheet", cut.Markup);
-        Assert.Contains("Заняття", cut.Markup);
-        Assert.Contains("Майстер-клас", cut.Markup);
-        Assert.Contains("Зал і викладач", cut.Markup);   // host-specific hint
+        Assert.Contains("Class", cut.Markup);
+        Assert.Contains("Masterclass", cut.Markup);
+        Assert.Contains("Space", cut.Markup);            // host-specific hint ("Space & instructor…")
+        Assert.DoesNotContain("Заняття", cut.Markup);
     }
 }

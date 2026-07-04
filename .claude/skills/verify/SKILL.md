@@ -68,6 +68,23 @@ Login sets `input[name="Email"]` / `input[name="Password"]` and clicks `button.a
 
 > **Disciplines hard-gate.** Every account with `disciplines.Count == 0` lands in the disciplines onboarding gate (`ShellGateState.HardGateActive`), so `/me/feed` etc. redirect to it. `cdpshot.js` attempts to pass it (real CDP `Input.dispatchMouseEvent` on two chips + Save), but **Blazor Server can resist synthetic clicks** — if the shot still shows the gate, seed disciplines for the account first (bypasses the gate deterministically). The old Playwright [`screenshot.js`](screenshot.js) is retained only as a historical reference — it does not run on this host.
 
+## Sweep every page — `shot-all.js` (contact sheet)
+
+**Use [`shot-all.js`](shot-all.js)** to screenshot many routes at once and get a single self-contained HTML **contact sheet** (thumbnail grid, data-URI images — one shareable file). It reuses `cdpshot.js`'s raw-CDP login + disciplines-gate pass, and logs in **once per account** (clearing cookies between accounts via `Network.clearBrowserCookies`).
+
+```bash
+# 1) launch chromium with a debugging port (same as cdpshot)
+/usr/bin/chromium --headless=new --no-sandbox --remote-debugging-port=9224 --user-data-dir=/tmp/cdp-all about:blank &
+# 2) sweep (built-in manifest = public + student + host routes × mobile/desktop):
+node .claude/skills/verify/shot-all.js 9224 http://<LAN-IP>:5000 .tmp/contact
+#   → .tmp/contact/<account>-<route>-<vp>.png  +  .tmp/contact/contact-sheet.html
+```
+
+Pass a JSON manifest as a 4th arg to override the routes/accounts/viewports:
+`node shot-all.js 9224 <base> .tmp/contact manifest.json` — shape `{ accounts, viewports, routes:[{path,account,label}] }`. Accounts default to the demo-seed logins (`s2.student` / `s7.host`, passwords `Demo!S{N}#2026`); `account:"public"` skips login.
+
+> **Caveat — creator/admin routes hit the disciplines onboarding gate.** `s7.host` (and any account with `disciplines.Count == 0`) lands on the admin/studio disciplines hard-gate, so `/admin/*` shots capture the gate, not the page (synthetic clicks don't stick on Blazor Server). Seed that account's disciplines first for real admin shots. `s2.student` is pre-seeded in the demo profile, so student routes sweep cleanly.
+
 ## Checking the server LAN IP
 
 ```bash

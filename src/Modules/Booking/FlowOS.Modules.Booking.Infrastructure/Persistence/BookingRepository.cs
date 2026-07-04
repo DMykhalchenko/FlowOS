@@ -21,6 +21,9 @@ public sealed class BookingRepository : IBookingRepository
     public Task<int> CountByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(b => b.TenantId == tenantId && b.ClientId == clientId, cancellationToken);
 
+    public async Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(ClientId clientId, CancellationToken cancellationToken)
+        => await _db.Bookings.Where(b => b.ClientId == clientId).OrderBy(b => b.Id).ToListAsync(cancellationToken);
+
     public Task<int> CountConfirmedByClientAsync(TenantId tenantId, ClientId clientId, CancellationToken cancellationToken)
         => _db.Bookings.CountAsync(
             b => b.TenantId == tenantId

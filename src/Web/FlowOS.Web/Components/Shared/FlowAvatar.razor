@@ -143,7 +143,11 @@
             var r = CoreR * 0.85; var drift = 0.0;
             var sb = new StringBuilder("M ");
             var pts = 0;
-            while (r < 51)
+            // Stop well inside the 100x100 viewBox (flat edges sit at r=50): the blur (stdDeviation 3.3,
+            // ~3σ≈10 spread) needs to fully fade before reaching r=50 in EVERY direction, or the square
+            // viewBox clips it hard at the cardinal edges (soft in the corners, hard on the sides) —
+            // reads as a visible rounded-square halo around the avatar instead of an even circular fade (#1988).
+            while (r < 38)
             {
                 drift += Gauss(0.20);
                 var th = theta + drift;

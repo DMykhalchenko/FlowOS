@@ -2,13 +2,10 @@
 @attribute [Authorize]
 @using FlowOS.BuildingBlocks.Application.Errors
 @using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Modules.Platform.Application.Tenants
 @using FlowOS.Modules.Practitioner.Application.Queries
 @using FlowOS.Modules.Practitioner.Domain.Collaborations
 @using FlowOS.Web.Practitioner
 @inject ICollaborationClient CollaborationClient
-@inject ITenantRepository Tenants
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AdminResource> Localizer
 
@@ -42,7 +39,7 @@
             {
                 <div class="cl-card">
                     <div class="cl-card-header">
-                        <div class="cl-studio-name">@StudioLabel(c.TenantId)</div>
+                        <div class="cl-studio-name">@(string.IsNullOrEmpty(c.TenantName) ? Localizer["Collaborations.StudioLabelUnknown"] : c.TenantName)</div>
                         <div class="cl-badges">
                             @if (c.PorukaGranted)
                             {
@@ -134,7 +131,6 @@
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private List<CollaborationDto> _collaborations = [];
-    private Dictionary<Guid, string> _studioNames = [];
     private string? _message;
     private bool _isSuccess;
     private Guid? _busyId;
@@ -168,25 +164,8 @@
 
         var list = await CollaborationClient.GetOwnCollaborationsAsync(actorId.Value, CancellationToken.None);
         _collaborations = list.ToList();
-        await LoadStudioNamesAsync(_collaborations);
         State = _collaborations.Count == 0 ? CollaborationsPageState.Empty : CollaborationsPageState.Loaded;
     }
-
-    // Client-side batch resolve, mirroring FeedSlotMapper.MapAsync — CollaborationDto only carries
-    // TenantId today; adding TenantName to the query/DTO is deferred as a follow-up (#1911).
-    private async Task LoadStudioNamesAsync(List<CollaborationDto> collaborations)
-    {
-        var names = new Dictionary<Guid, string>();
-        foreach (var tenantId in collaborations.Select(c => c.TenantId).Distinct())
-        {
-            var tenant = await Tenants.FindAsync(new TenantId(tenantId), CancellationToken.None);
-            names[tenantId] = tenant?.Name ?? Localizer["Collaborations.StudioLabelUnknown"];
-        }
-        _studioNames = names;
-    }
-
-    private string StudioLabel(Guid tenantId) =>
-        _studioNames.GetValueOrDefault(tenantId, Localizer["Collaborations.StudioLabelUnknown"]);
 
     private async Task AcceptAsync(Guid id)
     {

@@ -7,17 +7,18 @@
 @using Microsoft.AspNetCore.Components.Forms
 @inject IHostCalendarClient Client
 @inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Зали</PageTitle>
+<PageTitle>@Localizer["Venues.Title"]</PageTitle>
 
 <div class="ven-shell">
     <header class="ven-hero">
         <div class="ven-hero-txt">
-            <h1 class="ven-title">Зали</h1>
-            <p class="ven-sub">Управляйте просторами студії</p>
+            <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
+            <p class="ven-sub">@Localizer["Venues.Subtitle"]</p>
         </div>
         <button type="button" class="ven-add" @onclick="OpenCreate">
-            <FlowIcon Name="add" Size="16" />Додати
+            <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
         </button>
     </header>
 
@@ -29,8 +30,8 @@
     else if (_halls.Count == 0 && !_formOpen)
     {
         <div class="ven-empty">
-            <p>Залів ще немає.</p>
-            <button type="button" class="ven-add-cta" @onclick="OpenCreate">Додати зал</button>
+            <p>@Localizer["Venues.Empty"]</p>
+            <button type="button" class="ven-add-cta" @onclick="OpenCreate">@Localizer["Venues.AddHall"]</button>
         </div>
     }
     else
@@ -52,7 +53,7 @@
                     }
                     <div class="ven-card-body">
                         <span class="ven-card-name">@hall.Name</span>
-                        <span class="ven-card-cap">@hall.Capacity ос.</span>
+                        <span class="ven-card-cap">@hall.Capacity @Localizer["Venues.PeopleUnit"]</span>
                         @if (!string.IsNullOrWhiteSpace(hall.Equipment))
                         {
                             <span class="ven-card-eq">@hall.Equipment</span>
@@ -60,12 +61,12 @@
                     </div>
                     <div class="ven-card-acts">
                         <button type="button" class="ven-card-btn" @onclick="@(() => OpenEdit(hall))"
-                                aria-label="Редагувати @hall.Name">
+                                aria-label="@Localizer["Venues.EditAria", hall.Name]">
                             <FlowIcon Name="settings" Size="16" />
                         </button>
                         <button type="button" class="ven-card-btn ven-card-btn--del"
                                 @onclick="@(() => OpenDelete(hall))"
-                                aria-label="Видалити @hall.Name">
+                                aria-label="@Localizer["Venues.DeleteAria", hall.Name]">
                             <FlowIcon Name="remove" Size="16" />
                         </button>
                     </div>
@@ -80,15 +81,15 @@
 {
     <div class="ven-scrim" @onclick="CloseForm"></div>
     <div class="ven-sheet" role="dialog"
-         aria-label="@(_editHall is null ? "Новий зал" : "Редагувати зал")">
+         aria-label="@(_editHall is null ? Localizer["Venues.NewHall"] : Localizer["Venues.EditHall"])">
         <div class="ven-grip" aria-hidden="true"></div>
-        <div class="ven-sheet-title">@(_editHall is null ? "Новий зал" : "Редагувати зал")</div>
+        <div class="ven-sheet-title">@(_editHall is null ? Localizer["Venues.NewHall"] : Localizer["Venues.EditHall"])</div>
 
         @* Photo *@
         <div class="ven-photo-wrap">
             @if (_fPhotoPreview is not null)
             {
-                <img src="@_fPhotoPreview" alt="Фото залу" class="ven-photo-preview" />
+                <img src="@_fPhotoPreview" alt="@Localizer["Venues.PhotoAlt"]" class="ven-photo-preview" />
             }
             else
             {
@@ -98,7 +99,7 @@
             }
             <label class="ven-photo-btn" for="ven-photo-input">
                 <FlowIcon Name="image" Size="14" />
-                Замінити фото
+                @Localizer["Venues.ReplacePhoto"]
             </label>
             <InputFile id="ven-photo-input" class="ven-photo-input"
                        accept="image/*"
@@ -106,15 +107,15 @@
         </div>
 
         @* Name *@
-        <label class="ven-label">Назва <span class="ven-req">*</span></label>
-        <input class="ven-input" type="text" maxlength="120" placeholder="Головний зал"
+        <label class="ven-label">@Localizer["Venues.NameLabel"] <span class="ven-req">*</span></label>
+        <input class="ven-input" type="text" maxlength="120" placeholder="@Localizer["Venues.NamePlaceholder"]"
                value="@_fName"
                @oninput="@(e => _fName = e.Value?.ToString() ?? string.Empty)" />
 
         @* Capacity slider *@
         <label class="ven-label">
-            Місткість <span class="ven-req">*</span>
-            <span class="ven-cap-val">@_fCapacity ос.</span>
+            @Localizer["Venues.CapacityLabel"] <span class="ven-req">*</span>
+            <span class="ven-cap-val">@_fCapacity @Localizer["Venues.PeopleUnit"]</span>
         </label>
         <input class="ven-slider" type="range" min="1" max="500" step="1"
                value="@_fCapacity"
@@ -124,7 +125,7 @@
         </div>
 
         @* Equipment tags *@
-        <label class="ven-label">Обладнання</label>
+        <label class="ven-label">@Localizer["Venues.EquipmentLabel"]</label>
         @if (_fTags.Count > 0)
         {
             <div class="ven-tags" role="list">
@@ -135,14 +136,14 @@
                         @t
                         <button type="button" class="ven-tag-rm"
                                 @onclick="@(() => RemoveTag(t))"
-                                aria-label="Видалити @t">×</button>
+                                aria-label="@Localizer["Venues.RemoveTagAria", t]">×</button>
                     </span>
                 }
             </div>
         }
         <div class="ven-tag-row">
             <input class="ven-input ven-tag-input" type="text" maxlength="80"
-                   placeholder="Дзеркала, килимки…"
+                   placeholder="@Localizer["Venues.EquipmentPlaceholder"]"
                    value="@_tagInput"
                    @oninput="@(e => _tagInput = e.Value?.ToString() ?? string.Empty)"
                    @onkeydown="OnTagKeyDown" />
@@ -159,13 +160,13 @@
         @* Contextual dock *@
         <FlowPlate Class="ven-dock">
             <button type="button" class="ven-dk-btn ven-dk-btn--close" @onclick="CloseForm">
-                <FlowIcon Name="close" Size="17" /><span>Закрити</span>
+                <FlowIcon Name="close" Size="17" /><span>@Localizer["Venues.Close"]</span>
             </button>
             <button type="button" class="ven-dk-btn ven-dk-btn--save"
                     disabled="@(!CanSubmit)"
                     @onclick="SubmitFormAsync">
                 <FlowIcon Name="save" Size="17" />
-                <span>@(_busy ? "…" : "Зберегти")</span>
+                <span>@(_busy ? "…" : Localizer["Venues.Save"])</span>
             </button>
         </FlowPlate>
     </div>
@@ -175,10 +176,10 @@
 @if (_deleteHall is not null)
 {
     <div class="ven-scrim" @onclick="CloseDelete"></div>
-    <div class="ven-sheet" role="dialog" aria-label="Видалити зал">
+    <div class="ven-sheet" role="dialog" aria-label="@Localizer["Venues.DeleteHall"]">
         <div class="ven-grip" aria-hidden="true"></div>
-        <div class="ven-sheet-title">Видалити «@_deleteHall.Name»?</div>
-        <p class="ven-sheet-body">Цю дію не можна скасувати. Заняття, що були в цьому залі, збережуться без прив'язки до залу.</p>
+        <div class="ven-sheet-title">@Localizer["Venues.DeleteConfirm", _deleteHall.Name]</div>
+        <p class="ven-sheet-body">@Localizer["Venues.DeleteBody"]</p>
 
         @if (_notice is not null)
         {
@@ -186,9 +187,9 @@
         }
 
         <div class="ven-sheet-acts">
-            <button type="button" class="ven-ghost" @onclick="CloseDelete">Скасувати</button>
+            <button type="button" class="ven-ghost" @onclick="CloseDelete">@Localizer["Venues.Cancel"]</button>
             <button type="button" class="ven-danger" disabled="@_busy" @onclick="ConfirmDeleteAsync">
-                @(_busy ? "…" : "Видалити")
+                @(_busy ? "…" : Localizer["Venues.Delete"])
             </button>
         </div>
     </div>
@@ -292,7 +293,7 @@
         _notice = null;
         if (file.Size > 5 * 1024 * 1024)
         {
-            _notice = "Файл надто великий (макс. 5 МБ).";
+            _notice = Localizer["Venues.FileTooLarge"];
             return;
         }
         try
@@ -305,7 +306,7 @@
         }
         catch
         {
-            _notice = "Не вдалося завантажити фото. Спробуйте інший файл.";
+            _notice = Localizer["Venues.PhotoUploadError"];
         }
     }
 

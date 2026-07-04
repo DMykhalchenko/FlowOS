@@ -1,4 +1,5 @@
 @using FlowOS.Web.ContentHub
+@inject IStringLocalizer<AdminResource> Localizer
 
 <div class="cbe-root">
     @foreach (var block in Blocks.OrderBy(b => b.Order).ToList())
@@ -13,7 +14,7 @@
                 <FlowButton Text="↓" Style="FlowButtonStyle.Ghost" Size="FlowButtonSize.Small"
                             Disabled="@(Disabled || idx == Blocks.Count - 1)"
                             Click="@(() => MoveDown(captured))" />
-                <span class="cbe-type-badge">@captured.BlockType</span>
+                <span class="cbe-type-badge">@TypeLabel(captured.BlockType)</span>
                 <FlowButton Text="✕" Style="FlowButtonStyle.Destructive" Size="FlowButtonSize.Small"
                             Disabled="@Disabled"
                             Click="@(() => Remove(captured))" />
@@ -196,4 +197,16 @@
         for (var i = 0; i < Blocks.Count; i++)
             Blocks[i].Order = i + 1;
     }
+
+    // Humanized, localized block-type label — never the raw enum name shown uppercased (#2023).
+    private string TypeLabel(string blockType) => blockType switch
+    {
+        "Heading" => Localizer["ContentBlock.Heading"].Value,
+        "RichText" => Localizer["ContentBlock.RichText"].Value,
+        "Cta" => Localizer["ContentBlock.Cta"].Value,
+        "Embed" => Localizer["ContentBlock.Embed"].Value,
+        "Image" => Localizer["ContentBlock.Image"].Value,
+        "Gallery" => Localizer["ContentBlock.Gallery"].Value,
+        _ => blockType,
+    };
 }

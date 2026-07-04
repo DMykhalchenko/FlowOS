@@ -1,17 +1,24 @@
 @* Disciplines category body (admin, shared with the studio-level taxonomy — page-canon settings):
    the studio's own onboarding hard-gate (AdminDisciplineGateState/ShellGateState) also renders this
-   same body via DisciplineGate. Self-contained — loads/saves via IStudioSettingsClient. Shared by the
-   admin settings drum and the /admin/settings/disciplines deep-link fallback. *@
+   same body. This body is always hosted INSIDE the admin settings drum (SettingsPage's own
+   SettingsDrum), so it owns only the picker (DisciplineChips) and wires the contextual dock itself
+   (mirroring StudioSettingsBody et al.) — DisciplineGate owns its OWN category drum + dock and is
+   only for a standalone full-page surface (e.g. Student's /me/settings/disciplines deep link);
+   embedding it here doubled the tab strip (#2019). Self-contained — loads/saves via
+   IStudioSettingsClient. Shared by the admin settings drum and the /admin/settings/disciplines
+   deep-link fallback (which redirects here). *@
 
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using System.Security.Claims
+@implements IDisposable
 @inject IStudioSettingsClient StudioSettings
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject AdminDisciplineGateState Gate
 @inject ShellGateState ShellGate
+@inject ShellDockState Dock
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -23,14 +30,13 @@
 }
 else
 {
-    <DisciplineGate Entries="_all"
-                    Selected="_selected"
-                    OnToggle="Toggle"
-                    OnSave="SubmitAsync"
-                    SaveLabel="@Localizer["Disciplines.Save"]"
-                    CloseTarget="/admin/settings"
-                    HardGate="ShellGate.HardGateActive"
-                    Error="@_error" />
+    @if (Dock.GuideOpen)
+    {
+        <div class="adsb-guide">
+            <p>@Localizer["Disciplines.GuideText"]</p>
+        </div>
+    }
+    <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="@_error" />
 }
 
 @code {
@@ -44,6 +50,27 @@ else
     private string _actor = "system";
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _all = [];
+
+    protected override void OnInitialized()
+    {
+        Dock.Changed += OnDockChanged;
+        Dock.Enter(new DockContext(
+            OnSave: SubmitAsync,
+            SaveLabel: Localizer["Disciplines.Save"],
+            OnClose: () => Nav.NavigateTo("/admin/settings"),
+            CloseLabel: Localizer["Disciplines.Close"],
+            CloseEnabled: !ShellGate.HardGateActive,
+            OnGuide: Dock.ToggleGuide,
+            GuideLabel: "Guide"));
+    }
+
+    private void OnDockChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Dock.Changed -= OnDockChanged;
+        Dock.Exit();
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -62,12 +89,14 @@ else
             .ToList();
 
         _loading = false;
+        Dock.SetCanSave(_selected.Count > 0);
     }
 
     private void Toggle(string name)
     {
         if (!_selected.Add(name))
             _selected.Remove(name);
+        Dock.SetCanSave(_selected.Count > 0);
     }
 
     private async Task SubmitAsync()

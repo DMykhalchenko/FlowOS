@@ -1,30 +1,14 @@
 @page "/discover"
 @attribute [Authorize]
-@using FlowOS.Web.Components.Shared
-@using FlowOS.Web.Feed
-@using FlowOS.Web.Localization
-@using Microsoft.AspNetCore.Authorization
-@inject DiscoveryFeedSource DiscoverySource
 @inject NavigationManager Nav
-@inject IStringLocalizer<PublicResource> Localizer
+@using Microsoft.AspNetCore.Authorization
+@using FlowOS.Web.Feed
 
-<PageTitle>@Localizer["Discover.PageTitle"]</PageTitle>
-
-<div class="disc-shell">
-    <FlowCalendar TItem="DiscoverySlotFeedItemDto"
-                  Mode="CalendarMode.Week"
-                  LoadItems="LoadSlots"
-                  OnItemSelected="NavigateToBooking"
-                  EmptyMessage="@Localizer["Discover.Empty"]" />
-</div>
+@* Discover is no longer a standalone page — it is a flow-feed group in the Стрічка ring (#1986).
+   This route is kept only as a redirect so existing inbound links (dashboard, profile, membership,
+   feed-assist) land on the feed with Discover pre-activated. *@
 
 @code {
-    private Task<IReadOnlyList<DiscoverySlotFeedItemDto>> LoadSlots(DateTimeOffset from, DateTimeOffset to)
-        => DiscoverySource.GetAsync(from, to, CancellationToken.None);
-
-    private void NavigateToBooking(DiscoverySlotFeedItemDto item)
-    {
-        if (!string.IsNullOrEmpty(item.StudioSlug))
-            Nav.NavigateTo($"/s/{item.StudioSlug}/book/{item.SlotId}");
-    }
+    protected override void OnInitialized() =>
+        Nav.NavigateTo($"/me/feed?group={FeedGroupPolicy.DiscoverId}", replace: true);
 }

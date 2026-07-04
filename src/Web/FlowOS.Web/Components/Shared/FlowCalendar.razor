@@ -95,14 +95,23 @@
 
                     @if (c.Items.Count > 0)
                     {
+                        @* Line count adapts to the client device via CSS breakpoint, not a C# check
+                           (layout law, page-canon §2): render up to DesktopMaxLines here, then CSS
+                           hides the tail beyond MobileMaxLines on narrow viewports. Two pre-computed
+                           "+N" labels (one per tier) so the remainder count always matches what's
+                           actually visible at the active breakpoint (#2014). *@
                         <div class="fcal-lines" aria-hidden="true">
-                            @foreach (var it in c.Items.Take(MaxLines))
+                            @foreach (var it in c.Items.Take(DesktopMaxLines))
                             {
                                 <span class="fcal-line @LineClass(it)"></span>
                             }
-                            @if (c.Items.Count > MaxLines)
+                            @if (c.Items.Count > MobileMaxLines)
                             {
-                                <span class="fcal-more">@Localizer["Calendar.MoreEvents", c.Items.Count - MaxLines]</span>
+                                <span class="fcal-more fcal-more--mobile">@Localizer["Calendar.MoreEvents", c.Items.Count - MobileMaxLines]</span>
+                            }
+                            @if (c.Items.Count > DesktopMaxLines)
+                            {
+                                <span class="fcal-more fcal-more--desktop">@Localizer["Calendar.MoreEvents", c.Items.Count - DesktopMaxLines]</span>
                             }
                         </div>
                     }
@@ -172,15 +181,18 @@
             {
                 var d = day;
                 <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "")">
-                    <div class="fcal-week-dayhdr">
+                    <button type="button"
+                            class="fcal-week-dayhdr"
+                            aria-label="@d.Date.ToString("d MMMM")"
+                            @onclick="() => SelectWeekDay(d.Date)">
                         <span class="fcal-week-dayname">@d.DayName</span>
                         <span class="fcal-week-daynum">@d.DayNum</span>
-                    </div>
+                    </button>
                     @foreach (var item in d.Items)
                     {
                         var it = item;
                         <div class="fcal-week-item">
-                            <FlowCard Item="@it" OnOpen="@(() => OnItemSelected.InvokeAsync(it))" />
+                            <FlowCard Item="@it" OnOpen="@(() => SelectWeekDayAndOpen(d.Date, it))" />
                         </div>
                     }
                 </div>
@@ -190,7 +202,10 @@
 </div>
 
 @code {
-    private const int MaxLines = 5;
+    // Event-line count adapts to the client device (#2014) via the CSS breakpoint below, not a
+    // hardcoded count — mobile cells are too narrow for 5 legible lines at 70% width.
+    private const int MobileMaxLines = 3;
+    private const int DesktopMaxLines = 5;
 
     [Parameter]
     public CalendarMode Mode { get; set; } = CalendarMode.Month;
@@ -231,6 +246,9 @@
     // Week state.
     private DateTimeOffset _weekStart;
     private List<WeekDay> _weekDays = [];
+    // The day the user actually picked (day header or an item within it) — distinct from the
+    // week-window start, which is only the fallback until a real selection is made (#2014).
+    private DateOnly? _selectedWeekDay;
 
     private int _modeIndex => _mode == CalendarMode.Week ? 0 : 1;
     private string[] _modeLabels => [Localizer["Calendar.ModeWeek"], Localizer["Calendar.ModeMonth"]];
@@ -247,7 +265,7 @@
         {
             var date = _mode == CalendarMode.Month
                 ? (_panelDay?.Date ?? new DateOnly(_year, _month, 1))
-                : DateOnly.FromDateTime(_weekStart.UtcDateTime);
+                : (_selectedWeekDay ?? DateOnly.FromDateTime(_weekStart.UtcDateTime));
             return date.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture);
         }
     }
@@ -268,6 +286,7 @@
         if (next == _mode) return;
         _mode = next;
         ClosePanel();
+        _selectedWeekDay = null;
         await LoadAsync();
     }
 
@@ -281,6 +300,7 @@
         else
         {
             _weekStart -= TimeSpan.FromDays(7);
+            _selectedWeekDay = null;
         }
         await LoadAsync();
     }
@@ -295,8 +315,17 @@
         else
         {
             _weekStart += TimeSpan.FromDays(7);
+            _selectedWeekDay = null;
         }
         await LoadAsync();
+    }
+
+    private void SelectWeekDay(DateOnly date) => _selectedWeekDay = date;
+
+    private Task SelectWeekDayAndOpen(DateOnly date, TItem item)
+    {
+        _selectedWeekDay = date;
+        return OnItemSelected.InvokeAsync(item);
     }
 
     private async Task Reload() => await LoadAsync();

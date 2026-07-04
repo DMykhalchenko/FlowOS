@@ -2,9 +2,10 @@
    decides). Tonal plate holding: scroll-mode тумблер (canon Switch) · adaptive search · «Створити».
    Consumer feeds keep the full search and omit «Створити»; creator feeds collapse search to an icon
    and carry «Створити», which opens a role-specific bottom-sheet of event types (component-canon §6a). *@
+@inject IStringLocalizer<PublicResource> Localizer
 
 <div class="ftb">
-    <FlowSegmented Items="@(new[] { ByOneLabel, FreeLabel })"
+    <FlowSegmented Items="@(new[] { ByOneText, FreeText })"
                    ActiveIndex="@(ScrollFree ? 1 : 0)"
                    ActiveIndexChanged="OnScrollChanged"
                    Divided="true"
@@ -15,17 +16,17 @@
         {
             <span class="ftb-lupa" aria-hidden="true"><FlowIcon Name="search" Size="16" /></span>
             <input class="ftb-input" type="search" value="@_query"
-                   placeholder="@SearchPlaceholder" aria-label="@SearchPlaceholder"
+                   placeholder="@SearchText2" aria-label="@SearchText2"
                    @oninput="OnInput" />
             @if (AllowsCreate)
             {
-                <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetLabel">✕</button>
-                <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmLabel">✓</button>
+                <button type="button" class="ftb-x" @onclick="ResetSearch" aria-label="@ResetText">✕</button>
+                <button type="button" class="ftb-ok" @onclick="ConfirmSearch" aria-label="@ConfirmText">✓</button>
             }
         }
         else
         {
-            <button type="button" class="ftb-icon" @onclick="ExpandSearch" aria-label="@SearchPlaceholder">
+            <button type="button" class="ftb-icon" @onclick="ExpandSearch" aria-label="@SearchText2">
                 <FlowIcon Name="search" Size="18" />
             </button>
         }
@@ -34,7 +35,7 @@
     @if (AllowsCreate)
     {
         <button type="button" class="ftb-create" @onclick="ToggleCreate" aria-haspopup="dialog" aria-expanded="@_createOpen">
-            <span class="ftb-plus" aria-hidden="true">+</span>@CreateLabel
+            <span class="ftb-plus" aria-hidden="true">+</span>@CreateText
         </button>
     }
 </div>
@@ -42,9 +43,9 @@
 @if (_createOpen)
 {
     <div class="ftb-scrim" @onclick="CloseCreate"></div>
-    <div class="ftb-sheet" role="dialog" aria-label="@CreateLabel">
+    <div class="ftb-sheet" role="dialog" aria-label="@CreateText">
         <div class="ftb-grip" aria-hidden="true"></div>
-        <div class="ftb-sheet-hint">@(IsHost ? HostHint : TeacherHint)</div>
+        <div class="ftb-sheet-hint">@(IsHost ? HostHintText : TeacherHintText)</div>
         @foreach (var t in EventTypes)
         {
             var type = t;
@@ -65,20 +66,31 @@
     [Parameter] public EventCallback<string> OnSearch { get; set; }
     [Parameter] public EventCallback<string> OnCreateType { get; set; }
 
-    [Parameter] public string SearchPlaceholder { get; set; } = "Пошук";
-    [Parameter] public string CreateLabel { get; set; } = "Створити";
-    [Parameter] public string ByOneLabel { get; set; } = "по одному";
-    [Parameter] public string FreeLabel { get; set; } = "вільно";
-    [Parameter] public string ConfirmLabel { get; set; } = "Застосувати";
-    [Parameter] public string ResetLabel { get; set; } = "Скинути";
-    [Parameter] public string HostHint { get; set; } = "Зал і викладач — у наступному кроці";
-    [Parameter] public string TeacherHint { get; set; } = "Ти — викладач цього заняття";
+    // Optional label overrides; when null they fall back to the localized defaults (#2016 — the
+    // previous hardcoded Ukrainian defaults leaked under the EN locale).
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public string? CreateLabel { get; set; }
+    [Parameter] public string? ByOneLabel { get; set; }
+    [Parameter] public string? FreeLabel { get; set; }
+    [Parameter] public string? ConfirmLabel { get; set; }
+    [Parameter] public string? ResetLabel { get; set; }
+    [Parameter] public string? HostHint { get; set; }
+    [Parameter] public string? TeacherHint { get; set; }
 
-    private static readonly (string Key, string Label)[] EventTypes =
+    private string SearchText2 => SearchPlaceholder ?? Localizer["Feed.Search"];
+    private string CreateText => CreateLabel ?? Localizer["Feed.Create"];
+    private string ByOneText => ByOneLabel ?? Localizer["Feed.ScrollByOne"];
+    private string FreeText => FreeLabel ?? Localizer["Feed.ScrollFree"];
+    private string ConfirmText => ConfirmLabel ?? Localizer["Feed.SearchApply"];
+    private string ResetText => ResetLabel ?? Localizer["Feed.SearchReset"];
+    private string HostHintText => HostHint ?? Localizer["Feed.CreateHintHost"];
+    private string TeacherHintText => TeacherHint ?? Localizer["Feed.CreateHintTeacher"];
+
+    private (string Key, string Label)[] EventTypes =>
     [
-        ("class", "Заняття"),
-        ("series", "Серія занять"),
-        ("masterclass", "Майстер-клас"),
+        ("class", Localizer["Feed.EventTypeClass"]),
+        ("series", Localizer["Feed.EventTypeSeries"]),
+        ("masterclass", Localizer["Feed.EventTypeMasterclass"]),
     ];
 
     private string _query = string.Empty;

@@ -77,24 +77,61 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".fc-card--wood"));
     }
 
+    // ── Teacher aura + photo (#1987) ─────────────────────────────────────────
+
+    [Fact]
+    public void FlowCard_WithAccentElement_LightsAvatarAura()
+    {
+        // The nebula aura gradient (id "nbo-…") only renders when FlowAvatar has an element → _hasAura.
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(element: "fire")));
+        Assert.Contains("nbo-", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowCard_WithoutAccentElement_RendersNoAura()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
+        Assert.DoesNotContain("nbo-", cut.Markup);
+    }
+
+    [Fact]
+    public void FlowCard_WithInstructor_EyebrowLeadsWithTeacherThenStudio()
+    {
+        var eyebrow = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem())).Find(".fc-studio").TextContent;
+
+        Assert.Contains("Олена", eyebrow);       // teacher surfaced (Q2a)
+        Assert.Contains("My Studio", eyebrow);    // studio follows
+        Assert.True(eyebrow.IndexOf("Олена", StringComparison.Ordinal)
+                  < eyebrow.IndexOf("My Studio", StringComparison.Ordinal), "teacher must lead the eyebrow");
+    }
+
+    [Fact]
+    public void FlowCard_WithInstructorPhoto_ForwardsMediaUrlToAvatar()
+    {
+        // FlowCard builds the /media/{ref} URL from the raw avatar ref and forwards it as the avatar photo.
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem(photoRef: "avatars/teacher-7.jpg")));
+        Assert.Contains("/media/avatars/teacher-7.jpg", cut.Markup);
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static TestEventItem MakeItem(string? element = null, Guid? bookingId = null) =>
+    private static TestEventItem MakeItem(
+        string? element = null, Guid? bookingId = null, string? photoRef = null) =>
         new(Guid.NewGuid(), "Yoga Flow", DateTimeOffset.UtcNow.AddHours(1),
-            DateTimeOffset.UtcNow.AddHours(2), "My Studio", element, 6, 2, bookingId);
+            DateTimeOffset.UtcNow.AddHours(2), "My Studio", element, 6, 2, bookingId, "Олена", photoRef);
 
     private sealed record TestEventItem(
         Guid Id, string Title,
         DateTimeOffset StartUtc, DateTimeOffset EndUtc,
         string StudioName, string? DisciplineElement,
         int CapacityTotal, int? CapacityBooked,
-        Guid? BookingId) : IEventFeedItem
+        Guid? BookingId, string? InstructorNameValue, string? InstructorPhotoRef) : IEventFeedItem
     {
         DateTimeOffset IFeedItem.FeedTime => StartUtc;
         string? IFeedItem.AccentElement => DisciplineElement;
         FeedItemKind IFeedItem.Kind => FeedItemKind.Schedule;
-        string? IEventFeedItem.InstructorName => null;
-        string? IEventFeedItem.InstructorPhotoUrl => null;
+        string? IEventFeedItem.InstructorName => InstructorNameValue;
+        string? IEventFeedItem.InstructorPhotoUrl => InstructorPhotoRef;
         string? IEventFeedItem.StudioPhotoUrl => null;
         string? IEventFeedItem.Location => null;
     }

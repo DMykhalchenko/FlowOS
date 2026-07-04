@@ -20,6 +20,9 @@ public sealed class MembershipRepository : IMembershipRepository
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken cancellationToken)
         => _db.Memberships.CountAsync(m => m.TenantId == tenantId && m.ClientId == clientId, cancellationToken);
 
+    public async Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken cancellationToken)
+        => await _db.Memberships.Where(m => m.ClientId == clientId).OrderBy(m => m.Id).ToListAsync(cancellationToken);
+
     public Task AddAsync(Membership membership, CancellationToken cancellationToken)
     {
         _db.Memberships.Add(membership);

@@ -27,6 +27,8 @@ file sealed class FakeMembershipRepository : IMembershipRepository
         => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.TenantId == tenantId && m.ClientId == clientId).Skip(skip).Take(take).ToList());
     public Task<int> CountByClientAsync(TenantId tenantId, MembershipClientId clientId, CancellationToken ct)
         => Task.FromResult(_store.Count(m => m.TenantId == tenantId && m.ClientId == clientId));
+    public Task<IReadOnlyList<Membership>> GetByClientAcrossTenantsAsync(MembershipClientId clientId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<Membership>>(_store.Where(m => m.ClientId == clientId).ToList());
     public Task AddAsync(Membership m, CancellationToken ct) { _store.Add(m); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
 }
@@ -40,6 +42,8 @@ file sealed class FakeBookingRepository : IBookingRepository
         => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.TenantId == t && b.ClientId == c).Skip(skip).Take(take).ToList());
     public Task<int> CountByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
         => Task.FromResult(_store.Count(b => b.TenantId == t && b.ClientId == c));
+    public Task<IReadOnlyList<BookingAggregate>> GetByClientAcrossTenantsAsync(BkgClientId c, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<BookingAggregate>>(_store.Where(b => b.ClientId == c).ToList());
     public Task<int> CountConfirmedByClientAsync(TenantId t, BkgClientId c, CancellationToken ct)
         => Task.FromResult(_store.Count(b => b.TenantId == t && b.ClientId == c && b.Status == BookingStatus.Confirmed));
     public Task<bool> HasActiveBookingForSlotAsync(TenantId t, BkgClientId c, BkgSlotId s, CancellationToken ct)
