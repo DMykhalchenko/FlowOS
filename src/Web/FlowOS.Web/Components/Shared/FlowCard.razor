@@ -125,16 +125,17 @@
         }
     }
 
-    private static string RelativeDay(DateTime date)
+    // Localized relative day (#2016 — was hardcoded Ukrainian, leaked under the EN locale). The weekday
+    // name uses the current UI culture rather than a fixed uk-UA.
+    private string RelativeDay(DateTime date)
     {
-        var today = DateTime.Today;
-        var diff = (date - today).Days;
+        var diff = (date - DateTime.Today).Days;
         return diff switch
         {
-            -1 => "вчора",
-             0 => "сьогодні",
-             1 => "завтра",
-            >= 2 and <= 6 => date.ToString("ddd", new System.Globalization.CultureInfo("uk-UA")),
+            -1 => Localizer["Feed.RelYesterday"].Value,
+             0 => Localizer["Feed.RelToday"].Value,
+             1 => Localizer["Feed.RelTomorrow"].Value,
+            >= 2 and <= 6 => date.ToString("ddd", System.Globalization.CultureInfo.CurrentUICulture),
             _ => string.Empty,
         };
     }
