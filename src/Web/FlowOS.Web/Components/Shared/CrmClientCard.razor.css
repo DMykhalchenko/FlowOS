@@ -6,7 +6,8 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line-1);
-    background: var(--paper-1);
+    /* Row sits on the page tone, not a per-row --paper-1 fill (#2022, §0). Hover/selected still tint. */
+    background: transparent;
     cursor: pointer;
     transition: background .1s ease;
     min-height: 60px;

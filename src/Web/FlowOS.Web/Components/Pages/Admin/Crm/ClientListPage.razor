@@ -54,13 +54,7 @@ else
                 <p class="flow-inline-message flow-inline-message-error" role="status">@_listMessage</p>
             }
 
-            @if (State == ClientListState.Loading)
-            {
-                <section class="flow-panel flow-state-panel" aria-busy="true">
-                    <p class="flow-muted">@Localizer["ClientList.Loading"]</p>
-                </section>
-            }
-            else if (State == ClientListState.Error)
+            @if (State == ClientListState.Error)
             {
                 <section class="flow-panel flow-state-panel" role="alert">
                     <h2>@Localizer["ClientList.LoadErrorTitle"]</h2>
@@ -72,18 +66,14 @@ else
                                 Click="@RetryAsync" />
                 </section>
             }
-            else if (State == ClientListState.Results)
+            else
             {
-                @if (_clients.Count == 0)
-                {
-                    <section class="flow-panel flow-state-panel">
-                        <h2>@Localizer["ClientList.EmptyTitle"]</h2>
-                        <p>@Localizer["ClientList.EmptyBody"]</p>
-                    </section>
-                }
-                else
-                {
-                    <section class="flow-panel crm-client-list" aria-label="@Localizer["ClientList.ListAria"]">
+                <FlowAdminList Loading="@(State == ClientListState.Loading)"
+                               IsEmpty="@(State == ClientListState.Results && _clients.Count == 0)"
+                               AriaLabel="@Localizer["ClientList.ListAria"]"
+                               LoadingText="@Localizer["ClientList.Loading"]"
+                               EmptyMessage="@Localizer["ClientList.EmptyBody"]">
+                    <ChildContent>
                         @foreach (var client in _clients)
                         {
                             var c = client;
@@ -91,7 +81,8 @@ else
                                            IsSelected="@(_selectedId == c.Id)"
                                            OnSelect="@(() => SelectClientAsync(c.Id))" />
                         }
-
+                    </ChildContent>
+                    <Pagination>
                         @if (_totalPages > 1)
                         {
                             <div class="flow-pagination">
@@ -108,8 +99,8 @@ else
                                             Click="@NextPageAsync" />
                             </div>
                         }
-                    </section>
-                }
+                    </Pagination>
+                </FlowAdminList>
             }
         </Master>
 
