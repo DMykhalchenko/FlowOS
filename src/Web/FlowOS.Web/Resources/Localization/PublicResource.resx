@@ -767,7 +767,7 @@
     <value>Membership</value>
   </data>
   <data name="MyBookings.NoContext" xml:space="preserve">
-    <value>No studio context. Please sign in through a studio link.</value>
+    <value>Please sign in to see your bookings.</value>
   </data>
   <data name="MyBookings.Loading" xml:space="preserve">
     <value>Loading…</value>

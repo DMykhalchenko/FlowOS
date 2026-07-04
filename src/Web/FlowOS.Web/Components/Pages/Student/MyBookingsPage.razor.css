@@ -70,6 +70,15 @@
         color: var(--sumi-4, #b3a68d);
     }
 
+    .me-empty-action {
+        margin-top: 4px;
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--take, #5e7a3f);
+        text-decoration: none;
+    }
+
     .me-cards {
         display: flex;
         flex-direction: column;
@@ -84,6 +93,16 @@
         border-radius: 12px;
         background: var(--paper-2, #f3ecdd);
         border: 1px solid var(--line-1, rgba(42,38,32,.1));
+    }
+
+    /* Studio badge (#2017 — bookings now span studios, so each card names its own) */
+    .me-card-studio {
+        font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: var(--take, #5a7d4a);
     }
 
     .me-card-time {

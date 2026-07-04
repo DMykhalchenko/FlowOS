@@ -767,7 +767,7 @@
     <value>Абонемент</value>
   </data>
   <data name="MyBookings.NoContext" xml:space="preserve">
-    <value>Немає контексту студії. Будь ласка, увійдіть за посиланням студії.</value>
+    <value>Увійдіть, щоб побачити ваші бронювання.</value>
   </data>
   <data name="MyBookings.Loading" xml:space="preserve">
     <value>Завантаження…</value>
