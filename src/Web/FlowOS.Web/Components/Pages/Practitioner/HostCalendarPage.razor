@@ -6,8 +6,9 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IHostCalendarClient Client
 @inject NavigationManager Nav
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Розклад</PageTitle>
+<PageTitle>@Localizer["HostCalendar.Title"]</PageTitle>
 
 <div class="hcal-shell">
     <header class="hcal-nav">
@@ -18,7 +19,7 @@
         <button type="button" class="hcal-nav-btn" @onclick="NextDay">
             <FlowIcon Name="chevron-right" Size="18" />
         </button>
-        <a href="/practitioner/venues" class="hcal-nav-link">Зали</a>
+        <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
     </header>
 
     @if (_loading)
@@ -27,12 +28,12 @@
     }
     else if (_day is null)
     {
-        <p class="hcal-msg" role="alert">Не вдалося завантажити.</p>
-        <button type="button" class="hcal-retry" @onclick="LoadAsync">Спробувати знову</button>
+        <p class="hcal-msg" role="alert">@Localizer["HostCalendar.LoadError"]</p>
+        <button type="button" class="hcal-retry" @onclick="LoadAsync">@Localizer["HostCalendar.Retry"]</button>
     }
     else if (_day.Lanes.Count == 0)
     {
-        <p class="hcal-empty">Немає занять на цей день.</p>
+        <p class="hcal-empty">@Localizer["HostCalendar.Empty"]</p>
     }
     else
     {
@@ -41,7 +42,7 @@
             {
                 <div class="hcal-lane">
                     <div class="hcal-lane-head">
-                        @(lane.HallName ?? "Без залу")
+                        @(lane.HallName ?? Localizer["HostCalendar.NoVenue"])
                     </div>
                     <div class="hcal-lane-slots">
                         @foreach (var slot in lane.Slots)
@@ -53,7 +54,7 @@
                                 {
                                     <span class="hcal-slot-inst">@slot.InstructorName</span>
                                 }
-                                <span class="hcal-slot-cap">@slot.Capacity ос.</span>
+                                <span class="hcal-slot-cap">@slot.Capacity @Localizer["HostCalendar.PeopleUnit"]</span>
                             </div>
                         }
                     </div>
