@@ -65,6 +65,7 @@
         await SelectedChanged.InvokeAsync(null);
     }
 
+    // Show local time, not raw UTC (#2023) — matches FlowCard's ToLocalTime() convention.
     private static string FormatWhen(ScheduleSlotDto slot) =>
-        slot.StartUtc.ToString("ddd, dd MMM · HH:mm") + " UTC";
+        slot.StartUtc.ToLocalTime().ToString("ddd, dd MMM · HH:mm");
 }
