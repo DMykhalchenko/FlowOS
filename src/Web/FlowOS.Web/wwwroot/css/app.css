@@ -1237,12 +1237,10 @@ a {
 }
 
 @media (max-width: 560px) {
+    /* §60: a form's action stays a single inline take-key at its natural width — never a
+       full-width bar. Multiple actions wrap instead of stacking full-bleed (#2043). */
     .flow-form-actions {
-        flex-direction: column;
-    }
-
-    .flow-form-actions .flow-button {
-        width: 100%;
+        flex-wrap: wrap;
     }
 }
 
