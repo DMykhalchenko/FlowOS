@@ -44,17 +44,34 @@ else
                 <p class="@MessageClass" role="status">@_message</p>
             }
 
-            @if (_products.Count > 0 || _loaded)
-            {
-                <section class="flow-panel" aria-label="@Localizer["ProductList.ListAria"]">
-                    <FlowDataGrid TItem="ProductDto"
-                                  Items="@_products"
-                                  Columns="@ProductColumns"
-                                  AllowPaging="false"
-                                  EmptyText="@Localizer["ProductList.EmptyText"]"
-                                  OnRowClick="@SelectProductAsync"
-                                  RowCssClass="@(p => p.Id == _selectedId ? "is-selected" : "")" />
-
+            @* Line-rows on tone (#2040/#2022, §0) — retired the FlowDataGrid HTML table, which also
+               overflowed on mobile (#2020). Products aren't events, so a lightweight product row. *@
+            <FlowAdminList Loading="@(!_loaded)"
+                           IsEmpty="@(_loaded && _products.Count == 0)"
+                           AriaLabel="@Localizer["ProductList.ListAria"]"
+                           LoadingText="@Shared["Common.Loading"]"
+                           EmptyMessage="@Localizer["ProductList.EmptyText"]">
+                <ChildContent>
+                    @foreach (var product in _products)
+                    {
+                        var p = product;
+                        <button type="button"
+                                class="pl-row @(p.Id == _selectedId ? "pl-row--sel" : "")"
+                                @onclick="@(() => SelectProductAsync(p))">
+                            <div class="pl-row-main">
+                                <span class="pl-row-cat">@p.Category</span>
+                                <span class="pl-row-name">@p.Name</span>
+                                <span class="pl-row-meta">
+                                    @Localizer["ProductList.InStock", p.StockCount]
+                                    · @(p.IsAvailable ? Localizer["ProductList.Available"] : Localizer["ProductList.Unavailable"])
+                                </span>
+                            </div>
+                            <span class="pl-row-price">@Money.FromKopecks(p.PriceKopecks).ToDisplay()</span>
+                            <span class="pl-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="18" /></span>
+                        </button>
+                    }
+                </ChildContent>
+                <Pagination>
                     @if (_totalPages > 1)
                     {
                         <div class="flow-pagination">
@@ -71,17 +88,8 @@ else
                                         Click="@NextPageAsync" />
                         </div>
                     }
-                </section>
-            }
-            else if (!_isLoading)
-            {
-                <div class="flow-action-row">
-                    <FlowButton Text="@Localizer["ProductList.LoadProducts"]"
-                                Icon="refresh"
-                                Style="FlowButtonStyle.Secondary"
-                                Click="@LoadFirstPageAsync" />
-                </div>
-            }
+                </Pagination>
+            </FlowAdminList>
         </Master>
 
         <Inspector>
@@ -123,9 +131,6 @@ else
     private int _totalPages;
     private const int PageSize = 20;
     private TenantId? _tenantId;
-
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>> ProductColumns => _columns ??= BuildColumns();
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>>? _columns;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -209,12 +214,4 @@ else
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
 
-    private IReadOnlyList<FlowDataGridColumn<ProductDto>> BuildColumns() =>
-    [
-        new() { Header = Shared["Table.Name"], Value = p => p.Name },
-        new() { Header = Localizer["ProductList.ColCategory"], Value = p => p.Category },
-        new() { Header = Localizer["ProductList.ColPrice"], Value = p => Money.FromKopecks(p.PriceKopecks).ToDisplay() },
-        new() { Header = Localizer["ProductList.ColStock"], Value = p => p.StockCount },
-        new() { Header = Localizer["ProductList.ColAvailable"], Value = p => p.IsAvailable ? Shared["Common.Yes"] : Shared["Common.No"] },
-    ];
 }

@@ -39,8 +39,9 @@ else
         </Toolbar>
 
         <Master>
-            <section class="flow-panel" aria-label="@Localizer["BookingList.FilterAria"]">
-                <h2>@Localizer["BookingList.FilterByClient"]</h2>
+            @* Filter on tone, no .flow-panel box (#2040, §0). *@
+            <section class="bl-filter" aria-label="@Localizer["BookingList.FilterAria"]">
+                <h2 class="bl-filter-title">@Localizer["BookingList.FilterByClient"]</h2>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
                                   SelectedChanged="@OnClientSelectedAsync"
@@ -54,23 +55,28 @@ else
 
             @if (State == BookingListState.Results)
             {
-                @if (_bookings.Count == 0)
-                {
-                    <section class="flow-panel flow-state-panel">
-                        <p class="flow-muted">@Localizer["BookingList.EmptyBody"]</p>
-                    </section>
-                }
-                else
-                {
-                    <section class="flow-panel" aria-label="@Localizer["BookingList.ListAria"]">
-                        <FlowDataGrid TItem="BookingDto"
-                                      Items="@_bookings"
-                                      Columns="@BookingColumns"
-                                      AllowPaging="false"
-                                      EmptyText="@Localizer["BookingList.EmptyBody"]"
-                                      OnRowClick="@SelectBookingAsync"
-                                      RowCssClass="@(b => b.Id == _selectedId ? "is-selected" : "")" />
-
+                @* Line-rows on tone (#2040/#2022, §0) — retired the FlowDataGrid HTML table. *@
+                <FlowAdminList IsEmpty="@(_bookings.Count == 0)"
+                               AriaLabel="@Localizer["BookingList.ListAria"]"
+                               EmptyMessage="@Localizer["BookingList.EmptyBody"]">
+                    <ChildContent>
+                        @foreach (var booking in _bookings)
+                        {
+                            var b = booking;
+                            <button type="button"
+                                    class="bl-row @(b.Id == _selectedId ? "bl-row--sel" : "")"
+                                    @onclick="@(() => SelectBookingAsync(b))">
+                                <div class="bl-row-main">
+                                    <span class="@BadgeClass(b.Status)">@b.Status</span>
+                                    <span class="bl-row-meta">
+                                        @Localizer["BookingList.Requested"]: @b.RequestedAtUtc.ToLocalTime().ToString("g")
+                                    </span>
+                                </div>
+                                <span class="bl-row-go" aria-hidden="true"><FlowIcon Name="chevron-right" Size="18" /></span>
+                            </button>
+                        }
+                    </ChildContent>
+                    <Pagination>
                         @if (_totalPages > 1)
                         {
                             <div class="flow-pagination">
@@ -87,8 +93,8 @@ else
                                             Click="@NextPageAsync" />
                             </div>
                         }
-                    </section>
-                }
+                    </Pagination>
+                </FlowAdminList>
             }
         </Master>
 
@@ -202,9 +208,6 @@ else
 
     private TenantId? _tenantId;
     private BookingListState State { get; set; } = BookingListState.Ready;
-
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BookingColumns => _bookingColumns ??= BuildBookingColumns();
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>>? _bookingColumns;
 
     private string ListMessageClass => _listSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -376,14 +379,6 @@ else
             ? tenantId
             : null;
     }
-
-    private IReadOnlyList<FlowDataGridColumn<BookingDto>> BuildBookingColumns() =>
-    [
-        new() { Header = Shared["Table.Status"], Value = b => b.Status,
-                Template = b => @<span class="@BadgeClass(b.Status)">@b.Status</span> },
-        new() { Header = Localizer["BookingList.Requested"], Value = b => b.RequestedAtUtc.ToString("g") },
-        new() { Header = Localizer["BookingList.ColConfirmed"], Value = b => b.ConfirmedAtUtc?.ToString("g") ?? "—" },
-    ];
 
     private enum BookingListState { Ready, Results, Forbidden }
 }
