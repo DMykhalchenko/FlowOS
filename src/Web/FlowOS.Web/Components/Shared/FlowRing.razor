@@ -8,7 +8,11 @@
 @if (Items.Count > 0)
 {
     <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
-        @if (Items.Count > 1)
+        @* With exactly 2 items, prev and next both wrap to the same single other item — showing
+           it as a peek on both sides reads as three tabs where two are identical (#2026). Only
+           the next-side peek renders in that case; it's still reachable from either direction
+           via GoNext/GoPrev's own wrap logic, just not shown twice. *@
+        @if (Items.Count > 2)
         {
             @if (PrevItem.Locked)
             {
