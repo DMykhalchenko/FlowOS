@@ -2179,4 +2179,181 @@
   <data name="Profile.PracticeQualitiesPractice" xml:space="preserve">
     <value>Практика</value>
   </data>
+  <data name="Payments.Title" xml:space="preserve">
+    <value>Платежі</value>
+  </data>
+  <data name="Payments.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити платежі.</value>
+  </data>
+  <data name="Payments.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
+  </data>
+  <data name="Payments.PendingSubtitle" xml:space="preserve">
+    <value>Очікують підтвердження</value>
+  </data>
+  <data name="Payments.Empty" xml:space="preserve">
+    <value>Немає платежів, що очікують підтвердження.</value>
+  </data>
+  <data name="Payments.ClientFallback" xml:space="preserve">
+    <value>Клієнт</value>
+  </data>
+  <data name="Payments.Record" xml:space="preserve">
+    <value>Записати платіж</value>
+  </data>
+  <data name="Payments.AcceptDialogLabel" xml:space="preserve">
+    <value>Підтвердити платіж</value>
+  </data>
+  <data name="Payments.PaymentMethod" xml:space="preserve">
+    <value>Спосіб оплати</value>
+  </data>
+  <data name="Payments.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Payments.Confirm" xml:space="preserve">
+    <value>Підтвердити</value>
+  </data>
+  <data name="Payments.ClientPlaceholder" xml:space="preserve">
+    <value>Клієнт (ім'я / ID)</value>
+  </data>
+  <data name="Payments.DescPlaceholder" xml:space="preserve">
+    <value>Опис (подія, дата)</value>
+  </data>
+  <data name="Payments.AmountPlaceholder" xml:space="preserve">
+    <value>Сума (грн)</value>
+  </data>
+  <data name="Payments.RecordShort" xml:space="preserve">
+    <value>Записати</value>
+  </data>
+  <data name="Payments.RefundTitle" xml:space="preserve">
+    <value>Повернення</value>
+  </data>
+  <data name="Payments.RefundAmount" xml:space="preserve">
+    <value>Повернення {0}</value>
+  </data>
+  <data name="Payments.RefundReason" xml:space="preserve">
+    <value>Причина повернення</value>
+  </data>
+  <data name="Payments.RefundAction" xml:space="preserve">
+    <value>Повернути</value>
+  </data>
+  <data name="Payments.MethodCash" xml:space="preserve">
+    <value>Готівка</value>
+  </data>
+  <data name="Payments.MethodCashSub" xml:space="preserve">
+    <value>отримано в студії</value>
+  </data>
+  <data name="Payments.MethodPos" xml:space="preserve">
+    <value>Термінал</value>
+  </data>
+  <data name="Payments.MethodPosSub" xml:space="preserve">
+    <value>POS/безконтактно</value>
+  </data>
+  <data name="Payments.MethodOnline" xml:space="preserve">
+    <value>Онлайн</value>
+  </data>
+  <data name="Payments.MethodOnlineSub" xml:space="preserve">
+    <value>переказ / еквайринг</value>
+  </data>
+  <data name="Venues.Title" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="Venues.Subtitle" xml:space="preserve">
+    <value>Управляйте просторами студії</value>
+  </data>
+  <data name="Venues.Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="Venues.Empty" xml:space="preserve">
+    <value>Залів ще немає.</value>
+  </data>
+  <data name="Venues.AddHall" xml:space="preserve">
+    <value>Додати зал</value>
+  </data>
+  <data name="Venues.PeopleUnit" xml:space="preserve">
+    <value>ос.</value>
+  </data>
+  <data name="Venues.EditAria" xml:space="preserve">
+    <value>Редагувати {0}</value>
+  </data>
+  <data name="Venues.DeleteAria" xml:space="preserve">
+    <value>Видалити {0}</value>
+  </data>
+  <data name="Venues.NewHall" xml:space="preserve">
+    <value>Новий зал</value>
+  </data>
+  <data name="Venues.EditHall" xml:space="preserve">
+    <value>Редагувати зал</value>
+  </data>
+  <data name="Venues.PhotoAlt" xml:space="preserve">
+    <value>Фото залу</value>
+  </data>
+  <data name="Venues.ReplacePhoto" xml:space="preserve">
+    <value>Замінити фото</value>
+  </data>
+  <data name="Venues.NameLabel" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="Venues.NamePlaceholder" xml:space="preserve">
+    <value>Головний зал</value>
+  </data>
+  <data name="Venues.CapacityLabel" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="Venues.EquipmentLabel" xml:space="preserve">
+    <value>Обладнання</value>
+  </data>
+  <data name="Venues.RemoveTagAria" xml:space="preserve">
+    <value>Видалити {0}</value>
+  </data>
+  <data name="Venues.EquipmentPlaceholder" xml:space="preserve">
+    <value>Дзеркала, килимки…</value>
+  </data>
+  <data name="Venues.Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Venues.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Venues.DeleteHall" xml:space="preserve">
+    <value>Видалити зал</value>
+  </data>
+  <data name="Venues.DeleteConfirm" xml:space="preserve">
+    <value>Видалити «{0}»?</value>
+  </data>
+  <data name="Venues.DeleteBody" xml:space="preserve">
+    <value>Цю дію не можна скасувати. Заняття, що були в цьому залі, збережуться без прив'язки до залу.</value>
+  </data>
+  <data name="Venues.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Venues.Delete" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Venues.FileTooLarge" xml:space="preserve">
+    <value>Файл надто великий (макс. 5 МБ).</value>
+  </data>
+  <data name="Venues.PhotoUploadError" xml:space="preserve">
+    <value>Не вдалося завантажити фото. Спробуйте інший файл.</value>
+  </data>
+  <data name="HostCalendar.Title" xml:space="preserve">
+    <value>Розклад</value>
+  </data>
+  <data name="HostCalendar.Venues" xml:space="preserve">
+    <value>Зали</value>
+  </data>
+  <data name="HostCalendar.LoadError" xml:space="preserve">
+    <value>Не вдалося завантажити.</value>
+  </data>
+  <data name="HostCalendar.Retry" xml:space="preserve">
+    <value>Спробувати знову</value>
+  </data>
+  <data name="HostCalendar.Empty" xml:space="preserve">
+    <value>Немає занять на цей день.</value>
+  </data>
+  <data name="HostCalendar.NoVenue" xml:space="preserve">
+    <value>Без залу</value>
+  </data>
+  <data name="HostCalendar.PeopleUnit" xml:space="preserve">
+    <value>ос.</value>
+  </data>
 </root>
