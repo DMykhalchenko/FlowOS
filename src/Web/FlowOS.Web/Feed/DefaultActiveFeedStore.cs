@@ -10,17 +10,20 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly TeacherFeedSource _teacher;
     private readonly HostFeedSource _host;
     private readonly NewStudentsFeedSource _newStudents;
+    private readonly DiscoveryFeedSource _discovery;
 
     public DefaultActiveFeedStore(
         StudentFeedSource student,
         TeacherFeedSource teacher,
         HostFeedSource host,
-        NewStudentsFeedSource newStudents)
+        NewStudentsFeedSource newStudents,
+        DiscoveryFeedSource discovery)
     {
         _student = student;
         _teacher = teacher;
         _host = host;
         _newStudents = newStudents;
+        _discovery = discovery;
     }
 
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -41,8 +44,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var all = new List<IEventFeedItem>();
         foreach (var group in GetGroups(actorId, tenantId, roles))
         {
-            // Only time-axis event feeds belong on the calendar; the NewStudents relationship feed is not one.
-            if (group.Role == FeedRole.NewStudents)
+            // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
+            // time-axis) and Discover (public open slots the actor hasn't joined — not their own events).
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover)
                 continue;
             foreach (var item in await group.Loader(from, to))
                 if (seen.Add(item.Id))
@@ -72,11 +76,19 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                     // Window params unused — relationship feed is not time-windowed.
                     groups.Add(Bind(d, (_, _) => _newStudents.GetAsync(actorId, CancellationToken.None)));
                     break;
+                case FeedRole.Discover:
+                    groups.Add(Bind(d, DiscoveryAsync));
+                    break;
             }
         }
 
         return groups;
     }
+
+    // DiscoverySlotFeedItemDto : IEventFeedItem, and IReadOnlyList<out T> is covariant, so the awaited
+    // list converts directly — no per-item projection needed.
+    private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(DateTimeOffset from, DateTimeOffset to)
+        => await _discovery.GetAsync(from, to, CancellationToken.None).ConfigureAwait(false);
 
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
