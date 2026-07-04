@@ -45,33 +45,29 @@ else
                 <p class="@ListMessageClass" role="status">@_listMessage</p>
             }
 
-            @if (State == ScheduleListState.Loading)
-            {
-                <section class="flow-panel" aria-busy="true">
-                    <p class="flow-muted">@Localizer["ScheduleList.Loading"]</p>
-                </section>
-            }
-            else if (_slots.Count == 0)
-            {
-                <section class="flow-panel flow-state-panel">
-                    <p class="flow-muted">@Localizer["ScheduleList.EmptyBody"]</p>
-                </section>
-            }
-            else
-            {
-                <section class="flow-panel" aria-label="@Localizer["ScheduleList.ListAria"]">
-                    <div class="sl-card-list" role="list" aria-label="@Localizer["ScheduleList.ListAria"]">
-                        @foreach (var slot in _slots)
-                        {
-                            var s = slot;
-                            var feedItem = new ScheduleSlotFeedItem(s, StatusLabel(s.Status));
-                            <div role="listitem">
-                                <FlowCard Item="@feedItem"
-                                          OnOpen="@(() => SelectSlotAsync(s))" />
-                            </div>
-                        }
-                    </div>
-
+            <FlowAdminList Loading="@(State == ScheduleListState.Loading)"
+                           IsEmpty="@(_slots.Count == 0)"
+                           AriaLabel="@Localizer["ScheduleList.ListAria"]"
+                           LoadingText="@Localizer["ScheduleList.Loading"]"
+                           EmptyMessage="@Localizer["ScheduleList.EmptyBody"]">
+                <ChildContent>
+                    @foreach (var slot in _slots)
+                    {
+                        var s = slot;
+                        var feedItem = new ScheduleSlotFeedItem(s, StatusLabel(s.Status));
+                        <div role="listitem">
+                            <FlowCard Item="@feedItem"
+                                      OnOpen="@(() => SelectSlotAsync(s))" />
+                        </div>
+                    }
+                </ChildContent>
+                <EmptyAction>
+                    <button type="button" class="flow-btn-link"
+                            @onclick="@(() => Navigation.NavigateTo("/admin/schedule/new"))">
+                        @Localizer["ScheduleList.NewSlot"]
+                    </button>
+                </EmptyAction>
+                <Pagination>
                     @if (_totalPages > 1)
                     {
                         <div class="flow-pagination">
@@ -88,8 +84,8 @@ else
                                         Click="@NextPageAsync" />
                         </div>
                     }
-                </section>
-            }
+                </Pagination>
+            </FlowAdminList>
         </Master>
 
         <Inspector>
