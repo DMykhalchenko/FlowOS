@@ -68,10 +68,13 @@ internal sealed class DemoTeacherPreHostScenario : ISeedScenario
 
         // A few gallery items so the profile renders its feed-drum gallery live. Placeholder 1×1
         // PNGs over the thumb's washi gradient — enough to verify layout without bundling real photos.
+        // Fully transparent (not a solid colour): stretched over the tile it must let the gradient
+        // show through cleanly, not cast a colour tint that reads as a broken image (#2018 — the
+        // previous placeholder was a semi-transparent cyan pixel, alien to the washi palette).
         var uploads = services.GetRequiredService<MediaUploadService>();
         var addGalleryItem = services.GetRequiredService<AddGalleryItemHandler>();
         var placeholderPng = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNk+P+/HgAFhAJ/wlseKgAAAABJRU5ErkJggg==");
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==");
         for (var i = 0; i < 4; i++)
         {
             var mediaRef = await uploads.UploadAsync(
