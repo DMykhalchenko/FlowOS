@@ -515,10 +515,10 @@ a {
 /* ── Cards / panels ── */
 .flow-panel {
     position: relative;
-    border: 1px solid var(--line-1);
-    border-radius: 8px;
-    background: var(--paper-1);
-    padding: var(--space-4);
+    /* §0 lines-not-boxes (#2022): content sits on the page tone — no border, rounded corners, or
+       --paper-1 fill. The rounded plate is reserved for the dock / FlowPlate / Guide (own classes).
+       Vertical rhythm only; horizontal insets come from the page layout (FlowAppView/FlowCreatePanel). */
+    padding: var(--space-2) 0;
 }
 
 .flow-state-panel {
