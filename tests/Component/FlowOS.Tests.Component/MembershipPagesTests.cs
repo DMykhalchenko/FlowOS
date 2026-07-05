@@ -168,6 +168,40 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         });
     }
 
+    // #2042 §0 — the inspector detail renders as line-detail on tone (.flow-detail-list), never wrapped
+    // in a bordered .flow-panel box (that plate is reserved for dock / FlowPlate / Guide).
+    [Fact]
+    public async Task MembershipInspector_Detail_IsLineDetailOnTone_NoPanelBox()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        var membershipId = Guid.NewGuid();
+        var membership = new MembershipDto(
+            membershipId,
+            clientId,
+            "Unlimited monthly",
+            99,
+            "Active",
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"),
+            DateTimeOffset.Parse("2026-07-06T09:00:00Z"));
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+        _membershipClient.MembershipsByTenantAndClient[(tenantId, clientId)] = [membership];
+
+        var cut = RenderMembershipListPage(tenantId);
+        SelectClientViaPicker(cut);
+
+        cut.WaitForAssertion(() => Assert.Contains("Unlimited monthly", cut.Markup));
+        var card = cut.FindComponent<FlowCard>();
+        await cut.InvokeAsync(() => card.Instance.OnOpen.InvokeAsync());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".flow-detail-list")));
+        // Walk to the nearest enclosing <section> (robust to any intermediate wrapper) and assert the
+        // inspector detail is not re-boxed in the reserved .flow-panel plate (§0).
+        var section = cut.Find(".flow-detail-list").Closest("section");
+        Assert.NotNull(section);
+        Assert.DoesNotContain("flow-panel", section!.GetAttribute("class") ?? string.Empty);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderMembershipListPage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));

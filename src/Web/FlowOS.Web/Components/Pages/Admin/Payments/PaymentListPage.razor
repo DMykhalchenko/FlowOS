@@ -109,7 +109,7 @@ else
         <Inspector>
             @if (_selectedPayment is not null)
             {
-                <section class="flow-panel" aria-label="@Localizer["PaymentList.InspectorAria"]">
+                <section aria-label="@Localizer["PaymentList.InspectorAria"]">
                     <dl class="flow-detail-list">
                         <div><dt>@Localizer["PaymentList.ColAmount"]</dt><dd>@Money.FromKopecks(_selectedPayment.AmountKopecks).ToDisplay()</dd></div>
                         <div><dt>@Localizer["PaymentList.ColDescription"]</dt><dd>@_selectedPayment.Description</dd></div>

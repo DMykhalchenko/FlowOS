@@ -96,7 +96,7 @@ else
                     <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
                 }
 
-                <section class="flow-panel" aria-label="@Localizer["ScheduleList.InspectorAria"]">
+                <section aria-label="@Localizer["ScheduleList.InspectorAria"]">
                     <dl class="flow-detail-list">
                         <div><dt>@Localizer["ScheduleList.ColTitle"]</dt><dd>@_selectedSlot.Title</dd></div>
                         <div><dt>@Localizer["ScheduleList.Start"]</dt><dd>@ScheduleTimeFormatter.ToStudioLocal(_selectedSlot.StartUtc, _studioTimeZone)</dd></div>

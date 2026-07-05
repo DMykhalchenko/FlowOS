@@ -83,7 +83,7 @@ else
                     <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
                 }
 
-                <section class="flow-panel" aria-label="@Localizer["OrderList.InspectorAria"]">
+                <section aria-label="@Localizer["OrderList.InspectorAria"]">
                     <dl class="flow-detail-list">
                         <div><dt>@Localizer["OrderList.ColTotal"]</dt><dd>@Money.FromKopecks(_selectedOrder.TotalKopecks).ToDisplay()</dd></div>
                         <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedOrder.Status)">@_selectedOrder.Status</span></dd></div>
