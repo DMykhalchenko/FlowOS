@@ -9,7 +9,7 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done — **consolidation B1 (code-verified 2→1)** |
 
-The horizontal **wrap-around ring** (a barrel turned sideways): active cell **centred**, ±1 neighbours **peek** (scale + opacity, same width), the ring **wraps**, with fixed vertical **stripe separators** and a snap ratchet (one at a time). One primitive for **both** the Стрічка feed-group ring (§6a) **and** the settings-category drum (§4a).
+The horizontal **wrap-around ring** (a barrel turned sideways): active cell **centred**, ±1 neighbours **peek** (scale + opacity, same width — **flat, no `rotateY` tilt**), the ring **rotates** on ratchet (the whole track slides one position, labels moving together), **wraps**, with fixed vertical **stripe separators** and a snap ratchet (one at a time). One primitive for **both** the Стрічка feed-group ring (§6a) **and** the settings-category drum (§4a).
 
 **Why one component (verified):** `SettingsCategoryDrum`'s own header says *"Modelled on FlowFeedGroupBar's ring geometry, kept self-contained"* — a deliberate duplicate. Both share `role=tablist`, prev-peek / active / next-peek, wrap-ring `(i±1+n)%n`, `_enterClass` (rp/rn enter direction), stripe separators, `ActiveId` / `OnActivate` / `IndexOf`. Only the **cell decoration** differs.
 
@@ -29,7 +29,7 @@ Cell decoration by data present: `Count` → count badge (feed groups); `Filled`
 
 ## Behaviour (canon §6a)
 
-- Active centred + full contrast (take glow on labels where the surface lights it); neighbours peek via `rotateY`/scale + opacity; wrap after last→first; **fixed vertical stripe separators** (px height, not %); snap ratchet one-at-a-time; enter animation carries direction (prev/next).
+- Active centred + full contrast (take glow on labels where the surface lights it); neighbours peek via **scale + opacity only** — **flat, labels never tilt or distort** (§6a: rotation must never distort the text you read; the barrel is foreshortened by scale, not `rotateY`/`perspective`); wrap after last→first; **fixed vertical stripe separators** (px height, not %); snap ratchet one-at-a-time. **The ratchet reads as the ring ROTATING:** the whole track **translates** by one position (labels slide together, the new centre arriving from the edge — cf. эталон `flow-feeds.html` `.ftrack{transition:transform}`), not a discrete per-label swap; direction (prev/next) carried by the slide.
 - All cells same width — the active is **contrast, not size**.
 - Locked peek: shows lock glyph, `aria-disabled`, non-navigable.
 

@@ -29,14 +29,25 @@ Source-of-truth hierarchy for repository knowledge:
 
 ## How to Start Any Task
 
-For any non-trivial AI-assisted work:
+**Operating procedure (not optional).** The tool-first workflow — session start, `flowos msg watch` subscription, `flowos issue get --context`, the planning loop, community-bug intake, and flowos-first-vs-raw-`gh` — is the shared **FlowOS Operating Procedure**: synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`; do **not** edit the copy — reconcile to source). It is enforced, not advisory. The mandatory session-start block (verbatim, FOP §1):
 
-1. **Read `.tmp/flowos/context-index/flowos-context-guide.md`** — a pre-computed, ranked doc map for every workflow. Load the rank-1 files for the relevant workflow instead of broad folders. If missing, run `flowos sync` (requires the daemon running — `flowos deploy start -d`). Use `docs/README.md` to find a doc by area.
-2. Read this file.
-3. Consult `docs/process/context-routing.md` for command/task routing and knowledge ownership.
-4. Read only the repository documentation relevant to the requested task.
-5. Inspect the current implementation and repository format before proposing changes.
-6. Delegate to the appropriate subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
+> **Before any non-trivial work, in order:**
+> 1. `flowos status` — current work context, daemon health, staleness of every local data source. If the daemon is unreachable, see the [Daemon unavailable fallback](#implementation-lifecycle) before proceeding.
+> 2. **Subscribe to the team channel** — start a persistent `flowos msg watch` under a supervising loop *before* starting work, not after. An agent that isn't watching silently misses peer dispatches, collision flags, and CI/stuck-agent alerts.
+> 3. Read `.tmp/flowos/context-index/flowos-context-guide.md` — the ranked doc map; load the rank-1 docs for the workflow instead of guessing folders (rebuild via `flowos sync` / `flowos context rebuild` if stale). Use `docs/README.md` to find a doc by area.
+> 4. Read this file for the FlowOS domain rules the FOP doesn't cover.
+
+**Per task:** load the issue with **`flowos issue get <N> --context --diagrams --diff --related --pr-comments`** (this is docs-into-task + diagram pointers — not `gh issue view`), then `flowos issue start <N>`. **Flowos-first — never reach for raw `gh`/API when a `flowos` command exists** (FOP §3). Then consult `docs/process/context-routing.md` for FlowOS routing; read only the docs relevant to the task; inspect the current implementation and repo format before proposing changes; delegate to a subagent in `.claude/agents/` when one fits (see [Subagents](#subagents)).
+
+### Before any UI change — canon-check hard gate
+
+Before **any** change under `src/Web/**` (page, component, style, animation), STOP and load the canon FIRST — this is per-touch, not optional or once-per-session:
+
+1. Resolve the target to its canon: `docs/ui/components/<Name>/{spec.md, mockup.html}` (a component) or `docs/ui/pages/<route>/{spec.md, mockup.html}` (a page), plus the relevant `component-canon.md` / `page-canon.md` section and any `brand-assets/` эталон the spec cites.
+2. Read them. If the design must change, update the canon **spec-first** (mockup + spec + §) BEFORE writing code.
+3. **Never invent a parallel mockup/artifact.** If canon is missing, STOP and flag it — do not guess.
+
+The `frontend-ux` skill Step 2 *is* this check. Tooling to surface a component/page's canon: `flowos canon <component|route>` (flowos-ops#263).
 
 **Daemon-maintained artifacts** — read these instead of querying GitHub directly: `.tmp/flowos/state/github-state.json` (daily GitHub snapshot), `.tmp/flowos/context-index/flowos-context-guide.md` (ranked doc map, rebuilt every commit), and `docs/reports/{project-health,current-iteration,release-readiness}.md`. Full table, freshness, and the 48-hour staleness rule are in the `flowos-tooling` skill.
 
