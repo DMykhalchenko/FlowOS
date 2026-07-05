@@ -2,44 +2,61 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FlowRing — one primitive, two uses</title>
 <!-- Consolidation B1: FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing. Horizontal wrap ring:
-     active centred, peek neighbours (scale+opacity, same width), fixed stripe separators, wrap-around.
-     Cell decoration: count (feed) | ✓ filled (settings) | lock (gated). CLICK a peek to ratchet.
-     Tokens mirrored from radzen-theme.css (light + dark). -->
+     the RING ROTATES — clicking a peek slides the whole track by one position (labels move together,
+     carousel), the new centre arriving from the edge. Flat, NO 3D: off-centre cells recede via
+     scale+opacity only — §6a "rotation must never distort the text you read" (ratified smith;
+     эталон brand-assets/pages/flow-feeds.html). Active centred, crisp, lit. Fixed stripe separators,
+     wrap-around. Cell decoration: count (feed) | ✓ filled (settings) | lock (gated).
+     CLICK a peek to ratchet. Tokens mirrored from radzen-theme.css (light + dark). -->
 <style>
 :root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--take:#5e7a3f;--take-glow:rgba(94,122,63,.34);--sep:rgba(137,126,108,.6)}
 html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--take:#8fb15f;--take-glow:rgba(143,177,95,.4);--sep:rgba(123,114,97,.6)}
 *{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:26px 20px 60px}
-h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:600px;line-height:1.5}
+h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 22px;max-width:620px;line-height:1.5}
 .tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-2);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
 h2{font-size:12px;font-weight:600;color:var(--sumi-3);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 10px}
 .stage{background:var(--paper);border-radius:16px;padding:24px 12px}
 .cap{font-size:11px;color:var(--sumi-4);margin-top:10px;text-align:center}
-.ring{display:flex;align-items:center;justify-content:center;gap:0;min-height:64px}
-.cell{width:132px;flex:0 0 132px;display:flex;align-items:center;justify-content:center;gap:7px;padding:12px 8px;position:relative;transition:opacity .3s,transform .3s;cursor:pointer;text-align:center}
-.peek{opacity:.4;transform:scale(.86)}
-.active{opacity:1;transform:scale(1);cursor:default}
-.active .lbl{color:var(--sumi);font-weight:700}
-.active.lit .lbl{color:var(--take)}
-.lbl{font-size:14px;color:var(--sumi-3);font-weight:600}
-.badge{font-size:11px;color:var(--sumi-3);background:none}
-.active .badge{color:var(--take)}
+
+/* Viewport: fixed frame, edges roll off via mask. NO perspective — the ring is flat. */
+.ring{position:relative;height:64px;overflow:hidden;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);
+          mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+/* Track: the whole ring; it TRANSLATES to centre the active cell — the rotation everyone sees. */
+.track{position:absolute;top:0;left:0;height:100%;display:flex;align-items:center;
+  transition:transform .28s cubic-bezier(.4,0,.2,1);will-change:transform}
+/* Cell: same width always (active is contrast, not size). Off-centre recede = scale+opacity, flat. */
+.cell{flex:0 0 132px;height:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 8px;
+  position:relative;cursor:pointer;text-align:center;
+  transition:transform .28s cubic-bezier(.4,0,.2,1),opacity .28s ease}
+.cell.d0{transform:scale(1);opacity:1;cursor:default}
+.cell.d1{transform:scale(.86);opacity:.5}
+.cell.d2{transform:scale(.72);opacity:.22}
+.lbl{font-size:14px;color:var(--sumi-3);font-weight:600;white-space:nowrap}
+.cell.d0 .lbl{color:var(--sumi);font-weight:700}
+.cell.d0.lit .lbl{color:var(--take);text-shadow:0 0 8px var(--take-glow)}
+.badge{min-width:16px;height:16px;padding:0 4px;border-radius:8px;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;color:var(--sumi-3);background:none}
+.cell.d0 .badge{color:var(--paper);background:var(--take);box-shadow:0 0 6px var(--take-glow)}
 .chk{width:15px;height:15px;stroke:var(--take);fill:none;stroke-width:2.1}
 .lk{width:13px;height:13px;stroke:var(--sumi-4);fill:none;stroke-width:1.9}
 .cell.locked{cursor:not-allowed}
-.stripe{width:1px;height:20px;background:var(--sep);flex:0 0 1px}
+/* Fixed-height stripe separators (px, not % — a % collapses to 0 on the auto-height row). */
+.stripe{flex:0 0 1px;width:1px;height:20px;background:var(--sep);border-radius:1px;align-self:center}
+@media (prefers-reduced-motion:reduce){.track,.cell{transition:none}}
 </style></head><body>
 <button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
 <h1>FlowRing — one primitive, two uses</h1>
-<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. Active centred, peek neighbours, fixed stripe separators, wrap-around. Cell decoration = count / ✓ / lock. <b>Click a peek to ratchet.</b></p>
+<p class="sub">Consolidation B1: <b>FlowFeedGroupBar + SettingsCategoryDrum → one FlowRing</b>. The <b>ring rotates</b> — click a peek and the whole track slides one position (labels move together, new centre arrives from the edge). <b>Flat, no 3D tilt</b> — off-centre cells recede via scale+opacity only (§6a: rotation must never distort the text). Active centred, lit. Fixed stripe separators, wrap-around. Cell = count / ✓ / lock.</p>
 
 <h2>Use 1 · Стрічка feed-groups (cell = count)</h2>
-<div class="stage"><div class="ring" id="feed"></div>
-  <div class="cap">Актуальне · Розклад · Нові учні · Студія — active lit + count. Same width; active is contrast not size.</div>
+<div class="stage"><div class="ring" id="feed"><div class="track"></div></div>
+  <div class="cap">Актуальне · Розклад · Нові учні · Студія — active lit + count. Same width; active is contrast, not size. Click a side label → the ring turns to it.</div>
 </div>
 
 <h2>Use 2 · settings-category drum (cell = ✓ filled / lock)</h2>
-<div class="stage"><div class="ring" id="settings"></div>
-  <div class="cap">Профіль · Дисципліни · Безпека · Сповіщення(🔒) — filled shows ✓, locked sibling shows lock (inert).</div>
+<div class="stage"><div class="ring" id="settings"><div class="track"></div></div>
+  <div class="cap">Профіль · Дисципліни · Безпека · Сповіщення(🔒) — filled shows ✓, locked sibling shows lock (inert). Same flat rotation.</div>
 </div>
 
 <script>
@@ -47,24 +64,57 @@ const feed=[{l:'Актуальне',c:12},{l:'Розклад',c:5},{l:'Нові 
 const sett=[{l:'Профіль',f:true},{l:'Дисципліни',f:true},{l:'Безпека'},{l:'Сповіщення',lk:true}];
 const CHK='<svg class="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.3L19 7"/></svg>';
 const LK='<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
-const st={feed:0,settings:0};
-function cell(item,cls,lit){
-  let dec='';
-  if(cls==='active'){ if(item.c!=null)dec='<span class="badge">'+item.c+'</span>'; if(item.f)dec=CHK; }
-  else { if(item.lk)dec=LK; }
-  return '<div class="cell '+cls+(lit&&item.f===undefined&&item.lk===undefined?' lit':(lit?' lit':''))+(item.lk?' locked':'')+'">'+
-    '<span class="lbl">'+item.l+'</span>'+dec+'</div>';
+// pos = absolute cell index currently centred (3 copies rendered; middle copy is [n, 2n)).
+const pos={feed:0,settings:0};
+
+function dec(it){ if(it.c!=null)return '<span class="badge">'+it.c+'</span>'; if(it.f)return CHK; if(it.lk)return LK; return ''; }
+
+// Three copies so the ring always has neighbours on both sides and wraps seamlessly.
+function build(id,data){
+  const track=document.querySelector('#'+id+' .track');
+  const n=data.length; let html='';
+  for(let copy=0;copy<3;copy++) data.forEach((it,i)=>{
+    const abs=copy*n+i;
+    if(abs)html+='<span class="stripe"></span>';
+    html+='<div class="cell'+(it.lk?' locked':'')+'" data-abs="'+abs+'" data-i="'+i+'"><span class="lbl">'+it.l+'</span>'+dec(it)+'</div>';
+  });
+  track.innerHTML=html;
+  pos[id]=n; // start centred on the middle copy, logical index 0
+  track.querySelectorAll('.cell').forEach(c=>c.onclick=()=>{
+    if(data[+c.dataset.i].lk)return;
+    pos[id]=+c.dataset.abs; place(id,data,true);
+    setTimeout(()=>rebase(id,data),320);
+  });
+  place(id,data,false);
 }
-function render(id,data){
-  const n=data.length,a=st[id];
-  const p=(a-1+n)%n,nx=(a+1)%n;
-  const el=document.getElementById(id);
-  el.innerHTML=
-    cell(data[p],'peek')+'<span class="stripe"></span>'+
-    cell(data[a],'active',true)+'<span class="stripe"></span>'+
-    cell(data[nx],'peek');
-  el.children[0].onclick=()=>{st[id]=p;render(id,data)};
-  el.children[4].onclick=()=>{if(!data[nx].lk){st[id]=nx;render(id,data)}};
+
+// Slide the track so the centred cell sits at the viewport centre; recede others by distance.
+// Centre from LAYOUT metrics (offsetLeft/offsetWidth) — unaffected by the cells' scale transforms.
+function place(id,data,animate){
+  const ring=document.getElementById(id), track=ring.querySelector('.track');
+  const p=pos[id];
+  track.querySelectorAll('.cell').forEach(c=>{
+    const d=Math.abs(+c.dataset.abs-p);
+    c.classList.remove('d0','d1','d2','lit');
+    c.classList.add('d'+Math.min(d,2));
+    if(d===0)c.classList.add('lit');
+  });
+  const act=track.children[p*2]; // cells at even track positions (stripes between)
+  const dx=ring.clientWidth/2-(act.offsetLeft+act.offsetWidth/2);
+  if(!animate){
+    track.style.transition='none';
+    track.style.transform='translateX('+dx+'px)';
+    requestAnimationFrame(()=>track.style.transition='');
+  } else track.style.transform='translateX('+dx+'px)';
 }
-render('feed',feed);render('settings',sett);
+
+// Keep pos inside the middle copy [n,2n) by an invisible ±n jump — seamless infinite wrap.
+function rebase(id,data){
+  const n=data.length;
+  if(pos[id]<n) pos[id]+=n; else if(pos[id]>=2*n) pos[id]-=n; else return;
+  place(id,data,false);
+}
+
+build('feed',feed); build('settings',sett);
+addEventListener('resize',()=>{place('feed',feed,false);place('settings',sett,false)});
 </script></body></html>
