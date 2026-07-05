@@ -42,6 +42,13 @@ async function main() {
   await send('Runtime.enable');
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+  // #176: this chromium instance/profile is typically reused across separate cdpshot.js invocations
+  // (same --user-data-dir) — without an explicit cookie clear, a still-valid session from a PREVIOUS
+  // invocation's account silently wins the login redirect, and every subsequent shot for a DIFFERENT
+  // account/password combo actually captures the earlier account's session instead (confusing: looks
+  // like a gate-pass failure or wrong-account bug, but is really a stale-cookie carryover).
+  await send('Network.clearBrowserCookies');
+
   async function nav(url) { await send('Page.navigate', { url }); await sleep(2500); }
 
   // 1) go somewhere that requires auth → app redirects to the login page
@@ -60,13 +67,16 @@ async function main() {
   })()`, returnByValue: true });
   await sleep(3500);
 
-  // 2b) disciplines hard-gate: pass it with REAL CDP mouse clicks (Blazor Server ignores JS el.click()
-  //     that doesn't come from a trusted event; a dispatched mousePressed/Released is trusted). Pick two
-  //     disciplines (one may not be enough to enable Save) then click Save/continue.
-  async function clickByText(rx) {
+  // 2b) disciplines hard-gate (#176): pass it with REAL CDP mouse clicks (Blazor Server ignores JS
+  //     el.click() that doesn't come from a trusted event; a dispatched mousePressed/Released is
+  //     trusted). Selects by STRUCTURE (.disc-gate .chips .chip / .dk-act--save), not discipline-name
+  //     text — the earlier text-regex approach silently broke under Ukrainian localization and any
+  //     discipline-list change. Verifies .disc-gate is actually gone afterward instead of assuming the
+  //     click worked, so a failed gate-pass is a loud warning, not a screenshot of the still-gated page.
+  async function clickSelector(selector, nth = 0) {
     const r = await send('Runtime.evaluate', { expression: `(() => {
-      const el = [...document.querySelectorAll('button,[role=button],span,div,a')]
-        .find(e => (${rx}).test((e.textContent||'').trim()) && e.offsetParent !== null);
+      const els = [...document.querySelectorAll(${JSON.stringify(selector)})].filter(e => e.offsetParent !== null);
+      const el = els[${nth}];
       if (!el) return '';
       const b = el.getBoundingClientRect();
       return JSON.stringify({ x: b.left + b.width / 2, y: b.top + b.height / 2 });
@@ -78,12 +88,20 @@ async function main() {
     await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     return true;
   }
-  await clickByText('/^(Hatha|Vinyasa|Yin|Alignment|Barre|Pilates|Meditation|Ashtanga)$/');
-  await sleep(1200);
-  await clickByText('/^(Vinyasa|Yin|Restorative|Meditation|Hatha)$/');
-  await sleep(1200);
-  await clickByText('/save|зберегти|continue|продовж/i');
-  await sleep(3500);
+  const gateCheck = await send('Runtime.evaluate', {
+    expression: `!!document.querySelector('.disc-gate')`, returnByValue: true });
+  if (gateCheck?.result?.value) {
+    await clickSelector('.disc-gate .chips .chip:not(.chip--on)', 0);
+    await sleep(1200);
+    await clickSelector('.disc-gate .chips .chip:not(.chip--on)', 0); // re-query: the first click re-renders the list
+    await sleep(1200);
+    await clickSelector('.dk-act--save');
+    await sleep(3500);
+    const stillGated = await send('Runtime.evaluate', {
+      expression: `!!document.querySelector('.disc-gate')`, returnByValue: true });
+    if (stillGated?.result?.value)
+      console.error('WARNING: disciplines gate-pass did not clear — screenshots below may still show the gate. Consider FLOWOS_SEED_PROFILE=demo + a pre-seeded account instead (see SKILL.md).');
+  }
 
   // 3) mobile viewport
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 2, mobile: true });
