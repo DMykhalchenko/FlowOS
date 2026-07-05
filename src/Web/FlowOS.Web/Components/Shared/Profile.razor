@@ -10,6 +10,8 @@
 
 <div class="pf">
     <div class="pf-hero pf-hero--@PrimaryElement">
+        <div class="pf-nebula" aria-hidden="true"></div>
+        <div class="pf-hero-content">
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)
         {
@@ -67,6 +69,7 @@
                 <button type="button" class="pf-loc-add pf-loc-add--set" @onclick="StartEditingLocation">@LocationEditLabel</button>
             }
         }
+        </div>
     </div>
 
     @if (Actions is not null)
