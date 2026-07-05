@@ -1262,9 +1262,8 @@ a {
 /* Radzen 10.x renders: .rz-data-grid > table.rz-grid-table > thead > tr > th.rz-datatable-th
    The legacy wrapper classes (rz-datatable-*) no longer exist in this version. */
 .flow-data-grid .rz-data-grid {
-    border: 1px solid var(--line-1, rgba(42,38,32,.18));
-    border-radius: 8px;
-    overflow: hidden;
+    /* §0 lines-not-boxes (#2022): the data-grid sits on the page tone — no bordered rounded box.
+       Rows read via their own cell hairlines (border-collapse below), like the feed. */
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
 }
@@ -1278,6 +1277,11 @@ a {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    /* §0 lines-not-boxes (#2022): kill Radzen's default grid border/rounded/fill — the table sits on
+       the page tone and reads via its own cell hairlines, like the feed. */
+    border: none;
+    border-radius: 0;
+    background: transparent;
 }
 
 /* Radzen defaults to border-collapse:separate with 2px spacing — the gaps expose the table

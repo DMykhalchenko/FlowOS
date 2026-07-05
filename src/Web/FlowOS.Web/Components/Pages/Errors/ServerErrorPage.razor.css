@@ -38,9 +38,10 @@
         padding: 0 20px;
         min-height: 44px;
         line-height: 44px;
+        border: 1px solid var(--take, #5e7a3f);
         border-radius: 8px;
-        background: var(--take, #5e7a3f);
-        color: var(--ink-on-take, #181712);
+        background: transparent;
+        color: var(--take, #5e7a3f);
         font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
         font-size: 13px;
         font-weight: 600;
@@ -49,6 +50,6 @@
     }
 
     .error-btn:hover {
-        background: var(--take-hi, #6e8c4a);
-        box-shadow: 0 2px 12px var(--take-glow, rgba(94,122,63,.22));
+        background: var(--take-lo, rgba(94,122,63,.10));
+        box-shadow: none;
     }
