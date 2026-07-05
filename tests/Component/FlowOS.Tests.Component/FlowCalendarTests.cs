@@ -303,16 +303,23 @@ public sealed class FlowCalendarTests : FlowOSTestContext
     [Fact]
     public async Task Week_ClickingDayHeader_UpdatesDateLineToThatDay_NotWindowStart()
     {
+        // The week barrel renders a day-header only for days that have items, sorted by date — and the
+        // window is Monday-anchored. Anchor the two items to this week's Monday and Wednesday so
+        // headers[0]=Monday, headers[1]=Wednesday deterministically, every day of the week (the old
+        // today/tomorrow version only lined up when run on a Monday, so it went red at date rollover).
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var tomorrow = today.AddDays(1);
-        var cut = RenderWeek([MakeItem("Yoga", today), MakeItem("Pilates", tomorrow)]);
+        var monday = today.AddDays(-(((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
+        var wednesday = monday.AddDays(2);
+        var cut = RenderWeek([MakeItem("Yoga", monday), MakeItem("Pilates", wednesday)]);
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 1);
 
         var headers = cut.FindAll(".fcal-week-dayhdr");
         await headers[1].ClickAsync(new());
 
-        Assert.Contains(tomorrow.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        // The date-line reflects the clicked header's day (Wednesday), not the window start (Monday).
+        Assert.Contains(wednesday.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        Assert.DoesNotContain(monday.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
     }
 
     [Fact]
