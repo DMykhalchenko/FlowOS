@@ -106,7 +106,7 @@ else
                     <p class="@InspectorMessageClass" role="status">@_inspectorMessage</p>
                 }
 
-                <section class="flow-panel" aria-label="@Localizer["BookingList.InspectorAria"]">
+                <section aria-label="@Localizer["BookingList.InspectorAria"]">
                     <dl class="flow-detail-list">
                         <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedBooking.Status)">@_selectedBooking.Status</span></dd></div>
                         <div><dt>@Localizer["BookingList.Requested"]</dt><dd>@_selectedBooking.RequestedAtUtc.ToString("g")</dd></div>
