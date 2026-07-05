@@ -87,4 +87,25 @@ public sealed class ProfileComponentTests : FlowOSTestContext
         Assert.DoesNotContain("Довіра", cut.Markup);
         Assert.DoesNotContain("trust", cut.Markup, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void RendersTheAmbientNebulaLayer_BehindTheHeroContentWrapper()
+    {
+        // #1988 — the ambient nebula CSS (page-canon §5a) already existed with element-specific
+        // gradients, but the <div class="pf-nebula"> element was never added to the markup, so it
+        // never rendered at all: the "aura" was only the small avatar-scoped FlowAvatar cloud.
+        var cut = Render<Profile>(p => p
+            .Add(c => c.DisplayName, "Daria Koval")
+            .Add(c => c.PrimaryElement, "fire"));
+
+        Assert.Single(cut.FindAll(".pf-nebula"));
+        Assert.Contains("pf-hero--fire", cut.Find(".pf-hero").ClassName);
+
+        // .pf-nebula must render BEFORE .pf-hero-content in DOM order — a negative z-index on the
+        // nebula itself does not reliably paint in this rendering path (confirmed empirically: it
+        // silently fails to render at all here), so painting order relies on DOM order instead.
+        var heroMarkup = cut.Find(".pf-hero").InnerHtml;
+        Assert.True(heroMarkup.IndexOf("pf-nebula", StringComparison.Ordinal) <
+            heroMarkup.IndexOf("pf-hero-content", StringComparison.Ordinal));
+    }
 }
