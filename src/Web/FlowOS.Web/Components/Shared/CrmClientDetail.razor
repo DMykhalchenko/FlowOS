@@ -37,22 +37,36 @@
     @* FlowPlate — quick actions (Написати · Абонемент · Записати · Оплата) *@
     <div class="cc-plate-wrap">
         <FlowPlate Class="cc-plate" Role="toolbar" AriaLabel="@Localizer["ClientCard.PlateAria"]">
-            <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
-                <FlowIcon Name="mail" Size="19" />
-                <span>@Localizer["ClientCard.ActionMessage"]</span>
-            </button>
-            <button class="cc-ak" @onclick="@(async () => await OnMembershipClick.InvokeAsync())">
-                <FlowIcon Name="membership" Size="19" />
-                <span>@Localizer["ClientCard.ActionMembership"]</span>
-            </button>
-            <button class="cc-ak" @onclick="@(async () => await OnBookClick.InvokeAsync())">
-                <FlowIcon Name="schedule" Size="19" />
-                <span>@Localizer["ClientCard.ActionBook"]</span>
-            </button>
-            <button class="cc-ak" @onclick="@(async () => await OnPaymentClick.InvokeAsync())">
-                <FlowIcon Name="payment" Size="19" />
-                <span>@Localizer["ClientCard.ActionPayment"]</span>
-            </button>
+            @* Render an action only when the host wired its handler — never a dead button (#2067).
+               Message/Book/Payment light up once their flows (notifications/booking/payments) exist. *@
+            @if (OnMessageClick.HasDelegate)
+            {
+                <button class="cc-ak cc-ak-prim" @onclick="@(async () => await OnMessageClick.InvokeAsync())">
+                    <FlowIcon Name="mail" Size="19" />
+                    <span>@Localizer["ClientCard.ActionMessage"]</span>
+                </button>
+            }
+            @if (OnMembershipClick.HasDelegate)
+            {
+                <button class="cc-ak" @onclick="@(async () => await OnMembershipClick.InvokeAsync())">
+                    <FlowIcon Name="membership" Size="19" />
+                    <span>@Localizer["ClientCard.ActionMembership"]</span>
+                </button>
+            }
+            @if (OnBookClick.HasDelegate)
+            {
+                <button class="cc-ak" @onclick="@(async () => await OnBookClick.InvokeAsync())">
+                    <FlowIcon Name="schedule" Size="19" />
+                    <span>@Localizer["ClientCard.ActionBook"]</span>
+                </button>
+            }
+            @if (OnPaymentClick.HasDelegate)
+            {
+                <button class="cc-ak" @onclick="@(async () => await OnPaymentClick.InvokeAsync())">
+                    <FlowIcon Name="payment" Size="19" />
+                    <span>@Localizer["ClientCard.ActionPayment"]</span>
+                </button>
+            }
         </FlowPlate>
     </div>
 

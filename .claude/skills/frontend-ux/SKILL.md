@@ -43,9 +43,11 @@ If the task is a small tweak (one control, copy change), compress to 2–3 lines
 
 ---
 
-## Step 2 — Canon check (before code)
+## Step 2 — Canon check (before code, EVERY touch)
 
-Load the relevant references above. Key rules:
+**First — load the in-repo canon for THIS surface** (per-touch, not once per session; this is the AGENTS.md hard gate): resolve the target to `docs/ui/components/<Name>/{spec.md, mockup.html}` (a component) or `docs/ui/pages/<route>/{spec.md, mockup.html}` (a page), plus the relevant `component-canon.md` / `page-canon.md` § and any `brand-assets/` эталон the spec cites — and read them. `flowos canon <component|route>` surfaces the paths (flowos-ops#263). If the design must change, update the canon **spec-first** (mockup + spec + §) before code; **never invent a parallel mockup/artifact**; if canon is missing, STOP and flag.
+
+Then load the reference material above. Key rules:
 
 - Use existing Flow* components; never restyle ad hoc or invent a parallel pattern.
 - Forms ≤ 640px max-width; no full-width inputs or buttons on desktop.
