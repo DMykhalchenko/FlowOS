@@ -58,7 +58,7 @@ Internally `dev.ps1` calls `podman-compose -f <compose-file> up -d --build` (up)
 The build/test/hook stages (`fast`, `ci`, `build`, `test`, `coverage`, `integration`, `format`,
 `setup`, `tools`) also live in `dev.ps1`.
 
-### Observability dashboard (local / demo only)
+### Observability dashboard
 
 `compose.yaml` and `compose.demo.yaml` include a standalone **.NET Aspire dashboard**
 (`mcr.microsoft.com/dotnet/aspire-dashboard`) — an OTLP sink and trace/metric/log viewer (no Aspire
@@ -71,10 +71,24 @@ app-config key read by `ObservabilityExtensions`).
   port so demo and local run side by side).
 - Auth: `DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS=true` — anonymous, acceptable because both stacks
   are local and not internet-exposed.
-- **Staging/production: the dashboard is deliberately NOT in `compose.staging.yaml` / `compose.prod.yaml`.**
-  An unsecured, anonymous dashboard must never be internet-exposed with tenant data. If a hosted
-  dashboard is ever wanted, it must be put behind Cloudflare Access (see [Access](#access-staging-only))
-  and use authenticated mode — tracked separately.
+
+**Staging (#2099):** `compose.staging.yaml` also runs the dashboard, but never anonymously — an
+unsecured dashboard must never be internet-exposed with tenant telemetry. Two layers gate it:
+
+1. **Network/identity** — the `flowos-dashboard.mykhalchenko.org` hostname is a separate Cloudflare
+   Access application (Zero Trust → Access → Applications), same allow-list policy as the staging app
+   hostname (see [Access](#access-staging-only)). The tunnel's public-hostname route for this
+   subdomain maps to the `aspire-dashboard` container (configured on the Cloudflare side, alongside
+   the existing staging app route — not in this repo).
+2. **App-level auth** — `Dashboard__Frontend__AuthMode=BrowserToken` (a fixed shared token via
+   `ASPIRE_DASHBOARD_BROWSER_TOKEN`, rather than the dynamically-generated per-restart token printed
+   to container logs) and `Dashboard__Otlp__AuthMode=ApiKey` (`ASPIRE_DASHBOARD_OTLP_API_KEY`) gate
+   the OTLP ingestion port, since that's a service-to-service call Cloudflare Access doesn't cover.
+   The `web` service sends the matching key via `Observability__OtlpApiKey` (`x-otlp-api-key` header).
+
+See [`operations/deploy-env-reference.md`](../operations/deploy-env-reference.md) for both secrets'
+exact env var names. **Production still has no hosted dashboard** unless separately requested —
+`compose.prod.yaml` must not gain this service without the same two-layer gating.
 
 Traces export today; metrics and logs follow once the app-side OpenTelemetry pipeline is completed
 (see issue #1002).

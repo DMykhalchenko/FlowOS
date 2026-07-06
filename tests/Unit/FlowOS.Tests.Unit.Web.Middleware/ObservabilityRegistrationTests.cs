@@ -30,4 +30,26 @@ public sealed class ObservabilityRegistrationTests
         var hosted = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>();
         Assert.NotNull(hosted);
     }
+
+    // Staging's Aspire dashboard OTLP endpoint requires an x-otlp-api-key header (Dashboard:Otlp:AuthMode=ApiKey);
+    // the pipeline must still build when a key is configured alongside the endpoint.
+    [Fact]
+    public void AddFlowOsObservability_BuildsProvider_WithOtlpApiKey()
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Observability:OtlpEndpoint"] = "http://localhost:18889",
+            ["Observability:OtlpApiKey"] = "test-key"
+        };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddFlowOsObservability(configuration);
+
+        using var provider = services.BuildServiceProvider();
+
+        var hosted = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>();
+        Assert.NotNull(hosted);
+    }
 }

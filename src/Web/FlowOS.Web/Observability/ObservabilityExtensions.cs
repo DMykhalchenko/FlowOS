@@ -15,8 +15,18 @@ internal static class ObservabilityExtensions
         IConfiguration configuration)
     {
         var otlpEndpoint = configuration["Observability:OtlpEndpoint"];
+        var otlpApiKey = configuration["Observability:OtlpApiKey"];
         var version = typeof(ObservabilityExtensions).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
+
+        // The Aspire dashboard's OTLP endpoint can require an x-otlp-api-key header (Dashboard:Otlp:AuthMode=ApiKey,
+        // used in staging — see deployment.md). Unset locally where the dashboard runs unsecured.
+        void ConfigureOtlp(OpenTelemetry.Exporter.OtlpExporterOptions o)
+        {
+            o.Endpoint = new Uri(otlpEndpoint!);
+            if (!string.IsNullOrWhiteSpace(otlpApiKey))
+                o.Headers = $"x-otlp-api-key={otlpApiKey}";
+        }
 
         services.AddOpenTelemetry()
             .ConfigureResource(r => r
@@ -32,7 +42,7 @@ internal static class ObservabilityExtensions
                     .AddSource("Npgsql");
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
-                    tracing.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                    tracing.AddOtlpExporter(ConfigureOtlp);
             })
             .WithMetrics(metrics =>
             {
@@ -43,12 +53,12 @@ internal static class ObservabilityExtensions
                     .AddMeter("Npgsql");
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
-                    metrics.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                    metrics.AddOtlpExporter(ConfigureOtlp);
             })
             .WithLogging(logging =>
             {
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
-                    logging.AddOtlpExporter(o => o.Endpoint = new Uri(otlpEndpoint));
+                    logging.AddOtlpExporter(ConfigureOtlp);
             });
 
         return services;
