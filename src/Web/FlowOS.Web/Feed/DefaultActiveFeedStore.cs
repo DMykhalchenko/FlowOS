@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Web.Components.Shared;
+using Microsoft.Extensions.Logging;
 
 namespace FlowOS.Web.Feed;
 
@@ -14,6 +15,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
+    private readonly ILogger<DefaultActiveFeedStore> _logger;
 
     public DefaultActiveFeedStore(
         StudentFeedSource student,
@@ -23,7 +25,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         NewStudentsFeedSource newStudents,
         DiscoveryFeedSource discovery,
         FollowedTeachersFeedSource followedTeachers,
-        FollowedStudiosFeedSource followedStudios)
+        FollowedStudiosFeedSource followedStudios,
+        ILogger<DefaultActiveFeedStore> logger)
     {
         _student = student;
         _commitments = commitments;
@@ -33,6 +36,26 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _discovery = discovery;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
+        _logger = logger;
+    }
+
+    // A feed source failing (a broken lens query, a missing migration, a transient DB error) must not
+    // take down the whole surface it composes into. The aggregate feeds (Актуальне, the calendar) fan
+    // out over several sources; each is loaded through this guard so one failure degrades that source to
+    // empty and is logged, while the rest still render — your own commitments always show. Individual
+    // ring-cell loads are NOT wrapped here: a dedicated lens that fails should surface its own error.
+    private async Task<IReadOnlyList<IEventFeedItem>> SafeLoadAsync(
+        string source, Func<Task<IReadOnlyList<IEventFeedItem>>> load)
+    {
+        try
+        {
+            return await load().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Feed source {Source} failed; degrading it to empty.", source);
+            return [];
+        }
     }
 
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -63,7 +86,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             var loader = group.Role == FeedRole.Student
                 ? (from2, to2) => _commitments.GetAsync(actorId, from2, to2)
                 : group.Loader;
-            foreach (var item in await loader(from, to))
+            // Guard each contributing feed so one failing source doesn't blank the whole calendar.
+            foreach (var item in await SafeLoadAsync($"calendar:{group.Role}", () => loader(from, to)).ConfigureAwait(false))
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
@@ -120,13 +144,15 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // as-is (studio-only until the booking read-model carries instructor — #2061 follow-up).
     private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
     {
-        var commitments = await _commitments.GetAsync(actorId, from, to).ConfigureAwait(false);
+        var commitments = await SafeLoadAsync("actual:commitments", () => _commitments.GetAsync(actorId, from, to)).ConfigureAwait(false);
 
         // Tracked open slots are forward-only — clamp their window start to «зараз» so stale past-week
         // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
+        // Each tracked lens is guarded: a failing follow query (e.g. a missing edges table) must not
+        // take Актуальне down with it — your own commitments still render.
         var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
-        var trackedTeachers = await _student.GetAsync(actorId, trackedFrom, to).ConfigureAwait(false);
-        var trackedStudios = await FollowedStudiosAsync(actorId, trackedFrom, to).ConfigureAwait(false);
+        var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
+        var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
         return MergeActual(commitments, [.. trackedTeachers, .. trackedStudios]);
     }
 
