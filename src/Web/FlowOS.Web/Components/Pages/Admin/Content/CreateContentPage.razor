@@ -23,7 +23,8 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["CreateContent.FormAria"]">
+        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
+        <section aria-label="@Localizer["CreateContent.FormAria"]">
             <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
