@@ -25,7 +25,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         Assert.Contains("Title is required", cut.Markup);
     }
@@ -38,7 +38,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var titleInput = cut.Find("input[name=slot-title]");
         Assert.Equal("Morning Flow", titleInput.GetAttribute("value"));
@@ -52,7 +52,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         cut.Find("input[name=slot-title]").Change("Morning Flow");
         cut.Find("input[name=slot-capacity]").Change("10");
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var nav = Services.GetRequiredService<NavigationManager>();
         Assert.Contains("/admin/schedule", nav.Uri);

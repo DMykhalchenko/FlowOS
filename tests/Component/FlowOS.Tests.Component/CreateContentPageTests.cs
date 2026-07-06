@@ -28,7 +28,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
     {
         var cut = RenderPage();
 
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         Assert.Contains("Title is required", cut.Markup);
     }
@@ -39,7 +39,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
         var cut = RenderPage();
 
         cut.Find("input[name=content-title]").Change("About Us");
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         Assert.Contains("Slug is required", cut.Markup);
     }
@@ -51,7 +51,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
 
         cut.Find("input[name=content-title]").Change("About Us");
         cut.Find("input[name=content-slug]").Change("about-us");
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         var nav = Services.GetRequiredService<NavigationManager>();
         Assert.Contains("/admin/content", nav.Uri);
@@ -65,7 +65,7 @@ public sealed class CreateContentPageTests : FlowOSTestContext
 
         cut.Find("input[name=content-title]").Change("About Us");
         cut.Find("input[name=content-slug]").Change("about-us");
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();   // save now lives in the contextual dock; the EditForm still submits on form submit (#2065)
 
         Assert.Equal("About Us", cut.Find("input[name=content-title]").GetAttribute("value"));
         Assert.Contains("unexpected error", cut.Markup, StringComparison.OrdinalIgnoreCase);

@@ -12,7 +12,10 @@
 
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
                  ParentLabel="@Shared["Nav.Schedule"]"
-                 ParentHref="/admin/schedule">
+                 ParentHref="/admin/schedule"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["CreateSlot.CreateSlot"]"
+                 CanSave="@(!_isLoading)">
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -30,7 +33,7 @@
 
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041/#2058 / §0). *@
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
-            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+            <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
                     <FlowField Label="@Localizer["CreateSlot.SlotTitle"]">
@@ -67,12 +70,6 @@
                                    Placeholder="@Localizer["CreateSlot.CapacityPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Capacity)" />
                     </FlowField>
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateSlot.CreateSlot"])"
-                                    Icon="add"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_isLoading" />
-                    </div>
                 </FlowForm>
             </EditForm>
         </section>
@@ -88,6 +85,7 @@
     private bool _isLoading;
 
     private readonly CreateSlotModel _model = new();
+    private EditContext _editContext = default!;
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
@@ -106,7 +104,18 @@
             System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
             out value);
 
-    protected override void OnInitialized() => SetDefaultTimes();
+    protected override void OnInitialized()
+    {
+        _editContext = new EditContext(_model);
+        SetDefaultTimes();
+    }
+
+    // The dock's Save validates the form (there is no inline submit button now) then creates.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await CreateAsync();
+    }
 
     protected override async Task OnParametersSetAsync()
     {

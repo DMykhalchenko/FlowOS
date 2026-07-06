@@ -12,7 +12,10 @@
 
 <FlowCreatePanel Title="@Localizer["CreateContent.Title"]"
                  ParentLabel="@Shared["Nav.ContentHub"]"
-                 ParentHref="/admin/content">
+                 ParentHref="/admin/content"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["CreateContent.CreatePage"]"
+                 CanSave="@(!_isLoading)">
 
     @if (_forbidden)
     {
@@ -25,7 +28,7 @@
     {
         @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
         <section aria-label="@Localizer["CreateContent.FormAria"]">
-            <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
+            <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
                     <FlowField Label="@Localizer["CreateContent.FieldTitle"]">
@@ -49,12 +52,6 @@
                         <p class="@MessageClass" role="status">@_message</p>
                     }
 
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? Localizer["CreateContent.Creating"] : Localizer["CreateContent.CreatePage"])"
-                                    Icon="add"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_isLoading" />
-                    </div>
                 </FlowForm>
             </EditForm>
         </section>
@@ -72,6 +69,7 @@
     private TenantId? _tenantId;
 
     private readonly CreateContentModel _model = new();
+    private EditContext _editContext = default!;
     private List<ContentBlockEditorItem> _blocks =
     [
         new ContentBlockEditorItem { BlockType = "RichText", Order = 1 }
@@ -80,6 +78,15 @@
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    // The dock's Save validates the form (there is no inline submit button now) then creates.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await CreateAsync();
+    }
 
     protected override async Task OnParametersSetAsync()
     {
