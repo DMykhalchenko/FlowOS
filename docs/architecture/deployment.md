@@ -265,7 +265,16 @@ docker pull ghcr.io/dmykhalchenko/flowos-web:latest
 
 # bring the stack back up:
 cd ~/flowos && FLOWOS_APPLY_MIGRATIONS=true docker compose -f compose.staging.yaml up -d
+```
 
+> **Automated staging deploys already do this.** The daemon's main-merge-triggered pipeline
+> (`DeployStepBuilder.BuildStagingDeploySteps`, flowos-ops) forces `FLOWOS_APPLY_MIGRATIONS=true`
+> on every deploy, independent of whatever static value sits in the VPS `.env` — that env value
+> silently drifted to `false` once (flowos-ops#300), leaving a real migration unapplied until a
+> query hit the missing relation at runtime. The manual command above still needs the flag
+> explicit for the same reason; it's shown here for the manual/break-glass path only.
+
+```sh
 # verify health:
 curl -f http://localhost:8080/health/ready
 ```
