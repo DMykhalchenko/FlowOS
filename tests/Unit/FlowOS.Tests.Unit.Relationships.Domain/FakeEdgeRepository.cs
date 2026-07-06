@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
@@ -9,6 +10,7 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
 {
     private readonly List<TeacherStudentEdge> _teacherEdges = [];
     private readonly List<StudentTeacherEdge> _studentEdges = [];
+    private readonly List<StudentStudioEdge> _studioEdges = [];
     public int SaveChangesCallCount { get; private set; }
 
     public Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken ct)
@@ -54,6 +56,25 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     public Task RemoveStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken ct)
     {
         _studentEdges.Remove(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken ct)
+        => Task.FromResult(_studioEdges.FirstOrDefault(e => e.StudentId == student && e.StudioId == studio));
+
+    public Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<TenantId>>(
+            _studioEdges.Where(e => e.StudentId == studentId).Select(e => e.StudioId).ToList());
+
+    public Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken ct)
+    {
+        _studioEdges.Add(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken ct)
+    {
+        _studioEdges.Remove(edge);
         return Task.CompletedTask;
     }
 

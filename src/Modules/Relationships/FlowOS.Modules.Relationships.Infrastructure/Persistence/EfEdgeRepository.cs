@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using Microsoft.EntityFrameworkCore;
@@ -70,6 +71,31 @@ internal sealed class EfEdgeRepository : IEdgeRepository
     public Task RemoveStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken cancellationToken)
     {
         _db.StudentTeacherEdges.Remove(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken)
+        => _db.StudentStudioEdges.FirstOrDefaultAsync(e => e.StudentId == student && e.StudioId == studio, cancellationToken);
+
+    public async Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.StudentStudioEdges
+            .Where(e => e.StudentId == studentId)
+            .Select(e => e.StudioId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return [.. ids.Select(id => new TenantId(id))];
+    }
+
+    public Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken)
+    {
+        _db.StudentStudioEdges.Add(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken)
+    {
+        _db.StudentStudioEdges.Remove(edge);
         return Task.CompletedTask;
     }
 
