@@ -8,7 +8,9 @@
 @using FlowOS.Web.Localization
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Profile
+@using FlowOS.Web.Components
 @inject IProfileHeroClient HeroClient
+@inject ActiveFacetState Facets
 @inject IPractitionerClient PractitionerClient
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
@@ -109,6 +111,15 @@ else
 
     private string ShareHref => _hero?.Slug is { Length: > 0 } slug ? $"/p/{slug}" : "/practitioner/profile";
 
+    // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
+    // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.
+    internal static bool ResolveIsHost(AppFacet? activeFacet, bool hasHostRole) => activeFacet switch
+    {
+        AppFacet.Host => true,
+        AppFacet.Teacher => false,
+        _ => hasHostRole,
+    };
+
     protected override async Task OnInitializedAsync()
     {
         if (AuthState is null) { _loading = false; return; }
@@ -117,7 +128,8 @@ else
         if (value is null || !Guid.TryParse(value, out var guid)) { _loading = false; return; }
 
         _actorId = new PlatformActorId(guid);
-        _isHost = auth.User.IsInRole(FlowOSRoles.Host);
+        // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
+        _isHost = ResolveIsHost(Facets.Active, auth.User.IsInRole(FlowOSRoles.Host));
         await ReloadHeroAsync();
         _loading = false;
     }
