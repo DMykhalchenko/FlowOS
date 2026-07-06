@@ -162,14 +162,7 @@
     private void ReconcileActiveFacetFromRoute(string location)
     {
         var path = Nav.ToBaseRelativePath(location);
-        AppFacet? facet = path switch
-        {
-            _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
-            _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
-            _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)
-                || path.StartsWith("discover", StringComparison.OrdinalIgnoreCase) => AppFacet.Student,
-            _ => null,
-        };
+        var facet = ResolveFacetFromRoute(path);
 
         if (facet is { } f && f != ActiveFacet.Active && _facets.Any(opt => opt.Facet == f))
         {
@@ -178,6 +171,21 @@
             InvokeAsync(StateHasChanged);
         }
     }
+
+    // Maps a route to the facet that owns it, or null to leave the active facet unchanged.
+    // /me/settings is the SHARED settings shell reached from the header for ANY facet — it must NOT
+    // reconcile, or a Teacher/Host opening Settings is silently reset to Student (Smith 2026-07-06). Same
+    // cross-facet rationale as /calendar and /account/* (a facet's OWN settings live under its prefix,
+    // e.g. /practitioner/settings → Teacher, and still reconcile).
+    internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
+    {
+        _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
+        _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
+        _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
+        _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("discover", StringComparison.OrdinalIgnoreCase) => AppFacet.Student,
+        _ => null,
+    };
 
     private async Task MarkReadAsync()
     {
