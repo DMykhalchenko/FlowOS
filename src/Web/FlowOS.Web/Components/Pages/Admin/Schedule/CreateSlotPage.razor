@@ -28,7 +28,8 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="@Localizer["CreateSlot.FormAria"]">
+        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041/#2058 / §0). *@
+        <section aria-label="@Localizer["CreateSlot.FormAria"]">
             <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
