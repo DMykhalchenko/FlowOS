@@ -26,13 +26,62 @@
 /* The auth-action dock (.auth-dock / .adk) is now the shared <AuthDock> component;
    its styling lives in wwwroot/css/app.css. */
 
-/* Footer caption */
+/* Utility row — language cycle-button (left) + forgot link (right, sign-in only). One child (register)
+   naturally sits left via space-between. */
+.auth-util {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    /* 16px above (view-gap) — a touch tighter than the 18px field rhythm, per Smith. */
+    margin-top: 0;
+}
+
+.auth-forgot {
+    font-size: var(--text-sm, 13px);
+    color: var(--wave);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* Footer caption — floats just ABOVE the fixed action dock (Smith 2026-07-06), not under the fields. */
 .auth-foot {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    width: min(400px, calc(100% - 32px));
     margin: 0;
     text-align: center;
     font-size: 10px;
     color: var(--sumi-4);
     line-height: 1.5;
+    z-index: 29;
+}
+
+/* Forgot link at the password level — desktop only (on mobile it lives in the util row, left of the
+   language switcher). */
+.pw-forgot {
+    display: none;
+    text-align: right;
+    margin-top: 6px;
+}
+
+/* Large screens (page-canon): full-height floating column — form at top, EN|UA centred below it at ~the
+   same distance the title sits from the top, the nav-dock pushed to the lower part of the screen. */
+@media (min-width: 768px) {
+    .auth-view { flex: 1; display: flex; flex-direction: column; }
+    .auth-fields { flex: 0 0 auto; }
+    .pw-forgot { display: block; }
+    .auth-util { justify-content: center; margin-top: 96px; }
+    .auth-util .auth-forgot { display: none; }
+    .auth-foot {
+        position: static;
+        transform: none;
+        width: auto;
+        margin: 14px auto 0;
+        bottom: auto;
+    }
 }
 
 /* ── Social providers bottom-sheet ── */

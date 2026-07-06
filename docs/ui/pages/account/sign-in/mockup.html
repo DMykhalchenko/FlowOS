@@ -19,9 +19,20 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .state-panel.is-active { display:block; }
 .account-shell { min-height:100dvh; display:grid; place-items:center; background:var(--paper); padding:60px 16px 24px; }
 .account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
-.account-card-utils { display:flex; justify-content:flex-end; margin-bottom:-16px; font-size:12px; color:var(--sumi-3); }
+.account-card-utils { display:flex; justify-content:flex-end; margin-bottom:-16px; }
+/* Language — the canonical FlowLanguageSwitcher: an OS-style CYCLE button showing the active language
+   (EN → UA on click), NOT a dropdown. Same control the app header uses; on auth it sits top-right. */
+.lang-cycle { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:600 12px var(--sans); letter-spacing:.04em; padding:5px 11px; border-radius:var(--r-pill); cursor:pointer; }
+.lang-cycle:hover { color:var(--take); border-color:var(--take); }
 .account-brand { display:flex; align-items:center; gap:8px; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); color:var(--sumi); text-decoration:none; }
-.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; }
+/* Flat — no panel (§0 lines-not-boxes): the form sits on the page tone. */
+.account-card-body { padding:8px 0 140px; }
+/* Utility row at the forgot-password level: language (left) + forgot link (right). */
+.auth-util { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; }
+.lang-sep { display:inline-flex; align-items:baseline; gap:6px; font-size:var(--text-sm); }
+.lang-sep button { border:none; background:transparent; padding:0; font:inherit; font-weight:600; color:var(--sumi-4); cursor:pointer; }
+.lang-sep button[aria-current="true"] { color:var(--sumi); }
+.lang-sep .sep { color:var(--sumi-4); opacity:.55; }
 h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--sumi); margin:0 0 20px; text-align:center; }
 .flow-field { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
 .flow-field label { font-size:var(--text-sm); color:var(--sumi-2); }
@@ -34,16 +45,39 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
 .auth-sheet button:hover { background:var(--paper-2); }
 .auth-sheet button:active { background:var(--paper-deep); }
 .auth-sheet button:focus-visible { background:var(--paper-2); outline:none; }
-.auth-dock { display:grid; grid-template-columns:1fr 1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
-.auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
-.auth-dock button:last-child { border-right:none; }
-.auth-dock button:hover { background:var(--paper-2); }
-.auth-dock button:active { background:var(--paper-deep); }
-.auth-dock button:focus-visible { background:var(--paper-2); outline:none; }
+/* Action dock — floats at the bottom of the screen, EXACT nav-dock pill (--dock, radius 20, padding 5),
+   80px column keys (icon + label), press-sink. Only the content differs from the nav-dock. */
+.auth-dock { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:30; display:flex; background:var(--dock); border-radius:20px; padding:5px; }
+.auth-dock button { position:relative; width:80px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; border:none; background:transparent; color:var(--sumi-3); font:600 11px var(--sans); letter-spacing:.01em; cursor:pointer; border-radius:14px; transition:background .15s,color .15s,transform .08s; }
+.auth-dock button + button::before { content:''; position:absolute; left:0; top:23%; height:54%; width:1px; background:var(--line-1); }
+.auth-dock button:hover { color:var(--sumi-2); }
+.auth-dock button:active { background:var(--key-press); transform:translateY(1.5px); }
 .auth-dock button.adk-confirm { color:var(--take); }
+.auth-dock button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+/* Privacy caption floats just above the dock. */
+.auth-foot { position:fixed; left:50%; transform:translateX(-50%); bottom:88px; width:min(400px,calc(100% - 32px)); text-align:center; font-size:10px; color:var(--sumi-4); }
 .banner { border-radius:var(--r-md); padding:12px 14px; font-size:var(--text-sm); margin-bottom:16px; border:1px solid; }
 .banner--error { color:var(--rose); background:var(--rose-lo); border-color:var(--rose-line); }
 .flow-link { color:var(--wave); text-decoration:underline; text-underline-offset:2px; font-size:var(--text-sm); }
+
+.pw-forgot { display:none; }
+
+/* Large screens (page-canon): the content "floats" as a full-height centred window — the form sits at
+   the top, the nav-dock drops to the LOWER part of the screen (dock below the window), and the language
+   switcher centres in the gap between them. Forgot moves up to the password field. */
+@media (min-width: 768px) {
+  .account-shell { align-content:stretch; padding:0; }
+  .account-card { min-height:100dvh; padding:64px 16px 56px; }
+  .account-card-body { flex:1; display:flex; flex-direction:column; padding:0; }
+  .state-panel.is-active { flex:1; display:flex; flex-direction:column; }
+  .pw-forgot { display:block; }
+  /* EN|UA sits below the password at ~the same distance as "Sign in" is from the top; the dock is
+     then pushed to the bottom (its margin-top:auto absorbs the remaining space). */
+  .auth-util { display:flex; justify-content:center; margin-top:96px; }
+  .auth-util .flow-link { display:none; }
+  .auth-dock { position:static; transform:none; width:fit-content; margin:auto auto 0; }
+  .auth-foot { position:static; transform:none; width:auto; margin:14px auto 0; }
+}
 </style>
 </head>
 <body>
@@ -60,19 +94,23 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
     </div>
   </div>
   <div class="account-card">
-    <div class="account-card-utils">EN ▾</div>
     <a class="account-brand" href="#">flowOS</a>
     <div class="account-card-body">
 
       <div class="state-panel is-active" data-state="ready">
         <h1 class="page-title">Sign in</h1>
         <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
-        <div class="flow-field"><label>Password</label><input type="password" placeholder="••••••••"><div class="flow-field-hint"><a class="flow-link">Forgot password?</a></div></div>
-        <div class="auth-dock">
-          <button>Register instead</button>
-          <button>Socials</button>
-          <button class="adk-confirm">Sign in</button>
+        <div class="flow-field"><label>Password</label><input type="password" placeholder="••••••••"><div class="flow-field-hint pw-forgot"><a class="flow-link">Forgot password?</a></div></div>
+        <div class="auth-util">
+          <span class="lang-sep"><button aria-current="true">EN</button><span class="sep">|</span><button>UA</button></span>
+          <a class="flow-link">Forgot password?</a>
         </div>
+        <div class="auth-dock">
+          <button><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Register</span></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Socials</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
+        </div>
+        <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
 
       <div class="state-panel" data-state="register">
@@ -81,15 +119,15 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         <div class="flow-field"><label>Email</label><input type="email" placeholder="you@studio.com"></div>
         <div class="flow-field"><label>Password</label><input type="password"></div>
         <div class="flow-field"><label>Confirm password</label><input type="password"></div>
-        <div class="auth-sheet">
-          <button>Continue with Google</button>
-          <button>Continue with Facebook</button>
+        <div class="auth-util">
+          <span class="lang-sep"><button aria-current="true">EN</button><span class="sep">|</span><button>UA</button></span>
         </div>
         <div class="auth-dock">
-          <button>Sign in instead</button>
-          <button>Hide socials</button>
-          <button class="adk-confirm">Register</button>
+          <button><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Sign in</span></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Socials</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Register</span></button>
         </div>
+        <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
 
       <div class="state-panel" data-state="error">
@@ -97,11 +135,16 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); color:var(--
         <div class="banner banner--error" role="alert">Incorrect email or password. Please try again.</div>
         <div class="flow-field"><label>Email</label><input type="email" value="you@studio.com"></div>
         <div class="flow-field"><label>Password</label><input type="password"></div>
-        <div class="auth-dock">
-          <button>Register instead</button>
-          <button>Socials</button>
-          <button class="adk-confirm">Sign in</button>
+        <div class="auth-util">
+          <span class="lang-sep"><button aria-current="true">EN</button><span class="sep">|</span><button>UA</button></span>
+          <a class="flow-link">Forgot password?</a>
         </div>
+        <div class="auth-dock">
+          <button><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Register</span></button>
+          <button><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span>Socials</span></button>
+          <button class="adk-confirm"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Sign in</span></button>
+        </div>
+        <p class="auth-foot">By continuing, you accept the Terms and Privacy Policy</p>
       </div>
 
     </div>

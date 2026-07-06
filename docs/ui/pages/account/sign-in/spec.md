@@ -7,9 +7,17 @@
 | **Layout** | AccountLayout |
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — no dedicated auth archetype exists yet, see Discrepancies |
-| **Mockup** | `./mockup.html` *(present but empty — 0 bytes, see Discrepancies)* |
-| **Эталон** | TRC-UI-AUTH-001 |
-| **Status** | washi-done (code) — spec upgraded from stub |
+| **Mockup** | `./mockup.html` — flat form + responsive dock (ready / register / validation-failure states, light + dark, mobile + desktop) |
+| **Эталон** | TRC-UI-AUTH-001 · `brand-assets/pages/auth-3btn.html` |
+| **Status** | washi-done — flat-form + dock redesign (Smith 2026-07-06/07) |
+
+## Layout (responsive) — flat form, dock like the nav-dock
+
+No panel: the form sits on the page tone (§0 lines-not-boxes). The `AuthDock` **is** the nav-dock — same `--dock` pill, 80px keys, hover/active/press-sink, lit-confirm glow (only the content differs).
+
+- **Language** is the `FlowLanguageSwitcher` in its **`Separated`** variant (`EN | UA`, active emphasized), sized inline with the surrounding text.
+- **Mobile (<768px):** dock floats **fixed at the screen bottom**; a util row under the password holds `EN | UA` (left) + Forgot (right); privacy caption sits just above the dock.
+- **Desktop (≥768px, page-canon "dock below the floating window"):** the window floats full-height — form at top, the dock drops to the **lower part of the screen** (in-flow, `margin-top:auto`), `EN | UA` **centered** in the gap (~the distance the title sits from the top), Forgot moves up to the **password level**, privacy under the dock.
 
 ## Purpose
 
