@@ -55,11 +55,20 @@ internal static class ObservabilityExtensions
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);
             })
-            .WithLogging(logging =>
-            {
-                if (!string.IsNullOrWhiteSpace(otlpEndpoint))
-                    logging.AddOtlpExporter(ConfigureOtlp);
-            });
+            .WithLogging(
+                logging =>
+                {
+                    if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+                        logging.AddOtlpExporter(ConfigureOtlp);
+                },
+                options =>
+                {
+                    // Defaults are all false — exported LogRecords would carry no rendered message
+                    // body, appearing empty in the dashboard despite "exporting successfully" (#2112).
+                    options.IncludeFormattedMessage = true;
+                    options.IncludeScopes = true;
+                    options.ParseStateValues = true;
+                });
 
         return services;
     }
