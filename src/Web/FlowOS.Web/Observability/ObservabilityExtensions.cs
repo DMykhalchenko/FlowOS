@@ -1,8 +1,8 @@
 using System.Reflection;
-using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Serilog;
 
 namespace FlowOS.Web.Observability;
 
@@ -21,6 +21,10 @@ internal static class ObservabilityExtensions
 
         // The Aspire dashboard's OTLP endpoint can require an x-otlp-api-key header (Dashboard:Otlp:AuthMode=ApiKey,
         // used in staging — see deployment.md). Unset locally where the dashboard runs unsecured.
+        // Traces/metrics only — logs go through Serilog's own OTLP sink (ConfigureSerilogOtlpSink
+        // below), not this pipeline: Program.cs's UseSerilog(...) replaces the default
+        // ILoggerFactory providers, so an OpenTelemetry .WithLogging(...) provider registered here
+        // would never actually receive anything (#2119).
         void ConfigureOtlp(OpenTelemetry.Exporter.OtlpExporterOptions o)
         {
             o.Endpoint = new Uri(otlpEndpoint!);
@@ -54,22 +58,28 @@ internal static class ObservabilityExtensions
 
                 if (!string.IsNullOrWhiteSpace(otlpEndpoint))
                     metrics.AddOtlpExporter(ConfigureOtlp);
-            })
-            .WithLogging(
-                logging =>
-                {
-                    if (!string.IsNullOrWhiteSpace(otlpEndpoint))
-                        logging.AddOtlpExporter(ConfigureOtlp);
-                },
-                options =>
-                {
-                    // Defaults are all false — exported LogRecords would carry no rendered message
-                    // body, appearing empty in the dashboard despite "exporting successfully" (#2112).
-                    options.IncludeFormattedMessage = true;
-                    options.IncludeScopes = true;
-                    options.ParseStateValues = true;
-                });
+            });
 
         return services;
+    }
+
+    // The actual log export path (Program.cs's UseSerilog(...) owns ILoggerFactory entirely).
+    // Separate config keys from the tracing/metrics exporter above only in that both must be kept
+    // in sync by hand — there's no single shared OTel pipeline for logs in this app (#2119).
+    internal static LoggerConfiguration ConfigureSerilogOtlpSink(LoggerConfiguration cfg, IConfiguration configuration)
+    {
+        var otlpEndpoint = configuration["Observability:OtlpEndpoint"];
+        var otlpApiKey = configuration["Observability:OtlpApiKey"];
+        if (string.IsNullOrWhiteSpace(otlpEndpoint))
+            return cfg;
+
+        return cfg.WriteTo.OpenTelemetry(o =>
+        {
+            o.Endpoint = otlpEndpoint;
+            o.Protocol = Serilog.Sinks.OpenTelemetry.OtlpProtocol.Grpc;
+            o.ResourceAttributes = new Dictionary<string, object> { ["service.name"] = ServiceName };
+            if (!string.IsNullOrWhiteSpace(otlpApiKey))
+                o.Headers["x-otlp-api-key"] = otlpApiKey;
+        });
     }
 }

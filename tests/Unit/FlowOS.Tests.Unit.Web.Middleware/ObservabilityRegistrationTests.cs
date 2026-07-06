@@ -1,8 +1,7 @@
 using FlowOS.Web.Observability;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using OpenTelemetry.Logs;
+using Serilog;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Middleware;
@@ -55,23 +54,28 @@ public sealed class ObservabilityRegistrationTests
         Assert.NotNull(hosted);
     }
 
-    // #2112: these all default to false — without them, exported LogRecords carry no rendered
-    // message body and appear empty in the dashboard despite "exporting successfully".
-    [Fact]
-    public void AddFlowOsObservability_ConfiguresLoggerOptions_ToIncludeMessageContent()
+    // #2119: log export actually goes through Serilog's own OTLP sink (Program.cs's UseSerilog
+    // replaces the default ILoggerFactory providers, so AddFlowOsObservability's OpenTelemetry
+    // .WithLogging(...) — if it existed — would never receive anything). Staging's Aspire dashboard
+    // requires the x-otlp-api-key header on this sink specifically; omitting it silently rejects
+    // every log export rather than throwing, so this must build cleanly with the key wired in.
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("http://localhost:18889", null)]
+    [InlineData("http://localhost:18889", "test-key")]
+    public void ConfigureSerilogOtlpSink_BuildsLogger_RegardlessOfEndpointOrApiKey(string? endpoint, string? apiKey)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
-            new Dictionary<string, string?> { ["Observability:OtlpEndpoint"] = "http://localhost:18889" }).Build();
+        var settings = new Dictionary<string, string?>
+        {
+            ["Observability:OtlpEndpoint"] = endpoint,
+            ["Observability:OtlpApiKey"] = apiKey,
+        };
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddFlowOsObservability(configuration);
+        var cfg = new LoggerConfiguration();
+        ObservabilityExtensions.ConfigureSerilogOtlpSink(cfg, configuration);
 
-        using var provider = services.BuildServiceProvider();
-        var options = provider.GetRequiredService<IOptionsMonitor<OpenTelemetryLoggerOptions>>().CurrentValue;
-
-        Assert.True(options.IncludeFormattedMessage);
-        Assert.True(options.IncludeScopes);
-        Assert.True(options.ParseStateValues);
+        using var logger = cfg.CreateLogger();
+        logger.Information("smoke test");
     }
 }
