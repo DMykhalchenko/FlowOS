@@ -2,7 +2,11 @@
    whole column top→bottom with only minimal side gutters, never a narrow centred card. */
 .me-shell {
     min-height: 100%;
-    padding: var(--space-3) 0 max(var(--space-3), env(safe-area-inset-bottom));
+    /* NO top padding (#1970): the group-bar ring is a full-bleed top band that sits FLUSH under the app
+       header. A top padding here (cancelled by a .fr negative margin) is fragile — it re-opened a
+       header↔ring gap the moment #2004 nested the ring inside FlowMasterDetail, so the cancel-margin no
+       longer reached .me-shell. Bottom keeps dock / safe-area clearance. */
+    padding: 0 0 max(var(--space-3), env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -21,7 +25,8 @@
    shell edges, breaking out of the shell's top/side padding (child component → ::deep).
    Sticky keeps it pinned while feed content scrolls beneath it. */
 .me-shell ::deep .fr {
-    margin: calc(var(--space-3) * -1) 0 0;
+    /* Flush under the header (see .me-shell): the shell has no top padding, so the ring already starts at
+       the content top regardless of how deeply FlowMasterDetail nests it — no cancel offset needed. */
     position: sticky;
     top: 0;
     /* hairline at the top separates the group-bar (and feed) from the header — both are --paper-1 and
@@ -382,8 +387,6 @@
 details.fd-ns-welcomed > .fd-ns { margin-top: 4px; }
 
 @media (max-width: 400px) {
-    .me-shell { padding: var(--space-4) 0 max(var(--space-4), env(safe-area-inset-bottom)); }
-    /* The group-bar's pull-up must match the shell's (larger) top padding here, or a
-       --space-4 − --space-3 sliver of paper shows between the header and the drum. */
-    .me-shell ::deep .fr { margin-top: calc(var(--space-4) * -1); }
+    /* Still flush under the header (no top padding); only the bottom clearance grows. */
+    .me-shell { padding: 0 0 max(var(--space-4), env(safe-area-inset-bottom)); }
 }
