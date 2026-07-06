@@ -30,7 +30,8 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="@Localizer["CreateMembership.SelectClientAria"]">
+        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
+        <section aria-label="@Localizer["CreateMembership.SelectClientAria"]">
             <h2>@Localizer["CreateMembership.SelectClient"]</h2>
             <div class="flow-search-row">
                 <FlowField Label="@Localizer["CreateMembership.Search"]">
@@ -64,7 +65,7 @@
             }
         </section>
 
-        <section class="flow-panel" aria-label="@Localizer["CreateMembership.CreateAria"]">
+        <section aria-label="@Localizer["CreateMembership.CreateAria"]">
             <h2>@Localizer["CreateMembership.Details"]</h2>
             <FlowForm>
                 <div class="flow-field-row">
