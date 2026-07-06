@@ -29,7 +29,10 @@ Convention: env-var form uses `__` for the .NET config `:` separator (`Auth__Jwt
 | `Monobank__Token` | secret | `PaymentsInfrastructureExtensions` | Monobank invoices; empty ⇒ unconfigured |
 | `Telegram__WebhookBaseUrl` | setting | `TelegramAdminEndpoints` | public base URL for webhook registration |
 | `Seo__BaseUrl` | setting | SEO/canonical URLs | public site base URL |
-| `Observability__OtlpEndpoint` | setting | OTel exporter | optional; unset ⇒ no OTLP export |
+| `Observability__OtlpEndpoint` | setting | OTel exporter | defaults to the staging `aspire-dashboard` service (#2099); unset/empty ⇒ no OTLP export |
+| `Observability__OtlpApiKey` | secret | OTel exporter | sent as the `x-otlp-api-key` header; must match `ASPIRE_DASHBOARD_OTLP_API_KEY` below |
+| `ASPIRE_DASHBOARD_BROWSER_TOKEN` | secret | `aspire-dashboard` service | frontend login token (Dashboard:Frontend:AuthMode=BrowserToken); generate with e.g. `openssl rand -base64 32` |
+| `ASPIRE_DASHBOARD_OTLP_API_KEY` | secret | `aspire-dashboard` service | OTLP ingestion key (Dashboard:Otlp:AuthMode=ApiKey); must match `Observability__OtlpApiKey` above; generate with e.g. `openssl rand -base64 32` |
 | `CLOUDFLARE_TUNNEL_TOKEN` | secret | cloudflared service | the tunnel connector token |
 
 `DataProtection:KeyPath`, `Media:Filesystem:RootPath`, `Media:Upload`, `Security:AllowedOrigins`
@@ -66,6 +69,9 @@ Monobank__Token=
 Telegram__WebhookBaseUrl=
 Seo__BaseUrl=
 Observability__OtlpEndpoint=
+Observability__OtlpApiKey=
+ASPIRE_DASHBOARD_BROWSER_TOKEN=
+ASPIRE_DASHBOARD_OTLP_API_KEY=
 CLOUDFLARE_TUNNEL_TOKEN=
 # Postgres backup → R2 (host tool, not the container):
 R2_ACCOUNT_ID=

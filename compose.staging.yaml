@@ -56,8 +56,10 @@ services:
       # Telegram webhook base URL + public SEO base URL (settings; Telegram bot tokens are per-studio in the DB).
       Telegram__WebhookBaseUrl: ${Telegram__WebhookBaseUrl:-}
       Seo__BaseUrl: ${Seo__BaseUrl:-}
-      # Observability — optional OTLP exporter endpoint.
-      Observability__OtlpEndpoint: ${Observability__OtlpEndpoint:-}
+      # Observability — OTLP exporter endpoint + the API key the aspire-dashboard OTLP port requires
+      # (Dashboard__Otlp__AuthMode=ApiKey below). Defaults to the staging dashboard; override/empty to disable.
+      Observability__OtlpEndpoint: ${Observability__OtlpEndpoint:-http://aspire-dashboard:18889}
+      Observability__OtlpApiKey: ${ASPIRE_DASHBOARD_OTLP_API_KEY:-}
     volumes:
       # Persist the DataProtection key ring across container recreation — otherwise every redeploy
       # regenerates it and antiforgery tokens + auth cookies can no longer be decrypted (#1228).
@@ -69,8 +71,28 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      aspire-dashboard:
+        condition: service_started
     ports:
       - "127.0.0.1:8080:8080"   # localhost only — Cloudflare Tunnel fronts this; also handy for host health checks
+
+  # .NET Aspire dashboard (OTLP sink + trace/metric/log viewer) — staging only, per #2099. Unlike
+  # compose.yaml's local/demo instance this is NOT anonymous: the frontend uses browser-token auth
+  # and the OTLP ingestion port requires an API key, since this instance is reachable from the
+  # internet (behind Cloudflare Access — see deployment.md § Access). Never add this service to
+  # compose.prod.yaml without the same gating.
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    environment:
+      ASPNETCORE_URLS: "http://+:18888"
+      DOTNET_DASHBOARD_OTLP_ENDPOINT_URL: "http://+:18889"
+      Dashboard__Frontend__AuthMode: BrowserToken
+      Dashboard__Frontend__BrowserToken: ${ASPIRE_DASHBOARD_BROWSER_TOKEN}
+      Dashboard__Otlp__AuthMode: ApiKey
+      Dashboard__Otlp__PrimaryApiKey: ${ASPIRE_DASHBOARD_OTLP_API_KEY}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18888:18888"   # localhost only — Cloudflare Tunnel fronts this (flowos-dashboard hostname)
 
   # Cloudflare Tunnel connector for staging. Same as prod, but the staging hostname is gated
   # by a Cloudflare Access policy (see deployment.md). Outbound-only; no inbound ports.
@@ -82,6 +104,7 @@ services:
     restart: unless-stopped
     depends_on:
       - web
+      - aspire-dashboard
 
 volumes:
   flowos_staging_pgdata:
