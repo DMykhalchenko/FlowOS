@@ -8,4 +8,5 @@ public enum FeedRole
     Host,
     NewStudents,
     Discover,
+    MyTeachers,
 }

@@ -11,6 +11,7 @@ public static class FeedGroupPolicy
     public const string ScheduleId = "schedule";
     public const string StudioId = "studio";
     public const string NewStudentsId = "new-students";
+    public const string MyTeachersId = "my-teachers";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -22,6 +23,8 @@ public static class FeedGroupPolicy
             // Discover = a ring feed-group of public open slots to explore (#1986), not a standalone page.
             // After Актуальне so the default active (index 0) stays «Актуальне» per component-canon §6a.
             groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
+            // «Мої вчителі» — a lens over the followed teachers' upcoming public slots (#2061b, via follow).
+            groups.Add(new FeedGroupDescriptor(MyTeachersId, "Feed.GroupMyTeachers", AllowsCreate: false, FeedRole.MyTeachers));
         }
 
         if (roles.Contains(FlowOSRoles.Teacher))
