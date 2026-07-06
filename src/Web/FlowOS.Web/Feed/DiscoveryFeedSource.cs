@@ -25,15 +25,18 @@ internal sealed class DiscoveryFeedSource
 
     public async Task<IReadOnlyList<DiscoverySlotFeedItemDto>> GetAsync(
         DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken,
-        IReadOnlySet<Guid>? instructorFilter = null)
+        IReadOnlySet<Guid>? instructorFilter = null,
+        IReadOnlySet<Guid>? studioFilter = null)
     {
         var slots = await _handler
             .HandleAsync(new GetPublicOpenSlotsQuery(from, to), cancellationToken)
             .ConfigureAwait(false);
 
-        // «Мої вчителі» (#2061b) reuses this source scoped to the followed teachers' slots.
+        // «Мої вчителі» (#2061b1) / «Мої студії» (#2061b2) reuse this source scoped to followed teachers/studios.
         if (instructorFilter is not null)
             slots = [.. slots.Where(s => s.InstructorActorId is { } aid && instructorFilter.Contains(aid))];
+        if (studioFilter is not null)
+            slots = [.. slots.Where(s => studioFilter.Contains(s.TenantId))];
 
         if (slots.Count == 0) return [];
 

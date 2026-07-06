@@ -1,27 +1,40 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Application.Commands;
 using FlowOS.Modules.Relationships.Application.Queries;
 
 namespace FlowOS.Web.Student;
 
-// Student → teacher follow (the student-teacher edge). Backs the «Мої вчителі» lens (#2061b); a silent
-// one-tap toggle, no confirmation (Smith's call). Establish/Sever are idempotent in their handlers.
+// Student follow of a teacher (actor edge) or a studio (tenant edge). Backs the «Мої вчителі» (#2061b1)
+// and «Мої студії» (#2061b2) lenses; silent one-tap toggles, no confirmation (Smith's call). The
+// Establish/Sever handlers are idempotent.
 public interface IFollowClient
 {
     Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken);
     Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken);
+    Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken);
+    Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken);
 }
 
 public sealed class FollowClient : IFollowClient
 {
     private readonly EstablishStudentEdgeHandler _establish;
     private readonly SeverStudentEdgeHandler _sever;
+    private readonly EstablishStudentStudioEdgeHandler _establishStudio;
+    private readonly SeverStudentStudioEdgeHandler _severStudio;
     private readonly IEdgeRepository _edges;
 
-    public FollowClient(EstablishStudentEdgeHandler establish, SeverStudentEdgeHandler sever, IEdgeRepository edges)
+    public FollowClient(
+        EstablishStudentEdgeHandler establish,
+        SeverStudentEdgeHandler sever,
+        EstablishStudentStudioEdgeHandler establishStudio,
+        SeverStudentStudioEdgeHandler severStudio,
+        IEdgeRepository edges)
     {
         _establish = establish;
         _sever = sever;
+        _establishStudio = establishStudio;
+        _severStudio = severStudio;
         _edges = edges;
     }
 
@@ -34,5 +47,16 @@ public sealed class FollowClient : IFollowClient
             await _establish.HandleAsync(new EstablishStudentEdgeCommand(student, teacher), cancellationToken).ConfigureAwait(false);
         else
             await _sever.HandleAsync(new SeverStudentEdgeCommand(student, teacher), cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken)
+        => await _edges.FindStudentStudioEdgeAsync(student, studio, cancellationToken).ConfigureAwait(false) is not null;
+
+    public async Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken)
+    {
+        if (follow)
+            await _establishStudio.HandleAsync(new EstablishStudentStudioEdgeCommand(student, studio), cancellationToken).ConfigureAwait(false);
+        else
+            await _severStudio.HandleAsync(new SeverStudentStudioEdgeCommand(student, studio), cancellationToken).ConfigureAwait(false);
     }
 }

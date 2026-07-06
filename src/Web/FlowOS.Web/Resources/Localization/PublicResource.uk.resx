@@ -901,6 +901,9 @@
   <data name="Feed.GroupMyTeachers" xml:space="preserve">
     <value>Мої вчителі</value>
   </data>
+  <data name="Feed.GroupMyStudios" xml:space="preserve">
+    <value>Мої студії</value>
+  </data>
   <data name="Feed.GroupSchedule" xml:space="preserve">
     <value>Розклад</value>
   </data>

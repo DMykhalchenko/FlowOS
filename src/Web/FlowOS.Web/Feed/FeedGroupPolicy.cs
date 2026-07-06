@@ -12,6 +12,7 @@ public static class FeedGroupPolicy
     public const string StudioId = "studio";
     public const string NewStudentsId = "new-students";
     public const string MyTeachersId = "my-teachers";
+    public const string MyStudiosId = "my-studios";
 
     public static IReadOnlyList<FeedGroupDescriptor> Resolve(IReadOnlyCollection<string> roles)
     {
@@ -25,6 +26,8 @@ public static class FeedGroupPolicy
             groups.Add(new FeedGroupDescriptor(DiscoverId, "Feed.GroupDiscover", AllowsCreate: false, FeedRole.Discover));
             // «Мої вчителі» — a lens over the followed teachers' upcoming public slots (#2061b, via follow).
             groups.Add(new FeedGroupDescriptor(MyTeachersId, "Feed.GroupMyTeachers", AllowsCreate: false, FeedRole.MyTeachers));
+            // «Мої студії» — a lens over the followed studios' upcoming public slots (#2061b2, via follow).
+            groups.Add(new FeedGroupDescriptor(MyStudiosId, "Feed.GroupMyStudios", AllowsCreate: false, FeedRole.MyStudios));
         }
 
         if (roles.Contains(FlowOSRoles.Teacher))
