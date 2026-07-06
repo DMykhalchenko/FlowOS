@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Relationships.Domain.Aggregates;
 using FlowOS.Modules.Relationships.Domain.ValueObjects;
 
@@ -15,5 +16,9 @@ public interface IEdgeRepository
     Task AddStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken cancellationToken);
     Task RemoveTeacherEdgeAsync(TeacherStudentEdge edge, CancellationToken cancellationToken);
     Task RemoveStudentEdgeAsync(StudentTeacherEdge edge, CancellationToken cancellationToken);
+    Task<StudentStudioEdge?> FindStudentStudioEdgeAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken);
+    Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
+    Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

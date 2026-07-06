@@ -9,4 +9,5 @@ public enum FeedRole
     NewStudents,
     Discover,
     MyTeachers,
+    MyStudios,
 }

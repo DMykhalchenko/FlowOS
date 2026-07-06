@@ -73,6 +73,36 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
                     b.ToTable("student_profiles", "relationships");
                 });
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentStudioEdge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("EstablishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("established_at");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("student_actor_id");
+
+                    b.Property<Guid>("StudioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("studio_tenant_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudioId")
+                        .HasDatabaseName("ix_student_studio_edges_studio");
+
+                    b.HasIndex("StudentId", "StudioId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_student_studio_edges_pair");
+
+                    b.ToTable("student_studio_edges", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentTeacherEdge", b =>
                 {
                     b.Property<Guid>("Id")

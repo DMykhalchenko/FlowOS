@@ -12,6 +12,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly NewStudentsFeedSource _newStudents;
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
+    private readonly FollowedStudiosFeedSource _followedStudios;
 
     public DefaultActiveFeedStore(
         StudentFeedSource student,
@@ -19,7 +20,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         HostFeedSource host,
         NewStudentsFeedSource newStudents,
         DiscoveryFeedSource discovery,
-        FollowedTeachersFeedSource followedTeachers)
+        FollowedTeachersFeedSource followedTeachers,
+        FollowedStudiosFeedSource followedStudios)
     {
         _student = student;
         _teacher = teacher;
@@ -27,6 +29,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _newStudents = newStudents;
         _discovery = discovery;
         _followedTeachers = followedTeachers;
+        _followedStudios = followedStudios;
     }
 
     public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
@@ -49,7 +52,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         {
             // The calendar shows the actor's OWN events. Excluded: NewStudents (a relationship feed, not
             // time-axis) and Discover (public open slots the actor hasn't joined — not their own events).
-            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers)
+            if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios)
                 continue;
             foreach (var item in await group.Loader(from, to))
                 if (seen.Add(item.Id))
@@ -85,6 +88,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
                 case FeedRole.MyTeachers:
                     groups.Add(Bind(d, (from, to) => FollowedTeachersAsync(actorId, from, to)));
                     break;
+                case FeedRole.MyStudios:
+                    groups.Add(Bind(d, (from, to) => FollowedStudiosAsync(actorId, from, to)));
+                    break;
             }
         }
 
@@ -98,6 +104,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedTeachersAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedTeachers.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
+
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
+        => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
 
     private static FeedGroup Bind(
         FeedGroupDescriptor d,
