@@ -23,6 +23,7 @@
 /* Header — arrows at the far EDGES, the Тиждень/Місяць toggle centred; a quiet selected-date line
    below. Tone + lines only, no filled plate (§5). */
 .fcal-header {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -59,12 +60,16 @@
 .fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
 /* Quiet selected-date line — never a "Today" plate, just tone. */
-.fcal-date-line {
-    text-align: center;
-    font-family: var(--sans);
-    font-size: 12px;
-    color: var(--sumi-3);
-    text-transform: capitalize;
+/* The period year — a quiet corner label (§5, #2068). The selected day's full date lives in the
+   day-detail inspector, so it isn't repeated as a header line. */
+.fcal-year {
+    position: absolute;
+    top: 0;
+    right: var(--space-2);
+    font: 600 12px/1 var(--num, var(--sans));
+    color: var(--sumi-4);
+    letter-spacing: .04em;
+    pointer-events: none;
 }
 
 /* ── Month grid ─────────────────────────────────────────────────────────── */
@@ -510,6 +515,17 @@
 
 .fcal-week-day--today .fcal-week-dayhdr {
     border-bottom-color: var(--take);
+}
+
+/* Selected week day — its bottom line lights to the take line + the number takes colour (§5 lines,
+   no fill). The old visible-selection cue was the header date-line, now removed (#2068). */
+.fcal-week-dayhdr--sel {
+    border-bottom-color: var(--take);
+}
+
+.fcal-week-dayhdr--sel .fcal-week-daynum {
+    color: var(--take);
+    font-weight: 700;
 }
 
 .fcal-week-dayhdr:focus-visible {

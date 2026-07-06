@@ -309,40 +309,40 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal("Yoga", selected!.Title);
     }
 
+    // #2068 — the redundant selected-date header line was removed (the year now sits as a quiet corner
+    // label; the selected week day is shown by highlighting its day-header, not a text line).
     [Fact]
-    public async Task Week_DateLine_DefaultsToWeekWindowStart()
+    public async Task Week_ByDefault_NoDayHeaderIsSelected()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
-        // Diff.: the DEFAULT (nothing explicitly selected yet) date line shows the window start —
-        // this is what #2014 exists to change once a real day is picked, not the shipped default.
-        var mondayThisWeek = today.AddDays(-((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7);
-        Assert.Contains(mondayThisWeek.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        Assert.Empty(cut.FindAll(".fcal-week-dayhdr--sel"));   // nothing selected until a day is picked
     }
 
     [Fact]
-    public async Task Week_ClickingDayHeader_UpdatesDateLineToThatDay_NotWindowStart()
+    public async Task Week_ClickingDayHeader_SelectsThatDay_NotAnother()
     {
         // The week barrel renders a day-header only for days that have items, sorted by date — and the
         // window is Monday-anchored. Anchor the two items to this week's Monday and Wednesday so
-        // headers[0]=Monday, headers[1]=Wednesday deterministically, every day of the week (the old
-        // today/tomorrow version only lined up when run on a Monday, so it went red at date rollover).
+        // headers[0]=Monday, headers[1]=Wednesday deterministically, every day of the week.
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var monday = today.AddDays(-(((int)today.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
         var wednesday = monday.AddDays(2);
         var cut = RenderWeek([MakeItem("Yoga", monday), MakeItem("Pilates", wednesday)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 1);
+        await cut.FindAll(".fcal-week-dayhdr")[1].ClickAsync(new());
 
-        var headers = cut.FindAll(".fcal-week-dayhdr");
-        await headers[1].ClickAsync(new());
-
-        // The date-line reflects the clicked header's day (Wednesday), not the window start (Monday).
-        Assert.Contains(wednesday.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
-        Assert.DoesNotContain(monday.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        // Only the clicked header (Wednesday) carries the selected highlight, not Monday.
+        cut.WaitForAssertion(() =>
+        {
+            var sel = cut.FindAll(".fcal-week-dayhdr--sel");
+            Assert.Single(sel);
+            Assert.Equal(wednesday.ToString("d MMMM"), sel[0].GetAttribute("aria-label"));
+        });
     }
 
     [Fact]
@@ -352,27 +352,31 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fc-card").Count > 0);
-
         await cut.Find(".fc-open").ClickAsync(new());
 
-        Assert.Contains(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        cut.WaitForAssertion(() =>
+        {
+            var sel = cut.FindAll(".fcal-week-dayhdr--sel");
+            Assert.Single(sel);
+            Assert.Equal(today.ToString("d MMMM"), sel[0].GetAttribute("aria-label"));
+        });
     }
 
     [Fact]
-    public async Task Week_PagingToAnotherWeek_ResetsSelectionBackToWindowStart()
+    public async Task Week_PagingToAnotherWeek_ResetsSelection()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cut = RenderWeek([MakeItem("Yoga", today)]);
 
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week-dayhdr").Count > 0);
         await cut.Find(".fcal-week-dayhdr").ClickAsync(new());
-        Assert.Contains(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fcal-week-dayhdr--sel")));
 
         await cut.FindAll(".fcal-nav-btn").Last().ClickAsync(new());
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-week").Count > 0);
 
-        // Back to showing the (new) window start, not the previous week's stale selected day.
-        Assert.DoesNotContain(today.ToString("d MMMM"), cut.Find(".fcal-date-line").TextContent);
+        // Paging clears the previous week's stale selection.
+        Assert.Empty(cut.FindAll(".fcal-week-dayhdr--sel"));
     }
 
     // ── Header toggle ──────────────────────────────────────────────────────────
