@@ -1,0 +1,85 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Scheduling.Application;
+
+// #2100 — teacher/host «Актуальне» commitments: OWN led classes / studio events over a ±window,
+// past + future, ALL non-cancelled (not just forward booking-open, unlike the «Розклад»/«Студія» lenses).
+public sealed class GetCommitmentFeedHandlersTests
+{
+    private static readonly TenantId Studio = TenantId.New();
+    private static readonly DateTimeOffset Now = new(2026, 7, 6, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset From = Now.AddDays(-7);
+    private static readonly DateTimeOffset To = Now.AddDays(7);
+
+    private static ScheduleSlot Slot(string title, DateTimeOffset start, StudioInstructorId instructorId)
+        => ScheduleSlot.Create(Studio, title, new TimeRange(start, start.AddHours(1)), 10, instructorId);
+
+    [Fact]
+    public async Task TeacherCommitments_IncludeNonCancelledPastAndFuture_ExcludeCancelled()
+    {
+        var teacher = new PlatformActorId(Guid.NewGuid());
+        var instructor = StudioInstructor.Create(Studio, "Olena");
+        instructor.LinkActor(teacher);
+
+        var pastAttended = Slot("Past Flow", Now.AddDays(-2), instructor.Id); // past, BookingOpen
+        pastAttended.OpenBooking();
+        var futureDraft = Slot("Future Draft", Now.AddDays(3), instructor.Id); // future, Draft (never opened) — still a commitment
+        var cancelled = Slot("Cancelled", Now.AddDays(1), instructor.Id);
+        cancelled.Cancel("studio.closed");
+        var outOfWindow = Slot("Later", Now.AddDays(30), instructor.Id);
+        outOfWindow.OpenBooking();
+
+        var slots = new FakeScheduleSlotRepository();
+        foreach (var s in new[] { pastAttended, futureDraft, cancelled, outOfWindow })
+            await slots.AddAsync(s, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetTeacherCommitmentsHandler(instructors, slots);
+        var result = await handler.HandleAsync(new GetTeacherCommitmentsQuery(teacher, From, To), CancellationToken.None);
+
+        var titles = result.Select(r => r.Title).ToList();
+        Assert.Equal(["Past Flow", "Future Draft"], titles); // ordered by start; past + non-open future kept
+        Assert.DoesNotContain("Cancelled", titles);
+        Assert.DoesNotContain("Later", titles);
+        Assert.Equal("Olena", result[0].InstructorDisplayName);
+    }
+
+    [Fact]
+    public async Task TeacherCommitments_NoLinkedInstructor_Empty()
+    {
+        var handler = new GetTeacherCommitmentsHandler(new FakeStudioInstructorRepository(), new FakeScheduleSlotRepository());
+        var result = await handler.HandleAsync(
+            new GetTeacherCommitmentsQuery(new PlatformActorId(Guid.NewGuid()), From, To), CancellationToken.None);
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task HostCommitments_IncludeNonCancelledPastAndFuture_ExcludeCancelled()
+    {
+        var instructor = StudioInstructor.Create(Studio, "Ihor");
+        var pastHeld = Slot("Past Studio Event", Now.AddDays(-1), instructor.Id);
+        pastHeld.OpenBooking();
+        var futureDraft = Slot("Future Studio Draft", Now.AddDays(2), instructor.Id);
+        var cancelled = Slot("Cancelled Studio", Now.AddDays(1), instructor.Id);
+        cancelled.Cancel("studio.closed");
+
+        var slots = new FakeScheduleSlotRepository();
+        foreach (var s in new[] { pastHeld, futureDraft, cancelled })
+            await slots.AddAsync(s, CancellationToken.None);
+        var instructors = new FakeStudioInstructorRepository();
+        await instructors.AddAsync(instructor, CancellationToken.None);
+
+        var handler = new GetHostCommitmentsHandler(slots, instructors);
+        var result = await handler.HandleAsync(new GetHostCommitmentsQuery(Studio, From, To), CancellationToken.None);
+
+        var titles = result.Select(r => r.Title).ToList();
+        Assert.Equal(["Past Studio Event", "Future Studio Draft"], titles);
+        Assert.DoesNotContain("Cancelled Studio", titles);
+    }
+}

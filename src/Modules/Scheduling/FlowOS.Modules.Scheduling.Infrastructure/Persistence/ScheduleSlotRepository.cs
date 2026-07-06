@@ -69,6 +69,31 @@ public sealed class ScheduleSlotRepository : IScheduleSlotRepository
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(
+        IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (instructorIds.Count == 0) return [];
+        var rawIds = instructorIds.Select(i => i.Value).ToHashSet();
+        // Two-step (as in GetBookingOpenByInstructorIds): translatable predicates → SQL, the nullable-
+        // struct Contains → in-memory (EF can't translate Contains on InstructorId.Value.Value). Non-
+        // cancelled (not booking-open only) so past led classes count. Cross-tenant by design — a teacher
+        // may lead at several studios. Perf note (#2100 follow-up): the ±window bounds the materialised
+        // set but it spans all tenants; push the instructor filter into SQL once the value-object key is
+        // EF-translatable — applies to the sibling GetBookingOpenByInstructorIds too.
+        var candidates = await _db.ScheduleSlots
+            .Where(s =>
+                s.InstructorId != null &&
+                s.Status != ScheduleSlotStatus.Cancelled &&
+                s.TimeRange.StartUtc >= from &&
+                s.TimeRange.StartUtc < to)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return candidates
+            .Where(s => rawIds.Contains(s.InstructorId!.Value.Value))
+            .OrderBy(s => s.TimeRange.StartUtc)
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(
         DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
         => await _db.ScheduleSlots

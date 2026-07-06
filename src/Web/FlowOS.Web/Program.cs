@@ -195,6 +195,8 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentCommitmentFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.TeacherCommitmentFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.HostCommitmentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
