@@ -340,7 +340,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task<FlowOS.Web.Scheduling.EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<FlowOS.Web.Scheduling.EventDetailViewModel?>(new FlowOS.Web.Scheduling.EventDetailViewModel(
                 slotId, "Vinyasa", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
-                "Studio", Guid.NewGuid(), "Olena Focus", Guid.NewGuid(), 12, 6, "BookingOpen"));
+                "Studio", Guid.NewGuid(), "Olena Focus", Guid.NewGuid(), 12, 6, "BookingOpen", null));
 
         public Task<FlowOS.Web.Scheduling.RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, FlowOS.Web.Scheduling.BookingPayTiming timing, CancellationToken cancellationToken)
             => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Booked);

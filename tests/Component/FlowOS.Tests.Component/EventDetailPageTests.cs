@@ -26,7 +26,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -45,7 +45,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Full_PutsWaitlistKeyOnDock_NotBook()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -60,7 +60,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public async Task BookDockKey_OpensPayTimingSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -114,7 +114,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Booked_DockHasCancelAndClose_NoDeadEnd()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen"),
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null),
             myBooking: Guid.NewGuid());
 
         // Booked state needs an authenticated actor for the booking lookup to resolve.
