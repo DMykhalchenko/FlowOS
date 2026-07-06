@@ -8,6 +8,9 @@
 @if (Items.Count > 0)
 {
     <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
+      @* The whole track slides one position on ratchet — the ring ROTATES (labels move together),
+         flat, never rotateY (§6a: rotation must never distort the text you read). *@
+      <div class="fr-track @_enterClass">
         @* With exactly 2 items, prev and next both wrap to the same single other item — showing
            it as a peek on both sides reads as three tabs where two are identical (#2026). Only
            the next-side peek renders in that case; it's still reachable from either direction
@@ -31,7 +34,7 @@
             <span class="fr-stripe" role="none" aria-hidden="true"></span>
         }
 
-        <div class="fr-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
+        <div class="fr-active" role="tab" aria-selected="true" @key="ActiveIndex">
             <span class="fr-active-label">@Active.Label</span>
             @if (Active.Count is > 0)
             {
@@ -61,6 +64,7 @@
                 </button>
             }
         }
+      </div>
     </div>
 }
 

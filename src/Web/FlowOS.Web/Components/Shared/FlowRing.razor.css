@@ -1,20 +1,31 @@
-/* FlowRing — horizontal drum shared by the Стрічка feed ring (component-canon §6a) and the settings
-   category drum (§4a). Active centred + take colour; ±1 neighbours recede via Y-axis rotation
-   (barrel drum effect); edges fade via mask. No fills — state is colour + contrast + coming forward. */
+/* FlowRing — flat horizontal wrap-ring shared by the Стрічка feed-group bar (component-canon §6a) and
+   the settings drum (§4a). Active cell centred + take colour; ±1 neighbours recede via scale + opacity
+   (NOT rotateY/perspective — §6a: rotation must never distort the text you read). On ratchet the whole
+   track slides one step (translateX keyframe) so the ring ROTATES, flat. Edges fade via mask; fixed
+   stripe separators. All motion is class-based — no inline style (CSP strips inline styles). */
 .fr {
+    position: relative;
+    padding: 11px 0 12px;
+    background: var(--paper-1);
+    z-index: 5;
+    /* step = cell width (140) + one stripe (1); the settings drum widens cells to 150. */
+    --fr-step: 141px;
+    /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+            mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    overflow: hidden;
+}
+
+.fr--settings {
+    --fr-step: 151px;
+}
+
+/* The track carries the cells; it slides on ratchet (the ring rotation). */
+.fr-track {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 0;
-    padding: 11px 0 12px;
-    background: var(--paper-1);
-    position: relative;
-    z-index: 5;
-    /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
-    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-    mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-    overflow: hidden;
-    perspective: 700px;
 }
 
 /* Each ring cell — same width, centred label + optional marker. Feed cells are 140px; the settings
@@ -74,23 +85,21 @@
     filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
-/* Peeking neighbours — barrel drum: prev recedes left, next right */
+/* Peeking neighbours — FLAT recede via scale + opacity (no rotateY tilt), labels stay upright. */
 .fr-peek {
     appearance: none;
     background: none;
     border: 0;
     cursor: pointer;
     opacity: .52;
+    transform: scale(.86);
     transition: transform .22s ease, opacity .18s ease;
 }
 
-.fr-prev { transform: rotateY(-40deg); }
-.fr-next { transform: rotateY(40deg); }
-
 .fr-prev:hover,
-.fr-prev:focus-visible { transform: rotateY(-20deg); opacity: .74; outline: none; }
+.fr-prev:focus-visible,
 .fr-next:hover,
-.fr-next:focus-visible { transform: rotateY(20deg); opacity: .74; outline: none; }
+.fr-next:focus-visible { transform: scale(.92); opacity: .74; outline: none; }
 
 .fr-peek-label {
     font: 600 14px/1 var(--sans);
@@ -132,19 +141,20 @@
     padding: 0;
 }
 
-/* Barrel entry animations — clicking next: label rolls in from the right; clicking prev: from the left */
+/* Ratchet slide — the whole track glides one step; clicking next slides it in from the right, prev
+   from the left. Flat translateX (no rotateY), so labels never tilt. */
 @keyframes fr-rn {
-    from { transform: rotateY(40deg); opacity: 0; }
-    to   { transform: rotateY(0deg); opacity: 1; }
+    from { transform: translateX(var(--fr-step)); }
+    to   { transform: translateX(0); }
 }
 
 @keyframes fr-rp {
-    from { transform: rotateY(-40deg); opacity: 0; }
-    to   { transform: rotateY(0deg); opacity: 1; }
+    from { transform: translateX(calc(-1 * var(--fr-step))); }
+    to   { transform: translateX(0); }
 }
 
-.fr-active--rn { animation: fr-rn .22s ease both; }
-.fr-active--rp { animation: fr-rp .22s ease both; }
+.fr-track.fr-active--rn { animation: fr-rn .24s cubic-bezier(.4, 0, .2, 1) both; }
+.fr-track.fr-active--rp { animation: fr-rp .24s cubic-bezier(.4, 0, .2, 1) both; }
 
 :global(.t-dark) .fr {
     box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
@@ -152,8 +162,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .fr-peek { transition: none; }
-    .fr-prev,
-    .fr-next { transform: none; }
-    .fr-active--rn,
-    .fr-active--rp { animation: none; }
+    .fr-track.fr-active--rn,
+    .fr-track.fr-active--rp { animation: none; }
 }
