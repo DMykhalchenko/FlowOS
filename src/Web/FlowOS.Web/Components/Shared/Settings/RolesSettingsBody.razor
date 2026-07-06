@@ -17,18 +17,23 @@
                 @foreach (var option in _heldFacets)
                 {
                     var facet = option;
-                    var isCurrent = facet.Facet == _activeFacet;
-                    <button type="button"
-                            class="active-role-row @(isCurrent ? "is-current" : "")"
-                            aria-current="@(isCurrent ? "true" : null)"
-                            disabled="@isCurrent"
-                            @onclick="() => SwitchTo(facet.Facet)">
-                        <span class="active-role-lbl">@facet.Label</span>
-                        @if (isCurrent)
-                        {
+                    @if (facet.Facet == _activeFacet)
+                    {
+                        @* Current role — an indicator, not a button (#2057): you can't "switch to" the role
+                           you're already in; only the OTHER roles are actionable. *@
+                        <div class="active-role-row is-current" aria-current="true">
+                            <span class="active-role-lbl">@facet.Label</span>
                             <FlowIcon Name="check" Size="16" />
-                        }
-                    </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button"
+                                class="active-role-row"
+                                @onclick="() => SwitchTo(facet.Facet)">
+                            <span class="active-role-lbl">@facet.Label</span>
+                        </button>
+                    }
                 }
             </div>
         </section>
