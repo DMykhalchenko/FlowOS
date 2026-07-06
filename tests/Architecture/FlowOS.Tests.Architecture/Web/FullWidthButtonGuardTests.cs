@@ -34,9 +34,10 @@ public sealed class FullWidthButtonGuardTests
     // #1761, host-onboarding #1764); what remains is canon-OK by §4 form (b) — a confirm button living
     // *inside* a bottom-sheet / hover-overlay, not a naked page-level bar:
     //   .ev-cancel-btn — inside the cancel bottom-sheet;  .ml-remove-btn — inside the thumb hover-overlay.
+    // .ev-cancel-btn relocated with the EventDetail extraction (#2004) — same canon-OK button, new file.
     private static readonly HashSet<string> KnownFullWidth = new(StringComparer.Ordinal)
     {
-        ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Pages/Student/EventDetailPage.razor.css",
+        ".ev-cancel-btn :: src/Web/FlowOS.Web/Components/Shared/EventDetail.razor.css",
         ".ml-remove-btn :: src/Web/FlowOS.Web/Components/Pages/Practitioner/MediaLibraryPage.razor.css",
     };
 
