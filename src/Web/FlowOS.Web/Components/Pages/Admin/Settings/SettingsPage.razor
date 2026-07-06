@@ -23,9 +23,6 @@
 <SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
     @switch (_active)
     {
-        case "appearance":
-            <AppearanceSettingsBody />
-            break;
         case "security":
             <SecuritySettingsBody />
             break;
@@ -45,7 +42,7 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    private string _active = "appearance";
+    private string _active = "studio";
     private bool _hardGateActive;
     private IReadOnlyList<SettingsCategory> _categories = [];
 
@@ -55,7 +52,7 @@
     protected override async Task OnInitializedAsync()
     {
         _hardGateActive = await ResolveHardGateAsync();
-        _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "appearance");
+        _active = _hardGateActive ? "disciplines" : (RequestedActive ?? "studio");
         RefreshCategories();
     }
 
@@ -63,7 +60,6 @@
     {
         var ids = new List<(string Id, string Label)>
         {
-            ("appearance", Common["Disciplines.SectionAppearance"]),
             ("security", Common["Disciplines.SectionSecurity"]),
             ("studio", Localizer["Settings.StudioLabel"]),
             ("disciplines", Common["Disciplines.SectionDisciplines"]),

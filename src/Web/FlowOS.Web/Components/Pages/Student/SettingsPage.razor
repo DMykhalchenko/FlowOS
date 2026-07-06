@@ -43,9 +43,6 @@
             case "disciplines":
                 <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="_error" />
                 break;
-            case "appearance":
-                <AppearanceSettingsBody />
-                break;
             case "practice":
                 <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/settings?active=practice")'>
                     <span class="settings-linkout-lb">@Localizer["Settings.Row.Practice"]</span>
@@ -122,7 +119,6 @@
             ("security", Localizer["Disciplines.SectionSecurity"]),
             ("role", Localizer["Disciplines.SectionRole"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
-            ("appearance", Localizer["Disciplines.SectionAppearance"]),
         };
         if (_practitioner)
         {
