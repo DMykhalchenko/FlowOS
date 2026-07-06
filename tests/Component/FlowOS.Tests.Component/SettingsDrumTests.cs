@@ -52,6 +52,6 @@ public sealed class SettingsDrumTests : FlowOSTestContext
             .Add(p => p.ActiveId, "security")
             .Add(p => p.ChildContent, (RenderFragment)(b => b.AddMarkupContent(0, "<span>body</span>"))));
 
-        Assert.Equal("Безпека", cut.Find(".fr-d0 .fr-cell-label").TextContent);
+        Assert.Equal("Безпека", cut.Find(".fr-active-label").TextContent);
     }
 }

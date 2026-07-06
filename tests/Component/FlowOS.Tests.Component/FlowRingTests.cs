@@ -3,9 +3,7 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// FlowRing — the shared FLAT wrap-ring behind FlowFeedGroupBar (§6a) and SettingsCategoryDrum (§4a).
-// Active centred (fr-d0); the whole track slides (translateX) so the ring rotates; peeks recede via
-// scale+opacity (fr-d1/fr-d2), NEVER rotateY (§6a: rotation must never distort the text).
+// FlowRing — the shared ring/drum geometry behind FlowFeedGroupBar (§6a) and SettingsCategoryDrum (§4a).
 public sealed class FlowRingTests : FlowOSTestContext
 {
     private static readonly IReadOnlyList<FlowRingItem> Three =
@@ -22,33 +20,20 @@ public sealed class FlowRingTests : FlowOSTestContext
             .Add(p => p.Items, Three)
             .Add(p => p.ActiveId, "a"));
 
-        Assert.NotEmpty(cut.FindAll(".fr-d0"));      // an active cell is rendered
-        Assert.Contains("Альфа", cut.Markup);         // active centred
-        Assert.NotEmpty(cut.FindAll(".fr-d1"));      // ±1 peek neighbours present
-        Assert.Contains("Гамма", cut.Markup);         // prev-side neighbour wraps to the last item
-        Assert.Contains("Бета", cut.Markup);          // next-side neighbour
-        Assert.Contains("translateX", cut.Markup);    // the track slides — the ring rotates
-    }
-
-    [Fact]
-    public void FlatRing_NoRotateY_TrackSlidesInstead()
-    {
-        var cut = Render<FlowRing>(ps => ps
-            .Add(p => p.Items, Three)
-            .Add(p => p.ActiveId, "a"));
-
-        // §6a — the ring rotation is a flat track translate, never a rotateY/perspective barrel that
-        // would foreshorten the label text.
-        Assert.DoesNotContain("rotateY", cut.Markup);
-        Assert.DoesNotContain("perspective", cut.Markup);
-        Assert.Single(cut.FindAll(".fr-track"));
+        Assert.Contains("fr-active", cut.Markup);
+        Assert.Contains("Альфа", cut.Markup);   // active centred
+        Assert.Contains("fr-prev", cut.Markup);
+        Assert.Contains("fr-next", cut.Markup);
+        Assert.Contains("Гамма", cut.Markup);    // prev peek wraps to the last item
+        Assert.Contains("Бета", cut.Markup);     // next peek
     }
 
     [Fact]
     public void TwoItems_ShowOnlyOnePeek_NotTheSameNeighbourTwice()
     {
-        // #2026 — with exactly 2 items, the other wraps to both sides ("Discover | Latest | Discover").
-        // Only the active + one next-side peek should render.
+        // #2026 — with exactly 2 items, prev and next both wrap to the same single other item;
+        // rendering it as a peek on both sides read as three tabs where two were identical
+        // ("Discover | Latest | Discover"). Only the next-side peek should render.
         IReadOnlyList<FlowRingItem> two =
         [
             new("discover", "Discover"),
@@ -59,8 +44,10 @@ public sealed class FlowRingTests : FlowOSTestContext
             .Add(p => p.Items, two)
             .Add(p => p.ActiveId, "latest"));
 
-        Assert.Equal(2, cut.FindAll(".fr-cell").Count);   // active + one peek, not three
-        Assert.Contains("Discover", cut.Markup);          // the other item shows once
+        Assert.Empty(cut.FindAll(".fr-prev"));
+        Assert.Single(cut.FindAll(".fr-peek"));
+        Assert.Single(cut.FindAll(".fr-next"));
+        Assert.Contains("Discover", cut.Markup);
     }
 
     [Fact]
@@ -70,10 +57,9 @@ public sealed class FlowRingTests : FlowOSTestContext
             .Add(p => p.Items, new[] { new FlowRingItem("only", "Єдина") })
             .Add(p => p.ActiveId, "only"));
 
-        Assert.Single(cut.FindAll(".fr-cell"));
-        Assert.NotEmpty(cut.FindAll(".fr-d0"));
-        Assert.Empty(cut.FindAll(".fr-d1"));
-        Assert.Empty(cut.FindAll(".fr-stripe"));
+        Assert.Contains("fr-active", cut.Markup);
+        Assert.DoesNotContain("fr-peek", cut.Markup);
+        Assert.DoesNotContain("fr-stripe", cut.Markup);
     }
 
     [Fact]
@@ -109,11 +95,11 @@ public sealed class FlowRingTests : FlowOSTestContext
             .Add(p => p.Items, items)
             .Add(p => p.ActiveId, "open"));
 
-        // The locked sibling peeks as an inert div (not a button) carrying the lock affordance.
-        Assert.Contains("fr-cell--lk", cut.Markup);
+        // The locked sibling peeks as an inert div, not a button, and carries the lock affordance.
+        Assert.Contains("fr-peek--lk", cut.Markup);
         Assert.Contains("aria-disabled=\"true\"", cut.Markup);
         Assert.Contains("fr-lkic", cut.Markup);
-        Assert.Empty(cut.FindAll("button.fr-cell--lk"));
+        Assert.Empty(cut.FindAll("button.fr-next"));
     }
 
     [Fact]

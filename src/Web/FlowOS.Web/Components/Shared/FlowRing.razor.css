@@ -1,103 +1,79 @@
-/* FlowRing — flat horizontal wrap-ring shared by the Стрічка feed-group bar (§6a) and the settings
-   drum (§4a). The active cell is centred; the whole TRACK slides one step on ratchet, so the RING
-   ROTATES — flat: peeks recede via scale + opacity, NEVER rotateY/perspective (§6a: rotation must
-   never distort the text you read). Edges roll off via mask; fixed vertical stripe separators. */
+/* FlowRing — flat horizontal wrap-ring shared by the Стрічка feed-group bar (component-canon §6a) and
+   the settings drum (§4a). Active cell centred + take colour; ±1 neighbours recede via scale + opacity
+   (NOT rotateY/perspective — §6a: rotation must never distort the text you read). On ratchet the whole
+   track slides one step (translateX keyframe) so the ring ROTATES, flat. Edges fade via mask; fixed
+   stripe separators. All motion is class-based — no inline style (CSP strips inline styles). */
 .fr {
     position: relative;
-    height: 46px;
+    padding: 11px 0 12px;
     background: var(--paper-1);
-    overflow: hidden;
     z-index: 5;
     /* step = cell width (140) + one stripe (1); the settings drum widens cells to 150. */
     --fr-step: 141px;
-    --fr-half: 70px;
-    /* No box-shadow / border (canon §2): the ring sits flush with the header, not a floating panel. */
-    -webkit-mask: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
-            mask: linear-gradient(90deg, transparent, #000 13%, #000 87%, transparent);
+    /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+            mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    overflow: hidden;
 }
 
 .fr--settings {
     --fr-step: 151px;
-    --fr-half: 75px;
 }
 
-/* The track holds every cell; it translates so the active cell sits at the viewport centre
-   (left:50% anchors the centre, the C#-set translateX brings the active there). That slide IS the
-   ring rotation. */
+/* The track carries the cells; it slides on ratchet (the ring rotation). */
 .fr-track {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    height: 100%;
     display: flex;
     align-items: center;
-    transition: transform .26s cubic-bezier(.4, 0, .2, 1);
-    will-change: transform;
+    justify-content: center;
+    gap: 0;
 }
 
-/* Same width always — the active is contrast, not size. Off-centre cells recede by scale+opacity. */
-.fr-cell {
+/* Each ring cell — same width, centred label + optional marker. Feed cells are 140px; the settings
+   drum widens them to 150px (contrast is colour, not size). */
+.fr-active,
+.fr-peek {
     flex: 0 0 140px;
-    height: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    padding: 0 8px;
+    padding: 7px 8px;
     position: relative;
-    text-align: center;
-    appearance: none;
-    background: none;
-    border: 0;
-    font: inherit;
-    cursor: pointer;
-    transition: transform .26s cubic-bezier(.4, 0, .2, 1), opacity .22s ease;
 }
 
-.fr--settings .fr-cell {
+.fr--settings .fr-active,
+.fr--settings .fr-peek {
     flex-basis: 150px;
 }
 
-.fr-d0 { transform: scale(1); opacity: 1; cursor: default; }
-.fr-d1 { transform: scale(.86); opacity: .5; }
-.fr-d2 { transform: scale(.72); opacity: .22; }
-
-.fr-cell-label {
-    font: 600 14px/1 var(--sans);
-    color: var(--sumi-3);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+/* Active cell — take colour + soft glow */
+.fr-active {
+    color: var(--take);
 }
 
-/* Active — take colour + soft glow; full contrast. */
-.fr-d0 .fr-cell-label {
+.fr-active-label {
+    font: 600 14px/1 var(--sans);
     color: var(--take);
-    font-weight: 700;
+    white-space: nowrap;
     text-shadow: 0 0 8px var(--take-glow);
 }
 
-/* Count badge — filled on the active cell, muted on a peek. */
+/* Count badge on the active cell (feed) */
 .fr-count {
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
     border-radius: 8px;
+    background: var(--take);
+    color: var(--paper);
     font: 700 10px/16px var(--num);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--sumi-3);
-    background: none;
-}
-
-.fr-d0 .fr-count {
-    color: var(--paper);
-    background: var(--take);
     box-shadow: 0 0 6px var(--take-glow);
 }
 
-/* ✓ marker on the active cell (settings, filled) */
+/* ✓ marker on the active cell (settings) */
 .fr-check {
     display: inline-flex;
     color: var(--take);
@@ -109,9 +85,34 @@
     filter: drop-shadow(0 0 4px var(--take-glow));
 }
 
-/* Locked peek (settings) — dimmer, inert, shows the lock glyph. */
-.fr-cell--lk {
+/* Peeking neighbours — FLAT recede via scale + opacity (no rotateY tilt), labels stay upright. */
+.fr-peek {
+    appearance: none;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    opacity: .52;
+    transform: scale(.86);
+    transition: transform .22s ease, opacity .18s ease;
+}
+
+.fr-prev:hover,
+.fr-prev:focus-visible,
+.fr-next:hover,
+.fr-next:focus-visible { transform: scale(.92); opacity: .74; outline: none; }
+
+.fr-peek-label {
+    font: 600 14px/1 var(--sans);
+    color: var(--sumi-2);   /* a touch more readable (smith) */
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Locked peek (settings) — dimmer and inert, showing the lock glyph */
+.fr-peek--lk {
     cursor: default;
+    opacity: .38;
     pointer-events: none;
 }
 
@@ -125,12 +126,14 @@
     height: 13px;
 }
 
-/* Fixed-height vertical stripe separators between labels. A % height collapses to 0 on the
-   auto-height flex row (the long-standing reason these were invisible), so use fixed px. */
+/* Vertical stripe separators between the ring labels. A 1px hairline needs a visible tone to read
+   vertically (--line-1 at 18% disappears here), so it uses --sumi-4 faded at the ends. */
 .fr-stripe {
     display: block;
-    flex: 0 0 1px;
+    flex: 0 0 auto;
     width: 1px;
+    /* Fixed px, NOT a %: the flex parent has auto height, so a percentage height resolves to 0 and the
+       separator vanishes (the long-standing reason these stripes were invisible). */
     height: 20px;
     background: linear-gradient(to bottom, transparent, var(--sumi-4) 18%, var(--sumi-4) 82%, transparent);
     border-radius: 1px;
@@ -138,12 +141,27 @@
     padding: 0;
 }
 
+/* Ratchet slide — the whole track glides one step; clicking next slides it in from the right, prev
+   from the left. Flat translateX (no rotateY), so labels never tilt. */
+@keyframes fr-rn {
+    from { transform: translateX(var(--fr-step)); }
+    to   { transform: translateX(0); }
+}
+
+@keyframes fr-rp {
+    from { transform: translateX(calc(-1 * var(--fr-step))); }
+    to   { transform: translateX(0); }
+}
+
+.fr-track.fr-active--rn { animation: fr-rn .24s cubic-bezier(.4, 0, .2, 1) both; }
+.fr-track.fr-active--rp { animation: fr-rp .24s cubic-bezier(.4, 0, .2, 1) both; }
+
 :global(.t-dark) .fr {
     box-shadow: 0 6px 18px rgba(0, 0, 0, .22);
 }
 
-/* Rotation must never distort text — and reduced-motion flattens the slide entirely. */
 @media (prefers-reduced-motion: reduce) {
-    .fr-track,
-    .fr-cell { transition: none; }
+    .fr-peek { transition: none; }
+    .fr-track.fr-active--rn,
+    .fr-track.fr-active--rp { animation: none; }
 }
