@@ -10,6 +10,7 @@ using FlowOS.Web.CRM;
 using FlowOS.Web.Memberships;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
+using FlowOS.Web.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Radzen;
 
@@ -115,7 +116,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         cut.Find("input[name=membership-visits]").Change("12");
         cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
         cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
-        cut.FindAll("button").First(b => b.TextContent.Contains("Create membership", StringComparison.OrdinalIgnoreCase)).Click();
+        // Save now lives in the contextual dock (#2065) — the form has no inline button. Fire the
+        // dock's Save action; the WaitForAssertion below polls until the create completes.
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
 
         cut.WaitForAssertion(() =>
         {

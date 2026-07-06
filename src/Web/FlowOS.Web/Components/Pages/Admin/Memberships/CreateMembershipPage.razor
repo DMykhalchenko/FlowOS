@@ -14,7 +14,10 @@
 
 <FlowCreatePanel Title="@Localizer["CreateMembership.Title"]"
                  ParentLabel="@Shared["Nav.Memberships"]"
-                 ParentHref="/admin/memberships">
+                 ParentHref="/admin/memberships"
+                 OnSave="CreateAsync"
+                 SaveLabel="@Localizer["CreateMembership.CreateMembership"]"
+                 CanSave="@(CanCreate && !_isCreating)">
 
     @if (State == CreateMembershipState.Forbidden)
     {
@@ -107,12 +110,6 @@
                         </FlowField>
                     </div>
                     <p class="flow-field-help">@Localizer["CreateMembership.StudioTime"]</p>
-                </div>
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isCreating ? Shared["Common.Creating"] : Localizer["CreateMembership.CreateMembership"])"
-                                Icon="add"
-                                Disabled="@(!CanCreate || _isCreating)"
-                                Click="@CreateAsync" />
                 </div>
             </FlowForm>
         </section>
@@ -244,7 +241,7 @@
         return Task.CompletedTask;
     }
 
-    private async Task CreateAsync(MouseEventArgs _)
+    private async Task CreateAsync()
     {
         if (_selectedClient is null)
         {

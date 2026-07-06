@@ -12,7 +12,10 @@
 
 <FlowCreatePanel Title="@Localizer["Checkout.Title"]"
                  ParentLabel="@Shared["Nav.Payments"]"
-                 ParentHref="/admin/payments">
+                 ParentHref="/admin/payments"
+                 OnSave="SubmitAsync"
+                 SaveLabel="@Localizer["Checkout.GenerateCheckout"]"
+                 CanSave="@(CanSubmit && !_isLoading)">
 
     @if (_forbidden)
     {
@@ -86,12 +89,6 @@
                 </div>
             }
 
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? Localizer["Checkout.Generating"] : Localizer["Checkout.GenerateCheckout"])"
-                                Icon="payment"
-                                Disabled="@(!CanSubmit || _isLoading)"
-                                Click="@SubmitAsync" />
-                </div>
             </FlowForm>
         </section>
     }
@@ -133,7 +130,7 @@
         _forbidden = _tenantId is null;
     }
 
-    private async Task SubmitAsync(MouseEventArgs _)
+    private async Task SubmitAsync()
     {
         if (_tenantId is null) return;
         if (_selectedClient is null) return;
