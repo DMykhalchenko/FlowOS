@@ -1,3 +1,4 @@
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared;
 using FlowOS.Web.Feed;
 using Xunit;
@@ -10,6 +11,18 @@ namespace FlowOS.Tests.Component;
 public sealed class DefaultActiveFeedStoreMergeTests
 {
     private static readonly DateTimeOffset Now = new(2026, 7, 6, 12, 0, 0, TimeSpan.Zero);
+
+    // #2100 — «Актуальне» is role-scoped by the active facet: teacher → own led classes, host → own
+    // studio events, student → own bookings ∪ tracked. ResolveRoles adds only the active facet's role.
+    [Fact]
+    public void ActualFacet_IsScopedToTheActiveRole()
+    {
+        Assert.Equal(FeedRole.Student, DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student], hasTenant: false));
+        Assert.Equal(FeedRole.Teacher, DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Teacher], hasTenant: true));
+        Assert.Equal(FeedRole.Host, DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Host], hasTenant: true));
+        // Host without a tenant context can't scope a studio feed → falls back to the student aggregate.
+        Assert.Equal(FeedRole.Student, DefaultActiveFeedStore.ResolveActualFacet([FlowOSRoles.Student, FlowOSRoles.Host], hasTenant: false));
+    }
 
     [Fact]
     public void BookedTrackedSlot_KeepsInstructorAndCapacity_AndGainsBookingBadge()

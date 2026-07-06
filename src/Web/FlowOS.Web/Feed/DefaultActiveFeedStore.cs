@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Web.Components.Shared;
 using Microsoft.Extensions.Logging;
 
@@ -9,6 +10,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 {
     private readonly StudentFeedSource _student;
     private readonly StudentCommitmentFeedSource _commitments;
+    private readonly TeacherCommitmentFeedSource _teacherCommitments;
+    private readonly HostCommitmentFeedSource _hostCommitments;
     private readonly TeacherFeedSource _teacher;
     private readonly HostFeedSource _host;
     private readonly NewStudentsFeedSource _newStudents;
@@ -20,6 +23,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     public DefaultActiveFeedStore(
         StudentFeedSource student,
         StudentCommitmentFeedSource commitments,
+        TeacherCommitmentFeedSource teacherCommitments,
+        HostCommitmentFeedSource hostCommitments,
         TeacherFeedSource teacher,
         HostFeedSource host,
         NewStudentsFeedSource newStudents,
@@ -30,6 +35,8 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     {
         _student = student;
         _commitments = commitments;
+        _teacherCommitments = teacherCommitments;
+        _hostCommitments = hostCommitments;
         _teacher = teacher;
         _host = host;
         _newStudents = newStudents;
@@ -103,7 +110,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             switch (d.Role)
             {
                 case FeedRole.Student:
-                    groups.Add(Bind(d, (from, to) => ActualAsync(actorId, from, to)));
+                    // «Актуальне» is role-scoped by the ACTIVE facet (#2100): ResolveRoles adds only the
+                    // active facet's role, so the presence of Host/Teacher tells us the facet. Practitioner
+                    // facets show their OWN commitments (led classes / studio events), never student bookings.
+                    groups.Add(Bind(d, ActualLoader(actorId, tenantId, roles)));
                     break;
                 case FeedRole.Teacher:
                     groups.Add(Bind(d, (from, to) => _teacher.GetAsync(actorId, from, to)));
@@ -134,6 +144,30 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // list converts directly — no per-item projection needed.
     private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(DateTimeOffset from, DateTimeOffset to)
         => await _discovery.GetAsync(from, to, CancellationToken.None).ConfigureAwait(false);
+
+    // Picks «Актуальне»'s content for the active facet (#2100). Host → the studio's own events; Teacher
+    // → the teacher's own led classes; otherwise the student's own bookings ∪ tracked. Practitioner-facet
+    // sources are guarded so a failure degrades to empty rather than blanking the surface (SafeLoadAsync).
+    private Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> ActualLoader(
+        PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        => ResolveActualFacet(roles, tenantId.HasValue) switch
+        {
+            FeedRole.Host => (from, to) => SafeLoadAsync("actual:host-commitments", () => _hostCommitments.GetAsync(tenantId!.Value, from, to)),
+            FeedRole.Teacher => (from, to) => SafeLoadAsync("actual:teacher-commitments", () => _teacherCommitments.GetAsync(actorId, from, to)),
+            _ => (from, to) => ActualAsync(actorId, from, to),
+        };
+
+    // Which role «Актуальне» is scoped to for the active facet (#2100). ResolveRoles adds only the active
+    // facet's role, so Host/Teacher presence identifies it; Host needs a tenant context (else falls back
+    // to the student aggregate). Pure — extracted for direct test.
+    internal static FeedRole ResolveActualFacet(IReadOnlyCollection<string> roles, bool hasTenant)
+    {
+        if (roles.Contains(FlowOSRoles.Host) && hasTenant)
+            return FeedRole.Host;
+        if (roles.Contains(FlowOSRoles.Teacher))
+            return FeedRole.Teacher;
+        return FeedRole.Student;
+    }
 
     // «Актуальне» (#2061) — «свої і відстежувані»: the commitment aggregate. The student's OWN bookings
     // (past + future confirmed commitments) ∪ everything they TRACK — the followed teachers' AND followed

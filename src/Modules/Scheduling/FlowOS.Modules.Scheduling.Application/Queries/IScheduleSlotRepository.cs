@@ -15,6 +15,9 @@ public interface IScheduleSlotRepository
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByTenantIdsAndDateRangeAsync(IReadOnlyList<TenantId> tenantIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Used by the student feed: open slots taught by the given instructor roster entries.
     Task<IReadOnlyList<ScheduleSlot>> GetBookingOpenByInstructorIdsAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+    // Teacher «Актуальне» commitments (#2100): ALL non-cancelled slots led by the given instructor roster
+    // entries in the range — past attended + future scheduled, not just the forward booking-open ones.
+    Task<IReadOnlyList<ScheduleSlot>> GetByInstructorIdsAndDateRangeAsync(IReadOnlyList<StudioInstructorId> instructorIds, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // Cross-tenant platform discovery: all BookingOpen slots in the window regardless of tenant.
     Task<IReadOnlyList<ScheduleSlot>> GetAllBookingOpenByDateRangeAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
     // All non-cancelled slots for the tenant in the given range (host day-view calendar).
