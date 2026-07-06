@@ -12,6 +12,8 @@
 
 The **feed-item** — the single row composition every source projects into (classes, payments, CRM contacts, new students). One unified grid, not N cards per type; that is why an event, a payment, and a contact fit one frame. **Detail = the same item expanded**, not a separate component.
 
+**Focus = the person, not the activity — here and everywhere (#1987 / #2097, smith 2026-07-06).** The **Суть** (essence, the prominent `fc-title` line) is the **person** the row is about — the teacher's name for an event, the client's name for a CRM row. The **activity** (class title) drops to **Контекст** (the `fc-studio` eyebrow: `studio · class`). Only when a row has no named person (a studio-owned event with no instructor) does the activity title take the essence line, with the studio alone as context. This is uniform across every feed and lens — a feed leads with *who*, then *what*.
+
 **Two layers (smith).** `FlowFeedItem` = the *object composition* (accent + Контекст/Суть/Подробиці + right stripes + next-move). The **perspective drum placement** (cylinder axis, focus, lit bottom border) belongs to the **feed host** — today the **FeedPage drum** (`Components/Pages/Student/FeedPage.razor`), which wraps each item in a `.fd-item` and rolls the column. The generic `FlowFeed<TItem>` host was **removed as dead code — #1944**; there is no separate `FlowFeed` component. The item ships its own per-row perspective knob (`Depth`, below) so it also reads correctly outside a moving drum.
 
 ## API

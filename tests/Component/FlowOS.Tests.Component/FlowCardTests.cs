@@ -94,15 +94,30 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.DoesNotContain("nbo-", cut.Markup);
     }
 
+    // #2097 — focus = the person: the essence line (fc-title) is the teacher's NAME; the class + studio
+    // drop to the context eyebrow «studio · class».
     [Fact]
-    public void FlowCard_WithInstructor_EyebrowLeadsWithTeacherThenStudio()
+    public void FlowCard_WithInstructor_EssenceIsTheTeacher_ClassInContext()
     {
-        var eyebrow = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem())).Find(".fc-studio").TextContent;
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
 
-        Assert.Contains("Олена", eyebrow);       // teacher surfaced (Q2a)
-        Assert.Contains("My Studio", eyebrow);    // studio follows
-        Assert.True(eyebrow.IndexOf("Олена", StringComparison.Ordinal)
-                  < eyebrow.IndexOf("My Studio", StringComparison.Ordinal), "teacher must lead the eyebrow");
+        Assert.Equal("Олена", cut.Find(".fc-title").TextContent.Trim());   // person = essence
+        var eyebrow = cut.Find(".fc-studio").TextContent;
+        Assert.Contains("My Studio", eyebrow);   // studio in context
+        Assert.Contains("Yoga Flow", eyebrow);   // class drops to context
+    }
+
+    // No named instructor → the class title takes the essence line, studio alone as context.
+    [Fact]
+    public void FlowCard_WithoutInstructor_EssenceIsTheClass()
+    {
+        var noTeacher = new TestEventItem(Guid.NewGuid(), "Open Studio Practice",
+            DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+            "My Studio", null, 6, 2, null, InstructorNameValue: null, InstructorPhotoRef: null);
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, noTeacher));
+
+        Assert.Equal("Open Studio Practice", cut.Find(".fc-title").TextContent.Trim());
+        Assert.Equal("My Studio", cut.Find(".fc-studio").TextContent.Trim());
     }
 
     [Fact]
