@@ -24,7 +24,7 @@ public sealed class GetEventDetailHandlerTests
         var instructors = new FakeStudioInstructorRepository();
         await instructors.AddAsync(instructor, CancellationToken.None);
 
-        var handler = new GetEventDetailHandler(slots, instructors);
+        var handler = new GetEventDetailHandler(slots, instructors, new FakeHallRepository());
         var result = await handler.HandleAsync(new GetEventDetailQuery(slot.Id), CancellationToken.None);
 
         Assert.NotNull(result);
@@ -39,7 +39,7 @@ public sealed class GetEventDetailHandlerTests
     [Fact]
     public async Task ReturnsNull_WhenSlotMissing()
     {
-        var handler = new GetEventDetailHandler(new FakeScheduleSlotRepository(), new FakeStudioInstructorRepository());
+        var handler = new GetEventDetailHandler(new FakeScheduleSlotRepository(), new FakeStudioInstructorRepository(), new FakeHallRepository());
         var result = await handler.HandleAsync(new GetEventDetailQuery(ScheduleSlotId.New()), CancellationToken.None);
 
         Assert.Null(result);
@@ -53,10 +53,33 @@ public sealed class GetEventDetailHandlerTests
         var slots = new FakeScheduleSlotRepository();
         await slots.AddAsync(slot, CancellationToken.None);
 
-        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository());
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), new FakeHallRepository());
         var result = await handler.HandleAsync(new GetEventDetailQuery(slot.Id), CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal(string.Empty, result!.InstructorDisplayName);
+    }
+
+    // #2096 — the hall (зал) is resolved from the slot's HallId; null when the slot has no hall.
+    [Fact]
+    public async Task ResolvesHallName_FromSlotHallId()
+    {
+        var hall = Hall.Create(Studio, "Зал «Сакура»", 14);
+        var withHall = ScheduleSlot.Create(Studio, "In a Hall", new TimeRange(Start, End), 10, instructorId: null, hallId: hall.Id);
+        var noHall = ScheduleSlot.Create(Studio, "No Hall", new TimeRange(Start, End), 10, null);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(withHall, CancellationToken.None);
+        await slots.AddAsync(noHall, CancellationToken.None);
+        var halls = new FakeHallRepository();
+        await halls.AddAsync(hall, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), halls);
+
+        var hallResult = await handler.HandleAsync(new GetEventDetailQuery(withHall.Id), CancellationToken.None);
+        Assert.Equal("Зал «Сакура»", hallResult!.HallName);
+
+        var noHallResult = await handler.HandleAsync(new GetEventDetailQuery(noHall.Id), CancellationToken.None);
+        Assert.Null(noHallResult!.HallName);
     }
 }
