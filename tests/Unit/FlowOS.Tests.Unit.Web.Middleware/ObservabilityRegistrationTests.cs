@@ -1,6 +1,8 @@
 using FlowOS.Web.Observability;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using OpenTelemetry.Logs;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Web.Middleware;
@@ -51,5 +53,25 @@ public sealed class ObservabilityRegistrationTests
 
         var hosted = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>();
         Assert.NotNull(hosted);
+    }
+
+    // #2112: these all default to false — without them, exported LogRecords carry no rendered
+    // message body and appear empty in the dashboard despite "exporting successfully".
+    [Fact]
+    public void AddFlowOsObservability_ConfiguresLoggerOptions_ToIncludeMessageContent()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Observability:OtlpEndpoint"] = "http://localhost:18889" }).Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddFlowOsObservability(configuration);
+
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptionsMonitor<OpenTelemetryLoggerOptions>>().CurrentValue;
+
+        Assert.True(options.IncludeFormattedMessage);
+        Assert.True(options.IncludeScopes);
+        Assert.True(options.ParseStateValues);
     }
 }
