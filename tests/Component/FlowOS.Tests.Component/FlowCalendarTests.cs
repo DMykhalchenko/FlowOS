@@ -1,6 +1,7 @@
 using Bunit;
 using FlowOS.Web.Components.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -149,6 +150,28 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-panel"));
         Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
         Assert.Single(cut.FindAll(".fcal-type-entry"));
+    }
+
+    // #2062 — an empty day's drill-in is not a dead end: it carries the note plus an assist CTA that
+    // opens the feed (§6a — an empty state always offers a next step).
+    [Fact]
+    public async Task Month_EmptyDay_DrillInOffersOpenFeedAssist()
+    {
+        var cut = RenderMonth([]);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
+        await cell.ClickAsync(new());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Single(cut.FindAll(".fcal-panel-empty-msg"));
+            Assert.Single(cut.FindAll(".fcal-panel-empty-cta"));
+        });
+
+        // The assist actually navigates into the feed, not just renders.
+        await cut.Find(".fcal-panel-empty-cta").ClickAsync(new());
+        Assert.Contains("/me/feed", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]

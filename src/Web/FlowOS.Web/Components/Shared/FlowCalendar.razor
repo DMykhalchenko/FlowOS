@@ -142,7 +142,15 @@
                 <div class="fcal-panel-body">
                     @if (_panelTypes.Count == 0)
                     {
-                        <p class="fcal-panel-empty">@Localizer["Calendar.DayEmpty"]</p>
+                        @* An empty day is not a dead end — the note carries an assist to open the feed
+                           around that date, so the drill-in always offers a next step (§6a). *@
+                        <div class="fcal-panel-empty">
+                            <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
+                            <button type="button" class="fcal-panel-empty-cta" @onclick="() => OpenFeed(null)">
+                                <span>@Localizer["Calendar.OpenFeed"]</span>
+                                <FlowIcon Name="chevron-right" Size="14" />
+                            </button>
+                        </div>
                     }
                     else
                     {
