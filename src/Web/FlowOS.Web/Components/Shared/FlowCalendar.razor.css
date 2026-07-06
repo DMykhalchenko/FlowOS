@@ -63,9 +63,10 @@
 /* The period year — a quiet corner label (§5, #2068). The selected day's full date lives in the
    day-detail inspector, so it isn't repeated as a header line. */
 .fcal-year {
-    position: absolute;
-    top: 0;
-    right: var(--space-2);
+    /* A quiet caption centred above the Тиждень/Місяць toggle. Was an absolute top-right corner label
+       (#2068) but that overlapped the next-page nav arrow — moved into normal flow (#2068 follow-up). */
+    align-self: center;
+    margin-bottom: 3px;
     font: 600 12px/1 var(--num, var(--sans));
     color: var(--sumi-4);
     letter-spacing: .04em;

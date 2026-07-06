@@ -10,7 +10,7 @@
     <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
       @* The whole track slides one position on ratchet — the ring ROTATES (labels move together),
          flat, never rotateY (§6a: rotation must never distort the text you read). *@
-      <div class="fr-track @_enterClass">
+      <div class="fr-track @_enterClass" @key="_ratchet">
         @* With exactly 2 items, prev and next both wrap to the same single other item — showing
            it as a peek on both sides reads as three tabs where two are identical (#2026). Only
            the next-side peek renders in that case; it's still reachable from either direction
@@ -79,6 +79,11 @@
 
     private string _enterClass = string.Empty;
 
+    // Bumped on every ratchet and used as the track's @key so the slide keyframe re-triggers on
+    // repeat switches in the same direction — a re-set to the same class alone never replays a CSS
+    // animation (the track is otherwise a stable element). (#2071 regression: only the first slide ran.)
+    private int _ratchet;
+
     private string _rootClass => Variant == FlowRingVariant.Settings ? "fr fr--settings" : "fr";
 
     private int ActiveIndex
@@ -105,12 +110,14 @@
     private Task GoPrev()
     {
         _enterClass = "fr-active--rp";
+        _ratchet++;
         return OnActivate.InvokeAsync(PrevItem.Id);
     }
 
     private Task GoNext()
     {
         _enterClass = "fr-active--rn";
+        _ratchet++;
         return OnActivate.InvokeAsync(NextItem.Id);
     }
 
