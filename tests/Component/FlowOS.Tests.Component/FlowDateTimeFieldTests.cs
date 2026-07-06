@@ -36,6 +36,31 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal("2026-07-15T14:30", captured);
     }
 
+    // #2066 — the whole native field must open the picker, not just the calendar glyph: the picker
+    // indicator is stretched to cover the entire input (inset: 0) and made transparent.
+    [Fact]
+    public void NativeField_PickerIndicator_CoversTheWholeField()
+    {
+        var css = ReadCss();
+        var rule = System.Text.RegularExpressions.Regex.Match(
+            css, @"\.dtf-native::-webkit-calendar-picker-indicator\s*\{(?<body>[^}]*)\}");
+
+        Assert.True(rule.Success, "picker-indicator rule not found in FlowDateTimeField.razor.css");
+        var body = rule.Groups["body"].Value;
+        Assert.Contains("inset: 0", body);   // covers the whole field
+        Assert.Contains("cursor: pointer", body);
+    }
+
+    private static string ReadCss()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+            dir = Directory.GetParent(dir)?.FullName;
+        Assert.NotNull(dir);
+        return File.ReadAllText(Path.Combine(dir!,
+            "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowDateTimeField.razor.css"));
+    }
+
     [Fact]
     public void EmptyValue_ShowsPlaceholder_NotADate()
     {

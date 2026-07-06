@@ -8,6 +8,21 @@
     display: none;
 }
 
+/* Whole-field tap opens the picker (#2066). Native datetime-local only opens its picker from the small
+   calendar-indicator glyph by default; stretch that indicator to cover the entire input (transparent)
+   so a tap anywhere on the field — not just the glyph — opens the native picker. WebKit/Blink (mobile
+   Safari/Chrome, the touch target here). */
+.dtf-native::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
 @media (min-width: 768px) {
     .dtf-native { display: none; }
 
