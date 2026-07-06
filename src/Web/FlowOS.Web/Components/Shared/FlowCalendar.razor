@@ -10,9 +10,10 @@
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
 <div class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
-    @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; a quiet
-       selected-date line below (tone + lines only, no filled plate — §5). *@
+    @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; the year sits as a
+       quiet corner label (the selected day already reads in the day-detail inspector — #2068, §5). *@
     <div class="fcal-header">
+        <span class="fcal-year">@DisplayYear</span>
         <div class="fcal-toolbar">
             <button type="button"
                     class="fcal-nav-btn"
@@ -32,7 +33,6 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             </button>
         </div>
-        <div class="fcal-date-line">@SelectedDateLabel</div>
     </div>
 
     @if (_state == CalState.Loading)
@@ -182,8 +182,9 @@
                 var d = day;
                 <div class="fcal-week-day @(d.IsToday ? "fcal-week-day--today" : "")">
                     <button type="button"
-                            class="fcal-week-dayhdr"
+                            class="fcal-week-dayhdr @(_selectedWeekDay == d.Date ? "fcal-week-dayhdr--sel" : "")"
                             aria-label="@d.Date.ToString("d MMMM")"
+                            aria-pressed="@(_selectedWeekDay == d.Date)"
                             @onclick="() => SelectWeekDay(d.Date)">
                         <span class="fcal-week-dayname">@d.DayName</span>
                         <span class="fcal-week-daynum">@d.DayNum</span>
@@ -259,16 +260,11 @@
                 .GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7)))
             .ToArray();
 
-    private string SelectedDateLabel
-    {
-        get
-        {
-            var date = _mode == CalendarMode.Month
-                ? (_panelDay?.Date ?? new DateOnly(_year, _month, 1))
-                : (_selectedWeekDay ?? DateOnly.FromDateTime(_weekStart.UtcDateTime));
-            return date.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture);
-        }
-    }
+    // The year of the currently-viewed period (month grid or week) — a quiet corner label; the
+    // selected day's full date already reads in the day-detail inspector (#2068).
+    private int DisplayYear => _mode == CalendarMode.Month
+        ? _year
+        : DateOnly.FromDateTime(_weekStart.UtcDateTime).Year;
 
     protected override async Task OnInitializedAsync()
     {
