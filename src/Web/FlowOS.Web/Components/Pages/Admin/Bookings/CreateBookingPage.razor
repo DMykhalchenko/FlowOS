@@ -25,7 +25,9 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["CreateBooking.FormAria"]">
+        @* Fields sit directly on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0
+           lines-not-boxes). The <section> stays as the labelled form region for a11y. *@
+        <section aria-label="@Localizer["CreateBooking.FormAria"]">
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
