@@ -325,9 +325,12 @@
                 ? (now.AddDays(-7), now.AddDays(7))
                 : (now, now.AddDays(90));
             var items = await _active.Loader(from, to);
-            // Relationship feeds (NewStudents): newest-first so most-recent joiners appear at top.
-            // Event feeds: nearest upcoming first → drum focus (top); later items recede below.
-            _items = _active.Role == FeedRole.NewStudents
+            // Актуальне is the «зараз» time-axis (#2061): future commitments ABOVE «зараз», the past
+            //   week BELOW → the «в календар» terminus (the scroll-back that is «Історія»). Descending
+            //   FeedTime lays that out top→bottom; the drum lights whichever row centres as «зараз».
+            // NewStudents (relationship): newest joiner first — also descending.
+            // Other event feeds are forward-only lenses: nearest upcoming first (ascending).
+            _items = _active.Role == FeedRole.NewStudents || _active.Id == FeedGroupPolicy.ActualId
                 ? [.. items.OrderByDescending(i => i.FeedTime)]
                 : [.. items.OrderBy(i => i.FeedTime)];
             _feedState = FeedState.Loaded;

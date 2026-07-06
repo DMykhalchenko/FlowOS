@@ -132,6 +132,61 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.InRange(span.TotalDays, 13, 15); // ~7 days back + ~7 days forward
     }
 
+    // #2061 (b3) — Актуальне is the «зараз» time-axis: future commitments ABOVE «зараз», the past week
+    // BELOW → the «в календар» terminus. Descending FeedTime lays that out top→bottom regardless of the
+    // loader's own order. (Forward-only lenses stay ascending — covered by the drum's nearest-first.)
+    [Fact]
+    public void ActualGroup_OrdersDescending_FutureAboveZarazPastBelow()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new ShuffledActualFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".fd .fc-title").Count));
+        var titles = cut.FindAll(".fd .fc-title").Select(e => e.TextContent).ToList();
+        Assert.Equal(["Future", "Soon", "Past"], titles); // descending StartUtc, top→bottom
+    }
+
+    private sealed class ShuffledActualFeedStore : IActiveFeedStore
+    {
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => (_, _) => Task.FromResult(Items());
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+            => GetLoader(actorId);
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: false, FeedRole.Student,
+                (_, _) => Task.FromResult(Items())),
+        ];
+
+        // Deliberately unsorted input — the page must impose the descending «зараз» axis itself.
+        private static IReadOnlyList<IEventFeedItem> Items()
+        {
+            var now = DateTimeOffset.UtcNow;
+            return
+            [
+                new TestEventItem(Guid.NewGuid(), "Soon", now.AddHours(1), now.AddHours(2),
+                    "My Studio", null, 0, null, null),
+                new TestEventItem(Guid.NewGuid(), "Past", now.AddDays(-2), now.AddDays(-2).AddHours(1),
+                    "My Studio", null, 0, null, null),
+                new TestEventItem(Guid.NewGuid(), "Future", now.AddDays(3), now.AddDays(3).AddHours(1),
+                    "My Studio", null, 0, null, null),
+            ];
+        }
+    }
+
     private sealed class SingleItemFeedStore(Guid slotId) : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)

@@ -7,6 +7,7 @@ namespace FlowOS.Web.Feed;
 internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 {
     private readonly StudentFeedSource _student;
+    private readonly StudentCommitmentFeedSource _commitments;
     private readonly TeacherFeedSource _teacher;
     private readonly HostFeedSource _host;
     private readonly NewStudentsFeedSource _newStudents;
@@ -16,6 +17,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     public DefaultActiveFeedStore(
         StudentFeedSource student,
+        StudentCommitmentFeedSource commitments,
         TeacherFeedSource teacher,
         HostFeedSource host,
         NewStudentsFeedSource newStudents,
@@ -24,6 +26,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         FollowedStudiosFeedSource followedStudios)
     {
         _student = student;
+        _commitments = commitments;
         _teacher = teacher;
         _host = host;
         _newStudents = newStudents;
@@ -54,7 +57,13 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             // time-axis) and Discover (public open slots the actor hasn't joined — not their own events).
             if (group.Role is FeedRole.NewStudents or FeedRole.Discover or FeedRole.MyTeachers or FeedRole.MyStudios)
                 continue;
-            foreach (var item in await group.Loader(from, to))
+            // The Student group's ring loader (ActualAsync) folds in tracked (followed) OPEN slots the
+            // student hasn't joined — those belong to the feed's «Актуальне», never the personal calendar.
+            // Use the OWN-commitments source here so only the student's own bookings reach the calendar.
+            var loader = group.Role == FeedRole.Student
+                ? (from2, to2) => _commitments.GetAsync(actorId, from2, to2)
+                : group.Loader;
+            foreach (var item in await loader(from, to))
                 if (seen.Add(item.Id))
                     all.Add(item);
         }
@@ -70,7 +79,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
             switch (d.Role)
             {
                 case FeedRole.Student:
-                    groups.Add(Bind(d, (from, to) => _student.GetAsync(actorId, from, to)));
+                    groups.Add(Bind(d, (from, to) => ActualAsync(actorId, from, to)));
                     break;
                 case FeedRole.Teacher:
                     groups.Add(Bind(d, (from, to) => _teacher.GetAsync(actorId, from, to)));
@@ -101,6 +110,58 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     // list converts directly — no per-item projection needed.
     private async Task<IReadOnlyList<IEventFeedItem>> DiscoveryAsync(DateTimeOffset from, DateTimeOffset to)
         => await _discovery.GetAsync(from, to, CancellationToken.None).ConfigureAwait(false);
+
+    // «Актуальне» (#2061) — «свої і відстежувані»: the commitment aggregate. The student's OWN bookings
+    // (past + future confirmed commitments) ∪ everything they TRACK — the followed teachers' AND followed
+    // studios' UPCOMING open slots. The own-bookings half is what gives Актуальне a real past week below
+    // «зараз» — the scroll-back that is «Історія»; the tracked half is forward-only (you don't track a
+    // past open slot). A tracked slot the student has also booked keeps its richer tracked projection
+    // (instructor, capacity) but gains the booked badge; own bookings with no tracked twin come through
+    // as-is (studio-only until the booking read-model carries instructor — #2061 follow-up).
+    private async Task<IReadOnlyList<IEventFeedItem>> ActualAsync(PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to)
+    {
+        var commitments = await _commitments.GetAsync(actorId, from, to).ConfigureAwait(false);
+
+        // Tracked open slots are forward-only — clamp their window start to «зараз» so stale past-week
+        // open slots of followed teachers/studios never leak into Актуальне's own-attended past half.
+        var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
+        var trackedTeachers = await _student.GetAsync(actorId, trackedFrom, to).ConfigureAwait(false);
+        var trackedStudios = await FollowedStudiosAsync(actorId, trackedFrom, to).ConfigureAwait(false);
+        return MergeActual(commitments, [.. trackedTeachers, .. trackedStudios]);
+    }
+
+    // Pure merge of own commitments with tracked open slots (extracted for direct test). A tracked slot
+    // the student has booked keeps its richer tracked projection but gains the booked badge; own bookings
+    // with no tracked twin come through as-is; deduped by slot.
+    internal static IReadOnlyList<IEventFeedItem> MergeActual(
+        IReadOnlyList<IEventFeedItem> commitments, IReadOnlyList<IEventFeedItem> tracked)
+    {
+        var bookedBySlot = commitments
+            .Where(c => c.BookingId.HasValue)
+            .ToDictionary(c => c.Id, c => c.BookingId!.Value);
+        var trackedSlots = tracked.Select(t => t.Id).ToHashSet();
+
+        var merged = tracked.Select(t => bookedBySlot.TryGetValue(t.Id, out var bookingId) ? AsBooked(t, bookingId) : t);
+        var ownOnly = commitments.Where(c => !trackedSlots.Contains(c.Id));
+        return merged.Concat(ownOnly).DistinctBy(i => i.Id).ToList();
+    }
+
+    // Re-projects a tracked (open-slot) item as booked — keeps its richer instructor/capacity/avatar
+    // projection while flagging the student's booking so the card renders the booked badge.
+    private static FeedEventItemDto AsBooked(IEventFeedItem tracked, Guid bookingId) => new(
+        SlotId: tracked.Id,
+        Title: tracked.Title,
+        StartUtc: tracked.StartUtc,
+        EndUtc: tracked.EndUtc,
+        StudioName: tracked.StudioName,
+        InstructorDisplayName: tracked.InstructorName ?? string.Empty,
+        CapacityTotal: tracked.CapacityTotal,
+        CapacityBooked: tracked.CapacityBooked,
+        InstructorPhotoUrl: tracked.InstructorPhotoUrl,
+        StudioPhotoUrl: tracked.StudioPhotoUrl,
+        Location: tracked.Location,
+        BookingId: bookingId,
+        DisciplineElement: tracked.AccentElement);
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedTeachersAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedTeachers.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
