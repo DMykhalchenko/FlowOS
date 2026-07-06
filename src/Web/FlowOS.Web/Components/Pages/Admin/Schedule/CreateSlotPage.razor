@@ -42,19 +42,19 @@
                     <div class="flow-field-range-group">
                         <div class="flow-field-range">
                             <FlowField Label="@Localizer["CreateSlot.Start"]">
-                                <FlowInput Name="slot-start"
-                                           Type="datetime-local"
-                                           Min="@_minDateTime"
-                                           @bind-Value="@_model.Start" />
+                                <FlowDateTimeField Name="slot-start"
+                                                   Min="@_minDateTime"
+                                                   Label="@Localizer["CreateSlot.Start"]"
+                                                   @bind-Value="@_model.Start" />
                                 <ValidationMessage For="@(() => _model.Start)" />
                             </FlowField>
                             <span class="flow-field-range-arrow" aria-hidden="true">
                                 <FlowIcon Name="chevron-right" Size="18" />
                             </span>
                             <FlowField Label="@Localizer["CreateSlot.End"]">
-                                <FlowInput Name="slot-end"
-                                           Type="datetime-local"
-                                           @bind-Value="@_model.End" />
+                                <FlowDateTimeField Name="slot-end"
+                                                   Label="@Localizer["CreateSlot.End"]"
+                                                   @bind-Value="@_model.End" />
                                 <ValidationMessage For="@(() => _model.End)" />
                             </FlowField>
                         </div>

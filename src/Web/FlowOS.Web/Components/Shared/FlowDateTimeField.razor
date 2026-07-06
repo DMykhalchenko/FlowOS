@@ -1,0 +1,179 @@
+@inherits Microsoft.AspNetCore.Components.Forms.InputBase<string?>
+@using System.Globalization
+
+@* FlowDateTimeField — a datetime-local field that keeps the CANON on touch and fixes the desktop.
+   Value is the native "yyyy-MM-ddTHH:mm" string, so it drops in for @bind-Value / Value+ValueChanged
+   exactly like FlowInput (InputBase<string?>). Mobile (≤767px) shows the native picker (good on touch,
+   layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
+   popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
+
+<div class="dtf" @onfocusout="OnFocusOut">
+    <input type="datetime-local"
+           class="flow-input dtf-native"
+           name="@Name"
+           min="@Min"
+           disabled="@Disabled"
+           value="@CurrentValueAsString"
+           @onchange="OnNativeChanged" />
+
+    <button type="button"
+            class="flow-input dtf-trigger @(_open ? "dtf-trigger--open" : "")"
+            disabled="@Disabled"
+            aria-haspopup="dialog"
+            aria-expanded="@_open"
+            @onclick="Toggle">
+        <span class="dtf-value @(_date is null ? "dtf-value--empty" : "")">@TriggerLabel</span>
+        <FlowIcon Name="calendar" Size="16" />
+    </button>
+
+    @if (_open)
+    {
+        <div class="dtf-pop" role="dialog" aria-label="@Label" @onkeydown="OnKeyDown">
+            <div class="dtf-cal-head">
+                <button type="button" class="dtf-nav" @onclick="PrevMonth" aria-label="@PrevMonthLabel">
+                    <FlowIcon Name="chevron-left" Size="16" />
+                </button>
+                <span class="dtf-month">@MonthLabel</span>
+                <button type="button" class="dtf-nav" @onclick="NextMonth" aria-label="@NextMonthLabel">
+                    <FlowIcon Name="chevron-right" Size="16" />
+                </button>
+            </div>
+
+            <div class="dtf-grid" role="grid">
+                @foreach (var dow in DayHeaders)
+                {
+                    <span class="dtf-dow" aria-hidden="true">@dow</span>
+                }
+                @foreach (var day in MonthCells)
+                {
+                    var d = day;
+                    <button type="button"
+                            class="dtf-day @(d == _date ? "dtf-day--sel" : "") @(d == Today ? "dtf-day--today" : "") @(d.Month != _view.Month ? "dtf-day--other" : "")"
+                            aria-label="@d.ToString("d MMMM yyyy", Culture)"
+                            aria-pressed="@(d == _date)"
+                            @onclick="() => PickDay(d)">@d.Day</button>
+                }
+            </div>
+
+            <div class="dtf-foot">
+                <label class="dtf-time">
+                    <span class="dtf-time-lb">@TimeLabel</span>
+                    <input type="time" class="dtf-time-input" value="@_time" @onchange="OnTimeChanged" />
+                </label>
+                <button type="button" class="dtf-done" @onclick="Close">@DoneLabel</button>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Min { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    // Localised chrome — defaulted so the field works outside a page that passes them.
+    [Parameter] public string TimeLabel { get; set; } = "Час";
+    [Parameter] public string DoneLabel { get; set; } = "Готово";
+    [Parameter] public string PrevMonthLabel { get; set; } = "Попередній місяць";
+    [Parameter] public string NextMonthLabel { get; set; } = "Наступний місяць";
+
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private bool _open;
+    private DateOnly _view = Today;      // month currently shown in the popup
+    private DateOnly? _date;             // selected date (null until picked)
+    private string _time = "09:00";      // selected time, "HH:mm"
+
+    protected override void OnParametersSet() => SyncFromValue();
+
+    // InputBase plumbing — the value is the native datetime-local string, so parsing is identity.
+    protected override bool TryParseValueFromString(string? value, out string? result, out string validationErrorMessage)
+    {
+        result = string.IsNullOrEmpty(value) ? null : value;
+        validationErrorMessage = string.Empty;
+        return true;
+    }
+
+    private string TriggerLabel => _date is { } d
+        ? d.ToDateTime(ParseTime(_time)).ToString("d MMM yyyy, HH:mm", Culture)
+        : (Placeholder ?? string.Empty);
+
+    private string MonthLabel => _view.ToString("LLLL yyyy", Culture);
+
+    private static string[] DayHeaders =>
+        [.. Enumerable.Range(0, 7).Select(i => Culture.DateTimeFormat.AbbreviatedDayNames[((int)DayOfWeek.Monday + i) % 7])];
+
+    // 6-week Monday-anchored grid so the popup never changes height between months.
+    private IEnumerable<DateOnly> MonthCells
+    {
+        get
+        {
+            var first = new DateOnly(_view.Year, _view.Month, 1);
+            var start = first.AddDays(-(((int)first.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
+            return Enumerable.Range(0, 42).Select(start.AddDays);
+        }
+    }
+
+    private void SyncFromValue()
+    {
+        if (!string.IsNullOrEmpty(CurrentValue)
+            && DateTime.TryParse(CurrentValue, Culture, DateTimeStyles.None, out var dt))
+        {
+            _date = DateOnly.FromDateTime(dt);
+            _time = dt.ToString("HH:mm", CultureInfo.InvariantCulture);
+            _view = _date.Value;
+        }
+    }
+
+    private void Toggle()
+    {
+        if (Disabled) return;
+        _open = !_open;
+        if (_open) _view = _date ?? Today;
+    }
+
+    private void Close() => _open = false;
+
+    private void PrevMonth() => _view = _view.AddMonths(-1);
+    private void NextMonth() => _view = _view.AddMonths(1);
+
+    private void PickDay(DateOnly day)
+    {
+        _date = day;
+        _view = day;
+        Commit();
+    }
+
+    private void OnNativeChanged(ChangeEventArgs e)
+    {
+        CurrentValueAsString = e.Value?.ToString() ?? string.Empty;
+        SyncFromValue();
+    }
+
+    private void OnTimeChanged(ChangeEventArgs e)
+    {
+        var raw = e.Value?.ToString();
+        _time = string.IsNullOrWhiteSpace(raw) ? "09:00" : raw;
+        if (_date is not null) Commit();
+    }
+
+    private void Commit()
+    {
+        if (_date is not { } d) return;
+        // The native datetime-local wire format is invariant "yyyy-MM-ddTHH:mm".
+        CurrentValue = d.ToDateTime(ParseTime(_time)).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") Close();
+    }
+
+    private void OnFocusOut(FocusEventArgs e) => Close();
+
+    private static TimeOnly ParseTime(string value) =>
+        TimeOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) ? t : new TimeOnly(9, 0);
+}
