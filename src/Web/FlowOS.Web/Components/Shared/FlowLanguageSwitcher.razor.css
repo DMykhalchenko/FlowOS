@@ -30,3 +30,42 @@
     outline: 2px solid var(--take, #5e7a3f);
     outline-offset: -2px;
 }
+
+/* Separator variant (auth surfaces, Smith 2026-07-06): both languages shown, active emphasised, a `|`
+   between. Sized inline with the surrounding text (the forgot-password row), not the 40px tray shell. */
+.flow-lang-switch--sep {
+    align-items: baseline;
+    gap: 6px;
+    font-size: var(--text-sm, 13px);
+}
+
+.flow-lang-opt {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: var(--sumi-4);
+    cursor: pointer;
+    transition: color .1s ease;
+}
+
+.flow-lang-opt:hover:not(:disabled) { color: var(--take); }
+
+.flow-lang-opt.is-on {
+    color: var(--sumi);
+    cursor: default;
+}
+
+.flow-lang-opt:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
+.flow-lang-sep {
+    color: var(--sumi-4);
+    opacity: .55;
+    user-select: none;
+}

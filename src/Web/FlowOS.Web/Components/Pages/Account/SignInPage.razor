@@ -44,9 +44,13 @@
                        Name="Password"
                        Type="password"
                        Autocomplete="@(_mode == AuthMode.Register ? "new-password" : "current-password")"
-                       Required="true"
-                       ForgotLink="@(_mode == AuthMode.SignIn ? "/account/forgot-password" : null)"
-                       ForgotLabel="@Localizer["SignIn.ForgotPassword"]" />
+                       Required="true" />
+
+        @* Forgot at the password level — shown on desktop; on mobile it lives in the util row (below). *@
+        @if (_mode == AuthMode.SignIn)
+        {
+            <div class="pw-forgot"><a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a></div>
+        }
 
         @if (_mode == AuthMode.Register)
         {
@@ -57,6 +61,16 @@
                            Required="true" />
         }
     </form>
+
+    @* Utility row at the forgot-password level (Smith 2026-07-06): language cycle-button on the LEFT,
+       the forgot-password link on the right (sign-in only). *@
+    <div class="auth-util">
+        <FlowLanguageSwitcher Separated="true" />
+        @if (_mode == AuthMode.SignIn)
+        {
+            <a class="auth-forgot" href="/account/forgot-password">@Localizer["SignIn.ForgotPassword"]</a>
+        }
+    </div>
 
     <AuthDock>
         <button type="button" class="adk" @onclick="ToggleMode" aria-label="@ModeToggleLabel">
