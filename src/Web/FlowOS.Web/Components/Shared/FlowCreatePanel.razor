@@ -1,6 +1,14 @@
+@using FlowOS.Web.Components
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@implements IDisposable
+
 @* Create/edit form shell (docs/patterns/blazor-patterns.md).
    Two zones: Toolbar (back link + title) / Body (centred ≤640px form).
-   Same height:100dvh viewport contract as FlowAppView — feels like one workspace. *@
+   While open, an editor surface drives the contextual nav-dock (Close · Save) via ShellDockState —
+   the form's primary action replaces the three nav keys, so the form carries NO inline action
+   button (#2065). Pass OnSave/SaveLabel to opt in; a panel without OnSave keeps the nav keys. *@
 
 <div class="flow-create-view">
     <div class="flow-create-toolbar">
@@ -22,4 +30,32 @@
     [Parameter, EditorRequired] public string ParentLabel { get; set; } = null!;
     [Parameter, EditorRequired] public string ParentHref { get; set; } = null!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    // The form's primary action, surfaced in the contextual dock's Save key (#2065). CanSave gates it.
+    [Parameter] public Func<Task>? OnSave { get; set; }
+    [Parameter] public string? SaveLabel { get; set; }
+    [Parameter] public bool CanSave { get; set; } = true;
+
+    private bool _entered;
+
+    protected override void OnInitialized()
+    {
+        if (OnSave is null) return;
+        Dock.Enter(new DockContext(
+            OnSave: OnSave,
+            SaveLabel: SaveLabel ?? string.Empty,
+            OnClose: () => Nav.NavigateTo(ParentHref),
+            CloseLabel: Localizer["Disciplines.Close"]));
+        _entered = true;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_entered) Dock.SetCanSave(CanSave);
+    }
+
+    public void Dispose()
+    {
+        if (_entered) Dock.Exit();
+    }
 }
