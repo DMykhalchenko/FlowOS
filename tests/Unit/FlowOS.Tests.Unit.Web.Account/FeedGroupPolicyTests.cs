@@ -7,15 +7,19 @@ namespace FlowOS.Tests.Unit.Web.Account;
 public sealed class FeedGroupPolicyTests
 {
     [Fact]
-    public void Resolve_StudentOnly_YieldsActualThenDiscover()
+    public void Resolve_StudentOnly_YieldsActualDiscoverMyTeachers()
     {
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student]);
 
-        // Актуальне must stay first so it remains the default active group (§6a); Discover follows it (#1986).
-        Assert.Equal([FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId], groups.Select(g => g.Id).ToArray());
+        // Актуальне stays first so it remains the default active group (§6a); Discover (#1986) then the
+        // «Мої вчителі» follow-lens (#2061b) follow it.
+        Assert.Equal(
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId],
+            groups.Select(g => g.Id).ToArray());
         Assert.Equal(FeedRole.Student, groups[0].Role);
         Assert.Equal(FeedRole.Discover, groups[1].Role);
-        Assert.False(groups[1].AllowsCreate);
+        Assert.Equal(FeedRole.MyTeachers, groups[2].Role);
+        Assert.False(groups[2].AllowsCreate);
     }
 
     [Fact]
@@ -46,7 +50,7 @@ public sealed class FeedGroupPolicyTests
         var groups = FeedGroupPolicy.Resolve([FlowOSRoles.Student, FlowOSRoles.Teacher, FlowOSRoles.Host]);
 
         Assert.Equal(
-            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
+            [FeedGroupPolicy.ActualId, FeedGroupPolicy.DiscoverId, FeedGroupPolicy.MyTeachersId, FeedGroupPolicy.ScheduleId, FeedGroupPolicy.NewStudentsId, FeedGroupPolicy.StudioId],
             groups.Select(g => g.Id).ToArray());
     }
 
