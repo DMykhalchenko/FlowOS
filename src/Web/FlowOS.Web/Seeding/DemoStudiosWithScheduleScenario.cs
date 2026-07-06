@@ -1,6 +1,7 @@
 using Bogus;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Media;
 using FlowOS.Modules.Platform.Application.Tenants;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Platform.Domain.Tenants;
@@ -64,14 +65,16 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
     public async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
+        var index = 0;
         foreach (var studio in Studios)
-            await SeedStudioAsync(services, studio, now, cancellationToken).ConfigureAwait(false);
+            await SeedStudioAsync(services, studio, now, index++, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task SeedStudioAsync(
         IServiceProvider services,
         StudioSpec studio,
         DateTimeOffset now,
+        int index,
         CancellationToken cancellationToken)
     {
         var tenantRepository = services.GetRequiredService<ITenantRepository>();
@@ -112,6 +115,16 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             .HandleAsync(new ActivatePractitionerProfileCommand(new PractitionerProfileId(profileDto.Id)), cancellationToken)
             .ConfigureAwait(false);
 
+        // Teacher avatar — the host is the studio's instructor; give them a real face so feed cards +
+        // event detail render a photo, not a letter. Cycled across studios; skipped if the asset is absent.
+        if (SeedImages.Read(SeedImages.TeacherAvatars[index % SeedImages.TeacherAvatars.Length]) is { } avatar)
+        {
+            var avatarRef = await services.GetRequiredService<MediaUploadService>()
+                .UploadAsync(avatar, MediaScope.ForPlatform(hostActorId), cancellationToken).ConfigureAwait(false);
+            await services.GetRequiredService<SetPractitionerAvatarHandler>()
+                .HandleAsync(new SetPractitionerAvatarCommand(hostActorId, avatarRef), cancellationToken).ConfigureAwait(false);
+        }
+
         await services.GetRequiredService<OpenTrustLedgerHandler>()
             .HandleAsync(new OpenTrustLedgerCommand(hostActorId), cancellationToken)
             .ConfigureAwait(false);
@@ -120,8 +133,14 @@ internal sealed class DemoStudiosWithScheduleScenario : ISeedScenario
             .HandleAsync(new ActivateHostFacetForEventCommand(hostActorId, Location: null), cancellationToken)
             .ConfigureAwait(false);
 
+        // Hall photo (зал) — cycled across studios; stored tenant-scoped, null when the asset is absent.
+        string? hallPhoto = null;
+        if (SeedImages.Read(SeedImages.HallPhotos[index % SeedImages.HallPhotos.Length]) is { } hallImage)
+            hallPhoto = (await services.GetRequiredService<MediaUploadService>()
+                .UploadAsync(hallImage, MediaScope.ForTenant(tenantId), cancellationToken).ConfigureAwait(false)).Key;
+
         await services.GetRequiredService<CreateHallHandler>()
-            .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 20, Equipment: "Килимки · блоки · ремені", PhotoUrl: null), cancellationToken)
+            .HandleAsync(new CreateHallCommand(tenantId, "Головний зал", 20, Equipment: "Килимки · блоки · ремені", PhotoUrl: hallPhoto), cancellationToken)
             .ConfigureAwait(false);
 
         var instructorDto = await services.GetRequiredService<CreateStudioInstructorHandler>()
