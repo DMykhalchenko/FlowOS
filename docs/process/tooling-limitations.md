@@ -37,8 +37,8 @@ Sandbox and permission fallback rules:
    - `./dev.ps1 tools`
    - `./dev.ps1 fast`
    - `./dev.ps1 ci`
-   - `.flowos-tooling/bin/flowos-github.exe <command>`
-3. For GitHub read operations, prefer `flowos-github` and approved `gh` commands before manual UI verification.
+   - `.flowos-tooling/bin/flowos <command>`
+3. For GitHub read operations, prefer `flowos` and approved `gh` commands before manual UI verification.
 4. If a required command fails only because the current agent session is sandboxed, rerun with the session's approved escalation path or start a trusted local session with network/full-access permissions.
 5. Mark `Manual Verification Required` only after the repository-local command and the approved escalation/session path both cannot provide the required evidence.
 
@@ -66,10 +66,10 @@ Rules:
 4. Scripts must not trust exit code alone for GraphQL / Project relation operations.
 5. App config lives in `appsettings*.json`; secrets come from a gitignored host `.env` (keys documented in `deployment.md`).
 6. Agents must prefer wrapper scripts over one-off `gh` / GraphQL commands.
-7. Backlog normalization must use `flowos-github` commands, not ad-hoc GitHub CLI or UI commands.
+7. Backlog normalization must use `flowos` commands, not ad-hoc GitHub CLI or UI commands.
 8. If Project v2 or relation mutation is unavailable, scripts must print manual steps.
 9. Every planning phase must provide a read-only audit command and a manual fallback checklist.
-10. Prefer repository scripts or `flowos-github` over ad-hoc GitHub manipulation.
+10. Prefer repository scripts or `flowos` over ad-hoc GitHub manipulation.
 11. Repeated planning operations must be implemented as script/module functions.
 12. If automation cannot mutate Project fields, return exact manual steps and `manual-verification-required` status.
 
@@ -99,7 +99,7 @@ If recurring tooling limitations materially affect flow, update this file in the
 2. Docker may be used only as a compatibility path when Podman is unavailable in a specific environment.
 3. New automation/workflows must not require Docker-only behavior or Docker-specific assumptions.
 4. When container tooling is unavailable locally, document the limitation and rely on CI/manual verification steps.
-5. The `flowos-github ci test` gate mounts the host Podman socket (`-v <socket>:/run/podman/podman.sock`)
+5. The `flowos ci` gate mounts the host Podman socket (`-v <socket>:/run/podman/podman.sock`)
    into the SDK container and sets `DOCKER_HOST=unix:///run/podman/podman.sock` and `RYUK_DISABLED=true`
    so Testcontainers can start a nested Postgres container (#954). When the socket is not found the
    `RequiresContainer` suite is excluded with a warning (graceful fallback) — run it manually via
@@ -115,7 +115,7 @@ If recurring tooling limitations materially affect flow, update this file in the
 Observed limitations and mitigations from live Project normalization:
 
 1. Sandbox/network restriction blocked some `gh` GraphQL calls with socket access errors.
-   - Mitigation: prefer `flowos-github` read/report commands first; rerun required commands with explicit escalation/approval only when the sandbox blocks the supported path.
+   - Mitigation: prefer `flowos` read/report commands first; rerun required commands with explicit escalation/approval only when the sandbox blocks the supported path.
 2. Large batched `gh` reads timed out.
    - Mitigation: split execution into smaller idempotent batches and retry targeted subsets.
 3. GitHub GraphQL connection limit rejected oversized `first` requests.
@@ -143,10 +143,10 @@ Observed limitations and mitigations from live Project normalization:
 14. Local quality-gate runs can fail due to inaccessible user-profile NuGet config/lock state.
    - Mitigation: bootstrap repo-local tooling environment (`.flowos-tooling`) and use repo-local NuGet config (`.nuget/NuGet.Config`) for restore/hook execution. This should be treated as the normal first mitigation, not an exceptional manual-verification path.
 15. In sandboxed sessions, `gh` API calls may fail with socket permission errors even when a token is present.
-   - Mitigation: use `flowos-github` for repository PM operations where possible; rerun required read-only PM commands with escalation approval only when the current sandbox blocks network access. Record both the sandbox failure and the successful rerun as command evidence.
+   - Mitigation: use `flowos` for repository PM operations where possible; rerun required read-only PM commands with escalation approval only when the current sandbox blocks network access. Record both the sandbox failure and the successful rerun as command evidence.
 16. `Test-IssueReadiness.ps1` returns non-zero (`1`) for `WARN` states by design, which can look like a command failure in automation logs.
    - Mitigation: treat exit code `1` as warning-state evidence, not execution failure; use command output state (`PASS/WARN/BLOCKED`) as readiness source of truth.
 17. Agent desktop/runtime permission state can override user config and keep a session in read-only or workspace-write mode even when the project is trusted.
    - Mitigation: do not edit repository docs or product code to work around session state. Start the session with full-access/network permissions when that is the intended operating mode, or use the explicit escalation path for the affected command.
 18. GitHub Actions repository `GITHUB_TOKEN` may not be able to read/write user-owned Project v2 metadata even when issue permissions are sufficient.
-   - Mitigation: `flowos-github` resolves `FLOWOS_GITHUB_TOKEN`/PAT before the repository `GITHUB_TOKEN`. Bulk metadata sync must read existing Project v2 items first, skip already-correct fields, and avoid bulk `addProjectV2ItemById` attempts when project membership cannot be verified.
+   - Mitigation: `flowos` resolves `FLOWOS_GITHUB_TOKEN`/PAT before the repository `GITHUB_TOKEN`. Bulk metadata sync must read existing Project v2 items first, skip already-correct fields, and avoid bulk `addProjectV2ItemById` attempts when project membership cannot be verified.

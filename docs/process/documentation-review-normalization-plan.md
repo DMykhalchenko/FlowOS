@@ -68,9 +68,9 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
 | Чтение, сверка, поиск расхождений, ведение реестра, ведение этого плана | **Эта сессия (Filesystem read/append)** | read-only + append; безопасно; local≠remote до PR |
 | Консолидация RES-логов в чистовики, удаление/архивация файлов, слияние дублей, правка spec/блюпринтов | **Claude Code** | по процессу docs-cleanup; CLI-операции; нужен build/test |
 | Правка конституционных доков | **Governance-задача** (кворум) | принцип 5 |
-| Создание/изменение задач | **`flowos-github` CLI**, не сырой `gh` | процессное правило |
+| Создание/изменение задач | **`flowos` CLI**, не сырой `gh` | процессное правило |
 | Объявление решения Decided (DEC-NNN) | **Owner** явно | агент не объявляет Decided за owner |
-| Rebuild context-index | **Claude Code** (`flowos-context index build`) | `.tmp/` артефакт, CLI |
+| Rebuild context-index | **Claude Code** (`flowos context rebuild`) | `.tmp/` артефакт, CLI |
 
 Запись в Filesystem из сессии = local-черновик на машине Danylo (Drive — его зеркало).
 В remote попадает **только через PR** — сессия PR не открывает.

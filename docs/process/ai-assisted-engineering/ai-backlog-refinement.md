@@ -31,11 +31,11 @@ Backlog Issue (status: Needs Refinement)
    └── Reject → owner notes reason; issue stays in Needs Refinement.
          │
          ▼
-4. `flowos-github issue normalize --issue <N> --dry-run` — preview mutations.
+4. `flowos normalize --dry-run` — preview mutations. *(Currently backlog-wide, not per-issue — see note at the end of this section.)*
          │
          ▼
 5. Human review checkpoint B — owner inspects dry-run diff.
-   └── Approve → owner runs normalize without --dry-run (adds --confirm).
+   └── Approve → owner runs `flowos normalize` without `--dry-run`.
          │
          ▼
 6. Issue moves to status: Ready.
@@ -56,7 +56,9 @@ AI refinement assistance must **not**:
 - Change the issue `type:*` label without explicit owner confirmation.
 - Assign or change a milestone without explicit owner confirmation.
 - Approve its own output — the AI may draft; a human must approve (checkpoint A).
-- Auto-apply mutations — `--confirm` always requires a human to run it.
+- Auto-apply mutations — a human must explicitly run the apply step.
+
+> **Tool-name note (flowos-ops migration):** this workflow predates the current `flowos` CLI and described a per-issue `--dry-run`/`--confirm`-gated normalize with its own audit trail. The current `flowos normalize` command normalizes legacy body metadata across the whole backlog in one pass (`--dry-run` to preview, no flag to apply) — there is no current per-issue-scoped equivalent with a separate confirm gate. The checkpoint/approval discipline in this doc still applies; re-scoping the tooling itself to per-issue is a content decision outside this pass.
 
 ---
 
@@ -97,7 +99,7 @@ Output that omits the **Open questions** and **Rationale** sections is incomplet
 
 ## Governance Constraints
 
-1. **Human approval is mandatory.** No AI-generated refinement may be applied without a human completing checkpoint A (§Refinement Workflow). The `--confirm` flag on `flowos-github issue normalize` is the technical gate.
+1. **Human approval is mandatory.** No AI-generated refinement may be applied without a human completing checkpoint A (§Refinement Workflow). Running `flowos normalize` without `--dry-run` is the technical gate (see the tool-name note above — currently backlog-wide, not per-issue).
 
 2. **Source-of-truth hierarchy is not negotiable.** AI recommendations must not contradict `AGENTS.md`, `.github/ISSUE_TEMPLATE/*.yml`, or the label taxonomy in `tools/FlowOS.Tools.GitHub/Defaults/*.cs`. If a conflict exists, raise it as an open question — do not silently override.
 
@@ -105,7 +107,7 @@ Output that omits the **Open questions** and **Rationale** sections is incomplet
 
 4. **Placeholder Trace IDs (`TRC-TBD-*`) are intake only.** AI must propose a real Trace ID using the narrowest matching family from `docs/process/project-management/issue-traceability-rules.md §Trace ID Strategy`. If no suitable real ID exists yet, the AI must say so explicitly and not promote the placeholder as final.
 
-5. **Mutation audit trail.** All applied normalizations are logged to `.flowos-tooling/audit.json` by `flowos-github issue normalize`. AI-assisted refinement sessions must result in at least one audit entry before the issue can be considered refined.
+5. **Mutation audit trail.** All auto-applied CLI mutations are logged to `.flowos-tooling/audit.json` (per AGENTS.md → Mutation safety rules). AI-assisted refinement sessions must result in at least one audit entry before the issue can be considered refined.
 
 6. **Constitution-governed fields are off limits.** Fields that touch `docs/product/product-constitution.md`, `AGENTS.md`, or `.github/CODEOWNERS` must not be changed through backlog refinement tooling. Raise a constitutional amendment PR if the change is genuinely needed.
 
@@ -124,7 +126,7 @@ These rules ensure that AI-assisted refinement does not silently break the trace
 ### During normalization
 
 4. Do not remove existing Trace IDs unless the owning document has been updated to mark the row superseded.
-5. If parent relation changes, run `flowos-github relation repair --dry-run` afterward to confirm the graph remains consistent.
+5. If parent relation changes, run `flowos drift` afterward to confirm the graph remains consistent (dedicated per-issue relation-repair isn't in the current CLI — `drift` is the closest governance-wide check).
 6. A refinement that introduces a new domain command, query, or event must be accompanied by (or block on) a documentation update to the owning domain doc — it cannot be deferred to a later PR silently.
 
 ### Placeholder resolution
@@ -160,7 +162,7 @@ These rules ensure that AI-assisted refinement does not silently break the trace
 
 ### Checkpoint B — Dry-Run Diff Review
 
-**Trigger:** `flowos-github issue normalize --issue <N> --dry-run` output is ready.
+**Trigger:** `flowos normalize --dry-run` output is ready (currently backlog-wide — see the tool-name note above).
 
 **Who:** Same as Checkpoint A.
 
@@ -170,10 +172,10 @@ These rules ensure that AI-assisted refinement does not silently break the trace
 |-------|---------------|
 | Mutations are expected | Every proposed change was in the accepted recommendation |
 | No `ManualOnly` findings | Or owner explicitly accepts each `ManualOnly` item |
-| Audit log will capture the run | `--confirm` will be used, triggering audit write |
+| Audit log will capture the run | Running without `--dry-run` triggers the audit write |
 
 **Outcome:**
-- Approve → run `flowos-github issue normalize --issue <N> --confirm`.
+- Approve → run `flowos normalize` (without `--dry-run`).
 - Request changes → revise recommendation and repeat from step 2.
 
 ### Checkpoint C — Post-Normalization Verification (optional, recommended for P1/P2)
@@ -186,7 +188,7 @@ These rules ensure that AI-assisted refinement does not silently break the trace
 
 - Issue body satisfies the relevant `.github/ISSUE_TEMPLATE/*.yml` required fields.
 - Trace IDs are real and declared in their owning documents.
-- `flowos-github issue audit --issue <N>` reports no hard blockers.
+- `flowos audit <N>` reports no hard blockers.
 
 ---
 

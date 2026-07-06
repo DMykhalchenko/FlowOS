@@ -75,14 +75,13 @@ gh api -X PATCH repos/DMykhalchenko/FlowOS/milestones/<number> -f state=closed
 
 ### 6. Sync project fields for moved issues
 
-Run a dry-run to preview field updates for any issues that were moved to a new milestone, then apply:
+Run a sync to update project fields for any issues that were moved to a new milestone (no dry-run mode — it's safe to run directly, and each pass also re-normalizes Status/Priority/Domain/Owner Role/Team/Risk/Readiness/Trace IDs for every open issue):
 
 ```sh
-flowos-github backlog sync --dry-run
-flowos-github backlog sync
+flowos sync
 ```
 
-This ensures `Target Milestone` project fields reflect the new assignment.
+This ensures `Target Milestone` (and the other project fields) reflect the new assignment.
 
 ### 7. Record the closure
 
