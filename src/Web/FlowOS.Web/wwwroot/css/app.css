@@ -894,24 +894,26 @@ a {
     width: 100%;
     box-sizing: border-box;
     min-height: 40px;
-    border-radius: 9px;
-    /* Inset well (darker than the panel) so the field is clearly bounded in both themes. */
-    background: var(--paper-deep, #dccdb2);
-    border: 1px solid var(--line-1, rgba(42,38,32,.18));
+    /* §0 lines-not-boxes / §2 line field (#2058): on page tone, a single bottom hairline — never a
+       filled inset well or rounded box. Focus grows the line to the take colour. */
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--line, rgba(42,38,32,.14));
+    border-radius: 0;
     color: var(--sumi, #2a2620);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
     font-size: var(--text-sm, 13px);
-    padding: 0 12px;
-    transition: border-color 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    padding: 0 2px;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .flow-input:hover:not(:disabled):not(:focus) {
-    border-color: var(--sumi-3, #6f6450);
+    border-bottom-color: var(--sumi-3, #6f6450);
 }
 
 .flow-input:focus {
-    border-color: var(--take, #5e7a3f);
-    box-shadow: 0 0 0 2px var(--take-lo, rgba(94,122,63,.16));
+    border-bottom-color: var(--take, #5e7a3f);
+    box-shadow: 0 1px 0 0 var(--take, #5e7a3f);   /* doubles the hairline to a 2px take line — a quiet grow, no ring/box */
     outline: none;
 }
 
@@ -929,12 +931,12 @@ a {
 /* error state — via FlowField wrapper class or InputBase .invalid (EditContext) */
 .flow-field-error .flow-input,
 .flow-input.invalid {
-    border-color: var(--ouchre, #b87333);
+    border-bottom-color: var(--ouchre, #b87333);
 }
 
 .flow-field-error .flow-input:focus,
 .flow-input.invalid:focus {
-    box-shadow: 0 0 0 2px var(--ouchre-lo, rgba(184,115,51,.18));
+    box-shadow: 0 1px 0 0 var(--ouchre, #b87333);
 }
 
 /* datetime-local: make the field visually interactive (calendar icon cue + pointer cursor).
