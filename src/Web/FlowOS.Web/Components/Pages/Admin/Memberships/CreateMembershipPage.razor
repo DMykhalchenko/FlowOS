@@ -88,22 +88,22 @@
                 <div class="flow-field-range-group">
                     <div class="flow-field-range">
                         <FlowField Label="@Localizer["CreateMembership.ValidFrom"]">
-                            <FlowInput Name="membership-valid-from"
-                                       Type="datetime-local"
-                                       Min="@_minDateTime"
-                                       Value="@_validFromText"
-                                       ValueChanged="@(v => _validFromText = v ?? string.Empty)"
-                                       ValueExpression="@(() => _validFromText)" />
+                            <FlowDateTimeField Name="membership-valid-from"
+                                               Min="@_minDateTime"
+                                               Label="@Localizer["CreateMembership.ValidFrom"]"
+                                               Value="@_validFromText"
+                                               ValueChanged="@(v => _validFromText = v ?? string.Empty)"
+                                               ValueExpression="@(() => _validFromText)" />
                         </FlowField>
                         <span class="flow-field-range-arrow" aria-hidden="true">
                             <FlowIcon Name="chevron-right" Size="18" />
                         </span>
                         <FlowField Label="@Localizer["CreateMembership.ValidUntil"]">
-                            <FlowInput Name="membership-valid-until"
-                                       Type="datetime-local"
-                                       Value="@_validUntilText"
-                                       ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
-                                       ValueExpression="@(() => _validUntilText)" />
+                            <FlowDateTimeField Name="membership-valid-until"
+                                               Label="@Localizer["CreateMembership.ValidUntil"]"
+                                               Value="@_validUntilText"
+                                               ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
+                                               ValueExpression="@(() => _validUntilText)" />
                         </FlowField>
                     </div>
                     <p class="flow-field-help">@Localizer["CreateMembership.StudioTime"]</p>
