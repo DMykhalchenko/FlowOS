@@ -194,6 +194,7 @@ builder.Services.AddScoped<FlowOS.Web.Components.ActiveFacetState>();
 // Serializes concurrent entity-picker loads on the per-circuit DbContext (#2015).
 builder.Services.AddScoped<FlowOS.Web.Components.Shared.EntityPickerLoadGate>();
 builder.Services.AddScoped<FlowOS.Web.Feed.StudentFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Feed.StudentCommitmentFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.TeacherFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.HostFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.NewStudentsFeedSource>();
