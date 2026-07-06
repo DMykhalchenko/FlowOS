@@ -13,5 +13,8 @@ public sealed record ProfileHeroDto(
     string? AvatarRef,
     IReadOnlyList<string> DisciplineNames,
     string PrimaryElement,
+    // The account's real discipline-element blend (element → normalized weight) — drives the nebula aura
+    // HUE (#2063). Empty when no discipline carries an element. PrimaryElement = the blend's dominant.
+    IReadOnlyDictionary<string, double> AuraWeights,
     bool IsHost,
     string? Slug);

@@ -94,6 +94,9 @@
     [Parameter] public string RoleLabel { get; set; } = string.Empty;
     [Parameter] public string? Disciplines { get; set; }
     [Parameter] public string PrimaryElement { get; set; } = "wood";
+    // The real discipline-element blend + practice count (#2063) — drive the nebula aura hue + richness.
+    [Parameter] public IReadOnlyDictionary<string, double>? ElementBlend { get; set; }
+    [Parameter] public int Practice { get; set; }
     [Parameter] public string? AvatarRef { get; set; }
 
     /// <summary>Meta segments joined by " · " on the first line (location · practice-time · count).</summary>
@@ -133,14 +136,16 @@
     private IReadOnlyList<string> GalleryImageSrcs =>
         GalleryRefs.Select(r => $"/media/{r}").ToList();
 
-    // The one avatar, larger — same ring + discipline-light aura as everywhere (§7). Aura driven by the
-    // primary element (Profile carries a display string, not per-element weights).
+    // The one avatar, larger — same ring + discipline-light aura as everywhere (§7). Hue = the real
+    // element blend (#2063); falls back to the single primary element only when no blend was supplied.
     private IReadOnlyDictionary<string, double> AuraWeights =>
-        new Dictionary<string, double> { [PrimaryElement] = 1.0 };
+        ElementBlend is { Count: > 0 } blend
+            ? blend
+            : new Dictionary<string, double> { [PrimaryElement] = 1.0 };
 
     private RenderFragment AvatarVisual => @<FlowAvatar FirstLetter="@Initial"
         ImageSrc="@(string.IsNullOrEmpty(AvatarRef) ? null : $"/media/{AvatarRef}")"
-        Disciplines="@AuraWeights" Size="96" />;
+        Disciplines="@AuraWeights" Practice="@Practice" Size="96" />;
 
     private void StartEditingLocation()
     {
