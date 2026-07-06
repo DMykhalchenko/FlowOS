@@ -211,6 +211,23 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             .AddChildContent<MembershipListPage>());
     }
 
+    // #2067 — arriving from a client's detail (/admin/memberships/new?clientId=…) pre-selects that
+    // client instead of showing the empty search prompt (opening a membership "out of user context").
+    [Fact]
+    public void CreateMembership_PreselectsClient_FromClientIdQuery()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+
+        Services.GetRequiredService<NavigationManager>()
+            .NavigateTo($"admin/memberships/new?clientId={clientId}");
+        var cut = RenderCreateMembershipPage(tenantId);
+
+        // Marta (the seeded client) is pre-selected from the query — her name fills the picker.
+        cut.WaitForAssertion(() => Assert.Contains("Marta", cut.Markup));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateMembershipPage(Guid tenantId)
     {
         var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
@@ -316,7 +333,9 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         }
 
         public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
-            => throw new NotSupportedException("Detail reads are not used by this test.");
+            => Task.FromResult(ClientsByTenant.TryGetValue(tenantId.Value, out var clients)
+                ? clients.FirstOrDefault(c => c.Id == clientId)
+                : null);
 
         public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
             => throw new NotSupportedException("Card reads are not used by this test.");
