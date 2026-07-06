@@ -14,7 +14,10 @@
 
 <FlowCreatePanel Title="@Localizer["CreateBooking.Title"]"
                  ParentLabel="@Shared["Nav.Bookings"]"
-                 ParentHref="/admin/bookings">
+                 ParentHref="/admin/bookings"
+                 OnSave="CreateAsync"
+                 SaveLabel="@Localizer["CreateBooking.CreateBooking"]"
+                 CanSave="@(CanCreate && !_isLoading)">
 
     @if (State == CreateBookingState.Forbidden)
     {
@@ -74,13 +77,6 @@
                 {
                     <p class="@MessageClass" role="status">@_message</p>
                 }
-
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateBooking.CreateBooking"])"
-                                Icon="add"
-                                Disabled="@(!CanCreate || _isLoading)"
-                                Click="@CreateAsync" />
-                </div>
             </FlowForm>
         </section>
     }
@@ -123,7 +119,7 @@
             _tenantId.Value, slot.Id, CancellationToken.None);
     }
 
-    private async Task CreateAsync(MouseEventArgs _)
+    private async Task CreateAsync()
     {
         if (_tenantId is null || _selectedClient is null || _selectedSlot is null) return;
 
