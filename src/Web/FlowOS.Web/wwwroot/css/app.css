@@ -498,6 +498,7 @@ a {
 .flow-admin-page-header h1,
 .flow-admin-page-header p,
 .flow-panel > h2,
+.flow-create-form h2,   /* create-form section headings stay non-selectable chrome once the inner .flow-panel is dropped (#2041) */
 .flow-state-panel h2,
 .flow-table thead th,
 .flow-data-grid thead th,
