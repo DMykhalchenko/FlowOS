@@ -34,27 +34,23 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
     }
 
     [Fact]
-    public void NoActiveHardGate_DefaultsToAppearance_WithSecurityAsNextRingNeighbour()
+    public void NoActiveHardGate_DefaultsToStudio_AppearanceCategoryRemoved()
     {
         var cut = RenderPage();
 
-        // FlowRing only renders the active label + its immediate prev/next peeks (not all 5 at
-        // once) — "appearance" is first, so its only visible neighbour is "security" (next).
-        cut.WaitForAssertion(() => Assert.Contains("appearance-settings-body", cut.Markup));
+        // #2064 — the redundant «Вигляд» (theme+language) category was removed (those controls live in
+        // the header), so the drum defaults to studio and no appearance body renders.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
         Assert.Contains("fr-active-label", cut.Markup);
-        Assert.Single(cut.FindAll("[role=tablist]"));
+        Assert.DoesNotContain("appearance-settings-body", cut.Markup);
     }
 
     [Fact]
     public void SwitchingToTelegram_RendersTelegramBody()
     {
-        var cut = RenderPage();
-        cut.WaitForAssertion(() => Assert.Contains("appearance-settings-body", cut.Markup));
-
-        var telegramButton = cut.FindAll("button, a").FirstOrDefault(b => b.TextContent.Contains("Telegram"));
-        Assert.NotNull(telegramButton);
-        telegramButton!.Click();
-
+        // Deep-link to the Telegram category (the ring only renders the active + its neighbours, so a
+        // far category isn't clickable directly) and assert its body renders.
+        var cut = RenderPage(activeQuery: "telegram");
         cut.WaitForAssertion(() => Assert.Contains("BotFather", cut.Markup));
     }
 
