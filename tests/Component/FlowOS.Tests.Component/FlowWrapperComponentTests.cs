@@ -43,9 +43,9 @@ public sealed class FlowWrapperComponentTests : FlowOSTestContext
             .Add(p => p.Value, value)
             .Add(p => p.ValueExpression, () => value)
             .Add(p => p.Name, "time-zone")
-            .AddChildContent("<option value=\"UTC\">UTC</option><option value=\"Europe/Kyiv\">Europe/Kyiv</option>"));
+            .Add(p => p.Options, new List<FlowSelectOption> { new("UTC", "UTC"), new("Europe/Kyiv", "Europe/Kyiv") }));
 
-        Assert.Contains("flow-select", cut.Markup);
+        Assert.Contains("flow-select", cut.Markup);   // native <select> (touch) kept
         Assert.Contains("Europe/Kyiv", cut.Markup);
         Assert.Equal("Europe/Kyiv", cut.Find("select").GetAttribute("value"));
     }

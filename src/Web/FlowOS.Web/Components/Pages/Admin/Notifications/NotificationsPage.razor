@@ -47,12 +47,8 @@
         <section class="flow-panel flow-notification-form" aria-label="@Localizer["Notifications.RequestAria"]">
             <label>
                 @Localizer["Notifications.Channel"]
-                <FlowSelect Name="notification-channel" @bind-Value="_channelText" Disabled="@_isSubmitting">
-                    @foreach (var channel in Channels)
-                    {
-                        <option value="@channel.ToString()">@channel</option>
-                    }
-                </FlowSelect>
+                <FlowSelect Name="notification-channel" @bind-Value="_channelText"
+                            Options="ChannelOptions" Disabled="@_isSubmitting" />
             </label>
             <label>
                 @Localizer["Notifications.Template"]
@@ -60,13 +56,8 @@
                             Value="@_templateKey"
                             ValueExpression="@(() => _templateKey)"
                             ValueChanged="@((string? v) => OnTemplateChanged(v))"
-                            Disabled="@_isSubmitting">
-                    <option value="">@Localizer["Notifications.ChooseTemplate"]</option>
-                    @foreach (var t in NotificationTemplates.All)
-                    {
-                        <option value="@t.Key">@Localizer[t.LabelKey]</option>
-                    }
-                </FlowSelect>
+                            Options="TemplateOptions"
+                            Disabled="@_isSubmitting" />
             </label>
             <FlowClientPicker TenantId="@(new TenantId(_tenantId!.Value))"
                               Selected="@_selectedClient"
@@ -120,6 +111,15 @@
     };
 
     private static readonly IReadOnlyList<NotificationChannel> Channels = Enum.GetValues<NotificationChannel>();
+
+    private static readonly IReadOnlyList<FlowSelectOption> ChannelOptions =
+        [.. Channels.Select(c => new FlowSelectOption(c.ToString(), c.ToString()))];
+
+    private IReadOnlyList<FlowSelectOption> TemplateOptions =>
+    [
+        new FlowSelectOption(string.Empty, Localizer["Notifications.ChooseTemplate"]),
+        .. NotificationTemplates.All.Select(t => new FlowSelectOption(t.Key, Localizer[t.LabelKey]))
+    ];
 
     private IReadOnlyList<FlowDataGridColumn<NotificationDto>> Columns => _columns ??=
     [
