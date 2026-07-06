@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Relationships.Application.Queries;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Student;
@@ -266,5 +267,70 @@ public sealed class FeedPageTests : FlowOSTestContext
         public Task<IReadOnlyList<StudentFeedItemDto>> GetFeedAsync(
             PlatformActorId actorId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<StudentFeedItemDto>>([]);
+    }
+
+    // #2072 — the feed ring is scoped to the ACTIVE facet; switching role re-resolves it (roles never mix).
+    [Fact]
+    public void Feed_RingScopedToActiveFacet_AndReloadsOnRoleSwitch()
+    {
+        var store = new RoleAwareFeedStore();
+        Services.AddScoped<IActiveFeedStore>(_ => store);
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Teacher);
+
+        // A user who holds BOTH teacher and host roles — the ring must still show only the active facet's.
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Teacher),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        // Teacher facet → roles scoped to Student + Teacher; Host is NOT mixed in.
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains(FlowOSRoles.Teacher, store.LastRoles);
+            Assert.DoesNotContain(FlowOSRoles.Host, store.LastRoles);
+        });
+        var callsAfterTeacher = store.GetGroupsCalls;
+
+        // Switch role → the ring re-resolves (GetGroups re-queried) now scoped to Host, not Teacher.
+        cut.InvokeAsync(() => facets.SetFacet(AppFacet.Host));
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(store.GetGroupsCalls > callsAfterTeacher);   // reloaded on the role switch
+            Assert.Contains(FlowOSRoles.Host, store.LastRoles);
+            Assert.DoesNotContain(FlowOSRoles.Teacher, store.LastRoles);
+        });
+    }
+
+    private sealed class RoleAwareFeedStore : IActiveFeedStore
+    {
+        public int GetGroupsCalls { get; private set; }
+        public IReadOnlyList<string> LastRoles { get; private set; } = [];
+
+        private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
+            (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
+            => Empty;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
+
+        public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
+        {
+            GetGroupsCalls++;
+            LastRoles = [.. roles];
+            return [.. FeedGroupPolicy.Resolve(roles)
+                .Select(d => new FeedGroup(d.Id, d.LabelKey, d.AllowsCreate, d.Role, Empty))];
+        }
     }
 }

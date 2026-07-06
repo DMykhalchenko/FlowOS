@@ -12,6 +12,8 @@
 @inject IFeedAssistProvider AssistProvider
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
+@inject ActiveFacetState Facets
+@implements IDisposable
 
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
@@ -235,6 +237,8 @@
                 i.StudioName.Contains(_query, StringComparison.OrdinalIgnoreCase) ||
                 (i.InstructorName ?? string.Empty).Contains(_query, StringComparison.OrdinalIgnoreCase))];
 
+    protected override void OnInitialized() => Facets.Changed += OnFacetChanged;
+
     protected override async Task OnParametersSetAsync()
     {
         var prev = _actorId;
@@ -242,18 +246,52 @@
         _initialized = true;
 
         if (_actorId is not null && _actorId != prev)
-        {
-            _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
-            _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
-            // Default active is the first group («Актуальне», §6a); a ?group= query pre-activates a
-            // specific group so the Discover redirect page can land here with Discover already open (#1986).
-            _active = _groups.Count > 0
-                ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? _groups[0]
-                : null;
-            _activeId = _active?.Id;
-            await LoadActiveAsync();
-        }
+            await ResolveGroupsAndReloadAsync(honorRequestedGroup: true);
     }
+
+    // Resolve the ring's cells for the active actor + facet, then load the default (or requested) cell.
+    private async Task ResolveGroupsAndReloadAsync(bool honorRequestedGroup)
+    {
+        if (_actorId is null)
+        {
+            _groups = [];
+            _tabs = [];
+            _active = null;
+            _activeId = null;
+            return;
+        }
+
+        _groups = FeedStore.GetGroups(_actorId.Value, _tenantId, ResolveRoles());
+        _tabs = [.. _groups.Select(g => new FlowFeedTab(g.Id, GroupLabel(g.Id)))];
+        // Default active is the first group («Актуальне», §6a); a ?group= query pre-activates a
+        // specific group so the Discover redirect page can land here with Discover already open (#1986).
+        // A role switch always resets to the role's default (honorRequestedGroup: false).
+        _active = _groups.Count > 0
+            ? (honorRequestedGroup ? _groups.FirstOrDefault(g => g.Id == RequestedGroup) ?? _groups[0] : _groups[0])
+            : null;
+        _activeId = _active?.Id;
+        _query = string.Empty;
+        await LoadActiveAsync();
+    }
+
+    // A role switch re-resolves the ring to the active facet's feeds (roles never mix) and resets the
+    // active cell to the role's default (Актуальне) — #2061/#2072.
+    private void OnFacetChanged() => _ = ReloadForFacetAsync();
+
+    private async Task ReloadForFacetAsync()
+    {
+        try
+        {
+            await ResolveGroupsAndReloadAsync(honorRequestedGroup: false);
+        }
+        catch
+        {
+            _feedState = FeedState.Error;
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => Facets.Changed -= OnFacetChanged;
 
     private async Task ActivateAsync(string id)
     {
@@ -325,12 +363,18 @@
     private IReadOnlyList<string> ResolveRoles()
     {
         var user = AuthenticationStateTask is null ? null : AuthenticationStateTask.Result.User;
-        // Everyone is a consumer (Актуальне); creator surfaces are added by facet role.
+        // Everyone is a consumer (Актуальне). Creator surfaces are scoped to the ACTIVE facet —
+        // roles never mix; the role switch is the only separator (#2061/#2072). A user who holds
+        // several roles sees only the active facet's feeds, not their union.
         var roles = new List<string> { FlowOSRoles.Student };
-        if (user is not null)
+        switch (Facets.Active)
         {
-            if (user.IsInRole(FlowOSRoles.Teacher)) roles.Add(FlowOSRoles.Teacher);
-            if (user.IsInRole(FlowOSRoles.Host)) roles.Add(FlowOSRoles.Host);
+            case AppFacet.Teacher when user?.IsInRole(FlowOSRoles.Teacher) == true:
+                roles.Add(FlowOSRoles.Teacher);
+                break;
+            case AppFacet.Host when user?.IsInRole(FlowOSRoles.Host) == true:
+                roles.Add(FlowOSRoles.Host);
+                break;
         }
         return roles;
     }
