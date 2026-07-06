@@ -1,6 +1,7 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 
@@ -21,17 +22,20 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     private readonly IStudentClient _students;
     private readonly GetConductedClassCountQueryHandler _conductedCount;
     private readonly GetAttendedClassCountQueryHandler _attendedCount;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
     public ProfileHeroClient(
         IPractitionerClient practitioners,
         IStudentClient students,
         GetConductedClassCountQueryHandler conductedCount,
-        GetAttendedClassCountQueryHandler attendedCount)
+        GetAttendedClassCountQueryHandler attendedCount,
+        IDisciplineTaxonomyReader taxonomy)
     {
         _practitioners = practitioners;
         _students = students;
         _conductedCount = conductedCount;
         _attendedCount = attendedCount;
+        _taxonomy = taxonomy;
     }
 
     public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, CancellationToken ct)
@@ -45,7 +49,9 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             .ConfigureAwait(false);
 
         var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
-        var primaryElement = profile.Disciplines.Count > 0 ? profile.Disciplines[0].Element : DefaultElement;
+        // Aura HUE = the real discipline-element blend (#2063), not a single first-declared element.
+        var auraWeights = Blend(profile.Disciplines.Select(d => d.Element));
+        var primaryElement = Dominant(auraWeights, DefaultElement);
 
         return new ProfileHeroDto(
             profile.DisplayName,
@@ -58,6 +64,7 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             profile.AvatarRef,
             disciplineNames,
             primaryElement,
+            auraWeights,
             isHost,
             profile.Slug);
     }
@@ -72,6 +79,12 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             .HandleAsync(new GetAttendedClassCountQuery(TrustSubjectRef.From(actorId)), ct)
             .ConfigureAwait(false);
 
+        // Student disciplines are stored as names — resolve each to its element via the taxonomy, then
+        // blend (#2063). Fixes the previous hardcoded "Wood" for every student.
+        var auraWeights = Blend(profile.DisciplinePreferences.Select(name =>
+            _taxonomy.TryGetElement(name, out var element) ? element : null));
+        var primaryElement = Dominant(auraWeights, DefaultElement);
+
         return new ProfileHeroDto(
             profile.DisplayName,
             profile.Location,
@@ -82,10 +95,29 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             GalleryRefs: [],
             AvatarRef: null,
             profile.DisciplinePreferences,
-            DefaultElement,
+            primaryElement,
+            auraWeights,
             IsHost: false,
             Slug: null);
     }
+
+    // Element blend: group the disciplines' elements (case-insensitive, lowercased for the CSS variant),
+    // weight = share of the total. Empty when no element resolves.
+    internal static IReadOnlyDictionary<string, double> Blend(IEnumerable<string?> elements)
+    {
+        var counts = elements
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .GroupBy(e => e!.ToLowerInvariant())
+            .ToDictionary(g => g.Key, g => (double)g.Count());
+        var total = counts.Values.Sum();
+        return total <= 0
+            ? new Dictionary<string, double>()
+            : counts.ToDictionary(kv => kv.Key, kv => kv.Value / total);
+    }
+
+    // The blend's dominant element (highest weight), or the neutral fallback when the blend is empty.
+    internal static string Dominant(IReadOnlyDictionary<string, double> blend, string fallback)
+        => blend.Count == 0 ? fallback : blend.MaxBy(kv => kv.Value).Key;
 
     private static int WholeYearsSince(DateTimeOffset from)
     {
