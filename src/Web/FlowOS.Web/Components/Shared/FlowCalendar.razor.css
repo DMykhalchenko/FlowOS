@@ -356,14 +356,41 @@
     flex-direction: column;
 }
 
+/* Empty day-detail — the quiet note plus an assist CTA to open the feed (§6a: empty offers a step). */
 .fcal-panel-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-6) var(--space-4);
+    text-align: center;
+}
+
+.fcal-panel-empty-msg {
     margin: 0;
     font-family: var(--sans);
     font-size: 13px;
     color: var(--sumi-3);
-    text-align: center;
-    padding: var(--space-6) var(--space-4);
 }
+
+.fcal-panel-empty-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--take);   /* take colour, no fill (accent C / §3) */
+    cursor: pointer;
+    transition: background .1s ease;
+}
+
+.fcal-panel-empty-cta:hover { background: var(--take-lo); }
+.fcal-panel-empty-cta:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
 
 .fcal-type-entry {
     display: flex;
