@@ -19,6 +19,22 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         JSInterop.Setup<string>("flowosTheme.get").SetResult("light");
     }
 
+    // The shared /me/settings shell (reached from the header for any facet) must NOT reconcile the active
+    // facet — else a Teacher/Host opening Settings is silently reset to Student (Smith 2026-07-06). A
+    // facet's OWN settings under its prefix (/practitioner/settings) still reconciles.
+    [Theory]
+    [InlineData("me/settings", null)]
+    [InlineData("me/settings/disciplines", null)]
+    [InlineData("me/feed", AppFacet.Student)]
+    [InlineData("discover", AppFacet.Student)]
+    [InlineData("practitioner/settings", AppFacet.Teacher)]
+    [InlineData("practitioner/schedule", AppFacet.Teacher)]
+    [InlineData("admin/crm", AppFacet.Host)]
+    [InlineData("calendar", null)]
+    [InlineData("account/security", null)]
+    public void ResolveFacetFromRoute_SettingsIsCrossFacet(string path, AppFacet? expected)
+        => Assert.Equal(expected, MainLayout.ResolveFacetFromRoute(path));
+
     [Fact]
     public void DeepLinkToPractitionerRoute_SetsActiveFacetToTeacher()
     {
