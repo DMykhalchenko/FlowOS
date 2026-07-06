@@ -65,10 +65,12 @@ public static class AccountEndpoints
            .AllowAnonymous();
 
         app.MapPost("/account/link-google", HandleLinkGoogle)
-           .RequireAuthorization();
+           .RequireAuthorization()
+           .DisableAntiforgery();
 
         app.MapPost("/account/unlink-google", HandleUnlinkGoogle)
-           .RequireAuthorization();
+           .RequireAuthorization()
+           .DisableAntiforgery();
 
         app.MapGet("/account/facebook-challenge", HandleFacebookChallenge)
            .AllowAnonymous();
@@ -84,10 +86,12 @@ public static class AccountEndpoints
            .DisableAntiforgery();
 
         app.MapPost("/account/link-facebook", HandleLinkFacebook)
-           .RequireAuthorization();
+           .RequireAuthorization()
+           .DisableAntiforgery();
 
         app.MapPost("/account/unlink-facebook", HandleUnlinkFacebook)
-           .RequireAuthorization();
+           .RequireAuthorization()
+           .DisableAntiforgery();
 
         app.MapPost("/account/activate-student", HandleActivateStudent)
            .RequireAuthorization()
