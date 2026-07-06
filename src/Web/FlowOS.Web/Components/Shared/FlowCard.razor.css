@@ -102,8 +102,8 @@
     white-space: nowrap;
 }
 
-/* The teacher leads the eyebrow and is the item's focus (#1987): a step stronger than the studio. */
-.fc-teacher { color: var(--sumi-2); font-weight: 600; }
+/* Person-focus (#2097): the teacher's name is the essence line (fc-title); the class drops to the
+   context eyebrow after the studio. */
 .fc-ctx-sep { color: var(--sumi-4); }
 
 .fc-title {

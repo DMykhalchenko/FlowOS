@@ -16,16 +16,17 @@
         }
     </div>
     <div class="fc-body">
-        @* Context eyebrow — the teacher is the feed-item's focus (#1987), so their name leads; the
-           studio follows. Falls back to the studio alone when no instructor is known. *@
+        @* Focus = the person (#1987/#2097): the essence line (fc-title) is the teacher's NAME; the
+           activity (class) drops to the context eyebrow as «studio · class». A row with no named
+           instructor keeps the class title as the essence, with the studio alone as context. *@
         <div class="fc-studio">
-            @if (!string.IsNullOrEmpty(Item.InstructorName))
-            {
-                <span class="fc-teacher">@Item.InstructorName</span><span class="fc-ctx-sep" aria-hidden="true"> · </span>
-            }
             @Item.StudioName
+            @if (_hasTeacher && !string.IsNullOrEmpty(Item.Title))
+            {
+                <span class="fc-ctx-sep" aria-hidden="true"> · </span>@Item.Title
+            }
         </div>
-        <div class="fc-title">@Item.Title</div>
+        <div class="fc-title">@_essence</div>
         <div class="fc-meta">
             @if (!string.IsNullOrEmpty(Item.Location))
             {
@@ -79,6 +80,8 @@
     [Parameter] public int Depth { get; set; }
 
     private string _initial = "?";
+    private bool _hasTeacher;
+    private string _essence = string.Empty;
     private string? _photoUrl;
     private IReadOnlyDictionary<string, double> _disciplines = new Dictionary<string, double>();
     private string _elementClass = "fc-card--default";
@@ -90,7 +93,12 @@
 
     protected override void OnParametersSet()
     {
-        var name = !string.IsNullOrEmpty(Item.InstructorName) ? Item.InstructorName : Item.StudioName;
+        // Focus = the person (#2097): the essence line is the teacher's name; with no named instructor
+        // the class title takes the essence and the studio alone is the context.
+        _hasTeacher = !string.IsNullOrEmpty(Item.InstructorName);
+        _essence = _hasTeacher ? Item.InstructorName! : Item.Title;
+
+        var name = _hasTeacher ? Item.InstructorName! : Item.StudioName;
         _initial = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?";
 
         // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
