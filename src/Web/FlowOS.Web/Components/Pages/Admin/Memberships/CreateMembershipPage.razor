@@ -157,10 +157,19 @@
 
     protected override void OnInitialized() => SetDefaultDates();
 
+    [SupplyParameterFromQuery(Name = "clientId")] public Guid? ClientId { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
+        // Arriving from a client's detail (?clientId=…, #2067): pre-select that client — no re-search prompt.
+        if (_tenantId is not null && ClientId is { } clientId && _selectedClient is null)
+        {
+            var client = await CrmClient.GetClientAsync(_tenantId.Value, clientId, CancellationToken.None);
+            if (client is not null)
+                await SelectClient(client);
+        }
     }
 
     // Default the validity window to today → +30 days (studio-local, stored as UTC).
