@@ -1,0 +1,89 @@
+/* FlowSelect — native <select> on touch, a washi listbox on desktop (#1981 / §2). */
+.fs {
+    position: relative;
+}
+
+/* Touch default: the native <select> (kept styled via global .flow-select); trigger/list hidden. */
+.fs-trigger {
+    display: none;
+}
+
+@media (min-width: 768px) {
+    .fs-native { display: none; }
+
+    .fs-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        cursor: pointer;
+        color: var(--sumi);
+    }
+}
+
+.fs-value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fs-value--empty { color: var(--sumi-4); }
+
+.fs-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; transition: transform .12s ease, color .1s ease; }
+.fs-trigger--open ::deep svg { transform: rotate(180deg); color: var(--take); }
+.fs-trigger:hover ::deep svg { color: var(--take); }
+
+/* Listbox popup — a floating chrome surface (a dropdown, not page content: a plate is allowed here). */
+.fs-list {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 264px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    background: var(--paper-1);
+    border: 1px solid var(--line-1);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+    animation: fs-in .13s ease;
+}
+
+@keyframes fs-in {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Option line-rows — hairline row-slit, faint cell-tone on hover/active, selected in take + ✓ (§2). */
+.fs-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font: 500 13px/1.2 var(--sans);
+    color: var(--sumi-2);
+    cursor: pointer;
+    box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.fs-opt:last-child { box-shadow: none; }
+
+.fs-opt:hover,
+.fs-opt--active { background: var(--take-lo); color: var(--sumi); }
+
+.fs-opt--sel { color: var(--take); }
+.fs-opt--sel .fs-opt-lb { font-weight: 600; }
+
+.fs-opt ::deep svg { color: var(--take); flex: 0 0 auto; }
+
+.fs-opt-lb {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

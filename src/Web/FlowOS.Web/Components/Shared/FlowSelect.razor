@@ -1,27 +1,66 @@
-@* Native washi select (canon: components.md → FlowInput / FlowSelect; .flow-select styling added for
-   #898). Extends InputBase<string?> like FlowInput so it works both standalone (Value/ValueChanged) and
-   inside an EditForm/EditContext. The caller supplies <option> elements as ChildContent. On touch devices
-   the browser renders its native picker (canon: native pickers on mobile). #937 can adopt this wrapper in
-   place of the raw <select class="flow-select"> still used on the Notifications and Payments pages. *@
-
 @inherits InputBase<string?>
 
-<select id="@Name"
-        name="@Name"
-        class="@ComputedCssClass"
-        disabled="@Disabled"
-        @bind="CurrentValueAsString">
-    @ChildContent
-</select>
+@* FlowSelect — §2 select (line + chevron), a FlowLineField sibling. Touch keeps the native <select>
+   (thumb-friendly OS wheel); desktop opens a custom washi listbox — never the unstyled OS popup
+   (#1981). One Options source drives both. Extends InputBase<string?> — @bind-Value / Value+ValueChanged. *@
+
+<div class="fs" @onfocusout="OnFocusOut">
+    <select class="flow-select fs-native"
+            id="@Name"
+            name="@Name"
+            disabled="@Disabled"
+            @bind="CurrentValueAsString">
+        @foreach (var o in Options)
+        {
+            <option value="@o.Value">@o.Label</option>
+        }
+    </select>
+
+    <button type="button"
+            class="flow-input fs-trigger @(_open ? "fs-trigger--open" : "")"
+            disabled="@Disabled"
+            role="combobox"
+            aria-haspopup="listbox"
+            aria-expanded="@_open"
+            @onclick="Toggle"
+            @onkeydown="OnKeyDown">
+        <span class="fs-value @(SelectedLabel is null ? "fs-value--empty" : "")">@(SelectedLabel ?? Placeholder)</span>
+        <FlowIcon Name="chevron-down" Size="16" />
+    </button>
+
+    @if (_open)
+    {
+        <ul class="fs-list" role="listbox">
+            @for (var i = 0; i < Options.Count; i++)
+            {
+                var o = Options[i];
+                var isSel = o.Value == CurrentValue;
+                var active = i == _active;
+                <li class="fs-opt @(isSel ? "fs-opt--sel" : "") @(active ? "fs-opt--active" : "")"
+                    role="option"
+                    aria-selected="@isSel"
+                    @onclick="() => Pick(o.Value)">
+                    <span class="fs-opt-lb">@o.Label</span>
+                    @if (isSel)
+                    {
+                        <FlowIcon Name="check" Size="14" />
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
 
 @code {
-    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<FlowSelectOption> Options { get; set; } = [];
+    [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool Disabled { get; set; }
-    [Parameter] public string? Class { get; set; }
 
-    private string ComputedCssClass =>
-        string.Join(' ', new[] { "flow-select", CssClass, Class }.Where(c => !string.IsNullOrWhiteSpace(c)));
+    private bool _open;
+    private int _active = -1;   // keyboard-highlighted option index
+
+    private string? SelectedLabel => Options.FirstOrDefault(o => o.Value == CurrentValue)?.Label;
 
     protected override bool TryParseValueFromString(
         string? value,
@@ -32,4 +71,47 @@
         validationErrorMessage = null;
         return true;
     }
+
+    private void Toggle()
+    {
+        if (Disabled) return;
+        _open = !_open;
+        if (_open) _active = IndexOf(CurrentValue);
+    }
+
+    private void Pick(string value)
+    {
+        CurrentValue = value;
+        _open = false;
+    }
+
+    private int IndexOf(string? value)
+    {
+        for (var i = 0; i < Options.Count; i++)
+            if (Options[i].Value == value) return i;
+        return -1;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "ArrowDown":
+                if (!_open) { _open = true; _active = IndexOf(CurrentValue); }
+                else if (_active < Options.Count - 1) _active++;
+                break;
+            case "ArrowUp":
+                if (_open && _active > 0) _active--;
+                break;
+            case "Enter":
+                if (_open && _active >= 0) Pick(Options[_active].Value);
+                else _open = !_open;
+                break;
+            case "Escape":
+                _open = false;
+                break;
+        }
+    }
+
+    private void OnFocusOut(FocusEventArgs e) => _open = false;
 }

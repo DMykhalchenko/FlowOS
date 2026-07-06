@@ -34,14 +34,8 @@ else
         <Toolbar>
             <span class="flow-toolbar-title">@Shared["Nav.Payments"]</span>
             <div class="flow-toolbar-search">
-                <FlowSelect Name="status-filter"
-                            @bind-Value="_statusText">
-                    <option value="">@Localizer["PaymentList.All"]</option>
-                    @foreach (var s in _statuses)
-                    {
-                        <option value="@s">@s</option>
-                    }
-                </FlowSelect>
+                <FlowSelect Name="status-filter" @bind-Value="_statusText"
+                            Options="StatusOptions" />
                 <FlowButton Text="@(_isLoading ? Shared["Common.Loading"] : Shared["Common.Load"])"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
@@ -152,6 +146,12 @@ else
     private TenantId? _tenantId;
 
     private static readonly string[] _statuses = Enum.GetNames<PaymentStatus>();
+
+    private IReadOnlyList<FlowSelectOption> StatusOptions =>
+    [
+        new FlowSelectOption(string.Empty, Localizer["PaymentList.All"]),
+        .. _statuses.Select(s => new FlowSelectOption(s, s))
+    ];
 
 
     private string MessageClass => _isSuccess

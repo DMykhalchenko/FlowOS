@@ -9,13 +9,14 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `InputBase<string?>` (works standalone via `Value`/`ValueChanged` and inside an `EditForm`). Caller supplies `<option>` as `ChildContent`.
+Washi select — a [FlowLineField](../FlowLineField/spec.md) sibling. Extends `InputBase<string?>` (works standalone via `Value`/`ValueChanged` and inside an `EditForm`). Caller supplies an `Options` list (value + label); FlowSelect renders the native `<select>` on touch and a custom washi listbox on desktop from that one source.
 
 ## API
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `ChildContent` | `RenderFragment?` | — | `<option>` elements. |
+| `Options` | `IReadOnlyList<FlowSelectOption>` | `[]` | **EditorRequired.** The `(Value, Label)` choices — drives both the native `<select>` (touch) and the custom listbox (desktop). |
+| `Placeholder` | `string?` | `null` | Trigger text when nothing is selected. |
 | `Name` | `string?` | `null` | Field name. |
 | `Disabled` | `bool` | `false` | Disabled. |
 | `Class` | `string?` | `null` | Extra CSS. |
@@ -39,4 +40,4 @@ Native `<select>` semantics on mobile; the desktop custom listbox needs `role="l
 
 ## Discrepancies / backlog
 
-- **Desktop open-list is native-only today → unstyled OS chrome.** Add the custom washi listbox render for desktop (mobile stays native). Reference: [FlowLineField/mockup.html](../FlowLineField/mockup.html) + [./mockup.html](./mockup.html). This was the concrete gap smith flagged. (#1882)
+- ~~Desktop open-list is native-only → unstyled OS chrome.~~ **Resolved (#1981):** desktop renders the custom washi listbox (mobile stays native); the API moved from `<option>` `ChildContent` to an `Options` list so both renders share one source. Follow-up: type-ahead on the desktop listbox.
