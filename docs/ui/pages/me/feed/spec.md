@@ -35,6 +35,29 @@ Teacher and studio see the same shape scoped to *their* role + commitments.
 
 **Resolved (b3):** Актуальне's past window is **7 days**; its content is own bookings (commitments) ∪ tracked. **Open (confirm with smith):** the full per-role cell list + order; whether the tracked open-slots should stay in Актуальне or move wholly to the lens cells (purity follow-up above).
 
+## Item-open detail — master-detail / bottom-sheet (#2004, pending smith approval)
+
+Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §82 (narrow→bottom-sheet / wide→master-detail), §94 (detail = the same item expanded), §128 (one component per form-factor, CSS breakpoint never `if(IsMobile)`).
+
+**Today:** `FeedPage.OpenItem` full-page-navigates to `/me/event/{id}` (`EventDetailPage`), whose booking panel is *always* a bottom sheet with no desktop variant — a layout-law violation on wide. **#2004** replaces this with an in-place `FlowMasterDetail` drill-in:
+
+- **Master = the drum** (the active feed, `FlowFeed`); **Detail = the expanded event** (page-canon §94, same item). `FeedPage` holds selection state (`_selected`), `OpenItem` sets it (no nav), `DetailOpen = _selected is not null`; a back/close clears it.
+- **Wide (≥880px):** the detail fills `FlowMasterDetail`'s detail slot beside the drum, on a `--paper-2` tone step with the tonal separator (both panes stay). **Narrow (<880px):** a **bottom-sheet that pushes the drum up** into the top ~34% (never an overlay/scrim over it), back top-left + drag-grip. Breakpoint is **CSS-only** (`FlowMasterDetail.razor.css`), no `if(IsMobile)`.
+- **`EventDetailPage`'s body is extracted into a reusable `EventDetail` component** (`SlotId` param): rendered both by the deep-link page `/me/event/{id}` (preserved for direct URLs) *and* in the feed's detail slot. Its booking-choice and cancel-reason **sub-sheets, and the follow toggles, are preserved verbatim** — they stack above the detail.
+
+**Smith direction (2026-07-06) — split into focused issues; #2004 keeps only the surface + dock:**
+
+*In #2004:*
+1. **Focus = the person, not the class — in the detail hero.** The hero leads with the **teacher's name** (`hero-who`, serif 2xl); the class title is the secondary line (`hero-what`). *(The feed-wide `FlowCard` version is split to **#2097** — "здесь и везде", #1987; the mockup drum shows the target person-focus rows for context.)*
+2. **Actions on the always-present contextual nav-dock, not a per-detail button row.** Opening an event `Enter()`s a `DockContext` so `FlowDock` morphs its keys to the event actions (focused free → «Записатися»; booked → «Скасувати»·«Оплатити»·«В календар»; full → waitlist). This **generalizes the contextual dock** (`ShellDockState`/`DockContext`/`FlowDock`) from the fixed Close·Guide·Save shape to a variable key-set (icon+label+action+prim/danger/disabled). Avoids button clutter (Smith). *(Shared-shell change — verify every current contextual-dock caller still works.)*
+
+*Split out (mockup shows them as the target, but they land in their own issues):*
+- **Class image band** → **#2095** (`ScheduleSlot` has no image; create-slot upload + media URL needed first). Smith: take later.
+- **Hall (зал) info row** → **#2096** (`ScheduleSlot.HallId` modelled but not surfaced; `GetEventDetail`/`EventDetailViewModel` read-model join).
+- **Feed-wide person-focus in `FlowCard`** → **#2097** (component-canon change across all feeds).
+
+**States:** loading (detail-slot skeleton), loaded, error+retry, not-found — all inside the detail slot; the master drum stays interactive on wide. **Test plan:** bUnit — opening an item sets `DetailOpen` and renders `EventDetail` in `.fmd-detail` (not a nav); a CSS assertion that the breakpoint (not a C# branch) governs pane-vs-sheet; the contextual dock `Enter()`s event keys and `Exit()`s on close; booking/cancel flows still reachable from the slot.
+
 ## Component inventory
 
 `FlowFeedGroupBar` (the horizontal ring of tabs, §6a) · `FlowFeedToolbar` (scroll-mode switch · search · «Створити», adaptive per §6a) · `FlowCard` (the `FlowFeedItem` projection, §6) · `FlowFeedAssist` (empty-feed and end-of-feed suggested-action barrel, §6a) · `FlowFeedTerminus` ("в календар" terminus, §6a) · a hand-rolled "new students" relationship-feed layout (`fd-ns-*` classes) that does **not** reuse `FlowCard`/`FlowFeedItem` — see Discrepancies.

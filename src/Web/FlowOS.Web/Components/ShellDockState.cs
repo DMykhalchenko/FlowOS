@@ -45,14 +45,3 @@ public sealed class ShellDockState
         Changed?.Invoke();
     }
 }
-
-// The actions + labels a settings/editor surface hands to the contextual dock. Guide is optional
-// (omit to hide the centre key); Close is disabled during a hard gate.
-public sealed record DockContext(
-    Func<Task> OnSave,
-    string SaveLabel,
-    Action OnClose,
-    string CloseLabel,
-    bool CloseEnabled = true,
-    Action? OnGuide = null,
-    string? GuideLabel = null);

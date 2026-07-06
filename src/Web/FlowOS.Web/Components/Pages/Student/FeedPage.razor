@@ -18,6 +18,10 @@
 <PageTitle>@Localizer["Feed.PageTitle"]</PageTitle>
 
 <div class="me-shell me-feed">
+    @* Item-open drill-in (#2004): the drum is the master; opening an item shows EventDetail in the
+       detail slot — wide = master-detail pane, narrow = a bottom-sheet that pushes the drum up. *@
+    <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
+        <Master>
     @if (_actorId is null && _initialized)
     {
         <p class="me-empty">@Localizer["Feed.NoContext"]</p>
@@ -176,6 +180,14 @@
             }
         }
     }
+        </Master>
+        <Detail>
+            @if (_selectedSlot is { } slot)
+            {
+                <EventDetail SlotId="slot" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
+            }
+        </Detail>
+    </FlowMasterDetail>
 </div>
 
 @code {
@@ -199,6 +211,7 @@
     private FeedGroup? _active;
 
     private List<IEventFeedItem> _items = [];
+    private Guid? _selectedSlot;
     private string _query = string.Empty;
     private bool _scrollFree;
     private readonly HashSet<Guid> _welcomed = [];
@@ -271,6 +284,7 @@
             : null;
         _activeId = _active?.Id;
         _query = string.Empty;
+        _selectedSlot = null;
         await LoadActiveAsync();
     }
 
@@ -301,6 +315,7 @@
         _active = next;
         _activeId = next.Id;
         _query = string.Empty;
+        _selectedSlot = null;
         _welcomed.Clear();
         await LoadActiveAsync();
     }
@@ -348,7 +363,15 @@
 
     private void OnCreateType(string type) => Nav.NavigateTo("/admin/schedule/new");
 
-    private void OpenItem(IEventFeedItem item) => Nav.NavigateTo($"/me/event/{item.Id}");
+    // #2004 — opening an item drills in via FlowMasterDetail (no full-page nav); the slot id IS the
+    // feed item id. Closing (dock «Закрити») or switching group/role clears the selection.
+    private void OpenItem(IEventFeedItem item) => _selectedSlot = item.Id;
+
+    private void ClearSelection() => _selectedSlot = null;
+
+    // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
+    // cancel inside EventDetail must re-fetch the active feed to refresh the master card's availability.
+    private Task ReloadActiveAsync() => LoadActiveAsync();
 
     private async Task ResolveIdentityAsync()
     {

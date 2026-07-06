@@ -15,16 +15,20 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// TRC-FEED-PROJECTION-001 / #1896 — a feed card's open action must land on the item's own detail.
+// TRC-FEED-PROJECTION-001 / #1896 / #2004 — a feed card's open action drills into the item's detail.
 public sealed class FeedPageTests : FlowOSTestContext
 {
+    // #2004 — opening a feed item drills in via FlowMasterDetail (EventDetail in the detail slot), NOT
+    // a full-page nav to /me/event/{id}. The detail focuses the person (teacher name), class as sub.
     [Fact]
-    public void OpenItem_NavigatesToEventDetail_WithTheItemsSlotId()
+    public void OpenItem_OpensEventDetailInPlace_WithoutNavigating()
     {
         var slotId = Guid.NewGuid();
         Services.AddScoped<IActiveFeedStore>(_ => new SingleItemFeedStore(slotId));
         Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
         Services.AddSingleton<IStudentClient>(new NullStudentClient());
+        Services.AddScoped<FlowOS.Web.Scheduling.IEventDetailClient>(_ => new FakeEventDetailClient());
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
 
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
@@ -40,7 +44,31 @@ public sealed class FeedPageTests : FlowOSTestContext
         cut.Find(".fc-open").Click();
 
         var nav = Services.GetRequiredService<NavigationManager>();
-        Assert.EndsWith($"/me/event/{slotId}", nav.Uri);
+        // Drills in place: the master-detail marks detail-open and EventDetail renders (.ev-shell); no nav.
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fmd.fmd-detail-open")));
+        Assert.NotEmpty(cut.FindAll(".ev-shell"));
+        Assert.DoesNotContain($"/me/event/{slotId}", nav.Uri);
+        // Focus = the person: the hero leads with the teacher's name, not the class title (#1987).
+        Assert.Equal("Olena Focus", cut.Find(".ev-hero-title").TextContent.Trim());
+    }
+
+    // #2004 — the pane-vs-sheet decision is the layout law in CSS (FlowMasterDetail Sheet mode), never a
+    // C# if(IsMobile) branch: the feed always renders the `.fmd--sheet` master-detail wrapper.
+    [Fact]
+    public void Feed_ItemOpen_UsesMasterDetailSheetMode_NotAnIsMobileBranch()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new MultiItemFeedStore(2));
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString())], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".fmd.fmd--sheet")));
     }
 
     // TRC-FEED-PROJECTION-001 / #1984 — the feed drum must render its items on first load, driven only
@@ -304,6 +332,32 @@ public sealed class FeedPageTests : FlowOSTestContext
     private sealed class NullFeedAssistProvider : IFeedAssistProvider
     {
         public FeedAssistSet? GetAssist(FeedRole role, string feedGroupId, FeedAssistContext context) => null;
+    }
+
+    // #2004 — EventDetail (rendered in the drill-in slot) needs these; free, non-booked state.
+    private sealed class FakeEventDetailClient : FlowOS.Web.Scheduling.IEventDetailClient
+    {
+        public Task<FlowOS.Web.Scheduling.EventDetailViewModel?> GetAsync(Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult<FlowOS.Web.Scheduling.EventDetailViewModel?>(new FlowOS.Web.Scheduling.EventDetailViewModel(
+                slotId, "Vinyasa", DateTimeOffset.UtcNow.AddHours(1), DateTimeOffset.UtcNow.AddHours(2),
+                "Studio", Guid.NewGuid(), "Olena Focus", Guid.NewGuid(), 12, 6, "BookingOpen"));
+
+        public Task<FlowOS.Web.Scheduling.RegisterOutcome> RegisterAsync(Guid slotId, PlatformActorId actor, string email, FlowOS.Web.Scheduling.BookingPayTiming timing, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Booked);
+        public Task<FlowOS.Web.Scheduling.RegisterOutcome> JoinWaitlistAsync(Guid slotId, PlatformActorId actor, string email, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Scheduling.RegisterOutcome.Waitlisted);
+        public Task<Guid?> GetMyBookingIdAsync(Guid slotId, PlatformActorId actor, CancellationToken cancellationToken)
+            => Task.FromResult<Guid?>(null);
+        public Task<FlowOS.Web.Scheduling.CancelOutcome> CancelAsync(Guid slotId, Guid bookingId, string reasonCode, CancellationToken cancellationToken)
+            => Task.FromResult(FlowOS.Web.Scheduling.CancelOutcome.Cancelled);
+    }
+
+    private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
+    {
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class NullStudentClient : IStudentClient

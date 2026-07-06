@@ -3,7 +3,7 @@
    (DetailOpen). Wide → master-detail: a fixed-width master beside a flexible detail pane, divided
    by a tonal fading separator. The breakpoint is CSS-only — never a C# IsMobile branch. *@
 
-<div class="fmd @(DetailOpen ? "fmd-detail-open" : "")">
+<div class="fmd @(DetailOpen ? "fmd-detail-open" : "") @(Sheet ? "fmd--sheet" : "")">
     <div class="fmd-master">
         @Master
     </div>
@@ -22,4 +22,9 @@
     // On narrow, whether the detail replaces the master (an item is open). Ignored on wide, where
     // both panes always show. Decided by the caller's selection state, not by viewport.
     [Parameter] public bool DetailOpen { get; set; }
+
+    // Narrow behaviour (#2004): default (false) → the detail REPLACES the master (full swap, for
+    // admin list→detail). true → the detail is a BOTTOM-SHEET that pushes the master up into a top
+    // band (never an overlay), for the feed item-open drill-in. Wide is master-detail either way.
+    [Parameter] public bool Sheet { get; set; }
 }
