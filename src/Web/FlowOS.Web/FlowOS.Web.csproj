@@ -9,6 +9,8 @@
     <EmbeddedResource Include="..\..\..\docs\ui\icon-registry.solar.reference.json">
       <LogicalName>FlowOS.Web.solar-reference.json</LogicalName>
     </EmbeddedResource>
+    <!-- Demo seed images (teacher avatars + hall photos) — read at AppContext.BaseDirectory by the seed. -->
+    <Content Include="Seeding\SeedAssets\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
