@@ -150,6 +150,10 @@
 .dk-act--save { color: var(--take); }
 .dk-act--save:disabled { color: var(--sumi-3); opacity: .5; }
 
+/* Morphed contextual key (#2004): danger action (e.g. Скасувати) reads rose, quiet otherwise. */
+.dk-act--danger { color: var(--rose); }
+.dk-act--danger:disabled { color: var(--sumi-3); opacity: .5; }
+
 .dk-act ::deep svg { width: 19px; height: 19px; }
 .dk-act--save:not(:disabled) ::deep svg { filter: drop-shadow(0 0 5px var(--take-glow)); }
 

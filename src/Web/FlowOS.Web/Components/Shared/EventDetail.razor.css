@@ -32,6 +32,7 @@
     color: var(--sumi-3);
 }
 
+/* FOCUS = the person (#1987): the teacher's name is the hero, the class the sub-line. */
 .ev-hero-title {
     font-family: var(--serif);
     font-size: 26px;
@@ -115,46 +116,6 @@
     color: var(--take);
     background: color-mix(in srgb, var(--take) 10%, transparent);
 }
-
-/* contextual dock — three-key pill (event-detail.html canon) */
-.ev-dock-fade {
-    height: 28px;
-    background: linear-gradient(to top, var(--paper) 30%, transparent);
-    pointer-events: none;
-}
-
-.ev-dock {
-    display: flex;
-    background: var(--plate);
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 2px 10px rgba(0,0,0,.07);
-}
-
-.ev-dk {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 12px 8px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: 600 10.5px/1 var(--sans);
-    color: var(--sumi-2);
-    transition: background .12s;
-    min-height: 52px;
-}
-
-.ev-dk:hover:not(:disabled) { background: color-mix(in srgb, var(--sumi) 6%, transparent); }
-.ev-dk:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-.ev-dk:disabled { opacity: .4; cursor: default; }
-
-.ev-dk-prim { color: var(--take); }
-.ev-dk-prim span { text-shadow: 0 0 6px var(--take-glow); }
-
-.ev-dk-danger { color: var(--ouchre); }
 
 /* states */
 .ev-msg { text-align: center; color: var(--sumi-3); font-size: 14px; padding: var(--space-6) 0; }

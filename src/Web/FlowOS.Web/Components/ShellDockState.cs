@@ -46,8 +46,11 @@ public sealed class ShellDockState
     }
 }
 
-// The actions + labels a settings/editor surface hands to the contextual dock. Guide is optional
-// (omit to hide the centre key); Close is disabled during a hard gate.
+// The actions + labels a surface hands to the contextual dock. Two shapes:
+//   · editor/settings surfaces use the Close·[Guide]·Save triple (the save key lit via CanSave);
+//   · other surfaces (e.g. the event detail, #2004) hand a variable `Keys` list instead, so the
+//     dock morphs to arbitrary contextual actions — one dock, keys change by context, no button
+//     clutter. When `Keys` is set FlowDock renders those and ignores the Close/Guide/Save triple.
 public sealed record DockContext(
     Func<Task> OnSave,
     string SaveLabel,
@@ -55,4 +58,15 @@ public sealed record DockContext(
     string CloseLabel,
     bool CloseEnabled = true,
     Action? OnGuide = null,
-    string? GuideLabel = null);
+    string? GuideLabel = null,
+    IReadOnlyList<DockKey>? Keys = null);
+
+// A single morphed contextual-dock key (#2004). Icon is a FlowIcon name.
+public sealed record DockKey(
+    string Label,
+    string IconName,
+    Func<Task> OnClick,
+    DockKeyKind Kind = DockKeyKind.Default,
+    bool Enabled = true);
+
+public enum DockKeyKind { Default, Primary, Danger }

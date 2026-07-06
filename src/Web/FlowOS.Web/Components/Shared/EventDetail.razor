@@ -1,0 +1,343 @@
+@* EventDetail — the event slot detail (#2004), extracted from EventDetailPage so it renders both as
+   the deep-link page /me/event/{id} AND inside the feed's FlowMasterDetail detail slot. FOCUS = the
+   teacher's name (class is the sub-line, #1987). Actions live on the ALWAYS-PRESENT contextual
+   nav-dock (ShellDockState) — the component Enter()s event keys and Exit()s on dispose, so there is
+   no per-detail button row. Booking-choice / cancel-reason sub-sheets and the follow toggles are
+   preserved. *@
+@using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Web.Components
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IEventDetailClient Client
+@inject FlowOS.Web.Student.IFollowClient Follow
+@inject ShellDockState Dock
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="ev-shell">
+    @if (_state == ViewState.Loading)
+    {
+        <div class="ev-skel ev-skel--hero" aria-busy="true"></div>
+        <div class="ev-skel ev-skel--row"></div>
+        <div class="ev-skel ev-skel--row"></div>
+    }
+    else if (_state == ViewState.Error)
+    {
+        <p class="ev-msg" role="alert">Не вдалося завантажити подію.</p>
+        <button type="button" class="ev-retry" @onclick="LoadAsync">Спробувати знову</button>
+    }
+    else if (_model is null)
+    {
+        <p class="ev-msg">Подію не знайдено.</p>
+    }
+    else
+    {
+        <header class="ev-hero">
+            <div class="ev-hero-ctx">
+                @_model.StudioName
+                @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
+                @if (_actor is not null)
+                {
+                    <button type="button" class="flow-btn-link" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
+                        @(_isFollowingStudio ? "Стежу" : "Стежити")
+                    </button>
+                }
+            </div>
+            @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
+               A class with no named teacher falls back to the class title as the focus. *@
+            <h1 class="ev-hero-title">@_who</h1>
+            @if (_what is not null)
+            {
+                <div class="ev-hero-sub">
+                    @_what
+                    @* «Стежити» adds the follow edge that feeds the «Мої вчителі» lens (#2061b); hidden on
+                       your own classes. *@
+                    @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
+                    {
+                        <button type="button" class="flow-btn-link" @onclick="ToggleFollowAsync" aria-pressed="@_isFollowing">
+                            @(_isFollowing ? "Стежу" : "Стежити")
+                        </button>
+                    }
+                </div>
+            }
+        </header>
+
+        <div class="ev-rows">
+            <div class="ev-row">
+                <span class="ev-row-ic"><FlowIcon Name="schedule" Size="18" /></span>
+                <span class="ev-row-tx">@_model.StartUtc.ToLocalTime().ToString("dddd, d MMMM")</span>
+                <span class="ev-row-rt">@_model.StartUtc.ToLocalTime().ToString("HH:mm")–@_model.EndUtc.ToLocalTime().ToString("HH:mm")</span>
+            </div>
+        </div>
+
+        <div class="ev-cap">
+            <div class="ev-cap-head">
+                <span class="ev-cap-label">@(_model.IsFull ? "Немає вільних місць" : $"Вільно {_model.Remaining} з {_model.Capacity}")</span>
+                <span class="ev-cap-count">@_model.Booked / @_model.Capacity</span>
+            </div>
+            <div class="ev-cap-track" role="progressbar" aria-valuenow="@_model.Booked" aria-valuemax="@_model.Capacity">
+                <div class="ev-cap-fill ev-cap-fill--@FillBucket"></div>
+            </div>
+        </div>
+
+        @if (_myBookingId is not null)
+        {
+            <div class="ev-banner" role="status">
+                <FlowIcon Name="check" Size="15" />
+                <span>Ви записані</span>
+            </div>
+        }
+
+        @if (_notice is not null)
+        {
+            <p class="ev-notice" role="status">@_notice</p>
+        }
+
+        @if (_sheetOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseSheet"></div>
+            <div class="ev-sheet" role="dialog" aria-label="Запис на подію">
+                <div class="ev-grip" aria-hidden="true"></div>
+                <div class="ev-sheet-hint">Бронь не вимагає оплати — присутність робить акт.</div>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.FromMembership))">
+                    <span class="ev-opt-tx">Візит з абонемента</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayNow))">
+                    <span class="ev-opt-tx">Оплатити зараз</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="ev-opt" @onclick="@(() => Choose(BookingPayTiming.PayAfter))">
+                    <span class="ev-opt-tx">Оплатити після</span><span class="ev-opt-go" aria-hidden="true">→</span>
+                </button>
+            </div>
+        }
+
+        @if (_cancelOpen)
+        {
+            <div class="ev-scrim" @onclick="CloseCancel"></div>
+            <div class="ev-sheet" role="dialog" aria-label="Скасувати запис">
+                <div class="ev-grip" aria-hidden="true"></div>
+                <p class="ev-cancel-warn">Скасування без причини може вплинути на довіру. Вкажіть причину — викладач отримає сповіщення.</p>
+                <input class="ev-reason" type="text" maxlength="200" placeholder="Причина скасування"
+                       value="@_cancelReason" @oninput="@(e => _cancelReason = e.Value?.ToString() ?? string.Empty)" />
+                <label class="ev-notify">
+                    <input type="checkbox" checked="@_notify" @onchange="@(e => _notify = (bool)(e.Value ?? false))" />
+                    <span>Повідомити викладача</span>
+                </label>
+                <button type="button" class="ev-cancel-btn ev-cancel-confirm" disabled="@(_busy || string.IsNullOrWhiteSpace(_cancelReason))"
+                        @onclick="ConfirmCancel">Підтвердити скасування</button>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Guid SlotId { get; set; }
+
+    // Invoked by the dock's «Закрити» key. The deep-link page navigates away; the feed clears its
+    // selection. Defaults to a no-op so a bare EventDetail still renders.
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private enum ViewState { Loading, Loaded, Error }
+    private ViewState _state = ViewState.Loading;
+    private EventDetailViewModel? _model;
+
+    private PlatformActorId? _actor;
+    private bool _isFollowing;
+    private bool _isFollowingStudio;
+    private string _email = string.Empty;
+    private bool _sheetOpen;
+    private bool _busy;
+    private string? _notice;
+
+    private Guid? _myBookingId;
+    private bool _cancelOpen;
+    private string _cancelReason = string.Empty;
+    private bool _notify = true;
+
+    // FOCUS = the person: the teacher's name leads, the class is the sub-line (#1987). No named
+    // teacher → the class title becomes the focus and the sub-line is dropped.
+    private string _who = string.Empty;
+    private string? _what;
+
+    // CSP forbids inline style= (#602) — the meter width is a bucketed class (0..100 by 10) the CSS
+    // hooks onto (ev-cap-fill--N).
+    private int FillBucket => _model is null || _model.Capacity == 0
+        ? 0
+        : Math.Clamp((int)Math.Round(_model.Booked * 10.0 / _model.Capacity) * 10, 0, 100);
+
+    private Guid _loadedSlot;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await ResolveIdentityAsync();
+        // The feed reuses one EventDetail instance across selections — only reload when the slot changes.
+        if (SlotId != _loadedSlot)
+        {
+            _loadedSlot = SlotId;
+            _notice = null;
+            _sheetOpen = false;
+            _cancelOpen = false;
+            await LoadAsync();
+        }
+    }
+
+    private async Task ResolveIdentityAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var user = (await AuthenticationStateTask).User;
+        var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
+        _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+    }
+
+    private async Task ToggleFollowAsync()
+    {
+        if (_model?.InstructorActorId is not { } tid || _actor is null) return;
+        _isFollowing = !_isFollowing;
+        await Follow.SetFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), _isFollowing, CancellationToken.None);
+    }
+
+    private async Task ToggleStudioFollowAsync()
+    {
+        if (_model is null || _actor is null) return;
+        _isFollowingStudio = !_isFollowingStudio;
+        await Follow.SetFollowingStudioAsync(_actor.Value, new TenantId(_model.TenantId), _isFollowingStudio, CancellationToken.None);
+    }
+
+    private async Task LoadAsync()
+    {
+        _state = ViewState.Loading;
+        try
+        {
+            _model = await Client.GetAsync(SlotId, CancellationToken.None);
+            _myBookingId = _model is not null && _actor is not null
+                ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
+                : null;
+            _isFollowing = _model?.InstructorActorId is { } tid && _actor is not null
+                && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
+            _isFollowingStudio = _model is not null && _actor is not null
+                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(_model.TenantId), CancellationToken.None);
+
+            var hasTeacher = _model is not null && !string.IsNullOrEmpty(_model.InstructorDisplayName);
+            _who = hasTeacher ? _model!.InstructorDisplayName : _model?.Title ?? string.Empty;
+            _what = hasTeacher ? _model!.Title : null;
+
+            _state = ViewState.Loaded;
+        }
+        catch
+        {
+            _state = ViewState.Error;
+        }
+        RefreshDock();
+        // A dock-key reload (e.g. waitlist) originates in FlowDock — re-render EventDetail explicitly.
+        StateHasChanged();
+    }
+
+    // The event actions live on the contextual nav-dock (#2004) — keys change by booking state, so the
+    // dock morphs rather than the detail growing a button row. Re-Enter()ed after every state change.
+    private void RefreshDock()
+    {
+        if (_model is null)
+        {
+            Dock.Exit();
+            return;
+        }
+
+        var keys = new List<DockKey>();
+        if (_myBookingId is not null)
+        {
+            keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+            keys.Add(new DockKey("Оплатити", "payment", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false));
+            keys.Add(new DockKey("В календар", "schedule", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false));
+        }
+        else if (_model.IsFull)
+        {
+            keys.Add(new DockKey("Закрити", "close", CloseAsync));
+            keys.Add(new DockKey("Долучитись", "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
+        }
+        else
+        {
+            keys.Add(new DockKey("Закрити", "close", CloseAsync));
+            keys.Add(new DockKey("Записатися", "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
+        }
+
+        Dock.Enter(new DockContext(
+            OnSave: () => Task.CompletedTask, SaveLabel: string.Empty,
+            OnClose: () => { }, CloseLabel: string.Empty, Keys: keys));
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    // Dock-key entrypoints: the click originates in FlowDock, so EventDetail must be told to re-render
+    // after the state toggle (a same-component @onclick would re-render on its own).
+    private Task OpenSheetFromDock() { OpenSheet(); StateHasChanged(); return Task.CompletedTask; }
+    private Task OpenCancelFromDock() { OpenCancel(); StateHasChanged(); return Task.CompletedTask; }
+
+    private void OpenSheet()
+    {
+        _notice = null;
+        _sheetOpen = true;
+    }
+
+    private void CloseSheet() => _sheetOpen = false;
+
+    private async Task Choose(BookingPayTiming timing)
+    {
+        _sheetOpen = false;
+        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        _busy = true;
+        var outcome = await Client.RegisterAsync(SlotId, _actor.Value, _email, timing, CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            RegisterOutcome.Booked => "Готово — ви записані.",
+            RegisterOutcome.Failed => "Не вдалося записатися.",
+            _ => "Подію не знайдено.",
+        };
+        await LoadAsync();
+    }
+
+    private async Task OnWaitlist()
+    {
+        if (_actor is null) { _notice = "Потрібен вхід."; return; }
+        _busy = true;
+        var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
+        _busy = false;
+        _notice = outcome == RegisterOutcome.Waitlisted ? "Ви у списку очікування." : "Не вдалося.";
+        await LoadAsync();
+    }
+
+    private void OpenCancel()
+    {
+        _notice = null;
+        _cancelReason = string.Empty;
+        _notify = true;
+        _cancelOpen = true;
+    }
+
+    private void CloseCancel() => _cancelOpen = false;
+
+    private async Task ConfirmCancel()
+    {
+        if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
+        _cancelOpen = false;
+        _busy = true;
+        var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
+        _busy = false;
+        _notice = outcome switch
+        {
+            CancelOutcome.Cancelled => _notify ? "Запис скасовано, викладача повідомлено." : "Запис скасовано.",
+            CancelOutcome.WindowClosed => "Вікно скасування зачинене.",
+            _ => "Не вдалося скасувати.",
+        };
+        await LoadAsync();
+    }
+
+    public void Dispose() => Dock.Exit();
+}
