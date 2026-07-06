@@ -5,23 +5,14 @@
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Payments
 @inject IPaymentAdminClient PaymentClient
-@inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
 <PageTitle>@Localizer["Checkout.PageTitle"] - FlowOS</PageTitle>
 
-<section class="flow-admin-page" aria-labelledby="checkout-title">
-    <header class="flow-admin-page-header">
-        <div>
-            <p class="flow-eyebrow">@Shared["Nav.Payments"]</p>
-            <h1 id="checkout-title">@Localizer["Checkout.Title"]</h1>
-        </div>
-        <FlowButton Text="@Localizer["Checkout.BackToPayments"]"
-                    Icon="chevron-left"
-                    Style="FlowButtonStyle.Ghost"
-                    Click="@(() => Navigation.NavigateTo("/admin/payments"))" />
-    </header>
+<FlowCreatePanel Title="@Localizer["Checkout.Title"]"
+                 ParentLabel="@Shared["Nav.Payments"]"
+                 ParentHref="/admin/payments">
 
     @if (_forbidden)
     {
@@ -32,7 +23,8 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["Checkout.FormAria"]">
+        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
+        <section aria-label="@Localizer["Checkout.FormAria"]">
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
@@ -103,7 +95,7 @@
             </FlowForm>
         </section>
     }
-</section>
+</FlowCreatePanel>
 
 @code {
     [CascadingParameter]
