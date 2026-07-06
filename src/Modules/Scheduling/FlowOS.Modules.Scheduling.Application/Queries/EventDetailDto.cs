@@ -9,5 +9,6 @@ public sealed record EventDetailDto(
     DateTimeOffset EndUtc,
     Guid TenantId,
     string InstructorDisplayName,
+    Guid? InstructorActorId,
     int Capacity,
     string Status);

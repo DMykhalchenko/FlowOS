@@ -8,6 +8,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IEventDetailClient Client
+@inject FlowOS.Web.Student.IFollowClient Follow
 @inject NavigationManager Nav
 
 <PageTitle>@(_model?.Title ?? "Подія")</PageTitle>
@@ -50,6 +51,15 @@
                 <div class="ev-row">
                     <span class="ev-row-ic"><FlowIcon Name="profile" Size="18" /></span>
                     <span class="ev-row-tx">@_model.InstructorDisplayName</span>
+                    @* «Стежити» adds the follow edge that feeds the «Мої вчителі» lens (#2061b). Silent
+                       one-tap toggle; hidden on your own classes. *@
+                    @if (_model.InstructorActorId is { } teacherId && _actor is not null && _actor.Value.Value != teacherId)
+                    {
+                        <button type="button" class="flow-btn-link ev-row-rt"
+                                @onclick="ToggleFollowAsync" aria-pressed="@_isFollowing">
+                            @(_isFollowing ? "Стежу" : "Стежити")
+                        </button>
+                    }
                 </div>
             }
         </div>
@@ -166,6 +176,7 @@
     private EventDetailViewModel? _model;
 
     private PlatformActorId? _actor;
+    private bool _isFollowing;
     private string _email = string.Empty;
     private bool _sheetOpen;
     private bool _busy;
@@ -197,6 +208,13 @@
         _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
     }
 
+    private async Task ToggleFollowAsync()
+    {
+        if (_model?.InstructorActorId is not { } tid || _actor is null) return;
+        _isFollowing = !_isFollowing;
+        await Follow.SetFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), _isFollowing, CancellationToken.None);
+    }
+
     private async Task LoadAsync()
     {
         _state = ViewState.Loading;
@@ -206,6 +224,8 @@
             _myBookingId = _model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
+            _isFollowing = _model?.InstructorActorId is { } tid && _actor is not null
+                && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
             _state = ViewState.Loaded;
         }
         catch

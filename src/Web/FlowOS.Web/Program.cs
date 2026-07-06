@@ -201,6 +201,7 @@ builder.Services.AddScoped<FlowOS.Web.Feed.IActiveFeedStore, FlowOS.Web.Feed.Def
 builder.Services.AddSingleton<FlowOS.Web.Feed.IFeedAssistProvider, FlowOS.Web.Feed.RoleBasedFeedAssistProvider>();
 builder.Services.AddScoped<FlowOS.Web.Feed.DiscoveryFeedSource>();
 builder.Services.AddScoped<FlowOS.Web.Feed.FollowedTeachersFeedSource>();
+builder.Services.AddScoped<FlowOS.Web.Student.IFollowClient, FlowOS.Web.Student.FollowClient>();
 builder.Services.AddScoped<FlowOS.Web.Student.StudentOnboardingState>();
 builder.Services.AddScoped<FlowOS.Web.Practitioner.PractitionerGateState>();
 builder.Services.AddScoped<FlowOS.Web.Admin.AdminDisciplineGateState>();

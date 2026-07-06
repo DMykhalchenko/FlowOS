@@ -12,13 +12,16 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     private static readonly DateTimeOffset Start = new(2025, 6, 1, 8, 0, 0, TimeSpan.Zero);
 
     private void UseClient(EventDetailViewModel? model)
-        => Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model));
+    {
+        Services.AddScoped<IEventDetailClient>(_ => new FakeEventDetailClient(model));
+        Services.AddScoped<FlowOS.Web.Student.IFollowClient>(_ => new NullFollowClient());
+    }
 
     [Fact]
     public void Free_RendersHeroCapacityAndBookPrimary()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", null, 8, 4, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -33,7 +36,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Full_RendersWaitlistPrimary()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", "Марія", 6, 6, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", "Марія", null, 6, 6, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -46,7 +49,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Book_OpensPayTimingSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", null, 8, 4, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         cut.Find(".ev-dk-prim").Click();
@@ -65,6 +68,12 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, Guid.NewGuid()));
 
         Assert.Contains("не знайдено", cut.Markup);
+    }
+
+    private sealed class NullFollowClient : FlowOS.Web.Student.IFollowClient
+    {
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeEventDetailClient : IEventDetailClient

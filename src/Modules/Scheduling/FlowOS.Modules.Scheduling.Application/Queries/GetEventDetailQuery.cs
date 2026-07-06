@@ -39,6 +39,7 @@ public sealed class GetEventDetailHandler
             slot.TimeRange.EndUtc,
             slot.TenantId.Value,
             instructorName,
+            slot.InstructorId?.Value,
             slot.Capacity,
             slot.Status.ToString());
     }
