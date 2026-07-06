@@ -31,13 +31,16 @@ Skills are invoked with `/skill-name`. Reserve them for substantive lifecycle ga
 | PR inline review findings | `/code-review --comment` |
 | App validation / UI screenshots | `/verify` — dev server startup, raw-CDP screenshot script (`cdpshot.js`), login credentials |
 
-## MCP Servers
+## UI Development — Spec, Mockup, Canon, Screenshots
 
-- **Workspace config:** the project-scoped MCP servers live in the committed root `.mcp.json` (currently the `github` HTTP server; its token comes from the `GH_TOKEN` environment variable — never hardcode it). Project plugin enablement and marketplaces live in `.claude/settings.json` (`enabledPlugins`, `extraKnownMarketplaces`), so a fresh clone inherits the same MCP servers and plugins. Personal-only entries stay in the gitignored `.claude/settings.local.json`.
-- **GitHub MCP** (`mcp__github__*`) is available. Route GitHub work by operation type (see `AGENTS.md` → *GitHub access — route by operation type*): **reads** via `flowos` / `gh api` / `mcp__github__*` read tools; **creates** via `flowos` (branch/PR/issue lifecycle) — never raw `gh`/`mcp__github__*` write tools for process operations; **updates** via any source.
-- **Figma** (`mcp__claude_ai_Figma__*`) is available for design-linked UI work: `get_design_context` / `get_screenshot` before implementing; `use_figma` to push layouts (invoke `/figma-use` first).
-- **Telegram channel** (`reply`, `react`, `edit_message`) is active when the session is started with `--channels plugin:telegram@claude-plugins-official`; each session identifies by its own name in coordination messages. The `flowos-ops` daemon relays operational alerts (stuck agents, CI results, issue commands) to the shared chat — CLI sessions receive them via a mandatory persistent `flowos msg watch`. See `AGENTS.md` → *Telegram Channel* for the notification convention and startup protocol. Chat ID for all outbound notifications: `159142047`. Manage pairing/policy with `/telegram:access`.
-- Other connectors (Gmail, Google Calendar, Drive, Notion) may appear but are not project-relevant.
+FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of truth, not a design tool:
+
+- **Specs** (`docs/ui/components/<Name>/spec.md`, `docs/ui/pages/<area>/spec.md`) define intended behavior, states, and canon cross-references (`§N` codes into `component-canon.md` / `page-canon.md`).
+- **Mockups** (`mockup.html` next to each spec) show the intended visual result — check these before implementing, not just the spec prose.
+- **Canon resolution**: `flowos canon <component-or-route>` / `flowos ui canon-check` resolves a component or route to its canon section and flags UI changes whose canon wasn't touched — run before opening a UI PR.
+- **Rationale-first discipline**: load the `/frontend-ux` skill before any UI/frontend change — it has the full canon-check gate, mobile-first ergonomics rules, and self-review checklist. Not optional for UI work.
+- **Runtime verification**: the `/verify` skill starts the dev server and drives the raw-CDP screenshot script (`cdpshot.js`) — the only working screenshot method on this host (Chrome DevTools MCP has no network access here; Playwright's bundled Chromium can't launch on this system's Chromium version). Screenshot at 390px and 1440px, both themes, before calling UI work done.
+- Figma is occasional, not default — only relevant when the user provides an actual Figma link; see `/figma-use` before any `use_figma` call.
 
 ## Session Memory and Bootstrap
 
