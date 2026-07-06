@@ -25,7 +25,8 @@ public sealed record EventDetailViewModel(
     Guid? InstructorActorId,
     int Capacity,
     int Booked,
-    string Status)
+    string Status,
+    string? HallName)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -98,7 +99,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status);
+            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName);
     }
 
     public async Task<RegisterOutcome> RegisterAsync(

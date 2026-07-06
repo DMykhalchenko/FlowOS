@@ -10,11 +10,13 @@ public sealed class GetEventDetailHandler
 {
     private readonly IScheduleSlotRepository _slots;
     private readonly IStudioInstructorRepository _instructors;
+    private readonly IHallRepository _halls;
 
-    public GetEventDetailHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors)
+    public GetEventDetailHandler(IScheduleSlotRepository slots, IStudioInstructorRepository instructors, IHallRepository halls)
     {
         _slots = slots;
         _instructors = instructors;
+        _halls = halls;
     }
 
     public async Task<EventDetailDto?> HandleAsync(GetEventDetailQuery query, CancellationToken cancellationToken)
@@ -32,6 +34,13 @@ public sealed class GetEventDetailHandler
             instructorName = instructors.Count > 0 ? instructors[0].DisplayName : string.Empty;
         }
 
+        string? hallName = null;
+        if (slot.HallId.HasValue)
+        {
+            var hall = await _halls.FindAsync(slot.HallId.Value, slot.TenantId, cancellationToken).ConfigureAwait(false);
+            hallName = hall?.Name;
+        }
+
         return new EventDetailDto(
             slot.Id.Value,
             slot.Title,
@@ -41,6 +50,7 @@ public sealed class GetEventDetailHandler
             instructorName,
             slot.InstructorId?.Value,
             slot.Capacity,
-            slot.Status.ToString());
+            slot.Status.ToString(),
+            hallName);
     }
 }

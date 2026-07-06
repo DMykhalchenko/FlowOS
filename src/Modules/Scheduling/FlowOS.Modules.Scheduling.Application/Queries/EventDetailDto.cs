@@ -11,4 +11,6 @@ public sealed record EventDetailDto(
     string InstructorDisplayName,
     Guid? InstructorActorId,
     int Capacity,
-    string Status);
+    string Status,
+    // The hall (зал) this slot is held in, resolved from HallId (#2096); null = no specific hall.
+    string? HallName);

@@ -17,7 +17,7 @@ The «детальніше»/«записатися» destination for an event s
 
 ## Component inventory
 
-Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · info line-rows with `FlowIcon` leads · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
+Skeleton loading blocks (`ev-skel--hero`/`ev-skel--row`) · info line-rows with `FlowIcon` leads (schedule; and the **hall/зал** row — `room` icon + hall name, from `ScheduleSlot.HallId` via `GetEventDetail`, shown only when the slot has a hall, #2096) · a capacity meter (`ev-cap-track`/`ev-cap-fill`, CSP-safe bucketed-class width per the #602 workaround pattern) · a contextual dock (`ev-dock`, 2–3 keys depending on state) · two bottom-sheets (register pay-timing choice; cancel with reason).
 
 ## Behaviour
 
