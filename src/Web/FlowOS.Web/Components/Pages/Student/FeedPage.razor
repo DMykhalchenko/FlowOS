@@ -184,7 +184,7 @@
         <Detail>
             @if (_selectedSlot is { } slot)
             {
-                <EventDetail SlotId="slot" OnClose="ClearSelection" />
+                <EventDetail SlotId="slot" OnClose="ClearSelection" OnBookingChanged="ReloadActiveAsync" />
             }
         </Detail>
     </FlowMasterDetail>
@@ -368,6 +368,10 @@
     private void OpenItem(IEventFeedItem item) => _selectedSlot = item.Id;
 
     private void ClearSelection() => _selectedSlot = null;
+
+    // The in-place drill-in doesn't remount the drum the way the old full-page nav did, so a booking /
+    // cancel inside EventDetail must re-fetch the active feed to refresh the master card's availability.
+    private Task ReloadActiveAsync() => LoadActiveAsync();
 
     private async Task ResolveIdentityAsync()
     {

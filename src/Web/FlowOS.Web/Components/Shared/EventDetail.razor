@@ -35,6 +35,9 @@
     }
     else
     {
+        @* Per-event tab/history title — restored on the extracted component so the deep-link page keeps
+           its identifying title and the in-feed drill-in names the tab after the opened event. *@
+        <PageTitle>@_model.Title</PageTitle>
         <header class="ev-hero">
             <div class="ev-hero-ctx">
                 @_model.StudioName
@@ -140,6 +143,10 @@
     // selection. Defaults to a no-op so a bare EventDetail still renders.
     [Parameter] public EventCallback OnClose { get; set; }
 
+    // Raised after a booking/waitlist/cancel changes server state, so the host (the feed drum) can
+    // refresh — the in-place drill-in doesn't remount the way the old full-page nav did.
+    [Parameter] public EventCallback OnBookingChanged { get; set; }
+
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
@@ -172,17 +179,19 @@
         : Math.Clamp((int)Math.Round(_model.Booked * 10.0 / _model.Capacity) * 10, 0, 100);
 
     private Guid _loadedSlot;
+    private int _gen;
 
     protected override async Task OnParametersSetAsync()
     {
-        await ResolveIdentityAsync();
-        // The feed reuses one EventDetail instance across selections — only reload when the slot changes.
+        // The feed reuses one EventDetail instance across selections — only resolve identity + reload
+        // when the slot actually changes (FeedPage re-renders on search/scroll must not re-run this).
         if (SlotId != _loadedSlot)
         {
             _loadedSlot = SlotId;
             _notice = null;
             _sheetOpen = false;
             _cancelOpen = false;
+            await ResolveIdentityAsync();
             await LoadAsync();
         }
     }
@@ -212,26 +221,38 @@
 
     private async Task LoadAsync()
     {
+        // Generation token: FeedPage reuses one EventDetail across selections, so a fast A→B switch can
+        // leave two loads in flight. Only the newest may apply — otherwise the older slot's data (and the
+        // dock keys that act on it) could win over the one on screen.
+        var gen = ++_gen;
         _state = ViewState.Loading;
         try
         {
-            _model = await Client.GetAsync(SlotId, CancellationToken.None);
-            _myBookingId = _model is not null && _actor is not null
+            var model = await Client.GetAsync(SlotId, CancellationToken.None);
+            var bookingId = model is not null && _actor is not null
                 ? await Client.GetMyBookingIdAsync(SlotId, _actor.Value, CancellationToken.None)
                 : null;
-            _isFollowing = _model?.InstructorActorId is { } tid && _actor is not null
+            var following = model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
-            _isFollowingStudio = _model is not null && _actor is not null
-                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(_model.TenantId), CancellationToken.None);
+            var followingStudio = model is not null && _actor is not null
+                && await Follow.IsFollowingStudioAsync(_actor.Value, new TenantId(model.TenantId), CancellationToken.None);
 
-            var hasTeacher = _model is not null && !string.IsNullOrEmpty(_model.InstructorDisplayName);
-            _who = hasTeacher ? _model!.InstructorDisplayName : _model?.Title ?? string.Empty;
-            _what = hasTeacher ? _model!.Title : null;
+            if (gen != _gen) return; // a newer load superseded this one
+
+            _model = model;
+            _myBookingId = bookingId;
+            _isFollowing = following;
+            _isFollowingStudio = followingStudio;
+
+            var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
+            _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
+            _what = hasTeacher ? model!.Title : null;
 
             _state = ViewState.Loaded;
         }
         catch
         {
+            if (gen != _gen) return;
             _state = ViewState.Error;
         }
         RefreshDock();
@@ -243,28 +264,20 @@
     // dock morphs rather than the detail growing a button row. Re-Enter()ed after every state change.
     private void RefreshDock()
     {
-        if (_model is null)
-        {
-            Dock.Exit();
-            return;
-        }
+        // «Закрити» is present in EVERY event-dock state — including loading/error/not-found and the
+        // booked state — so the morphed dock (which replaces Feed·Calendar·Profile) is never a dead end.
+        var keys = new List<DockKey> { new("Закрити", "close", CloseAsync) };
 
-        var keys = new List<DockKey>();
-        if (_myBookingId is not null)
+        // The state-based action is added only when the slot actually loaded; on error/not-found the dock
+        // is close-only (no booking key that would act on stale/unknown slot state).
+        if (_state == ViewState.Loaded && _model is not null)
         {
-            keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
-            keys.Add(new DockKey("Оплатити", "payment", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false));
-            keys.Add(new DockKey("В календар", "schedule", () => Task.CompletedTask, DockKeyKind.Default, Enabled: false));
-        }
-        else if (_model.IsFull)
-        {
-            keys.Add(new DockKey("Закрити", "close", CloseAsync));
-            keys.Add(new DockKey("Долучитись", "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
-        }
-        else
-        {
-            keys.Add(new DockKey("Закрити", "close", CloseAsync));
-            keys.Add(new DockKey("Записатися", "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
+            if (_myBookingId is not null)
+                keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
+            else if (_model.IsFull)
+                keys.Add(new DockKey("Долучитись", "waitlist", OnWaitlist, DockKeyKind.Primary, Enabled: !_busy));
+            else
+                keys.Add(new DockKey("Записатися", "check", OpenSheetFromDock, DockKeyKind.Primary, Enabled: !_busy));
         }
 
         Dock.Enter(new DockContext(
@@ -276,8 +289,8 @@
 
     // Dock-key entrypoints: the click originates in FlowDock, so EventDetail must be told to re-render
     // after the state toggle (a same-component @onclick would re-render on its own).
-    private Task OpenSheetFromDock() { OpenSheet(); StateHasChanged(); return Task.CompletedTask; }
-    private Task OpenCancelFromDock() { OpenCancel(); StateHasChanged(); return Task.CompletedTask; }
+    private Task OpenSheetFromDock() { if (_busy) return Task.CompletedTask; OpenSheet(); StateHasChanged(); return Task.CompletedTask; }
+    private Task OpenCancelFromDock() { if (_busy) return Task.CompletedTask; OpenCancel(); StateHasChanged(); return Task.CompletedTask; }
 
     private void OpenSheet()
     {
@@ -292,6 +305,7 @@
         _sheetOpen = false;
         if (_actor is null) { _notice = "Потрібен вхід."; return; }
         _busy = true;
+        RefreshDock(); StateHasChanged(); // disable the dock action key while the request is in flight (#1)
         var outcome = await Client.RegisterAsync(SlotId, _actor.Value, _email, timing, CancellationToken.None);
         _busy = false;
         _notice = outcome switch
@@ -301,16 +315,20 @@
             _ => "Подію не знайдено.",
         };
         await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
     }
 
     private async Task OnWaitlist()
     {
+        if (_busy) return;
         if (_actor is null) { _notice = "Потрібен вхід."; return; }
         _busy = true;
+        RefreshDock(); StateHasChanged();
         var outcome = await Client.JoinWaitlistAsync(SlotId, _actor.Value, _email, CancellationToken.None);
         _busy = false;
         _notice = outcome == RegisterOutcome.Waitlisted ? "Ви у списку очікування." : "Не вдалося.";
         await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
     }
 
     private void OpenCancel()
@@ -328,6 +346,7 @@
         if (_myBookingId is null || string.IsNullOrWhiteSpace(_cancelReason)) return;
         _cancelOpen = false;
         _busy = true;
+        RefreshDock(); StateHasChanged();
         var outcome = await Client.CancelAsync(SlotId, _myBookingId.Value, _cancelReason.Trim(), CancellationToken.None);
         _busy = false;
         _notice = outcome switch
@@ -337,6 +356,7 @@
             _ => "Не вдалося скасувати.",
         };
         await LoadAsync();
+        await OnBookingChanged.InvokeAsync();
     }
 
     public void Dispose() => Dock.Exit();
