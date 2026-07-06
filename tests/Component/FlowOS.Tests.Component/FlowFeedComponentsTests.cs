@@ -20,12 +20,11 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
             .Add(p => p.Tabs, ThreeTabs)
             .Add(p => p.ActiveId, "schedule"));
 
-        Assert.Contains("fr-active", cut.Markup);
+        Assert.Contains("fr-d0", cut.Markup);
         Assert.Contains("Розклад", cut.Markup);          // active centred
-        Assert.Contains("Актуальне", cut.Markup);        // prev peek (wraps)
-        Assert.Contains("Студія", cut.Markup);           // next peek
-        Assert.Contains("fr-prev", cut.Markup);
-        Assert.Contains("fr-next", cut.Markup);
+        Assert.Contains("Актуальне", cut.Markup);        // prev-side peek (wraps)
+        Assert.Contains("Студія", cut.Markup);           // next-side peek
+        Assert.NotEmpty(cut.FindAll(".fr-d1"));          // ±1 peek neighbours
     }
 
     [Fact]
@@ -35,8 +34,8 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
             .Add(p => p.Tabs, new[] { new FlowFeedTab("actual", "Актуальне", 1) })
             .Add(p => p.ActiveId, "actual"));
 
-        Assert.Contains("fr-active", cut.Markup);
-        Assert.DoesNotContain("fr-peek", cut.Markup);
+        Assert.Contains("fr-d0", cut.Markup);
+        Assert.DoesNotContain("fr-d1", cut.Markup);
     }
 
     // #1984-adjacent regression: FlowFeedGroupBar forwarded ActiveId to FlowRing as `ActiveId="ActiveId"`
@@ -52,7 +51,7 @@ public sealed class FlowFeedComponentsTests : FlowOSTestContext
             .Add(p => p.Tabs, ThreeTabs)
             .Add(p => p.ActiveId, "schedule"));
 
-        Assert.Equal("Розклад", cut.Find(".fr-active-label").TextContent);
+        Assert.Equal("Розклад", cut.Find(".fr-d0 .fr-cell-label").TextContent);
     }
 
     [Fact]

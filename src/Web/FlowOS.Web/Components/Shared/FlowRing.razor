@@ -1,66 +1,69 @@
-@* FlowRing — the shared horizontal ring/drum geometry behind the Стрічка feed-group bar
-   (component-canon §6a) and the settings category drum (§4a). Active cell centred with take
-   COLOUR only (no fill/glow-box); ±1 neighbours peek via barrel rotation with wrap-around; edges
-   fade via mask. Extras layer on top: a Count badge (feed), a Filled ✓ marker, and Locked inert
-   siblings that show the lock glyph. FlowFeedGroupBar and SettingsCategoryDrum are thin adapters
-   over this component and carry no geometry of their own. *@
+@* FlowRing — the shared flat horizontal wrap-ring behind the Стрічка feed-group bar (component-canon
+   §6a) and the settings category drum (§4a). The active cell is centred; the whole TRACK slides one
+   step on ratchet, so the RING ROTATES — flat, labels upright: peeks recede via scale + opacity only,
+   NEVER rotateY/perspective (§6a: rotation must never distort the text you read). The ring wraps
+   (cells are rendered in repeated copies; the active is kept in the middle copy so both neighbours
+   always show). Extras: a Count badge (feed), a Filled ✓ (settings), Locked inert siblings.
+   FlowFeedGroupBar and SettingsCategoryDrum are thin adapters over this component. *@
 
 @if (Items.Count > 0)
 {
     <div class="@_rootClass" role="tablist" aria-label="@AriaLabel">
-        @* With exactly 2 items, prev and next both wrap to the same single other item — showing
-           it as a peek on both sides reads as three tabs where two are identical (#2026). Only
-           the next-side peek renders in that case; it's still reachable from either direction
-           via GoNext/GoPrev's own wrap logic, just not shown twice. *@
-        @if (Items.Count > 2)
-        {
-            @if (PrevItem.Locked)
+        <div class="fr-track" style="transform: translateX(@TranslateXCss)">
+            @for (var abs = 0; abs < CellCount; abs++)
             {
-                <div class="fr-peek fr-prev fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    <span class="fr-peek-label">@PrevItem.Label</span>
-                    <span class="fr-lkic">@LockGlyph</span>
-                </div>
-            }
-            else
-            {
-                <button type="button" class="fr-peek fr-prev" role="tab" aria-selected="false"
-                        @onclick="GoPrev" aria-label="@PrevPeekLabel">
-                    <span class="fr-peek-label">@PrevItem.Label</span>
-                </button>
-            }
-            <span class="fr-stripe" role="none" aria-hidden="true"></span>
-        }
+                // #2026 — with exactly 2 groups the other item wraps to BOTH sides, reading as three
+                // tabs where two are identical ("Discover | Latest | Discover"). Render only the
+                // active + one next-side peek in that case.
+                var firstAbs = Items.Count == 2 ? _activeAbs : 0;
+                if (Items.Count == 2 && (abs < _activeAbs || abs > _activeAbs + 1)) { continue; }
 
-        <div class="fr-active @_enterClass" role="tab" aria-selected="true" @key="ActiveIndex">
-            <span class="fr-active-label">@Active.Label</span>
-            @if (Active.Count is > 0)
-            {
-                <span class="fr-count" aria-label="@Active.Count">@Active.Count</span>
-            }
-            @if (Active.Filled)
-            {
-                <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
+                var logical = Logical(abs);
+                var item = Items[logical];
+                var d = System.Math.Abs(abs - _activeAbs);
+                var dcls = d == 0 ? "fr-d0" : d == 1 ? "fr-d1" : "fr-d2";
+
+                @if (abs > firstAbs)
+                {
+                    <span class="fr-stripe" role="none" aria-hidden="true"></span>
+                }
+
+                @if (d == 0)
+                {
+                    <div class="fr-cell fr-d0" role="tab" aria-selected="true">
+                        <span class="fr-cell-label">@item.Label</span>
+                        @if (item.Count is > 0)
+                        {
+                            <span class="fr-count" aria-label="@item.Count">@item.Count</span>
+                        }
+                        @if (item.Filled)
+                        {
+                            <span class="fr-check" aria-hidden="true">@CheckGlyph</span>
+                        }
+                    </div>
+                }
+                else if (item.Locked)
+                {
+                    <div class="fr-cell @dcls fr-cell--lk" role="tab" aria-selected="false" aria-disabled="true">
+                        <span class="fr-cell-label">@item.Label</span>
+                        <span class="fr-lkic">@LockGlyph</span>
+                    </div>
+                }
+                else
+                {
+                    var target = abs;
+                    <button type="button" class="fr-cell @dcls" role="tab" aria-selected="false"
+                            @onclick="@(() => ActivateAsync(target))"
+                            aria-label="@(d == 1 && abs < _activeAbs ? PrevPeekLabel ?? item.Label : d == 1 ? NextPeekLabel ?? item.Label : item.Label)">
+                        <span class="fr-cell-label">@item.Label</span>
+                        @if (item.Count is > 0)
+                        {
+                            <span class="fr-count" aria-hidden="true">@item.Count</span>
+                        }
+                    </button>
+                }
             }
         </div>
-
-        @if (Items.Count > 1)
-        {
-            <span class="fr-stripe" role="none" aria-hidden="true"></span>
-            @if (NextItem.Locked)
-            {
-                <div class="fr-peek fr-next fr-peek--lk" role="tab" aria-selected="false" aria-disabled="true">
-                    <span class="fr-peek-label">@NextItem.Label</span>
-                    <span class="fr-lkic">@LockGlyph</span>
-                </div>
-            }
-            else
-            {
-                <button type="button" class="fr-peek fr-next" role="tab" aria-selected="false"
-                        @onclick="GoNext" aria-label="@NextPeekLabel">
-                    <span class="fr-peek-label">@NextItem.Label</span>
-                </button>
-            }
-        }
     </div>
 }
 
@@ -73,41 +76,60 @@
     [Parameter] public string? PrevPeekLabel { get; set; }
     [Parameter] public string? NextPeekLabel { get; set; }
 
-    private string _enterClass = string.Empty;
+    // Odd number of copies so the active starts in the middle with neighbours on both sides; enough
+    // that ordinary ±1 ratcheting stays far from the rendered edges (wrap is visual, not infinite).
+    private const int Copies = 5;
+    private int _activeAbs;
+    private bool _initialised;
 
     private string _rootClass => Variant == FlowRingVariant.Settings ? "fr fr--settings" : "fr";
 
-    private int ActiveIndex
-    {
-        get
-        {
-            if (Items.Count == 0) return 0;
-            var i = ActiveId is null ? -1 : IndexOf(ActiveId);
-            return i < 0 ? 0 : i;
-        }
-    }
+    // A single item has nothing to rotate to; render just it. Otherwise repeat the ring Copies times.
+    private int CellCount => Items.Count <= 1 ? Items.Count : Copies * Items.Count;
 
-    private FlowRingItem Active => Items[ActiveIndex];
-    private FlowRingItem PrevItem => Items[(ActiveIndex - 1 + Items.Count) % Items.Count];
-    private FlowRingItem NextItem => Items[(ActiveIndex + 1) % Items.Count];
+    private double Step => Variant == FlowRingVariant.Settings ? 151d : 141d;
+    private double HalfCell => Variant == FlowRingVariant.Settings ? 75d : 70d;
+
+    // Centre the active cell over the viewport centre (the track is anchored at left:50%).
+    private string TranslateXCss =>
+        (-(_activeAbs * Step + HalfCell)).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "px";
+
+    private int Logical(int abs) => Items.Count == 0 ? 0 : ((abs % Items.Count) + Items.Count) % Items.Count;
+
+    protected override void OnParametersSet()
+    {
+        if (Items.Count == 0) return;
+        var logical = ActiveId is null ? 0 : System.Math.Max(0, IndexOf(ActiveId));
+        var middleBase = (CellCount / 2 / System.Math.Max(1, Items.Count)) * Items.Count;
+
+        if (!_initialised)
+        {
+            _activeAbs = System.Math.Min(middleBase + logical, CellCount - 1);
+            _initialised = true;
+            return;
+        }
+
+        // ActiveId changed externally (not from our own click): slide the ring the short way to it.
+        // If it already matches the current active cell, leave _activeAbs put — no re-centre jump.
+        if (Logical(_activeAbs) == logical) return;
+        var offset = logical - Logical(_activeAbs);
+        if (offset > Items.Count / 2) offset -= Items.Count;
+        else if (offset < -Items.Count / 2) offset += Items.Count;
+        _activeAbs = System.Math.Clamp(_activeAbs + offset, 0, System.Math.Max(0, CellCount - 1));
+    }
 
     private int IndexOf(string id)
     {
         for (var i = 0; i < Items.Count; i++)
             if (Items[i].Id == id) return i;
-        return -1;
+        return 0;
     }
 
-    private Task GoPrev()
+    private async Task ActivateAsync(int abs)
     {
-        _enterClass = "fr-active--rp";
-        return OnActivate.InvokeAsync(PrevItem.Id);
-    }
-
-    private Task GoNext()
-    {
-        _enterClass = "fr-active--rn";
-        return OnActivate.InvokeAsync(NextItem.Id);
+        _activeAbs = abs;
+        if (OnActivate.HasDelegate)
+            await OnActivate.InvokeAsync(Items[Logical(abs)].Id);
     }
 
     private static readonly MarkupString LockGlyph = new(

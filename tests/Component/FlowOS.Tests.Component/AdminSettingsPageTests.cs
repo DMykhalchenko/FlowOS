@@ -41,7 +41,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // FlowRing only renders the active label + its immediate prev/next peeks (not all 5 at
         // once) — "appearance" is first, so its only visible neighbour is "security" (next).
         cut.WaitForAssertion(() => Assert.Contains("appearance-settings-body", cut.Markup));
-        Assert.Contains("fr-active-label", cut.Markup);
+        Assert.Contains("fr-cell-label", cut.Markup);
         Assert.Single(cut.FindAll("[role=tablist]"));
     }
 
@@ -72,7 +72,7 @@ public sealed class AdminSettingsPageTests : FlowOSTestContext
         // its OWN category drum + dock), inside the settings drum's OWN ring — two tab strips
         // stacked. The disciplines body must own only the picker (DisciplineChips), not a second drum.
         var cut = RenderPage(activeQuery: "disciplines");
-        cut.WaitForAssertion(() => Assert.Contains("fr-active-label", cut.Markup));
+        cut.WaitForAssertion(() => Assert.Contains("fr-cell-label", cut.Markup));
 
         Assert.Single(cut.FindAll("[role=tablist]"));
         Assert.Empty(cut.FindAll(".disc-gate"));

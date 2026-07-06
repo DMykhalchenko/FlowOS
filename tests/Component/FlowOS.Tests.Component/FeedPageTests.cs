@@ -100,7 +100,7 @@ public sealed class FeedPageTests : FlowOSTestContext
         // The ring's active cell must TRACK the active group, not stay pinned to the first tab. This
         // fails if FeedPage binds ActiveId as a literal string (missing @) — the twin of #2001: the two
         // renders would otherwise show the same active label.
-        Assert.NotEqual(def.Find(".fr-active-label").TextContent, disc.Find(".fr-active-label").TextContent);
+        Assert.NotEqual(def.Find(".fr-d0 .fr-cell-label").TextContent, disc.Find(".fr-d0 .fr-cell-label").TextContent);
     }
 
     // TRC-FEED-PROJECTION-001 / #1947 — Актуальне must load a week ± window (page-canon.md §6), not
