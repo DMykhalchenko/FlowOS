@@ -21,7 +21,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Free_RendersHeroCapacityAndBookPrimary()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", null, 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -36,7 +36,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Full_RendersWaitlistPrimary()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", "Марія", null, 6, 6, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -49,7 +49,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Book_OpensPayTimingSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", "Олена", null, 8, 4, "BookingOpen"));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen"));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         cut.Find(".ev-dk-prim").Click();
@@ -74,6 +74,8 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     {
         public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId student, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeEventDetailClient : IEventDetailClient

@@ -32,7 +32,16 @@
     else
     {
         <header class="ev-hero">
-            <div class="ev-hero-ctx">@_model.StudioName</div>
+            <div class="ev-hero-ctx">
+                @_model.StudioName
+                @* Follow the studio → feeds «Мої студії» (#2061b2). Silent toggle. *@
+                @if (_actor is not null)
+                {
+                    <button type="button" class="flow-btn-link" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
+                        @(_isFollowingStudio ? "Стежу" : "Стежити")
+                    </button>
+                }
+            </div>
             <h1 class="ev-hero-title">@_model.Title</h1>
             @if (!string.IsNullOrEmpty(_model.InstructorDisplayName))
             {
@@ -177,6 +186,7 @@
 
     private PlatformActorId? _actor;
     private bool _isFollowing;
+    private bool _isFollowingStudio;
     private string _email = string.Empty;
     private bool _sheetOpen;
     private bool _busy;
@@ -215,6 +225,13 @@
         await Follow.SetFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), _isFollowing, CancellationToken.None);
     }
 
+    private async Task ToggleStudioFollowAsync()
+    {
+        if (_model is null || _actor is null) return;
+        _isFollowingStudio = !_isFollowingStudio;
+        await Follow.SetFollowingStudioAsync(_actor.Value, new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(_model.TenantId), _isFollowingStudio, CancellationToken.None);
+    }
+
     private async Task LoadAsync()
     {
         _state = ViewState.Loading;
@@ -226,6 +243,8 @@
                 : null;
             _isFollowing = _model?.InstructorActorId is { } tid && _actor is not null
                 && await Follow.IsFollowingTeacherAsync(_actor.Value, new PlatformActorId(tid), CancellationToken.None);
+            _isFollowingStudio = _model is not null && _actor is not null
+                && await Follow.IsFollowingStudioAsync(_actor.Value, new FlowOS.BuildingBlocks.Domain.Tenancy.TenantId(_model.TenantId), CancellationToken.None);
             _state = ViewState.Loaded;
         }
         catch

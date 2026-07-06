@@ -20,6 +20,7 @@ public sealed record EventDetailViewModel(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     string StudioName,
+    Guid TenantId,
     string InstructorDisplayName,
     Guid? InstructorActorId,
     int Capacity,
@@ -97,7 +98,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status);
+            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status);
     }
 
     public async Task<RegisterOutcome> RegisterAsync(
