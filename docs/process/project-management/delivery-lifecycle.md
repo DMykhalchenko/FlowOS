@@ -90,53 +90,51 @@ Purpose:
 
 ## Required Automation Per Phase
 
-> **Tooling gap:** Phase-level automation commands (`flowos-github report planning`, `flowos-github issue audit --phase`) are not yet implemented. The PowerShell scripts that previously covered these phases have been deleted. Until the CLI commands are available, apply the manual fallback procedure for every phase and mark all phase outputs `Manual Verification Required`.
+> **Tooling update:** the phase-scoped `--phase <Name>` commands originally planned here were never implemented as such, but `flowos preplan` (governance drift, metrics, TODO markers, CI health) and `flowos audit <N>` (per-issue governance/readiness check) now cover this ground without phase-parameterization. Where neither gives a direct signal for a phase below, apply the manual fallback procedure and mark the output `Manual Verification Required`.
 
 ### Quarterly Planning
 
-- planned CLI command: `flowos-github report planning --phase QuarterPlan --milestone "<milestone>"` *(not yet implemented)*
+- CLI command: `flowos preplan --milestone "<milestone>"`
 - expected output: quarter planning report with milestone scope, risks, and candidate refinement backlog
 - mutation: read-only
 - fallback: manually review open issues in the milestone; record findings; mark output `Manual Verification Required`
 
 ### Monthly Refinement
 
-- planned CLI command: `flowos-github report planning --phase MonthlyRefinement --milestone "<milestone>"` *(not yet implemented)*
+- CLI command: `flowos preplan --milestone "<milestone>"`
 - expected output: monthly refinement report with decomposition, readiness gaps, and dependency notes
 - mutation: read-only
 - fallback: manually review issue readiness gaps; mark result `Manual Verification Required`
 
 ### Iteration Planning
 
-- planned CLI command: `flowos-github issue audit --phase IterationPlanning --iteration "<iteration>"` *(not yet implemented)*
-- expected output: PASS/WARN/BLOCKED iteration readiness summary and blockers
+- CLI command: `flowos audit <N>` per candidate issue (no iteration-wide batch form yet)
+- expected output: governance pass/fail per issue and blockers
 - mutation: read-only
 - fallback: manually verify each candidate issue against DoR; list manual checks performed
 
 ### Design
 
-- planned CLI command: `flowos-github issue audit --phase Design --issue <issue>` *(not yet implemented)*
-- expected output: PASS/WARN/BLOCKED design readiness result for the issue
+- CLI command: `flowos audit <issue>`
+- expected output: governance pass/fail design-readiness result for the issue
 - mutation: read-only
 - fallback: manually verify design readiness; mark as `Manual Verification Required`
 
 ### Implementation
 
-- planned CLI command: `flowos-github issue audit --phase Implementation --issue <issue>` *(not yet implemented)*
-- available now: `flowos-github issue sync --issue <N>` — syncs metadata and posts advisory comment
-- expected output: PASS/WARN/BLOCKED implementation readiness result including missing PM metadata
-- fallback: use `flowos-github issue sync` output; treat warnings as non-blocking for M0 unless hard blockers are present
+- CLI command: `flowos audit <issue>` (governance) and `flowos issue validate <issue>` (DoR check, posts context)
+- expected output: implementation readiness result including missing PM metadata
+- fallback: use `flowos issue validate` output; treat warnings as non-blocking for M0 unless hard blockers are present
 
 ### PR Review
 
-- planned CLI command: `flowos-github issue audit --phase PRReview --issue <issue>` *(not yet implemented)*
-- available now: `flowos-github pr validate --pr <N>` — blocking PR body completeness check (runs in CI)
-- expected output: PASS/WARN/BLOCKED PR review readiness with exact issue-traceability checks
-- fallback: rely on `pr validate` output and manual verification before merge
+- CLI command: `flowos pr validate <N>` — blocking PR body completeness check (runs in CI)
+- expected output: PR review readiness with exact issue-traceability checks
+- fallback: rely on `flowos pr validate` output and manual verification before merge
 
 ### Iteration Closeout
 
-- planned CLI command: `flowos-github report planning --phase Closeout --iteration "<iteration>"` *(not yet implemented)*
+- CLI command: `flowos preplan --milestone "<milestone>"` (closest current equivalent; not iteration-scoped)
 - expected output: closeout report listing completed items, carry-over, blockers, and follow-up actions
 - fallback: manually review iteration items; produce closeout evidence; mark `Manual Verification Required`
 
@@ -155,9 +153,8 @@ Required command sequence:
 # Review open issues still in the milestone
 gh issue list --milestone "<milestone-title>" --state open
 
-# Apply field sync after issue moves
-flowos-github backlog sync --dry-run
-flowos-github backlog sync
+# Apply field sync after issue moves (no dry-run mode — safe to run directly)
+flowos sync
 
 # Close the milestone
 gh api -X PATCH repos/DMykhalchenko/FlowOS/milestones/<number> -f state=closed

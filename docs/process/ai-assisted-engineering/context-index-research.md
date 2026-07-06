@@ -43,11 +43,9 @@ Copilot indexes the repository automatically for assisted coding. It is not a Fl
 
 ## How the deterministic index works
 
-1. `flowos-context index build` scans a configurable set of root paths and glob patterns.
+1. `flowos context rebuild` scans a configurable set of root paths and glob patterns.
 2. For each matched file it records: path, kind, title (filename or heading), topics (path-derived), key insights (first non-trivial paragraph), source-of-truth rank, and relevance categories.
-3. It writes `flowos-context-index.json` (machine-readable) and delegates guide generation.
-4. `flowos-context guide build` reads the index and writes `flowos-context-guide.md`, grouping entries by workflow type.
-5. `flowos-context index validate` checks for missing paths, stale index (entries whose files no longer exist), and schema violations.
+3. It writes `flowos-context-index.json` (machine-readable), then generates `flowos-context-guide.md` (workflow-grouped) in the same pass — one command now covers what used to be separate index-build/guide-build/index-validate steps.
 
 ---
 
@@ -57,9 +55,9 @@ Copilot indexes the repository automatically for assisted coding. It is not a Fl
 |-----------|----------|---------|
 | `CLAUDE.md` / `AGENTS.md` | Repository | Always-loaded global rules |
 | `docs/process/context-routing.md` | Repository | Human-readable routing guide |
-| `flowos-context-index.json` | `FlowOS.Tools.ContextIndex` | Machine-readable per-file index |
-| `flowos-context-guide.md` | `FlowOS.Tools.ContextIndex` | Workflow-oriented quick reference |
-| `flowos-github state export` | `FlowOS.Tools.GitHub` | GitHub backlog/project state snapshot |
+| `flowos-context-index.json` | `flowos-ops` (`flowos context rebuild`) | Machine-readable per-file index |
+| `flowos-context-guide.md` | `flowos-ops` (`flowos context rebuild`) | Workflow-oriented quick reference |
+| `.tmp/flowos/state/github-state.json` | `flowos-ops` daemon | Daily GitHub backlog/project state snapshot |
 | GitHub Copilot repository index | GitHub | Code-centric IDE suggestions |
 
 ---
@@ -67,4 +65,4 @@ Copilot indexes the repository automatically for assisted coding. It is not a Fl
 ## Follow-up issues (not in scope here)
 
 - Semantic indexing using CocoIndex or pgvector — open a new issue only after M2.
-- Automated index refresh — handled by `flowos-github daemon` daily schedule (runs `flowos-context index build && flowos-context guide build`).
+- Automated index refresh — handled by the `flowos-ops` daemon's pre-commit hook and `flowos sync` (both run `flowos context rebuild`).

@@ -51,10 +51,11 @@ When health checks fail, report for each failure:
 
 ## Automation-backed Health Checks
 
-- Backlog normalization and relation audit: `flowos-github backlog normalize` / `flowos-github relation repair`
-- Issue metadata sync and advisory: `flowos-github issue sync --issue <N>`
-- Missing Project / Iteration / Readiness: `flowos-github issue audit --phase` *(not yet implemented — manual verification required)*
-- Phase reports: `flowos-github report planning` *(not yet implemented — manual verification required)*
+- Backlog normalization: `flowos sync` (re-normalizes project fields for every open issue every run)
+- Relation/governance drift audit: `flowos drift`
+- Issue metadata validation and advisory: `flowos issue validate <N>`
+- Missing Project / Iteration / Readiness (per issue): `flowos audit <N>`
+- Phase/pre-planning reports: `flowos preplan` (governance drift, metrics, TODO markers, CI health)
 
 ## References
 
