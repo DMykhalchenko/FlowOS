@@ -16,9 +16,42 @@
     min-width: 0;
 }
 
+/* nothing open → the master is the whole surface; the (empty) detail pane never shows */
+.fmd:not(.fmd-detail-open) .fmd-detail {
+    display: none;
+}
+
 /* narrow: opening an item swaps the master out for the detail */
 .fmd.fmd-detail-open .fmd-master {
     display: none;
+}
+
+/* narrow SHEET mode (#2004): the detail is a bottom-sheet that pushes the master up into a top
+   band (never an overlay). Master stays, capped + faded; detail fills the rest as a tone-stepped
+   sheet with its own scroll. Wide (below) overrides both back to master-detail. */
+@media (max-width: 879px) {
+    .fmd--sheet.fmd-detail-open {
+        height: 100%;
+        min-height: 0;
+    }
+
+    .fmd--sheet.fmd-detail-open .fmd-master {
+        display: block;
+        flex: 0 0 34%;
+        overflow: hidden;
+        -webkit-mask: linear-gradient(to bottom, #000 68%, transparent);
+        mask: linear-gradient(to bottom, #000 68%, transparent);
+    }
+
+    .fmd--sheet.fmd-detail-open .fmd-detail {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        background: var(--paper-2);
+        border-top: 1px solid var(--line-1);
+        border-radius: var(--r-xl) var(--r-xl) 0 0;
+        padding: 8px 16px 16px;
+    }
 }
 
 @media (min-width: 880px) {
@@ -29,6 +62,11 @@
 
     .fmd-master {
         flex: 0 0 340px;
+    }
+
+    /* nothing open → the master fills the whole width (no dangling empty detail slot) */
+    .fmd:not(.fmd-detail-open) .fmd-master {
+        flex: 1 1 auto;
     }
 
     /* both panes always visible on wide — the narrow swap does not apply */

@@ -27,7 +27,23 @@
         </span>
     }
     <div class="dock">
-        @if (Dock.ContextActive)
+        @if (Dock.ContextActive && Dock.Current!.Keys is { } keys)
+        {
+            @* Morphed contextual keys (#2004) — the dock carries arbitrary actions (e.g. the event
+               detail's Записатися / Скасувати …), keys change by context. *@
+            @foreach (var key in keys)
+            {
+                var k = key;
+                <div class="dk-wrap">
+                    <button type="button"
+                            class="dk-act @DockKeyClass(k)"
+                            disabled="@(!k.Enabled)" @onclick="@(() => HandleKey(k))">
+                        <div class="dk-inner"><FlowIcon Name="@k.IconName" Size="22" /><span>@k.Label</span></div>
+                    </button>
+                </div>
+            }
+        }
+        else if (Dock.ContextActive)
         {
             var c = Dock.Current!;
             <div class="dk-wrap">
@@ -159,6 +175,20 @@
     }
 
     private void HandleGuide() => Dock.Current?.OnGuide?.Invoke();
+
+    private static async Task HandleKey(DockKey key)
+    {
+        if (key.Enabled)
+            await key.OnClick();
+    }
+
+    // Prim = the lit take key (like the settings save key); Danger = rose; Default = quiet.
+    private static string DockKeyClass(DockKey key) => key.Kind switch
+    {
+        DockKeyKind.Primary => "dk-act--save",
+        DockKeyKind.Danger => "dk-act--danger",
+        _ => "",
+    };
 
     private bool IsActive(string href)
     {

@@ -18,10 +18,11 @@ The **layout law as a primitive** — narrow vs wide, decided by **CSS breakpoin
 | `Master` | `RenderFragment` | — | The list column. |
 | `Detail` | `RenderFragment?` | `null` | The detail pane. |
 | `DetailOpen` | `bool` | `false` | Narrow: is the detail showing in place. |
+| `Sheet` | `bool` | `false` | Narrow behaviour: `false` → detail **replaces** the master (full swap, admin list→detail); `true` → detail is a **bottom-sheet** that pushes the master into a top band (feed item-open, #2004). Wide is master-detail either way. |
 
 ## Behaviour (§2)
 
-- **Narrow → single column:** the master list; opening an item shows the **detail in its place** (`DetailOpen`), back returns to the list.
+- **Narrow → single column:** opening an item shows the **detail in its place** (`DetailOpen`), back returns to the list. Two narrow shapes: **replace** (default — detail swaps the master out) or **`Sheet`** — the detail rises as a **bottom-sheet that pushes the master into a faded top band** (never an overlay/scrim), the feed item-open drill-in (#2004, page-canon §82 "sheet pushes content").
 - **The master is a `FlowFeed`** — the same perspective feed as everywhere («зараз» focus lit, rows scale + fade), just a bit wider in the master column. The **detail is the expanded feed-item** (§6: detail = same item expanded).
 - **Wide → master-detail:** the feed master beside a **flexible detail** pane, divided by a **quiet TONE STEP** (the detail sits on a `--paper-2` step from the master's `--paper`; §2 boundaries by tone — **not** a gradient bar or divider line).
 - Breakpoint is CSS/container-query only.
