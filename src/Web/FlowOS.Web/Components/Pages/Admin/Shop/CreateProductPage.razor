@@ -56,6 +56,12 @@
                             <ValidationMessage For="@(() => _model.StockText)" />
                         </FlowField>
                     </div>
+                    <FlowField Label="@Localizer["CreateProduct.Status"]">
+                        <FlowSegmented Items="@StatusLabels"
+                                       ActiveIndex="@(_isAvailable ? 0 : 1)"
+                                       ActiveIndexChanged="OnStatusChanged"
+                                       Filled="true" />
+                    </FlowField>
 
                     @if (!string.IsNullOrWhiteSpace(_message))
                     {
@@ -83,8 +89,13 @@
     private bool _isLoading;
     private bool _forbidden;
     private TenantId? _tenantId;
+    private bool _isAvailable = true;
 
     private readonly CreateProductModel _model = new();
+
+    private string[] StatusLabels => [Localizer["CreateProduct.StatusAvailable"], Localizer["CreateProduct.StatusHidden"]];
+
+    private void OnStatusChanged(int index) => _isAvailable = index == 0;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -110,7 +121,7 @@
         try
         {
             var product = await ShopClient.CreateProductAsync(
-                _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, CancellationToken.None);
+                _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
 
             Navigation.NavigateTo("/admin/shop/products");
         }

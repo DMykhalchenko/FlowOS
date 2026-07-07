@@ -787,6 +787,15 @@
   <data name="CreateProduct.Created" xml:space="preserve">
     <value>Product "{0}" created.</value>
   </data>
+  <data name="CreateProduct.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="CreateProduct.StatusAvailable" xml:space="preserve">
+    <value>On sale</value>
+  </data>
+  <data name="CreateProduct.StatusHidden" xml:space="preserve">
+    <value>Hidden</value>
+  </data>
   <data name="OrderList.Title" xml:space="preserve">
     <value>Orders</value>
   </data>
