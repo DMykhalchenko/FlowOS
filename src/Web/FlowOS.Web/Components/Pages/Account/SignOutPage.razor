@@ -12,6 +12,10 @@
 
     <p class="signout-message">@Localizer["SignOut.Message"]</p>
 
+    <div class="auth-util">
+        <FlowLanguageSwitcher Separated="true" />
+    </div>
+
     <form method="post" action="/account/logout" class="signout-actions">
         <AuthDock AriaLabel="@Localizer["SignOut.Title"]">
             <a href="/admin/schedule" class="adk">

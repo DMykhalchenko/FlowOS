@@ -12,24 +12,34 @@
 
     @if (Success)
     {
-        <div class="verify-ok" role="status">
-            @Localizer["VerifyEmail.Success"] <a href="/account/sign-in" class="verify-link">@Shared["Common.SignIn"]</a>
-        </div>
+        <div class="verify-ok" role="status">@Localizer["VerifyEmail.Success"]</div>
     }
     else if (Failed)
     {
-        <div class="verify-error" role="alert">
-            @Localizer["VerifyEmail.Failed"] <a href="/account/forgot-password" class="verify-link">@Localizer["VerifyEmail.RequestNewLink"]</a>
-        </div>
+        <div class="verify-error" role="alert">@Localizer["VerifyEmail.Failed"]</div>
     }
     else
     {
         <p class="verify-hint">@Localizer["VerifyEmail.Hint"]</p>
     }
 
-    <p class="verify-footer">
-        <a href="/account/sign-in" class="verify-link">@Shared["Common.BackToSignIn"]</a>
-    </p>
+    <div class="auth-util">
+        <FlowLanguageSwitcher Separated="true" />
+    </div>
+
+    <AuthDock AriaLabel="@Localizer["VerifyEmail.Title"]">
+        @if (Failed)
+        {
+            <a href="/account/forgot-password" class="adk">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                <span>@Localizer["VerifyEmail.RequestNewLink"]</span>
+            </a>
+        }
+        <a href="/account/sign-in" class="adk @(Success ? "adk-confirm" : "")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>@Shared["Common.BackToSignIn"]</span>
+        </a>
+    </AuthDock>
 </div>
 
 @code {
