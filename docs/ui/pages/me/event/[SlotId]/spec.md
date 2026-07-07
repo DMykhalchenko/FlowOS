@@ -8,7 +8,7 @@
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | page-canon §8a "Event detail + registration" (`event-detail.html`) |
+| **Эталон** | [`./mockup.html`](./mockup.html) *(ratified; canon: page-canon §8a "Event detail + registration"; supersedes the retired `brand-assets/pages/event-detail.html`)* |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## Purpose
