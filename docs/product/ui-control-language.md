@@ -4,8 +4,8 @@ Trace ID: TRC-UI-CONTROLS-001
 Status: LAW (owner 2026-06-21). The agreed behaviour and look of FlowOS controls. Build every control
 FROM this document — do not re-derive per screen. Companion to TRC-UI-LIGHTNESS-001 (zones/lightness)
 and TRC-SHELL-001 (shell/dock). Reference mockups in `docs/ui/`: `navdock6.html` (the canonical dock),
-`input-line.html` (live line field), `auth-3btn.html` (auth as a 3-button plate), `feed-barrel-z2.html`
-(live lines in the feed).
+`input-line.html` (live line field), `auth-3btn.html` (auth as a 3-button plate), and the ratified flat
+feed `pages/me/feed/mockup.html` (live lines in the feed — the old `feed-barrel-z2` barrel is removed).
 
 This is an OS-like design (macOS + Cinnamon). Controls are quiet and linear; volume (fill) is reserved
 for the single primary action on a surface.
