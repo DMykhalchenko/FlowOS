@@ -1543,6 +1543,13 @@ a {
     padding-top: 0;
     padding-left: 0;
     padding-right: 0;
+    /* The feed scrolls but hides its scrollbar (Smith 2026-07-07) — no visible scroll chrome. */
+    scrollbar-width: none;
+}
+
+.flow-content:has(.me-feed)::-webkit-scrollbar {
+    width: 0;
+    height: 0;
 }
 
 .flow-app-view {

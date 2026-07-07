@@ -67,11 +67,17 @@
         }
         else
         {
-            <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
-                             IsHost="@(_active?.Role == FeedRole.Host)"
-                             SearchText="@_query"
-                             OnSearch="OnSearch"
-                             OnCreateType="OnCreateType" />
+            @* Search appears only when the feed has enough items to warrant one (Smith 2026-07-07) — a
+               short feed you can take in at a glance shows no search. Creator feeds always keep the bar
+               (it also carries «Створити»). Gate on the unfiltered count so it never vanishes mid-search. *@
+            @if (_active?.AllowsCreate == true || _items.Count >= SearchItemThreshold)
+            {
+                <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
+                                 IsHost="@(_active?.Role == FeedRole.Host)"
+                                 SearchText="@_query"
+                                 OnSearch="OnSearch"
+                                 OnCreateType="OnCreateType" />
+            }
 
             @if (_active?.Role == FeedRole.NewStudents)
             {
@@ -211,6 +217,10 @@
     private List<IEventFeedItem> _items = [];
     private Guid? _selectedSlot;
     private string _query = string.Empty;
+
+    // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
+    // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
+    private const int SearchItemThreshold = 8;
     // Feed is always a flat free-scroll list now (the one-at-a-time barrel + its toggle were removed —
     // Smith 2026-07-07: every feed looks like the student feed).
     private const bool _scrollFree = true;

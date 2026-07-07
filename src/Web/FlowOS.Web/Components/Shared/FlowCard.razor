@@ -104,18 +104,13 @@
         // InstructorPhotoUrl carries a raw avatar ref (per NewStudentFeedItem); build the media URL here.
         _photoUrl = string.IsNullOrEmpty(Item.InstructorPhotoUrl) ? null : $"/media/{Item.InstructorPhotoUrl}";
 
-        if (Item.AccentElement is { } el)
-        {
-            _disciplines  = new Dictionary<string, double> { [el] = 1.0 };
-            _elementClass = $"fc-card--{el.ToLowerInvariant()}";
-            _avElement    = el.ToLowerInvariant();
-        }
-        else
-        {
-            _disciplines  = new Dictionary<string, double>();
-            _elementClass = "fc-card--default";
-            _avElement    = "neutral";
-        }
+        // The element drives the avatar's discipline colour. Prefer the item's real AccentElement; when the
+        // projection didn't carry one (Smith 2026-07-07 — otherwise the avatar falls to grey), derive a
+        // stable element from the class name so every avatar still reads as a coloured discipline.
+        var element = Item.AccentElement?.ToLowerInvariant() ?? DeriveElement(_essence + Item.Title + Item.StudioName);
+        _disciplines  = new Dictionary<string, double> { [element] = 1.0 };
+        _elementClass = $"fc-card--{element}";
+        _avElement    = element;
 
         var s = Item.StartUtc.ToLocalTime();
         _startTime = s.ToString("HH:mm");
@@ -131,6 +126,17 @@
             _filledDots   = 0;
             _capAriaLabel = string.Empty;
         }
+    }
+
+    // Stable class-name → element fallback (the five mastery elements) for items with no AccentElement.
+    private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];
+
+    private static string DeriveElement(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return Elements[0];
+        var h = 0;
+        foreach (var c in key) h = unchecked(h * 31 + c) & 0x7fffffff;
+        return Elements[h % Elements.Length];
     }
 
     // Localized relative day (#2016 — was hardcoded Ukrainian, leaked under the EN locale). The weekday

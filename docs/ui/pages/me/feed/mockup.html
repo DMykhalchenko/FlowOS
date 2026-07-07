@@ -35,6 +35,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 /* Toolbar */
 /* Search-only toolbar, fused to the ring (no gap): search icon + input + optional Create. */
+/* Search JOINS the ring flush — same --paper-1 tone, no line, no shadow — exactly as the ring joins the
+   header (one continuous plate). Shown only when the feed has enough items to warrant a search (Smith). */
 .fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
 .fd-search-ic { width:16px; height:16px; flex:0 0 auto; stroke:var(--sumi-3); fill:none; stroke-width:2; stroke-linecap:round; }
 .fd-toolbar .lf-inline { flex:1; min-width:0; border:none; background:transparent; font:13px var(--sans); padding:4px 2px; color:var(--sumi);
