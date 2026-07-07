@@ -17,7 +17,10 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: true, host: true);
 
         Assert.Single(cut.FindAll(".active-role-switch"));
-        Assert.Equal(3, cut.FindAll("button.active-role-row").Count);
+        // 3 rows: the current facet is a non-interactive indicator (div), the other two are buttons (#2118).
+        Assert.Equal(3, cut.FindAll(".active-role-row").Count);
+        Assert.Equal(2, cut.FindAll("button.active-role-row").Count);
+        Assert.Single(cut.FindAll("div.active-role-row.is-current"));
     }
 
     [Fact]
