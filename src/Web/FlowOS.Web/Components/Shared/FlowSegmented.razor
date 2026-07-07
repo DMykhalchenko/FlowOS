@@ -11,12 +11,18 @@
     {
         var idx = i;
         var on = ActiveIndex == idx;
+        var locked = LockedIndex == idx;
         <button type="button"
-                class="seg-item @(on ? "seg-on" : "")"
+                class="seg-item @(on ? "seg-on" : "") @(locked ? "seg-locked" : "")"
                 role="radio"
                 aria-checked="@(on ? "true" : "false")"
+                disabled="@locked"
                 @onclick="() => SetActive(idx)">
             @Items[idx]
+            @if (locked && !string.IsNullOrWhiteSpace(LockedHint))
+            {
+                <span class="seg-soon">@LockedHint</span>
+            }
         </button>
     }
     @if (!Filled)
@@ -34,10 +40,20 @@
     /// <summary>Render the §4a form treatment: selected = --take-lo background + --take border & text.</summary>
     [Parameter] public bool Filled { get; set; }
 
+    /// <summary>Optional index of a locked (disabled) option — it renders muted, cannot be selected,
+    /// and shows <see cref="LockedHint"/> as a small "soon" affordance. Used to surface a deferred
+    /// option (e.g. an invite flow gated on a future feature) without letting it be chosen.</summary>
+    [Parameter] public int? LockedIndex { get; set; }
+
+    /// <summary>Small hint badge shown on the locked option (e.g. "незабаром" / "coming soon").</summary>
+    [Parameter] public string? LockedHint { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
     private async Task SetActive(int idx)
     {
+        if (LockedIndex == idx) return;
+
         ActiveIndex = idx;
         await ActiveIndexChanged.InvokeAsync(idx);
     }

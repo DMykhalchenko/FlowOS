@@ -19,12 +19,16 @@ Toggle / segmented control (TRC-UI-CONTROLS-001). State is a **line that slides 
 | `ActiveIndex` | `int` | `0` | Active segment (two-way). |
 | `ActiveIndexChanged` | `EventCallback<int>` | — | Change handler. |
 | `Divided` | `bool` | `false` | Centre vertical hairline divider (two-item case). |
+| `Filled` | `bool` | `false` | §4a form treatment: selected = `--take-lo` bg + `--take` border/text (lines not boxes). |
+| `LockedIndex` | `int?` | `null` | Index of a locked (disabled) option — muted, cannot be selected, carries `LockedHint`. Surfaces a deferred choice without letting it be chosen. |
+| `LockedHint` | `string?` | `null` | Small "soon" badge shown on the locked option (e.g. «незабаром»). |
 | `Class` | `string?` | `null` | Extra CSS. |
 
 ## States
 
 - **Active:** label in `--take`; the **underline bar slides** to it with a spring (`transform`+`width` transition), + minimal glow. Inactive = `--sumi-3`.
 - No fill, no pill. `Divided` adds a centred `--line-1` hairline; when the divider is on the semantic axis (page centre) use `grid:1fr auto 1fr`.
+- **Locked** (`LockedIndex`): the option renders at reduced opacity with a `not-allowed` cursor and a rounded `LockedHint` badge; clicks are ignored (`disabled`) so selection never moves to it. Used for a deferred option (e.g. CreateClient «Запросити як учня», gated on #2168).
 - `prefers-reduced-motion` → the bar jumps (no slide).
 
 ## Composition

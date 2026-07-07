@@ -108,6 +108,27 @@
     font-weight: 600;
 }
 
+/* Locked option — a deferred choice: muted, not selectable, carries a small "soon" badge. */
+.seg-item.seg-locked {
+    opacity: .55;
+    cursor: not-allowed;
+    color: var(--sumi-3);
+}
+
+.seg-item.seg-locked:hover { color: var(--sumi-3); }
+
+.seg-soon {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--line-1);
+    color: var(--sumi-3);
+    font-size: var(--text-2xs, 10px);
+    font-weight: 600;
+    text-transform: lowercase;
+    letter-spacing: .02em;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .seg-line { transition: none; }
     .seg-item { transition: none; }
