@@ -1,0 +1,42 @@
+@* CreateMenu — the nested assist pattern (component-canon §6a): a trigger AssistRow (e.g. «Додати подію»)
+   that opens a sheet of option AssistRows. Mobile = bottom sheet over a scrim; wide = a centred panel. The
+   options are supplied as ChildContent (each an <AssistRow>), so the same law nests one level deep. *@
+
+<AssistRow Icon="@TriggerIcon"
+           Context="@TriggerContext"
+           Title="@TriggerTitle"
+           Detail="@TriggerDetail"
+           Menu="true"
+           OnClick="Toggle" />
+
+@if (_open)
+{
+    <div class="cm-scrim" @onclick="Close"></div>
+    <div class="cm-sheet" role="dialog" aria-modal="true" aria-label="@(Hint ?? TriggerTitle)">
+        <div class="cm-grip" aria-hidden="true"></div>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <div class="cm-hint">@Hint</div>
+        }
+        <div class="cm-options">
+            @ChildContent
+        </div>
+    </div>
+}
+
+@code {
+    /// Trigger row (the «create» action).
+    [Parameter, EditorRequired] public string TriggerTitle { get; set; } = string.Empty;
+    [Parameter] public string TriggerIcon { get; set; } = "plus";
+    [Parameter] public string? TriggerContext { get; set; }
+    [Parameter] public string? TriggerDetail { get; set; }
+    /// Short heading shown at the top of the sheet (e.g. «Що створюємо?»).
+    [Parameter] public string? Hint { get; set; }
+    /// The option rows — supply <AssistRow> items.
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _open;
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+}
