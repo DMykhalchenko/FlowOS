@@ -4,8 +4,8 @@ using Xunit;
 
 namespace FlowOS.Tests.Component;
 
-// #1782 — the assist barrel (component-canon §6a). The focused (front) card is lowest in the thumb
-// zone; the rest recede upward. Empty cards navigate directly; the end-of-feed card reveals a detail.
+// Assist actions render inline on the feed row-law as AssistRows (Smith 2026-07-07: the perspective
+// barrel + card/detail-sheet are retired; «Змінити дисципліни» is just a trailing AssistRow).
 public sealed class FlowFeedAssistTests : FlowOSTestContext
 {
     private static readonly IReadOnlyList<FeedAssistCardView> ThreeCards =
@@ -16,94 +16,40 @@ public sealed class FlowFeedAssistTests : FlowOSTestContext
     ];
 
     [Fact]
-    public void Empty_RendersAllCards_FocusOnLast()
+    public void Cards_RenderAsAssistRows_WithHrefs()
     {
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Cards, ThreeCards));
+        var cut = Render<FlowFeedAssist>(ps => ps.Add(p => p.Cards, ThreeCards));
 
+        var rows = cut.FindAll("a.asr");
+        Assert.Equal(3, rows.Count);
+        Assert.Equal("/activate", rows[0].GetAttribute("href"));
+        Assert.Equal("/discover", rows[^1].GetAttribute("href"));
         Assert.Contains("Знайти практиків і студії", cut.Markup);
         Assert.Contains("…або як Хост", cut.Markup);
-
-        // The focused card is the LAST one — the front/lowest plane.
-        var cards = cut.FindAll(".fa-card");
-        Assert.Equal(3, cards.Count);
-        Assert.DoesNotContain("fa-card--focus", cards[0].ClassList);
-        Assert.Contains("fa-card--focus", cards[^1].ClassList);
     }
 
     [Fact]
-    public void Empty_CardsAreAnchors_WithCorrectHref()
+    public void RendersNoBarrelOrHeadlineBlock()
     {
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Cards, ThreeCards));
+        var cut = Render<FlowFeedAssist>(ps => ps.Add(p => p.Cards, ThreeCards));
 
-        var anchors = cut.FindAll("a.fa-card");
-        Assert.Equal(3, anchors.Count);
-        Assert.Equal("/activate", anchors[0].GetAttribute("href"));
-        Assert.Equal("/discover", anchors[^1].GetAttribute("href"));
+        Assert.Empty(cut.FindAll(".fa-card"));   // barrel retired
+        Assert.Empty(cut.FindAll(".fa-ft"));     // no separate headline block (§6a)
+        Assert.Empty(cut.FindAll(".fa-sheet"));  // no detail sheet variant
     }
 
     [Fact]
-    public void Empty_RendersNoHeadlineBlock()
-    {
-        // #1955 — assist cards carry their own text; there is no separate headline block (§6a).
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.Cards, ThreeCards));
-
-        Assert.Empty(cut.FindAll(".fa-ft"));
-    }
-
-    [Fact]
-    public void InlineLink_RendersWhenProvided()
+    public void RefineLink_RendersAsTrailingAssistRow()
     {
         var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.InlineLinkText, "Змінити дисципліни →")
+            .Add(p => p.InlineLinkText, "Змінити дисципліни")
             .Add(p => p.InlineLinkHref, "/me/settings/disciplines")
             .Add(p => p.Cards, ThreeCards));
 
-        var link = cut.Find("a.fa-flink");
-        Assert.Equal("/me/settings/disciplines", link.GetAttribute("href"));
-        Assert.Contains("Змінити дисципліни", link.TextContent);
-    }
-
-    [Fact]
-    public void EndOfFeed_RendersSingleFocusedButton_NotAnchor()
-    {
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.IsEndOfFeed, true)
-            .Add(p => p.Cards, new[] { ThreeCards[^1] }));
-
-        Assert.Empty(cut.FindAll("a.fa-card"));          // end-of-feed card is a button → opens detail
-        var card = cut.Find("button.fa-card");
-        Assert.Contains("fa-card--focus", card.ClassList);
-        Assert.Empty(cut.FindAll(".fa-sheet"));          // detail closed until tapped
-    }
-
-    [Fact]
-    public void EndOfFeed_Tap_RevealsDetailSheet_WithCtaHref()
-    {
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.IsEndOfFeed, true)
-            .Add(p => p.Cards, new[] { ThreeCards[^1] }));
-
-        cut.Find("button.fa-card").Click();
-
-        var cta = cut.Find("a.fa-sheet-cta");
-        Assert.Equal("/discover", cta.GetAttribute("href"));
-        Assert.Contains("Знайти практиків і студії", cut.Find(".fa-sheet-title").TextContent);
-    }
-
-    [Fact]
-    public void EndOfFeed_TapThenScrim_ClosesDetail()
-    {
-        var cut = Render<FlowFeedAssist>(ps => ps
-            .Add(p => p.IsEndOfFeed, true)
-            .Add(p => p.Cards, new[] { ThreeCards[^1] }));
-
-        cut.Find("button.fa-card").Click();
-        Assert.NotEmpty(cut.FindAll(".fa-sheet"));
-
-        cut.Find(".fa-scrim").Click();
-        Assert.Empty(cut.FindAll(".fa-sheet"));
+        var rows = cut.FindAll("a.asr");
+        Assert.Equal(4, rows.Count);   // 3 cards + the refine row
+        var refine = rows[^1];
+        Assert.Equal("/me/settings/disciplines", refine.GetAttribute("href"));
+        Assert.Contains("Змінити дисципліни", refine.TextContent);
     }
 }
