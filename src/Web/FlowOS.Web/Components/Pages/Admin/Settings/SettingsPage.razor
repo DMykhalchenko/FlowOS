@@ -20,11 +20,14 @@
 
 <PageTitle>@Localizer["Settings.PageTitle"] - FlowOS</PageTitle>
 
-<SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
+<SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.Title"]">
     @switch (_active)
     {
         case "security":
             <SecuritySettingsBody />
+            break;
+        case "role":
+            <RolesSettingsBody />
             break;
         case "studio":
             <StudioSettingsBody />
@@ -35,8 +38,20 @@
         case "telegram":
             <TelegramSettingsBody />
             break;
+        case "payments":
+            <SettingsStubBody Title="@Common["Settings.Section.Payments"]" />
+            break;
+        case "subscription":
+            <SettingsStubBody Title="@Common["Settings.Section.Subscription"]" />
+            break;
+        case "notifications":
+            <SettingsStubBody Title="@Common["Settings.Section.Notifications"]" />
+            break;
+        case "privacy":
+            <SettingsStubBody Title="@Common["Settings.Section.Privacy"]" />
+            break;
     }
-</SettingsDrum>
+</SettingsShell>
 
 @code {
     [CascadingParameter]
@@ -61,9 +76,14 @@
         var ids = new List<(string Id, string Label)>
         {
             ("security", Common["Disciplines.SectionSecurity"]),
+            ("role", Common["Disciplines.SectionRole"]),
             ("studio", Localizer["Settings.StudioLabel"]),
             ("disciplines", Common["Disciplines.SectionDisciplines"]),
             ("telegram", Localizer["Settings.TelegramLabel"]),
+            ("payments", Common["Settings.Section.Payments"]),
+            ("subscription", Common["Settings.Section.Subscription"]),
+            ("notifications", Common["Settings.Section.Notifications"]),
+            ("privacy", Common["Settings.Section.Privacy"]),
         };
 
         _categories = ids

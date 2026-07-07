@@ -1,0 +1,14 @@
+@* A placeholder settings-category body for ratified sections whose fields aren't designed/built yet —
+   Сповіщення (#2143) · Приватність (#2144) · Платіжна система (#2141) · Підписка (#2142). Each is
+   replaced by its real body when implemented; the category already lives in the ring so the shape is
+   ratified. Tone + centred line, no card. *@
+@inject IStringLocalizer<PublicResource> Localizer
+
+<section class="settings-stub" aria-label="@Title">
+    <p class="settings-stub-msg">@Localizer["Settings.Stub.Body"]</p>
+</section>
+
+@code {
+    /// The section's name (from the ring) — used as the region's accessible label.
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+}

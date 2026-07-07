@@ -1,0 +1,52 @@
+@* SettingsShell — the ratified settings surface (#2132, supersedes SettingsDrum): a full-width group
+   RING (FlowRing Variant=Settings — the same feed-ring law, component-canon §6a) over the active
+   category's body. Wide (≥880px) becomes a master-detail (FlowMasterDetail, §6b): the group list
+   beside the detail body; narrow shows the ring + body only. NO Save/Guide/Close dock — each row saves
+   itself inline. The page supplies the role's Categories and the ChildContent body for the active one;
+   locked (gated) siblings show inert in the ring and the list. Tone + lines, take only on the active. *@
+<div class="ss">
+    <FlowRing Variant="FlowRingVariant.Settings" Items="@_ringItems" ActiveId="@ActiveId"
+              OnActivate="@OnActivate" AriaLabel="@AriaLabel" />
+    <FlowMasterDetail DetailOpen="true">
+        <Master>
+            <ul class="ss-list" role="tablist" aria-label="@AriaLabel">
+                @foreach (var c in Categories)
+                {
+                    <li class="ss-li @(c.Id == ActiveId ? "is-active" : null) @(c.Locked ? "is-locked" : null)"
+                        role="tab" aria-selected="@(c.Id == ActiveId ? "true" : "false")"
+                        @onclick="@(() => ActivateAsync(c))">@c.Label</li>
+                }
+            </ul>
+        </Master>
+        <Detail>
+            <div class="ss-body" role="region" aria-label="@ActiveLabel">
+                @ChildContent
+            </div>
+        </Detail>
+    </FlowMasterDetail>
+</div>
+
+@code {
+    /// The role's categories (id, label, Filled ✓ when complete, Locked on gated siblings).
+    [Parameter, EditorRequired] public IReadOnlyList<SettingsCategory> Categories { get; set; } = [];
+    [Parameter] public string? ActiveId { get; set; }
+    [Parameter] public EventCallback<string> OnActivate { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "Налаштування";
+    /// The active category's body — supplied by the page (a settings-body or a discipline gate).
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = default!;
+
+    private IReadOnlyList<FlowRingItem> _ringItems = [];
+
+    protected override void OnParametersSet() =>
+        _ringItems = Categories
+            .Select(c => new FlowRingItem(c.Id, c.Label, Filled: c.Filled, Locked: c.Locked))
+            .ToList();
+
+    private string ActiveLabel => Categories.FirstOrDefault(c => c.Id == ActiveId)?.Label ?? AriaLabel;
+
+    private async Task ActivateAsync(SettingsCategory c)
+    {
+        if (!c.Locked)
+            await OnActivate.InvokeAsync(c.Id);
+    }
+}

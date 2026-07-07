@@ -1,0 +1,11 @@
+/* Placeholder for a ratified-but-unbuilt settings section — a quiet centred line, no card or fill. */
+.settings-stub {
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.settings-stub-msg {
+    margin: 0;
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+}

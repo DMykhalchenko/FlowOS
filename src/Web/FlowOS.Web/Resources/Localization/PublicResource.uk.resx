@@ -805,6 +805,21 @@
   <data name="Settings.PageTitle" xml:space="preserve">
     <value>Налаштування акаунту — FlowOS</value>
   </data>
+  <data name="Settings.Stub.Body" xml:space="preserve">
+    <value>Розділ у розробці — детальний дизайн полів під час імплементації.</value>
+  </data>
+  <data name="Settings.Section.Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="Settings.Section.Privacy" xml:space="preserve">
+    <value>Приватність</value>
+  </data>
+  <data name="Settings.Section.Payments" xml:space="preserve">
+    <value>Платіжна система</value>
+  </data>
+  <data name="Settings.Section.Subscription" xml:space="preserve">
+    <value>Підписка</value>
+  </data>
   <data name="Settings.Title" xml:space="preserve">
     <value>Налаштування</value>
   </data>

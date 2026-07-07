@@ -1,0 +1,55 @@
+/* SettingsShell — ring over body (narrow) / ring over master-detail (wide). Tone + lines, no cards. */
+.ss {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Wide group list (the master pane). Hidden on narrow — FlowMasterDetail swaps it for the body there,
+   where the ring is the group nav. Shown beside the body on wide (≥880px). */
+.ss-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.ss-li {
+    padding: 10px 12px;
+    font-size: var(--text-sm);
+    color: var(--sumi-2);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    user-select: none;
+}
+
+.ss-li:hover {
+    background: var(--key-press);
+}
+
+.ss-li.is-active {
+    background: var(--take-lo);
+    color: var(--take);
+}
+
+.ss-li.is-locked {
+    color: var(--sumi-4);
+    cursor: default;
+    pointer-events: none;
+}
+
+.ss-body {
+    padding: 8px 4px 16px;
+    min-width: 0;
+}
+
+/* On wide the body sits in the detail pane with its own breathing room (the master carries the list). */
+@media (min-width: 880px) {
+    .ss-body {
+        padding: 16px 20px;
+    }
+}
