@@ -95,6 +95,151 @@ public sealed class ShopTests
         Assert.Throws<InvalidOperationException>(() => p.ReserveStock(1));
     }
 
+    // ── Product.UpdateDetails (#1414) ──────────────────────────────────────
+
+    [Fact]
+    public void UpdateDetails_ChangesEditableFields()
+    {
+        var p = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        p.UpdateDetails("Premium Mat", "Gear", 75000, 4, isAvailable: false);
+
+        Assert.Equal("Premium Mat", p.Name);
+        Assert.Equal("Gear", p.Category);
+        Assert.Equal(75000, p.PriceKopecks);
+        Assert.Equal(4, p.StockCount);
+        Assert.False(p.IsAvailable);
+    }
+
+    [Fact]
+    public void UpdateDetails_TrimsNameAndCategory()
+    {
+        var p = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        p.UpdateDetails("  Premium Mat  ", "  Gear  ", 60000, 5, isAvailable: true);
+
+        Assert.Equal("Premium Mat", p.Name);
+        Assert.Equal("Gear", p.Category);
+    }
+
+    [Fact]
+    public void UpdateDetails_ZeroPrice_Throws()
+    {
+        var p = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        var ex = Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("Mat", "Equipment", 0, 10, true));
+        Assert.Equal("shop.product_price_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_NegativeStock_Throws()
+    {
+        var p = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        var ex = Assert.Throws<InvalidOperationException>(() => p.UpdateDetails("Mat", "Equipment", 50000, -1, true));
+        Assert.Equal("shop.product_stock_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_EmptyName_Throws()
+    {
+        var p = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        Assert.Throws<ArgumentException>(() => p.UpdateDetails("  ", "Equipment", 50000, 10, true));
+    }
+
+    // ── UpdateProductHandler (#1414) ───────────────────────────────────────
+
+    [Fact]
+    public async Task UpdateProductHandler_ExistingProduct_AppliesChanges()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+
+        var dto = await new UpdateProductHandler(repo).HandleAsync(
+            new UpdateProductCommand(Tenant, product.Id, "Premium Mat", "Gear", 75000, 3, false), CancellationToken.None);
+
+        Assert.Equal("Premium Mat", dto.Name);
+        Assert.Equal(75000, dto.PriceKopecks);
+        Assert.Equal(3, dto.StockCount);
+        Assert.False(dto.IsAvailable);
+    }
+
+    [Fact]
+    public async Task UpdateProductHandler_NotFound_Throws()
+    {
+        var repo = new FakeProductRepository();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateProductHandler(repo).HandleAsync(
+                new UpdateProductCommand(Tenant, ProductId.New(), "X", "Y", 100, 1, true), CancellationToken.None));
+        Assert.Equal("shop.product_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateProductHandler_WrongTenant_NotFound()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateProductHandler(repo).HandleAsync(
+                new UpdateProductCommand(TenantId.New(), product.Id, "X", "Y", 100, 1, true), CancellationToken.None));
+        Assert.Equal("shop.product_not_found", ex.Message);
+    }
+
+    // ── DiscontinueProductHandler (#1414) ──────────────────────────────────
+
+    [Fact]
+    public async Task DiscontinueProductHandler_ExistingProduct_MakesUnavailable()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+
+        var dto = await new DiscontinueProductHandler(repo).HandleAsync(
+            new DiscontinueProductCommand(Tenant, product.Id), CancellationToken.None);
+
+        Assert.False(dto.IsAvailable);
+    }
+
+    [Fact]
+    public async Task DiscontinueProductHandler_NotFound_Throws()
+    {
+        var repo = new FakeProductRepository();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new DiscontinueProductHandler(repo).HandleAsync(
+                new DiscontinueProductCommand(Tenant, ProductId.New()), CancellationToken.None));
+        Assert.Equal("shop.product_not_found", ex.Message);
+    }
+
+    // ── GetProductForEditHandler (#1414) ───────────────────────────────────
+
+    [Fact]
+    public async Task GetProductForEdit_ExistingProduct_ReturnsEditableFields()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+
+        var dto = await new GetProductForEditHandler(repo).HandleAsync(
+            new GetProductForEditQuery(Tenant, product.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal("Mat", dto!.Name);
+        Assert.Equal(50000, dto.PriceKopecks);
+        Assert.Equal(10, dto.StockCount);
+    }
+
+    [Fact]
+    public async Task GetProductForEdit_WrongTenant_ReturnsNull()
+    {
+        var repo = new FakeProductRepository();
+        var product = Product.Create(Tenant, "Mat", "Equipment", 50000, 10);
+        await repo.AddAsync(product, CancellationToken.None);
+
+        var dto = await new GetProductForEditHandler(repo).HandleAsync(
+            new GetProductForEditQuery(TenantId.New(), product.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
     // ── Order ─────────────────────────────────────────────────────────────
 
     [Fact]

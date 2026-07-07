@@ -111,6 +111,13 @@ else
                         <div><dt>@Shared["Table.Status"]</dt><dd><span class="@BadgeClass(_selectedMembership.Status)">@_selectedMembership.Status</span></dd></div>
                     </dl>
 
+                    <div class="flow-action-row">
+                        <FlowButton Text="@Localizer["MembershipList.Edit"]"
+                                    Icon="edit"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Click="@(() => Navigation.NavigateTo($"/admin/memberships/{_selectedMembership.Id}/edit"))" />
+                    </div>
+
                     @if (_selectedMembership.Status == "Active")
                     {
                         @if (!_showSuspendForm)

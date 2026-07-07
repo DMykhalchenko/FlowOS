@@ -103,6 +103,12 @@ else
                         <div><dt>@Localizer["ProductList.ColStock"]</dt><dd>@_selectedProduct.StockCount</dd></div>
                         <div><dt>@Localizer["ProductList.ColAvailable"]</dt><dd>@(_selectedProduct.IsAvailable ? Shared["Common.Yes"] : Shared["Common.No"])</dd></div>
                     </dl>
+                    <div class="flow-action-row">
+                        <FlowButton Text="@Localizer["ProductList.Edit"]"
+                                    Icon="edit"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Click="@(() => Navigation.NavigateTo($"/admin/shop/products/{_selectedProduct.Id}/edit"))" />
+                    </div>
                 </section>
             }
         </Inspector>

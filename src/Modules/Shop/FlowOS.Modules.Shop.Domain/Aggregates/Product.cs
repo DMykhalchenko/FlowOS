@@ -47,6 +47,25 @@ public sealed class Product : ITenantOwned
         return p;
     }
 
+    // Edit an existing product's editable fields (#1414). Re-runs the same invariants Create enforces —
+    // name/category required, a positive price, a non-negative stock — so editing can never move a
+    // product into a state the create path would have rejected. Availability is set directly (the
+    // «Статус» toggle); Discontinue remains the dedicated retire path.
+    public void UpdateDetails(string name, string category, long priceKopecks, int stock, bool isAvailable)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(category);
+
+        if (priceKopecks <= 0) throw new InvalidOperationException("shop.product_price_invalid");
+        if (stock < 0) throw new InvalidOperationException("shop.product_stock_invalid");
+
+        Name = name.Trim();
+        Category = category.Trim();
+        PriceKopecks = priceKopecks;
+        StockCount = stock;
+        IsAvailable = isAvailable;
+    }
+
     public void ReserveStock(int qty)
     {
         if (qty <= 0) throw new InvalidOperationException("shop.order_qty_invalid");

@@ -784,6 +784,33 @@
   <data name="ProductList.NewProduct" xml:space="preserve">
     <value>Новий товар</value>
   </data>
+  <data name="ProductList.Edit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="EditProduct.PageTitle" xml:space="preserve">
+    <value>Редагувати товар</value>
+  </data>
+  <data name="EditProduct.Title" xml:space="preserve">
+    <value>Редагувати товар</value>
+  </data>
+  <data name="EditProduct.Subtitle" xml:space="preserve">
+    <value>Редагування</value>
+  </data>
+  <data name="EditProduct.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditProduct.Discontinue" xml:space="preserve">
+    <value>Прибрати товар</value>
+  </data>
+  <data name="EditProduct.DiscontinueConfirm" xml:space="preserve">
+    <value>Прибрати цей товар з каталогу? Він більше не буде доступний для продажу.</value>
+  </data>
+  <data name="EditProduct.DiscontinueConfirmAction" xml:space="preserve">
+    <value>Прибрати з каталогу</value>
+  </data>
+  <data name="EditProduct.NotFound" xml:space="preserve">
+    <value>Товар не знайдено.</value>
+  </data>
   <data name="ProductList.ForbiddenBody" xml:space="preserve">
     <value>Для керування магазином потрібен вибраний контекст студії.</value>
   </data>
@@ -1056,6 +1083,33 @@
   </data>
   <data name="MembershipList.NewMembership" xml:space="preserve">
     <value>Новий абонемент</value>
+  </data>
+  <data name="MembershipList.Edit" xml:space="preserve">
+    <value>Редагувати</value>
+  </data>
+  <data name="EditMembership.PageTitle" xml:space="preserve">
+    <value>Редагувати абонемент</value>
+  </data>
+  <data name="EditMembership.Title" xml:space="preserve">
+    <value>Редагувати абонемент</value>
+  </data>
+  <data name="EditMembership.Subtitle" xml:space="preserve">
+    <value>Редагування</value>
+  </data>
+  <data name="EditMembership.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditMembership.Suspend" xml:space="preserve">
+    <value>Призупинити</value>
+  </data>
+  <data name="EditMembership.SuspendConfirm" xml:space="preserve">
+    <value>Призупинити цей абонемент? Клієнт не зможе ним користуватися до відновлення.</value>
+  </data>
+  <data name="EditMembership.SuspendConfirmAction" xml:space="preserve">
+    <value>Підтвердити призупинення</value>
+  </data>
+  <data name="EditMembership.NotFound" xml:space="preserve">
+    <value>Абонемент не знайдено.</value>
   </data>
   <data name="MembershipList.ForbiddenBody" xml:space="preserve">
     <value>Для керування абонементами потрібен вибраний контекст студії.</value>

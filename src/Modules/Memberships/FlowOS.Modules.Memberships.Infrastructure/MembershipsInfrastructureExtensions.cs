@@ -22,9 +22,11 @@ public static class MembershipsInfrastructureExtensions
 
         services.AddScoped<IMembershipRepository, MembershipRepository>();
         services.AddScoped<CreateMembershipHandler>();
+        services.AddScoped<UpdateMembershipHandler>();
         services.AddScoped<SuspendMembershipHandler>();
         services.AddScoped<ConsumeVisitHandler>();
         services.AddScoped<GetClientMembershipsQueryHandler>();
+        services.AddScoped<GetMembershipForEditHandler>();
         services.AddScoped<GetActiveMembershipQueryHandler>();
         services.AddScoped<GetClientMembershipsAcrossTenantsQueryHandler>();
 
