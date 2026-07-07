@@ -1,0 +1,50 @@
+@* AssistRow — an action rendered on the shared feed row-law (component-canon §6a): icon avatar · context
+   eyebrow · take-colour title · detail · trailing affordance. The one action-row reused inline in feeds
+   (empty or populated), in detail sheets/panes, and in create-menus. The take-colour title marks it as an
+   action; it never takes the «зараз» focus border (that is the scroll-centre law for real event rows). *@
+
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="asr" @onclick="OnClick" aria-haspopup="@(Menu ? "dialog" : null)">
+        @Inner()
+    </button>
+}
+else
+{
+    <a class="asr" href="@Href">
+        @Inner()
+    </a>
+}
+
+@code {
+    /// FlowIcon name for the neutral action avatar.
+    [Parameter, EditorRequired] public string Icon { get; set; } = "plus";
+    /// Take-colour action title.
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    /// Optional eyebrow (context) above the title.
+    [Parameter] public string? Context { get; set; }
+    /// Optional detail line under the title.
+    [Parameter] public string? Detail { get; set; }
+    /// Navigation target — used when OnClick is not set.
+    [Parameter] public string? Href { get; set; }
+    /// Click handler — when set, renders a button instead of a link (e.g. opens a menu).
+    [Parameter] public EventCallback OnClick { get; set; }
+    /// When true, the row opens a menu/dialog (sets aria-haspopup).
+    [Parameter] public bool Menu { get; set; }
+
+    private RenderFragment Inner() =>@<text>
+        <span class="asr-av"><FlowIcon Name="@Icon" Size="19" /></span>
+        <span class="asr-body">
+            @if (!string.IsNullOrEmpty(Context))
+            {
+                <span class="asr-ctx">@Context</span>
+            }
+            <span class="asr-title">@Title</span>
+            @if (!string.IsNullOrEmpty(Detail))
+            {
+                <span class="asr-detail">@Detail</span>
+            }
+        </span>
+        <span class="asr-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+    </text>;
+}

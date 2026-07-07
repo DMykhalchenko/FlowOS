@@ -1,0 +1,78 @@
+/* AssistRow — the shared action row on the feed row-law. Line-separated, no fill; the take-colour title
+   and take-bordered icon avatar mark it as an action (control-language variant C — colour, not weight). */
+.asr {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px;
+    border: none;
+    border-bottom: 1px solid var(--line-1);
+    background: none;
+    text-align: left;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+
+.asr:last-child {
+    border-bottom: none;
+}
+
+.asr:active {
+    background: var(--key-press);
+}
+
+.asr:focus-visible {
+    outline: 2px solid var(--take);
+    outline-offset: -2px;
+    border-radius: 12px;
+}
+
+/* Neutral action avatar — a take-bordered icon disc, distinct from the coloured discipline avatars. */
+.asr-av {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--take);
+    color: var(--take);
+}
+
+.asr-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.asr-ctx {
+    display: block;
+    font-size: 11px;
+    color: var(--sumi-3);
+    letter-spacing: .02em;
+}
+
+/* Variant C — take colour, normal weight, no glow/bold/underline. */
+.asr-title {
+    display: block;
+    margin: 1px 0;
+    font-size: 16px;
+    color: var(--take);
+}
+
+.asr-detail {
+    display: block;
+    font-size: 12px;
+    color: var(--sumi-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.asr-chev {
+    flex: 0 0 auto;
+    color: var(--sumi-3);
+    display: inline-flex;
+}
