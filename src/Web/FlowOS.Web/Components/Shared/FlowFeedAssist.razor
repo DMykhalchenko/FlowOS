@@ -1,94 +1,36 @@
-@* FlowFeedAssist — the role-contextual action barrel that replaces a blank empty state
-   (component-canon §6a, TRC-FEED-PROJECTION-001). A perspective barrel of tonal action planes —
-   the focused card is lowest (front, thumb zone), the rest recede UPWARD. Assist cards carry their
-   own context/goal text; there is no separate headline block (§6a). Navigation is always toward a
-   named destination (TRC-IA-NAV-001), never back. An optional refine link (e.g. «Змінити
-   дисципліни») sits above the barrel. Canon renders: docs/ui/brand-assets/pages/feed-empty-roles.html *@
+@* FlowFeedAssist — role-contextual assist actions rendered INLINE on the feed row-law as AssistRows
+   (Smith 2026-07-07: assist buttons ARE feed rows — no perspective barrel, no separate headline block).
+   The refine action («Змінити дисципліни») is just another AssistRow. component-canon §6a,
+   TRC-FEED-PROJECTION-001. Navigation is always toward a named destination (TRC-IA-NAV-001). *@
 @using FlowOS.Web.Feed
 
-<div class="fa @(IsEndOfFeed ? "fa--end" : "fa--empty")">
-    @if (_hasInlineLink)
+<div class="fa">
+    @foreach (var card in Cards)
     {
-        <div class="fa-msg">
-            <div class="fa-fs">
-                <a class="fa-flink" href="@InlineLinkHref">@InlineLinkText</a>
-            </div>
-        </div>
+        <AssistRow Icon="@card.Icon"
+                   Context="@card.Context"
+                   Title="@card.Title"
+                   Detail="@card.Detail"
+                   Href="@card.Href" />
     }
-
-    <div class="fa-wrap">
-        <div class="fa-feed">
-            @for (var i = 0; i < Cards.Count; i++)
-            {
-                var card = Cards[i];
-                var focus = i == Cards.Count - 1;
-
-                @if (IsEndOfFeed)
-                {
-                    @* End-of-feed card opens a detail sheet/panel rather than navigating directly. *@
-                    <button type="button"
-                            class="fa-card @(focus ? "fa-card--focus" : "")"
-                            @onclick="@(() => OpenDetail(card))"
-                            aria-haspopup="dialog"
-                            aria-expanded="@(_open is not null ? "true" : "false")">
-                        @CardBody(card, "→")
-                    </button>
-                }
-                else
-                {
-                    <a class="fa-card @(focus ? "fa-card--focus" : "")" href="@card.Href">
-                        @CardBody(card, focus ? "→" : "›")
-                    </a>
-                }
-            }
-        </div>
-    </div>
+    @if (_hasRefine)
+    {
+        <AssistRow Icon="settings" Title="@InlineLinkText" Href="@InlineLinkHref" />
+    }
 </div>
 
-@if (_open is not null)
-{
-    <div class="fa-scrim" @onclick="CloseDetail"></div>
-    <div class="fa-sheet" role="dialog" aria-modal="true" aria-label="@_open.Title">
-        <div class="fa-grip" aria-hidden="true"></div>
-        <div class="fa-sheet-ctx">@_open.Context</div>
-        <div class="fa-sheet-title">@_open.Title</div>
-        <div class="fa-sheet-det">@_open.Detail</div>
-        <a class="fa-sheet-cta" href="@_open.Href">@_open.Title<span class="fa-sheet-go" aria-hidden="true">→</span></a>
-    </div>
-}
-
 @code {
+    /// Refine action rendered as a trailing AssistRow (e.g. «Змінити дисципліни»).
     [Parameter] public string? InlineLinkText { get; set; }
     [Parameter] public string? InlineLinkHref { get; set; }
 
     [Parameter, EditorRequired] public IReadOnlyList<FeedAssistCardView> Cards { get; set; } = [];
 
-    // Empty → full barrel; EndOfFeed → one focused card whose tap reveals the detail sheet/panel.
-    // End-of-feed is terminus-only in production (#1955); the flag remains part of the component API.
+    // Retained for API compatibility; end-of-feed is terminus-only in production (#1955).
     [Parameter] public bool IsEndOfFeed { get; set; }
 
-    private bool _hasInlineLink;
-    private FeedAssistCardView? _open;
-
-    // The card's inner content is identical whether the card is an anchor (empty barrel, navigates)
-    // or a button (end-of-feed, opens the detail) — only the wrapper and arrow glyph differ.
-    private RenderFragment CardBody(FeedAssistCardView card, string arrow) => __builder =>
-    {
-        <span class="fa-acc" aria-hidden="true"><span class="s-crest"><FlowIcon Name="@card.Icon" Size="22" /></span></span>
-        <span class="fa-cb">
-            <span class="fa-ctx">@card.Context</span>
-            <span class="fa-ess">@card.Title</span>
-            <span class="fa-det">@card.Detail</span>
-        </span>
-        <span class="fa-ar" aria-hidden="true">@arrow</span>
-    };
+    private bool _hasRefine;
 
     protected override void OnParametersSet()
-    {
-        _hasInlineLink = !string.IsNullOrWhiteSpace(InlineLinkText) && !string.IsNullOrWhiteSpace(InlineLinkHref);
-    }
-
-    private void OpenDetail(FeedAssistCardView card) => _open = card;
-
-    private void CloseDetail() => _open = null;
+        => _hasRefine = !string.IsNullOrWhiteSpace(InlineLinkText) && !string.IsNullOrWhiteSpace(InlineLinkHref);
 }
