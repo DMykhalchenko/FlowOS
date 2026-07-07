@@ -29,7 +29,7 @@ Cell decoration by data present: `Count` → count badge (feed groups); `Filled`
 
 ## Behaviour (canon §6a)
 
-- Active centred + full contrast (take glow on labels where the surface lights it); neighbours peek via **scale + opacity only** — **flat, labels never tilt or distort** (§6a: rotation must never distort the text you read; the barrel is foreshortened by scale, not `rotateY`/`perspective`); wrap after last→first; **fixed vertical stripe separators** (px height, not %); snap ratchet one-at-a-time. **The ratchet reads as the ring ROTATING:** the whole track **translates** by one position (labels slide together, the new centre arriving from the edge — cf. эталон `flow-feeds.html` `.ftrack{transition:transform}`), not a discrete per-label swap; direction (prev/next) carried by the slide.
+- Active centred + full contrast (take glow on labels where the surface lights it); neighbours peek via **scale + opacity only** — **flat, labels never tilt or distort** (§6a: rotation must never distort the text you read; the barrel is foreshortened by scale, not `rotateY`/`perspective`); wrap after last→first; **fixed vertical stripe separators** (px height, not %); snap ratchet one-at-a-time. **The ratchet reads as the ring ROTATING:** the whole track **translates** by one position (labels slide together, the new centre arriving from the edge — cf. эталон `./mockup.html` `.track{transition:transform}`), not a discrete per-label swap; direction (prev/next) carried by the slide.
 - All cells same width — the active is **contrast, not size**.
 - Locked peek: shows lock glyph, `aria-disabled`, non-navigable.
 

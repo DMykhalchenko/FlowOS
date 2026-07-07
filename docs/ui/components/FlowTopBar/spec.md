@@ -10,7 +10,7 @@
 
 ## Why this doc exists
 
-Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The existing `docs/ui/brand-assets/pages/15-calendar.html` top-bar illustration is **stale** relative to current `page-canon.md` §1 (it shows a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup" per that file's own header) and is not a reliable current reference, hence a fresh minimal mockup here.
+Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The former `brand-assets/pages/15-calendar.html` top-bar illustration was **stale** relative to current `page-canon.md` §1 (it showed a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup") and has since been **retired** (superseded by [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html), ratified 2026-07-07); it was not a reliable current reference, hence a fresh minimal mockup here.
 
 ## Confirmed defects (this fix)
 
@@ -20,7 +20,7 @@ Per team process (2026-07-03): visual fixes need spec+mockup before code, even b
 
 ### 2. Action-cluster icons over-spaced on desktop (text labels always visible above 640px)
 
-`MainLayout.razor.css` (`.flow-hact-lb { display: none }`) only hides the bell/gear/logout text labels **below** 640px — above that width all three show icon **and** text ("Сповіщення", "Налаштування", "Вийти"), which is wider/denser than the icon-only tray canon §1 already describes for this cluster. Confirmed against the canon's own visual reference for the settings gear (`15-calendar.html` `.gear` — icon-only, no adjacent label, even though that file predates other since-changed parts of the top-bar). Fix: apply the existing icon-only treatment at all viewport widths, not just mobile — this is extending an already-decided pattern consistently, not introducing a new one.
+`MainLayout.razor.css` (`.flow-hact-lb { display: none }`) only hides the bell/gear/logout text labels **below** 640px — above that width all three show icon **and** text ("Сповіщення", "Налаштування", "Вийти"), which is wider/denser than the icon-only tray canon §1 already describes for this cluster. Confirmed against the settings-gear treatment (icon-only, no adjacent label — as carried into the ratified [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html); the retired `15-calendar.html` `.gear` showed the same, even though it predated other since-changed parts of the top-bar). Fix: apply the existing icon-only treatment at all viewport widths, not just mobile — this is extending an already-decided pattern consistently, not introducing a new one.
 
 ### 3. Gap + non-canon panel between header and ring
 
