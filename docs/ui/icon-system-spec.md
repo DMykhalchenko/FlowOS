@@ -32,8 +32,9 @@ single simple line set). One style, one line weight, one glyph form per concept;
 
 Rejected along the way: engraved/gravure icons (two clashing styles, heavy on
 mobile, illegible small); hanko/seal fills (busy in nav); brush variable-weight
-(muddies at 16px); two-register engraved+flat (inconsistent). See
-brand-assets/washi-icon-style-options.html and washi-icon-detail-density.html.
+(muddies at 16px); two-register engraved+flat (inconsistent). *(The style/density exploration эталони —
+`washi-icon-style-options.html` / `washi-icon-detail-density.html` — are removed; the decisions
+above are the record.)*
 
 ---
 
@@ -203,5 +204,5 @@ Constraints:
 - `docs/ui/archetypes.md` §2 — prior icon notes (superseded here on style/density)
 - `docs/product/design-philosophy.md` — restraint, stillness (icons static)
 - `docs/ui/contracts/accessibility-responsive.md` — status not by colour alone, touch sizes
-- `docs/ui/brand-assets/washi-icon-style-options.html` — five styles compared (mono-line chosen)
-- `docs/ui/brand-assets/washi-icon-detail-density.html` — detail tiers compared (per-size density chosen)
+- *(historical, file removed)* washi-icon-style-options — five styles compared (mono-line chosen)
+- *(historical, file removed)* washi-icon-detail-density — detail tiers compared (per-size density chosen)
