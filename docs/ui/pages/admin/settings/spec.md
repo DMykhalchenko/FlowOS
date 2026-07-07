@@ -15,13 +15,19 @@
 
 The Admin → Налаштування hub: a static list of settings sections the studio staff can jump into. Reached via the gear in the top-bar.
 
-## Component inventory
+**Ratified design (smith, 2026-07-07, #2132) — supersedes the static card-grid direction below.** The settings groups are a **ring** (same law as the feed ring, component-canon §6a), not a card grid. Active group's content is **line-rows** (title · subtitle · inline action), no full-width buttons, no dock. Target tab set for Host: **Безпека · Роль і студії · Студія · Дисципліни · Telegram · Платіжна система · Підписка · Сповіщення · Приватність**. Вигляд + Вийти move to the header. Wide (≥880px): master-detail (`FlowMasterDetail`, component-canon §6b). «Платіжна система» (#2141), «Підписка» (#2142), «Сповіщення» (#2143), «Приватність» (#2144) are new sections without backing domain code yet — this pass stubs them on the ring with a placeholder body.
 
-`flow-admin-page` shell (eyebrow + `<h1>`) + a card grid (`settings-grid`), each card a plain link (`flow-panel settings-card`) with a `FlowIcon`, title, and description. No form, no data fetch — `Sections` is a static in-memory list.
+**Implementation-pending**: `Admin/Settings/SettingsPage.razor` still renders the old static card grid documented below — this pass updates canon (mockup + spec) without touching the live page yet; live migration depends on the shared ring/master-detail components from #2130/#2131's implementation.
+
+## Component inventory (current — pending live migration)
+
+`flow-admin-page` shell (eyebrow + `<h1>`) + a card grid (`settings-grid`), each card a plain link (`flow-panel settings-card`) with a `FlowIcon`, title, and description. No form, no data fetch — `Sections` is a static in-memory list. **Retired** per the ratified design above.
+
+**Target inventory:** the feed ring component + `FlowMasterDetail` (both from #2130) hosting the existing Studio/Telegram/Disciplines bodies plus Security/Roles (currently missing from this hub entirely, see Discrepancies) and the four new stub sections.
 
 ## Behaviour
 
-Renders two cards from a hardcoded list: **Студія** (`/admin/settings/studio`) and **Telegram** (`/admin/settings/telegram`). No loading, no mutation — this page has no async dependency at all.
+Renders two cards from a hardcoded list: **Студія** (`/admin/settings/studio`) and **Telegram** (`/admin/settings/telegram`). No loading, no mutation — this page has no async dependency at all. **Retired** per the ratified design; live removal pending.
 
 ## Required states (page-canon §8)
 
@@ -29,5 +35,7 @@ None of the table's states apply — no data fetch, no mutation, no gate check o
 
 ## Discrepancies / backlog
 
-- **`/admin/settings/disciplines` is not listed as a card here.** The `Sections` list in code has exactly two entries (Studio, Telegram) — disciplines settings has no discoverable link from this hub. It's reachable only via (a) the hard-gate redirect when disciplines are unset, or (b) a direct URL. Its own `DisciplineGate`'s `CloseTarget` points back to `/admin/settings`, so a user who reaches it via direct URL (gate not active) has a way back here, but no way *forward* from here into it. Likely an intentional omission (it's meant to be gate-only, not a normal settings destination) rather than a bug — flagging for confirmation, not silently adding a card.
-- Compare with `/account/settings` pattern (`/me/settings` hub) if one exists — for consistency of "settings hub lists all its children" as a convention; out of scope to resolve here.
+- **`/admin/settings/disciplines` is not listed as a card here.** The `Sections` list in code has exactly two entries (Studio, Telegram) — disciplines settings has no discoverable link from this hub. It's reachable only via (a) the hard-gate redirect when disciplines are unset, or (b) a direct URL. Its own `DisciplineGate`'s `CloseTarget` points back to `/admin/settings`, so a user who reaches it via direct URL (gate not active) has a way back here, but no way *forward* from here into it. **Resolved by the ratified design** — Дисципліни is a first-class ring tab.
+- Compare with `/account/settings` pattern (`/me/settings` hub) if one exists — for consistency of "settings hub lists all its children" as a convention. **Resolved by the ratified design** — all three roles now share the same ring/line-row pattern.
+- **Security/Roles have no live implementation reachable from this hub today** — the ratified tab list adds them, but there's no existing `SecuritySettingsBody`/`RolesSettingsBody` wiring for the Admin/Host facet yet (those exist for Student today). Needs checking during live migration, not assumed here.
+- **Live page not yet migrated to the ratified ring design** (#2132) — depends on the shared ring/master-detail components from #2130/#2131's implementation, tracked as a follow-up.

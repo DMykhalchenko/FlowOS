@@ -13,6 +13,8 @@
 
 ## Purpose
 
+**Superseded (smith, 2026-07-07, #2132).** The ratified settings design moves Вигляд (theme · language) **out of settings entirely, into the header** (page-canon §1/§5a) — the top-bar's toggle becomes the *only* control surface, not a quick-toggle duplicate of this full page. This route is a live-migration removal candidate, not something to keep building against; documented here for historical accuracy of what exists today, not as a target to bring to canon.
+
 The **Account → Вигляд** settings destination (theme · language full control — page-canon §5a; the top-bar carries only a quick toggle for the same setting). Same shell pattern as [`../security/spec.md`](../security/spec.md): a thin route wrapping `AppearanceSettingsBody`.
 
 ## Component inventory
