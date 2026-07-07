@@ -39,4 +39,51 @@ public sealed class AssistRowTests : FlowOSTestContext
         button.Click();
         Assert.True(clicked);
     }
+
+    private static readonly RenderFragment ChangeButton = b =>
+    {
+        b.OpenElement(0, "button");
+        b.AddAttribute(1, "class", "settings-edit");
+        b.AddContent(2, "Змінити");
+        b.CloseElement();
+    };
+
+    [Fact]
+    public void Trailing_ReplacesChevron_AndRendersControl()
+    {
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "mail")
+            .Add(x => x.Title, "Email")
+            .Add(x => x.Detail, "student@studio.com")
+            .Add(x => x.Trailing, ChangeButton));
+
+        Assert.Empty(cut.FindAll(".asr-chev"));            // chevron replaced by the trailing control
+        Assert.Equal("Змінити", cut.Find(".asr-trailing button.settings-edit").TextContent);
+    }
+
+    [Fact]
+    public void Trailing_WithoutNavigation_RendersStaticRow_NotLinkOrButtonWrapper()
+    {
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "mail")
+            .Add(x => x.Title, "Email")
+            .Add(x => x.Trailing, ChangeButton));
+
+        Assert.Empty(cut.FindAll("a.asr"));                // the ROW itself is not navigable...
+        Assert.Empty(cut.FindAll("button.asr"));
+        Assert.Contains("asr--static", cut.Find("div.asr").GetAttribute("class"));
+        Assert.NotNull(cut.Find(".asr-trailing button"));  // ...only the trailing control is interactive
+    }
+
+    [Fact]
+    public void NoTrailing_RendersChevron()
+    {
+        var cut = Render<AssistRow>(p => p
+            .Add(x => x.Icon, "plus")
+            .Add(x => x.Title, "Додати")
+            .Add(x => x.Href, "/x"));
+
+        Assert.NotNull(cut.Find(".asr-chev"));
+        Assert.Empty(cut.FindAll(".asr-trailing"));
+    }
 }

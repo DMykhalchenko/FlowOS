@@ -31,6 +31,24 @@
     border-radius: 12px;
 }
 
+/* Inline-action / self-saving settings row (§6a): the row itself doesn't navigate — only its trailing
+   control is interactive, so it isn't a pointer target and doesn't press. */
+.asr--static {
+    cursor: default;
+}
+
+.asr--static:active {
+    background: none;
+}
+
+/* Trailing affordance — replaces the chevron on inline-action rows; holds a caller-supplied
+   «Змінити» button, a switch, or a read-only value. */
+.asr-trailing {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+}
+
 /* Neutral action avatar — a take-bordered icon disc, distinct from the coloured discipline avatars. */
 .asr-av {
     flex: 0 0 auto;
