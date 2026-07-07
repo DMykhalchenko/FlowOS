@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §7 — Avatar (nebula) · TRC-AVATAR-001 |
 | **Vocabulary** | *(identity primitive)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | `brand-assets/washi-mobile.html` (aura) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (aura) |
 | **Status** | ratified (smith) — discipline colour NEBULA (filaments from behind core, depth), FlowAvatar |
 
 **Design (revised by smith, this session):** a **plain thin ring (1px, closed circle) on a tonal backing (подложка)** + serif initial + a **discipline-light aura** behind it (diffuse nebula of the person's discipline colours; intensity ← practice, hue ← disciplines). **The nebula geometry — 300° open arc, weighted discipline *segments*, head overlay — is dropped.** The discipline-light **stays** and is the **same treatment everywhere** — on cards it is simply a **miniature** of the profile aura. Rename candidate `FlowAvatar` (the "nebula" name no longer fits).

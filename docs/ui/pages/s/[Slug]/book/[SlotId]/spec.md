@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | **auth** — the one route in this facet that requires sign-in; every sibling public route (`/p/{slug}`, `/s/{slug}/classes`, `/pages/…`) is anonymous browsing (page-canon §8: "browsing is anonymous; **booking** is `[Authorize]` — the conversion point"). |
 | **Archetype** | Tenant-Mobile (conversion surface, cf. `archetypes.md` "booking flow") |
-| **Mockup** | *(none yet — closest visual canon is `event-detail.html`, page-canon §8a)* |
+| **Mockup** | *(none yet — closest visual canon is `pages/me/event/[SlotId]/mockup.html`, page-canon §8a)* |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | scaffolded — spec pending → this pass |
 

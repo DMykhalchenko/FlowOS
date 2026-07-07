@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon (authenticated → `/dashboard`) |
 | **Archetype** | Public-Marketing — see [`../../archetypes.md`](../../archetypes.md) |
-| **Mockup** | `../../brand-assets/pages/landing.html` *(relocate to `./mockup.html`)* |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Эталон** | TRC-LANDING-001 |
 | **Status** | dissolved from blueprint → spec |
 

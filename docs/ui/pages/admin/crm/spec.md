@@ -17,7 +17,7 @@ The studio's client roster: search/browse clients, open one in the inspector to 
 
 ## Component inventory
 
-`FlowAppView` (master/inspector split) · `CrmClientCard` (master list row — the projection referenced by page-canon's `crm-client.html`) · `CrmClientDetail` (inspector body: header + stat-strip + actions + line-row sections, per page-canon §7) · `FlowInput` (search) · `FlowButton` (search/new-client/pagination/retry/edit/inactivate/cancel) · plain `<FlowInput>` edit-form fields (first/last name, email, phone) with no `FlowForm`/`EditForm` wrapper on the inline edit.
+`FlowAppView` (master/inspector split) · `CrmClientCard` (master list row — the projection referenced by page-canon §8a "CRM client card") · `CrmClientDetail` (inspector body: header + stat-strip + actions + line-row sections, per page-canon §7) · `FlowInput` (search) · `FlowButton` (search/new-client/pagination/retry/edit/inactivate/cancel) · plain `<FlowInput>` edit-form fields (first/last name, email, phone) with no `FlowForm`/`EditForm` wrapper on the inline edit.
 
 ## Behaviour
 

@@ -8,7 +8,7 @@
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | page-canon §8a "Post-act trust decision" (`trust-reflection.html`) |
+| **Эталон** | page-canon §8a "Post-act trust decision" |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## Purpose
