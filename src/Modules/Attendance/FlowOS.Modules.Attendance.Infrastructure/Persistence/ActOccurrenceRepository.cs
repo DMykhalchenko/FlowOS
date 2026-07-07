@@ -58,6 +58,42 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                     && p.Role == ActRole.Student),
                 cancellationToken);
 
+    // Newest sealed occurrences the subject attended as Student. Cross-tenant (#1753), capped to limit.
+    // Projects the VO-typed columns, then unwraps to raw Guids in memory (the value-converters don't
+    // translate a .Value access into SQL) — Scheduling joins the display detail per SlotId in Web.
+    public async Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && p.Role == ActRole.Student))
+            .OrderByDescending(o => o.SealedAt)
+            .Take(limit)
+            .Select(o => new { o.SlotId, o.TenantId, o.SealedAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value)).ToList();
+    }
+
+    // Newest sealed occurrences the subject conducted as Teacher or Host. Mirrors CountConducted.
+    public async Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
+            .OrderByDescending(o => o.SealedAt)
+            .Take(limit)
+            .Select(o => new { o.SlotId, o.TenantId, o.SealedAt })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Select(r => new SealedOccurrenceRef(r.SlotId.Value, r.TenantId.Value, r.SealedAt!.Value)).ToList();
+    }
+
     public async Task AddAsync(ActOccurrence occurrence, CancellationToken cancellationToken)
         => await _db.ActOccurrences.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
 

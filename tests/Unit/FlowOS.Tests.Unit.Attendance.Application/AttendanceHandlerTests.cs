@@ -108,8 +108,118 @@ internal sealed class FakeActOccurrenceRepository : IActOccurrenceRepository
             && o.Parts.Any(p => p.Subject == subject
                 && p.Fulfilment == PartFulfilment.Present
                 && p.Role == ActRole.Student)));
+    public Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<SealedOccurrenceRef>>(_store
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject && p.Fulfilment == PartFulfilment.Present && p.Role == ActRole.Student))
+            .OrderByDescending(o => o.SealedAt)
+            .Take(limit)
+            .Select(o => new SealedOccurrenceRef(o.SlotId.Value, o.TenantId.Value, o.SealedAt!.Value))
+            .ToList());
+    public Task<IReadOnlyList<SealedOccurrenceRef>> ListConductedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<SealedOccurrenceRef>>(_store
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Parts.Any(p => p.Subject == subject && p.Fulfilment == PartFulfilment.Present && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
+            .OrderByDescending(o => o.SealedAt)
+            .Take(limit)
+            .Select(o => new SealedOccurrenceRef(o.SlotId.Value, o.TenantId.Value, o.SealedAt!.Value))
+            .ToList());
     public Task AddAsync(ActOccurrence occurrence, CancellationToken ct) { _store.Add(occurrence); return Task.CompletedTask; }
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+public sealed class GetOccurrencesBySubjectQueryHandlerTests
+{
+    private static readonly TenantId Tenant = TenantId.New();
+
+    private static TrustSubjectRef ASubject()
+        => TrustSubjectRef.From(FlowOS.BuildingBlocks.Domain.Platform.PlatformActorId.New());
+
+    private sealed class AlwaysAssembledStub : IPresenceProof
+    {
+        public PresenceProofResult TryAssemble(ActOccurrence _) => new PresenceProofResult.Assembled();
+    }
+    private static readonly IPresenceProof Assembled = new AlwaysAssembledStub();
+
+    private static ActOccurrence Sealed(TrustSubjectRef host, TrustSubjectRef teacher, TrustSubjectRef student, TenantId? tenant = null)
+    {
+        var occ = ActOccurrence.Open(tenant ?? Tenant, SlotId.New(), host);
+        occ.RecordTeacherPresent(teacher, host);
+        occ.RecordStudentPresent(student, host, CommitKind.Booked);
+        occ.Seal(Assembled);
+        return occ;
+    }
+
+    [Fact]
+    public async Task AttendedList_ReturnsStudentSealedEvent_WithSlotAndTenant()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        TrustSubjectRef host = ASubject(), teacher = ASubject(), student = ASubject();
+        var occ = Sealed(host, teacher, student);
+        await repo.AddAsync(occ, CancellationToken.None);
+
+        var list = await new GetAttendedOccurrencesBySubjectQueryHandler(repo)
+            .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(student), CancellationToken.None);
+
+        var row = Assert.Single(list);
+        Assert.Equal(occ.SlotId.Value, row.SlotId);
+        Assert.Equal(Tenant.Value, row.TenantId);
+        Assert.Equal(occ.SealedAt!.Value, row.SealedAt);
+    }
+
+    [Fact]
+    public async Task ConductedList_ReturnsTeacherAndHost_ButNotStudent()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        TrustSubjectRef host = ASubject(), teacher = ASubject(), student = ASubject();
+        await repo.AddAsync(Sealed(host, teacher, student), CancellationToken.None);
+
+        var handler = new GetConductedOccurrencesBySubjectQueryHandler(repo);
+        Assert.Single(await handler.HandleAsync(new GetConductedOccurrencesBySubjectQuery(teacher), CancellationToken.None));
+        Assert.Single(await handler.HandleAsync(new GetConductedOccurrencesBySubjectQuery(host), CancellationToken.None));
+        // A student never conducted — the conducted list (Teacher/Host) excludes them.
+        Assert.Empty(await handler.HandleAsync(new GetConductedOccurrencesBySubjectQuery(student), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task AttendedList_IsPartitionedBySubject_NotTenant()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        await repo.AddAsync(Sealed(ASubject(), ASubject(), student, TenantId.New()), CancellationToken.None);
+        await repo.AddAsync(Sealed(ASubject(), ASubject(), student, TenantId.New()), CancellationToken.None);
+
+        var list = await new GetAttendedOccurrencesBySubjectQueryHandler(repo)
+            .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(student), CancellationToken.None);
+
+        Assert.Equal(2, list.Count); // cross-tenant by design (#1753)
+    }
+
+    [Fact]
+    public async Task List_NonParticipant_SeesNothing()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        await repo.AddAsync(Sealed(ASubject(), ASubject(), ASubject()), CancellationToken.None);
+
+        var list = await new GetAttendedOccurrencesBySubjectQueryHandler(repo)
+            .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(ASubject()), CancellationToken.None);
+
+        Assert.Empty(list);
+    }
+
+    [Fact]
+    public async Task AttendedList_RespectsLimit()
+    {
+        var repo = new FakeActOccurrenceRepository();
+        var student = ASubject();
+        for (var i = 0; i < 5; i++)
+            await repo.AddAsync(Sealed(ASubject(), ASubject(), student), CancellationToken.None);
+
+        var list = await new GetAttendedOccurrencesBySubjectQueryHandler(repo)
+            .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(student, Limit: 3), CancellationToken.None);
+
+        Assert.Equal(3, list.Count);
+    }
 }
 
 public sealed class GetOccurrencesAwaitingReflectionQueryHandlerTests

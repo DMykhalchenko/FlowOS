@@ -13,4 +13,6 @@ public sealed record EventDetailDto(
     int Capacity,
     string Status,
     // The hall (зал) this slot is held in, resolved from HallId (#2096); null = no specific hall.
-    string? HallName);
+    string? HallName,
+    // The discipline taxonomy slug carried on the slot (#2150); the caller resolves its element hue.
+    string? Discipline = null);

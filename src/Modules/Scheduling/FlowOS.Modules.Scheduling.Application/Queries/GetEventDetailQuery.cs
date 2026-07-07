@@ -51,6 +51,7 @@ public sealed class GetEventDetailHandler
             slot.InstructorId?.Value,
             slot.Capacity,
             slot.Status.ToString(),
-            hallName);
+            hallName,
+            slot.Discipline);
     }
 }

@@ -1,7 +1,11 @@
 using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.Modules.Platform.Application.Tenants;
+using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Student;
 
@@ -9,7 +13,7 @@ namespace FlowOS.Web.Profile;
 
 public interface IProfileHeroClient
 {
-    Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, CancellationToken ct);
+    Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct);
     Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct);
 }
 
@@ -18,10 +22,18 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     // Neutral default element when no discipline carries one (matches the persistence-layer fallback).
     private const string DefaultElement = "Wood";
 
+    // How many recent events each profile list shows — the hero is a summary, not the full history.
+    private const int EventListLimit = 8;
+
     private readonly IPractitionerClient _practitioners;
     private readonly IStudentClient _students;
     private readonly GetConductedClassCountQueryHandler _conductedCount;
     private readonly GetAttendedClassCountQueryHandler _attendedCount;
+    private readonly GetAttendedOccurrencesBySubjectQueryHandler _attendedList;
+    private readonly GetConductedOccurrencesBySubjectQueryHandler _conductedList;
+    private readonly GetEventDetailHandler _eventDetail;
+    private readonly GetHallsHandler _halls;
+    private readonly ITenantRepository _tenants;
     private readonly IDisciplineTaxonomyReader _taxonomy;
 
     public ProfileHeroClient(
@@ -29,24 +41,47 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         IStudentClient students,
         GetConductedClassCountQueryHandler conductedCount,
         GetAttendedClassCountQueryHandler attendedCount,
+        GetAttendedOccurrencesBySubjectQueryHandler attendedList,
+        GetConductedOccurrencesBySubjectQueryHandler conductedList,
+        GetEventDetailHandler eventDetail,
+        GetHallsHandler halls,
+        ITenantRepository tenants,
         IDisciplineTaxonomyReader taxonomy)
     {
         _practitioners = practitioners;
         _students = students;
         _conductedCount = conductedCount;
         _attendedCount = attendedCount;
+        _attendedList = attendedList;
+        _conductedList = conductedList;
+        _eventDetail = eventDetail;
+        _halls = halls;
+        _tenants = tenants;
         _taxonomy = taxonomy;
     }
 
-    public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, CancellationToken ct)
+    public async Task<ProfileHeroDto?> GetPractitionerHeroAsync(PlatformActorId actorId, bool isHost, Guid? hostTenantId, CancellationToken ct)
     {
         var profile = await _practitioners.GetOwnProfileAsync(actorId, ct).ConfigureAwait(false);
         if (profile is null)
             return null;
 
+        var subject = TrustSubjectRef.From(actorId);
         var classCount = await _conductedCount
-            .HandleAsync(new GetConductedClassCountQuery(TrustSubjectRef.From(actorId)), ct)
+            .HandleAsync(new GetConductedClassCountQuery(subject), ct)
             .ConfigureAwait(false);
+
+        var conductedRefs = await _conductedList
+            .HandleAsync(new GetConductedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
+            .ConfigureAwait(false);
+        var taughtEvents = await BuildEventsAsync(conductedRefs, ct).ConfigureAwait(false);
+
+        // Host halls come from the host's own studio tenant — supplied by the page's auth context; a
+        // non-host or a missing tenant yields no halls.
+        var halls = isHost && hostTenantId is { } hostTid
+            ? (await _halls.HandleAsync(new GetHallsQuery(new TenantId(hostTid)), ct).ConfigureAwait(false))
+                .Select(h => new HallSummary(h.Id, h.Name, h.Capacity)).ToList()
+            : (IReadOnlyList<HallSummary>)[];
 
         var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
         // Aura HUE = the real discipline-element blend (#2063), not a single first-declared element.
@@ -66,7 +101,10 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             primaryElement,
             auraWeights,
             isHost,
-            profile.Slug);
+            profile.Slug,
+            AttendedEvents: [],
+            TaughtEvents: taughtEvents,
+            Halls: halls);
     }
 
     public async Task<ProfileHeroDto?> GetStudentHeroAsync(PlatformActorId actorId, CancellationToken ct)
@@ -75,9 +113,15 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         if (profile is null)
             return null;
 
+        var subject = TrustSubjectRef.From(actorId);
         var classCount = await _attendedCount
-            .HandleAsync(new GetAttendedClassCountQuery(TrustSubjectRef.From(actorId)), ct)
+            .HandleAsync(new GetAttendedClassCountQuery(subject), ct)
             .ConfigureAwait(false);
+
+        var attendedRefs = await _attendedList
+            .HandleAsync(new GetAttendedOccurrencesBySubjectQuery(subject, EventListLimit), ct)
+            .ConfigureAwait(false);
+        var attendedEvents = await BuildEventsAsync(attendedRefs, ct).ConfigureAwait(false);
 
         // Student disciplines are stored as names — resolve each to its element via the taxonomy, then
         // blend (#2063). Fixes the previous hardcoded "Wood" for every student.
@@ -98,7 +142,54 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             primaryElement,
             auraWeights,
             IsHost: false,
-            Slug: null);
+            Slug: null,
+            AttendedEvents: attendedEvents,
+            TaughtEvents: [],
+            Halls: []);
+    }
+
+    // Join each Attendance occurrence ref to its Scheduling event detail + the studio (tenant) name +
+    // the real discipline element (via the taxonomy — never a fake title-derived colour). Cross-module
+    // stitching lives here in the composition root; Attendance/Scheduling never reference each other.
+    private async Task<IReadOnlyList<ProfileEventItemDto>> BuildEventsAsync(IReadOnlyList<SealedOccurrenceRef> refs, CancellationToken ct)
+    {
+        if (refs.Count == 0)
+            return [];
+
+        // Batch-resolve each distinct studio (tenant) name once, not per row.
+        var studioNames = new Dictionary<Guid, string>();
+        foreach (var tenantId in refs.Select(r => r.TenantId).Distinct())
+        {
+            var tenant = await _tenants.FindAsync(new TenantId(tenantId), ct).ConfigureAwait(false);
+            studioNames[tenantId] = tenant?.Name ?? string.Empty;
+        }
+
+        var items = new List<ProfileEventItemDto>(refs.Count);
+        foreach (var r in refs)
+        {
+            var detail = await _eventDetail
+                .HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(r.SlotId)), ct)
+                .ConfigureAwait(false);
+            if (detail is null)
+                continue; // slot deleted since the occurrence sealed — drop the row
+
+            var element = detail.Discipline is { Length: > 0 } d && _taxonomy.TryGetElement(d, out var el)
+                ? el
+                : null;
+
+            items.Add(new ProfileEventItemDto(
+                SlotId: r.SlotId,
+                Title: detail.Title,
+                StartUtc: detail.StartUtc,
+                EndUtc: detail.EndUtc,
+                StudioName: studioNames.GetValueOrDefault(r.TenantId, string.Empty),
+                InstructorDisplayName: detail.InstructorDisplayName,
+                HallName: detail.HallName,
+                CapacityTotal: detail.Capacity,
+                DisciplineElement: element));
+        }
+
+        return items;
     }
 
     // Element blend: group the disciplines' elements (case-insensitive, lowercased for the CSS variant),
