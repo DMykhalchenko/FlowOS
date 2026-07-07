@@ -2,8 +2,8 @@ namespace FlowOS.Web.Feed;
 
 // The one mapping table from (role, feed group, context) to assist content. Pure — no I/O, no
 // localizer — so it is unit-testable in isolation; the rendering component resolves the keys and
-// interpolates discipline names. Canon renders: docs/ui/brand-assets/pages/feed-empty-roles.html
-// and feed-empty-teacher.html. An undefined combination returns null (the caller renders nothing).
+// interpolates discipline names. Canon: docs/ui/pages/me/feed/{spec.md, mockup.html} (empty-state
+// assist per role). An undefined combination returns null (the caller renders nothing).
 public sealed class RoleBasedFeedAssistProvider : IFeedAssistProvider
 {
     private static class Routes

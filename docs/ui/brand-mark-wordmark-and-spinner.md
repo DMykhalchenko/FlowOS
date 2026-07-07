@@ -11,10 +11,10 @@ Decision history: see docs/_archive/brand-mark-addendum-001-dragon-enso.md and
 
 ## Logo — SETTLED
 
-**The logo is the "flowOS" wordmark — canonical geometry in `docs/ui/brand-assets/wordmark-mono.svg`.**
+**The logo is the "flowOS" wordmark — canonical geometry in [`components/FlowWordmark/brand/wordmark-mono.svg`](components/FlowWordmark/brand/wordmark-mono.svg).**
 
 - **"flowOS" as one mark.** The "flow" letterforms with "OS" as a lighter, smaller suffix — all in a single SVG (5 paths, viewBox `0 0 1024 672`).
-- **Source of truth:** `docs/ui/brand-assets/wordmark-mono.svg`. The `FlowWordmark` Blazor component (`src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor`) inlines these paths directly — do not modify paths without updating the SVG file too.
+- **Source of truth:** [`components/FlowWordmark/brand/wordmark-mono.svg`](components/FlowWordmark/brand/wordmark-mono.svg). The `FlowWordmark` Blazor component (`src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor`) inlines these paths directly — do not modify paths without updating the SVG file too.
 - **Colour:** `--sumi` washi ink via `currentColor`, themed for light/dark with the app's `[data-theme]` toggle. Override via `--logo-color` CSS custom property.
 - **Static** in header, sidebar, auth screens. MAY draw-on once at first load on the landing hero only. Respects `prefers-reduced-motion`.
 - **No kanji.** No separate badge/emblem. No dragon, no S-curve creature, no figurative element. No circle mark, no green square seal. All voided.

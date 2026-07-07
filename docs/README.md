@@ -146,7 +146,7 @@ Single index of all FlowOS documentation. Read this file first before looking fo
 - `ui/blueprints/calendar-hoteling-spec.md` — admin/practitioner calendar (day/week/month) and hoteling space tiles (TRC-UI-CALENDAR-001)
 - `ui/pages/p/[slug]/spec.md` — `/p/{slug}` practitioner public profile & booking page behaviour and states; Tenant-Mobile archetype, public/private trust signal boundary (TRC-UI-PUBLIC-PAGE-001)
 - `ui/contracts/accessibility-responsive.md` — accessibility and responsive behavior baseline
-- `ui/brand-assets/pages/` — interactive HTML reference mockups for platform and tenant surfaces (feed, schedule, profile, CRM, onboarding, trust/light, new-students, content-hub, etc.); PNG thumbnails alongside each `.html`
+- `ui/pages/<route>/mockup.html` & `ui/components/<Name>/mockup.html` — interactive HTML reference mockups for platform and tenant surfaces (feed, schedule, profile, CRM, onboarding, trust/light, new-students, content-hub, etc.), each colocated with its route/component spec; brand-mark source assets (favicon, wordmark) live under `ui/components/FlowWordmark/brand/`
 
 ---
 

@@ -4,7 +4,7 @@ Trace ID: TRC-UI-BLUEPRINT-001 · Related: #320, #1534
 
 **Single entry point for FlowOS frontend docs.** The folder is now split into a small locked **canon** at the root plus four purpose-folders. This index says which doc is authoritative and where each kind of doc lives. Start here, then open the rank-1 doc for your task.
 
-> **Finding a component's or page's canon (do this BEFORE any `src/Web/**` change — AGENTS.md hard gate):** a component → `components/<Name>/{spec.md, mockup.html}`; a route/page → `pages/<route>/{spec.md, mockup.html}`; plus the relevant section of `component-canon.md` / `page-canon.md` and any `brand-assets/` эталон the spec cites. `flowos canon <component|route>` surfaces these paths. If the design changes, update the canon **spec-first**; never invent a parallel mockup.
+> **Finding a component's or page's canon (do this BEFORE any `src/Web/**` change — AGENTS.md hard gate):** a component → `components/<Name>/{spec.md, mockup.html}`; a route/page → `pages/<route>/{spec.md, mockup.html}`; plus the relevant section of `component-canon.md` / `page-canon.md` and any brand-mark source asset under `components/FlowWordmark/brand/` the spec cites. `flowos canon <component|route>` surfaces these paths. If the design changes, update the canon **spec-first**; never invent a parallel mockup.
 
 Status legend: ✅ authoritative · ⚠️ partially superseded (awaiting surgery) · 🚧 draft/WIP · 🗄️ archived.
 

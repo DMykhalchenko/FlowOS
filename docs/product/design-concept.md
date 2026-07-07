@@ -260,7 +260,7 @@ Always `--num` font. Metric value dominates its label ~3x visual weight.
 
 ## Surface reference mockups
 
-Stored in `docs/ui/brand-assets/`:
+These surface reference mockups have been retired (the folder that held them was removed 2026-07-07):
 
 | File | Surface | Viewport | Theme |
 |------|---------|----------|-------|
@@ -288,5 +288,5 @@ Stored in `docs/ui/brand-assets/`:
 
 - `docs/product/vision.md` — positioning, network model
 - `docs/product/trust-economy.md` — Щаблі, Довіра, privacy invariants
-- `docs/ui/brand-assets/` — washi reference mockups
+- `docs/ui/pages/<route>/mockup.html` & `docs/ui/components/<Name>/mockup.html` — washi reference mockups (colocated per route/component)
 - Source inspiration: Japanese tiger-on-silk woodblock painting (ochre/sumi/bamboo)

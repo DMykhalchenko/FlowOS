@@ -66,9 +66,8 @@ Personas:
 - `docs/product/personas-and-workflow-journeys.md` — rewritten teacher-first (Variant A).
 
 Reference mockups (visual intent, not code to copy):
-- `docs/ui/brand-assets/*.html` — washi mockups (mobile, profile, admin, logo seal,
-  mastery aura). NOTE: these may still be sitting in the chat outputs and not yet
-  committed — if missing from brand-assets/, ask the user for them.
+- washi reference mockups (mobile, profile, admin, logo seal, mastery aura) — since
+  retired.
 
 ---
 
@@ -143,7 +142,7 @@ The gyosho 忍 vector mark is built and committed:
 | Blazor component — full mark | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoLogo.razor` |
 | Blazor component — favicon | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoFavicon.razor` |
 | Source font (OFL 1.1) | `forge/brand/YujiSyuku-Regular.ttf` |
-| Direction prototype | `docs/ui/brand-assets/washi-logo-gyosho-directions.html` |
+| Direction prototype | `washi-logo-gyosho-directions` mockup (since retired) |
 
 Usage in Blazor: `<NinGyoshoLogo Size="64" Class="flow-logo-take" />` where the
 caller sets `color: var(--take)` or `color: var(--ouchre)` via CSS. Both

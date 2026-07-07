@@ -121,6 +121,6 @@ The implementer reads this + the page spec (`pages/<route>/spec.md`) + its mocku
 - `docs/product/design-concept.md` — palette, typography, logo, texture (washi)
 - [`design-tokens.md`](design-tokens.md) — token names and values
 - [`component-canon.md`](component-canon.md) — component display rules and state contract
-- `docs/ui/brand-assets/` — washi reference mockups
+- `docs/ui/pages/<route>/mockup.html` & `docs/ui/components/<Name>/mockup.html` — washi reference mockups (colocated per route/component)
 - `practitioner-public-page-spec.md` — first page spec using this system
 - `docs/product/trust-economy.md` — tier/Довіра signal rules (§7 privacy)

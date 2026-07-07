@@ -10,7 +10,7 @@
 
 ## Why this doc exists
 
-Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The former `brand-assets/pages/15-calendar.html` top-bar illustration was **stale** relative to current `page-canon.md` §1 (it showed a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup") and has since been **retired** (superseded by [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html), ratified 2026-07-07); it was not a reliable current reference, hence a fresh minimal mockup here.
+Per team process (2026-07-03): visual fixes need spec+mockup before code, even bug fixes. This covers only the two **confirmed, canon-restoring** defects below — not a redesign. The former `15-calendar` top-bar reference illustration was **stale** relative to current `page-canon.md` §1 (it showed a role-switcher chevron and a centre context label, both since removed from canon — "Doc wins over mockup") and has since been **retired** (superseded by [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html), ratified 2026-07-07); it was not a reliable current reference, hence a fresh minimal mockup here.
 
 ## Confirmed defects (this fix)
 

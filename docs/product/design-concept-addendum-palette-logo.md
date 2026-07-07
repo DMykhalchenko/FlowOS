@@ -69,7 +69,7 @@ the long path).
 - Ochre (`--ouchre`) variant for tenant contexts where green is the tenant primary.
 - Sizes: 16 (favicon), 24 (nav), 32 (header), 64 (splash). Glyph stays legible
   at all sizes; small sizes use a lighter engrave tone for contrast.
-- Reference: `brand-assets/washi-logo-seal.html` (忍 variant).
+- Reference: the `washi-logo-seal` washi mockup (忍 variant, retired).
 
 ### Explicitly NOT the logo (explored and rejected)
 A coin with a sliding element-coloured highlight; a water-worn stone in a stream
@@ -97,7 +97,7 @@ distinct visual roles and must not blur.
 
 ---
 
-## Reference mockups (brand-assets/)
+## Reference mockups (retired)
 - `washi-logo-seal.html` — final static 忍 seal + size scale
 - `flowos-mastery-aura.html` — competence map + aura prototype (static reading)
 - `washi-mobile.html`, `washi-profile-admin.html`, `washi-admin.html`

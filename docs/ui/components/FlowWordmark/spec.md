@@ -4,10 +4,10 @@
 |---|---|
 | **Type** | `FlowWordmark` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowWordmark.razor` |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 (themes) · brand-assets |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §9 (themes) · [`./brand/`](./brand/) |
 | **Vocabulary** | *(brand primitive)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | `docs/ui/brand-assets/wordmark-mono.svg` |
+| **Эталон** | [`./brand/wordmark-mono.svg`](./brand/wordmark-mono.svg) |
 | **Status** | spec-done |
 
 The "flowOS" wordmark — inline SVG, canonical geometry from `wordmark-mono.svg`. Paths use `currentColor` → washi ink token (`--sumi` via `--logo-color`), so it flips with the `[data-theme]` toggle.

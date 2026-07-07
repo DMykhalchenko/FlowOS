@@ -18,7 +18,7 @@ alongside `claude-code-handoff.md`. Where they overlap, this is newer.
   build task. Supersedes `archetypes.md` §2 on style/density.
 - `docs/ui/contracts/loading-and-progress-spec.md` — loading screen + spinners (from earlier).
 - `docs/process/cd-spec.md` — continuous delivery (phased: local now, cloud later).
-- Reference mockups in `docs/ui/brand-assets/`:
+- Reference mockups (since retired):
   `washi-logo-gyosho-directions.html`, `washi-icon-style-options.html`,
   `washi-icon-detail-density.html`, `washi-icon-registers.html` (registers idea —
   REJECTED, kept only as record).
