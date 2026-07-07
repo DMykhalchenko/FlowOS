@@ -140,4 +140,4 @@ This is the foundation. Everything else builds from here.
 - `docs/product/personas-and-workflow-journeys.md` — detailed persona definitions
 - `docs/product/mvp-scope.md` — M1 feature scope
 - `docs/product/ux-ia.md` — information architecture baseline
-- `docs/ui/brand-assets/platform-landing.html` — visual expression of this vision
+- the `platform-landing` reference mockup — visual expression of this vision (retired)

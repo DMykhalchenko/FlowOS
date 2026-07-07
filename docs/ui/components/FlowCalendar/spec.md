@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §5 — Calendar · §4a (Тиждень/Місяць) · TRC-CALENDAR-001 |
 | **Vocabulary** | Calendar |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Эталон** | [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html) *(ratified 2026-07-07; supersedes the retired `brand-assets/pages/15-calendar.html`)* |
+| **Эталон** | [`../../pages/calendar/mockup.html`](../../pages/calendar/mockup.html) *(ratified 2026-07-07; supersedes the retired `15-calendar` reference mockup)* |
 | **Status** | **spec-done** — built (#1958): `FlowCalendar.razor` consolidates month grid + week feed-barrel; `FlowMonthGrid`/`FlowCalendarGrid` retired. Header = ‹ FlowSegmented(Тиждень\|Місяць) ›, quiet selected-date line, no panels |
 
 The calendar — **month grid** and **week** views in one component (§4a: "Тиждень = feed-barrel day list; Місяць = the `FlowCalendar` grid — same data, two representations"). Consolidates `FlowMonthGrid` + `FlowCalendarGrid`.

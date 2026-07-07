@@ -35,7 +35,7 @@ The glyph already carries the meaning the old wordmark-beside-seal repeated. A
 brushed, slightly tilted 忍 is self-sufficient: perseverance (the kanji) rendered
 with flow (the brush) = both halves of "FlowOS" fused in one mark instead of
 glued together. Reached by comparing six font-approximation directions
-(see brand-assets/washi-logo-gyosho-directions.html).
+(see the washi-logo-gyosho-directions mockup, since retired).
 
 ---
 
@@ -105,7 +105,7 @@ Constraints:
 - `design-concept-addendum-palette-logo.md` §2 (logo): the "static seal, bamboo
   square" description is replaced by this free-standing gyōsho 忍 direction. Keep
   that file's motion stance (§3) — unchanged and reinforced here.
-- Reference mockup: `brand-assets/washi-logo-gyosho-directions.html` (direction
+- Reference mockup: the `washi-logo-gyosho-directions` mockup, since retired (direction
   comparison, Tilted brush chosen).
 
 ---
@@ -114,4 +114,4 @@ Constraints:
 - `docs/product/design-philosophy.md` — the mark section, stillness principle
 - `docs/product/design-concept-addendum-palette-logo.md` — prior logo/motion notes
 - `docs/ui/claude-code-handoff.md` — add this build task to the logo work
-- `docs/ui/brand-assets/washi-logo-gyosho-directions.html` — direction prototype
+- the `washi-logo-gyosho-directions` mockup — direction prototype (since retired)

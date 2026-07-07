@@ -3,7 +3,7 @@
 Trace ID: TRC-LANDING-FIX-001
 Related: landing-page-blueprint.md, design-concept.md, design-philosophy.md,
 archetypes.md, loading-and-progress-spec.md, ui-forms-and-nav-fix-brief.md
-Reference mockup: brand-assets/washi-landing-wave-hero.html
+Reference mockup: washi-landing-wave-hero (since retired)
 Source: build review screenshots 2026-06-09 (hero + values + process + final CTA)
 Status: Actionable prompt for Claude Code.
 
@@ -21,7 +21,7 @@ asymmetry, density rhythm, and the wave motif as a connective element.
 Read first: design-philosophy.md (depth principle, stillness + transient-motion
 exception), design-concept.md (washi tokens), archetypes.md (components),
 loading-and-progress-spec.md (motion is transient-only), and the reference mockup
-brand-assets/washi-landing-wave-hero.html (wave hero direction).
+the washi-landing-wave-hero mockup (wave hero direction, since retired).
 
 ---
 

@@ -211,7 +211,7 @@ platform landing is last — it sells a product that must first exist.
 - Prior mint-green `design-concept` content fully replaced by washi (done).
 - The three original prototype HTMLs (admin-content-hub, admin-gamification-points,
   practitioner-profile) and the earlier design-correction prompt are obsolete —
-  superseded by `brand-assets/` washi mockups. Safe to archive/delete.
+  superseded by the washi reference mockups. Safe to archive/delete.
 
 ---
 
@@ -219,7 +219,7 @@ platform landing is last — it sells a product that must first exist.
 
 - `docs/ui/archetypes.md` — the build system (foundations, components, archetypes)
 - `docs/product/design-concept.md` — washi palette, typography, logo, texture
-- `docs/ui/brand-assets/` — reference mockups
+- `docs/ui/pages/<route>/mockup.html` & `docs/ui/components/<Name>/mockup.html` — reference mockups
 - `docs/ui/pages/p/[slug]/spec.md` — first page behaviour spec
 - `docs/process/project-management/milestones-roadmap.md` — M0–M4 targets
 - `docs/process/definition-of-done.md` — task completion gates

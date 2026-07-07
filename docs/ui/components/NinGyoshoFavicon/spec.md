@@ -4,7 +4,7 @@
 |---|---|
 | **Type** | `NinGyoshoFavicon` |
 | **Source** | `src/Web/FlowOS.Web/Components/Brand/NinGyoshoFavicon.razor` |
-| **Canon** | brand-assets · TRC-LOGO-GYOSHO-001 |
+| **Canon** | [`../FlowWordmark/brand/favicon/`](../FlowWordmark/brand/favicon/) · TRC-LOGO-GYOSHO-001 |
 | **Vocabulary** | *(brand mark)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
