@@ -24,7 +24,13 @@
             aria-expanded="@_open"
             @onclick="Toggle"
             @onkeydown="OnKeyDown">
-        <span class="fs-value @(SelectedLabel is null ? "fs-value--empty" : "")">@(SelectedLabel ?? Placeholder)</span>
+        <span class="fs-value @(SelectedLabel is null ? "fs-value--empty" : "")">
+            @if (DotClass(SelectedOption) is { } selDot)
+            {
+                <span class="@selDot"></span>
+            }
+            @(SelectedLabel ?? Placeholder)
+        </span>
         <FlowIcon Name="chevron-down" Size="16" />
     </button>
 
@@ -40,7 +46,13 @@
                     role="option"
                     aria-selected="@isSel"
                     @onclick="() => Pick(o.Value)">
-                    <span class="fs-opt-lb">@o.Label</span>
+                    <span class="fs-opt-lb">
+                        @if (DotClass(o) is { } dot)
+                        {
+                            <span class="@dot"></span>
+                        }
+                        @o.Label
+                    </span>
                     @if (isSel)
                     {
                         <FlowIcon Name="check" Size="14" />
@@ -60,7 +72,14 @@
     private bool _open;
     private int _active = -1;   // keyboard-highlighted option index
 
-    private string? SelectedLabel => Options.FirstOrDefault(o => o.Value == CurrentValue)?.Label;
+    private FlowSelectOption? SelectedOption => Options.FirstOrDefault(o => o.Value == CurrentValue);
+    private string? SelectedLabel => SelectedOption?.Label;
+
+    // Global element-dot classes (app.css §4a): flow-el-dot + flow-el-{wood|fire|earth|metal|water}.
+    private static string? DotClass(FlowSelectOption? option)
+        => string.IsNullOrWhiteSpace(option?.Element)
+            ? null
+            : $"flow-el-dot flow-el-{option.Element.ToLowerInvariant()}";
 
     protected override bool TryParseValueFromString(
         string? value,

@@ -65,6 +65,33 @@ public sealed class ScheduleSlotTests
     }
 
     [Fact]
+    public void Create_WithDiscipline_PersistsSlug()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "Ashtanga Mysore");
+
+        Assert.Equal("Ashtanga Mysore", slot.Discipline);
+    }
+
+    [Fact]
+    public void Create_WithDiscipline_TrimsSlug()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: "  Yin  ");
+
+        Assert.Equal("Yin", slot.Discipline);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithoutDiscipline_IsNull(string? discipline)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, discipline: discipline);
+
+        Assert.Null(slot.Discipline);
+    }
+
+    [Fact]
     public void Create_WithHall_CapacityWithinHall_Succeeds()
     {
         var hallId = HallId.New();
