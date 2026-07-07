@@ -42,7 +42,6 @@ else
              MetaPrimary="_metaPrimary"
              MetaSecondary="@_metaSecondary"
              ShowGallery="false"
-             ActionsAriaLabel="@Localizer["ProfileSocial.ActionsAria"].Value"
              OwnEditable="true"
              Location="@_hero.Location"
              OnLocationSaved="HandleLocationSavedAsync"
@@ -50,17 +49,14 @@ else
              LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
              LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
              LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
-        <Actions>
-            <a class="pf-ak" href="/me/bookings">
-                <FlowIcon Name="schedule" Size="20" /><span>@Localizer["ProfileSocial.ActionClasses"]</span>
-            </a>
-            <a class="pf-ak" href="/discover">
-                <FlowIcon Name="teacher-profile" Size="20" /><span>@Localizer["ProfileSocial.ActionTeachers"]</span>
-            </a>
-            <a class="pf-ak pf-ak--prim" href="/">
-                <FlowIcon Name="share" Size="20" /><span>@Localizer["ProfileSocial.ActionShare"]</span>
-            </a>
-        </Actions>
+        <ListContent>
+            <section class="pf-list" aria-label="@Localizer["ProfileSocial.RecentClasses"]">
+                <p class="pf-list-eb">@Localizer["ProfileSocial.RecentClasses"]</p>
+                @* «Останні заняття» — completed events, teacher-focus, via <ProfileEventRow Completed>.
+                   Data source pending #2150 (attended-events read-model); empty state until it lands. *@
+                <p class="pf-list-empty">@Localizer["ProfileSocial.RecentClassesEmpty"]</p>
+            </section>
+        </ListContent>
     </Profile>
 }
 

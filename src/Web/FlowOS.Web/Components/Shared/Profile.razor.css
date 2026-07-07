@@ -143,37 +143,28 @@
     margin-top: 2px;
 }
 
-/* FlowPlate action keys — supplied by the host page, styled across the isolation boundary --------- */
-.pf-plate-wrap {
-    display: flex;
-    justify-content: center;
-    padding: 14px 20px 8px;
+/* Role content below the hero (about text, host halls) + the role-scoped event list (#2131 — the
+   action row is retired). Page-supplied fragments, styled across the isolation boundary with ::deep. */
+.pf-about-wrap {
+    padding: 6px 4px 0;
 }
 
-.pf-plate-wrap ::deep .pf-plate {
-    width: auto;
+.pf-list-wrap {
+    padding: 0 4px;
 }
 
-.pf-plate-wrap ::deep .pf-ak {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    padding: 12px 17px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    font: 600 10px/1 var(--sans);
+.pf-list-wrap ::deep .pf-list-eb {
+    font-family: var(--serif);
+    font-size: 13px;
     color: var(--sumi-2);
-    text-decoration: none;
-    position: relative;
-    transition: background .1s ease;
+    margin: 28px 4px 6px;
 }
 
-.pf-plate-wrap ::deep .pf-ak:hover { background: var(--key-press); }
-.pf-plate-wrap ::deep .pf-ak:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
-.pf-plate-wrap ::deep .pf-ak--prim { color: var(--take); }
-.pf-plate-wrap ::deep .pf-ak--prim svg { filter: drop-shadow(0 0 5px var(--take-glow)); }
+.pf-list-wrap ::deep .pf-list-empty {
+    color: var(--sumi-3);
+    font-size: var(--text-sm);
+    padding: 8px 4px 16px;
+}
 
 /* Own-mode editing — avatar + location (page-canon §5a: own profile = editable) ----------------- */
 .pf-av-edit {

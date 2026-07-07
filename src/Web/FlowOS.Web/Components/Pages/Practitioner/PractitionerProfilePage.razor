@@ -48,7 +48,6 @@ else
              GalleryRefs="_hero.GalleryRefs"
              GalleryLabel="@Localizer["ProfileSocial.GalleryLabel"].Value"
              GalleryAlt="@Localizer["ProfileSocial.GalleryAlt", _hero.DisplayName].Value"
-             ActionsAriaLabel="@Localizer["ProfileSocial.ActionsAria"].Value"
              OwnEditable="true"
              Location="@_hero.Location"
              AvatarBusy="_avatarBusy"
@@ -59,31 +58,15 @@ else
              LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
              LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
              LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
-        <Actions>
-            @if (_hero.IsHost)
-            {
-                <a class="pf-ak" href="/admin/schedule">
-                    <FlowIcon Name="calendar" Size="20" /><span>@Localizer["ProfileSocial.ActionEvents"]</span>
-                </a>
-                <a class="pf-ak" href="/admin/settings/studio">
-                    <FlowIcon Name="room" Size="20" /><span>@Localizer["ProfileSocial.ActionVenue"]</span>
-                </a>
-                <a class="pf-ak" href="/admin/practitioners">
-                    <FlowIcon Name="teacher-profile" Size="20" /><span>@Localizer["ProfileSocial.ActionTeachers"]</span>
-                </a>
-                @ShareAction
-            }
-            else
-            {
-                <a class="pf-ak" href="/practitioner/schedule">
-                    <FlowIcon Name="schedule" Size="20" /><span>@Localizer["ProfileSocial.ActionClasses"]</span>
-                </a>
-                <a class="pf-ak" href="/practitioner/spaces">
-                    <FlowIcon Name="studio-collaboration" Size="20" /><span>@Localizer["ProfileSocial.ActionStudios"]</span>
-                </a>
-                @ShareAction
-            }
-        </Actions>
+        <ListContent>
+            <section class="pf-list" aria-label="@ListLabel">
+                <p class="pf-list-eb">@ListLabel</p>
+                @* Teacher «Де викладала» (studio-focus) / Host «Заняття у студії» (teacher-focus), rendered
+                   via <ProfileEventRow>. Event data + host «про себе»/halls pending #2150 (taught-events +
+                   halls read-model); empty state until it lands. *@
+                <p class="pf-list-empty">@ListEmpty</p>
+            </section>
+        </ListContent>
     </Profile>
 }
 
@@ -105,11 +88,13 @@ else
     private string? DisciplineLine =>
         _hero is { DisciplineNames.Count: > 0 } ? string.Join(" · ", _hero.DisciplineNames) : null;
 
-    private RenderFragment ShareAction => @<a class="pf-ak pf-ak--prim" href="@ShareHref">
-        <FlowIcon Name="share" Size="20" /><span>@Localizer["ProfileSocial.ActionShare"]</span>
-    </a>;
+    private string ListLabel => _isHost
+        ? Localizer["ProfileSocial.StudioClasses"].Value
+        : Localizer["ProfileSocial.TaughtAt"].Value;
 
-    private string ShareHref => _hero?.Slug is { Length: > 0 } slug ? $"/p/{slug}" : "/practitioner/profile";
+    private string ListEmpty => _isHost
+        ? Localizer["ProfileSocial.StudioClassesEmpty"].Value
+        : Localizer["ProfileSocial.TaughtAtEmpty"].Value;
 
     // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
     // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.

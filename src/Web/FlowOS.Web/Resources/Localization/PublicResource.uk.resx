@@ -652,6 +652,24 @@
   <data name="ProfileSocial.NoProfile" xml:space="preserve">
     <value>Профіль практика ще не налаштований.</value>
   </data>
+  <data name="ProfileSocial.RecentClasses" xml:space="preserve">
+    <value>Останні заняття</value>
+  </data>
+  <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
+    <value>Ще немає відвіданих занять.</value>
+  </data>
+  <data name="ProfileSocial.TaughtAt" xml:space="preserve">
+    <value>Де викладала</value>
+  </data>
+  <data name="ProfileSocial.TaughtAtEmpty" xml:space="preserve">
+    <value>Ще немає проведених занять.</value>
+  </data>
+  <data name="ProfileSocial.StudioClasses" xml:space="preserve">
+    <value>Заняття у студії</value>
+  </data>
+  <data name="ProfileSocial.StudioClassesEmpty" xml:space="preserve">
+    <value>Ще немає занять у студії.</value>
+  </data>
   <data name="ProfileSocial.CreateLink" xml:space="preserve">
     <value>Налаштувати профіль</value>
   </data>
