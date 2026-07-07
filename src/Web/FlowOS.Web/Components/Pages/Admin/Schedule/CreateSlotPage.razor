@@ -4,6 +4,7 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.Scheduling.Domain.ValueObjects
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
@@ -38,13 +39,13 @@
    (blueprint) — a failed booking never rolls back the created slot; per-participant failures are
    collected into a short summary. A form-level guard blocks save when participants exceed Місткість. *@
 
-<FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
-                 Subtitle="@Localizer["CreateSlot.Subtitle"]"
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
                  ContextBadge="@_calendarBadge"
                  ParentLabel="@Shared["Nav.Schedule"]"
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
-                 SaveLabel="@Localizer["CreateSlot.CreateSlot"]"
+                 SaveLabel="@SaveLabel"
                  CanSave="@(!_isLoading)">
 
     @if (State == CreateSlotState.Forbidden)
@@ -122,17 +123,51 @@
                                    Placeholder="@Localizer["CreateSlot.PricePlaceholder"]" />
                     </FlowField>
                 </FlowFieldRow>
+
+                @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
+                   Щомісяця) + an «ends by» toggle: a count OR an until-date. The Start field above is
+                   the first occurrence; the series client generates the rest sharing one group id. *@
+                @if (IsSeries)
+                {
+                    <FlowField Label="@Localizer["CreateSlot.Frequency"]">
+                        <FlowSegmented Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
+                    </FlowField>
+                    <FlowField Label="@Localizer["CreateSlot.SeriesEndMode"]">
+                        <FlowSegmented Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
+                    </FlowField>
+                    @if (_endModeIndex == 0)
+                    {
+                        <FlowField Label="@Localizer["CreateSlot.EndByCount"]">
+                            <FlowInput Name="series-count"
+                                       Type="number"
+                                       @bind-Value="@_seriesCount"
+                                       Placeholder="@Localizer["CreateSlot.CountPlaceholder"]" />
+                        </FlowField>
+                    }
+                    else
+                    {
+                        <FlowField Label="@Localizer["CreateSlot.EndByDate"]">
+                            <FlowInput Name="series-until"
+                                       Type="date"
+                                       @bind-Value="@_seriesUntil" />
+                        </FlowField>
+                    }
+                }
             </EditForm>
 
             @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
-               client into the slot on save (orchestrated in CreateAsync). The × removes a row. *@
-            <FlowParticipants Participants="_participants"
-                              SectionLabel="@Localizer["CreateSlot.Participants"]"
-                              AddLabel="@Localizer["CreateSlot.AddParticipant"]"
-                              OnAdd="ToggleParticipantPicker"
-                              OnRemove="RemoveParticipant" />
+               client into the slot on save (orchestrated in CreateAsync). The × removes a row. Hidden
+               for a series (#2171): a single roster does not map to N generated occurrences. *@
+            @if (!IsSeries)
+            {
+                <FlowParticipants Participants="_participants"
+                                  SectionLabel="@Localizer["CreateSlot.Participants"]"
+                                  AddLabel="@Localizer["CreateSlot.AddParticipant"]"
+                                  OnAdd="ToggleParticipantPicker"
+                                  OnRemove="RemoveParticipant" />
+            }
 
-            @if (_pickerOpen && _tenantId is not null)
+            @if (!IsSeries && _pickerOpen && _tenantId is not null)
             {
                 <FlowClientPicker TenantId="@_tenantId.Value"
                                   Selected="null"
@@ -175,6 +210,37 @@
     private bool _prefilled;
     private string? _calendarBadge;
 
+    // Form variant (#2171): class | series | masterclass, from ?type=. class/masterclass share the
+    // single-slot path (masterclass only relabels the header); series adds the recurrence section and
+    // saves via the series client. Default = class.
+    private string _type = "class";
+    private bool IsSeries => _type == "series";
+
+    // Recurrence (#2171, series only). _freqIndex: 0 = weekly, 1 = monthly. _endModeIndex: 0 = count,
+    // 1 = until-date. Only the active end field binds.
+    private int _freqIndex;
+    private int _endModeIndex;
+    private string? _seriesCount = "8";
+    private string? _seriesUntil;
+    private string[] _freqLabels = [];
+    private string[] _endModeLabels = [];
+
+    private string PanelTitle => _type switch
+    {
+        "series" => Localizer["CreateSlot.SeriesTitle"],
+        "masterclass" => Localizer["CreateSlot.MasterclassTitle"],
+        _ => Localizer["CreateSlot.Title"],
+    };
+
+    private string PanelSubtitle => _type switch
+    {
+        "series" => Localizer["CreateSlot.SeriesSubtitle"],
+        "masterclass" => Localizer["CreateSlot.MasterclassSubtitle"],
+        _ => Localizer["CreateSlot.Subtitle"],
+    };
+
+    private string SaveLabel => IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
+
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
     private static readonly string _minDateTime =
@@ -195,9 +261,24 @@
     protected override void OnInitialized()
     {
         _editContext = new EditContext(_model);
+        _freqLabels = [Localizer["CreateSlot.FreqWeekly"], Localizer["CreateSlot.FreqMonthly"]];
+        _endModeLabels = [Localizer["CreateSlot.EndByCount"], Localizer["CreateSlot.EndByDate"]];
+        ResolveType();
         SetDefaultTimes();
         ApplyCalendarPrefill();
         LoadDisciplines();
+    }
+
+    // ?type=class|series|masterclass — anything else falls back to class (§4a single-slot form).
+    private void ResolveType()
+    {
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (query.TryGetValue("type", out var raw))
+        {
+            var value = raw.ToString();
+            if (value is "series" or "masterclass" or "class")
+                _type = value;
+        }
     }
 
     // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
@@ -374,6 +455,42 @@
         {
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
+
+            // Series (#2171): Start is the first occurrence; the series client generates N slots sharing
+            // one RecurrenceGroupId, advancing per frequency, bounded by a count or an until-date.
+            if (IsSeries)
+            {
+                var frequency = _freqIndex == 1 ? RecurrenceFrequency.Monthly : RecurrenceFrequency.Weekly;
+                int? occurrenceCount = null;
+                DateTimeOffset? untilUtc = null;
+                if (_endModeIndex == 0)
+                {
+                    if (!int.TryParse(_seriesCount, out var cnt) || cnt < 1)
+                    {
+                        _isSuccess = false;
+                        _message = Localizer["CreateSlot.InvalidSeriesCount"];
+                        return;
+                    }
+                    occurrenceCount = cnt;
+                }
+                else
+                {
+                    if (!DateOnly.TryParse(_seriesUntil, CultureInfo.InvariantCulture, out var untilDate))
+                    {
+                        _isSuccess = false;
+                        _message = Localizer["CreateSlot.InvalidSeriesUntil"];
+                        return;
+                    }
+                    // Include the whole until-day: an occurrence at any time on that date must qualify.
+                    untilUtc = new DateTimeOffset(untilDate.Year, untilDate.Month, untilDate.Day, 23, 59, 59, TimeSpan.Zero);
+                }
+
+                await ScheduleClient.CreateSlotSeriesAsync(
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, CancellationToken.None);
+                Navigation.NavigateTo("/admin/schedule");
+                return;
+            }
+
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
 

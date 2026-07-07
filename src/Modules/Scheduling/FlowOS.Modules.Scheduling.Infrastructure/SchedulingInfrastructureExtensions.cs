@@ -28,6 +28,7 @@ public static class SchedulingInfrastructureExtensions
         services.AddScoped<IRecurringScheduleRepository, RecurringScheduleRepository>();
         services.AddScoped<IHallRepository, HallRepository>();
         services.AddScoped<CreateScheduleSlotHandler>();
+        services.AddScoped<CreateSlotSeriesHandler>();
         services.AddScoped<OpenSlotForBookingHandler>();
         services.AddScoped<CancelSlotHandler>();
         services.AddScoped<CreateStudioInstructorHandler>();

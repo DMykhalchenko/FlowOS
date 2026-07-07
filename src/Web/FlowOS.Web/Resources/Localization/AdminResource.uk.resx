@@ -631,6 +631,48 @@
   <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
     <value>Слот створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
   </data>
+  <data name="CreateSlot.SeriesTitle" xml:space="preserve">
+    <value>Нова серія</value>
+  </data>
+  <data name="CreateSlot.SeriesSubtitle" xml:space="preserve">
+    <value>Повторюване заняття</value>
+  </data>
+  <data name="CreateSlot.MasterclassTitle" xml:space="preserve">
+    <value>Майстер-клас</value>
+  </data>
+  <data name="CreateSlot.MasterclassSubtitle" xml:space="preserve">
+    <value>Разова подія</value>
+  </data>
+  <data name="CreateSlot.CreateSeries" xml:space="preserve">
+    <value>Створити серію</value>
+  </data>
+  <data name="CreateSlot.Frequency" xml:space="preserve">
+    <value>Періодичність</value>
+  </data>
+  <data name="CreateSlot.FreqWeekly" xml:space="preserve">
+    <value>Щотижня</value>
+  </data>
+  <data name="CreateSlot.FreqMonthly" xml:space="preserve">
+    <value>Щомісяця</value>
+  </data>
+  <data name="CreateSlot.SeriesEndMode" xml:space="preserve">
+    <value>Завершення</value>
+  </data>
+  <data name="CreateSlot.EndByCount" xml:space="preserve">
+    <value>Кількість занять</value>
+  </data>
+  <data name="CreateSlot.EndByDate" xml:space="preserve">
+    <value>До дати</value>
+  </data>
+  <data name="CreateSlot.CountPlaceholder" xml:space="preserve">
+    <value>8</value>
+  </data>
+  <data name="CreateSlot.InvalidSeriesCount" xml:space="preserve">
+    <value>Кількість занять повинна бути додатним цілим числом.</value>
+  </data>
+  <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
+    <value>Дата завершення недійсна.</value>
+  </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Розклад</value>
   </data>

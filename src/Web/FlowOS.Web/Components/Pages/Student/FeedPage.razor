@@ -51,6 +51,19 @@
             @* Truly empty feed → a role-contextual assist barrel, no toolbar (component-canon §6a).
                A search that merely filters everything out is NOT empty — that case keeps the toolbar
                (so the query is clearable) and shows a no-results message below. *@
+            @* Creator feeds (teacher/host) still need a create affordance on an empty feed — the toolbar
+               is suppressed here, so surface «Додати подію» as a CreateMenu whose options open the three
+               CreateSlotPage variants by ?type= (component-canon §6a nested assist) — #2171. *@
+            @if (_active?.AllowsCreate == true)
+            {
+                <CreateMenu TriggerTitle="@Localizer["Feed.AddEvent"]"
+                            TriggerIcon="plus"
+                            Hint="@(_active?.Role == FeedRole.Host ? Localizer["Feed.CreateHintHost"] : Localizer["Feed.CreateHintTeacher"])">
+                    <AssistRow Icon="schedule" Title="@Localizer["Feed.EventTypeClass"]" Href="@CreateHref("class")" />
+                    <AssistRow Icon="recurring" Title="@Localizer["Feed.EventTypeSeries"]" Href="@CreateHref("series")" />
+                    <AssistRow Icon="achievement" Title="@Localizer["Feed.EventTypeMasterclass"]" Href="@CreateHref("masterclass")" />
+                </CreateMenu>
+            }
             @if (ResolveAssist(FeedAssistContext.Empty) is { } assist)
             {
                 <FlowFeedAssist InlineLinkText="@assist.LinkText"
@@ -373,7 +386,16 @@
 
     private void OnSearch(string q) => _query = q ?? string.Empty;
 
-    private void OnCreateType(string type) => Nav.NavigateTo("/admin/schedule/new");
+    // The create sheet (toolbar or the empty-feed CreateMenu) picks an event type; carry it as ?type=
+    // so CreateSlotPage opens the matching variant (class · series · masterclass) — #2171.
+    private void OnCreateType(string type) => Nav.NavigateTo(CreateHref(type));
+
+    private static string CreateHref(string type) => type switch
+    {
+        "series" => "/admin/schedule/new?type=series",
+        "masterclass" => "/admin/schedule/new?type=masterclass",
+        _ => "/admin/schedule/new?type=class",
+    };
 
     // #2004 — opening an item drills in via FlowMasterDetail (no full-page nav); the slot id IS the
     // feed item id. Closing (dock «Закрити») or switching group/role clears the selection.

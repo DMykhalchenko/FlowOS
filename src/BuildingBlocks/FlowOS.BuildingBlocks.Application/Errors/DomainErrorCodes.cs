@@ -23,6 +23,11 @@ public static class DomainErrorCodes
         public const string SlotAlreadyClaimed = "schedule.slot_already_claimed";
         public const string SlotCapacityExceedsHall = "schedule.slot_capacity_exceeds_hall";
         public const string PriceNegative = "schedule.price_negative";
+        public const string RecurrenceFrequencyInvalid = "schedule.recurrence_frequency_invalid";
+        public const string RecurrenceEndRequired = "schedule.recurrence_end_required";
+        public const string RecurrenceCountInvalid = "schedule.recurrence_count_invalid";
+        public const string RecurrenceCountExceedsMax = "schedule.recurrence_count_exceeds_max";
+        public const string RecurrenceUntilBeforeStart = "schedule.recurrence_until_before_start";
     }
 
     public static class Booking

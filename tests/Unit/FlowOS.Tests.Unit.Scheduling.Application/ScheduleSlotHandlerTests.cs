@@ -161,6 +161,159 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("schedule.hall_not_found", ex.Message);
     }
 
+    // ── CreateSlotSeriesHandler (#2171) ──────────────────────────────────
+
+    [Fact]
+    public async Task CreateSeries_WeeklyByCount_GeneratesNSlotsSharingGroupIdWithAdvancingDates()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(1);
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, end, 10, RecurrenceFrequency.Weekly, OccurrenceCount: 4),
+            CancellationToken.None);
+
+        Assert.Equal(4, result.Count);
+
+        var stored = await repo.GetByTenantAsync(Tenant, 0, 100, CancellationToken.None);
+        Assert.Equal(4, stored.Count);
+
+        var groupIds = stored.Select(s => s.RecurrenceGroupId).Distinct().ToList();
+        var groupId = Assert.Single(groupIds);
+        Assert.NotNull(groupId);
+        Assert.NotEqual(Guid.Empty, groupId!.Value);
+
+        var starts = stored.Select(s => s.TimeRange.StartUtc).OrderBy(x => x).ToList();
+        Assert.Equal(start, starts[0]);
+        Assert.Equal(start.AddDays(7), starts[1]);
+        Assert.Equal(start.AddDays(14), starts[2]);
+        Assert.Equal(start.AddDays(21), starts[3]);
+        Assert.All(stored, s => Assert.Equal(TimeSpan.FromHours(1), s.TimeRange.EndUtc - s.TimeRange.StartUtc));
+    }
+
+    [Fact]
+    public async Task CreateSeries_Monthly_AdvancesByOneMonth()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var start = new DateTimeOffset(2026, 1, 15, 18, 0, 0, TimeSpan.Zero);
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(2), 10, RecurrenceFrequency.Monthly, OccurrenceCount: 3),
+            CancellationToken.None);
+
+        Assert.Equal(3, result.Count);
+        var starts = result.Select(r => r.StartUtc).OrderBy(x => x).ToList();
+        Assert.Equal(start, starts[0]);
+        Assert.Equal(start.AddMonths(1), starts[1]);
+        Assert.Equal(start.AddMonths(2), starts[2]);
+    }
+
+    [Fact]
+    public async Task CreateSeries_ByUntilDate_BoundsToInclusiveRange()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        // Weekly occurrences on Jan 5, 12, 19, 26; until Jan 20 → keeps 5, 12, 19 (26 is past the bound).
+        var until = new DateTimeOffset(2026, 1, 20, 23, 59, 59, TimeSpan.Zero);
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, UntilUtc: until),
+            CancellationToken.None);
+
+        Assert.Equal(3, result.Count);
+        Assert.All(result, r => Assert.True(r.StartUtc <= until));
+    }
+
+    [Fact]
+    public async Task CreateSeries_CountBelowOne_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly, OccurrenceCount: 0),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_count_invalid", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSeries_CountExceedsMax_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly, OccurrenceCount: CreateSlotSeriesHandler.MaxOccurrences + 1),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_count_exceeds_max", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSeries_UntilBeforeStart_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, UntilUtc: start.AddDays(-1)),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_until_before_start", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSeries_NoTerminator_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, RecurrenceFrequency.Weekly),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_end_required", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSeries_InvalidFrequency_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateSlotSeriesCommand(Tenant, DefaultTitle, Now, Later, 10, (RecurrenceFrequency)99, OccurrenceCount: 3),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.recurrence_frequency_invalid", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSeries_UntilDate_CapsAtMaxOccurrences()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateSlotSeriesHandler(repo, new FakeHallRepository());
+
+        var start = new DateTimeOffset(2026, 1, 5, 10, 0, 0, TimeSpan.Zero);
+        // A weekly series over 5 years would be ~260 occurrences — the hard cap keeps it to 52.
+        var result = await handler.HandleAsync(
+            new CreateSlotSeriesCommand(Tenant, DefaultTitle, start, start.AddHours(1), 10, RecurrenceFrequency.Weekly, UntilUtc: start.AddYears(5)),
+            CancellationToken.None);
+
+        Assert.Equal(CreateSlotSeriesHandler.MaxOccurrences, result.Count);
+    }
+
     // ── OpenSlotForBookingHandler ─────────────────────────────────────────
 
     [Fact]
