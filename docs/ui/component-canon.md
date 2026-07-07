@@ -7,7 +7,7 @@ The single authoritative reference for **how a FlowOS control/component looks an
 
 **`docs/ui/brand-assets/` is no longer maintained as canon** (2026-07-07), except the favicon/brand-mark assets under `brand-assets/components/` — see `page-canon.md`'s header note. The illustrations below are historical and not kept in sync; prefer this doc + the per-page/component `mockup.html` files as the actual source of truth.
 
-**Visual canon (illustrations, historical — see note above):** `brand-assets/pages/controls-showcase.html` (controls + states), `brand-assets/pages/icons-avatars.html` (icons + avatars), `docs/ui/pages/me/feed/mockup.html` (feed-item — ratified flat feed, §6a; the old barrel render is removed), `docs/ui/pages/calendar/mockup.html` (calendar — ratified; the old `15-calendar.html` is retired), `brand-assets/washi-mobile.html` (avatar aura), the auth render. Tokens: `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` (`:root`) — see also `washi-tokens` in the `frontend-ux` skill.
+**Visual canon (illustrations, historical — see note above):** the per-component mockups (`FlowLineField` / `FlowSelect` / `FlowCreatePanel` — §2/§4a, controls + states; the old `controls-showcase.html` is removed), `brand-assets/pages/icons-avatars.html` (icons + avatars), `docs/ui/pages/me/feed/mockup.html` (feed-item — ratified flat feed, §6a; the old barrel render is removed), `docs/ui/pages/calendar/mockup.html` (calendar — ratified; the old `15-calendar.html` is retired), `brand-assets/washi-mobile.html` (avatar aura), the auth render. Tokens: `src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css` (`:root`) — see also `washi-tokens` in the `frontend-ux` skill.
 
 ---
 
