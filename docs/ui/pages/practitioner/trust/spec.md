@@ -8,7 +8,7 @@
 | **Auth** | auth (gate) + `AuthorizationPolicies.Practitioner` (RequireRole Teacher, per #1847) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | `brand-assets/pages/trust-reflection.html`, TRC-TRUST-LEDGER-001 |
+| **Эталон** | page-canon §8a "Post-act trust decision", TRC-TRUST-LEDGER-001 |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## Purpose

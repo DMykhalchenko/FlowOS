@@ -7,7 +7,7 @@
 | **Layout** | LandingLayout |
 | **Auth** | anon |
 | **Archetype** | Tenant-Mobile — see [`archetypes.md`](../../../archetypes.md) |
-| **Mockup** | `../../brand-assets/pages/profile.html` *(relocate to `./mockup.html`)* |
+| **Mockup** | *(none yet — §5a ratified profile hero (`pages/me/profile/mockup.html`); the anonymous hosted shape is `pages/s/[Slug]/mockup.html`)* |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 |
 | **Status** | dissolved from spec; trust-signal boundary enforced (no balance/tier) |
 

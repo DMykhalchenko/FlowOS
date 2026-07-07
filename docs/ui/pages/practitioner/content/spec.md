@@ -8,7 +8,7 @@
 | **Auth** | auth (gate) — `[Authorize]`, practitioner-and-above (self-presentation is a role capability, page-canon §7) |
 | **Archetype** | Tenant-Desktop — canon "web master-detail" (list master + editor detail). Not Admin master/inspector, not a feed. See [`../../archetypes.md`](../../../archetypes.md). |
 | **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | `docs/ui/brand-assets/pages/content-hub.html` (page-canon §7) |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §7) |
 | **Status** | spec-done |
 
 ## Purpose

@@ -8,7 +8,7 @@
 | **Auth** | auth (gate) — `[Authorize]`, studio staff/admin; tenant resolved server-side from the authenticated user |
 | **Archetype** | Tenant-Desktop — canon "web master-detail" (list master + editor detail). **Not** Admin master/inspector, **not** a feed. See [`../../../archetypes.md`](../../../archetypes.md) and [`../../page-canon.md`](../../../page-canon.md) §7. |
 | **Mockup** | [`mockup.html`](mockup.html) |
-| **Эталон** | `docs/ui/brand-assets/pages/content-hub.html` (page-canon §7) · TRC-CONTENT-HUB-001 |
+| **Эталон** | [`./mockup.html`](./mockup.html) (page-canon §7) · TRC-CONTENT-HUB-001 |
 | **Status** | spec-done |
 
 ## Purpose

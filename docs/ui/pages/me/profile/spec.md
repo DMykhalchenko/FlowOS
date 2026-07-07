@@ -8,7 +8,7 @@
 | **Auth** | auth (base `[Authorize]`, no policy) |
 | **Archetype** | Tenant-Mobile / Tenant-Desktop — the **Профіль** dock destination (page-canon §5a), own-mode/editable variant. |
 | **Mockup** | `./mockup.html` |
-| **Эталон** | page-canon §5a "Role profile hero" (`profile.html`) |
+| **Эталон** | page-canon §5a "Role profile hero" |
 | **Status** | scaffolded — spec pending → this pass |
 
 ## Purpose

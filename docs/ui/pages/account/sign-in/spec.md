@@ -8,7 +8,7 @@
 | **Auth** | anon |
 | **Archetype** | Public-Marketing (auth surface) — no dedicated auth archetype exists yet, see Discrepancies |
 | **Mockup** | `./mockup.html` — flat form + responsive dock (ready / register / validation-failure states, light + dark, mobile + desktop) |
-| **Эталон** | TRC-UI-AUTH-001 · `brand-assets/pages/auth-3btn.html` |
+| **Эталон** | TRC-UI-AUTH-001 · [`./mockup.html`](./mockup.html) |
 | **Status** | washi-done — flat-form + dock redesign (Smith 2026-07-06/07) |
 
 ## Layout (responsive) — flat form, dock like the nav-dock
