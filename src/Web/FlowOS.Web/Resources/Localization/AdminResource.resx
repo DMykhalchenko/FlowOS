@@ -613,6 +613,12 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Add a student / client</value>
   </data>
+  <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
+    <value>Too many participants for the capacity. Reduce the list or raise the capacity.</value>
+  </data>
+  <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
+    <value>Slot created. {0} of {1} booked; {2} could not be booked.</value>
+  </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Schedule</value>
   </data>

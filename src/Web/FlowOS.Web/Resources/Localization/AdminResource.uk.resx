@@ -613,6 +613,12 @@
   <data name="CreateSlot.AddParticipant" xml:space="preserve">
     <value>Додати учня / клієнта</value>
   </data>
+  <data name="CreateSlot.TooManyParticipants" xml:space="preserve">
+    <value>Забагато учасників для місткості. Скоротіть список або збільште місткість.</value>
+  </data>
+  <data name="CreateSlot.ParticipantsBookedSummary" xml:space="preserve">
+    <value>Слот створено. Заброньовано {0} з {1}; {2} не вдалося забронювати.</value>
+  </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Розклад</value>
   </data>

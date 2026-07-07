@@ -4,13 +4,16 @@
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Booking
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.WebUtilities
 @inject IScheduleAdminClient ScheduleClient
+@inject IBookingAdminClient BookingClient
 @inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -28,8 +31,12 @@
    string) into the Scheduling command; Scheduling never references Practitioner types. The selected
    discipline shows its five-elements colour dot (§4a). Ціна is wired end-to-end (#2154): the field takes
    a UAH decimal, converted to raw kopecks via Money.FromUah at the Web boundary and carried into the
-   command as PriceKopecks (empty = no price, 0 = free class). BACKEND GAP: Учасники has no attendee path
-   at creation yet — rendered per the canon field set but not persisted. *@
+   command as PriceKopecks (empty = no price, 0 = free class). Учасники is wired end-to-end (#2154): the
+   add-row opens a FlowClientPicker over the CRM search; each pick adds a participant row (no dupes).
+   Save is a Web-host orchestration — the composition root composes Scheduling + Booking: it creates the
+   slot, then books each participant via BookingAdminClient per ClientId. Bookings are independent
+   (blueprint) — a failed booking never rolls back the created slot; per-participant failures are
+   collected into a short summary. A form-level guard blocks save when participants exceed Місткість. *@
 
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
                  Subtitle="@Localizer["CreateSlot.Subtitle"]"
@@ -117,12 +124,21 @@
                 </FlowFieldRow>
             </EditForm>
 
-            @* Учасники — UI functional (add/remove); BACKEND GAP: no attendee-at-creation path yet. *@
+            @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
+               client into the slot on save (orchestrated in CreateAsync). The × removes a row. *@
             <FlowParticipants Participants="_participants"
                               SectionLabel="@Localizer["CreateSlot.Participants"]"
                               AddLabel="@Localizer["CreateSlot.AddParticipant"]"
-                              OnAdd="AddParticipant"
+                              OnAdd="ToggleParticipantPicker"
                               OnRemove="RemoveParticipant" />
+
+            @if (_pickerOpen && _tenantId is not null)
+            {
+                <FlowClientPicker TenantId="@_tenantId.Value"
+                                  Selected="null"
+                                  SelectedChanged="AddParticipantFromClient"
+                                  Label="@Localizer["CreateSlot.AddParticipant"]" />
+            }
         </section>
     }
 </FlowCreatePanel>
@@ -151,8 +167,9 @@
 
     // Ціна (#2154) — a UAH decimal typed by the user; converted to raw kopecks on save. Empty = no price.
     private string? _price;
-    // BACKEND GAP field — rendered per the canon field set, not yet persisted by CreateSlotAsync.
+    // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
     private readonly List<FlowParticipant> _participants = [];
+    private bool _pickerOpen;
 
     // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
     private bool _prefilled;
@@ -268,15 +285,46 @@
         return moved.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
-    private void AddParticipant()
+    private void ToggleParticipantPicker() => _pickerOpen = !_pickerOpen;
+
+    // A pick from the CRM search adds one participant row. The picker stays open (Selected is always
+    // null, so no chip) so several can be added in a row; duplicates by ClientId are ignored.
+    private void AddParticipantFromClient(ClientDto? client)
     {
-        // BACKEND GAP: no client picker / attendee path at creation yet — add a placeholder row so the
-        // section is functionally demonstrable; wiring a real picker is a follow-up (see report).
-        var n = _participants.Count + 1;
-        _participants.Add(new FlowParticipant($"p{n}", $"{Localizer["CreateSlot.Participants"]} {n}", "—"));
+        if (client is null) return;
+        var id = client.Id.ToString();
+        if (_participants.Any(p => p.Id == id)) return;
+
+        var name = $"{client.FirstName} {client.LastName}".Trim();
+        _participants.Add(new FlowParticipant(id, name, client.Email));
     }
 
     private void RemoveParticipant(FlowParticipant participant) => _participants.Remove(participant);
+
+    // Book each participant independently; returns the failure count. A single booking failing
+    // (duplicate active booking, class full) must not abort the others or the created slot.
+    private async Task<int> BookParticipantsAsync(Guid slotId, int slotCapacity)
+    {
+        var failed = 0;
+        foreach (var participant in _participants)
+        {
+            if (!Guid.TryParse(participant.Id, out var clientId))
+            {
+                failed++;
+                continue;
+            }
+            try
+            {
+                await BookingClient.CreateBookingAsync(
+                    _tenantId!.Value, clientId, slotId, slotCapacity, CancellationToken.None);
+            }
+            catch (InvalidOperationException)
+            {
+                failed++;
+            }
+        }
+        return failed;
+    }
 
     private async Task CreateAsync()
     {
@@ -296,6 +344,13 @@
         {
             _isSuccess = false;
             _message = Localizer["CreateSlot.InvalidCapacity"];
+            return;
+        }
+        // Form-level guard: never create a slot we couldn't book the picked participants into.
+        if (_participants.Count > capacity)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateSlot.TooManyParticipants"];
             return;
         }
         // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
@@ -322,7 +377,19 @@
             var slot = await ScheduleClient.CreateSlotAsync(
                 _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
 
-            Navigation.NavigateTo("/admin/schedule");
+            // Web-host orchestration: book each picked participant into the new slot. Bookings are
+            // independent — a failure (duplicate / class full) never rolls back the created slot; we
+            // count failures and, if any, stay on the page with a summary instead of navigating away.
+            var failed = await BookParticipantsAsync(slot.Id, slot.Capacity);
+            if (failed == 0)
+            {
+                Navigation.NavigateTo("/admin/schedule");
+                return;
+            }
+
+            _isSuccess = true;
+            _message = Localizer["CreateSlot.ParticipantsBookedSummary",
+                _participants.Count - failed, _participants.Count, failed];
         }
         catch (InvalidOperationException ex)
         {

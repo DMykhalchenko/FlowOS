@@ -3,26 +3,37 @@ using FlowOS.BuildingBlocks.Application.Pagination;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.Booking.Application.Queries;
+using FlowOS.Modules.CRM.Application.Queries;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Pages.Admin.Schedule;
+using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
 using FlowOS.Web.Scheduling;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Radzen;
 
 namespace FlowOS.Tests.Component;
 
 public sealed class CreateSlotPageTests : FlowOSTestContext
 {
     private readonly FakeScheduleAdminClient _scheduleClient = new();
+    private readonly FakeBookingAdminClient _bookingClient = new();
+    private readonly FakeCrmAdminClient _crmClient = new();
 
     public CreateSlotPageTests()
     {
+        // FlowClientPicker → FlowEntityPicker → FlowDataGrid renders through Radzen.
+        Services.AddRadzenComponents();
         Services.AddSingleton<IScheduleAdminClient>(_scheduleClient);
+        Services.AddSingleton<IBookingAdminClient>(_bookingClient);
+        Services.AddSingleton<ICrmAdminClient>(_crmClient);
         Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
     }
 
@@ -114,14 +125,89 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Null(_scheduleClient.LastPriceKopecks);
     }
 
+    [Fact]
+    public void Should_Book_Added_Participant_Into_The_New_Slot_On_Save()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        AddParticipantViaPicker(cut, "Marta");
+        cut.Find("form").Submit();
+
+        var booking = Assert.Single(_bookingClient.Bookings);
+        Assert.Equal(clientId, booking.ClientId);
+        Assert.Equal(_scheduleClient.LastSlotId, booking.SlotId);
+    }
+
+    [Fact]
+    public void Should_Block_Save_When_Participants_Exceed_Capacity()
+    {
+        _crmClient.ClientsByTenant[_tenantId] =
+        [
+            SeedClient(Guid.NewGuid(), "Marta", "Doroshenko"),
+            SeedClient(Guid.NewGuid(), "Ivan", "Koval"),
+        ];
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("1");
+        AddParticipantViaPicker(cut, "Marta");
+        AddParticipantViaPicker(cut, "Ivan");
+        cut.Find("form").Submit();
+
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Empty(_bookingClient.Bookings);
+        Assert.Contains("Too many participants", cut.Markup);
+    }
+
+    [Fact]
+    public void Should_Keep_Slot_And_Report_When_A_Booking_Fails()
+    {
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[_tenantId] = [SeedClient(clientId, "Marta", "Doroshenko")];
+        _bookingClient.FailFor.Add(clientId);
+
+        var cut = RenderPage();
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        AddParticipantViaPicker(cut, "Marta");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.Empty(_bookingClient.Bookings);
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.DoesNotContain("/admin/schedule", nav.Uri);
+        Assert.Contains("0 of 1 booked", cut.Markup);
+    }
+
+    private readonly Guid _tenantId = Guid.NewGuid();
+
+    // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
+    // CRM search, then click the chosen client's Select action. Mirrors GamificationPageTests.
+    private void AddParticipantViaPicker(
+        IRenderedComponent<CascadingValue<Task<AuthenticationState>>> cut, string clientName)
+    {
+        // The add-row toggles the picker; only open it if the search field isn't already showing
+        // (the picker stays open between picks so several participants can be added).
+        if (cut.FindAll("input[name=client-picker-search]").Count == 0)
+            cut.Find("button.fp-add").Click();
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains(clientName, cut.Markup));
+        var row = cut.FindAll("tr").First(r => r.TextContent.Contains(clientName));
+        row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
-        var tenantId = Guid.NewGuid();
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Admin"),
             new Claim(ClaimTypes.Role, FlowOSRoles.Host),
-            new Claim("tenant_id", tenantId.ToString())
+            new Claim("tenant_id", _tenantId.ToString())
         ], "test"));
         var authState = Task.FromResult(new AuthenticationState(user));
 
@@ -143,6 +229,8 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public string? LastDiscipline { get; private set; }
         public long? LastPriceKopecks { get; private set; }
+        public bool CreateCalled { get; private set; }
+        public Guid? LastSlotId { get; private set; }
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
@@ -151,11 +239,13 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
 
+            CreateCalled = true;
             LastDiscipline = discipline;
             LastPriceKopecks = priceKopecks;
+            LastSlotId = Guid.NewGuid();
 
             return Task.FromResult(new ScheduleSlotDto(
-                Guid.NewGuid(), title, startUtc, endUtc, capacity, "Draft"));
+                LastSlotId.Value, title, startUtc, endUtc, capacity, "Draft"));
         }
 
         public Task<ScheduleSlotDto> OpenSlotAsync(
@@ -170,6 +260,64 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => Task.FromResult<ClassAvailabilityDto?>(null);
     }
+
+    private sealed class FakeBookingAdminClient : IBookingAdminClient
+    {
+        public List<(Guid ClientId, Guid SlotId, int SlotCapacity)> Bookings { get; } = [];
+
+        // ClientIds that should fail booking (e.g. duplicate / class full) — the slot must survive.
+        public HashSet<Guid> FailFor { get; } = [];
+
+        public Task<BookingDto> CreateBookingAsync(
+            TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken)
+        {
+            if (FailFor.Contains(clientId))
+                throw new InvalidOperationException("booking.duplicate_active_booking");
+
+            Bookings.Add((clientId, slotId, slotCapacity));
+            return Task.FromResult(new BookingDto(
+                Guid.NewGuid(), clientId, slotId, "Confirmed", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, null, null));
+        }
+
+        public Task<PagedResult<BookingDto>> GetClientBookingsAsync(
+            TenantId tenantId, Guid clientId, int page, int pageSize, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<BookingDto> CancelBookingAsync(
+            TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(
+            TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        public Dictionary<Guid, IReadOnlyList<ClientDto>> ClientsByTenant { get; } = [];
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(
+            TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            ClientsByTenant.TryGetValue(tenantId.Value, out var clients);
+            clients ??= [];
+            return Task.FromResult(new PagedResult<ClientDto>(clients, clients.Count, page, pageSize));
+        }
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
+    private static ClientDto SeedClient(Guid id, string firstName, string lastName) =>
+        new(id, firstName, lastName, $"{firstName.ToLowerInvariant()}@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
     // The discipline selector reads the Practitioner taxonomy through the Web host; only
     // GetDisciplineTaxonomy is exercised by CreateSlotPage — the rest are unsupported stubs.
