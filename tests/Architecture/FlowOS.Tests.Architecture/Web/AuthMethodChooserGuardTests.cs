@@ -61,12 +61,12 @@ public sealed class AuthMethodChooserGuardTests
     }
 
     // #940 DoD: auth inputs are ≥44px touch targets at ≥16px (no iOS focus auto-zoom).
-    // The unified SignInPage (#1518) renders inputs via the shared FlowLineField component (.lf-input),
-    // so its scoped CSS no longer defines .flow-field — these pages still use the legacy form fields.
+    // RegisterPage still uses the legacy raw <input class="flow-field">. SignInPage (#1518) and, as of
+    // #2127, ForgotPasswordPage/ResetPasswordPage all render inputs via the shared FlowLineField
+    // component (.lf-input) instead — see AuthInputs_ViaFlowLineField_MeetTouchTargetAndFontSize below,
+    // which checks the one shared component rather than duplicating the assertion per page.
     [Theory]
     [InlineData("RegisterPage.razor.css")]
-    [InlineData("ForgotPasswordPage.razor.css")]
-    [InlineData("ResetPasswordPage.razor.css")]
     public void AuthInputs_MeetTouchTargetAndFontSize(string css)
     {
         var rule = ExtractRuleBlock(File.ReadAllText(Path.Combine(
@@ -74,6 +74,21 @@ public sealed class AuthMethodChooserGuardTests
 
         Assert.Contains("min-height: 44px", rule);
         Assert.Contains("font-size: 16px", rule);
+    }
+
+    // #2135: FlowLineField.razor.css's .lf-input never actually had a verified 44px touch target — the
+    // gap was invisible while only SignInPage used it (untested), then surfaced as a stale-selector
+    // failure in AuthInputs_MeetTouchTargetAndFontSize once ForgotPassword/ResetPassword (#2127) also
+    // moved onto it and .flow-field stopped existing on those pages. One shared assertion for the one
+    // shared component, covering SignIn + Forgot + Reset at once.
+    [Fact]
+    public void AuthInputs_ViaFlowLineField_MeetTouchTargetAndFontSize()
+    {
+        var rule = ExtractRuleBlock(File.ReadAllText(Path.Combine(
+            RepoRoot, "src", "Web", "FlowOS.Web", "Components", "Shared", "FlowLineField.razor.css")), ".lf-input");
+
+        Assert.Contains("min-height: 44px", rule);
+        Assert.Contains("font-size: 1rem", rule); // 1rem == 16px — see the #1533 comment on the rule itself
     }
 
     private static string ExtractRuleBlock(string css, string selector)
