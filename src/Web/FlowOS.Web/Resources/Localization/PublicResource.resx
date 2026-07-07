@@ -173,7 +173,7 @@
     <value>Enter your email and we'll send you a reset link.</value>
   </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
-    <value>Send reset link</value>
+    <value>Send link</value>
   </data>
   <data name="ResetPassword.PageTitle" xml:space="preserve">
     <value>Reset password</value>
@@ -189,9 +189,6 @@
   </data>
   <data name="ResetPassword.NewPassword" xml:space="preserve">
     <value>New password</value>
-  </data>
-  <data name="ResetPassword.SetNewPassword" xml:space="preserve">
-    <value>Set new password</value>
   </data>
   <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
     <value>Passwords do not match.</value>
