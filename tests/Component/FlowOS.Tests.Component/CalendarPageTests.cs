@@ -53,6 +53,9 @@ public sealed class CalendarPageTests : FlowOSTestContext
             PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([item]);
 
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
         public IReadOnlyList<FeedGroup> GetGroups(PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
             => [];
     }

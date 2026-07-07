@@ -77,6 +77,10 @@ public abstract class FlowOSTestContext : BunitContext
             PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, IReadOnlyCollection<string> roles)
             => GetLoader(actorId);
 
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(
+            FlowOS.BuildingBlocks.Domain.Tenancy.TenantId tenantId)
+            => (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
         public IReadOnlyList<FlowOS.Web.Feed.FeedGroup> GetGroups(
             PlatformActorId actorId, FlowOS.BuildingBlocks.Domain.Tenancy.TenantId? tenantId, IReadOnlyCollection<string> roles)
             => [];

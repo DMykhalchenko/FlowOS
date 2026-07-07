@@ -22,6 +22,7 @@
     {
         <FlowCalendar TItem="IEventFeedItem"
                       Mode="CalendarMode.Month"
+                      Role="_menuRole"
                       LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, ResolveRoles())"
                       EmptyMessage="@Localizer["Calendar.Empty"]" />
     }
@@ -33,6 +34,7 @@
 
     private PlatformActorId? _actorId;
     private TenantId? _tenantId;
+    private CalendarRole _menuRole = CalendarRole.Consumer;
     private bool _initialized;
 
     protected override async Task OnParametersSetAsync()
@@ -52,6 +54,12 @@
 
         var tenant = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = tenant is not null && Guid.TryParse(tenant, out var tg) ? new TenantId(tg) : null;
+
+        // A creator (teacher/host) gets the «Створити заняття» day-menu assist; everyone else «Знайти
+        // заняття» — mirrors the facet split, resolved once from the same claims (§5).
+        _menuRole = user.IsInRole(FlowOSRoles.Teacher) || user.IsInRole(FlowOSRoles.Host)
+            ? CalendarRole.Creator
+            : CalendarRole.Consumer;
     }
 
     // The calendar shows all of the actor's event feeds; roles select which loaders the aggregate
