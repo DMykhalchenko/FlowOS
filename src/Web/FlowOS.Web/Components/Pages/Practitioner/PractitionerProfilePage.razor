@@ -137,7 +137,9 @@ else
     private async Task ReloadHeroAsync()
     {
         if (_actorId is null) return;
-        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, CancellationToken.None);
+        // hostTenantId null for now — the read-model exposes halls when a host tenant is supplied; the
+        // page-side wiring (tenant claim + rendering the lists) lands with the profile UI (#2151).
+        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, null, CancellationToken.None);
         if (_hero is not null)
         {
             var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;

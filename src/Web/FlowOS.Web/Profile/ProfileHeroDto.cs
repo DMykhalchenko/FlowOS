@@ -17,4 +17,12 @@ public sealed record ProfileHeroDto(
     // HUE (#2063). Empty when no discipline carries an element. PrimaryElement = the blend's dominant.
     IReadOnlyDictionary<string, double> AuraWeights,
     bool IsHost,
-    string? Slug);
+    string? Slug,
+    // Role-scoped event lists for the hero (#2150): a student's «Останні заняття» (attended,
+    // teacher-focus), a practitioner/host's «Де викладала»/«Заняття у студії» (taught). Joined at the
+    // composition root from Attendance occurrence refs + Scheduling detail. Empty until events exist.
+    IReadOnlyList<ProfileEventItemDto> AttendedEvents,
+    IReadOnlyList<ProfileEventItemDto> TaughtEvents,
+    // Host-only: the studio's halls (name · capacity). Empty for non-host or when no host tenant is
+    // supplied. #2150.
+    IReadOnlyList<HallSummary> Halls);
