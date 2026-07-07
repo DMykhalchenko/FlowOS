@@ -8,30 +8,18 @@
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Student
-@using Microsoft.AspNetCore.Identity
-@inject ShellDockState Dock
 @inject ShellGateState ShellGate
 @inject IStudentClient StudentClient
 @inject IDisciplineTaxonomyReader TaxonomyReader
 @inject StudentOnboardingState Gate
 @inject NavigationManager Nav
-@inject UserManager<FlowOSUser> UserManager
 @inject IStringLocalizer<PublicResource> Localizer
 @inject IStringLocalizer<SharedResource> Shared
-@implements IDisposable
 
 <PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
 
 <div class="settings-surface">
-    @if (Dock.GuideOpen)
-    {
-        <div class="guide">
-            <span class="gl">@GuideGlyph Guide</span>
-            <p>@Localizer["Disciplines.GuideText"]</p>
-        </div>
-    }
-
-    <SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
+    <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
         @switch (_active)
         {
             case "security":
@@ -41,22 +29,31 @@
                 <RolesSettingsBody />
                 break;
             case "disciplines":
+                @if (ShellGate.HardGateActive)
+                {
+                    <div class="guide">
+                        <span class="gl">@GuideGlyph Guide</span>
+                        <p>@Localizer["Disciplines.GuideText"]</p>
+                    </div>
+                }
                 <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="_error" />
+                @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). This is the
+                   onboarding hard-gate's activation action; every other section stays a locked sibling until it saves. *@
+                <div class="settings-save-row">
+                    <FlowButton Style="FlowButtonStyle.Primary"
+                                Disabled="@(_selected.Count == 0 || _saving)"
+                                Text="@Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"]"
+                                Click="SubmitDisciplinesAsync" />
+                </div>
                 break;
-            case "practice":
-                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/settings?active=practice")'>
-                    <span class="settings-linkout-lb">@Localizer["Settings.Row.Practice"]</span>
-                    <FlowIcon Name="chevron-right" Size="16" />
-                </button>
+            case "notifications":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Notifications"]" />
                 break;
-            case "contenthub":
-                <button type="button" class="settings-linkout" @onclick='() => Nav.NavigateTo("/practitioner/content")'>
-                    <span class="settings-linkout-lb">@Localizer["Settings.Row.ContentHub"]</span>
-                    <FlowIcon Name="chevron-right" Size="16" />
-                </button>
+            case "privacy":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Privacy"]" />
                 break;
         }
-    </SettingsDrum>
+    </SettingsShell>
 </div>
 
 @code {
@@ -80,10 +77,8 @@
 
     protected override void OnInitialized()
     {
-        Dock.Changed += OnDockChanged;
         _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
         RefreshCategories();
-        EnterDockFor(_active);
     }
 
     protected override async Task OnInitializedAsync()
@@ -109,22 +104,22 @@
             .ToList();
 
         RefreshCategories();
-        UpdateCanSave();
     }
 
     private void RefreshCategories()
     {
+        // Ratified student ring (#2132): Безпека · [Роль і студії — multi-facet only] · Дисципліни ·
+        // Сповіщення · Приватність. (Оплата is conditional on stored payment methods — deferred until
+        // that read exists; Практика + Контент-хаб are removed — they are practitioner/content surfaces.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
-            ("role", Localizer["Disciplines.SectionRole"]),
-            ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
         };
         if (_practitioner)
-        {
-            ids.Add(("practice", Localizer["Disciplines.SectionPractice"]));
-            ids.Add(("contenthub", Localizer["Disciplines.SectionContentHub"]));
-        }
+            ids.Add(("role", Localizer["Disciplines.SectionRole"]));
+        ids.Add(("disciplines", Localizer["Disciplines.SectionDisciplines"]));
+        ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
+        ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
 
         _categories = ids
             .Select(x => new SettingsCategory(
@@ -140,20 +135,6 @@
         if (ShellGate.HardGateActive && id != "disciplines")
             return;
         _active = id;
-        EnterDockFor(id);
-    }
-
-    private void EnterDockFor(string id)
-    {
-        Dock.Enter(new DockContext(
-            OnSave: id == "disciplines" ? SubmitDisciplinesAsync : () => Task.CompletedTask,
-            SaveLabel: Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"],
-            OnClose: () => Nav.NavigateTo("/me/feed"),
-            CloseLabel: Localizer["Disciplines.Close"],
-            CloseEnabled: !ShellGate.HardGateActive,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: "Guide"));
-        UpdateCanSave();
     }
 
     private void Toggle(string name)
@@ -161,10 +142,7 @@
         if (!_selected.Add(name))
             _selected.Remove(name);
         RefreshCategories();
-        UpdateCanSave();
     }
-
-    private void UpdateCanSave() => Dock.SetCanSave(_active == "disciplines" && _selected.Count > 0);
 
     private async Task SubmitDisciplinesAsync()
     {
@@ -186,19 +164,11 @@
         finally { _saving = false; }
     }
 
-    private void OnDockChanged() => InvokeAsync(StateHasChanged);
-
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
         if (AuthenticationStateTask is null) return null;
         var state = await AuthenticationStateTask;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    public void Dispose()
-    {
-        Dock.Changed -= OnDockChanged;
-        Dock.Exit();
     }
 }

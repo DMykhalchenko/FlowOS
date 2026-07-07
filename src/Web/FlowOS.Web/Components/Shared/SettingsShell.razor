@@ -9,12 +9,18 @@
               OnActivate="@OnActivate" AriaLabel="@AriaLabel" />
     <FlowMasterDetail DetailOpen="true">
         <Master>
-            <ul class="ss-list" role="tablist" aria-label="@AriaLabel">
+            @* The wide master list — a secondary group nav beside the detail (the RING above is the one
+               ARIA tablist; this list is a plain navigation, not a second tablist). *@
+            <ul class="ss-list" aria-label="@AriaLabel">
                 @foreach (var c in Categories)
                 {
-                    <li class="ss-li @(c.Id == ActiveId ? "is-active" : null) @(c.Locked ? "is-locked" : null)"
-                        role="tab" aria-selected="@(c.Id == ActiveId ? "true" : "false")"
-                        @onclick="@(() => ActivateAsync(c))">@c.Label</li>
+                    <li>
+                        <button type="button"
+                                class="ss-li @(c.Id == ActiveId ? "is-active" : null) @(c.Locked ? "is-locked" : null)"
+                                disabled="@c.Locked"
+                                aria-current="@(c.Id == ActiveId ? "page" : null)"
+                                @onclick="@(() => ActivateAsync(c))">@c.Label</button>
+                    </li>
                 }
             </ul>
         </Master>

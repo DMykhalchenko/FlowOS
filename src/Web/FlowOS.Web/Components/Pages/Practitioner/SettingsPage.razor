@@ -9,29 +9,23 @@
 @using FlowOS.Web.Components.Shared.Settings
 @using FlowOS.Web.Practitioner
 @using Microsoft.AspNetCore.Authorization
-@inject ShellDockState Dock
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject IPractitionerClient PractitionerClient
 @inject PractitionerGateState Gate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
-@implements IDisposable
 
 <PageTitle>@Localizer["Settings.PageTitle"] — FlowOS</PageTitle>
 
 <div class="settings-surface">
-    @if (Dock.GuideOpen)
-    {
-        <div class="guide">
-            <p>@Localizer["Disciplines.GuideText"]</p>
-        </div>
-    }
-
-    <SettingsDrum Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
+    <SettingsShell Categories="_categories" ActiveId="@_active" OnActivate="SelectCategory" AriaLabel="@Localizer["Settings.PageTitle"]">
         @switch (_active)
         {
             case "security":
                 <SecuritySettingsBody />
+                break;
+            case "role":
+                <RolesSettingsBody />
                 break;
             case "disciplines":
                 @if (_loading)
@@ -40,14 +34,33 @@
                 }
                 else
                 {
+                    @if (ShellGate.HardGateActive)
+                    {
+                        <div class="guide">
+                            <p>@Localizer["Disciplines.GuideText"]</p>
+                        </div>
+                    }
                     <DisciplineChips Entries="_taxonomy" Selected="_selected" OnToggle="Toggle" Error="@_error" />
+                    @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). *@
+                    <div class="settings-save-row">
+                        <FlowButton Style="FlowButtonStyle.Primary"
+                                    Disabled="@(_selected.Count == 0 || _saving)"
+                                    Text="@Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"]"
+                                    Click="SubmitDisciplinesAsync" />
+                    </div>
                 }
                 break;
             case "practice":
                 <PracticeSettingsBody />
                 break;
+            case "notifications":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Notifications"]" />
+                break;
+            case "privacy":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Privacy"]" />
+                break;
         }
-    </SettingsDrum>
+    </SettingsShell>
 </div>
 
 @code {
@@ -68,10 +81,8 @@
 
     protected override void OnInitialized()
     {
-        Dock.Changed += OnDockChanged;
         _active = ShellGate.HardGateActive ? "disciplines" : (RequestedActive ?? "security");
         RefreshCategories();
-        EnterDockFor(_active);
     }
 
     protected override async Task OnInitializedAsync()
@@ -90,16 +101,21 @@
         _loading = false;
 
         RefreshCategories();
-        UpdateCanSave();
     }
 
     private void RefreshCategories()
     {
+        // Ratified practitioner ring (#2132): Безпека · Роль і студії · Дисципліни · Практика ·
+        // Сповіщення · Приватність. (Платіжна система + Підписка are independent-practitioner-only —
+        // deferred until that distinction is read; Контент-хаб removed.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
+            ("role", Localizer["Disciplines.SectionRole"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
+            ("notifications", Localizer["Settings.Section.Notifications"]),
+            ("privacy", Localizer["Settings.Section.Privacy"]),
         };
 
         _categories = ids
@@ -116,20 +132,6 @@
         if (ShellGate.HardGateActive && id != "disciplines")
             return;
         _active = id;
-        EnterDockFor(id);
-    }
-
-    private void EnterDockFor(string id)
-    {
-        Dock.Enter(new DockContext(
-            OnSave: id == "disciplines" ? SubmitDisciplinesAsync : () => Task.CompletedTask,
-            SaveLabel: Localizer[ShellGate.HardGateActive ? "Disciplines.SaveAndActivate" : "Disciplines.Save"],
-            OnClose: () => Nav.NavigateTo("/practitioner/profile"),
-            CloseLabel: Localizer["Disciplines.Close"],
-            CloseEnabled: !ShellGate.HardGateActive,
-            OnGuide: Dock.ToggleGuide,
-            GuideLabel: "Guide"));
-        UpdateCanSave();
     }
 
     private void Toggle(string name)
@@ -137,10 +139,7 @@
         if (!_selected.Add(name))
             _selected.Remove(name);
         RefreshCategories();
-        UpdateCanSave();
     }
-
-    private void UpdateCanSave() => Dock.SetCanSave(_active == "disciplines" && _selected.Count > 0);
 
     private async Task SubmitDisciplinesAsync()
     {
@@ -168,19 +167,11 @@
         finally { _saving = false; }
     }
 
-    private void OnDockChanged() => InvokeAsync(StateHasChanged);
-
     private async Task<PlatformActorId?> GetActorIdAsync()
     {
         if (AuthState is null) return null;
         var state = await AuthState;
         var value = state.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         return value is not null && Guid.TryParse(value, out var guid) ? new PlatformActorId(guid) : null;
-    }
-
-    public void Dispose()
-    {
-        Dock.Changed -= OnDockChanged;
-        Dock.Exit();
     }
 }
