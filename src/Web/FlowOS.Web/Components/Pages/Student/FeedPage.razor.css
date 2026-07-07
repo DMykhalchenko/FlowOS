@@ -29,24 +29,42 @@
        the content top regardless of how deeply FlowMasterDetail nests it — no cancel offset needed. */
     position: sticky;
     top: 0;
-    /* Thin band, no top border, NO bottom shadow (Smith 2026-07-07): the ring and the search fuse into
-       one plate — the ring's drop shadow used to cast onto the search and read as a gap. The toolbar's
-       own shadow (below it) separates the whole ring+search unit from the feed. */
-    padding-top: 4px;
-    padding-bottom: 2px;
+    /* Thin band, symmetric padding so the tabs sit balanced — equal breathing room above and below, not
+       top-heavy/clipped at the bottom (Smith 2026-07-07). The bottom padding is also the buffer the search
+       lands on (the .ftb pulls up onto it), so the search touches the ring's box edge, never its content. */
+    padding-top: 5px;
+    padding-bottom: 5px;
+    /* Thin hairline between the ring and the search (Smith 2026-07-07). On the ring so the ring's own
+       side-fade mask fades it at the edges to match — no full-width line poking past the faded band. */
+    border-bottom: 1px solid var(--line-1);
 }
 
-/* The toolbar is an opaque --paper-1 plate; lift it above the drum (which is pulled up behind it via
-   negative margin) so the top feed rows are occluded by it and read as sliding out from underneath. */
 .me-shell ::deep .ftb {
-    /* Sticky UNDER the ring so search stays pinned while the flat feed scrolls beneath it. top = the
-       ring's (now thinner) rendered height (4px + ~37px cell + 2px ≈ 43px) so the two --paper-1 plates
-       fuse with no gap (Smith 2026-07-07). */
+    /* The search JOINS the ring flush — same --paper-1 tone, no line, no shadow — exactly as the ring
+       joins the header (Smith 2026-07-07): one continuous plate, not a floating panel. Only rendered when
+       the feed has enough items to search.
+       margin-top pulls it up onto the ring's bottom padding edge (a residual ~9px flow gap remained even
+       with no margins on either); sticky top = the ring's rendered height (≈38px with symmetric padding)
+       so they stay flush when pinned too. */
     position: sticky;
-    top: 43px;
+    top: 39px;
     z-index: 1;
+    background: transparent;
+    margin-top: -9px;
+}
+
+/* The ring's side-fade lives on a BACKGROUND layer, not the plate itself (Smith 2026-07-07): the paper
+   edges fade to match the ring, while the лупа + placeholder (content, painted on top) stay fully crisp —
+   so symmetric padding is kept and the fade never touches the icon. */
+.me-shell ::deep .ftb::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: var(--paper-1);
-    box-shadow: 0 6px 12px -4px rgba(0, 0, 0, .06);
+    -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+            mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    pointer-events: none;
 }
 
 .me-empty {
@@ -179,30 +197,46 @@
     .fd-item::after { animation: none; width: 94%; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
-/* «вільно» — flat free-scroll, no wheel/recede, no focus emphasis */
+/* Flat free-scroll (Smith 2026-07-07): no 3D barrel/rotation/foreshortening, BUT it keeps the two
+   scroll-driven effects the reference has — the vertical vignette (rows fade in/out at the top & bottom
+   of the scrollport) and the «зараз» focus (the centred row lights its bottom border take + glow). */
 .fd-free {
     perspective: none;
     scroll-snap-type: none;
-    padding-block: 0;
-    /* No barrel pull-up on the flat feed (Smith 2026-07-07) — the first row sits directly under the
-       toolbar, not occluded behind it. */
+    /* No top pull-up; a bottom lead-out so the last rows can still scroll up into the focus band. */
     margin-top: 0;
-    -webkit-mask: none;
-    mask: none;
+    padding-block: 0 22vh;
+    /* Soft edge-mask cleaning the very top/bottom (the per-row opacity below does the real vignette). */
+    -webkit-mask: linear-gradient(to bottom, transparent, #000 34px, #000 calc(100% - 96px), transparent);
+    mask: linear-gradient(to bottom, transparent, #000 34px, #000 calc(100% - 96px), transparent);
 }
 
+/* Flat depth: opacity only, NO transform — rows dim toward the scrollport edges, full-contrast at the
+   centre. Same view() timeline as the barrel, without the distortion. */
 .fd-free .fd-item {
-    animation: none;
     transform: none;
-    opacity: 1;
+    animation: fd-flat-fade linear both;
+    animation-timeline: view(block);
+    animation-range: cover 0% cover 100%;
 }
 
+@keyframes fd-flat-fade {
+    0%   { opacity: .28; }
+    30%  { opacity: 1; }
+    70%  { opacity: 1; }
+    100% { opacity: .28; }
+}
+
+/* Focus line kept (drops the barrel's width convergence, keeps the take-lit centre = «зараз»). */
 .fd-free .fd-item::after {
-    animation: none;
     width: 94%;
-    background: var(--line-1);
-    box-shadow: none;
-    opacity: 1;
+}
+
+/* No scroll-timeline support → a flat, evenly-lit list (no vignette/focus, but readable). */
+@supports not (animation-timeline: view()) {
+    .fd-free { -webkit-mask: none; mask: none; padding-block: 0; }
+    .fd-free .fd-item { animation: none; opacity: 1; }
+    .fd-free .fd-item::after { animation: none; background: var(--line-1); box-shadow: none; opacity: 1; }
 }
 
 /* Empty feed → a suggested action, never a blank state */

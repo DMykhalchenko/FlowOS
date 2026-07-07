@@ -66,15 +66,18 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlowCard_DefaultItem_RendersDefaultClass()
+    public void FlowCard_DefaultItem_DerivesAnElementClass()
     {
+        // Smith 2026-07-07: an item with no AccentElement no longer falls to the grey «--default»; it
+        // derives a stable element from the class name so every avatar reads as a coloured discipline.
         var item = MakeItem();
         var cut = Render<FlowCard>(p => p
             .Add(c => c.Item, item)
             .Add(c => c.OnOpen, EventCallback.Empty));
 
-        Assert.Single(cut.FindAll(".fc-card--default"));
-        Assert.Empty(cut.FindAll(".fc-card--wood"));
+        Assert.Empty(cut.FindAll(".fc-card--default"));
+        Assert.Single(cut.FindAll(
+            ".fc-card--wood, .fc-card--fire, .fc-card--water, .fc-card--earth, .fc-card--metal"));
     }
 
     // ── Teacher aura + photo (#1987) ─────────────────────────────────────────
@@ -88,10 +91,12 @@ public sealed class FlowCardTests : FlowOSTestContext
     }
 
     [Fact]
-    public void FlowCard_WithoutAccentElement_RendersNoAura()
+    public void FlowCard_WithoutAccentElement_DerivesAura()
     {
+        // With no AccentElement the element is derived from the class name (Smith 2026-07-07), so the
+        // nebula aura still renders — the avatar is never grey.
         var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
-        Assert.DoesNotContain("nbo-", cut.Markup);
+        Assert.Contains("nbo-", cut.Markup);
     }
 
     // #2097 — focus = the person: the essence line (fc-title) is the teacher's NAME; the class + studio

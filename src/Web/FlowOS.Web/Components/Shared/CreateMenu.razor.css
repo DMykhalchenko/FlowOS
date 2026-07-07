@@ -1,0 +1,52 @@
+/* CreateMenu — the option sheet for the nested assist pattern. Mobile = bottom sheet over a scrim;
+   wide = a centred floating panel. Tone/shadow, no hard frame. */
+.cm-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(var(--paper-rgb), .4);
+}
+
+.cm-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 41;
+    background: var(--paper);
+    border-radius: 20px 20px 0 0;
+    padding: 8px 0 max(16px, env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 30px -16px rgba(0, 0, 0, .45);
+}
+
+.cm-grip {
+    width: 38px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-1);
+    margin: 6px auto 8px;
+}
+
+.cm-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--sumi-3);
+    padding: 0 16px 6px;
+}
+
+/* The option AssistRows keep their own line-rows; the last one drops its border via :last-child. */
+.cm-options ::deep .asr:last-child {
+    border-bottom: none;
+}
+
+@media (min-width: 720px) {
+    /* wide: a centred panel rather than an edge-to-edge sheet */
+    .cm-sheet {
+        left: 50%;
+        right: auto;
+        bottom: 24px;
+        width: 440px;
+        transform: translateX(-50%);
+        border-radius: 18px;
+    }
+}
