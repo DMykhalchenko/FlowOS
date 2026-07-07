@@ -100,6 +100,60 @@ public sealed class MembershipTests
             m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
     }
 
+    // ── Unlimited ────────────────────────────────────────────────────────
+
+    private static Membership Unlimited() =>
+        Membership.Create(Tenant, Client, "Unlimited", 0, Now.AddDays(-1), Future, isUnlimited: true);
+
+    [Fact]
+    public void Create_Unlimited_IgnoresVisitCount_SetsFlagAndZeroBalance()
+    {
+        var m = Unlimited();
+
+        Assert.True(m.IsUnlimited);
+        Assert.Equal(0, m.RemainingVisits);
+        var evt = Assert.Single(m.DomainEvents.OfType<MembershipActivated>());
+        Assert.Equal(0, evt.InitialVisits);
+    }
+
+    [Fact]
+    public void TryConsumeVisit_Unlimited_AllowsRepeatedConsumption_WithoutDecrementing()
+    {
+        var m = Unlimited();
+
+        for (var i = 0; i < 25; i++)
+            Assert.True(m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+
+        Assert.Equal(0, m.RemainingVisits);
+        Assert.Equal(25, m.DomainEvents.OfType<VisitConsumed>().Count());
+        Assert.All(m.DomainEvents.OfType<VisitConsumed>(), e => Assert.Equal(0, e.RemainingVisitsAfter));
+    }
+
+    [Fact]
+    public void TryConsumeVisit_Unlimited_PastValidUntil_Throws()
+    {
+        var m = Membership.Create(Tenant, Client, "Unlimited", 0, Now.AddDays(-10), Now.AddDays(-1), isUnlimited: true);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+    }
+
+    [Fact]
+    public void TryConsumeVisit_Unlimited_Suspended_Throws()
+    {
+        var m = Unlimited();
+        m.Suspend("admin_action");
+
+        Assert.Throws<InvalidOperationException>(() =>
+            m.TryConsumeVisit(Guid.NewGuid(), Guid.NewGuid(), Now));
+    }
+
+    [Fact]
+    public void IsValidAt_Unlimited_ZeroBalance_ReturnsTrue()
+    {
+        Assert.True(Unlimited().IsValidAt(Now));
+    }
+
     // ── Suspend ──────────────────────────────────────────────────────────
 
     [Fact]

@@ -14,6 +14,14 @@ public sealed class Membership : ITenantOwned
     public MembershipClientId ClientId { get; private set; }
     public string PlanName { get; private set; } = string.Empty;
     public int RemainingVisits { get; private set; }
+
+    /// <summary>
+    /// When true the membership is bounded only by <see cref="ValidUntil"/> / <see cref="Status"/>,
+    /// not by a visit count. <see cref="RemainingVisits"/> is not meaningful for an unlimited
+    /// membership (held at 0) and never gates consumption.
+    /// </summary>
+    public bool IsUnlimited { get; private set; }
+
     public MembershipStatus Status { get; private set; }
     public DateTimeOffset ValidFrom { get; private set; }
     public DateTimeOffset ValidUntil { get; private set; }
@@ -29,6 +37,7 @@ public sealed class Membership : ITenantOwned
         MembershipClientId clientId,
         string planName,
         int visits,
+        bool isUnlimited,
         DateTimeOffset validFrom,
         DateTimeOffset validUntil)
     {
@@ -37,6 +46,7 @@ public sealed class Membership : ITenantOwned
         ClientId = clientId;
         PlanName = planName;
         RemainingVisits = visits;
+        IsUnlimited = isUnlimited;
         Status = MembershipStatus.Active;
         ValidFrom = validFrom;
         ValidUntil = validUntil;
@@ -48,19 +58,23 @@ public sealed class Membership : ITenantOwned
         string planName,
         int visits,
         DateTimeOffset validFrom,
-        DateTimeOffset validUntil)
+        DateTimeOffset validUntil,
+        bool isUnlimited = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(planName);
 
-        if (visits <= 0)
+        // Unlimited memberships ignore the visit count; count-based ones must have at least one visit.
+        if (!isUnlimited && visits <= 0)
             throw new InvalidOperationException("membership.visits_invalid");
 
         if (validUntil <= validFrom)
             throw new InvalidOperationException("membership.invalid_validity_period");
 
-        var membership = new Membership(MembershipId.New(), tenantId, clientId, planName, visits, validFrom, validUntil);
+        var initialVisits = isUnlimited ? 0 : visits;
+        var membership = new Membership(
+            MembershipId.New(), tenantId, clientId, planName, initialVisits, isUnlimited, validFrom, validUntil);
         membership._events.Add(new MembershipActivated(
-            tenantId, membership.Id, clientId, planName, visits, validFrom, validUntil, DateTimeOffset.UtcNow));
+            tenantId, membership.Id, clientId, planName, initialVisits, validFrom, validUntil, DateTimeOffset.UtcNow));
         return membership;
     }
 
@@ -102,15 +116,20 @@ public sealed class Membership : ITenantOwned
         if (Status == MembershipStatus.Suspended)
             throw new InvalidOperationException("membership.inactive");
 
-        if (RemainingVisits <= 0)
-            throw new InvalidOperationException("membership.visits_exhausted");
+        // Unlimited: bounded only by validity/status above — never decrement, still record the visit.
+        if (!IsUnlimited)
+        {
+            if (RemainingVisits <= 0)
+                throw new InvalidOperationException("membership.visits_exhausted");
 
-        RemainingVisits -= 1;
+            RemainingVisits -= 1;
+        }
+
         _consumedAttendances.Add(attendanceId);
         _events.Add(new VisitConsumed(TenantId, Id, attendanceId, bookingId, RemainingVisits, now));
         return true;
     }
 
     public bool IsValidAt(DateTimeOffset now) =>
-        Status == MembershipStatus.Active && now >= ValidFrom && now <= ValidUntil && RemainingVisits > 0;
+        Status == MembershipStatus.Active && now >= ValidFrom && now <= ValidUntil && (IsUnlimited || RemainingVisits > 0);
 }

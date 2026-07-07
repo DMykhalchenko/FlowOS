@@ -115,6 +115,17 @@ public sealed class MembershipApplicationTests
     }
 
     [Fact]
+    public async Task CreateMembership_Unlimited_IgnoresVisits_ReturnsActiveDto()
+    {
+        var repo = new FakeMembershipRepository();
+        var dto = await new CreateMembershipHandler(repo).HandleAsync(
+            new CreateMembershipCommand(Tenant, Client, "Unlimited", 0, Now, Now.AddMonths(1), IsUnlimited: true),
+            CancellationToken.None);
+        Assert.Equal("Active", dto.Status);
+        Assert.Equal(0, dto.RemainingVisits);
+    }
+
+    [Fact]
     public async Task CreateMembership_InvalidVisits_Throws()
     {
         var repo = new FakeMembershipRepository();

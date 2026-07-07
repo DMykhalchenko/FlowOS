@@ -1072,6 +1072,15 @@
   <data name="CreateMembership.VisitCountPlaceholder" xml:space="preserve">
     <value>10</value>
   </data>
+  <data name="CreateMembership.Kind" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="CreateMembership.KindCount" xml:space="preserve">
+    <value>За кількістю</value>
+  </data>
+  <data name="CreateMembership.KindUnlimited" xml:space="preserve">
+    <value>Безліміт</value>
+  </data>
   <data name="CreateMembership.ValidFrom" xml:space="preserve">
     <value>Дійсний з</value>
   </data>

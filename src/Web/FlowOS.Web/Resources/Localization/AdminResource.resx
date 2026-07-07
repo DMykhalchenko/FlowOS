@@ -1072,6 +1072,15 @@
   <data name="CreateMembership.VisitCountPlaceholder" xml:space="preserve">
     <value>10</value>
   </data>
+  <data name="CreateMembership.Kind" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CreateMembership.KindCount" xml:space="preserve">
+    <value>By visits</value>
+  </data>
+  <data name="CreateMembership.KindUnlimited" xml:space="preserve">
+    <value>Unlimited</value>
+  </data>
   <data name="CreateMembership.ValidFrom" xml:space="preserve">
     <value>Valid from</value>
   </data>

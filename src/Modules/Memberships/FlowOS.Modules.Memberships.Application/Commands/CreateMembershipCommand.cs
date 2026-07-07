@@ -11,7 +11,8 @@ public sealed record CreateMembershipCommand(
     string PlanName,
     int Visits,
     DateTimeOffset ValidFrom,
-    DateTimeOffset ValidUntil);
+    DateTimeOffset ValidUntil,
+    bool IsUnlimited = false);
 
 public sealed class CreateMembershipHandler
 {
@@ -22,7 +23,7 @@ public sealed class CreateMembershipHandler
     {
         var membership = Membership.Create(
             command.TenantId, command.ClientId, command.PlanName,
-            command.Visits, command.ValidFrom, command.ValidUntil);
+            command.Visits, command.ValidFrom, command.ValidUntil, command.IsUnlimited);
         await _repository.AddAsync(membership, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return MembershipDto.From(membership);

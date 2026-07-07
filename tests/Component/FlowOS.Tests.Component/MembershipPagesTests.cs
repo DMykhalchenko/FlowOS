@@ -131,6 +131,38 @@ public sealed class MembershipPagesTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Should_Create_Unlimited_Membership_HidingVisitsField()
+    {
+        var tenantId = Guid.NewGuid();
+        var clientId = Guid.NewGuid();
+        _crmClient.ClientsByTenant[tenantId] = [SeedClient(clientId)];
+
+        var cut = RenderCreateMembershipPage(tenantId);
+        cut.FindAll("button").First(b => b.TextContent.Contains("Search", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Contains("Marta Doroshenko", cut.Markup));
+        cut.FindAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.Find("input[name=membership-plan-name]").Change("Unlimited monthly");
+        // Count-based by default → the visits field is present.
+        Assert.NotEmpty(cut.FindAll("input[name=membership-visits]"));
+
+        // Flip the «Type» segmented toggle to «Unlimited» — the visits field disappears.
+        cut.FindAll("button").First(b => b.TextContent.Contains("Unlimited", StringComparison.OrdinalIgnoreCase)).Click();
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll("input[name=membership-visits]")));
+
+        cut.Find("input[name=membership-valid-from]").Change("2026-06-06T09:00:00Z");
+        cut.Find("input[name=membership-valid-until]").Change("2026-08-06T09:00:00Z");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_membershipClient.CreatedIsUnlimited);
+            Assert.Equal(0, _membershipClient.CreatedVisits);
+            Assert.Equal(clientId, _membershipClient.CreatedClientId);
+        });
+    }
+
+    [Fact]
     public async Task Should_Suspend_Membership_With_Reason_For_Current_Tenant()
     {
         var tenantId = Guid.NewGuid();
@@ -268,6 +300,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public Guid? CreatedClientId { get; private set; }
         public string CreatedPlanName { get; private set; } = string.Empty;
         public int CreatedVisits { get; private set; }
+        public bool CreatedIsUnlimited { get; private set; }
         public Guid? SuspendedMembershipId { get; private set; }
         public string SuspendedReasonCode { get; private set; } = string.Empty;
 
@@ -292,12 +325,14 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             int visits,
             DateTimeOffset validFrom,
             DateTimeOffset validUntil,
+            bool isUnlimited,
             CancellationToken cancellationToken)
         {
             LastTenantId = tenantId.Value;
             CreatedClientId = clientId;
             CreatedPlanName = planName;
             CreatedVisits = visits;
+            CreatedIsUnlimited = isUnlimited;
             return Task.FromResult(new MembershipDto(Guid.NewGuid(), clientId, planName, visits, "Active", validFrom, validUntil));
         }
 
