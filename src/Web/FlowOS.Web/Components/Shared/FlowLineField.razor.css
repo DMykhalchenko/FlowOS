@@ -8,6 +8,8 @@
 /* Input — no box, only bottom border */
 .lf-input {
     width: 100%;
+    min-height: 44px; /* touch target floor (#2135) — the visible underline stays thin, only the hit area grows */
+    box-sizing: border-box;
     border: none;
     /* faint resting line (--line) so the lit --take grow-bar clearly reads as the active state */
     border-bottom: 1.5px solid var(--line);
