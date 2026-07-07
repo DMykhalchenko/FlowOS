@@ -1,0 +1,67 @@
+# ProfileEventRow — spec
+
+| field | value |
+|---|---|
+| **Type** | `ProfileEventRow` |
+| **Source** | `src/Web/FlowOS.Web/Components/Shared/ProfileEventRow.razor` (+ `.razor.css`) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §6 — the **light static sibling** of `FlowFeedItem` (fc-card) · TRC-FEED-VOCAB-001 |
+| **Vocabulary** | FeedItem (retrospective / list variant) |
+| **Mockup** | [`./mockup.html`](./mockup.html) |
+| **Эталон** | `pages/me/profile/mockup.html` · `pages/practitioner/profile/mockup.html` (ratified smith 2026-07-07, #2131/#2139) |
+| **Status** | spec-done (ratified direction; smith + Zenbook blessed the split, 2026-07-07) |
+
+The **retrospective profile-list row** — a deliberately **lighter, static** relative of [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`), for the role-scoped event lists on the **Profile** hero (§5a): a student's «Останні заняття», a teacher's «Де викладала», a host's «Заняття у студії».
+
+**Why a separate component, not a `FlowCard` variant (smith + Zenbook, 2026-07-07).** The profile list row is a *different object* from the live feed card: it is **static** (no «зараз» focus, no perspective drum, no `Depth`), **capacity-less** and **chevron-less** (it is a record, not a next-move), and **smaller** (36px avatar vs the fc-card tuning-fork 48/56px). Forcing these into `FlowCard` would fork its one-`--accent` sizing law (§6) with conditional branches. `ProfileEventRow` instead **shares the row-law primitives** — `FlowAvatar` (aura + discipline element-tint), the washi tokens, the hairline-bottom composition — while staying a thin, purpose-built list row. It is the §6 *light sibling*, not a parallel pattern.
+
+## API
+
+| Parameter | Type | Default | Purpose |
+|---|---|---|---|
+| `Focus` | `ProfileEventFocus` | `Teacher` | `Teacher` → circular avatar, **essence = the person** (teacher name). `Studio` → **squircle** avatar (`border-radius: 33%` — reads as *place, not person*), essence = the **studio** name. |
+| `Element` | `string?` | — | Discipline element (`wood/fire/water/earth/metal`) driving the avatar aura tint. Absent → neutral. |
+| `Initial` | `string` | `"?"` | Avatar glyph (first letter) when no photo. |
+| `AvatarRef` | `string?` | — | Optional photo; else `Initial`. |
+| `Context` | `string?` | — | Eyebrow above the title (`fd-ctx`) — e.g. `studio — city · discipline` (teacher-focus) or `discipline · city` (studio-focus) or `зал · discipline` (host). |
+| `Title` | `string` | — *(EditorRequired)* | The essence (`fd-title`) — the focused subject's name (teacher or studio). |
+| `Detail` | `string?` | — | Secondary line under the title (`fd-det`) — date/time, or the class name (studio-focus). |
+| `Trailing` | `string?` | — | Right-edge text (`fd-when`) — a relative day/time. Ignored when `Completed` (see below). |
+| `Completed` | `bool` | `false` | Retrospective (attended/taught) row: **grayscales** the avatar and renders a fixed **`✓ Відвідано`** marker on the right edge (`fd-status`) instead of `Trailing`. |
+
+EventCallbacks: none — the row is **static** (no open action; the profile list is a record, not a navigation surface). Slots: none — fully data-driven.
+
+## Composition & law
+
+- **Composes** `FlowAvatar` (thin ring + discipline aura; the same identity primitive `FlowCard` uses) at **36px**, grayscaled when `Completed`. `Focus="Studio"` renders the squircle (`--sq`) form.
+- **Row law (§6):** icon/avatar · body (`Context` eyebrow · `Title` essence · `Detail`) · trailing (`Trailing` / `✓ Відвідано`), a **hairline bottom border** only — no card fill, frame, or shadow. Retrospective rows sit at reduced opacity (`~.7`) — they have receded into the past.
+- **No** `Depth`/perspective, **no** capacity dots, **no** open chevron — the three things that make `FlowCard` a live-feed object and that this row deliberately drops.
+- **Focus = the person** stays the default (§6, #2097): teacher-focus is the norm; `Focus="Studio"` is the owner-context inversion (a teacher's own «Де викладала» list, where the person is constant — the profile owner — so the *studio* becomes the varying subject).
+
+## Per-lens usage (from the эталон)
+
+| Profile list | `Focus` | `Completed` | Context | Title | Detail | Trailing |
+|---|---|---|---|---|---|---|
+| Student «Останні заняття» | `Teacher` | `true` | `studio — city · discipline` | teacher name | date · time | `✓ Відвідано` |
+| Teacher «Де викладала» | `Studio` | `false` | `discipline · city` | studio name | class name | day / time |
+| Host «Заняття у студії» | `Teacher` | `false` | `зал · discipline` | teacher name | date | time |
+
+## States
+
+`default` (per lens) · `completed` (grayscale avatar + `✓ Відвідано`). Lists own their **empty** state (a message + a relevant action) and **loading** skeleton at the page level, not in this row.
+
+## Accessibility
+
+- Static row: `role="listitem"` inside the list's `role="list"`; no interactive control (nothing to tab to).
+- Colour is never the only signal — the `✓` glyph accompanies «Відвідано»; the element aura is decorative. AA contrast on title/context in both themes.
+- `prefers-reduced-motion` / `prefers-contrast` respected (static; deepen tone, no added lines).
+
+## Discrepancies / backlog
+
+- **Data source pending** — the three lists need the `ProfileHero` read-model extension (**#2150**: attended-events, taught-events, host halls). Until it lands, the page ships the row + **empty states**; live data wires on #2150 merge.
+- Photo avatars (`AvatarRef`) render once profile media refs are threaded through the read-model.
+
+## Related
+
+- [`FlowFeedItem`](../FlowFeedItem/spec.md) (`FlowCard`) — the live-feed sibling this row is deliberately lighter than.
+- [`Profile`](../Profile/spec.md) — the hero this row's lists sit below (button row retired, #2131).
+- Pages: `pages/me/profile`, `pages/practitioner/profile`.

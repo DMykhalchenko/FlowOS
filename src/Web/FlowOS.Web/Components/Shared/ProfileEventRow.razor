@@ -1,0 +1,68 @@
+@* ProfileEventRow — the light static sibling of FlowFeedItem (fc-card), component-canon §6.
+   Role-scoped retrospective lists on the Profile hero (§5a): student «Останні заняття»,
+   teacher «Де викладала», host «Заняття у студії». No capacity, chevron, or perspective. *@
+
+<div class="per @_focusClass @(Completed ? "per--completed" : "")" role="listitem">
+    <span class="per-av @_squircleClass per-av--@_element" aria-hidden="true">@_initial</span>
+    <div class="per-body">
+        @if (!string.IsNullOrEmpty(Context))
+        {
+            <div class="per-ctx">@Context</div>
+        }
+        <div class="per-title">@Title</div>
+        @if (!string.IsNullOrEmpty(Detail))
+        {
+            <div class="per-det">@Detail</div>
+        }
+    </div>
+    @if (Completed)
+    {
+        <span class="per-status">@CompletedLabel</span>
+    }
+    else if (!string.IsNullOrEmpty(Trailing))
+    {
+        <span class="per-when">@Trailing</span>
+    }
+</div>
+
+@code {
+    private static readonly string[] Elements = ["wood", "fire", "water", "earth", "metal"];
+
+    [Parameter] public ProfileEventFocus Focus { get; set; } = ProfileEventFocus.Teacher;
+
+    /// Discipline element (wood/fire/water/earth/metal) driving the avatar tint; absent → neutral.
+    [Parameter] public string? Element { get; set; }
+
+    /// Avatar glyph (first letter) when no photo.
+    [Parameter] public string Initial { get; set; } = "?";
+
+    [Parameter] public string? Context { get; set; }
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter] public string? Detail { get; set; }
+
+    /// Right-edge relative day/time. A newline splits it across two lines (e.g. "завтра\n09:00").
+    /// Ignored when Completed.
+    [Parameter] public string? Trailing { get; set; }
+
+    /// Retrospective (attended) row: grayscales the avatar and shows the CompletedLabel marker.
+    [Parameter] public bool Completed { get; set; }
+
+    /// The «✓ …» marker text shown on the right when Completed (the glyph is added by CSS).
+    [Parameter] public string CompletedLabel { get; set; } = "Відвідано";
+
+    private string _element = "neutral";
+    private string _initial = "?";
+    private string _focusClass = "per--teacher";
+    private string _squircleClass = string.Empty;
+
+    protected override void OnParametersSet()
+    {
+        var e = Element?.ToLowerInvariant();
+        _element = e is not null && Array.IndexOf(Elements, e) >= 0 ? e : "neutral";
+        _initial = string.IsNullOrEmpty(Initial) ? "?" : Initial[..1].ToUpperInvariant();
+        _focusClass = Focus == ProfileEventFocus.Studio ? "per--studio" : "per--teacher";
+        _squircleClass = Focus == ProfileEventFocus.Studio ? "per-av--sq" : string.Empty;
+    }
+}

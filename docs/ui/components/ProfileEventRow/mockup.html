@@ -1,0 +1,103 @@
+<!-- Mockup for docs/ui/components/ProfileEventRow/spec.md — the light static sibling of FlowFeedItem (fc-card).
+     Tokens linked from radzen-theme.css (provenance); light/dark via [data-theme].
+     Ratified эталон: pages/me/profile/mockup.html + pages/practitioner/profile/mockup.html (#2131/#2139).
+     Shows the three lenses: Teacher+Completed (student list), Studio (teacher list), Teacher (host list). -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Mockup — ProfileEventRow</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
+<style>
+* { box-sizing: border-box; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:60px; }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
+.theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
+.theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
+.shell { max-width:460px; margin:0 auto; padding:24px 16px; }
+.eb { font-family:var(--serif); font-size:13px; color:var(--sumi-2); margin:28px 4px 6px; }
+.eb:first-of-type { margin-top:8px; }
+
+/* ProfileEventRow — feed row law (component-canon §6), light static sibling of fc-card. */
+.per { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:12px 4px; opacity:.7; }
+.per-av { width:36px; height:36px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--sumi); border:1.5px solid var(--sumi-4); }
+.per-av--sq { border-radius:33%; }               /* Focus=Studio — squircle, reads as place not person */
+.per--completed .per-av { filter:grayscale(.4); } /* retrospective attended row */
+.per-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.per-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.per-av--water{ border-color:var(--water);background:radial-gradient(circle, color-mix(in srgb, var(--water) 22%, transparent), transparent 70%); }
+.per-body { flex:1; min-width:0; }
+.per-ctx { font-size:11px; color:var(--sumi-3); }
+.per-title { font-size:var(--text-md); font-weight:700; margin:1px 0; color:var(--sumi); }
+.per-det { font-size:12px; color:var(--sumi-2); }
+.per-when { font:600 12px var(--num); color:var(--sumi-2); flex:0 0 auto; text-align:right; }
+.per-status { font-size:11px; color:var(--sumi-3); flex:0 0 auto; text-align:right; }
+.per-status::before { content:'✓ '; }
+.note { max-width:460px; margin:0 auto; padding:0 16px; font-size:11px; color:var(--sumi-3); }
+</style>
+</head>
+<body>
+<div class="theme-toggle">
+  <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
+  <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+</div>
+
+<div class="shell" role="list">
+  <p class="eb">Teacher-focus · Completed — student «Останні заняття»</p>
+  <div class="per per--completed" role="listitem">
+    <div class="per-av per-av--fire">Х</div>
+    <div class="per-body">
+      <div class="per-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div>
+      <div class="per-title">Харитина Мамій</div>
+      <div class="per-det">понеділок, 26 травня · 18:00–19:00</div>
+    </div>
+    <span class="per-status">Відвідано</span>
+  </div>
+  <div class="per per--completed" role="listitem">
+    <div class="per-av per-av--wood">К</div>
+    <div class="per-body">
+      <div class="per-ctx">Prana Pilates — Львів · Пранаяма</div>
+      <div class="per-title">Корнелій Петришин</div>
+      <div class="per-det">субота, 24 травня · 09:00–10:00</div>
+    </div>
+    <span class="per-status">Відвідано</span>
+  </div>
+
+  <p class="eb">Studio-focus — teacher «Де викладала»</p>
+  <div class="per" role="listitem">
+    <div class="per-av per-av--sq per-av--wood">S</div>
+    <div class="per-body">
+      <div class="per-ctx">Йога · Київ</div>
+      <div class="per-title">Sunrise Yoga</div>
+      <div class="per-det">Вечірня Виньяса</div>
+    </div>
+    <span class="per-when">завтра<br>09:00</span>
+  </div>
+  <div class="per" role="listitem">
+    <div class="per-av per-av--sq per-av--water">P</div>
+    <div class="per-body">
+      <div class="per-ctx">Пілатес · Львів</div>
+      <div class="per-title">Prana Pilates</div>
+      <div class="per-det">Ранкова Хатха</div>
+    </div>
+    <span class="per-when">пт<br>18:00</span>
+  </div>
+
+  <p class="eb">Teacher-focus — host «Заняття у студії»</p>
+  <div class="per" role="listitem">
+    <div class="per-av per-av--fire">Х</div>
+    <div class="per-body">
+      <div class="per-ctx">Зал А · Вечірня Виньяса</div>
+      <div class="per-title">Харитина Мамій</div>
+      <div class="per-det">четвер, 5 червня</div>
+    </div>
+    <span class="per-when">18:00</span>
+  </div>
+</div>
+<p class="note">36px avatar · no capacity dots · no chevron · no perspective drum — the deliberately-lighter §6 sibling of fc-card. Retrospective rows sit at reduced opacity.</p>
+
+<script>
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+</script>
+</body>
+</html>

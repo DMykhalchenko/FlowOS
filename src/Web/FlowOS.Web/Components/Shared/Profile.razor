@@ -1,8 +1,9 @@
 @* Profile — the canonical role-projection surface (page-canon §5a). One presentational component,
    rendered for any role (Учень · Практик · Хост) and either viewing angle (own = editable affordances;
    peer = read-only). Identity hero (nebula aura + frosted avatar + name + role + disciplines + meta),
-   a FlowPlate→menu of role actions (passed in by the page, never full-width — component-canon §4), and
-   the horizontal <Gallery> feed-drum (§6a; practitioner & host only — a student carries no gallery).
+   optional role content below the hero (about text, host halls), the horizontal <Gallery> feed-drum
+   (§6a; practitioner & host only — a student carries no gallery), and the role-scoped event list
+   (ProfileEventRow). No action row — the profile is identity + a list, not an action surface (#2131).
    On one's OWN profile the avatar and location are inline-editable (the only edit affordances; structured
    config lives in settings). Довіра is never rendered here; there are no reviews. *@
 
@@ -10,7 +11,9 @@
 
 <div class="pf">
     <div class="pf-hero pf-hero--@PrimaryElement">
-        <div class="pf-nebula" aria-hidden="true"></div>
+        <div class="pf-nebula" aria-hidden="true">
+            <FlowAvatar Ambient="true" FirstLetter="@Initial" Disciplines="@AuraWeights" Practice="@Practice" />
+        </div>
         <div class="pf-hero-content">
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)
@@ -72,13 +75,9 @@
         </div>
     </div>
 
-    @if (Actions is not null)
+    @if (AboutContent is not null)
     {
-        <div class="pf-plate-wrap">
-            <FlowPlate Class="pf-plate" Role="toolbar" AriaLabel="@ActionsAriaLabel">
-                @Actions
-            </FlowPlate>
-        </div>
+        <div class="pf-about-wrap">@AboutContent</div>
     }
 
     @if (ShowGallery && GalleryRefs.Count > 0)
@@ -86,6 +85,11 @@
         <div class="pf-gallery-wrap">
             <Gallery Items="GalleryImageSrcs" Label="@GalleryLabel" Alt="@GalleryAlt" />
         </div>
+    }
+
+    @if (ListContent is not null)
+    {
+        <div class="pf-list-wrap">@ListContent</div>
     }
 </div>
 
@@ -109,9 +113,10 @@
     [Parameter] public string? GalleryLabel { get; set; }
     [Parameter] public string? GalleryAlt { get; set; }
 
-    /// <summary>Role actions, supplied by the host page as FlowPlate children (links/buttons with real targets).</summary>
-    [Parameter] public RenderFragment? Actions { get; set; }
-    [Parameter] public string? ActionsAriaLabel { get; set; }
+    /// <summary>Role content below the hero, before the gallery — «про себе» text, host halls (#2131 — replaces the retired action row).</summary>
+    [Parameter] public RenderFragment? AboutContent { get; set; }
+    /// <summary>The role-scoped event list, rendered after the gallery (built from <see cref="ProfileEventRow"/>).</summary>
+    [Parameter] public RenderFragment? ListContent { get; set; }
 
     // Own-mode editing (page-canon §5a: "own profile = editable"). Off for a peer/read-only view.
     [Parameter] public bool OwnEditable { get; set; }

@@ -1,0 +1,74 @@
+using FlowOS.Web.Components.Shared;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// ProfileEventRow — the light static sibling of FlowFeedItem (component-canon §6): teacher/studio
+// focus, a completed (attended) variant, and NONE of fc-card's live-feed affordances.
+public sealed class ProfileEventRowTests : FlowOSTestContext
+{
+    [Fact]
+    public void TeacherFocus_RendersCircleAvatar_PersonTitle_NoSquircle()
+    {
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Focus, ProfileEventFocus.Teacher)
+            .Add(p => p.Element, "fire")
+            .Add(p => p.Initial, "Х")
+            .Add(p => p.Context, "Зал А · Вечірня Виньяса")
+            .Add(p => p.Title, "Харитина Мамій")
+            .Add(p => p.Trailing, "18:00"));
+
+        var av = cut.Find(".per-av");
+        Assert.DoesNotContain("per-av--sq", av.GetAttribute("class"));
+        Assert.Contains("per-av--fire", av.GetAttribute("class"));
+        Assert.Equal("Харитина Мамій", cut.Find(".per-title").TextContent);
+        Assert.Equal("18:00", cut.Find(".per-when").TextContent);
+    }
+
+    [Fact]
+    public void StudioFocus_RendersSquircleAvatar()
+    {
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Focus, ProfileEventFocus.Studio)
+            .Add(p => p.Element, "wood")
+            .Add(p => p.Title, "Sunrise Yoga"));
+
+        Assert.Contains("per-av--sq", cut.Find(".per-av").GetAttribute("class"));
+        Assert.Equal("Sunrise Yoga", cut.Find(".per-title").TextContent);
+    }
+
+    [Fact]
+    public void Completed_MarksRow_ShowsAttended_NoTrailingWhen()
+    {
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Completed, true)
+            .Add(p => p.Title, "Корнелій Петришин")
+            .Add(p => p.Trailing, "18:00")); // ignored when Completed
+
+        Assert.Contains("per--completed", cut.Find(".per").GetAttribute("class"));
+        Assert.Contains("Відвідано", cut.Find(".per-status").TextContent);
+        Assert.Empty(cut.FindAll(".per-when")); // Trailing suppressed by Completed
+    }
+
+    [Fact]
+    public void UnknownElement_FallsBackToNeutral()
+    {
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Element, "plasma")
+            .Add(p => p.Title, "X"));
+
+        Assert.Contains("per-av--neutral", cut.Find(".per-av").GetAttribute("class"));
+    }
+
+    [Fact]
+    public void IsALightSibling_NoCapacityDots_NoChevron_NoOpenButton()
+    {
+        var cut = Render<ProfileEventRow>(ps => ps
+            .Add(p => p.Title, "Sunrise Yoga")
+            .Add(p => p.Trailing, "завтра\n09:00"));
+
+        Assert.Empty(cut.FindAll(".fc-dot"));   // no capacity meter
+        Assert.Empty(cut.FindAll(".fc-open"));  // no open-detail chevron
+        Assert.Empty(cut.FindAll("button"));    // static record — nothing interactive
+    }
+}

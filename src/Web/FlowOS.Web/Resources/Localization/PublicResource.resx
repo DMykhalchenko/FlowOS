@@ -652,6 +652,24 @@
   <data name="ProfileSocial.NoProfile" xml:space="preserve">
     <value>Your practitioner profile isn't set up yet.</value>
   </data>
+  <data name="ProfileSocial.RecentClasses" xml:space="preserve">
+    <value>Recent classes</value>
+  </data>
+  <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
+    <value>No attended classes yet.</value>
+  </data>
+  <data name="ProfileSocial.TaughtAt" xml:space="preserve">
+    <value>Taught at</value>
+  </data>
+  <data name="ProfileSocial.TaughtAtEmpty" xml:space="preserve">
+    <value>No classes taught yet.</value>
+  </data>
+  <data name="ProfileSocial.StudioClasses" xml:space="preserve">
+    <value>Studio classes</value>
+  </data>
+  <data name="ProfileSocial.StudioClassesEmpty" xml:space="preserve">
+    <value>No studio classes yet.</value>
+  </data>
   <data name="ProfileSocial.CreateLink" xml:space="preserve">
     <value>Set up profile</value>
   </data>

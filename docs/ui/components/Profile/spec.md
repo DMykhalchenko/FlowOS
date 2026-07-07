@@ -18,21 +18,21 @@ The canonical **role-projection surface** — **one** presentational component r
 | `DisplayName` (req) · `RoleLabel` · `Disciplines` · `PrimaryElement` | string | Identity + element tint (`wood/fire/earth/metal/water`). |
 | `AvatarRef` | string? | Photo; else initial. |
 | `MetaPrimary` (`· `-joined) · `MetaSecondary` | list/string | Location · practice-time · counts; second line (e.g. «відвідано N занять»). |
-| `Actions` · `ActionsAriaLabel` | RenderFragment | Role actions as **`FlowPlate` children** — never full-width (§4). |
+| *(retired #2131)* | — | The former per-role action row (`Actions` / `FlowPlate`) is **removed** — the profile is identity + a role-scoped event list, not an action surface. Below the hero: role content → the role's event list via [`ProfileEventRow`](../ProfileEventRow/spec.md). |
 | `ShowGallery` · `GalleryRefs` | bool/list | Horizontal `Gallery` drum — **practitioner & host only** (a student carries no gallery). |
 | `OwnEditable` · `Location` · `OnAvatarSelected` · `OnLocationSaved` | — | Own-mode: avatar upload + inline location edit — **the only edit affordances** (structured config lives in settings). |
 
 ## Behaviour (§5a / §7)
 
 - **Identity hero:** a **nebula aura** that **fills the hero as an ambient background** (the person's discipline colours, wispy clouds bleeding past the hero sides and running its full height — §7 profile hero variant) — **not** a small clipped blob behind the avatar. The clouds fade to transparent so the hero's `overflow:hidden` clip lands on transparent pixels (no hard edge). It sits behind a **frosted avatar** (the ratified **thin ring + discipline-light aura**, no nebula) + name + role + disciplines + meta.
-- **Grows per role:** student = hero + minimal meta, **no gallery, no creator actions**; practitioner/host = + `Gallery` drum + role-action `FlowPlate`. Same component, more surfaces unlocked.
-- **Actions** grouped on a `FlowPlate` → menu (never a stack of full-width buttons); primary = take colour only (accent C).
+- **Grows per role (ratified #2131 — no button row):** student = hero + minimal meta + «Останні заняття» (completed events, teacher-focus), **no gallery**; teacher = + «про себе» text + `Gallery` drum + «Де викладала» (studio-focus); host = + halls (name · capacity) + «Заняття у студії» (teacher-focus). The role-scoped event lists render via [`ProfileEventRow`](../ProfileEventRow/spec.md). Same component, more surfaces unlocked.
+- **Below-hero order:** teacher/host = «про себе» → (host: halls) → `Gallery` drum → the role's event list; student = «Останні заняття» directly (no gallery). Each list owns its empty/loading state.
 - **Own vs peer:** peer → read-only. **Own → an edit FORM available to the owner** (page-canon §5a): the profile's editable fields open in the **§4a editing surface** — a category **drum** (Фото · Основне · Дисципліни · Галерея) with the **contextual dock** (Закрити · Guide · Зберегти, Зберегти = take accent). The hero's inline avatar + location are quick-edits; the full **edit form** is the structured owner surface for name/handle, disciplines, bio, location, and gallery. (Deep account config still lives in settings — the edit form is profile-scoped.)
 - **Довіра is never rendered here; there are no reviews** (trust is direction, never a number — §5a/§8a).
 
 ## Composition
 
-- **Composes:** the ratified avatar (thin ring + aura), `FlowPlate` (actions), `Gallery` (horizontal drum), `FlowLineField`-style inline location edit.
+- **Composes:** the ratified avatar (thin ring + aura), `Gallery` (horizontal drum), [`ProfileEventRow`](../ProfileEventRow/spec.md) (role-scoped event lists), `FlowLineField`-style inline location edit. *(The `FlowPlate` action row is retired — #2131.)*
 - **Composed by:** `/me/profile`, `/practitioner/profile`; the `Профіль` facet home (grows per role).
 
 ## Discrepancies / backlog
