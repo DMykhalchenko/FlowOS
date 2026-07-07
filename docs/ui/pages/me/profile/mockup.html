@@ -1,9 +1,11 @@
 <!-- Mockup for docs/ui/pages/me/profile/spec.md — /me/profile (page-canon §5a Profile hero, own-mode).
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Illustrates: ready (hero + nebula aura + FlowPlate actions), empty (dead-link discrepancy), loading.
-     Avatar uses §7 thin-ring + discipline-aura treatment (no nebula yet); primary-accent = variant C
-     (take-coloured text, normal weight, no glow/bold/underline) — .dead-link keeps its underline
-     deliberately, as documentation of the known dead-route discrepancy, not a live UI affordance. -->
+     Ratified design (smith, 2026-07-07, #2131) — supersedes the earlier FlowPlate-action-row version:
+     NO button row. Hero unchanged (nebula aura + name + role + disciplines + meta). Below the hero,
+     «Останні заняття» — the student's last completed events as feed rows (component-canon §6) with
+     TEACHER-focus (the person who taught it is the row's name/avatar) — element-tinted avatar,
+     «✓ відвідано» + date. No gallery (student consumes events, carries none).
+     Illustrates: ready (hero + event list), empty (dead-link discrepancy, unchanged), loading. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -31,12 +33,18 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .discs { position:relative; z-index:1; font-size:12px; color:var(--sumi-2); margin-top:4px; }
 .meta { position:relative; z-index:1; font-size:12px; color:var(--sumi-3); margin-top:6px; }
 
-.plate-wrap { margin-top:24px; }
-.plate { display:flex; background:var(--plate); backdrop-filter:blur(12px); border-radius:var(--r-lg); overflow:hidden; }
-.ak { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 6px; color:var(--sumi-2); text-decoration:none; font-size:11px; border-right:1px solid var(--line); }
-.ak:last-child { border-right:none; }
-.ak--prim { color:var(--take); }
-.ak:active { background:var(--key-press); }
+/* «Останні заняття» — feed row law (component-canon §6), teacher-focus. */
+.eb { font-family:var(--serif); font-size:13px; color:var(--sumi-2); margin:28px 4px 6px; }
+.fd-item { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:12px 4px; opacity:.7; }
+.fd-av { width:36px; height:36px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--sumi); border:1.5px solid; filter:grayscale(.4); }
+.fd-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.fd-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.fd-body { flex:1; min-width:0; }
+.fd-ctx { font-size:11px; color:var(--sumi-3); }
+.fd-title { font-size:var(--text-md); font-weight:700; margin:1px 0; color:var(--sumi); }
+.fd-det { font-size:12px; color:var(--sumi-2); }
+.fd-status { font-size:11px; color:var(--sumi-3); flex:0 0 auto; text-align:right; }
+.fd-status::before { content:'✓ '; }
 
 .sp-state { text-align:center; padding:60px 20px; color:var(--sumi-2); font-size:var(--text-sm); }
 .dead-link { color:var(--take); text-decoration:underline; text-underline-offset:2px; }
@@ -64,13 +72,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
       <p class="discs">Йога · Пілатес</p>
       <p class="meta">Київ · відвідано 24 занять</p>
     </div>
-    <div class="plate-wrap">
-      <div class="plate" role="toolbar">
-        <a class="ak" href="#"><span>📅</span><span>Заняття</span></a>
-        <a class="ak" href="#"><span>👤</span><span>Викладачі</span></a>
-        <a class="ak ak--prim" href="#"><span>↗</span><span>Поділитись</span></a>
-      </div>
-    </div>
+    <p class="eb">Останні заняття</p>
+    <div class="fd-item"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">понеділок, 26 травня · 18:00–19:00</div></div><span class="fd-status">Відвідано</span></div>
+    <div class="fd-item"><div class="fd-av fd-av--wood">К</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">субота, 24 травня · 09:00–10:00</div></div><span class="fd-status">Відвідано</span></div>
   </div>
 </div>
 
