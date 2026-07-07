@@ -123,7 +123,7 @@
     border-radius: 999px;
     background: var(--line-1);
     color: var(--sumi-3);
-    font-size: var(--text-2xs, 10px);
+    font-size: var(--text-xs);
     font-weight: 600;
     text-transform: lowercase;
     letter-spacing: .02em;
