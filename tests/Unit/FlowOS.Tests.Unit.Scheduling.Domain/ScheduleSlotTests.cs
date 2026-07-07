@@ -65,6 +65,36 @@ public sealed class ScheduleSlotTests
     }
 
     [Fact]
+    public void Create_WithHall_CapacityWithinHall_Succeeds()
+    {
+        var hallId = HallId.New();
+
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, hallId: hallId, hallCapacity: 10);
+
+        Assert.Equal(hallId, slot.HallId);
+        Assert.Equal(8, slot.Capacity);
+    }
+
+    [Fact]
+    public void Create_WithHall_CapacityEqualsHall_Succeeds()
+    {
+        var hallId = HallId.New();
+
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 10, hallId: hallId, hallCapacity: 10);
+
+        Assert.Equal(hallId, slot.HallId);
+    }
+
+    [Fact]
+    public void Create_WithHall_CapacityExceedsHall_ThrowsInvariantError()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 11, hallId: HallId.New(), hallCapacity: 10));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {
         var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8);

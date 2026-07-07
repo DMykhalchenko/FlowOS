@@ -82,9 +82,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
             => Task.FromResult(new PagedResult<ScheduleSlotDto>([], 0, page, pageSize));
 
+        public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HallDto>>([]);
+
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");

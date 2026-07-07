@@ -2,6 +2,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Scheduling.Application.Commands;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using Xunit;
 
 namespace FlowOS.Tests.Unit.Scheduling.Application;
@@ -19,7 +20,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_ValidInput_PersistsAndReturnsDto()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo);
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
 
         var dto = await handler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10), CancellationToken.None);
@@ -34,7 +35,7 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_InvalidTimeRange_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo);
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
@@ -45,11 +46,61 @@ public sealed class ScheduleSlotHandlerTests
     public async Task CreateSlot_ZeroCapacity_Throws()
     {
         var repo = new FakeScheduleSlotRepository();
-        var handler = new CreateScheduleSlotHandler(repo);
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             handler.HandleAsync(
                 new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 0), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithHall_CapacityWithinHall_PersistsHallId()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 20);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var handler = new CreateScheduleSlotHandler(repo, halls);
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 15, HallId: hall.Id),
+            CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal(hall.Id, stored.HallId);
+        Assert.Equal(15, dto.Capacity);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithHall_CapacityExceedsHall_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 10);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var handler = new CreateScheduleSlotHandler(repo, halls);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 11, HallId: hall.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithUnknownHall_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 5, HallId: HallId.New()),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_not_found", ex.Message);
     }
 
     // ── OpenSlotForBookingHandler ─────────────────────────────────────────

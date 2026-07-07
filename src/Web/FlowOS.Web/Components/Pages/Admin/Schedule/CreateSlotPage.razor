@@ -2,6 +2,7 @@
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
@@ -16,9 +17,10 @@
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
    a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
-   badge. Save wires to the existing CreateSlotAsync(title, start, end, capacity) command.
-   BACKEND GAP: Дисципліна / Зал / Ціна / Учасники have no create-slot command parameter or attendee
-   path yet — they are rendered per the canon field set but are not persisted (see report / issue). *@
+   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId). Зал is wired end-to-end
+   (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001 (capacity ≤ hall).
+   BACKEND GAP: Дисципліна / Ціна / Учасники have no create-slot command parameter or attendee path
+   yet — they are rendered per the canon field set but are not persisted (see report / issue). *@
 
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
                  Subtitle="@Localizer["CreateSlot.Subtitle"]"
@@ -78,12 +80,13 @@
                     </FlowField>
                 </FlowFieldRow>
 
-                @* Зал — static select display (BACKEND GAP: no hall data / command param yet). *@
+                @* Зал — real washi select (#2154) populated from GetHallsAsync; empty value = no hall. *@
                 <FlowField Label="@Localizer["CreateSlot.Hall"]">
-                    <div class="flow-select-line is-placeholder">
-                        <span>@Localizer["CreateSlot.HallPlaceholder"]</span>
-                        <span class="flow-select-chev"><FlowIcon Name="chevron-down" Size="16" /></span>
-                    </div>
+                    <FlowSelect Name="slot-hall"
+                                Options="_hallOptions"
+                                Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
+                                @bind-Value="_selectedHallId"
+                                @bind-Value:after="OnHallChanged" />
                 </FlowField>
 
                 <FlowFieldRow>
@@ -124,6 +127,12 @@
 
     private readonly CreateSlotModel _model = new();
     private EditContext _editContext = default!;
+
+    // Зал (#2154) — loaded once per tenant; empty value = no hall.
+    private IReadOnlyList<FlowSelectOption> _hallOptions = [];
+    private IReadOnlyList<HallDto> _halls = [];
+    private string? _selectedHallId;
+    private bool _hallsLoaded;
 
     // BACKEND GAP fields — rendered per the canon field set, not yet persisted by CreateSlotAsync.
     private string? _price;
@@ -168,6 +177,30 @@
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateSlotState.Forbidden : CreateSlotState.Ready;
+
+        if (_tenantId is not null && !_hallsLoaded)
+            await LoadHallsAsync(_tenantId.Value);
+    }
+
+    // Load the tenant's halls once; the empty option keeps «no hall» selectable (nullable HallId).
+    private async Task LoadHallsAsync(TenantId tenantId)
+    {
+        _hallsLoaded = true;
+        _halls = await ScheduleClient.GetHallsAsync(tenantId, CancellationToken.None);
+        _hallOptions = new[] { new FlowSelectOption(string.Empty, Localizer["CreateSlot.HallPlaceholder"]) }
+            .Concat(_halls.Select(h => new FlowSelectOption(h.Id.ToString(), h.Name)))
+            .ToList();
+    }
+
+    // Picking a hall defaults Capacity to that hall's capacity when the user hasn't typed one yet.
+    private void OnHallChanged()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Capacity) && Guid.TryParse(_selectedHallId, out var hallId))
+        {
+            var hall = _halls.FirstOrDefault(h => h.Id == hallId);
+            if (hall is not null)
+                _model.Capacity = hall.Capacity.ToString(CultureInfo.InvariantCulture);
+        }
     }
 
     // Prefill the pickers: Start = the next full hour (UTC), End = Start + 1h (typical session).
@@ -244,8 +277,9 @@
 
         try
         {
+            Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, CancellationToken.None);
 
             Navigation.NavigateTo("/admin/schedule");
         }
