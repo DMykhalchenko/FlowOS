@@ -54,8 +54,6 @@
 @code {
     [Parameter] public bool AllowsCreate { get; set; }
     [Parameter] public bool IsHost { get; set; }
-    [Parameter] public bool ScrollFree { get; set; }
-    [Parameter] public EventCallback<bool> ScrollFreeChanged { get; set; }
     [Parameter] public string? SearchText { get; set; }
     [Parameter] public EventCallback<string> OnSearch { get; set; }
     [Parameter] public EventCallback<string> OnCreateType { get; set; }
@@ -64,8 +62,6 @@
     // previous hardcoded Ukrainian defaults leaked under the EN locale).
     [Parameter] public string? SearchPlaceholder { get; set; }
     [Parameter] public string? CreateLabel { get; set; }
-    [Parameter] public string? ByOneLabel { get; set; }
-    [Parameter] public string? FreeLabel { get; set; }
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? ResetLabel { get; set; }
     [Parameter] public string? HostHint { get; set; }
@@ -73,8 +69,6 @@
 
     private string SearchText2 => SearchPlaceholder ?? Localizer["Feed.Search"];
     private string CreateText => CreateLabel ?? Localizer["Feed.Create"];
-    private string ByOneText => ByOneLabel ?? Localizer["Feed.ScrollByOne"];
-    private string FreeText => FreeLabel ?? Localizer["Feed.ScrollFree"];
     private string ConfirmText => ConfirmLabel ?? Localizer["Feed.SearchApply"];
     private string ResetText => ResetLabel ?? Localizer["Feed.SearchReset"];
     private string HostHintText => HostHint ?? Localizer["Feed.CreateHintHost"];
@@ -95,8 +89,6 @@
     private bool SearchOpen => !AllowsCreate || _searchExpanded;
 
     protected override void OnParametersSet() => _query = SearchText ?? _query;
-
-    private Task OnScrollChanged(int index) => ScrollFreeChanged.InvokeAsync(index == 1);
 
     private void ExpandSearch() => _searchExpanded = true;
 

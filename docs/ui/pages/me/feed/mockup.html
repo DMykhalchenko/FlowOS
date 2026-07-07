@@ -44,10 +44,12 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; flex:0 0 auto; }
 
 /* Drum item */
-.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; opacity:.6; transform:scale(.95); transition:all .15s; }
-.fd-item--focus { opacity:1; transform:scale(1); border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+/* Flat list (no barrel dimming): all rows full-contrast; the «зараз» focus is marked ONLY by its lit
+   bottom border. Person-focus — the teacher name is the title, studio·class the eyebrow (#2097). */
+.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; }
+.fd-item--focus { border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
 .fd-ctx { font-size:11px; color:var(--sumi-3); }
-.fd-title { font-size:var(--text-md); margin:2px 0; }
+.fd-title { font-size:var(--text-md); font-weight:700; margin:2px 0; color:var(--sumi); }
 .fd-det { font-size:12px; color:var(--sumi-2); }
 
 /* Empty assist */
@@ -104,9 +106,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <input class="lf-inline" placeholder="Пошук…">
     <button class="create">Створити</button>
   </div>
-  <div class="fd-item"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Ранкова йога</div><div class="fd-det">завтра · 09:00</div></div>
-  <div class="fd-item fd-item--focus"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Вечірня йога</div><div class="fd-det">сьогодні · 18:00 · «зараз»</div></div>
-  <div class="fd-item"><div class="fd-ctx">Дихальна практика</div><div class="fd-title">Пранаяма</div><div class="fd-det">пт · 17:30</div></div>
+  <div class="fd-item"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">14 місць · завтра 09:00</div></div>
+  <div class="fd-item fd-item--focus"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">16 місць · сьогодні 18:00 · «зараз»</div></div>
+  <div class="fd-item"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">12 місць · пт 17:30</div></div>
   <div class="fd-terminus">↓ в календар</div>
 </div>
 
