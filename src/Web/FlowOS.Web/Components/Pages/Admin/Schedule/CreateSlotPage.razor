@@ -3,11 +3,14 @@
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
+@using FlowOS.BuildingBlocks.Domain.Taxonomy
 @using FlowOS.Web.Admin
 @using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
 @using FlowOS.Web.Scheduling
 @using Microsoft.AspNetCore.WebUtilities
 @inject IScheduleAdminClient ScheduleClient
+@inject IPractitionerClient PractitionerClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
@@ -17,10 +20,13 @@
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
    a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
-   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId). Зал is wired end-to-end
-   (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001 (capacity ≤ hall).
-   BACKEND GAP: Дисципліна / Ціна / Учасники have no create-slot command parameter or attendee path
-   yet — they are rendered per the canon field set but are not persisted (see report / issue). *@
+   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline). Зал is wired
+   end-to-end (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001
+   (capacity ≤ hall). Дисципліна is wired end-to-end (#2154): a real FlowSelect over the Practitioner
+   discipline taxonomy — the Web host reads that taxonomy and carries only the chosen slug (a plain
+   string) into the Scheduling command; Scheduling never references Practitioner types. The selected
+   discipline shows its five-elements colour dot (§4a). BACKEND GAP: Ціна / Учасники have no create-slot
+   command parameter or attendee path yet — rendered per the canon field set but not persisted. *@
 
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
                  Subtitle="@Localizer["CreateSlot.Subtitle"]"
@@ -46,12 +52,13 @@
         }
 
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
-            @* Дисципліна — static select display (BACKEND GAP: no discipline data / command param yet). *@
+            @* Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen
+               slug is carried to Scheduling as a plain string. The selected option shows its element dot. *@
             <FlowField Label="@Localizer["CreateSlot.Discipline"]">
-                <div class="flow-select-line is-placeholder">
-                    <span>@Localizer["CreateSlot.DisciplinePlaceholder"]</span>
-                    <span class="flow-select-chev"><FlowIcon Name="chevron-down" Size="16" /></span>
-                </div>
+                <FlowSelect Name="slot-discipline"
+                            Options="_disciplineOptions"
+                            Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
+                            @bind-Value="_selectedDiscipline" />
             </FlowField>
 
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
@@ -134,6 +141,11 @@
     private string? _selectedHallId;
     private bool _hallsLoaded;
 
+    // Дисципліна (#2154) — the Practitioner discipline taxonomy read by the Web host; option value =
+    // the taxonomy slug carried to Scheduling, Element = the colour dot. Empty value = no discipline.
+    private IReadOnlyList<FlowSelectOption> _disciplineOptions = [];
+    private string? _selectedDiscipline;
+
     // BACKEND GAP fields — rendered per the canon field set, not yet persisted by CreateSlotAsync.
     private string? _price;
     private readonly List<FlowParticipant> _participants = [];
@@ -164,6 +176,18 @@
         _editContext = new EditContext(_model);
         SetDefaultTimes();
         ApplyCalendarPrefill();
+        LoadDisciplines();
+    }
+
+    // The Web host reads the Practitioner discipline taxonomy (a platform-wide, non-tenant read) and maps
+    // each entry to a FlowSelect option: value = the slug carried into the Scheduling command, Element =
+    // the five-elements colour dot. Empty option keeps «no discipline» selectable (nullable string).
+    private void LoadDisciplines()
+    {
+        _disciplineOptions = new[] { new FlowSelectOption(string.Empty, Localizer["CreateSlot.DisciplinePlaceholder"]) }
+            .Concat(PractitionerClient.GetDisciplineTaxonomy()
+                .Select(d => new FlowSelectOption(d.Name, d.Name, d.Element)))
+            .ToList();
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
@@ -278,8 +302,9 @@
         try
         {
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
+            var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, CancellationToken.None);
 
             Navigation.NavigateTo("/admin/schedule");
         }

@@ -20,6 +20,9 @@ public sealed class ScheduleSlot : ITenantOwned
     public Guid? RecurrenceGroupId { get; private set; }
     // Hall this slot is held in; null = no specific hall. When set, Capacity ≤ hall.Capacity (INV-SCH-HALL-001).
     public HallId? HallId { get; private set; }
+    // Discipline taxonomy key (a plain slug carried from the Practitioner taxonomy by the Web host);
+    // null = no discipline. Scheduling stores only the string — it never references Practitioner types.
+    public string? Discipline { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -34,7 +37,8 @@ public sealed class ScheduleSlot : ITenantOwned
         int capacity,
         StudioInstructorId? instructorId,
         Guid? recurrenceGroupId,
-        HallId? hallId)
+        HallId? hallId,
+        string? discipline)
     {
         Id = id;
         TenantId = tenantId;
@@ -45,6 +49,7 @@ public sealed class ScheduleSlot : ITenantOwned
         InstructorId = instructorId;
         RecurrenceGroupId = recurrenceGroupId;
         HallId = hallId;
+        Discipline = discipline;
     }
 
     public static ScheduleSlot Create(
@@ -55,7 +60,8 @@ public sealed class ScheduleSlot : ITenantOwned
         StudioInstructorId? instructorId = null,
         Guid? recurrenceGroupId = null,
         HallId? hallId = null,
-        int? hallCapacity = null)
+        int? hallCapacity = null,
+        string? discipline = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -72,7 +78,9 @@ public sealed class ScheduleSlot : ITenantOwned
         if (hallId.HasValue && hallCapacity.HasValue && capacity > hallCapacity.Value)
             throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId);
+        var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         if (instructorId.HasValue)

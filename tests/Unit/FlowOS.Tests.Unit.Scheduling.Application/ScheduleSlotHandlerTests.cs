@@ -54,6 +54,35 @@ public sealed class ScheduleSlotHandlerTests
     }
 
     [Fact]
+    public async Task CreateSlot_WithDiscipline_PersistsDisciplineSlug()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, Discipline: "Ashtanga Mysore"),
+            CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal("Ashtanga Mysore", stored.Discipline);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithoutDiscipline_PersistsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10), CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Null(stored.Discipline);
+    }
+
+    [Fact]
     public async Task CreateSlot_WithHall_CapacityWithinHall_PersistsHallId()
     {
         var repo = new FakeScheduleSlotRepository();

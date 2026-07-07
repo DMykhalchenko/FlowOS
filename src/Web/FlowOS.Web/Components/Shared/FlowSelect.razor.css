@@ -28,6 +28,14 @@
     text-overflow: ellipsis;
 }
 
+/* Leading element-dot (§4a discipline field): sized by the global .flow-el-dot, laid out inline here. */
+.fs-value .flow-el-dot,
+.fs-opt-lb .flow-el-dot {
+    display: inline-block;
+    vertical-align: middle;
+    margin-right: 7px;
+}
+
 .fs-value--empty { color: var(--sumi-4); }
 
 .fs-trigger ::deep svg { color: var(--sumi-3); flex: 0 0 auto; transition: transform .12s ease, color .1s ease; }
