@@ -134,6 +134,43 @@ public sealed class ScheduleSlot : ITenantOwned
         TimeRange = timeRange;
     }
 
+    // Edit an existing slot's descriptive fields (#2173). Re-runs the same invariants Create enforces —
+    // the hall-capacity invariant (INV-SCH-HALL-001) whenever a hall is set, and the non-negative price
+    // rule — so editing can never move a slot into a state the create path would have rejected. The
+    // caller passes the current hall's capacity (loaded like the create handler); null hallCapacity
+    // skips the hall check (no hall, or capacity unknown). Time is edited separately via UpdateTimeRange.
+    public void UpdateDetails(
+        string title,
+        string? discipline,
+        HallId? hallId,
+        int capacity,
+        long? priceKopecks,
+        int? hallCapacity)
+    {
+        EnsureNotCancelled();
+
+        if (string.IsNullOrWhiteSpace(title))
+            throw new InvalidOperationException("schedule.slot_title_required");
+
+        if (title.Length > 120)
+            throw new InvalidOperationException("schedule.slot_title_too_long");
+
+        if (capacity <= 0)
+            throw new InvalidOperationException("schedule.capacity_invalid");
+
+        if (hallId.HasValue && hallCapacity.HasValue && capacity > hallCapacity.Value)
+            throw new InvalidOperationException("schedule.slot_capacity_exceeds_hall");
+
+        if (priceKopecks < 0)
+            throw new InvalidOperationException("schedule.price_negative");
+
+        Title = title.Trim();
+        Discipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        HallId = hallId;
+        Capacity = capacity;
+        PriceKopecks = priceKopecks;
+    }
+
     public void OpenBooking()
     {
         EnsureNotCancelled();

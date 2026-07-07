@@ -7,6 +7,8 @@
 @using System.Security.Claims
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Platform.Domain.Identity
+@using FlowOS.Web.Admin
 @using FlowOS.Web.Components
 @using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
@@ -47,6 +49,13 @@
                     <button type="button" class="flow-btn-link" @onclick="ToggleStudioFollowAsync" aria-pressed="@_isFollowingStudio">
                         @(_isFollowingStudio ? "Стежу" : "Стежити")
                     </button>
+                }
+                @* Host/owner edit affordance (#2173): the studio host managing THIS event's tenant gets a
+                   link to the admin edit form. Gated to the Host role of the slot's own tenant — students
+                   and hosts of other studios never see it. *@
+                @if (_canEdit)
+                {
+                    <a class="flow-btn-link" href="@($"/admin/schedule/{SlotId}/edit")">Редагувати</a>
                 }
             </div>
             @* FOCUS = the person (#1987). The teacher's name leads; the class title is the sub-line.
@@ -166,6 +175,12 @@
     private bool _isFollowing;
     private bool _isFollowingStudio;
     private string _email = string.Empty;
+
+    // Host/owner edit gate (#2173): the current user is a Host and the resolved tenant matches the slot's
+    // own tenant. Resolved once from claims; _canEdit is finalised after the slot loads.
+    private bool _isHost;
+    private TenantId? _hostTenantId;
+    private bool _canEdit;
     private bool _sheetOpen;
     private bool _busy;
     private string? _notice;
@@ -211,6 +226,8 @@
         var actor = user.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
         _actor = actor is not null && Guid.TryParse(actor, out var g) ? new PlatformActorId(g) : null;
         _email = user.FindFirstValue(ClaimTypes.Email) ?? user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+        _isHost = user.IsInRole(FlowOSRoles.Host);
+        _hostTenantId = TenantIntegrationAdminEndpoints.TryGetTenantId(user, out var tid) ? tid : null;
     }
 
     private async Task ToggleFollowAsync()
@@ -255,6 +272,8 @@
             var hasTeacher = model is not null && !string.IsNullOrEmpty(model.InstructorDisplayName);
             _who = hasTeacher ? model!.InstructorDisplayName : model?.Title ?? string.Empty;
             _what = hasTeacher ? model!.Title : null;
+
+            _canEdit = model is not null && _isHost && _hostTenantId is { } t && model.TenantId == t.Value;
 
             _state = ViewState.Loaded;
         }

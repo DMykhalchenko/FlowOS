@@ -1,0 +1,28 @@
+using FlowOS.Modules.Scheduling.Domain.Entities;
+
+namespace FlowOS.Modules.Scheduling.Application.Queries;
+
+// The editable projection of a single slot (#2173): the exact field set the create form carries, used
+// to pre-fill the edit page. Tenant-scoped — resolved via GetSlotForEditQuery.
+public sealed record SlotEditDto(
+    Guid Id,
+    string Title,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc,
+    int Capacity,
+    Guid? HallId,
+    string? Discipline,
+    long? PriceKopecks,
+    string Status)
+{
+    public static SlotEditDto From(ScheduleSlot slot) => new(
+        slot.Id.Value,
+        slot.Title,
+        slot.TimeRange.StartUtc,
+        slot.TimeRange.EndUtc,
+        slot.Capacity,
+        slot.HallId?.Value,
+        slot.Discipline,
+        slot.PriceKopecks,
+        slot.Status.ToString());
+}

@@ -673,6 +673,30 @@
   <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
     <value>Дата завершення недійсна.</value>
   </data>
+  <data name="EditSlot.Title" xml:space="preserve">
+    <value>Редагувати заняття</value>
+  </data>
+  <data name="EditSlot.Subtitle" xml:space="preserve">
+    <value>Редагування</value>
+  </data>
+  <data name="EditSlot.SubtitleBooked" xml:space="preserve">
+    <value>{0} записаних</value>
+  </data>
+  <data name="EditSlot.Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EditSlot.CancelEvent" xml:space="preserve">
+    <value>Скасувати подію</value>
+  </data>
+  <data name="EditSlot.CancelConfirm" xml:space="preserve">
+    <value>Скасування цієї події сповістить записаних учасників і є незворотним. Продовжити?</value>
+  </data>
+  <data name="EditSlot.CancelEventConfirmAction" xml:space="preserve">
+    <value>Підтвердити скасування</value>
+  </data>
+  <data name="EditSlot.NotFound" xml:space="preserve">
+    <value>Це заняття не знайдено.</value>
+  </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Розклад</value>
   </data>

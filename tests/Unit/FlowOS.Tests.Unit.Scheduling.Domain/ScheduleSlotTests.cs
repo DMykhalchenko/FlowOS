@@ -154,6 +154,115 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
     }
 
+    // ── UpdateDetails / UpdateTimeRange (#2173) ───────────────────────────
+
+    [Fact]
+    public void UpdateDetails_ChangesTitleDisciplineHallCapacityAndPrice()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+        var hallId = HallId.New();
+
+        slot.UpdateDetails("New Title", "Yin", hallId, 12, 30000, hallCapacity: 20);
+
+        Assert.Equal("New Title", slot.Title);
+        Assert.Equal("Yin", slot.Discipline);
+        Assert.Equal(hallId, slot.HallId);
+        Assert.Equal(12, slot.Capacity);
+        Assert.Equal(30000, slot.PriceKopecks);
+    }
+
+    [Fact]
+    public void UpdateDetails_TrimsTitleAndDiscipline()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        slot.UpdateDetails("  Flow  ", "  Yin  ", null, 8, null, null);
+
+        Assert.Equal("Flow", slot.Title);
+        Assert.Equal("Yin", slot.Discipline);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateDetails_ClearsDisciplineToNull(string? discipline)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, discipline: "Ashtanga");
+
+        slot.UpdateDetails("Flow", discipline, null, 8, null, null);
+
+        Assert.Null(slot.Discipline);
+    }
+
+    [Fact]
+    public void UpdateDetails_EmptyTitle_ThrowsTitleRequired()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("   ", null, null, 8, null, null));
+
+        Assert.Equal("schedule.slot_title_required", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_ZeroCapacity_ThrowsCapacityInvalid()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Flow", null, null, 0, null, null));
+
+        Assert.Equal("schedule.capacity_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_CapacityExceedsHall_ThrowsInvariantError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Flow", null, HallId.New(), 11, null, hallCapacity: 10));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_NegativePrice_ThrowsPriceNegative()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Flow", null, null, 8, -1, null));
+
+        Assert.Equal("schedule.price_negative", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_WhenCancelled_ThrowsCancelledError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+        slot.Cancel("ops.cancelled");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Flow", null, null, 8, null, null));
+
+        Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateTimeRange_WhenCancelled_ThrowsCancelledError()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+        slot.Cancel("ops.cancelled");
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateTimeRange(ValidRange()));
+
+        Assert.Equal("schedule.class_cancelled", ex.Message);
+    }
+
     [Fact]
     public void OpenBooking_WhenCancelled_ThrowsCancelledError()
     {
