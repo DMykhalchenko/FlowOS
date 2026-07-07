@@ -1,0 +1,51 @@
+@* FlowParticipants — the §4a Учасники section. A «Учасники · N» section label heads a list of
+   participant rows (34px element-tinted avatar · name bold · type/detail line · remove ×), followed by
+   a «Додати учня / клієнта» add-row (take-outlined ＋ avatar + take label). Empty → «Учасники · 0» and
+   only the add-row. Lines not boxes: rows are hairline-separated, the avatar tint is a soft element
+   aura (§7), never a filled disc. *@
+
+<div class="fp">
+    <div class="fp-sec">@SectionLabel · @Participants.Count</div>
+
+    @foreach (var p in Participants)
+    {
+        var participant = p;
+        <div class="fp-row">
+            <span class="fp-av @ElementClass(participant.Element)" aria-hidden="true">@Initial(participant.Name)</span>
+            <span class="fp-body">
+                <span class="fp-name">@participant.Name</span>
+                <span class="fp-detail">@participant.Detail</span>
+            </span>
+            <button type="button" class="fp-remove" aria-label="@RemoveLabel"
+                    @onclick="@(() => OnRemove.InvokeAsync(participant))">
+                <FlowIcon Name="close" Size="18" />
+            </button>
+        </div>
+    }
+
+    <button type="button" class="fp-add" @onclick="@(() => OnAdd.InvokeAsync())">
+        <span class="fp-add-av" aria-hidden="true"><FlowIcon Name="plus" Size="16" /></span>
+        <span class="fp-add-label">@AddLabel</span>
+    </button>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<FlowParticipant> Participants { get; set; } = [];
+
+    /// <summary>Section label, defaults to «Учасники». The count is appended.</summary>
+    [Parameter] public string SectionLabel { get; set; } = "Учасники";
+
+    [Parameter] public string AddLabel { get; set; } = "Додати учня / клієнта";
+
+    [Parameter] public string RemoveLabel { get; set; } = "Прибрати";
+
+    [Parameter] public EventCallback OnAdd { get; set; }
+
+    [Parameter] public EventCallback<FlowParticipant> OnRemove { get; set; }
+
+    private static string Initial(string name) =>
+        string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1].ToUpperInvariant();
+
+    private static string ElementClass(string element) =>
+        string.IsNullOrWhiteSpace(element) ? "fp-av-neutral" : $"fp-av-{element}";
+}

@@ -84,6 +84,30 @@
     grid-column: 1 / -1;
 }
 
+/* ── §4a form treatment (Filled): selected option = --take-lo bg + --take border & text ── */
+.seg-filled {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.seg-filled .seg-item {
+    flex: 0 0 auto;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    padding: 6px 14px;
+    border: 1px solid var(--line-1);
+    border-radius: 8px;
+    color: var(--sumi-3);
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+
+.seg-filled .seg-item.seg-on {
+    background: var(--take-lo);
+    border-color: var(--take);
+    color: var(--take);
+    font-weight: 600;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .seg-line { transition: none; }
     .seg-item { transition: none; }

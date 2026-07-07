@@ -958,7 +958,8 @@ a {
     border-radius: 0;
     color: var(--sumi, #2a2620);
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: var(--text-sm, 13px);
+    /* Flat line-field value: 16px (component-canon §4a value 15-16px; ≥16px avoids iOS focus-zoom, §11). */
+    font-size: 16px;
     padding: 0 2px;
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1053,25 +1054,25 @@ a {
     font-weight: 600;
 }
 
+/* Flat line-field (component-canon §4a, ratified 2026-07-07): label (10px uppercase) above the value,
+   a hairline underline on the field itself — lines not boxes (§0), never a bordered card. This is the
+   ONE field pattern for every create/edit form, so it propagates through FlowField to all forms. */
 .flow-field {
-    margin-bottom: 22px;
-}
-
-.flow-field:last-child {
-    margin-bottom: 0;
+    padding: 11px 2px 9px;
+    border-bottom: 1px solid var(--line-1);
 }
 
 .flow-field-label {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
 }
 
 .flow-field-label-text {
     font-family: var(--sans, 'Zen Kaku Gothic New', system-ui, sans-serif);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.07em;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--sumi-3, #6f6450);
 }
@@ -1081,6 +1082,56 @@ a {
     margin-top: 6px;
     font-size: var(--text-xs, 12px);
     color: var(--sumi-3, #6f6450);
+}
+
+/* Context-prefilled + highlighted field (calendar entry → Дата set): tonal lift, no border (§0). */
+.flow-field.is-prefilled {
+    background: var(--take-lo);
+}
+
+/* Static/select display value inside a flat field (Дисципліна, Зал) — value 15px + trailing chevron,
+   element colour dot prefix where a discipline is shown. No box; the field's hairline is the only line. */
+.flow-select-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    font-size: 15px;
+    color: var(--sumi, #2a2620);
+}
+
+.flow-select-line.is-placeholder {
+    color: var(--sumi-4, #b3a68d);
+}
+
+.flow-select-line .flow-select-chev {
+    margin-left: auto;
+    color: var(--sumi-3, #6f6450);
+}
+
+.flow-el-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.flow-el-wood { background: var(--wood); }
+.flow-el-fire { background: var(--fire); }
+.flow-el-earth { background: var(--earth); }
+.flow-el-metal { background: var(--metal); }
+.flow-el-water { background: var(--water); }
+
+/* Context badge by the subtitle (з календаря · <date> / з CRM · <name>) — §4a .ctxbadge. */
+.ctxbadge {
+    display: inline-block;
+    background: var(--take-lo);
+    color: var(--take);
+    font-size: 10.5px;
+    font-weight: 700;
+    border-radius: 7px;
+    padding: 2px 8px;
+    margin-left: 6px;
 }
 
 /* Group short related fields side by side (e.g. Start / End); collapses on narrow screens.
@@ -1820,39 +1871,39 @@ a {
     grid-template-rows: auto 1fr;
 }
 
-.flow-create-toolbar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3, 12px);
-    padding: 10px var(--space-4, 16px);
-    border-bottom: 1px solid var(--line-1);
-    background: var(--paper);
+/* Ratified §4a header: serif title (~23px) + one-line subtitle (--sumi-3) that can carry a context
+   badge. The flowos watermark + role live in the shell top-bar (MainLayout), not repeated here. */
+.flow-create-head {
     flex-shrink: 0;
-    min-height: 52px;
+    padding: 14px 20px 8px;
 }
 
 .flow-create-title {
-    font-family: var(--sans);
-    font-size: var(--text-lg, 1rem);
-    font-weight: 600;
+    font-family: var(--serif);
+    font-size: 23px;
+    font-weight: 500;
     color: var(--sumi, #2a2620);
-    margin: 0 0 var(--space-5, 20px);
-    text-align: center;
-    line-height: 1.25;
+    margin: 0;
+    line-height: 1.2;
 }
 
+.flow-create-sub {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--sumi-3, #6f6450);
+}
+
+/* Flat body: fields flow directly, hairline-separated, full column — never a centred bordered card. */
 .flow-create-body {
     overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: var(--space-6, 24px) var(--space-4, 16px);
-    padding-bottom: max(var(--space-6, 24px), env(safe-area-inset-bottom));
+    padding: 0 20px;
+    padding-bottom: max(120px, calc(96px + env(safe-area-inset-bottom)));
 }
 
 .flow-create-form {
     width: 100%;
-    max-width: clamp(300px, 30%, 420px);
+    max-width: 640px;
+    margin: 0 auto;
 }
 
 /* ── Hide browser-native number-input spinners globally ── */

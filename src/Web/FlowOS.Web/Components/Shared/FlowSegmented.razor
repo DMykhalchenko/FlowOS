@@ -1,19 +1,28 @@
-@* FlowSegmented — toggle / segmented control with a moving underline (TRC-UI-CONTROLS-001).
-   State is shown by a line that slides to the active item (spring motion), NOT a filled pill.
-   Optional centred vertical hairline divider between two items (set Divided="true").
+@* FlowSegmented — toggle / segmented control (TRC-UI-CONTROLS-001).
+   Two treatments:
+     · default (§2 Segment): state is a line that slides to the active item (spring), NOT a filled pill.
+       Optional centred vertical hairline divider between two items (Divided="true").
+     · Filled="true" (§4a form segmented toggle): the selected option lifts by tone — --take-lo
+       background + --take border & text (Без акаунту / Запросити як учня …), lines not boxes (§0).
    Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
 
-<div class="seg @(Divided ? "seg-divided" : "") @Class">
+<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @Class" role="radiogroup">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
+        var on = ActiveIndex == idx;
         <button type="button"
-                class="seg-item @(ActiveIndex == idx ? "seg-on" : "")"
+                class="seg-item @(on ? "seg-on" : "")"
+                role="radio"
+                aria-checked="@(on ? "true" : "false")"
                 @onclick="() => SetActive(idx)">
             @Items[idx]
         </button>
     }
-    <div class="seg-line" aria-hidden="true"></div>
+    @if (!Filled)
+    {
+        <div class="seg-line" aria-hidden="true"></div>
+    }
 </div>
 
 @code {
@@ -21,6 +30,10 @@
     [Parameter] public int ActiveIndex { get; set; }
     [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
     [Parameter] public bool Divided { get; set; }
+
+    /// <summary>Render the §4a form treatment: selected = --take-lo background + --take border & text.</summary>
+    [Parameter] public bool Filled { get; set; }
+
     [Parameter] public string? Class { get; set; }
 
     private async Task SetActive(int idx)

@@ -1,8 +1,11 @@
 @page "/admin/schedule/new"
 @using System.ComponentModel.DataAnnotations
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
 @using FlowOS.Web.Scheduling
+@using Microsoft.AspNetCore.WebUtilities
 @inject IScheduleAdminClient ScheduleClient
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SharedResource> Shared
@@ -10,7 +13,16 @@
 
 <PageTitle>@Localizer["CreateSlot.PageTitle"] - FlowOS</PageTitle>
 
+@* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
+   Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
+   a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
+   badge. Save wires to the existing CreateSlotAsync(title, start, end, capacity) command.
+   BACKEND GAP: Дисципліна / Зал / Ціна / Учасники have no create-slot command parameter or attendee
+   path yet — they are rendered per the canon field set but are not persisted (see report / issue). *@
+
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
+                 Subtitle="@Localizer["CreateSlot.Subtitle"]"
+                 ContextBadge="@_calendarBadge"
                  ParentLabel="@Shared["Nav.Schedule"]"
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
@@ -31,38 +43,50 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041/#2058 / §0). *@
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
+            @* Дисципліна — static select display (BACKEND GAP: no discipline data / command param yet). *@
+            <FlowField Label="@Localizer["CreateSlot.Discipline"]">
+                <div class="flow-select-line is-placeholder">
+                    <span>@Localizer["CreateSlot.DisciplinePlaceholder"]</span>
+                    <span class="flow-select-chev"><FlowIcon Name="chevron-down" Size="16" /></span>
+                </div>
+            </FlowField>
+
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
-                <FlowForm>
-                    <FlowField Label="@Localizer["CreateSlot.SlotTitle"]">
-                        <FlowInput Name="slot-title"
-                                   @bind-Value="@_model.Title"
-                                   Placeholder="@Localizer["CreateSlot.TitlePlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Title)" />
+
+                <FlowField Label="@Localizer["CreateSlot.SlotTitle"]">
+                    <FlowInput Name="slot-title"
+                               @bind-Value="@_model.Title"
+                               Placeholder="@Localizer["CreateSlot.TitlePlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Title)" />
+                </FlowField>
+
+                <FlowFieldRow>
+                    <FlowField Label="@Localizer["CreateSlot.Start"]" Class="@(_prefilled ? "is-prefilled" : null)">
+                        <FlowDateTimeField Name="slot-start"
+                                           Min="@_minDateTime"
+                                           Label="@Localizer["CreateSlot.Start"]"
+                                           @bind-Value="@_model.Start" />
+                        <ValidationMessage For="@(() => _model.Start)" />
                     </FlowField>
-                    <div class="flow-field-range-group">
-                        <div class="flow-field-range">
-                            <FlowField Label="@Localizer["CreateSlot.Start"]">
-                                <FlowDateTimeField Name="slot-start"
-                                                   Min="@_minDateTime"
-                                                   Label="@Localizer["CreateSlot.Start"]"
-                                                   @bind-Value="@_model.Start" />
-                                <ValidationMessage For="@(() => _model.Start)" />
-                            </FlowField>
-                            <span class="flow-field-range-arrow" aria-hidden="true">
-                                <FlowIcon Name="chevron-right" Size="18" />
-                            </span>
-                            <FlowField Label="@Localizer["CreateSlot.End"]">
-                                <FlowDateTimeField Name="slot-end"
-                                                   Label="@Localizer["CreateSlot.End"]"
-                                                   @bind-Value="@_model.End" />
-                                <ValidationMessage For="@(() => _model.End)" />
-                            </FlowField>
-                        </div>
-                        <p class="flow-field-help">@Localizer["CreateSlot.StudioTime"]</p>
+                    <FlowField Label="@Localizer["CreateSlot.End"]">
+                        <FlowDateTimeField Name="slot-end"
+                                           Label="@Localizer["CreateSlot.End"]"
+                                           @bind-Value="@_model.End" />
+                        <ValidationMessage For="@(() => _model.End)" />
+                    </FlowField>
+                </FlowFieldRow>
+
+                @* Зал — static select display (BACKEND GAP: no hall data / command param yet). *@
+                <FlowField Label="@Localizer["CreateSlot.Hall"]">
+                    <div class="flow-select-line is-placeholder">
+                        <span>@Localizer["CreateSlot.HallPlaceholder"]</span>
+                        <span class="flow-select-chev"><FlowIcon Name="chevron-down" Size="16" /></span>
                     </div>
+                </FlowField>
+
+                <FlowFieldRow>
                     <FlowField Label="@Localizer["CreateSlot.Capacity"]">
                         <FlowInput Name="slot-capacity"
                                    Type="number"
@@ -70,8 +94,22 @@
                                    Placeholder="@Localizer["CreateSlot.CapacityPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Capacity)" />
                     </FlowField>
-                </FlowForm>
+                    @* Ціна — bound locally (BACKEND GAP: CreateSlotAsync has no price parameter). *@
+                    <FlowField Label="@Localizer["CreateSlot.Price"]">
+                        <FlowInput Name="slot-price"
+                                   Type="number"
+                                   @bind-Value="@_price"
+                                   Placeholder="@Localizer["CreateSlot.PricePlaceholder"]" />
+                    </FlowField>
+                </FlowFieldRow>
             </EditForm>
+
+            @* Учасники — UI functional (add/remove); BACKEND GAP: no attendee-at-creation path yet. *@
+            <FlowParticipants Participants="_participants"
+                              SectionLabel="@Localizer["CreateSlot.Participants"]"
+                              AddLabel="@Localizer["CreateSlot.AddParticipant"]"
+                              OnAdd="AddParticipant"
+                              OnRemove="RemoveParticipant" />
         </section>
     }
 </FlowCreatePanel>
@@ -87,10 +125,18 @@
     private readonly CreateSlotModel _model = new();
     private EditContext _editContext = default!;
 
+    // BACKEND GAP fields — rendered per the canon field set, not yet persisted by CreateSlotAsync.
+    private string? _price;
+    private readonly List<FlowParticipant> _participants = [];
+
+    // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
+    private bool _prefilled;
+    private string? _calendarBadge;
+
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
     private static readonly string _minDateTime =
-        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", System.Globalization.CultureInfo.InvariantCulture);
+        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", CultureInfo.InvariantCulture);
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -100,7 +146,7 @@
     private static bool TryParseUtc(string? text, out DateTimeOffset value)
         => DateTimeOffset.TryParse(
             text,
-            System.Globalization.CultureInfo.InvariantCulture,
+            CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
             out value);
 
@@ -108,6 +154,7 @@
     {
         _editContext = new EditContext(_model);
         SetDefaultTimes();
+        ApplyCalendarPrefill();
     }
 
     // The dock's Save validates the form (there is no inline submit button now) then creates.
@@ -128,9 +175,47 @@
     {
         var now = DateTimeOffset.UtcNow;
         var start = new DateTimeOffset(now.Date, TimeSpan.Zero).AddHours(now.Hour + 1);
-        _model.Start = start.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _model.Start = start.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = start.AddHours(1).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
+
+    // Calendar entry (?date=YYYY-MM-DD or ?on=…): keep the default time-of-day, move the date to the
+    // picked day, highlight the Початок field, and show a «з календаря · <date>» badge (§4a prefill).
+    private void ApplyCalendarPrefill()
+    {
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+        if (!query.TryGetValue("date", out var raw) && !query.TryGetValue("on", out raw))
+            return;
+
+        if (!DateOnly.TryParse(raw.ToString(), CultureInfo.InvariantCulture, out var date))
+            return;
+
+        _model.Start = MoveToDate(_model.Start, date);
+        _model.End = MoveToDate(_model.End, date);
+        _prefilled = true;
+        _calendarBadge = $"{Localizer["CreateSlot.FromCalendar"]} · {date.ToString("d MMM", new CultureInfo("uk-UA"))}";
+    }
+
+    private static string? MoveToDate(string? value, DateOnly date)
+    {
+        if (!DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var existing))
+            return value;
+
+        var moved = new DateTimeOffset(date.Year, date.Month, date.Day,
+            existing.Hour, existing.Minute, 0, TimeSpan.Zero);
+        return moved.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
+    private void AddParticipant()
+    {
+        // BACKEND GAP: no client picker / attendee path at creation yet — add a placeholder row so the
+        // section is functionally demonstrable; wiring a real picker is a follow-up (see report).
+        var n = _participants.Count + 1;
+        _participants.Add(new FlowParticipant($"p{n}", $"{Localizer["CreateSlot.Participants"]} {n}", "—"));
+    }
+
+    private void RemoveParticipant(FlowParticipant participant) => _participants.Remove(participant);
 
     private async Task CreateAsync()
     {

@@ -1,0 +1,20 @@
+/* Two fields flush, split by a single vertical hairline; the left field carries the divider on its
+   right edge. Each field keeps its own bottom hairline (from the global .flow-field). Collapses to a
+   single column on narrow screens, dropping the vertical divider. */
+.flow-field-two {
+    display: flex;
+}
+
+.flow-field-two ::deep .flow-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.flow-field-two ::deep .flow-field:first-child {
+    border-right: 1px solid var(--line-1);
+    padding-right: 16px;
+}
+
+.flow-field-two ::deep .flow-field:last-child {
+    padding-left: 16px;
+}
