@@ -28,13 +28,13 @@ public sealed class Product : ITenantOwned
 
     private Product() { }
 
-    private Product(ProductId id, TenantId tenantId, string name, string category, long priceKopecks, int stock)
+    private Product(ProductId id, TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable)
     {
         Id = id; TenantId = tenantId; Name = name; Category = category;
-        PriceKopecks = priceKopecks; StockCount = stock; IsAvailable = true;
+        PriceKopecks = priceKopecks; StockCount = stock; IsAvailable = isAvailable;
     }
 
-    public static Product Create(TenantId tenantId, string name, string category, long priceKopecks, int stock)
+    public static Product Create(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(category);
@@ -42,7 +42,7 @@ public sealed class Product : ITenantOwned
         if (priceKopecks <= 0) throw new InvalidOperationException("shop.product_price_invalid");
         if (stock < 0) throw new InvalidOperationException("shop.product_stock_invalid");
 
-        var p = new Product(ProductId.New(), tenantId, name, category, priceKopecks, stock);
+        var p = new Product(ProductId.New(), tenantId, name, category, priceKopecks, stock, isAvailable);
         p._events.Add(new ProductCreated(tenantId, p.Id, name, category, priceKopecks, DateTimeOffset.UtcNow));
         return p;
     }

@@ -78,6 +78,23 @@ public sealed class ShopTests
         Assert.Equal(3, p.StockCount);
     }
 
+    [Fact]
+    public void CreateProduct_DefaultsToAvailable()
+    {
+        var p = Product.Create(Tenant, "Mat", "E", 100, 5);
+        Assert.True(p.IsAvailable);
+        p.ReserveStock(1);
+        Assert.Equal(4, p.StockCount);
+    }
+
+    [Fact]
+    public void CreateProduct_Hidden_YieldsUnavailableProduct()
+    {
+        var p = Product.Create(Tenant, "Mat", "E", 100, 5, isAvailable: false);
+        Assert.False(p.IsAvailable);
+        Assert.Throws<InvalidOperationException>(() => p.ReserveStock(1));
+    }
+
     // ── Order ─────────────────────────────────────────────────────────────
 
     [Fact]
@@ -159,5 +176,31 @@ public sealed class ShopTests
             CancellationToken.None);
 
         Assert.Equal(5, product.StockCount);
+    }
+
+    // ── CreateProductHandler ──────────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateProductHandler_DefaultsToAvailable()
+    {
+        var productRepo = new FakeProductRepository();
+
+        var dto = await new CreateProductHandler(productRepo).HandleAsync(
+            new CreateProductCommand(Tenant, "Mat", "E", 50000, 10),
+            CancellationToken.None);
+
+        Assert.True(dto.IsAvailable);
+    }
+
+    [Fact]
+    public async Task CreateProductHandler_HiddenStatus_CreatesUnavailableProduct()
+    {
+        var productRepo = new FakeProductRepository();
+
+        var dto = await new CreateProductHandler(productRepo).HandleAsync(
+            new CreateProductCommand(Tenant, "Mat", "E", 50000, 10, IsAvailable: false),
+            CancellationToken.None);
+
+        Assert.False(dto.IsAvailable);
     }
 }
