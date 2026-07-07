@@ -245,6 +245,29 @@ a {
 
 .auth-dock .adk-danger svg { stroke: var(--ouchre); }
 
+/* Shared auth util-row (language switcher, + forgot on sign-in) — every auth page carries the switcher
+   here, not the layout (Smith 2026-07-07). */
+.auth-util {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+}
+.auth-util:has(> :only-child) { justify-content: flex-start; }
+
+/* Desktop (page-canon "dock below the floating window"): every auth page's root fills the account body
+   so its AuthDock (margin-top:auto) drops to the lower part of the screen. Global so all auth pages
+   share it (scoped CSS can't reach the child page root from AccountLayout). */
+@media (min-width: 768px) {
+    .account-card-body > * {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+
 /* ── Inline link-style button (settings, profile pages — no fill, no border) ── */
 .flow-btn-link {
     appearance: none;
