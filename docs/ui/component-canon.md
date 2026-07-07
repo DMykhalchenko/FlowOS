@@ -62,21 +62,32 @@ The single authoritative reference for **how a FlowOS control/component looks an
 | **Grouped actions** | **Full-width single-action buttons are forbidden** — including the one-action "do X" bar a mockup might show. A surface that would otherwise need them (or a long scroll of labelled sections) resolves its actions one of **two canon ways**: **(a)** group them onto a **FlowPlate** (tonal plate + hairline slits, sunken keys) whose key **invokes a menu** of actions (like the calendar day → menu / the contextual dock); or **(b)** show the **one primary action inline and defer the rest to a bottom-sheet** opened from a «Деталі» / overflow key (the feed-item pattern, §6). **Never a stack of full-width buttons**; **no obvious section eyebrows** for self-evident content (a gallery needs no "Галерея" label). |
 | **Scrollbar** | Where a scroll is unavoidable, the scrollbar is **thin and brand-tinted** (`--take-lo` thumb on a transparent track; `--take` on hover; `scrollbar-width:thin`). Prefer grouping/menus over long scroll so it rarely shows. |
 
-## 4a. Editing surface (drum + contextual dock + Guide)
+## 4a. Editing surface (flat line-field form + action dock)
 
-One surface serves **settings, the onboarding-gate, and every create/edit form** — never a master-detail list and never a long scrolling column:
+**Ratified, smith 2026-07-07 — supersedes the drum/Guide editing-surface this section used to describe.** Every create/edit surface reached from the create-menu (§6b) or an edit affordance uses **ONE form pattern**: a flat line-field form under the header, actions on a **bottom action dock**. The drum (feed-ring turned sideways, ✓ per block, Guide help-strip) is **retired for create/edit forms** — it distributed a form into blocks the flat form no longer needs. Never a master-detail list, never a long scrolling column, never a bordered form card.
 
-- **Drum on top.** The feed-ring component turned sideways: active cell **centred**, neighbours displaced and dimmed, **wrap-around ring** (±1 window), stripe slits between, detail below. Cells are **categories** (settings) or **form blocks/tabs** (create/edit — e.g. Опис · Учасники · Час). A filled block shows a **✓**; never numbered steps. The drum distributes a form into even blocks instead of one tall scroll.
-- **Contextual dock.** While the surface is open, the nav-dock keys (Стрічка/Календар/Профіль) are **replaced by three actions**: **Закрити (left) · Guide (centre) · Зберегти/Створити (right)**. The save key is the **lit key** (take + glow); Закрити is neutral (disabled during a hard gate); Guide toggles the help panel.
-- **Guide panel — no inline clutter.** Explanatory/help text is **hidden by default**, revealed by **Guide** as a tonal strip (`--paper-2`) **under the top panel**. The detail carries **only controls** (chips, line-fields, slider) — never paragraphs of hint text.
-- **Validation.** Per-field, inline (line + label in `--err` + message — never a toast-only). A consequential conflict (e.g. a time overlap on save) raises a **confirmation bottom-sheet** (Змінити / Все одно …), not a silent accept.
+- **Header.** Watermark + role · title (serif, ~23–24px) · one-line subtitle (`--sumi-3`). When the form is context-aware the subtitle carries a **context badge** (below).
+- **Flat line-fields (lines, not boxes — §0).** Each field is **label (10px uppercase, `--sumi-3`) · value (15–16px, `--sumi`) · hairline underline (`--line-1` bottom border)** — no bordered card, no box, no floating label. A placeholder value sits in `--sumi-4`. Paired numerics use a **two-up row**: two fields side by side, split by a **vertical hairline** (`--line-1`) — e.g. Початок/Кінець, Місткість/Ціна, Занять/Строк, Ціна/На складі. A **discipline** field prefixes its value with the **element colour dot** (`--fire`/`--water`/… per §7 hues).
+- **Bottom action dock (auth-dock parity, §4).** Actions live on a floating dock at the foot of the surface — **never a full-width button**, never a centred `form-actions` row. Equal-width keys, blurred `--dock` background, radius 16, keys separated by a **vertical hairline**; each key = **icon + label stacked**, the confirm key take-coloured. **Create** = `Скасувати · Створити` (confirm = take). **Edit** = `Скасувати подію` (leftmost, `--ouchre` danger) `· … · Зберегти` (confirm = take). The dock mirrors the auth-dock key geometry (equal keys, hairline slits, no full-width bar).
+- **Учасники section.** Every create form can add учні/клієнти during creation. A **section label** «Учасники · N» (10px uppercase) heads a list of **participant rows** — 34px element-tinted avatar · name (bold) · type/detail line («учень · абонемент 6/8», `--sumi-3`) · remove **×** — followed by a **«Додати учня / клієнта» add-row**: a take-outlined `＋` avatar + take-coloured label. Empty → the section shows «Учасники · 0» and only the add-row.
+- **Context-prefill (the form is context-aware).** Opened from the **calendar** → the **Дата** field is prefilled, highlighted (`--take-lo` background) with a **✓**, and a **«з календаря · <date>»** badge sits by the subtitle. Opened from a **client/CRM** → that client is prefilled as a participant in Учасники and a **«з CRM · <name>»** badge shows; date left to pick. The badge is `.ctxbadge` — `--take-lo` background, `--take` text, 10.5px bold, radius 7.
+- **Validation.** Per-field, inline (line + label in `--ouchre` + message — never toast-only). A consequential conflict (e.g. a time overlap, or «N учнів записані — зміна сповістить» on an edit) surfaces as an inline hint / **confirmation bottom-sheet** (Змінити / Все одно …), not a silent accept.
 
-Form-specific controls (TRC-UI-CONTROLS-001, §2):
-- **Duration / range = a full-width slider** (line track `--line-1` + take fill + take handle + value), not a segment of fixed options.
-- **Recurrence picker = a Тиждень/Місяць toggle** over the same data: **Тиждень** = a vertical **feed-barrel** day list (perspective, selected days toned); **Місяць** = the **`FlowCalendar`** grid (selected dates toned). Same language, two representations.
-- **Calendar clears the dock.** A fixed interactive surface (a calendar, a picker) **reserves space above the floating dock** and is never overlapped by it — only flowing **feed** content fades under the dock. On mobile, size/compact the grid so the last row sits above the dock.
+Shared primitives (TRC-UI-CONTROLS-001, §2):
+- **Segmented toggle** for a binary/short choice: `.seg` of `.o` options; the selected `.o.on` = `--take-lo` background + `--take` border & text (Без акаунту / Запросити як учня · За кількістю / Безліміт · В продажу / Прихований).
+- **Chips** for multi-select (disciplines): `.chip` / selected `.chip.on` (`--take-lo` bg, `--take` text).
+- **Two-up numeric row** — the paired-field primitive above.
+- **Duration / range** may still use a full-width slider (line track + take fill/handle) where a numeric two-up doesn't fit.
 
-Canonical renders: `brand-assets/pages/onboarding-gate.html` (settings / gate — page-canon §5), `brand-assets/pages/create-session.html` (create form).
+Per-form field sets (from the эталон mockups):
+- **Event / class** (create + edit): Дисципліна (+dot) · Назва (optional) · Початок/Кінець (two-up) · Зал · Місткість/Ціна (two-up) · Учасники. **Edit** adds **Викладач** (host-only), a booked-count subtitle, an «N учнів записані — зміна сповістить» hint, and the danger **«Скасувати подію»** dock key.
+- **Series (Серія) / Masterclass (Майстер-клас):** both are event-types picked from the create-menu (§6b) and reuse the **Event shell** above. **Series** adds a **recurrence** control — segmented «щотижня / щомісяця» (or day-of-week set) + an **until** line-field (date or occurrence count); its Дата/Час become the *first* occurrence. **Masterclass** stays one-off and may add a level/short-description line-field. Neither introduces a new shell.
+- **Client (CRM):** Ім'я · Тип (segmented: Без акаунту / Запросити як учня) · Контакт · Дисципліни (chips, optional) · Нотатка.
+- **Membership:** Назва · Тип (segmented: За кількістю / Безліміт) · Занять/Строк (two-up) · Ціна · Дисципліни (chips) · Клієнт (optional).
+- **Product:** Фото · Назва · Опис · Ціна/На складі (two-up) · Статус (segmented: В продажу / Прихований).
+- The **same pattern** covers add-teacher/instructor, payment, collaboration, and studio/hall forms — they reuse the shell (flat line-fields + action dock + optional Учасники/context-prefill); no bespoke layout.
+
+Canonical render: [`components/FlowCreatePanel/mockup.html`](components/FlowCreatePanel/mockup.html) (event create + edit and the client / membership / product family, plus the two context-prefill variants).
 
 ## 5. Calendar (`FlowCalendar`, TRC-CALENDAR-001)
 

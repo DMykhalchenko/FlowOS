@@ -1,34 +1,57 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlowForm — width-capped form layout</title>
-<!-- Form layout: width-capped column (fields don't span full width) + grouped actions on a FlowPlate
-     (never a stack of full-width buttons, §4). Tokens mirrored from radzen-theme.css. -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<!-- Mockup for docs/ui/components/FlowForm/spec.md — the flat line-field form BODY of the §4a editing
+     surface (ratified, smith 2026-07-07). Each field = label (10px uppercase) · value (15–16px) · hairline
+     underline (--line-1) — lines not boxes (§0); paired numerics collapse into a two-up row split by a
+     vertical hairline. Discipline fields prefix the element colour dot. Actions are NOT in the form — they
+     defer to the bottom action dock on FlowCreatePanel (§4a). This mockup shows the body only, with a
+     shaded dock stub for context. Live reference: FlowForm.razor / FlowLineField.razor. -->
+<head>
+<meta charset="UTF-8">
+<title>Mockup — FlowForm (flat line-field body)</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
-:root{--sans:'Inter',system-ui,sans-serif;--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--line:rgba(42,38,32,.16);--take:#5e7a3f;--take-glow:rgba(94,122,63,.3);--sep:rgba(137,126,108,.5);--key-hover:rgba(42,38,32,.045);--key-through:rgba(42,38,32,.11)}
-html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--line:rgba(235,226,207,.16);--take:#8fb15f;--take-glow:rgba(143,177,95,.36);--sep:rgba(123,114,97,.55);--key-hover:rgba(0,0,0,.16);--key-through:rgba(0,0,0,.34)}
-*{box-sizing:border-box}body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:var(--sans);padding:28px 22px}
-h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 20px}
-.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
-.stage{background:var(--paper);border-radius:16px;padding:24px 22px}
-.flow-form{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-.ff{display:flex;flex-direction:column;gap:5px}.ff-lbl{font-size:11.5px;color:var(--sumi-3)}
-.ff-in{border:0;outline:none;background:none;font-family:var(--sans);font-size:16px;color:var(--sumi);padding:4px 0 7px;border-bottom:1px solid var(--line)}
-.acts{display:flex;justify-content:flex-end}
-.plate{display:inline-flex;background:var(--paper-1);border-radius:12px;overflow:hidden}
-.key{appearance:none;border:0;outline:none;background:transparent;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--sumi-2);padding:11px 20px;min-height:44px;cursor:pointer;position:relative;transition:background .16s,color .14s}
-.key:hover{color:var(--sumi);background:var(--key-hover)}.key:active{background:var(--key-through)}
-.key.accent{color:var(--take);font-weight:600}
-.key:not(:last-child)::after{content:"";position:absolute;right:0;top:24%;bottom:24%;width:1px;background:var(--sep);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
-.cap{font-size:11px;color:var(--sumi-3);margin-top:10px;text-align:center}
-</style></head><body>
-<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
-<h1>FlowForm</h1><p class="sub">Width-capped column — fields don't span full width; actions grouped on a FlowPlate, never a stack of full-width buttons (§4).</p>
-<div class="stage"><div class="flow-form">
-  <label class="ff"><span class="ff-lbl">Назва заняття</span><input class="ff-in" value="Ранкова йога"></label>
-  <label class="ff"><span class="ff-lbl">Опис</span><input class="ff-in" placeholder="…"></label>
-  <div class="acts"><div class="plate">
-    <button class="key">Скасувати</button><button class="key accent">Створити</button>
-  </div></div>
+* { box-sizing:border-box; }
+body { margin:0; font-family:var(--sans); background:#241f17; color:var(--sumi); padding:24px 18px; }
+.cap { text-align:center; color:#b8ab90; font-family:var(--serif); font-size:13px; margin-bottom:8px; }
+.ph { width:390px; background:var(--paper); border-radius:20px; overflow:hidden; position:relative; margin:0 auto; }
+.title { font-family:var(--serif); font-size:22px; padding:16px 20px 2px; }
+.sub { font-size:12.5px; color:var(--sumi-3); padding:0 20px 8px; }
+.f { padding:11px 20px 9px; border-bottom:1px solid var(--line-1); }
+.f-lb { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.f-val { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:15px; color:var(--sumi); }
+.f-val .ph-txt { color:var(--sumi-4); }
+.f-val .chev { margin-left:auto; width:16px; height:16px; color:var(--sumi-3); }
+.f-two { display:flex; } .f-two .f { flex:1; } .f-two .f:first-child { border-right:1px solid var(--line-1); }
+.el-dot { width:9px; height:9px; border-radius:50%; flex:0 0 auto; } .el-fire{ background:var(--fire); }
+.dockstub { margin:16px 14px; display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:16px; overflow:hidden; }
+.dk { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:11px 4px; color:var(--sumi-3); border-right:1px solid var(--line-1); }
+.dk:last-child { border-right:none; } .dk svg { width:19px; height:19px; } .dk span { font-size:10.5px; font-weight:600; } .dk.confirm { color:var(--take); }
+.note { text-align:center; color:#b8ab90; font-family:var(--serif); font-size:12px; margin-top:10px; }
+svg { stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<div class="cap">FlowForm — flat line-field body (label · value · hairline · two-up row); actions defer to the dock (§4a)</div>
+<div class="ph">
+  <div class="title">Форма</div>
+  <div class="sub">flat line-fields — lines not boxes (§0)</div>
+  <div class="f"><div class="f-lb">Дисципліна</div><div class="f-val"><span class="el-dot el-fire"></span>Ashtanga Mysore<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+  <div class="f"><div class="f-lb">Назва (необов'язково)</div><div class="f-val"><span class="ph-txt">напр. Ранкова практика</span></div></div>
+  <div class="f-two">
+    <div class="f"><div class="f-lb">Початок</div><div class="f-val">10:30</div></div>
+    <div class="f"><div class="f-lb">Кінець</div><div class="f-val">12:00</div></div>
+  </div>
+  <div class="f"><div class="f-lb">Зал</div><div class="f-val">Зал «Сакура»<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+  <div class="f-two">
+    <div class="f"><div class="f-lb">Місткість</div><div class="f-val">18</div></div>
+    <div class="f"><div class="f-lb">Ціна</div><div class="f-val">400 ₴</div></div>
+  </div>
+  <div class="dockstub">
+    <div class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></div>
+    <div class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити</span></div>
+  </div>
 </div>
-<div class="cap">capped width + grouped actions (Скасувати · Створити) on a FlowPlate</div>
-</div></body></html>
+<div class="note">the dock is FlowCreatePanel's, not the form's — shown here for context (§4a)</div>
+</body>
+</html>

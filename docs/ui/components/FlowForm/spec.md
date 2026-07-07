@@ -4,30 +4,32 @@
 |---|---|
 | **Type** | `FlowForm` |
 | **Source** | `src/Web/FlowOS.Web/Components/Shared/FlowForm.razor` |
-| **Canon** | [`../../component-canon.md`](../../component-canon.md) §2 · §4a (editing surface) |
+| **Canon** | [`../../component-canon.md`](../../component-canon.md) §0 · §4a (editing surface) |
 | **Vocabulary** | *(form layout)* |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-Form **layout** wrapper (TRC-UI-FORMS-FIX-001 §1): caps form width so fields don't span the full content area — reads as a designed form, not full-bleed inputs. Wraps `FlowField` rows + actions.
+Form **body layout** for the §4a editing surface (ratified, smith 2026-07-07): a stack of **flat line-fields** — no width-capped bordered column, no full-bleed inputs card. Each row is `label · value · hairline underline` (lines not boxes, §0); paired numerics collapse into a **two-up row**. Actions never live inside the form — they defer to the **bottom action dock** (§4a) on `FlowCreatePanel`.
 
 ## API
 
 | Parameter | Type | Default | Purpose |
 |---|---|---|---|
-| `ChildContent` | `RenderFragment?` | — | Field rows + action group. |
+| `ChildContent` | `RenderFragment?` | — | `FlowLineField` rows, two-up rows, segmented / chip fields, and the Учасники section. |
 | `Class` | `string?` | `null` | Extra CSS on `.flow-form`. |
 
 ## Behaviour
 
-- Width-capped column (`~640px` max), centred rhythm. Not full-bleed.
-- **Actions** never a stack of full-width buttons (§4) — group on a `FlowPlate` or defer to the contextual dock (§4a). On the editing surface, the form distributes into **drum blocks** rather than one tall scroll.
+- **Flat line-fields.** Each field: label (10px uppercase, `--sumi-3`) · value (15–16px, `--sumi`) · hairline bottom border (`--line-1`). Placeholder value in `--sumi-4`. No card, no box, no floating label.
+- **Two-up row.** Two related numerics side by side, split by a vertical hairline (`--line-1`) — Початок/Кінець, Місткість/Ціна, Занять/Строк, Ціна/На складі.
+- **Discipline dot.** A discipline field prefixes the element colour dot (`--fire`/`--water`/… §7).
+- **No inline actions (§4 / §4a).** Never a stack of full-width buttons and never a centred `form-actions` row — the shell's bottom **action dock** carries Скасувати · Створити / Зберегти.
 
 ## Composition
 
-- **Composes:** `FlowField` / `FlowLineField` rows, `FlowPlate` action group.
-- **Composed by:** auth pages, admin create/edit forms, the §4a editing surface.
+- **Composes:** `FlowLineField` rows, `FlowSegmented`, chips, the two-up row, the Учасники participant list.
+- **Composed by:** `FlowCreatePanel` (§4a editing surface) — event/class, client (CRM), membership, product, add-teacher, payment, collaboration, studio/hall.
 
 ## Discrepancies / backlog
 
-- Under the §4a editing surface, a long form should become **drum blocks** (`FlowDrum`/ring cells), not a scroll inside `FlowForm`. Clarify when `FlowForm` (simple width-cap) vs the drum-editing-surface applies. (#1885/#1886)
+- The old width-capped `FlowForm` (≤640px bordered column, actions on a `FlowPlate`) is retired for create/edit — folded into the §4a flat body + action dock. Auth pages that still use a centred column reconcile separately. (#1885/#1886)

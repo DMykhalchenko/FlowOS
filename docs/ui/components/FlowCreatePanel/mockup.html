@@ -1,36 +1,204 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FlowCreatePanel — create/edit shell</title>
-<!-- Create/edit shell: Toolbar (back link + title) + centred ≤640px form (FlowForm/FlowField). Actions on a
-     FlowPlate (never full-width). Simple case; structured multi-block forms use the §4a drum-editing-surface. -->
+<!DOCTYPE html>
+<html lang="uk" data-theme="light">
+<!-- Mockup for docs/ui/components/FlowCreatePanel/spec.md — the §4a editing surface (create/edit shell).
+     Ratified create/edit-form design (smith, 2026-07-07): ONE form pattern for ALL create/edit surfaces
+     reached from the create-menu (§6b) and edit affordances. Supersedes the drum/Guide editing-surface
+     (component-canon §4a). Flat line-fields (label · value · hairline underline — lines not boxes, §0),
+     two-up numeric rows, a bottom ACTION DOCK (auth-dock parity — equal keys, blurred --dock, hairline
+     slits; never a full-width button), an Учасники section (add учні/клієнти during creation), and
+     context-prefill badges (з календаря → Дата highlighted+✓ · з CRM → client as a participant). Shared
+     primitives: segmented toggle (.seg/.o.on), chips (.chip/.chip.on), two-up row. Edit adds Викладач,
+     a booked-count subtitle + notify hint, and the danger «Скасувати подію» dock key.
+     Live reference: FlowCreatePanel.razor / FlowForm.razor / FlowLineField.razor. -->
+<head>
+<meta charset="UTF-8">
+<title>Mockup — FlowCreatePanel (create/edit shell)</title>
+<link rel="stylesheet" href="../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
-:root{--paper:#e8ddc8;--paper-1:#eee5d3;--paper-deep:#dccdb2;--sumi:#2a2620;--sumi-2:#574f43;--sumi-3:#897e6c;--sumi-4:#b3a68d;--line:rgba(42,38,32,.14);--sep:rgba(137,126,108,.5);--take:#5e7a3f;--key-hover:rgba(42,38,32,.045)}
-html[data-theme=dark]{--paper:#181712;--paper-1:#201d17;--paper-deep:#12100c;--sumi:#ebe2cf;--sumi-2:#aea48c;--sumi-3:#7b7261;--sumi-4:#504a3e;--line:rgba(235,226,207,.12);--sep:rgba(123,114,97,.55);--take:#8fb15f;--key-hover:rgba(0,0,0,.16)}
-body{margin:0;background:var(--paper-deep);color:var(--sumi);font-family:'Inter',system-ui,sans-serif;padding:22px 18px}
-h1{font-size:15px;margin:0 0 2px}.sub{color:var(--sumi-3);font-size:12px;margin:0 0 16px}
-.tt{position:fixed;top:14px;right:16px;font-size:12px;color:var(--sumi-3);background:var(--paper-1);border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
-.scr{width:340px;background:var(--paper);border-radius:14px;overflow:hidden}
-.toolbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.back{color:var(--sumi-3);font-size:14px}.title{font-size:14px;font-weight:600}
-.form{padding:18px 16px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.lf{position:relative;padding-top:14px}.lf .lbl{position:absolute;top:0;left:0;font-size:11px;color:var(--sumi-3)}
-.lf input{width:100%;border:0;border-bottom:1px solid var(--sep);background:none;font-size:15px;color:var(--sumi);padding:3px 0 6px;outline:none;font-family:inherit}
-.acts{display:flex;justify-content:flex-end}
-.plate{display:inline-flex;background:var(--paper-1);border-radius:12px;overflow:hidden}
-.key{appearance:none;border:0;outline:none;background:none;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--sumi-2);padding:10px 16px;cursor:pointer;position:relative}
-.key:hover{background:var(--key-hover);color:var(--sumi)}.key.accent{color:var(--take)}
-.key:not(:last-child)::after{content:"";position:absolute;right:0;top:24%;bottom:24%;width:1px;background:var(--sep)}
-.cap{font-size:11px;color:var(--sumi-3);text-align:center;margin-top:6px}
-</style></head><body>
-<button class="tt" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark'">◐</button>
-<h1>FlowCreatePanel</h1><p class="sub">Toolbar (back + title) + centred form. Actions on a FlowPlate. Structured multi-block forms → §4a drum-editing-surface.</p>
-<div class="scr">
-  <div class="toolbar"><span class="back">‹ Клієнти</span><span class="title">Новий клієнт</span></div>
-  <div class="form">
-    <div class="lf"><span class="lbl">Ім’я</span><input placeholder="Ім’я та прізвище"></div>
-    <div class="lf"><span class="lbl">Пошта</span><input placeholder="email@…"></div>
-    <div class="lf"><span class="lbl">Телефон</span><input placeholder="+380…"></div>
-    <div class="acts"><span class="plate"><button class="key">Скасувати</button><button class="key accent">Створити</button></span></div>
-  </div>
-</div><div class="cap">back+title + centred form + grouped actions (accent C)</div>
-</body></html>
+* { box-sizing: border-box; }
+body { margin:0; font-family:var(--sans); background:#241f17; color:var(--sumi); padding:22px 18px; }
+.lede { color:#b8ab90; font-family:var(--serif); text-align:center; max-width:900px; margin:0 auto 18px; font-size:13px; line-height:1.5; }
+.strip { display:flex; gap:24px; justify-content:center; flex-wrap:wrap; }
+.col { display:flex; flex-direction:column; }
+.cap { text-align:center; color:#b8ab90; font-family:var(--serif); font-size:13px; margin-bottom:8px; }
+
+/* Surface shell */
+.ph { width:390px; background:var(--paper); border-radius:20px; overflow:hidden; position:relative; height:830px; }
+.hd { display:flex; align-items:center; gap:10px; padding:14px 16px; }
+.hd .wm { font-family:var(--serif); font-size:20px; } .hd .role { color:var(--wood); font-family:var(--serif); }
+.hd .sp { flex:1; } .hd .ic { width:21px; height:21px; color:var(--sumi-2); }
+.title { font-family:var(--serif); font-size:24px; padding:8px 20px 2px; }
+.sub { font-size:12.5px; color:var(--sumi-3); padding:0 20px 10px; }
+.ctxbadge { display:inline-block; background:var(--take-lo); color:var(--take); font-size:10.5px; font-weight:700; border-radius:7px; padding:2px 8px; margin-left:6px; }
+
+/* Flat line-fields — label · value · hairline underline (lines not boxes, §0) */
+.f { padding:11px 20px 9px; border-bottom:1px solid var(--line-1); }
+.f-lb { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); }
+.f-val { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:15px; color:var(--sumi); }
+.f-val .ph-txt { color:var(--sumi-4); }
+.f-val .chev { margin-left:auto; width:16px; height:16px; color:var(--sumi-3); }
+.f-two { display:flex; } .f-two .f { flex:1; } .f-two .f:first-child { border-right:1px solid var(--line-1); }
+.set { background:var(--take-lo); }  /* context-prefilled + highlighted field */
+.hint { font-size:11px; color:var(--ouchre); padding:8px 20px 0; }
+.el-dot { width:9px; height:9px; border-radius:50%; flex:0 0 auto; }
+.el-fire{ background:var(--fire); } .el-water{ background:var(--water); } .el-earth{ background:var(--earth); }
+
+/* Segmented toggle + chips (shared primitives, §2) */
+.seg { display:flex; gap:8px; margin-top:6px; }
+.seg .o { font-size:12.5px; padding:5px 12px; border-radius:8px; border:1px solid var(--line-1); color:var(--sumi-3); }
+.seg .o.on { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.chip { font-size:12px; padding:4px 10px; border-radius:8px; background:var(--paper-1); color:var(--sumi-2); }
+.chip.on { background:var(--take-lo); color:var(--take); }
+
+/* Учасники section */
+.sec { font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sumi-3); padding:14px 20px 4px; }
+.prow { display:flex; align-items:center; gap:12px; padding:10px 20px; border-bottom:1px solid var(--line-1); }
+.pav { width:34px; height:34px; border-radius:50%; flex:0 0 auto; display:grid; place-items:center; font-size:13px; font-weight:600; }
+.pav.el-water{ background:radial-gradient(circle,color-mix(in srgb,var(--water) 22%,transparent),transparent 70%); border:1.5px solid var(--water); }
+.pav.el-earth{ background:radial-gradient(circle,color-mix(in srgb,var(--ouchre) 22%,transparent),transparent 70%); border:1.5px solid var(--ouchre); }
+.pb { flex:1; min-width:0; display:flex; flex-direction:column; } .pn { font-size:14px; font-weight:700; } .pt { font-size:11px; color:var(--sumi-3); }
+.prm { color:var(--sumi-4); width:18px; height:18px; }
+.addrow { display:flex; align-items:center; gap:12px; padding:11px 20px; }
+.addav { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--take); color:var(--take); display:grid; place-items:center; flex:0 0 auto; }
+.addav svg { width:16px; height:16px; } .addt { color:var(--take); font-size:14px; }
+
+/* Bottom ACTION DOCK — auth-dock parity (equal keys, blurred --dock, hairline slits, radius 16) */
+.dock { position:absolute; left:14px; right:14px; bottom:16px; display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:16px; overflow:hidden; }
+.dk { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:11px 4px; color:var(--sumi-3); border-right:1px solid var(--line-1); text-decoration:none; }
+.dk:last-child { border-right:none; } .dk svg { width:19px; height:19px; } .dk span { font-size:10.5px; font-weight:600; }
+.dk.confirm { color:var(--take); } .dk.danger { color:var(--ouchre); }
+svg { stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<div class="lede">
+  §4a editing surface — ONE ratified form pattern for every create/edit surface (create-menu §6b + edit affordances).
+  Flat line-fields · two-up numeric rows · bottom action dock (auth-dock parity, never a full-width button) ·
+  Учасники section · context-prefill. Segmented toggle + chips are the shared primitives.
+</div>
+<div class="strip">
+
+  <!-- 1 · Event create from CALENDAR → Дата prefilled + highlighted + badge -->
+  <div class="col"><div class="cap">Заняття · створення з календаря → дата проставлена</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Практик</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Нове заняття</div>
+    <div class="sub">Разова подія<span class="ctxbadge">з календаря · 7 лип</span></div>
+    <div class="f"><div class="f-lb">Дисципліна</div><div class="f-val"><span class="el-dot el-fire"></span>Ashtanga Mysore<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f-two">
+      <div class="f set"><div class="f-lb">Дата</div><div class="f-val">7 липня ✓</div></div>
+      <div class="f"><div class="f-lb">Час</div><div class="f-val">10:30 – 12:00</div></div>
+    </div>
+    <div class="f"><div class="f-lb">Зал</div><div class="f-val">Зал «Сакура»<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Місткість</div><div class="f-val">18</div></div>
+      <div class="f"><div class="f-lb">Ціна</div><div class="f-val">400 ₴</div></div>
+    </div>
+    <div class="sec">Учасники · 0</div>
+    <div class="addrow"><span class="addav"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="addt">Додати учня / клієнта</span></div>
+    <div class="dock">
+      <a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a>
+      <a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити</span></a>
+    </div>
+  </div></div>
+
+  <!-- 2 · Event create from CLIENT → client prefilled as a participant + badge -->
+  <div class="col"><div class="cap">Заняття · створення з клієнта → клієнт підставлений</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Нове заняття</div>
+    <div class="sub">Для клієнта<span class="ctxbadge">з CRM · Олена Кравець</span></div>
+    <div class="f"><div class="f-lb">Дисципліна</div><div class="f-val"><span class="ph-txt">Оберіть дисципліну</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Дата</div><div class="f-val"><span class="ph-txt">Оберіть</span></div></div>
+      <div class="f"><div class="f-lb">Час</div><div class="f-val"><span class="ph-txt">—</span></div></div>
+    </div>
+    <div class="f"><div class="f-lb">Зал</div><div class="f-val">Зал «Сакура»<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="sec">Учасники · 1</div>
+    <div class="prow"><span class="pav el-water">О</span><span class="pb"><span class="pn">Олена Кравець</span><span class="pt">учень · абонемент 6/8</span></span><svg class="prm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+    <div class="addrow"><span class="addav"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="addt">Додати ще учня / клієнта</span></div>
+    <div class="dock">
+      <a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a>
+      <a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити</span></a>
+    </div>
+  </div></div>
+
+  <!-- 3 · Event EDIT — adds Викладач, booked-count subtitle + notify hint, danger dock key -->
+  <div class="col"><div class="cap">Заняття · редагування (Викладач · записані · Скасувати подію)</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Заняття</div>
+    <div class="sub">7 липня · 12 з 18 записані</div>
+    <div class="f"><div class="f-lb">Дисципліна</div><div class="f-val"><span class="el-dot el-fire"></span>Ashtanga Mysore<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f"><div class="f-lb">Викладач</div><div class="f-val">Ірина Волк<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Дата</div><div class="f-val">7 липня</div></div>
+      <div class="f"><div class="f-lb">Час</div><div class="f-val">10:30 – 12:00</div></div>
+    </div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Місткість</div><div class="f-val">18</div></div>
+      <div class="f"><div class="f-lb">Ціна</div><div class="f-val">400 ₴</div></div>
+    </div>
+    <div class="hint">12 учнів записані — зміна сповістить</div>
+    <div class="sec">Учасники · 12</div>
+    <div class="prow"><span class="pav el-water">О</span><span class="pb"><span class="pn">Олена Кравець</span><span class="pt">учень · абонемент 6/8</span></span><svg class="prm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+    <div class="prow"><span class="pav el-earth">Д</span><span class="pb"><span class="pn">Дмитро Лис</span><span class="pt">учень · разова</span></span><svg class="prm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+    <div class="dock">
+      <a class="dk danger"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg><span>Скасувати подію</span></a>
+      <a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Зберегти</span></a>
+    </div>
+  </div></div>
+
+  <!-- 4 · Client (CRM) -->
+  <div class="col"><div class="cap">Клієнт (CRM) · сегмент + чипи</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Додати клієнта</div>
+    <div class="sub">учень з акаунтом або людина без нього</div>
+    <div class="f"><div class="f-lb">Ім'я</div><div class="f-val">Дмитро Лис</div></div>
+    <div class="f"><div class="f-lb">Тип</div><div class="seg"><span class="o on">Без акаунту</span><span class="o">Запросити як учня</span></div></div>
+    <div class="f"><div class="f-lb">Контакт</div><div class="f-val"><span class="ph-txt">телефон · Telegram · пошта</span></div></div>
+    <div class="f"><div class="f-lb">Дисципліни (необов'язково)</div><div class="chips"><span class="chip on">Hatha</span><span class="chip">Vinyasa</span><span class="chip">Yin</span></div></div>
+    <div class="f"><div class="f-lb">Нотатка</div><div class="f-val"><span class="ph-txt">напр. знайомий Олени</span></div></div>
+    <div class="dock"><a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a><a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Додати</span></a></div>
+  </div></div>
+
+  <!-- 5 · Membership -->
+  <div class="col"><div class="cap">Абонемент · сегмент + two-up (Занять/Строк)</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Створити абонемент</div>
+    <div class="sub">шаблон або для конкретного клієнта</div>
+    <div class="f"><div class="f-lb">Назва</div><div class="f-val">Місячний · 8 занять</div></div>
+    <div class="f"><div class="f-lb">Тип</div><div class="seg"><span class="o on">За кількістю</span><span class="o">Безліміт</span></div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Занять</div><div class="f-val">8</div></div>
+      <div class="f"><div class="f-lb">Строк</div><div class="f-val">30 днів</div></div>
+    </div>
+    <div class="f"><div class="f-lb">Ціна</div><div class="f-val">1 600 ₴</div></div>
+    <div class="f"><div class="f-lb">Дисципліни</div><div class="chips"><span class="chip on">Усі</span><span class="chip">Обрати</span></div></div>
+    <div class="f"><div class="f-lb">Клієнт (необов'язково)</div><div class="f-val"><span class="ph-txt">видати одразу</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div></div>
+    <div class="dock"><a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a><a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Створити</span></a></div>
+  </div></div>
+
+  <!-- 6 · Product -->
+  <div class="col"><div class="cap">Товар · two-up (Ціна/На складі) + статус-сегмент</div>
+  <div class="ph">
+    <div class="hd"><span class="wm">flow<sub>os</sub></span><span class="role">Хост</span><span class="sp"></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><svg class="ic" viewBox="0 0 24 24" style="color:var(--wood)"><circle cx="12" cy="12" r="3"/></svg></div>
+    <div class="title">Додати товар</div>
+    <div class="sub">для магазину студії</div>
+    <div class="f"><div class="f-lb">Фото</div><div class="f-val"><span class="ph-txt">＋ додати зображення</span></div></div>
+    <div class="f"><div class="f-lb">Назва</div><div class="f-val">Мат для йоги</div></div>
+    <div class="f"><div class="f-lb">Опис</div><div class="f-val">Преміум · натуральний каучук</div></div>
+    <div class="f-two">
+      <div class="f"><div class="f-lb">Ціна</div><div class="f-val">800 ₴</div></div>
+      <div class="f"><div class="f-lb">На складі</div><div class="f-val">12</div></div>
+    </div>
+    <div class="f"><div class="f-lb">Статус</div><div class="seg"><span class="o on">В продажу</span><span class="o">Прихований</span></div></div>
+    <div class="dock"><a class="dk"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg><span>Скасувати</span></a><a class="dk confirm"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg><span>Додати</span></a></div>
+  </div></div>
+
+</div>
+</body>
+</html>
