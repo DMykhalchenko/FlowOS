@@ -9,6 +9,7 @@ using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
+using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
 using FlowOS.Web.Components.Pages.Admin.Schedule;
 using FlowOS.Web.CRM;
@@ -183,6 +184,73 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Contains("0 of 1 booked", cut.Markup);
     }
 
+    // ── Form variants (#2171) ────────────────────────────────────────────
+
+    [Fact]
+    public void Series_Type_Calls_Series_Path_With_Weekly_And_Default_Count()
+    {
+        var cut = RenderPage("series");
+
+        cut.Find("input[name=slot-title]").Change("Weekly Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.SeriesCreated);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Equal(RecurrenceFrequency.Weekly, _scheduleClient.LastSeriesFrequency);
+        Assert.Equal(8, _scheduleClient.LastSeriesCount);
+        Assert.Null(_scheduleClient.LastSeriesUntil);
+    }
+
+    [Fact]
+    public void Series_Type_Navigates_To_Schedule_After_Create()
+    {
+        var cut = RenderPage("series");
+
+        cut.Find("input[name=slot-title]").Change("Weekly Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        Assert.EndsWith("/admin/schedule", nav.Uri);
+    }
+
+    [Fact]
+    public void Series_Type_Renders_Recurrence_Section_And_Hides_Participants()
+    {
+        var cut = RenderPage("series");
+
+        Assert.NotEmpty(cut.FindAll("input[name=series-count]"));
+        Assert.Empty(cut.FindAll("button.fp-add"));
+    }
+
+    [Fact]
+    public void Masterclass_Type_Uses_Single_Create_Path()
+    {
+        var cut = RenderPage("masterclass");
+
+        cut.Find("input[name=slot-title]").Change("Deep Practice");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.False(_scheduleClient.SeriesCreated);
+        Assert.Empty(cut.FindAll("input[name=series-count]"));
+    }
+
+    [Fact]
+    public void Class_Type_Default_Uses_Single_Create_Path()
+    {
+        var cut = RenderPage("class");
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.CreateCalled);
+        Assert.False(_scheduleClient.SeriesCreated);
+    }
+
     private readonly Guid _tenantId = Guid.NewGuid();
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
@@ -201,8 +269,14 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         row.QuerySelectorAll("button").First(b => b.TextContent.Contains("Select", StringComparison.OrdinalIgnoreCase)).Click();
     }
 
-    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(string? type = null)
     {
+        if (type is not null)
+        {
+            var nav = Services.GetRequiredService<NavigationManager>();
+            nav.NavigateTo($"/admin/schedule/new?type={type}");
+        }
+
         var user = new ClaimsPrincipal(new ClaimsIdentity(
         [
             new Claim(ClaimTypes.Name, "Admin"),
@@ -232,6 +306,12 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public bool CreateCalled { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
+        public bool SeriesCreated { get; private set; }
+        public RecurrenceFrequency? LastSeriesFrequency { get; private set; }
+        public int? LastSeriesCount { get; private set; }
+        public DateTimeOffset? LastSeriesUntil { get; private set; }
+        public DateTimeOffset LastSeriesStart { get; private set; }
+
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
             int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
@@ -246,6 +326,26 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
             return Task.FromResult(new ScheduleSlotDto(
                 LastSlotId.Value, title, startUtc, endUtc, capacity, "Draft"));
+        }
+
+        public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
+            TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
+            RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
+            Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+        {
+            SeriesCreated = true;
+            LastSeriesFrequency = frequency;
+            LastSeriesCount = occurrenceCount;
+            LastSeriesUntil = untilUtc;
+            LastSeriesStart = startUtc;
+            LastDiscipline = discipline;
+            LastPriceKopecks = priceKopecks;
+
+            var count = occurrenceCount ?? 4;
+            var slots = Enumerable.Range(0, count)
+                .Select(i => new ScheduleSlotDto(Guid.NewGuid(), title, startUtc.AddDays(7 * i), endUtc.AddDays(7 * i), capacity, "Draft"))
+                .ToList();
+            return Task.FromResult<IReadOnlyList<ScheduleSlotDto>>(slots);
         }
 
         public Task<ScheduleSlotDto> OpenSlotAsync(

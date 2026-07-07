@@ -183,6 +183,56 @@ public sealed class FeedPageTests : FlowOSTestContext
         Assert.Equal(["Future", "Soon", "Past"], titles); // descending StartUtc, top→bottom
     }
 
+    // #2171 — an empty creator feed suppresses the toolbar, so it must still surface a create affordance:
+    // the «Додати подію» CreateMenu, whose three options open the CreateSlotPage variants by ?type=.
+    [Fact]
+    public void EmptyCreatorFeed_ShowsCreateMenu_WithThreeTypedOptions()
+    {
+        Services.AddScoped<IActiveFeedStore>(_ => new EmptyCreatorFeedStore());
+        Services.AddSingleton<IFeedAssistProvider>(new NullFeedAssistProvider());
+        Services.AddSingleton<IStudentClient>(new NullStudentClient());
+
+        var facets = Services.GetRequiredService<ActiveFacetState>();
+        facets.SetFacet(AppFacet.Host);
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(FlowClaimTypes.PlatformActorId, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, Task.FromResult(new AuthenticationState(user)))
+            .AddChildContent<FeedPage>());
+
+        // The «Додати подію» trigger is the only assist button on an empty feed; opening it reveals the
+        // three typed options as navigation links.
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("button.asr")));
+        cut.Find("button.asr").Click();
+
+        var hrefs = cut.FindAll(".cm-options a.asr").Select(a => a.GetAttribute("href")).ToList();
+        Assert.Contains("/admin/schedule/new?type=class", hrefs);
+        Assert.Contains("/admin/schedule/new?type=series", hrefs);
+        Assert.Contains("/admin/schedule/new?type=masterclass", hrefs);
+    }
+
+    private sealed class EmptyCreatorFeedStore : IActiveFeedStore
+    {
+        private static readonly Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> Empty =
+            (_, _) => Task.FromResult<IReadOnlyList<IEventFeedItem>>([]);
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId) => Empty;
+
+        public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetAggregateLoader(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) => Empty;
+
+        public IReadOnlyList<FeedGroup> GetGroups(
+            PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles) =>
+        [
+            new FeedGroup(FeedGroupPolicy.ActualId, "Feed.GroupActual", AllowsCreate: true, FeedRole.Host, Empty),
+        ];
+    }
+
     private sealed class ShuffledActualFeedStore : IActiveFeedStore
     {
         public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetLoader(PlatformActorId actorId)
