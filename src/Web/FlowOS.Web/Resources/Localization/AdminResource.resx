@@ -580,6 +580,9 @@
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
     <value>Capacity must be a positive whole number.</value>
   </data>
+  <data name="CreateSlot.InvalidPrice" xml:space="preserve">
+    <value>Price must be a non-negative amount in UAH.</value>
+  </data>
   <data name="CreateSlot.Subtitle" xml:space="preserve">
     <value>One-off event</value>
   </data>

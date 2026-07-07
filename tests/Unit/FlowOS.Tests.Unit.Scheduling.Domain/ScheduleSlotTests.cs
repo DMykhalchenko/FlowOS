@@ -92,6 +92,39 @@ public sealed class ScheduleSlotTests
     }
 
     [Fact]
+    public void Create_WithPrice_PersistsKopecks()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, priceKopecks: 25000);
+
+        Assert.Equal(25000, slot.PriceKopecks);
+    }
+
+    [Fact]
+    public void Create_WithZeroPrice_IsAllowed()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, priceKopecks: 0);
+
+        Assert.Equal(0, slot.PriceKopecks);
+    }
+
+    [Fact]
+    public void Create_WithoutPrice_IsNull()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8);
+
+        Assert.Null(slot.PriceKopecks);
+    }
+
+    [Fact]
+    public void Create_WithNegativePrice_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, priceKopecks: -1));
+
+        Assert.Equal("schedule.price_negative", ex.Message);
+    }
+
+    [Fact]
     public void Create_WithHall_CapacityWithinHall_Succeeds()
     {
         var hallId = HallId.New();

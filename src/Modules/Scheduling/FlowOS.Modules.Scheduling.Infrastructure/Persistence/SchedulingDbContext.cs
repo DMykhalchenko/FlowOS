@@ -45,6 +45,7 @@ public sealed class SchedulingDbContext : DbContext
                  raw => raw.HasValue ? new HallId(raw.Value) : (HallId?)null)
              .HasColumnName("hall_id");
             b.Property(s => s.Discipline).HasColumnName("discipline").HasMaxLength(120);
+            b.Property(s => s.PriceKopecks).HasColumnName("price_kopecks");
 
             b.ComplexProperty(s => s.TimeRange, tr =>
             {

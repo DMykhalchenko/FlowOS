@@ -89,6 +89,31 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.Null(_scheduleClient.LastDiscipline);
     }
 
+    [Fact]
+    public void Should_Convert_Price_Uah_To_Kopecks_On_CreateSlot()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("input[name=slot-price]").Change("250.50");
+        cut.Find("form").Submit();
+
+        Assert.Equal(25050, _scheduleClient.LastPriceKopecks);
+    }
+
+    [Fact]
+    public void Should_Pass_Null_Price_When_Empty()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        Assert.Null(_scheduleClient.LastPriceKopecks);
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
     {
         var tenantId = Guid.NewGuid();
@@ -117,15 +142,17 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<HallDto>>([]);
 
         public string? LastDiscipline { get; private set; }
+        public long? LastPriceKopecks { get; private set; }
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
 
             LastDiscipline = discipline;
+            LastPriceKopecks = priceKopecks;
 
             return Task.FromResult(new ScheduleSlotDto(
                 Guid.NewGuid(), title, startUtc, endUtc, capacity, "Draft"));

@@ -1,6 +1,7 @@
 @page "/admin/schedule/new"
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Scheduling.Application.Queries
 @using FlowOS.BuildingBlocks.Domain.Taxonomy
@@ -20,13 +21,15 @@
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
    a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
-   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline). Зал is wired
+   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline, priceKopecks). Зал is wired
    end-to-end (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001
    (capacity ≤ hall). Дисципліна is wired end-to-end (#2154): a real FlowSelect over the Practitioner
    discipline taxonomy — the Web host reads that taxonomy and carries only the chosen slug (a plain
    string) into the Scheduling command; Scheduling never references Practitioner types. The selected
-   discipline shows its five-elements colour dot (§4a). BACKEND GAP: Ціна / Учасники have no create-slot
-   command parameter or attendee path yet — rendered per the canon field set but not persisted. *@
+   discipline shows its five-elements colour dot (§4a). Ціна is wired end-to-end (#2154): the field takes
+   a UAH decimal, converted to raw kopecks via Money.FromUah at the Web boundary and carried into the
+   command as PriceKopecks (empty = no price, 0 = free class). BACKEND GAP: Учасники has no attendee path
+   at creation yet — rendered per the canon field set but not persisted. *@
 
 <FlowCreatePanel Title="@Localizer["CreateSlot.Title"]"
                  Subtitle="@Localizer["CreateSlot.Subtitle"]"
@@ -104,7 +107,7 @@
                                    Placeholder="@Localizer["CreateSlot.CapacityPlaceholder"]" />
                         <ValidationMessage For="@(() => _model.Capacity)" />
                     </FlowField>
-                    @* Ціна — bound locally (BACKEND GAP: CreateSlotAsync has no price parameter). *@
+                    @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154). *@
                     <FlowField Label="@Localizer["CreateSlot.Price"]">
                         <FlowInput Name="slot-price"
                                    Type="number"
@@ -146,8 +149,9 @@
     private IReadOnlyList<FlowSelectOption> _disciplineOptions = [];
     private string? _selectedDiscipline;
 
-    // BACKEND GAP fields — rendered per the canon field set, not yet persisted by CreateSlotAsync.
+    // Ціна (#2154) — a UAH decimal typed by the user; converted to raw kopecks on save. Empty = no price.
     private string? _price;
+    // BACKEND GAP field — rendered per the canon field set, not yet persisted by CreateSlotAsync.
     private readonly List<FlowParticipant> _participants = [];
 
     // Context-prefill (calendar entry): highlight the Початок field + carry a «з календаря» badge.
@@ -294,6 +298,18 @@
             _message = Localizer["CreateSlot.InvalidCapacity"];
             return;
         }
+        // Ціна is a UAH decimal at the boundary; convert to raw kopecks via Money. Empty = no price.
+        long? priceKopecks = null;
+        if (!string.IsNullOrWhiteSpace(_price))
+        {
+            if (!decimal.TryParse(_price, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah < 0)
+            {
+                _isSuccess = false;
+                _message = Localizer["CreateSlot.InvalidPrice"];
+                return;
+            }
+            priceKopecks = Money.FromUah(priceUah).Kopecks;
+        }
         if (_tenantId is null) return;
 
         _isLoading = true;
@@ -304,7 +320,7 @@
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
 
             Navigation.NavigateTo("/admin/schedule");
         }

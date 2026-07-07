@@ -580,6 +580,9 @@
   <data name="CreateSlot.InvalidCapacity" xml:space="preserve">
     <value>Місткість повинна бути позитивним цілим числом.</value>
   </data>
+  <data name="CreateSlot.InvalidPrice" xml:space="preserve">
+    <value>Ціна повинна бути невід'ємною сумою у гривнях.</value>
+  </data>
   <data name="CreateSlot.Subtitle" xml:space="preserve">
     <value>Разова подія</value>
   </data>
