@@ -1,11 +1,13 @@
 <!-- Mockup for docs/ui/pages/me/settings/spec.md — /me/settings (editing surface, component-canon §4a).
      Layout: MainLayout (explicit override). Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Illustrates: Security category (ready) + Disciplines category under the hard gate (locked siblings).
-     Contextual dock + drum follow the ratified FlowButton/FlowPlate/FlowDock language; the category
-     drum is the FlowRing settings-drum (§7) — a ring-tab visual (scale+fade by distance from the
-     selected cell), not a plain flat tab strip. Primary-accent (Зберегти) = variant C — take-coloured
-     text, normal weight, no glow.
-     Line-fields follow the ratified field/form family (FlowLineField — bottom line only, floating label). -->
+     Ratified design (smith, 2026-07-07, #2132) — supersedes the flat-drum + Save/Guide/Close-dock version:
+     the group RING follows the feed ring's own law (component-canon §6a: flush + symmetric under the
+     header, side-fade, full-width on desktop) — not a plain flat tab strip. The active group's content
+     renders BELOW as line-rows (title · subtitle · inline action), tone separation, no full-width
+     buttons, NO Save/Guide/Close dock. Вигляд + Вийти move to the header (page-canon §1); Контент-хаб is
+     removed (it's a content destination, not a setting). Wide (≥880px) = master-detail: full-width
+     ring above, group list | detail pane below (reuses FlowMasterDetail, component-canon §6b).
+     Illustrates: ready (Security active), hard gate (Disciplines locked-siblings), wide master-detail. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -14,50 +16,50 @@
 <link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
 * { box-sizing: border-box; }
-body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:100px; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:60px; }
 .theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
 .theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
 .theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
-.state-tabs { display:flex; gap:6px; padding:12px 16px 0; max-width:460px; margin-inline:auto; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0; max-width:900px; margin-inline:auto; }
 .state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
 .state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
-.state-panel { display:none; }
+.state-panel { display:none; position:relative; }
 .state-panel.is-active { display:block; }
 .shell { max-width:460px; margin:0 auto; padding:16px; }
 
-/* Drum (category ring) */
-.drum { display:flex; background:var(--paper-1); border-radius:var(--r-lg); overflow:hidden; margin-bottom:16px; }
-.drum .cell { flex:1; text-align:center; padding:12px 4px; font-size:11px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); opacity:.55; transform:scale(.95); transition:opacity .15s,transform .15s; cursor:pointer; position:relative; }
-.drum .cell:last-child { border-right:none; }
-.drum .cell[aria-selected="true"] { opacity:1; color:var(--sumi); font-weight:600; transform:scale(1); }
-.drum .cell .lock { display:block; font-size:9px; color:var(--sumi-4); margin-top:2px; }
-.drum .cell.filled::after { content:'✓'; position:absolute; top:3px; right:6px; font-size:9px; color:var(--take); }
+/* Group RING — same law as the feed ring (component-canon §6a): flush symmetric padding + hairline + side-fade */
+.ring { display:flex; gap:6px; padding:10px 4px; border-bottom:1px solid var(--line-1); overflow-x:auto; position:relative; }
+.ring::before { content:''; position:absolute; inset:0; pointer-events:none; -webkit-mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
+.rtab { flex:0 0 auto; font-size:12px; color:var(--sumi-3); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; position:relative; }
+.rtab[aria-selected="true"] { color:var(--take); background:var(--take-lo); }
+.rtab .lock { font-size:9px; margin-left:3px; }
+.rtab.filled::after { content:'✓'; position:absolute; top:2px; right:4px; font-size:8px; color:var(--take); }
 
-/* Line-field family */
-.lf { position:relative; margin-bottom:26px; }
-.lf input { width:100%; border:none; border-bottom:1px solid var(--line); background:transparent; color:var(--sumi); font:16px var(--sans); padding:10px 2px 8px; outline:none; }
-.lf label { position:absolute; left:2px; top:10px; color:var(--sumi-3); font-size:16px; pointer-events:none; transition:all .15s; }
-.lf.is-filled label, .lf input:focus + label { transform:translateY(-16px) scale(.75); color:var(--sumi-2); transform-origin:left top; }
-.lf::after { content:''; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--take); transform:scaleX(0); transition:transform .2s; }
-.lf.is-focus::after { transform:scaleX(1); }
+/* Active group content — line-rows (title · subtitle · inline action), tone separation, no boxes */
+.row { display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line-1); }
+.row-body { flex:1; min-width:0; }
+.row-title { font-size:14px; color:var(--sumi); }
+.row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
+.row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
 
-/* Discipline chips (component-canon §2 — no per-chip подложка, colour-only signal) */
-.chips { display:flex; flex-wrap:wrap; gap:10px 16px; }
+.guide { background:var(--paper-2); border-radius:var(--r-md); padding:12px; font-size:12px; color:var(--sumi-2); margin:14px 4px; }
+.chips { display:flex; flex-wrap:wrap; gap:10px 16px; padding:6px 4px; }
 .chip { font-size:13px; color:var(--sumi-2); cursor:pointer; padding:2px 0; }
 .chip.sel { color:var(--wood); font-weight:600; }
 .chip.sel.fire { color:var(--fire); }
 .chip.sel.water { color:var(--water); }
 
-.guide { background:var(--paper-2); border-radius:var(--r-md); padding:12px; font-size:12px; color:var(--sumi-2); margin-bottom:14px; }
+.stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 
-/* Contextual dock — ratified language: flat, panel-border only, static hairline separators, key-through press */
-.ctx-dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:var(--r-pill); overflow:hidden; min-width:280px; }
-.ctx-dock .key { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:10px 20px; cursor:pointer; border-right:1px solid var(--line); }
-.ctx-dock .key:last-child { border-right:none; }
-.ctx-dock .key:disabled { opacity:.4; cursor:not-allowed; }
-.ctx-dock .key:not(:disabled):active { background:var(--key-press); }
-.ctx-dock .key:not(:disabled):focus-visible { outline:none; background:var(--key-press); }
-.ctx-dock .key--save { color:var(--take); }
+/* Wide master-detail (≥880px in prod; simulated at fixed width here for illustration) */
+.wide-frame { display:none; }
+.wide-frame.is-active { display:block; max-width:900px; margin:0 auto; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; }
+.wide-ring { border-bottom:1px solid var(--line-1); }
+.wide-split { display:flex; }
+.wide-list { flex:0 0 220px; border-right:1px solid var(--line-1); padding:8px; }
+.wide-list .li { padding:10px 12px; font-size:13px; color:var(--sumi-2); border-radius:var(--r-md); cursor:pointer; }
+.wide-list .li[aria-selected="true"] { background:var(--take-lo); color:var(--take); }
+.wide-detail { flex:1; padding:16px 20px; }
 </style>
 </head>
 <body>
@@ -66,30 +68,34 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 <div class="state-tabs">
-  <button data-state="security" aria-pressed="true" onclick="showState('security')">Security</button>
+  <button data-state="security" aria-pressed="true" onclick="showState('security')">Ready — Security</button>
   <button data-state="gate" aria-pressed="false" onclick="showState('gate')">Hard gate (Disciplines)</button>
+  <button data-state="stub" aria-pressed="false" onclick="showState('stub')">New section (stub) — Сповіщення</button>
+  <button data-state="wide" aria-pressed="false" onclick="showState('wide')">Wide — master-detail</button>
 </div>
 
 <div class="state-panel is-active" data-state="security">
   <div class="shell">
-    <div class="drum" role="tablist">
-      <div class="cell" aria-selected="true">Безпека</div>
-      <div class="cell" aria-selected="false">Роль і студії</div>
-      <div class="cell filled" aria-selected="false">Дисципліни</div>
-      <div class="cell" aria-selected="false">Вигляд</div>
+    <div class="ring" role="tablist">
+      <div class="rtab" aria-selected="true">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
     </div>
-    <div class="lf is-filled"><input value="student@studio.com" readonly><label>Email</label></div>
-    <div class="lf is-focus"><input type="password" value="••••••••"><label>Новий пароль</label></div>
+    <div class="row"><div class="row-body"><div class="row-title">Email</div><div class="row-sub">student@studio.com</div></div><button class="row-action">Змінити</button></div>
+    <div class="row"><div class="row-body"><div class="row-title">Пароль</div><div class="row-sub">Востаннє змінено 3 місяці тому</div></div><button class="row-action">Змінити</button></div>
   </div>
 </div>
 
 <div class="state-panel" data-state="gate">
   <div class="shell">
-    <div class="drum" role="tablist">
-      <div class="cell" aria-selected="false"><span>Безпека</span><span class="lock">🔒</span></div>
-      <div class="cell" aria-selected="false"><span>Роль і студії</span><span class="lock">🔒</span></div>
-      <div class="cell" aria-selected="true">Дисципліни</div>
-      <div class="cell" aria-selected="false"><span>Вигляд</span><span class="lock">🔒</span></div>
+    <div class="ring" role="tablist">
+      <div class="rtab" aria-selected="false"><span>Безпека</span><span class="lock">🔒</span></div>
+      <div class="rtab" aria-selected="false"><span>Роль і студії</span><span class="lock">🔒</span></div>
+      <div class="rtab" aria-selected="true">Дисципліни</div>
+      <div class="rtab" aria-selected="false"><span>Сповіщення</span><span class="lock">🔒</span></div>
+      <div class="rtab" aria-selected="false"><span>Приватність</span><span class="lock">🔒</span></div>
     </div>
     <div class="guide"><strong>Guide.</strong> Оберіть дисципліни, щоб сформувати вашу стрічку.</div>
     <div class="chips">
@@ -102,11 +108,42 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   </div>
 </div>
 
-<nav class="ctx-dock" role="toolbar" aria-label="Дії налаштувань">
-  <button class="key" type="button" disabled>Закрити</button>
-  <button class="key" type="button">Guide</button>
-  <button class="key key--save" type="button">Зберегти й активувати</button>
-</nav>
+<div class="state-panel" data-state="stub">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab filled">Дисципліни</div>
+      <div class="rtab" aria-selected="true">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="stub">Розділ у розробці (#2143) — детальний дизайн полів під час імплементації.</div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="wide">
+  <div class="wide-frame is-active">
+    <div class="wide-ring">
+      <div class="ring" role="tablist" style="border-bottom:none">
+        <div class="rtab" aria-selected="true">Безпека</div>
+        <div class="rtab">Роль і студії</div>
+        <div class="rtab filled">Дисципліни</div>
+        <div class="rtab">Сповіщення</div>
+        <div class="rtab">Приватність</div>
+      </div>
+    </div>
+    <div class="wide-split">
+      <div class="wide-list">
+        <div class="li" aria-selected="true">Email</div>
+        <div class="li">Пароль</div>
+      </div>
+      <div class="wide-detail">
+        <div class="row-title" style="font-size:16px;margin-bottom:8px">Email</div>
+        <div class="row-sub">student@studio.com</div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}

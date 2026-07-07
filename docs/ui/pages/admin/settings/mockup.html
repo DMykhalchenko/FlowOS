@@ -1,7 +1,14 @@
-<!-- Mockup for docs/ui/pages/admin/settings/spec.md — /admin/settings
-     Layout: AdminDisciplineGateLayout (redirect-gate check only) nesting MainLayout —
-     visually plain MainLayout chrome. Static card list, no data fetch, no states beyond
-     the ready render (see spec). Role label reads "Host" (studio staff facet). -->
+<!-- Mockup for docs/ui/pages/admin/settings/spec.md — /admin/settings.
+     Layout: MainLayout (via AdminDisciplineGateLayout passthrough). Tokens from radzen-theme.css.
+     Ratified design (smith, 2026-07-07, #2132) — supersedes the static card-grid hub: the settings
+     GROUPS are a RING (same law as the feed ring, component-canon §6a — flush symmetric padding,
+     side-fade, full-width on desktop), not a card grid. Active group's content is line-rows (title ·
+     subtitle · inline action), no full-width buttons, no Save/Guide/Close dock. Host tab set: Безпека ·
+     Роль і студії · Студія · Дисципліни · Telegram · Платіжна система · Підписка · Сповіщення ·
+     Приватність. Вигляд + Вийти live in the header (page-canon §1), not here. Wide (≥880px):
+     master-detail (FlowMasterDetail, component-canon §6b). «Платіжна система» (#2141), «Підписка»
+     (#2142), «Сповіщення» (#2143), «Приватність» (#2144) are new sections stubbed here — tracked
+     follow-ups for full field design + implementation. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -10,32 +17,28 @@
 <link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
 * { box-sizing: border-box; }
-body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); }
-.theme-toggle { position:fixed; top:12px; right:12px; z-index:10; display:flex; gap:2px; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:4px; }
+body { margin:0; font-family: var(--sans); background: var(--paper); color: var(--sumi); padding-bottom:60px; }
+.theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
 .theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
 .theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
-.flow-header { display:flex; align-items:center; justify-content:space-between; padding:12px 24px; border-bottom:1px solid var(--line); }
-.flow-brand-cluster { display:flex; align-items:center; gap:16px; }
-.flow-brand { font-family:var(--serif); font-size:var(--text-lg); color:var(--sumi); text-decoration:none; }
-.role-label { font-size:12px; color:var(--sumi-3); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:3px 10px; }
-.flow-header-actions { display:flex; align-items:center; gap:14px; color:var(--sumi-3); font-size:13px; }
-.flow-hact-sep { width:1px; height:16px; background:var(--line-1); }
-.flow-content { max-width:720px; margin:0 auto; padding:40px 20px 100px; }
-.flow-eyebrow { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.08em; color:var(--sumi-3); margin:0 0 4px; }
-h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 12px; }
-.flow-muted { color:var(--sumi-3); font-size:var(--text-sm); margin:0 0 28px; }
-.settings-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:16px; }
-.settings-card { display:flex; flex-direction:column; gap:8px; padding:20px; text-decoration:none; color:inherit; background:var(--paper-1); border-radius:var(--r-lg); transition:background .15s; }
-.settings-card:hover { background:var(--paper-2); }
-.settings-card-title { font-size:var(--text-md); font-weight:600; }
-.settings-card-desc { font-size:var(--text-sm); color:var(--sumi-3); }
-.icon-glyph { font-size:20px; }
-.nav-dock { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:flex; gap:0; background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-pill); padding:8px 4px; }
-.nav-dock button { border:none; background:none; color:var(--sumi-3); font-size:11px; display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 16px; position:relative; }
-.nav-dock button { position:relative; }
-.nav-dock button:not(:first-child)::before { content:''; position:absolute; left:0; top:22%; bottom:22%; width:1px; background:linear-gradient(var(--paper-1), var(--line-1) 45%, var(--line-1) 55%, var(--paper-1)); }
-.nav-dock button:active { background:var(--paper-deep); }
-.nav-dock button:focus-visible { background:var(--paper-2); outline:none; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0; max-width:600px; margin-inline:auto; }
+.state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
+.state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
+.state-panel { display:none; }
+.state-panel.is-active { display:block; }
+.shell { max-width:520px; margin:0 auto; padding:16px; }
+
+.ring { display:flex; gap:6px; padding:10px 4px; border-bottom:1px solid var(--line-1); overflow-x:auto; position:relative; }
+.ring::before { content:''; position:absolute; inset:0; pointer-events:none; -webkit-mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); mask:linear-gradient(to right, transparent, #000 6%, #000 94%, transparent); }
+.rtab { flex:0 0 auto; font-size:12px; color:var(--sumi-3); padding:6px 10px; border-radius:var(--r-md); cursor:pointer; }
+.rtab[aria-selected="true"] { color:var(--take); background:var(--take-lo); }
+
+.row { display:flex; align-items:center; gap:12px; padding:13px 4px; border-bottom:1px solid var(--line-1); }
+.row-body { flex:1; min-width:0; }
+.row-title { font-size:14px; color:var(--sumi); }
+.row-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
+.row-action { font-size:13px; color:var(--take); background:none; border:none; cursor:pointer; padding:4px 2px; flex:0 0 auto; }
+.stub { padding:40px 20px; text-align:center; color:var(--sumi-3); font-size:13px; }
 </style>
 </head>
 <body>
@@ -43,36 +46,49 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-2xl); margin:0 0 
   <button data-theme="light" aria-pressed="true" onclick="setTheme('light')">Light</button>
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
-<header class="flow-header">
-  <div class="flow-brand-cluster">
-    <a class="flow-brand" href="#">flowOS</a>
-    <span class="role-label">Host</span>
-  </div>
-  <div class="flow-header-actions">
-    <span>EN</span><span class="flow-hact-sep"></span>
-    <span>🔔</span><span class="flow-hact-sep"></span>
-    <span>⚙</span><span class="flow-hact-sep"></span>
-    <span>Sign out</span>
-  </div>
-</header>
-<main class="flow-content">
-  <div class="flow-eyebrow">Admin</div>
-  <h1 class="page-title">Settings</h1>
-  <p class="flow-muted">Manage your studio's business details and integrations.</p>
-  <ul class="settings-grid" role="list">
-    <li><a class="settings-card" href="#studio"><span class="icon-glyph">⚙</span><span class="settings-card-title">Студія</span><span class="settings-card-desc">Business info, hours, disciplines welcomed, sign-in providers</span></a></li>
-    <li><a class="settings-card" href="#telegram"><span class="icon-glyph">✈</span><span class="settings-card-title">Telegram</span><span class="settings-card-desc">Connect a bot for studio notifications</span></a></li>
-  </ul>
-  <!-- Discrepancy (see spec.md): no third card for /admin/settings/disciplines — that
-       route is reachable only via the hard-gate redirect or a direct URL, not from here. -->
-</main>
-<div class="nav-dock">
-  <button>◱ Стрічка</button>
-  <button>▦ Календар</button>
-  <button>◉ Профіль</button>
+<div class="state-tabs">
+  <button data-state="studio" aria-pressed="true" onclick="showState('studio')">Ready — Студія</button>
+  <button data-state="stub" aria-pressed="false" onclick="showState('stub')">New section (stub) — Платіжна система</button>
 </div>
+
+<div class="state-panel is-active" data-state="studio">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab" aria-selected="true">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="row"><div class="row-body"><div class="row-title">Назва студії</div><div class="row-sub">Студія «Рух»</div></div><button class="row-action">Змінити</button></div>
+    <div class="row"><div class="row-body"><div class="row-title">Адреса</div><div class="row-sub">вул. Сагайдачного 12, Київ</div></div><button class="row-action">Змінити</button></div>
+  </div>
+</div>
+
+<div class="state-panel" data-state="stub">
+  <div class="shell">
+    <div class="ring" role="tablist">
+      <div class="rtab">Безпека</div>
+      <div class="rtab">Роль і студії</div>
+      <div class="rtab">Студія</div>
+      <div class="rtab">Дисципліни</div>
+      <div class="rtab">Telegram</div>
+      <div class="rtab" aria-selected="true">Платіжна система</div>
+      <div class="rtab">Підписка</div>
+      <div class="rtab">Сповіщення</div>
+      <div class="rtab">Приватність</div>
+    </div>
+    <div class="stub">Розділ у розробці (#2141) — залежить від еквайрингової інтеграції (#796). Детальний дизайн полів під час імплементації.</div>
+  </div>
+</div>
+
 <script>
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('.theme-toggle button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.theme===t));}
+function showState(s){document.querySelectorAll('.state-panel').forEach(p=>p.classList.toggle('is-active',p.dataset.state===s));document.querySelectorAll('.state-tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.state===s));}
 </script>
 </body>
 </html>
