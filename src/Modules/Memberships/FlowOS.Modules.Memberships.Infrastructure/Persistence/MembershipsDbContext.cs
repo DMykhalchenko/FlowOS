@@ -30,6 +30,7 @@ public sealed class MembershipsDbContext : DbContext
              .HasColumnName("client_id");
             b.Property(m => m.PlanName).HasColumnName("plan_name").HasMaxLength(128);
             b.Property(m => m.RemainingVisits).HasColumnName("remaining_visits");
+            b.Property(m => m.IsUnlimited).HasColumnName("is_unlimited").HasDefaultValue(false);
             b.Property(m => m.Status).HasColumnName("status");
             b.Property(m => m.ValidFrom).HasColumnName("valid_from");
             b.Property(m => m.ValidUntil).HasColumnName("valid_until");

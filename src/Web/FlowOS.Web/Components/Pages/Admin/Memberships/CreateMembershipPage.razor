@@ -79,15 +79,26 @@
                                    ValueChanged="@(v => _planName = v ?? string.Empty)"
                                    Placeholder="@Localizer["CreateMembership.PlanNamePlaceholder"]" />
                     </FlowField>
-                    <FlowField Label="@Localizer["CreateMembership.VisitCount"]">
-                        <FlowInput Name="membership-visits"
-                                   Type="number"
-                                   Value="@_visitsText"
-                                   ValueExpression="@(() => _visitsText)"
-                                   ValueChanged="@(v => _visitsText = v ?? string.Empty)"
-                                   Placeholder="@Localizer["CreateMembership.VisitCountPlaceholder"]" />
+                    <FlowField Label="@Localizer["CreateMembership.Kind"]">
+                        <FlowSegmented Items="@KindLabels"
+                                       ActiveIndex="@(_isUnlimited ? 1 : 0)"
+                                       ActiveIndexChanged="OnKindChanged"
+                                       Filled="true" />
                     </FlowField>
                 </div>
+                @if (!_isUnlimited)
+                {
+                    <div class="flow-field-row">
+                        <FlowField Label="@Localizer["CreateMembership.VisitCount"]">
+                            <FlowInput Name="membership-visits"
+                                       Type="number"
+                                       Value="@_visitsText"
+                                       ValueExpression="@(() => _visitsText)"
+                                       ValueChanged="@(v => _visitsText = v ?? string.Empty)"
+                                       Placeholder="@Localizer["CreateMembership.VisitCountPlaceholder"]" />
+                        </FlowField>
+                    </div>
+                }
                 <div class="flow-field-range-group">
                     <div class="flow-field-range">
                         <FlowField Label="@Localizer["CreateMembership.ValidFrom"]">
@@ -125,6 +136,7 @@
     private string _clientSearch = string.Empty;
     private string _planName = string.Empty;
     private string _visitsText = string.Empty;
+    private bool _isUnlimited;
     private string _validFromText = string.Empty;
     private string _validUntilText = string.Empty;
     private string? _message;
@@ -145,10 +157,14 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
+    private string[] KindLabels => [Localizer["CreateMembership.KindCount"], Localizer["CreateMembership.KindUnlimited"]];
+
+    private void OnKindChanged(int index) => _isUnlimited = index == 1;
+
     private bool CanCreate =>
         _selectedClient is not null &&
         !string.IsNullOrWhiteSpace(_planName) &&
-        int.TryParse(_visitsText, out var visits) && visits > 0 &&
+        (_isUnlimited || (int.TryParse(_visitsText, out var visits) && visits > 0)) &&
         TryParseUtc(_validFromText, out var validFrom) &&
         TryParseUtc(_validUntilText, out var validUntil) &&
         validUntil > validFrom;
@@ -249,7 +265,8 @@
             _message = Localizer["CreateMembership.NoClientSelected"];
             return;
         }
-        if (!int.TryParse(_visitsText, out var visits) || visits <= 0)
+        var visits = 0;
+        if (!_isUnlimited && (!int.TryParse(_visitsText, out visits) || visits <= 0))
         {
             _isSuccess = false;
             _message = Localizer["CreateMembership.InvalidVisitCount"];
@@ -276,6 +293,7 @@
                 visits,
                 validFrom,
                 validUntil,
+                _isUnlimited,
                 CancellationToken.None);
 
             Navigation.NavigateTo("/admin/memberships");
