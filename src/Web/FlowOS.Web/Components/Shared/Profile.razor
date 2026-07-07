@@ -11,7 +11,9 @@
 
 <div class="pf">
     <div class="pf-hero pf-hero--@PrimaryElement">
-        <div class="pf-nebula" aria-hidden="true"></div>
+        <div class="pf-nebula" aria-hidden="true">
+            <FlowAvatar Ambient="true" FirstLetter="@Initial" Disciplines="@AuraWeights" Practice="@Practice" />
+        </div>
         <div class="pf-hero-content">
 
         @if (OwnEditable && OnAvatarSelected.HasDelegate)

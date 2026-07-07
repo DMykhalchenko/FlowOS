@@ -7,8 +7,10 @@
    just renders a larger Size. Deterministic per person (seed = name + disciplines) so the nebula is stable. *@
 @using System.Globalization
 @using System.Text
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="@Size" height="@Size"
-     role="img" aria-label="@FirstLetter" pointer-events="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"
+     width="@_svgDim" height="@_svgDim" preserveAspectRatio="@(Ambient ? "xMidYMid slice" : "xMidYMid meet")"
+     class="@(Ambient ? "fa-ambient" : null)"
+     role="@(Ambient ? "presentation" : "img")" aria-label="@(Ambient ? null : FirstLetter)" pointer-events="none">
     <defs>
         <filter id="nbb-@_uid" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.3" /></filter>
         <filter id="nbf-@_uid" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4.2" /></filter>
@@ -45,18 +47,21 @@
         </g>
     }
 
-    @* soft-edged core — the cloud blends into it *@
-    <circle cx="50" cy="50" r="@_coreOuterStr" fill="url(#nbc-@_uid)" />
-    @if (!string.IsNullOrEmpty(ImageSrc))
+    @* soft-edged core — the cloud blends into it (skipped in Ambient background mode: aura only) *@
+    @if (!Ambient)
     {
-        <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
-               preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)" />
-    }
-    else
-    {
-        <g><text x="50" y="50" text-anchor="middle" dominant-baseline="central"
-              font-family="var(--serif)" font-size="@_fontSizeStr" font-weight="500"
-              fill="currentColor">@FirstLetter</text></g>
+        <circle cx="50" cy="50" r="@_coreOuterStr" fill="url(#nbc-@_uid)" />
+        @if (!string.IsNullOrEmpty(ImageSrc))
+        {
+            <image href="@ImageSrc" x="@_imgXY" y="@_imgXY" width="@_imgWH" height="@_imgWH"
+                   preserveAspectRatio="xMidYMid slice" clip-path="url(#nbi-@_uid)" />
+        }
+        else
+        {
+            <g><text x="50" y="50" text-anchor="middle" dominant-baseline="central"
+                  font-family="var(--serif)" font-size="@_fontSizeStr" font-weight="500"
+                  fill="currentColor">@FirstLetter</text></g>
+        }
     }
 
     @* faint front haze — depth: colour drifting over the avatar *@
@@ -80,6 +85,10 @@
     [Parameter] public int Size { get; set; } = 48;
     /// Practice (≈ accumulated events / mastery) → nebula richness. Base + additive per event × multipliers.
     [Parameter] public int Practice { get; set; } = 28;
+    /// Ambient background mode (profile hero, §7): render the aura ONLY (no core/initial), filling the
+    /// container. The disciplines give a base colour from selection alone — so the cloud shows even at
+    /// zero practice (novice faint → master strong, canon §132), not gated on Practice like the avatar core.
+    [Parameter] public bool Ambient { get; set; }
     /// Довіра (0..1) → nebula saturation/brightness. Never rendered as a number.
     [Parameter] public double Trust { get; set; } = 0.75;
 
@@ -99,6 +108,7 @@
     private string _coreOuterStr = "17";
     private string _imgXY = "35", _imgWH = "30";
     private string _fontSizeStr = "18";
+    private string _svgDim = "48";
 
     protected override void OnParametersSet()
     {
@@ -109,7 +119,10 @@
         _imgXY = (50 - CoreR).ToString("F1", CultureInfo.InvariantCulture);
         _imgWH = img.ToString("F1", CultureInfo.InvariantCulture);
 
-        _hasAura = Practice > 0 && Disciplines.Count > 0;
+        _svgDim = Ambient ? "100%" : Size.ToString(CultureInfo.InvariantCulture);
+        // Ambient (hero background): disciplines give a base colour from selection alone, so the cloud
+        // shows even at zero practice (§7 novice-faint). The avatar core keeps the Practice>0 gate.
+        _hasAura = Disciplines.Count > 0 && (Ambient || Practice > 0);
         if (!_hasAura) { _filaments = []; _haze = []; return; }
 
         var sorted = Disciplines.OrderByDescending(d => d.Value).ToList();
@@ -134,8 +147,11 @@
         }
         double Gauss(double sd) => sd * Math.Sqrt(-2 * Math.Log(rng.NextDouble() + 1e-9)) * Math.Cos(2 * Math.PI * rng.NextDouble());
 
+        // Ambient shows a base cloud from disciplines even before events; the avatar core scales purely
+        // with real practice. (§7: base colour on discipline selection, richness grows with events.)
+        var effPractice = Ambient ? Math.Max(Practice, 26) : Practice;
         _filaments = [];
-        var count = Math.Min(14 + Practice, 160);
+        var count = Math.Min(14 + effPractice, 160);
         for (var i = 0; i < count; i++)
         {
             var theta = rng.NextDouble() * Math.Tau;
@@ -169,7 +185,7 @@
         }
 
         _haze = [];
-        var hazeN = Math.Min(5 + Practice / 12, 11);
+        var hazeN = Math.Min(5 + effPractice / 12, 11);
         for (var i = 0; i < hazeN; i++)
         {
             var a = rng.NextDouble() * Math.Tau;
