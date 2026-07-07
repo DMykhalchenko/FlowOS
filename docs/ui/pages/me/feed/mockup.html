@@ -34,16 +34,22 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .ring .tab[aria-selected="true"] { opacity:1; transform:scale(1); color:var(--sumi); font-weight:600; }
 
 /* Toolbar */
-.fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:8px 10px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
-.fd-toolbar .lf-inline { flex:1; border:none; background:transparent; border-bottom:1px solid var(--line); font:13px var(--sans); padding:4px 2px; color:var(--sumi); }
-.fd-toolbar button.mode { border:none; background:transparent; color:var(--sumi-3); font-size:11px; cursor:pointer; }
-.fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; }
+/* Search-only toolbar, fused to the ring (no gap): search icon + input + optional Create. */
+.fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.fd-search-ic { width:16px; height:16px; flex:0 0 auto; stroke:var(--sumi-3); fill:none; stroke-width:2; stroke-linecap:round; }
+.fd-toolbar .lf-inline { flex:1; min-width:0; border:none; background:transparent; font:13px var(--sans); padding:4px 2px; color:var(--sumi);
+  /* side-fade like the ring — the search text fades at both edges; the icon (separate) stays crisp */
+  -webkit-mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+  mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent); }
+.fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; flex:0 0 auto; }
 
 /* Drum item */
-.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; opacity:.6; transform:scale(.95); transition:all .15s; }
-.fd-item--focus { opacity:1; transform:scale(1); border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+/* Flat list (no barrel dimming): all rows full-contrast; the «зараз» focus is marked ONLY by its lit
+   bottom border. Person-focus — the teacher name is the title, studio·class the eyebrow (#2097). */
+.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; }
+.fd-item--focus { border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
 .fd-ctx { font-size:11px; color:var(--sumi-3); }
-.fd-title { font-size:var(--text-md); margin:2px 0; }
+.fd-title { font-size:var(--text-md); font-weight:700; margin:2px 0; color:var(--sumi); }
 .fd-det { font-size:12px; color:var(--sumi-2); }
 
 /* Empty assist */
@@ -96,13 +102,13 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="tab" aria-selected="false">Нові учні</div>
   </div>
   <div class="fd-toolbar">
-    <span class="mode">по одному</span>
+    <svg class="fd-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     <input class="lf-inline" placeholder="Пошук…">
     <button class="create">Створити</button>
   </div>
-  <div class="fd-item"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Ранкова йога</div><div class="fd-det">завтра · 09:00</div></div>
-  <div class="fd-item fd-item--focus"><div class="fd-ctx">Йога-студія Ва</div><div class="fd-title">Вечірня йога</div><div class="fd-det">сьогодні · 18:00 · «зараз»</div></div>
-  <div class="fd-item"><div class="fd-ctx">Дихальна практика</div><div class="fd-title">Пранаяма</div><div class="fd-det">пт · 17:30</div></div>
+  <div class="fd-item"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">14 місць · завтра 09:00</div></div>
+  <div class="fd-item fd-item--focus"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">16 місць · сьогодні 18:00 · «зараз»</div></div>
+  <div class="fd-item"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">12 місць · пт 17:30</div></div>
   <div class="fd-terminus">↓ в календар</div>
 </div>
 

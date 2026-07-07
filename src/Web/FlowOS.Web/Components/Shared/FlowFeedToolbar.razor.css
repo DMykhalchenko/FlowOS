@@ -4,13 +4,12 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 12px;
+    padding: 9px 12px;
     background: var(--paper-1);
-    border-radius: 14px;
-    margin: 10px 0;
+    /* fused to the ring above — rounded only at the bottom, no top gap (Smith 2026-07-07). */
+    border-radius: 0 0 14px 14px;
+    margin: 0 0 10px;
 }
-
-.ftb-seg { flex: 0 0 auto; }
 
 /* search — full line for consumers; collapsed icon for crowded creator bars */
 .ftb-search {
@@ -38,6 +37,10 @@
     font-size: 14px;
     color: var(--sumi);
     padding: 5px 2px;
+    /* Ring-style side-fade (Smith 2026-07-07): the search text fades at both edges. Only the input is
+       masked, so the лупа icon (a separate flex item before it) stays crisp. */
+    -webkit-mask: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+    mask: linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
 }
 
 .ftb-input::placeholder { color: var(--sumi-4); }

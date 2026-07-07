@@ -69,8 +69,6 @@
         {
             <FlowFeedToolbar AllowsCreate="@(_active?.AllowsCreate == true)"
                              IsHost="@(_active?.Role == FeedRole.Host)"
-                             ScrollFree="_scrollFree"
-                             ScrollFreeChanged="OnScrollFreeChanged"
                              SearchText="@_query"
                              OnSearch="OnSearch"
                              OnCreateType="OnCreateType" />
@@ -213,7 +211,9 @@
     private List<IEventFeedItem> _items = [];
     private Guid? _selectedSlot;
     private string _query = string.Empty;
-    private bool _scrollFree;
+    // Feed is always a flat free-scroll list now (the one-at-a-time barrel + its toggle were removed —
+    // Smith 2026-07-07: every feed looks like the student feed).
+    private const bool _scrollFree = true;
     private readonly HashSet<Guid> _welcomed = [];
 
     // The assist set for the active feed, keys resolved to display text. FeedPage holds no
@@ -360,7 +360,6 @@
         StateHasChanged();
     }
 
-    private void OnScrollFreeChanged(bool free) => _scrollFree = free;
 
     private void OnSearch(string q) => _query = q ?? string.Empty;
 
