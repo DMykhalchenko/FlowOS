@@ -1,25 +1,37 @@
 @using FlowOS.Web.Components
+@using FlowOS.Web.Localization
 @inject ShellDockState Dock
 @inject NavigationManager Nav
-@inject IStringLocalizer<PublicResource> Localizer
+@inject IStringLocalizer<SharedResource> Shared
 @implements IDisposable
 
-@* Create/edit form shell (docs/patterns/blazor-patterns.md).
-   Two zones: Toolbar (back link + title) / Body (centred ≤640px form).
-   While open, an editor surface drives the contextual nav-dock (Close · Save) via ShellDockState —
-   the form's primary action replaces the three nav keys, so the form carries NO inline action
-   button (#2065). Pass OnSave/SaveLabel to opt in; a panel without OnSave keeps the nav keys. *@
+@* Create/edit form shell — ratified §4a editing surface (component-canon, 2026-07-07).
+   Header (serif title + one-line subtitle that can carry a context badge; the flowos watermark + role
+   live in the shell top-bar) · flat line-field body (fields flow directly, hairline-separated — lines
+   not boxes, §0) · bottom action dock.
+
+   The dock is the contextual dock (#2065 mechanism, ShellDockState): while the form is open the nav
+   keys are replaced by the form's keys. Create → Скасувати · <Confirm> (take). Edit → Скасувати подію
+   (danger, --ouchre) · <Confirm> (take). Reconciled onto the existing DockContext.Keys list (auth-dock
+   parity, equal keys, hairline slits — same geometry FlowDock already renders for morphed keys), so the
+   persistent nav-dock on non-form surfaces is untouched. A panel without OnSave keeps the nav keys. *@
 
 <div class="flow-create-view">
-    <div class="flow-create-toolbar">
-        <a href="@ParentHref" class="flow-button flow-button-ghost flow-button-md">
-            <FlowIcon Name="chevron-left" Size="16" />
-            <span class="flow-button-label">@ParentLabel</span>
-        </a>
+    <div class="flow-create-head">
+        <h1 class="flow-create-title">@Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Subtitle) || !string.IsNullOrWhiteSpace(ContextBadge))
+        {
+            <p class="flow-create-sub">
+                @Subtitle
+                @if (!string.IsNullOrWhiteSpace(ContextBadge))
+                {
+                    <span class="ctxbadge">@ContextBadge</span>
+                }
+            </p>
+        }
     </div>
     <div class="flow-create-body">
         <div class="flow-create-form">
-            <h1 class="flow-create-title">@Title</h1>
             @ChildContent
         </div>
     </div>
@@ -31,27 +43,68 @@
     [Parameter, EditorRequired] public string ParentHref { get; set; } = null!;
     [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
 
-    // The form's primary action, surfaced in the contextual dock's Save key (#2065). CanSave gates it.
+    /// <summary>One-line subtitle under the title (§4a).</summary>
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Context badge by the subtitle (e.g. «з календаря · 7 лип») — §4a .ctxbadge.</summary>
+    [Parameter] public string? ContextBadge { get; set; }
+
+    // The form's confirm action, surfaced as the take-coloured confirm dock key (#2065). CanSave gates it.
     [Parameter] public Func<Task>? OnSave { get; set; }
     [Parameter] public string? SaveLabel { get; set; }
     [Parameter] public bool CanSave { get; set; } = true;
 
-    private bool _entered;
+    /// <summary>The cancel key label; defaults to «Скасувати». Cancel navigates to ParentHref.</summary>
+    [Parameter] public string? CancelLabel { get; set; }
 
-    protected override void OnInitialized()
-    {
-        if (OnSave is null) return;
-        Dock.Enter(new DockContext(
-            OnSave: OnSave,
-            SaveLabel: SaveLabel ?? string.Empty,
-            OnClose: () => Nav.NavigateTo(ParentHref),
-            CloseLabel: Localizer["Disciplines.Close"]));
-        _entered = true;
-    }
+    /// <summary>Edit surfaces only: the leading danger key (e.g. «Скасувати подію»). When set it replaces
+    /// the cancel key (matching the ratified edit mockup: danger · confirm).</summary>
+    [Parameter] public Func<Task>? OnDelete { get; set; }
+    [Parameter] public string? DeleteLabel { get; set; }
+
+    private bool _entered;
+    private bool _lastCanSave;
+    private bool _lastHasDelete;
+
+    private string CancelLabelResolved => string.IsNullOrWhiteSpace(CancelLabel) ? Shared["Common.Cancel"] : CancelLabel;
 
     protected override void OnParametersSet()
     {
-        if (_entered) Dock.SetCanSave(CanSave);
+        if (OnSave is null) return;
+
+        // Re-sync the dock only when something the keys depend on changed, to avoid render churn.
+        if (!_entered || _lastCanSave != CanSave || _lastHasDelete != (OnDelete is not null))
+        {
+            _entered = true;
+            _lastCanSave = CanSave;
+            _lastHasDelete = OnDelete is not null;
+            SyncDock();
+        }
+    }
+
+    private void SyncDock()
+    {
+        var keys = new List<DockKey>(2);
+
+        if (OnDelete is not null)
+            keys.Add(new DockKey(DeleteLabel ?? string.Empty, "trash", OnDelete, DockKeyKind.Danger));
+        else
+            keys.Add(new DockKey(CancelLabelResolved, "close", CancelAsync));
+
+        keys.Add(new DockKey(SaveLabel ?? string.Empty, "check", OnSave!, DockKeyKind.Primary, Enabled: CanSave));
+
+        Dock.Enter(new DockContext(
+            OnSave: OnSave!,
+            SaveLabel: SaveLabel ?? string.Empty,
+            OnClose: () => Nav.NavigateTo(ParentHref),
+            CloseLabel: CancelLabelResolved,
+            Keys: keys));
+    }
+
+    private Task CancelAsync()
+    {
+        Nav.NavigateTo(ParentHref);
+        return Task.CompletedTask;
     }
 
     public void Dispose()

@@ -1,0 +1,101 @@
+/* Учасники section (§4a). Section label + hairline-separated participant rows + a take-outlined
+   add-row. Element-tinted avatars (§7): a soft radial aura + thin element ring, never a filled disc. */
+.fp-sec {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--sumi-3);
+    padding: 14px 2px 4px;
+}
+
+.fp-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    padding: 10px 2px;
+    border-bottom: 1px solid var(--line-1);
+}
+
+.fp-av {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    font-family: var(--serif);
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid var(--sumi-4);
+    color: var(--sumi);
+}
+
+.fp-av-neutral { background: radial-gradient(circle, color-mix(in srgb, var(--sumi-4) 20%, transparent), transparent 70%); }
+.fp-av-wood  { border-color: var(--wood);  background: radial-gradient(circle, color-mix(in srgb, var(--wood)  22%, transparent), transparent 70%); }
+.fp-av-fire  { border-color: var(--fire);  background: radial-gradient(circle, color-mix(in srgb, var(--fire)  22%, transparent), transparent 70%); }
+.fp-av-earth { border-color: var(--earth); background: radial-gradient(circle, color-mix(in srgb, var(--earth) 22%, transparent), transparent 70%); }
+.fp-av-metal { border-color: var(--metal); background: radial-gradient(circle, color-mix(in srgb, var(--metal) 22%, transparent), transparent 70%); }
+.fp-av-water { border-color: var(--water); background: radial-gradient(circle, color-mix(in srgb, var(--water) 22%, transparent), transparent 70%); }
+
+.fp-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.fp-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--sumi);
+}
+
+.fp-detail {
+    font-size: 11px;
+    color: var(--sumi-3);
+}
+
+.fp-remove {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    color: var(--sumi-4);
+    cursor: pointer;
+}
+
+.fp-remove:hover { color: var(--sumi-2); }
+
+.fp-add {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;   /* touch target (§1 / architecture touch-target guard) */
+    padding: 11px 2px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+}
+
+.fp-add-av {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--take);
+    color: var(--take);
+}
+
+.fp-add-label {
+    color: var(--take);
+    font-size: 14px;
+}

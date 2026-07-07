@@ -2,7 +2,7 @@
    vertical rhythm. The label wraps the input (implicit association — clicking the label focuses it),
    so no id/for wiring is needed. *@
 
-<div class="flow-field">
+<div class="flow-field @Class">
     <label class="flow-field-label">
         <span class="flow-field-label-text">@Label</span>
         @ChildContent
@@ -20,4 +20,7 @@
 
     /// <summary>Optional inline help text shown under the input.</summary>
     [Parameter] public string? Help { get; set; }
+
+    /// <summary>Optional extra CSS class on the field (e.g. is-prefilled for a context-highlighted field).</summary>
+    [Parameter] public string? Class { get; set; }
 }

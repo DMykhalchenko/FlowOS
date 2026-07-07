@@ -150,8 +150,9 @@
 .dk-act--save { color: var(--take); }
 .dk-act--save:disabled { color: var(--sumi-3); opacity: .5; }
 
-/* Morphed contextual key (#2004): danger action (e.g. Скасувати) reads rose, quiet otherwise. */
-.dk-act--danger { color: var(--rose); }
+/* Morphed contextual key (#2004): danger action (e.g. Скасувати подію) reads --ouchre — the danger
+   tone standardised on --ouchre in the ratified §4a create/edit form canon (2026-07-07). */
+.dk-act--danger { color: var(--ouchre); }
 .dk-act--danger:disabled { color: var(--sumi-3); opacity: .5; }
 
 .dk-act ::deep svg { width: 19px; height: 19px; }

@@ -1,0 +1,10 @@
+@* Two-up numeric row (component-canon §4a) — two FlowFields side by side, split by a vertical
+   hairline (--line-1). E.g. Початок/Кінець, Місткість/Ціна, Занять/Строк. Lines not boxes (§0). *@
+
+<div class="flow-field-two">
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+}
