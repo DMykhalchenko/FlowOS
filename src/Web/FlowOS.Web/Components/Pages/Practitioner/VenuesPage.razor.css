@@ -25,6 +25,11 @@
 
 .ven-add:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
 
+.ven-hero-acts { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+
+.ven-add--ghost { background: none; }
+.ven-add--ghost:hover { background: color-mix(in srgb, var(--take) 12%, transparent); }
+
 /* ── List ────────────────────────────────────────────────────── */
 
 .ven-list { display: flex; flex-direction: column; gap: var(--space-2); }

@@ -1,0 +1,148 @@
+using System.Security.Claims;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Practitioner;
+using FlowOS.Web.Practitioner;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FlowOS.Tests.Component;
+
+public sealed class CreateHallPageTests : FlowOSTestContext
+{
+    private readonly FakeHostCalendarClient _client = new();
+    private readonly Guid _tenantId = Guid.NewGuid();
+
+    public CreateHallPageTests()
+    {
+        Services.AddSingleton<IHostCalendarClient>(_client);
+    }
+
+    [Fact]
+    public void Renders_All_Hall_Fields()
+    {
+        var cut = RenderPage(_tenantId);
+
+        Assert.NotEmpty(cut.FindAll("input[name=hall-name]"));
+        Assert.NotEmpty(cut.FindAll("input[name=hall-capacity]"));
+        Assert.NotEmpty(cut.FindAll("input[name=hall-equipment]"));
+        Assert.NotEmpty(cut.FindAll("input[name=hall-photo]"));
+    }
+
+    [Fact]
+    public void Save_Calls_CreateHall_With_Entered_Values()
+    {
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=hall-name]").Change("Main Hall");
+        cut.Find("input[name=hall-capacity]").Change("24");
+        cut.Find("input[name=hall-equipment]").Change("Mirrors, mats");
+        cut.Find("input[name=hall-photo]").Change("https://cdn/x.jpg");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Equal(_tenantId, _client.LastTenantId);
+            Assert.Equal("Main Hall", _client.LastName);
+            Assert.Equal(24, _client.LastCapacity);
+            Assert.Equal("Mirrors, mats", _client.LastEquipment);
+            Assert.Equal("https://cdn/x.jpg", _client.LastPhotoUrl);
+        });
+    }
+
+    [Fact]
+    public void Save_Passes_Null_For_Empty_Optional_Fields()
+    {
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=hall-name]").Change("Studio B");
+        cut.Find("input[name=hall-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_client.CreateCalled);
+            Assert.Null(_client.LastEquipment);
+            Assert.Null(_client.LastPhotoUrl);
+        });
+    }
+
+    [Fact]
+    public void Navigates_To_Venues_After_Successful_Create()
+    {
+        var cut = RenderPage(_tenantId);
+
+        cut.Find("input[name=hall-name]").Change("Studio C");
+        cut.Find("input[name=hall-capacity]").Change("12");
+        cut.Find("form").Submit();
+
+        var nav = Services.GetRequiredService<NavigationManager>();
+        cut.WaitForAssertion(() => Assert.EndsWith("/practitioner/venues", nav.Uri));
+    }
+
+    [Fact]
+    public void Without_Tenant_Shows_Forbidden_And_Does_Not_Create()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "NoTenant"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        var cut = Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateHallPage>());
+
+        Assert.Empty(cut.FindAll("input[name=hall-name]"));
+        Assert.False(_client.CreateCalled);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage(Guid tenantId)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Host"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateHallPage>());
+    }
+
+    private sealed class FakeHostCalendarClient : IHostCalendarClient
+    {
+        public bool CreateCalled { get; private set; }
+        public Guid LastTenantId { get; private set; }
+        public string LastName { get; private set; } = string.Empty;
+        public int LastCapacity { get; private set; }
+        public string? LastEquipment { get; private set; }
+        public string? LastPhotoUrl { get; private set; }
+
+        public Task<Guid> CreateHallAsync(Guid tenantId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)
+        {
+            CreateCalled = true;
+            LastTenantId = tenantId;
+            LastName = name;
+            LastCapacity = capacity;
+            LastEquipment = equipment;
+            LastPhotoUrl = photoUrl;
+            return Task.FromResult(Guid.NewGuid());
+        }
+
+        public Task<HostCalendarDay> GetCalendarAsync(Guid tenantId, DateOnly date, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<IReadOnlyList<HallView>> GetHallsAsync(Guid tenantId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<HallView>>([]);
+        public Task UpdateHallAsync(Guid tenantId, Guid hallId, string name, int capacity, string? equipment, string? photoUrl, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task DeleteHallAsync(Guid tenantId, Guid hallId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<string> UploadHallPhotoAsync(Guid tenantId, string contentType, Stream stream, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+}

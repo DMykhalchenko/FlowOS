@@ -2602,4 +2602,109 @@
   <data name="HostCalendar.PeopleUnit" xml:space="preserve">
     <value>ос.</value>
   </data>
+  <data name="Venues.AddInstructor" xml:space="preserve">
+    <value>Додати інструктора</value>
+  </data>
+  <data name="Collaborations.Invite" xml:space="preserve">
+    <value>Запросити</value>
+  </data>
+  <data name="CreateHall.PageTitle" xml:space="preserve">
+    <value>Новий зал</value>
+  </data>
+  <data name="CreateHall.Title" xml:space="preserve">
+    <value>Новий зал</value>
+  </data>
+  <data name="CreateHall.Subtitle" xml:space="preserve">
+    <value>Додайте простір до студії</value>
+  </data>
+  <data name="CreateHall.CreateHall" xml:space="preserve">
+    <value>Створити зал</value>
+  </data>
+  <data name="CreateHall.FormAria" xml:space="preserve">
+    <value>Форма нового залу</value>
+  </data>
+  <data name="CreateHall.ForbiddenBody" xml:space="preserve">
+    <value>Для керування залами потрібна студія.</value>
+  </data>
+  <data name="CreateHall.Name" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="CreateHall.NamePlaceholder" xml:space="preserve">
+    <value>Головний зал</value>
+  </data>
+  <data name="CreateHall.Capacity" xml:space="preserve">
+    <value>Місткість</value>
+  </data>
+  <data name="CreateHall.CapacityPlaceholder" xml:space="preserve">
+    <value>напр. 20</value>
+  </data>
+  <data name="CreateHall.Equipment" xml:space="preserve">
+    <value>Обладнання</value>
+  </data>
+  <data name="CreateHall.EquipmentPlaceholder" xml:space="preserve">
+    <value>Дзеркала, килимки…</value>
+  </data>
+  <data name="CreateHall.PhotoUrl" xml:space="preserve">
+    <value>Посилання на фото</value>
+  </data>
+  <data name="CreateHall.PhotoUrlPlaceholder" xml:space="preserve">
+    <value>https://…</value>
+  </data>
+  <data name="CreateHall.InvalidCapacity" xml:space="preserve">
+    <value>Місткість має бути додатним числом.</value>
+  </data>
+  <data name="CreateInstructor.PageTitle" xml:space="preserve">
+    <value>Новий інструктор</value>
+  </data>
+  <data name="CreateInstructor.Title" xml:space="preserve">
+    <value>Новий інструктор</value>
+  </data>
+  <data name="CreateInstructor.Subtitle" xml:space="preserve">
+    <value>Викладач без облікового запису</value>
+  </data>
+  <data name="CreateInstructor.CreateInstructor" xml:space="preserve">
+    <value>Створити інструктора</value>
+  </data>
+  <data name="CreateInstructor.FormAria" xml:space="preserve">
+    <value>Форма нового інструктора</value>
+  </data>
+  <data name="CreateInstructor.ForbiddenBody" xml:space="preserve">
+    <value>Для керування інструкторами потрібна студія.</value>
+  </data>
+  <data name="CreateInstructor.Name" xml:space="preserve">
+    <value>Ім'я</value>
+  </data>
+  <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
+    <value>напр. Олена К.</value>
+  </data>
+  <data name="InviteCollaboration.PageTitle" xml:space="preserve">
+    <value>Запросити до співпраці</value>
+  </data>
+  <data name="InviteCollaboration.Title" xml:space="preserve">
+    <value>Запросити до співпраці</value>
+  </data>
+  <data name="InviteCollaboration.Subtitle" xml:space="preserve">
+    <value>Запросіть практика до вашої студії</value>
+  </data>
+  <data name="InviteCollaboration.Send" xml:space="preserve">
+    <value>Надіслати запрошення</value>
+  </data>
+  <data name="InviteCollaboration.FormAria" xml:space="preserve">
+    <value>Форма запрошення до співпраці</value>
+  </data>
+  <data name="InviteCollaboration.ForbiddenBody" xml:space="preserve">
+    <value>Для запрошень до співпраці потрібна студія.</value>
+  </data>
+  <data name="InviteCollaboration.Handle" xml:space="preserve">
+    <value>Псевдонім практика</value>
+  </data>
+  <data name="InviteCollaboration.HandleHelp" xml:space="preserve">
+    <value>Псевдонім публічного профілю (slug).</value>
+  </data>
+  <data name="InviteCollaboration.HandlePlaceholder" xml:space="preserve">
+    <value>olena-yoga</value>
+  </data>
+  <data name="InviteCollaboration.NotFound" xml:space="preserve">
+    <value>Практика з таким псевдонімом не знайдено.</value>
+  </data>
 </root>

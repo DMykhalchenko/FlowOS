@@ -1,0 +1,161 @@
+@page "/practitioner/venues/new"
+@using System.ComponentModel.DataAnnotations
+@using System.Globalization
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Practitioner
+@inject IHostCalendarClient Client
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+<PageTitle>@Localizer["CreateHall.PageTitle"] - FlowOS</PageTitle>
+
+@* Ratified §4a create surface (#1414) wrapping the existing CreateHallCommand — flat line-fields
+   (Назва · Місткість · Обладнання · Фото URL) under the header, Save on the FlowCreatePanel dock. The
+   rich inline photo-upload/tag sheet still lives on VenuesPage for editing; this is the canonical create
+   page the «Додати зал» affordance routes to. *@
+
+<FlowCreatePanel Title="@Localizer["CreateHall.Title"]"
+                 Subtitle="@Localizer["CreateHall.Subtitle"]"
+                 ParentLabel="@Localizer["Venues.Title"]"
+                 ParentHref="/practitioner/venues"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["CreateHall.CreateHall"]"
+                 CanSave="@(!_isLoading)">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["CreateHall.ForbiddenBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section aria-label="@Localizer["CreateHall.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
+                <DataAnnotationsValidator />
+                <FlowField Label="@Localizer["CreateHall.Name"]">
+                    <FlowInput Name="hall-name"
+                               @bind-Value="@_model.Name"
+                               Placeholder="@Localizer["CreateHall.NamePlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Name)" />
+                </FlowField>
+                <FlowField Label="@Localizer["CreateHall.Capacity"]">
+                    <FlowInput Name="hall-capacity"
+                               Type="number"
+                               @bind-Value="@_model.Capacity"
+                               Placeholder="@Localizer["CreateHall.CapacityPlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Capacity)" />
+                </FlowField>
+                <FlowField Label="@Localizer["CreateHall.Equipment"]">
+                    <FlowInput Name="hall-equipment"
+                               @bind-Value="@_model.Equipment"
+                               Placeholder="@Localizer["CreateHall.EquipmentPlaceholder"]" />
+                </FlowField>
+                <FlowField Label="@Localizer["CreateHall.PhotoUrl"]">
+                    <FlowInput Name="hall-photo"
+                               @bind-Value="@_model.PhotoUrl"
+                               Placeholder="@Localizer["CreateHall.PhotoUrlPlaceholder"]" />
+                </FlowField>
+            </EditForm>
+        </section>
+    }
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _message;
+    private bool _isSuccess;
+    private bool _isLoading;
+    private bool _forbidden;
+    private Guid? _tenantId;
+
+    private readonly CreateHallModel _model = new();
+    private EditContext _editContext = default!;
+
+    private string MessageClass => _isSuccess
+        ? "flow-inline-message flow-inline-message-success"
+        : "flow-inline-message flow-inline-message-error";
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    // The dock's Save validates the form (there is no inline submit button now) then creates.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await SubmitAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_tenantId is null) return;
+        if (!int.TryParse(_model.Capacity, out var capacity) || capacity <= 0)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateHall.InvalidCapacity"];
+            return;
+        }
+
+        var equipment = string.IsNullOrWhiteSpace(_model.Equipment) ? null : _model.Equipment!.Trim();
+        var photoUrl = string.IsNullOrWhiteSpace(_model.PhotoUrl) ? null : _model.PhotoUrl!.Trim();
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            await Client.CreateHallAsync(_tenantId.Value, _model.Name!.Trim(), capacity, equipment, photoUrl, CancellationToken.None);
+            Navigation.NavigateTo("/practitioner/venues");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<Guid?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId.Value : null;
+    }
+
+    private sealed class CreateHallModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.NameRequired))]
+        [MaxLength(120)]
+        public string? Name { get; set; }
+
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.CapacityRequired))]
+        public string? Capacity { get; set; }
+
+        public string? Equipment { get; set; }
+
+        public string? PhotoUrl { get; set; }
+    }
+}
