@@ -128,6 +128,10 @@ namespace FlowOS.Modules.Scheduling.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("instructor_id");
 
+                    b.Property<long?>("PriceKopecks")
+                        .HasColumnType("bigint")
+                        .HasColumnName("price_kopecks");
+
                     b.Property<Guid?>("RecurrenceGroupId")
                         .HasColumnType("uuid")
                         .HasColumnName("recurrence_group_id");

@@ -83,6 +83,35 @@ public sealed class ScheduleSlotHandlerTests
     }
 
     [Fact]
+    public async Task CreateSlot_WithPrice_PersistsKopecks()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, PriceKopecks: 25000),
+            CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal(25000, stored.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithoutPrice_PersistsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10), CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Null(stored.PriceKopecks);
+    }
+
+    [Fact]
     public async Task CreateSlot_WithHall_CapacityWithinHall_PersistsHallId()
     {
         var repo = new FakeScheduleSlotRepository();
