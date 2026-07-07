@@ -254,7 +254,8 @@ a {
     gap: 12px;
     margin-top: 16px;
 }
-.auth-util:has(> :only-child) { justify-content: flex-start; }
+/* When the switcher is alone (no forgot link — every page except sign-in), it CENTERS (Smith 2026-07-07). */
+.auth-util:has(> :only-child) { justify-content: center; }
 
 /* Desktop (page-canon "dock below the floating window"): every auth page's root fills the account body
    so its AuthDock (margin-top:auto) drops to the lower part of the screen. Global so all auth pages
