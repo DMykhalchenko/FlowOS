@@ -1,7 +1,12 @@
 <!-- Mockup for docs/ui/pages/me/bookings/spec.md — /me/bookings.
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
      Illustrates: ready (populated), empty, loading, no-context — no error state exists in code (Discrepancies).
-     Primary-accent = variant C (take-coloured text, normal weight, no glow/bold). -->
+     Row law updated to the ratified feed-shell design (#2130, component-canon §6): person-focus
+     (teacher name = title, studio·class = eyebrow), element-tinted avatar, flat list, no barrel.
+     NOTE — the `.me-tabs` bar itself is a SEPARATE, already-flagged architectural question: feed/spec.md
+     documents "Найближчі → the future half of Актуальне" (the old separate My-tabs page dissolves into
+     the ring). This mockup applies row law to THIS page's content as it exists today; it does not resolve
+     whether /me/bookings survives as its own route or folds into a ring cell — that's tracked separately. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -25,11 +30,17 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .me-tabs a { flex:1; text-align:center; padding:9px 4px; font-size:11px; color:var(--sumi-2); border-right:1px solid var(--line); text-decoration:none; }
 .me-tabs a:last-child { border-right:none; }
 .me-tabs a.active { color:var(--take); background:var(--key-press); }
-.me-card { border-bottom:1px solid var(--line-1); padding:12px 4px; }
-.me-card-time { font-size:11px; color:var(--sumi-3); }
-.me-card-title { font-size:var(--text-md); margin:2px 0 6px; }
-.me-status-pill { font-size:11px; padding:0; color:var(--take); }
-.me-status-pill::before { content:'● '; font-size:8px; }
+/* Feed row law (component-canon §6) — flat, person-focus, element-tinted avatar. */
+.fd-item { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:12px 4px; }
+.fd-av { width:36px; height:36px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--sumi); border:1.5px solid; }
+.fd-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.fd-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.fd-body { flex:1; min-width:0; }
+.fd-ctx { font-size:11px; color:var(--sumi-3); }
+.fd-title { font-size:var(--text-md); font-weight:700; margin:1px 0; color:var(--sumi); }
+.fd-det { font-size:12px; color:var(--sumi-2); }
+.fd-status { font-size:11px; color:var(--take); flex:0 0 auto; text-align:right; }
+.fd-status::before { content:'● '; font-size:8px; }
 .me-empty-state { text-align:center; padding:50px 20px; }
 .me-empty { color:var(--sumi-2); font-size:var(--text-sm); margin:0 0 4px; }
 .me-empty-hint { color:var(--sumi-3); font-size:12px; }
@@ -54,8 +65,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 </nav>
 
 <div class="state-panel is-active" data-state="ready">
-  <div class="me-card"><div class="me-card-time">четвер, 5 червня · 18:00–19:00</div><div class="me-card-title">Вечірня йога</div><span class="me-status-pill">Підтверджено</span></div>
-  <div class="me-card"><div class="me-card-time">субота, 7 червня · 09:00–10:00</div><div class="me-card-title">Пілатес</div><span class="me-status-pill">Підтверджено</span></div>
+  <div class="fd-item"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">четвер, 5 червня · 18:00–19:00</div></div><div class="fd-status">Підтверджено</div></div>
+  <div class="fd-item"><div class="fd-av fd-av--wood">К</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">субота, 7 червня · 09:00–10:00</div></div><div class="fd-status">Підтверджено</div></div>
 </div>
 <div class="state-panel" data-state="empty">
   <div class="me-empty-state"><p class="me-empty">У вас немає майбутніх записів</p><p class="me-empty-hint">Знайдіть заняття у розділі «Стрічка»</p></div>

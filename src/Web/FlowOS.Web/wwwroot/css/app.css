@@ -136,30 +136,48 @@ a {
 
 /* ── AuthDock — shared auth-action dock (component-canon §4): a FlowPlate of equal-flex keys,
    never a full-width single button. Used by sign-in/forgot/reset/sign-out via <AuthDock>. ── */
+/* EXACT nav-dock parity (Smith 2026-07-06): the auth action dock mirrors FlowDock's pill + key metrics
+   and press behaviour — same --dock blur pill (radius 20, padding 5), same dock-wrap floor, same 80px
+   keys (radius 14, 5px 4px inner, 2px gap), same hover/active/press-sink. Only the content differs. */
 .auth-dock {
-    width: 100%;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(calc(env(safe-area-inset-bottom) - 10px), 8px);
+    z-index: 30;
+    display: flex;
+    background: var(--dock);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 5px;
 }
 
 .auth-dock .adk {
     position: relative;
-    flex: 1 1 0;
+    flex: 0 0 auto;
+    width: 80px;
     min-width: 0;
-    min-height: 44px;
+    min-height: 44px; /* touch target floor (#2135) — content (icon+label) sizes it close but not guaranteed */
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    padding: 11px 4px;
+    gap: 2px;
+    padding: 5px 4px;
     background: transparent;
     border: none;
     font-family: var(--sans);
     text-decoration: none;
     cursor: pointer;
     color: var(--sumi-3);
-    transition: color .15s ease, background .12s ease;
-    border-radius: 12px;
+    transition: background .15s ease, color .15s ease, transform .08s ease;
+    border-radius: 14px;
 }
+
+/* Press-sink — matches FlowDock's .dk-inner translateY on active. */
+.auth-dock .adk:active { transform: translateY(1.5px); }
 
 /* Vertical hairline between adjacent dock keys. */
 .auth-dock .adk + .adk::before {
@@ -181,8 +199,8 @@ a {
 .auth-dock .adk:disabled:hover { color: var(--sumi-3); background: transparent; }
 
 .auth-dock .adk svg {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     stroke: currentColor;
     fill: none;
     stroke-width: 1.7;
@@ -191,21 +209,35 @@ a {
 }
 
 .auth-dock .adk span {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: .01em;
+    user-select: none;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
 }
 
-/* Confirm — take tone, no fill. */
+/* Confirm — take tone + the same glow the nav-dock's lit (Save) key carries. */
 .auth-dock .adk-confirm {
     color: var(--take);
-    font-weight: 700;
 }
 
-.auth-dock .adk-confirm svg { stroke: var(--take); }
+.auth-dock .adk-confirm svg { stroke: var(--take); filter: drop-shadow(0 0 5px var(--take-glow)); }
+
+/* Large screens (page-canon): the dock is not pinned to the screen bottom — it sits at the bottom of
+   the floating window (its flex parent pushes it down via margin-top:auto), in the lower part of the screen. */
+@media (min-width: 768px) {
+    .auth-dock {
+        position: static;
+        left: auto;
+        bottom: auto;
+        transform: none;
+        width: fit-content;
+        margin: auto auto 0;
+    }
+}
 
 /* Destructive primary (sign-out). */
 .auth-dock .adk-danger {
@@ -214,6 +246,30 @@ a {
 }
 
 .auth-dock .adk-danger svg { stroke: var(--ouchre); }
+
+/* Shared auth util-row (language switcher, + forgot on sign-in) — every auth page carries the switcher
+   here, not the layout (Smith 2026-07-07). */
+.auth-util {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+}
+/* When the switcher is alone (no forgot link — every page except sign-in), it CENTERS (Smith 2026-07-07). */
+.auth-util:has(> :only-child) { justify-content: center; }
+
+/* Desktop (page-canon "dock below the floating window"): every auth page's root fills the account body
+   so its AuthDock (margin-top:auto) drops to the lower part of the screen. Global so all auth pages
+   share it (scoped CSS can't reach the child page root from AccountLayout). */
+@media (min-width: 768px) {
+    .account-card-body > * {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+}
+
 
 /* ── Inline link-style button (settings, profile pages — no fill, no border) ── */
 .flow-btn-link {

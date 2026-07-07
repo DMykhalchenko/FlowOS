@@ -3,7 +3,8 @@
         display: grid;
         place-items: center;
         background: var(--paper, #e8ddc8);
-        padding: 24px 16px;
+        /* bottom clearance so the centred form never sits under the floating action dock */
+        padding: 24px 16px calc(132px + env(safe-area-inset-bottom));
     }
 
     .account-card {
@@ -28,15 +29,30 @@
         justify-content: center;
     }
 
+    /* Flat — no panel (§0 lines-not-boxes, Smith 2026-07-06): the form sits on the page tone, not a
+       bordered card. The action dock floats at the bottom of the screen (like the nav-dock), so the
+       body no longer wraps the buttons. */
     .account-card-body {
-        background: var(--paper-1, #eee5d3);
-        border: 1px solid var(--line-1, rgba(42,38,32,.18));
-        border-radius: 12px;
-        padding: 32px;
+        padding: 8px 0 0;
     }
 
-    @media (max-width: 480px) {
+    /* Large screens (page-canon): the window floats full-height so the dock drops to the LOWER part of
+       the screen (below the window), not pinned to the very bottom over content (that's the mobile dock). */
+    @media (min-width: 768px) {
+        .account-shell {
+            align-items: stretch;
+            padding: 0;
+        }
+
+        .account-card {
+            min-height: 100dvh;
+            padding: 64px 16px 56px;
+        }
+
         .account-card-body {
-            padding: 24px 20px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
         }
     }

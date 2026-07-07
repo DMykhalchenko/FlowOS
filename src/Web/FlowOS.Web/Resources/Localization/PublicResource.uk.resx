@@ -173,7 +173,7 @@
     <value>Введіть ваш email, і ми надішлемо посилання для скидання пароля.</value>
   </data>
   <data name="ForgotPassword.SendResetLink" xml:space="preserve">
-    <value>Надіслати посилання для скидання</value>
+    <value>Надіслати посилання</value>
   </data>
   <data name="ResetPassword.PageTitle" xml:space="preserve">
     <value>Скидання пароля</value>
@@ -189,9 +189,6 @@
   </data>
   <data name="ResetPassword.NewPassword" xml:space="preserve">
     <value>Новий пароль</value>
-  </data>
-  <data name="ResetPassword.SetNewPassword" xml:space="preserve">
-    <value>Встановити новий пароль</value>
   </data>
   <data name="ResetPassword.Error.Mismatch" xml:space="preserve">
     <value>Паролі не збігаються.</value>

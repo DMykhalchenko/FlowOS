@@ -23,16 +23,37 @@
     {
         <h1 class="tu-title">@Localizer["TenantUnavailable.SetupIncomplete.Title"]</h1>
         <p class="tu-body">@Localizer["TenantUnavailable.SetupIncomplete.Body"]</p>
-        <a href="/onboarding/host" class="tu-action tu-action--primary">@Localizer["TenantUnavailable.SetupIncomplete.Action"]</a>
     }
     else
     {
         <h1 class="tu-title">@Localizer["TenantUnavailable.Suspended.Title"]</h1>
         <p class="tu-body">@Localizer["TenantUnavailable.Suspended.Body"]</p>
-        <a href="mailto:support@flowos.app" class="tu-action tu-action--primary">@Localizer["TenantUnavailable.Suspended.Action"]</a>
     }
 
-    <a href="/account/sign-out" class="tu-action tu-action--secondary">@Localizer["TenantUnavailable.SignOut"]</a>
+    <div class="auth-util">
+        <FlowLanguageSwitcher Separated="true" />
+    </div>
+
+    <AuthDock AriaLabel="@_state">
+        <a href="/account/sign-out" class="adk">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+            <span>@Localizer["TenantUnavailable.SignOut"]</span>
+        </a>
+        @if (_state == "setup-incomplete")
+        {
+            <a href="/onboarding/host" class="adk adk-confirm">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>@Localizer["TenantUnavailable.SetupIncomplete.Action"]</span>
+            </a>
+        }
+        else
+        {
+            <a href="mailto:support@flowos.app" class="adk adk-confirm">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 7l8 5 8-5"/></svg>
+                <span>@Localizer["TenantUnavailable.Suspended.Action"]</span>
+            </a>
+        }
+    </AuthDock>
 </div>
 
 @code {

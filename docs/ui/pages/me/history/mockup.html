@@ -1,7 +1,13 @@
 <!-- Mockup for docs/ui/pages/me/history/spec.md — /me/history.
      Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
      Illustrates: ready (attended + cancelled statuses), empty.
-     Primary-accent = variant C (take-coloured text, normal weight, no glow/bold). -->
+     Row law updated to the ratified feed-shell design (#2130, component-canon §6): person-focus,
+     element-tinted avatar, flat list — past items desaturated (opacity), carrying a status instead of
+     capacity (component-canon §6a: "Future ≠ completed" — past items are desaturated + ✓/✕ status).
+     NOTE — the `.me-tabs` bar itself is a SEPARATE, already-flagged architectural question: feed/spec.md
+     documents "the past scroll-back IS «Історія», not a separate tab" (dissolves into Актуальне's scroll-
+     back). This mockup applies row law to THIS page's content as it exists today; it does not resolve
+     whether /me/history survives as its own route — that's tracked separately. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -25,13 +31,20 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .me-tabs a { flex:1; text-align:center; padding:9px 4px; font-size:11px; color:var(--sumi-2); border-right:1px solid var(--line); text-decoration:none; }
 .me-tabs a:last-child { border-right:none; }
 .me-tabs a.active { color:var(--take); background:var(--key-press); }
-.me-card { border-bottom:1px solid var(--line-1); padding:12px 4px; opacity:.85; }
-.me-card-time { font-size:11px; color:var(--sumi-3); }
-.me-card-title { font-size:var(--text-md); margin:2px 0 6px; }
-.me-status-pill--past::before { content:'✓ '; color:var(--sumi-3); }
-.me-status-pill--past { color:var(--sumi-3); font-size:11px; }
-.me-status-pill--cancelled { color:var(--rose); font-size:11px; }
-.me-status-pill--cancelled::before { content:'✕ '; }
+/* Feed row law (component-canon §6/§6a) — flat, person-focus, element-tinted avatar, past = desaturated. */
+.fd-item { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:12px 4px; opacity:.7; }
+.fd-av { width:36px; height:36px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--sumi); border:1.5px solid; filter:grayscale(.4); }
+.fd-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.fd-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.fd-body { flex:1; min-width:0; }
+.fd-ctx { font-size:11px; color:var(--sumi-3); }
+.fd-title { font-size:var(--text-md); font-weight:700; margin:1px 0; color:var(--sumi); }
+.fd-det { font-size:12px; color:var(--sumi-2); }
+.fd-status { font-size:11px; flex:0 0 auto; text-align:right; }
+.fd-status--attended { color:var(--sumi-3); }
+.fd-status--attended::before { content:'✓ '; }
+.fd-status--cancelled { color:var(--rose); }
+.fd-status--cancelled::before { content:'✕ '; }
 .me-empty-state { text-align:center; padding:50px 20px; }
 .me-empty { color:var(--sumi-2); font-size:var(--text-sm); margin:0 0 4px; }
 .me-empty-hint { color:var(--sumi-3); font-size:12px; }
@@ -51,8 +64,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 <nav class="me-tabs"><a>Майбутні</a><a class="active" aria-current="page">Історія</a><a>Абонемент</a><a>Стрічка</a><a>Налаштування</a></nav>
 
 <div class="state-panel is-active" data-state="ready">
-  <div class="me-card"><div class="me-card-time">понеділок, 26 травня · 18:00–19:00</div><div class="me-card-title">Вечірня йога</div><span class="me-status-pill--past">Відвідано</span></div>
-  <div class="me-card"><div class="me-card-time">субота, 24 травня · 09:00–10:00</div><div class="me-card-title">Пілатес</div><span class="me-status-pill--cancelled">Скасовано</span></div>
+  <div class="fd-item"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">понеділок, 26 травня · 18:00–19:00</div></div><span class="fd-status fd-status--attended">Відвідано</span></div>
+  <div class="fd-item"><div class="fd-av fd-av--wood">К</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">субота, 24 травня · 09:00–10:00</div></div><span class="fd-status fd-status--cancelled">Скасовано</span></div>
 </div>
 <div class="state-panel" data-state="empty">
   <div class="me-empty-state"><p class="me-empty">Історія порожня</p><p class="me-empty-hint">Тут з'являться минулі заняття</p></div>

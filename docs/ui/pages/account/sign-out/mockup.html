@@ -14,16 +14,23 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .account-shell { min-height:100dvh; display:grid; place-items:center; padding:24px 16px; }
 .account-card { width:100%; max-width:400px; display:flex; flex-direction:column; gap:28px; }
 .account-brand { display:flex; justify-content:center; font-family:var(--serif); font-size:var(--text-xl); text-decoration:none; color:var(--sumi); }
-.account-card-body { background:var(--paper-1); border:1px solid var(--line-1); border-radius:var(--r-lg); padding:32px; text-align:center; }
+.account-card-body { padding:8px 0 140px; text-align:center; }
 h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 12px; }
 .hint { color:var(--sumi-2); font-size:var(--text-sm); line-height:1.6; margin:0 0 8px; }
-.auth-dock { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; margin-top:24px; }
-.auth-dock button { border:none; background:var(--paper-1); color:var(--sumi-2); font:13px var(--sans); padding:14px 8px; cursor:pointer; border-right:1px solid var(--line-1); }
-.auth-dock button:last-child { border-right:none; }
-.auth-dock button:hover { background:var(--paper-2); }
-.auth-dock button:active { background:var(--paper-deep); }
-.auth-dock button:focus-visible { background:var(--paper-2); outline:none; }
+/* Fixed bottom nav-dock pill — same as sign-in / the nav-dock. */
+.auth-dock { position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:30; display:flex; background:var(--dock); border-radius:20px; padding:5px; }
+.auth-dock button { position:relative; width:80px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:6px 4px; border:none; background:transparent; color:var(--sumi-3); font:600 11px var(--sans); letter-spacing:.01em; cursor:pointer; border-radius:14px; transition:background .15s,color .15s,transform .08s; }
+.auth-dock button + button::before { content:''; position:absolute; left:0; top:23%; height:54%; width:1px; background:var(--line-1); }
+.auth-dock button:hover { color:var(--sumi-2); }
+.auth-dock button:active { background:var(--key-press); transform:translateY(1.5px); }
 .auth-dock button.adk-danger { color:var(--rose); }
+.auth-dock button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+@media (min-width: 768px) {
+  .account-shell { align-content:stretch; padding:0; }
+  .account-card { min-height:100dvh; padding:64px 16px 56px; }
+  .account-card-body { flex:1; display:flex; flex-direction:column; justify-content:center; padding:0; }
+  .auth-dock { position:static; transform:none; width:fit-content; margin:auto auto 0; }
+}
 </style>
 </head>
 <body>
@@ -38,8 +45,8 @@ h1.page-title { font-family:var(--serif); font-size:var(--text-xl); margin:0 0 1
       <h1 class="page-title">Sign out?</h1>
       <p class="hint">You'll need to sign in again to access your account.</p>
       <div class="auth-dock">
-        <button>Cancel</button>
-        <button class="adk-danger">Sign out</button>
+        <button><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Cancel</span></button>
+        <button class="adk-danger"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span></button>
       </div>
     </div>
   </div>
