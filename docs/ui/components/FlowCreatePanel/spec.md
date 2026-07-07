@@ -9,20 +9,35 @@
 | **Mockup** | [`./mockup.html`](./mockup.html) |
 | **Status** | spec-done |
 
-Create/edit form shell — two zones: **Toolbar** (back link + title) · **Body** (centred ≤640px form). Same `100dvh` workspace contract as `FlowAppView`.
+The **create/edit shell** — ONE ratified form pattern (smith 2026-07-07) for every create/edit surface reached from the create-menu (§6b) or an edit affordance. Header → **flat line-field body** → **bottom action dock**. Supersedes the drum/Guide editing-surface (§4a); no bordered form card, no centred ≤640px column, no `form-actions` row.
 
 ## API
 
 | Parameter | Type | Purpose |
 |---|---|---|
-| `Title` | `string` | Panel title. |
-| `ParentLabel` / `ParentHref` | `string` | Back link. |
-| `ChildContent` | `RenderFragment` | The form body. |
+| `Title` | `string` | Header title (serif). |
+| `Subtitle` | `string?` | One-line subtitle under the title. |
+| `ContextBadge` | `RenderFragment?` | The `.ctxbadge` (з календаря · <date> / з CRM · <name>) beside the subtitle when the form is context-prefilled. |
+| `Role` | `string?` | Role label in the header (Практик / Хост). |
+| `ChildContent` | `RenderFragment` | The flat line-field body (`FlowForm` / `FlowLineField` rows + optional Учасники section). |
+| `Actions` | `RenderFragment` | Bottom action-dock keys (Скасувати · Створити / Зберегти; Edit adds the danger «Скасувати подію»). |
 
 ## Behaviour
 
-- Centred form column (≤640px), quiet toolbar with a back link (a forward-nav destination, not a modal). Composes `FlowForm`/`FlowField`; actions grouped on a `FlowPlate` / contextual dock (never full-width, §4).
+- **Header** — watermark + role · title (serif ~23–24px) · subtitle (`--sumi-3`), with an optional context badge.
+- **Flat line-fields** (lines not boxes, §0) — each field is `label (10px uppercase, --sumi-3) · value (15–16px) · hairline underline (--line-1)`. Paired numerics use a **two-up row** split by a vertical hairline (Початок/Кінець, Місткість/Ціна, …). Discipline fields prefix the element colour dot.
+- **Bottom action dock** (auth-dock parity, §4) — equal-width keys, blurred `--dock`, radius 16, hairline slits; each key = icon + label stacked, confirm take-coloured. **Never a full-width button.** Create = `Скасувати · Створити`; Edit = `Скасувати подію` (`--ouchre` danger) `· Зберегти`.
+- **Учасники section** — every create form can add учні/клієнти during creation: «Учасники · N» label, participant rows (34px element-tinted avatar · name · type/detail · remove ×), then a take-outlined «Додати учня / клієнта» add-row.
+- **Context-prefill** — from the calendar → Дата prefilled, highlighted (`--take-lo` + ✓) with a «з календаря» badge; from CRM → the client prefilled in Учасники with a «з CRM» badge, date left to pick.
+- **Primitives** — segmented toggle (`.seg`/`.o.on`) for binary choices; chips (`.chip`/`.chip.on`) for multi-select; the two-up numeric row. All from §2 / §4a.
+- **Validation** inline per-field (`--ouchre`); a consequential edit surfaces an «N учнів записані — зміна сповістить» hint / confirmation bottom-sheet, never a silent accept.
+
+## Composition
+
+- **Composes:** `FlowForm` (flat body layout), `FlowLineField` rows, `FlowSegmented`, chips, the Учасники participant rows, `FlowDock` (action dock).
+- **Composed by:** every create/edit surface — event/class, client (CRM), membership, product, add-teacher, payment, collaboration, studio/hall.
 
 ## Discrepancies / backlog
 
-- **Superseded for structured forms by the §4a editing surface** (category drum + contextual dock + Guide — see the [Profile](../Profile/spec.md) owner edit-form). Keep `FlowCreatePanel` only for simple back+title+form cases; migrate multi-block forms to the drum-editing-surface. Clarify the boundary. (#1885)
+- Per-form field sets (event · client · membership · product) are enumerated in §4a; add-teacher / payment / collaboration / studio-hall reuse the same shell without a bespoke field list.
+- Settings and the onboarding-gate still navigate by category (former drum) — the **form body inside** each category now follows this flat line-field pattern; reconcile the settings navigation surface separately. (#1885)
