@@ -8,6 +8,14 @@
     min-height: 0;
 }
 
+/* Inline save for the disciplines gate — the section saves itself (#2132, no dock). Left-aligned, not
+   full-width (§4a). */
+.settings-save-row {
+    padding: 16px 4px 8px;
+    display: flex;
+    justify-content: flex-start;
+}
+
 /* ── Detail — active category content; scrolls, last rows fade under the dock ── */
 .detail {
     flex: 1;

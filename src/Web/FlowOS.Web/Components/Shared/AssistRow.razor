@@ -9,6 +9,14 @@
         @Inner()
     </button>
 }
+else if (Trailing is not null && string.IsNullOrEmpty(Href))
+{
+    @* Inline-action row (settings): the row itself is static — the interactive part is the Trailing
+       control (a «Змінити» button / switch). A non-interactive wrapper keeps the nested control valid. *@
+    <div class="asr asr--static">
+        @Inner()
+    </div>
+}
 else
 {
     <a class="asr" href="@Href">
@@ -31,6 +39,10 @@ else
     [Parameter] public EventCallback OnClick { get; set; }
     /// When true, the row opens a menu/dialog (sets aria-haspopup).
     [Parameter] public bool Menu { get; set; }
+    /// Optional trailing affordance (a «Змінити» button, a switch, a value). When set it REPLACES the
+    /// default chevron, turning a navigable row into an inline-action / self-saving settings row
+    /// (component-canon §6a). With no Href/OnClick the row wrapper is static so the control stays valid.
+    [Parameter] public RenderFragment? Trailing { get; set; }
 
     private RenderFragment Inner() =>@<text>
         <span class="asr-av"><FlowIcon Name="@Icon" Size="19" /></span>
@@ -45,6 +57,13 @@ else
                 <span class="asr-detail">@Detail</span>
             }
         </span>
-        <span class="asr-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+        @if (Trailing is not null)
+        {
+            <span class="asr-trailing">@Trailing</span>
+        }
+        else
+        {
+            <span class="asr-chev" aria-hidden="true"><FlowIcon Name="chevron-right" Size="17" /></span>
+        }
     </text>;
 }

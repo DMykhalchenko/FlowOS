@@ -9,6 +9,13 @@
     min-height: 0;
 }
 
+/* Inline save for the disciplines gate — the section saves itself (#2132, no dock). Left-aligned. */
+.settings-save-row {
+    padding: 16px 4px 8px;
+    display: flex;
+    justify-content: flex-start;
+}
+
 .settings-surface ::deep .sd-body {
     flex: 1;
     min-height: 0;
