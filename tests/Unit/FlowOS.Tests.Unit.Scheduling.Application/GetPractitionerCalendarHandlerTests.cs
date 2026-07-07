@@ -30,7 +30,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_WithOpenSlots_GroupsByDay()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo);
+        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(
@@ -60,7 +60,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_DraftSlotsExcluded()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo);
+        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
 
         await create.HandleAsync(
             new CreateScheduleSlotCommand(TenantA, "Draft Session", Now.AddHours(1), Now.AddHours(2), 5),
@@ -78,7 +78,7 @@ public sealed class GetPractitionerCalendarHandlerTests
     public async Task GetPractitionerCalendar_OnlyIncludesRequestedTenants()
     {
         var repo = new FakeScheduleSlotRepository();
-        var create = new CreateScheduleSlotHandler(repo);
+        var create = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
         var open = new OpenSlotForBookingHandler(repo);
 
         var slotA = await create.HandleAsync(

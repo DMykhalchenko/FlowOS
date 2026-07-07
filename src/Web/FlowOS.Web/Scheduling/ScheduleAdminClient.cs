@@ -11,7 +11,8 @@ namespace FlowOS.Web.Scheduling;
 public interface IScheduleAdminClient
 {
     Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
-    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken);
+    Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken);
+    Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
@@ -20,6 +21,7 @@ public interface IScheduleAdminClient
 public sealed class ScheduleAdminClient : IScheduleAdminClient
 {
     private readonly GetTenantScheduleQueryHandler _getSlots;
+    private readonly GetHallsHandler _getHalls;
     private readonly CreateScheduleSlotHandler _create;
     private readonly OpenSlotForBookingHandler _open;
     private readonly CancelSlotHandler _cancel;
@@ -28,6 +30,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
 
     public ScheduleAdminClient(
         GetTenantScheduleQueryHandler getSlots,
+        GetHallsHandler getHalls,
         CreateScheduleSlotHandler create,
         OpenSlotForBookingHandler open,
         CancelSlotHandler cancel,
@@ -35,6 +38,7 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         IBookingRepository bookingRepository)
     {
         _getSlots = getSlots;
+        _getHalls = getHalls;
         _create = create;
         _open = open;
         _cancel = cancel;
@@ -45,8 +49,11 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     public Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)
         => _getSlots.HandleAsync(new GetTenantScheduleQuery(tenantId, PageRequest.Of(page, pageSize)), cancellationToken);
 
-    public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, CancellationToken cancellationToken)
-        => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity), cancellationToken);
+    public Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken)
+        => _getHalls.HandleAsync(new GetHallsQuery(tenantId), cancellationToken);
+
+    public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, CancellationToken cancellationToken)
+        => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value)), cancellationToken);
 
     public Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
         => _open.HandleAsync(new OpenSlotForBookingCommand(tenantId, new ScheduleSlotId(slotId)), cancellationToken);

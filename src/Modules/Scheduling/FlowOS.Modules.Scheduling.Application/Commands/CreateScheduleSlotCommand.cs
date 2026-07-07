@@ -11,25 +11,40 @@ public sealed record CreateScheduleSlotCommand(
     DateTimeOffset StartUtc,
     DateTimeOffset EndUtc,
     int Capacity,
-    StudioInstructorId? InstructorId = null);
+    StudioInstructorId? InstructorId = null,
+    HallId? HallId = null);
 
 public sealed class CreateScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
+    private readonly IHallRepository _halls;
 
-    public CreateScheduleSlotHandler(IScheduleSlotRepository repository)
-        => _repository = repository;
+    public CreateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls)
+    {
+        _repository = repository;
+        _halls = halls;
+    }
 
     public async Task<ScheduleSlotDto> HandleAsync(
         CreateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
+        int? hallCapacity = null;
+        if (command.HallId is not null)
+        {
+            var hall = await _halls.FindAsync(command.HallId.Value, command.TenantId, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException("schedule.hall_not_found");
+            hallCapacity = hall.Capacity;
+        }
+
         var slot = ScheduleSlot.Create(
             command.TenantId,
             command.Title,
             new TimeRange(command.StartUtc, command.EndUtc),
             command.Capacity,
-            command.InstructorId);
+            command.InstructorId,
+            hallId: command.HallId,
+            hallCapacity: hallCapacity);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

@@ -15,7 +15,7 @@ public sealed class GetClassAvailabilityQueryTests
     public async Task ReturnsCorrectRemainingCapacity()
     {
         var repo = new FakeScheduleSlotRepository();
-        var createHandler = new CreateScheduleSlotHandler(repo);
+        var createHandler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
         var dto = await createHandler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 10), CancellationToken.None);
 
@@ -35,7 +35,7 @@ public sealed class GetClassAvailabilityQueryTests
     public async Task ReturnsNotOpen_WhenAtCapacity()
     {
         var repo = new FakeScheduleSlotRepository();
-        var createHandler = new CreateScheduleSlotHandler(repo);
+        var createHandler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
         var dto = await createHandler.HandleAsync(
             new CreateScheduleSlotCommand(Tenant, "Morning Flow", Now, Later, 5), CancellationToken.None);
 

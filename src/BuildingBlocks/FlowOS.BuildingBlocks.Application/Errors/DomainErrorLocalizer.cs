@@ -19,6 +19,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "Часовий діапазон слота недійсний.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Місткість заняття повинна бути більше нуля.",
+        [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = "Місткість заняття перевищує місткість залу.",
         [DomainErrorCodes.Schedule.ClassCancelled] = "Заняття скасовано.",
         [DomainErrorCodes.Schedule.SlotNotFound] = "Слот розкладу не знайдено.",
         [DomainErrorCodes.Schedule.SlotNotOpenForClaim] = "Цей слот наразі не відкритий для запису.",
@@ -117,6 +118,7 @@ public static class DomainErrorLocalizer
 
         [DomainErrorCodes.Schedule.SlotInvalidTimeRange] = "The slot time range is invalid.",
         [DomainErrorCodes.Schedule.CapacityInvalid] = "Slot capacity must be greater than zero.",
+        [DomainErrorCodes.Schedule.SlotCapacityExceedsHall] = "Slot capacity exceeds the hall capacity.",
         [DomainErrorCodes.Schedule.ClassCancelled] = "The class has been cancelled.",
         [DomainErrorCodes.Schedule.SlotNotFound] = "Schedule slot not found.",
         [DomainErrorCodes.Schedule.SlotNotOpenForClaim] = "This slot is not currently open for claiming.",
