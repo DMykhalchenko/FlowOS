@@ -1,12 +1,12 @@
 <!-- Mockup for docs/ui/pages/me/feed/spec.md — /me/feed (Стрічка, SHELL-tier).
-     Layout: StudentMeLayout. Tokens linked from radzen-theme.css (provenance) — light/dark via [data-theme].
-     Illustrates: ready (ring + drum, «зараз» focus lit per §6), loading skeleton, empty assist,
-     new-students relationship feed. Perspective/rotateX is approximated (static illustration) —
-     the real component owns the 3D barrel motion (component-canon §6a); this shows the resting state.
-     Dock/plate elements follow the ratified FlowButton/FlowPlate/FlowDock interaction language.
-     Primary-accent = variant C (take-coloured text, normal weight, no glow/bold/underline) —
-     feed-item focus border keeps its own §6 lit-border+glow rule (separate law, not a button accent).
-     New-students avatar uses the §7 thin-ring + discipline-aura treatment (no nebula yet). -->
+     Ratified feed-shell design (smith, 2026-07-07 — flowos-ops#2130 / FlowOS#2130): flat list with a
+     vertical vignette (rows dim toward the scrollport edges) — the 3D barrel is retired for this look
+     (component-canon §6, §6a). Row law: person-focus (teacher name = title, `studio · class` = eyebrow),
+     element-tinted colored avatar, line-separated, capacity/time on the right. Ring flush under the
+     header, thin symmetric band, side-fade mask, hairline divider to the search. Count-gated search
+     (shown only past N items) fused flush below the ring — edge-fade on a background layer (crisp icon),
+     hidden scrollbar. Assist buttons = feed rows (take-coloured title marks the action; §6). Live
+     reference: FeedPage.razor(.css), FlowCard.razor (branch feat/feed-search-on-scroll-divider). -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
@@ -19,60 +19,62 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .theme-toggle { position:fixed; top:12px; right:12px; z-index:20; display:flex; gap:2px; background:var(--paper-1); border-radius:var(--r-pill); padding:4px; }
 .theme-toggle button { border:none; background:transparent; color:var(--sumi-2); font:12px var(--sans); padding:6px 12px; border-radius:var(--r-pill); cursor:pointer; }
 .theme-toggle button[aria-pressed="true"] { background:var(--take-lo); color:var(--take); }
-.state-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0; max-width:400px; margin-inline:auto; }
+.state-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:12px 16px 0; max-width:420px; margin-inline:auto; }
 .state-tabs button { border:1px solid var(--line-1); background:var(--paper-1); color:var(--sumi-2); font:11px var(--sans); padding:5px 9px; border-radius:var(--r-md); cursor:pointer; }
 .state-tabs button[aria-pressed="true"] { border-color:var(--take); color:var(--take); background:var(--take-lo); }
 .state-panel { display:none; }
 .state-panel.is-active { display:block; }
-.shell { max-width:400px; margin:0 auto; }
+.shell { max-width:420px; margin:0 auto; }
 
-/* Feed ring (§6a) */
-.ring { display:flex; background:var(--paper-1); border-radius:var(--r-lg) var(--r-lg) 0 0; overflow:hidden; margin-top:10px; }
-.ring .tab { flex:1; text-align:center; padding:12px 6px; font-size:12px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); position:relative; cursor:pointer; opacity:.55; transform:scale(.94); transition:opacity .15s,transform .15s; }
+/* Ring (§6a) — flush under the header, thin SYMMETRIC band, side-fade mask, hairline divider to search. */
+.ring { position:relative; display:flex; background:var(--paper-1); padding:5px 4px; overflow:hidden; border-bottom:1px solid var(--line-1); }
+.ring::before { content:''; position:absolute; inset:0; -webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent); background:var(--paper-1); z-index:-1; }
+.ring .tab { flex:1; text-align:center; padding:8px 6px; font-size:12px; color:var(--sumi-3); border-right:1px solid var(--sumi-4); position:relative; cursor:pointer; opacity:.55; transform:scale(.94); transition:opacity .15s,transform .15s; }
 .ring .tab:last-child { border-right:none; }
 .ring .tab .cnt { display:block; font-size:10px; color:var(--sumi-4); }
 .ring .tab[aria-selected="true"] { opacity:1; transform:scale(1); color:var(--sumi); font-weight:600; }
 
-/* Toolbar */
-/* Search-only toolbar, fused to the ring (no gap): search icon + input + optional Create. */
-.fd-toolbar { background:var(--paper-1); border-radius:0 0 var(--r-md) var(--r-md); padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+/* Count-gated search — fused flush to the ring (no gap, one continuous plate). Edge-fade on a
+   BACKGROUND layer (::before) so the магніфер + placeholder stay fully crisp. Shown only past ~8 items. */
+.fd-toolbar { position:relative; padding:9px 12px; display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.fd-toolbar::before { content:''; position:absolute; inset:0; z-index:-1; background:var(--paper-1); -webkit-mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); mask:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent); }
 .fd-search-ic { width:16px; height:16px; flex:0 0 auto; stroke:var(--sumi-3); fill:none; stroke-width:2; stroke-linecap:round; }
-.fd-toolbar .lf-inline { flex:1; min-width:0; border:none; background:transparent; font:13px var(--sans); padding:4px 2px; color:var(--sumi);
-  /* side-fade like the ring — the search text fades at both edges; the icon (separate) stays crisp */
-  -webkit-mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent);
-  mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent); }
-.fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; flex:0 0 auto; }
+.fd-toolbar .lf-inline { flex:1; min-width:0; border:none; background:transparent; font:13px var(--sans); padding:4px 2px; color:var(--sumi); }
+.fd-toolbar .lf-inline::placeholder { color:var(--sumi-4); }
 
-/* Drum item */
-/* Flat list (no barrel dimming): all rows full-contrast; the «зараз» focus is marked ONLY by its lit
-   bottom border. Person-focus — the teacher name is the title, studio·class the eyebrow (#2097). */
-.fd-item { border-bottom:1px solid var(--line-1); padding:14px 4px; }
+/* Feed row (§6) — flat, full contrast, no barrel/scale. Person-focus: name = title, studio·class = eyebrow.
+   Element-tinted avatar (colour = discipline). «зараз» focus = ONLY the lit bottom border, never a scale
+   change. Vertical vignette (§6a) illustrated here as static reduced opacity on the edge rows (the real
+   component drives it via animation-timeline:view()). */
+.fd-item { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:14px 4px; }
+.fd-item--edge { opacity:.32; }
 .fd-item--focus { border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+.fd-av { width:38px; height:38px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:14px; color:var(--sumi); border:1.5px solid; }
+.fd-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.fd-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.fd-av--earth { border-color:var(--earth); background:radial-gradient(circle, color-mix(in srgb, var(--earth) 22%, transparent), transparent 70%); }
+.fd-av--metal { border-color:var(--metal); background:radial-gradient(circle, color-mix(in srgb, var(--metal) 22%, transparent), transparent 70%); }
+.fd-av--water { border-color:var(--water); background:radial-gradient(circle, color-mix(in srgb, var(--water) 22%, transparent), transparent 70%); }
+.fd-body { flex:1; min-width:0; }
 .fd-ctx { font-size:11px; color:var(--sumi-3); }
 .fd-title { font-size:var(--text-md); font-weight:700; margin:2px 0; color:var(--sumi); }
 .fd-det { font-size:12px; color:var(--sumi-2); }
+.fd-when { font:600 12px var(--num); color:var(--sumi-2); text-align:right; flex:0 0 auto; }
 
-/* Empty assist */
-.fd-assist { text-align:center; padding:40px 20px; }
-.fd-assist-h { font-family:var(--serif); font-size:var(--text-lg); margin-bottom:6px; }
-.fd-assist-s { color:var(--sumi-3); font-size:13px; margin-bottom:20px; }
-.fd-assist-link { color:var(--take); font-size:13px; text-decoration:none; }
+/* Assist row — SAME row law as a data row (§6). Marked ONLY by the take-coloured title; no avatar
+   circle-with-photo, no separate card, no centred blank-state block. Generic squircle icon accent. */
+.fd-assist-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:14px 4px; cursor:pointer; }
+.fd-assist-ic { width:38px; height:38px; border-radius:33%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; border:1.5px solid var(--take); color:var(--take); }
+.fd-assist-ic svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+.fd-assist-body { flex:1; min-width:0; }
+.fd-assist-title { font-size:var(--text-md); font-weight:700; color:var(--take); margin:0; }
+.fd-assist-sub { font-size:12px; color:var(--sumi-3); margin-top:2px; }
 
-/* Skeleton */
 .fd-skel { height:64px; border-radius:var(--r-md); background:linear-gradient(90deg, var(--paper-1) 25%, var(--paper-2) 50%, var(--paper-1) 75%); background-size:200% 100%; animation:sk 1.4s infinite; margin-bottom:10px; }
 @keyframes sk { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
 
-/* New students */
-.fd-ns-card { display:flex; align-items:center; gap:10px; padding:10px 4px; border-bottom:1px solid var(--line-1); }
-.fd-ns-av { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 18%, transparent), transparent 70%); color:var(--sumi); display:flex; align-items:center; justify-content:center; font-weight:400; }
-.fd-ns-body { flex:1; }
-.fd-ns-name { font-size:var(--text-sm); }
-.fd-ns-det { font-size:11px; color:var(--sumi-3); }
-.fd-ns-greet { border:none; background:transparent; color:var(--take); font-size:12px; font-weight:400; cursor:pointer; }
-
 .fd-terminus { text-align:center; padding:20px; font-size:12px; color:var(--sumi-3); }
 
-/* Nav-dock — ratified language */
 .nav-dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:var(--r-pill); overflow:hidden; }
 .nav-dock .key { display:flex; flex-direction:column; align-items:center; gap:2px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:10px 22px; cursor:pointer; border-right:1px solid var(--line); }
 .nav-dock .key:last-child { border-right:none; }
@@ -87,42 +89,69 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 <div class="state-tabs">
-  <button data-state="ready" aria-pressed="true" onclick="showState('ready')">Ready (Актуальне)</button>
-  <button data-state="ns" aria-pressed="false" onclick="showState('ns')">Ready (Нові учні)</button>
+  <button data-state="ready-sparse" aria-pressed="true" onclick="showState('ready-sparse')">Ready — few items (no search)</button>
+  <button data-state="ready-many" aria-pressed="false" onclick="showState('ready-many')">Ready — many items (search)</button>
+  <button data-state="creator" aria-pressed="false" onclick="showState('creator')">Teacher/host (Створити row)</button>
   <button data-state="loading" aria-pressed="false" onclick="showState('loading')">Loading</button>
-  <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty (assist)</button>
+  <button data-state="empty" aria-pressed="false" onclick="showState('empty')">Empty (assist row)</button>
 </div>
 
 <div class="shell">
 
-<div class="state-panel is-active" data-state="ready">
+<div class="state-panel is-active" data-state="ready-sparse">
   <div class="ring" role="tablist">
     <div class="tab" aria-selected="true">Актуальне<span class="cnt">3</span></div>
     <div class="tab" aria-selected="false">Розклад</div>
     <div class="tab" aria-selected="false">Нові учні</div>
   </div>
-  <div class="fd-toolbar">
-    <svg class="fd-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input class="lf-inline" placeholder="Пошук…">
-    <button class="create">Створити</button>
-  </div>
-  <div class="fd-item"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">14 місць · завтра 09:00</div></div>
-  <div class="fd-item fd-item--focus"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">16 місць · сьогодні 18:00 · «зараз»</div></div>
-  <div class="fd-item"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">12 місць · пт 17:30</div></div>
+  <!-- Below the count threshold (~8) — no search toolbar, straight into the list. -->
+  <div class="fd-item fd-item--edge"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">14 місць</div></div><div class="fd-when">завтра<br>09:00</div></div>
+  <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">16 місць · «зараз»</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
+  <div class="fd-item fd-item--edge"><div class="fd-av fd-av--earth">К</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">12 місць</div></div><div class="fd-when">пт<br>17:30</div></div>
   <div class="fd-terminus">↓ в календар</div>
 </div>
 
-<div class="state-panel" data-state="ns">
+<div class="state-panel" data-state="ready-many">
   <div class="ring" role="tablist">
-    <div class="tab" aria-selected="false">Актуальне</div>
+    <div class="tab" aria-selected="true">Актуальне<span class="cnt">12</span></div>
     <div class="tab" aria-selected="false">Розклад</div>
-    <div class="tab" aria-selected="true">Нові учні<span class="cnt">2</span></div>
+    <div class="tab" aria-selected="false">Нові учні</div>
   </div>
-  <div class="fd-ns-card"><div class="fd-ns-av">М</div><div class="fd-ns-body"><div class="fd-ns-name">Марія К.</div><div class="fd-ns-det">приєдналась сьогодні</div></div><button class="fd-ns-greet">Привітати ›</button></div>
-  <div class="fd-ns-card"><div class="fd-ns-av">О</div><div class="fd-ns-body"><div class="fd-ns-name">Олег П.</div><div class="fd-ns-det">приєднався 2 дн тому</div></div><button class="fd-ns-greet">Привітати ›</button></div>
+  <!-- Past the count threshold — search fuses flush below the ring, background-layer edge-fade. -->
+  <div class="fd-toolbar">
+    <svg class="fd-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input class="lf-inline" placeholder="Пошук…">
+  </div>
+  <div class="fd-item fd-item--edge"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">14 місць</div></div><div class="fd-when">завтра<br>09:00</div></div>
+  <div class="fd-item"><div class="fd-av fd-av--water">Д</div><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро · Вечірня медитація</div><div class="fd-title">Доляна Кулинич</div><div class="fd-det">20 місць</div></div><div class="fd-when">сьогодні<br>16:00</div></div>
+  <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">16 місць · «зараз»</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
+  <div class="fd-item"><div class="fd-av fd-av--earth">К</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів · Пранаяма</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">12 місць</div></div><div class="fd-when">пт<br>17:30</div></div>
+  <div class="fd-item fd-item--edge"><div class="fd-av fd-av--metal">А</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ · Вечірня Виньяса</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">16 місць</div></div><div class="fd-when">пн<br>21:30</div></div>
+  <div class="fd-terminus">↓ в календар</div>
+</div>
+
+<div class="state-panel" data-state="creator">
+  <div class="ring" role="tablist">
+    <div class="tab" aria-selected="true">Актуальне<span class="cnt">2</span></div>
+    <div class="tab" aria-selected="false">Нові учні</div>
+    <div class="tab" aria-selected="false">Студія</div>
+  </div>
+  <div class="fd-toolbar">
+    <svg class="fd-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input class="lf-inline" placeholder="Пошук…">
+  </div>
+  <!-- «Додати подію» — an assist row IN the stream, not a toolbar button. Opens the nested create-menu
+       (component-canon §6b): a FlowMasterDetail drill-in listing event-type assist rows. -->
+  <div class="fd-assist-row">
+    <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+    <div class="fd-assist-body"><div class="fd-assist-title">Додати подію</div><div class="fd-assist-sub">Заняття · Серія · Майстер-клас</div></div>
+  </div>
+  <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса · Вечірня Виньяса</div><div class="fd-title">16 учнів записано</div><div class="fd-det">«зараз»</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
+  <div class="fd-item fd-item--edge"><div class="fd-av fd-av--wood">Р</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ · Ранкова Хатха</div><div class="fd-title">14 учнів записано</div><div class="fd-det">завтра</div></div><div class="fd-when">09:00</div></div>
 </div>
 
 <div class="state-panel" data-state="loading">
+  <div class="ring" role="tablist"><div class="tab" aria-selected="true">Актуальне</div></div>
   <div style="padding-top:16px;">
     <div class="fd-skel"></div><div class="fd-skel"></div><div class="fd-skel"></div>
   </div>
@@ -130,10 +159,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 
 <div class="state-panel" data-state="empty">
   <div class="ring" role="tablist"><div class="tab" aria-selected="true">Актуальне</div></div>
-  <div class="fd-assist">
-    <div class="fd-assist-h">Поки що тихо</div>
-    <div class="fd-assist-s">Знайдіть заняття за вашими дисциплінами</div>
-    <a class="fd-assist-link" href="#">До пошуку →</a>
+  <!-- Empty feed = assist rows continue the same list (§6a) — never a centred blank-state block. -->
+  <div class="fd-assist-row">
+    <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+    <div class="fd-assist-body"><div class="fd-assist-title">Знайти заняття</div><div class="fd-assist-sub">За вашими дисциплінами</div></div>
+  </div>
+  <div class="fd-assist-row">
+    <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-2a4 4 0 014-4h4a4 4 0 014 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg></div>
+    <div class="fd-assist-body"><div class="fd-assist-title">Змінити дисципліни</div><div class="fd-assist-sub">Налаштувати, що показувати тут</div></div>
   </div>
 </div>
 

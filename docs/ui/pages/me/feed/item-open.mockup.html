@@ -1,19 +1,22 @@
-<!-- Mockup for #2004 — feed item-open detail = FlowMasterDetail (page-canon §2 layout law,
-     component-canon §82 narrow→bottom-sheet / wide→master-detail, §94 detail = same item expanded,
-     §128 one component per form-factor, CSS breakpoint never if(IsMobile)).
-     v2 — smith feedback 2026-07-06:
+<!-- Mockup for #2004 / #2130 — feed item-open detail = FlowMasterDetail (component-canon §6b:
+     narrow→bottom-sheet / wide→master-detail, one FlowMasterDetail component, CSS breakpoint never
+     if(IsMobile)). Ratified feed-shell design (smith, 2026-07-07):
        · FOCUS = the person's name (first+last), NOT the class title — here and everywhere (#1987).
+       · Feed rows are FLAT (no barrel/scale-dimming, component-canon §6/§6a) — every row full contrast;
+         the «зараз» focus is its lit bottom border only.
+       · Element-tinted colored avatar (discipline colour), matching FlowCard/`feed/mockup.html`.
+       · Detail ACTIONS ARE ASSIST ROWS inside the pane/sheet (Записатися / Нагадати / Скасувати), same
+         row law as the list — NOT a morphing contextual nav-dock. The persistent bottom nav-dock stays
+         plain global navigation only (Стрічка/Календар/Профіль), never context-specific keys.
        · class IMAGE band in the hero (NOTE: no image field on the slot / create form yet — flagged).
-       · actions live on the ALWAYS-PRESENT contextual nav-dock (ShellDockState); its keys MORPH by
-         context (no separate detail button row — avoids button clutter).
        · pull HALL (зал) info (ScheduleSlot.HallId exists; needs a read-model join to EventDetail).
-     Master = the Стрічка drum (FlowFeed); Detail = the expanded event (EventDetail component; booking/
-     cancel sub-sheets + follow toggles preserved). Tokens from radzen-theme.css. -->
+     Master = the Стрічка list (FlowFeed); Detail = the expanded event (EventDetail component; booking/
+     cancel actions as assist rows, follow toggle in the hero). Tokens from radzen-theme.css. -->
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<title>Mockup — #2004 feed item-open (v2)</title>
+<title>Mockup — #2130 feed item-open (master-detail, assist-row actions)</title>
 <link rel="stylesheet" href="../../../../../src/Web/FlowOS.Web/wwwroot/css/radzen-theme.css">
 <style>
 * { box-sizing: border-box; }
@@ -24,16 +27,19 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .frame-cap { max-width:1180px; margin:24px auto 8px; padding:0 20px; font:600 13px var(--sans); color:var(--sumi-2); }
 .frame-cap small { font-weight:400; color:var(--sumi-3); }
 
-/* ── shared feed / detail vocabulary ─────────────────────────────────────────────────── */
+/* ── shared feed / detail vocabulary (flat — component-canon §6/§6a) ─────────────────────── */
 .ring { display:flex; gap:6px; padding:10px 4px; border-bottom:1px solid var(--line-1); overflow-x:auto; }
 .tab { flex:0 0 auto; font-size:13px; color:var(--sumi-3); padding:4px 8px; border-radius:var(--r-md); }
 .tab[aria-selected="true"] { color:var(--take); background:var(--take-lo); }
 .tab .cnt { font:11px var(--num); color:var(--sumi-3); margin-left:4px; }
-/* feed row — FOCUS is the PERSON: name leads (fd-who), class is the secondary line (fd-what) */
-.fd-item { display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--line-1); padding:12px 6px; opacity:.55; transform:scale(.96); cursor:pointer; }
-.fd-item--focus { opacity:1; transform:scale(1); border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+/* feed row — flat, full contrast; FOCUS is the PERSON: name leads (fd-who), class is the eyebrow. */
+.fd-item { display:flex; gap:10px; align-items:center; border-bottom:1px solid var(--line-1); padding:12px 6px; cursor:pointer; }
+.fd-item--focus { border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
 .fd-item--sel { background:var(--take-lo); border-radius:var(--r-md); }
-.fd-av { width:38px; height:38px; border-radius:50%; border:1.5px solid var(--take); background:radial-gradient(circle, var(--take-lo), transparent 70%); display:flex; align-items:center; justify-content:center; font-size:15px; color:var(--sumi); flex:0 0 auto; }
+.fd-av { width:38px; height:38px; border-radius:50%; border:1.5px solid; display:flex; align-items:center; justify-content:center; font-size:15px; color:var(--sumi); flex:0 0 auto; }
+.fd-av--fire { border-color:var(--fire); background:radial-gradient(circle, color-mix(in srgb, var(--fire) 22%, transparent), transparent 70%); }
+.fd-av--wood { border-color:var(--wood); background:radial-gradient(circle, color-mix(in srgb, var(--wood) 22%, transparent), transparent 70%); }
+.fd-av--water { border-color:var(--water); background:radial-gradient(circle, color-mix(in srgb, var(--water) 22%, transparent), transparent 70%); }
 .fd-body { flex:1; min-width:0; }
 .fd-who { font-size:14px; }
 .fd-what { font-size:12px; color:var(--sumi-2); }
@@ -54,16 +60,26 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .cap-head { display:flex; justify-content:space-between; font-size:12px; color:var(--sumi-2); margin-bottom:6px; }
 .cap-track { height:4px; background:var(--paper-2); border-radius:2px; overflow:hidden; }
 .cap-fill { height:100%; background:var(--take); border-radius:2px; }
-.banner { display:flex; align-items:center; gap:6px; color:var(--take); border-top:1px solid var(--line-1); padding:12px 4px 0; font-size:13px; margin:12px 4px 0; }
 .back { display:inline-flex; align-items:center; gap:4px; border:none; background:transparent; color:var(--sumi-2); font:13px var(--sans); cursor:pointer; padding:4px 2px; }
 
-/* ── the ALWAYS-PRESENT contextual nav-dock (ShellDockState → FlowDock), keys MORPH ─────── */
+/* Detail actions = ASSIST ROWS (component-canon §6b) — same row law as the list, take-coloured title
+   marks the action. No morphing nav-dock, no button row. */
+.detail-actions { margin-top:14px; border-top:1px solid var(--line-1); }
+.fd-assist-row { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:14px 4px; cursor:pointer; }
+.fd-assist-ic { width:34px; height:34px; border-radius:33%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; border:1.5px solid var(--take); color:var(--take); }
+.fd-assist-ic svg { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+.fd-assist-ic--danger { border-color:var(--rose); color:var(--rose); }
+.fd-assist-title { font-size:14px; font-weight:700; color:var(--take); }
+.fd-assist-title--danger { color:var(--rose); }
+.fd-assist-sub { font-size:11px; color:var(--sumi-3); margin-top:2px; }
+.banner { display:flex; align-items:center; gap:6px; color:var(--take); border-top:1px solid var(--line-1); padding:12px 4px 0; font-size:13px; margin:12px 4px 0; }
+
+/* ── the persistent bottom nav-dock — GLOBAL navigation only, never morphs to context keys ─── */
 .navdock { display:flex; background:var(--dock); backdrop-filter:blur(12px); border-radius:var(--r-pill); overflow:hidden; width:max-content; }
 .navdock .k { display:flex; flex-direction:column; align-items:center; gap:3px; border:none; background:transparent; color:var(--sumi-2); font:11px var(--sans); padding:9px 20px; cursor:pointer; border-right:1px solid var(--line); min-width:74px; }
 .navdock .k:last-child { border-right:none; }
-.navdock .k--prim { color:var(--take); } .navdock .k--danger { color:var(--rose); } .navdock .k:disabled { opacity:.35; }
+.navdock .k[aria-current="page"] { color:var(--take); }
 .navdock .k .ic { font-size:17px; }
-.dock-legend { text-align:center; font-size:11px; color:var(--sumi-3); margin-top:6px; }
 
 /* ── WIDE frame ─────────────────────────────────────────────────────────────────────── */
 .device-wide { max-width:1180px; margin:0 auto; border:1px solid var(--line-1); border-radius:var(--r-lg); overflow:hidden; background:var(--paper); position:relative; }
@@ -89,8 +105,8 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   <button data-theme="dark" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
 </div>
 
-<!-- ═══ WIDE (≥880px): master-detail; actions on the nav-dock ═══ -->
-<div class="frame-cap">Wide ≥880px — master-detail <small>· master = drum (340px), detail = expanded event on a --paper-2 tone step. FOCUS = the teacher's name; class is the sub-line. Image band on top. Actions on the always-present nav-dock (morphed to event keys), no separate button row.</small></div>
+<!-- ═══ WIDE (≥880px): master-detail; actions are assist rows in the pane ═══ -->
+<div class="frame-cap">Wide ≥880px — master-detail <small>· master = flat feed list (no barrel dimming — every row full contrast), detail = expanded event on a --paper-2 tone step. FOCUS = the teacher's name; class is the eyebrow. Image band on top. Actions are assist rows inside the pane (Записатися); the persistent nav-dock stays plain global nav.</small></div>
 <div class="device-wide">
   <div class="fmd fmd-detail-open">
     <div class="fmd-master">
@@ -99,9 +115,9 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="tab" aria-selected="false">Досліджуй</div>
         <div class="tab" aria-selected="false">Мої вчителі</div>
       </div>
-      <div class="fd-item"><div class="fd-av">І</div><div class="fd-body"><div class="fd-who">Ігор Левченко</div><div class="fd-what">Ранкова йога · Йога-студія Ва</div></div><div class="fd-when">завтра<br>09:00</div></div>
-      <div class="fd-item fd-item--sel fd-item--focus"><div class="fd-av">О</div><div class="fd-body"><div class="fd-who">Олена Ковальчук</div><div class="fd-what">Вечірня йога · Йога-студія Ва</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
-      <div class="fd-item"><div class="fd-av">Д</div><div class="fd-body"><div class="fd-who">Данило Мороз</div><div class="fd-what">Пранаяма · Дихальна практика</div></div><div class="fd-when">пн<br>17:30</div></div>
+      <div class="fd-item"><div class="fd-av fd-av--wood">І</div><div class="fd-body"><div class="fd-who">Ігор Левченко</div><div class="fd-what">Ранкова йога · Йога-студія Ва</div></div><div class="fd-when">завтра<br>09:00</div></div>
+      <div class="fd-item fd-item--sel fd-item--focus"><div class="fd-av fd-av--fire">О</div><div class="fd-body"><div class="fd-who">Олена Ковальчук</div><div class="fd-what">Вечірня йога · Йога-студія Ва</div></div><div class="fd-when">сьогодні<br>18:00</div></div>
+      <div class="fd-item"><div class="fd-av fd-av--water">Д</div><div class="fd-body"><div class="fd-who">Данило Мороз</div><div class="fd-what">Пранаяма · Дихальна практика</div></div><div class="fd-when">пн<br>17:30</div></div>
       <div class="fd-terminus">↓ в календар</div>
     </div>
     <div class="fmd-detail">
@@ -115,29 +131,38 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
         <div class="row"><span class="row-ic">◷</span><span class="row-tx">четвер, 5 червня</span><span class="row-rt">18:00–19:00</span></div>
         <div class="row"><span class="row-ic">⌂</span><span class="row-tx">Зал «Сакура» · 2 поверх</span><span class="row-rt">до 14</span></div>
         <div class="cap"><div class="cap-head"><span>Вільно 6 з 12</span><span>6 / 12</span></div><div class="cap-track"><div class="cap-fill" style="width:50%"></div></div></div>
+        <div class="detail-actions">
+          <div class="fd-assist-row">
+            <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div><div class="fd-assist-title">Записатися</div><div class="fd-assist-sub">Підтвердження одразу</div></div>
+          </div>
+          <div class="fd-assist-row">
+            <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg></div>
+            <div><div class="fd-assist-title">Нагадати</div><div class="fd-assist-sub">За годину до початку</div></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
   <div class="wide-dock">
     <div class="navdock">
-      <button class="k"><span class="ic">☰</span>Стрічка</button>
+      <button class="k" aria-current="page"><span class="ic">☰</span>Стрічка</button>
       <button class="k"><span class="ic">▦</span>Календар</button>
-      <button class="k k--prim"><span class="ic">✓</span>Записатися</button>
+      <button class="k"><span class="ic">◔</span>Профіль</button>
     </div>
-    <div class="dock-legend">nav-dock morphed: Профіль → «Записатися» while an event is focused</div>
   </div>
 </div>
 
-<!-- ═══ NARROW (<880px): bottom-sheet pushes drum up; actions on the nav-dock ═══ -->
-<div class="frame-cap">Narrow &lt;880px — bottom-sheet <small>· the sheet PUSHES the drum into the top ~34% (never an overlay); grip + back top-left. Same person-focus hero + image + hall. The nav-dock stays at the bottom and its keys morph (here: booked state → Скасувати · Оплатити · Календар).</small></div>
+<!-- ═══ NARROW (<880px): bottom-sheet pushes master up; actions are assist rows in the sheet ═══ -->
+<div class="frame-cap">Narrow &lt;880px — bottom-sheet <small>· the sheet PUSHES the flat list into the top ~34% (never an overlay, list stays visible + dimmed). Grip + back top-left. Same person-focus hero + image + hall. Actions are assist rows in the sheet (booked state → Скасувати · Оплатити). The persistent nav-dock stays plain global nav at the bottom.</small></div>
 <div class="device-narrow">
   <div class="n-drum">
     <div class="ring" role="tablist">
       <div class="tab" aria-selected="true">Актуальне<span class="cnt">3</span></div>
       <div class="tab" aria-selected="false">Досліджуй</div>
     </div>
-    <div class="fd-item"><div class="fd-av">І</div><div class="fd-body"><div class="fd-who">Ігор Левченко</div><div class="fd-what">Ранкова йога</div></div><div class="fd-when">завтра</div></div>
-    <div class="fd-item fd-item--sel fd-item--focus"><div class="fd-av">О</div><div class="fd-body"><div class="fd-who">Олена Ковальчук</div><div class="fd-what">Вечірня йога</div></div><div class="fd-when">18:00</div></div>
+    <div class="fd-item"><div class="fd-av fd-av--wood">І</div><div class="fd-body"><div class="fd-who">Ігор Левченко</div><div class="fd-what">Ранкова йога</div></div><div class="fd-when">завтра</div></div>
+    <div class="fd-item fd-item--sel fd-item--focus"><div class="fd-av fd-av--fire">О</div><div class="fd-body"><div class="fd-who">Олена Ковальчук</div><div class="fd-what">Вечірня йога</div></div><div class="fd-when">18:00</div></div>
   </div>
   <div class="n-sheet">
     <div class="n-grip"></div>
@@ -148,12 +173,22 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <div class="row"><span class="row-ic">⌂</span><span class="row-tx">Зал «Сакура» · 2 поверх</span><span class="row-rt">до 14</span></div>
     <div class="cap"><div class="cap-head"><span>Вільно 6 з 12</span><span>6 / 12</span></div><div class="cap-track"><div class="cap-fill" style="width:50%"></div></div></div>
     <div class="banner">✓ Ви записані</div>
+    <div class="detail-actions">
+      <div class="fd-assist-row">
+        <div class="fd-assist-ic fd-assist-ic--danger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        <div><div class="fd-assist-title fd-assist-title--danger">Скасувати</div><div class="fd-assist-sub">Звільнить місце для іншого учня</div></div>
+      </div>
+      <div class="fd-assist-row">
+        <div class="fd-assist-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+        <div><div class="fd-assist-title">Оплатити</div><div class="fd-assist-sub">₴350</div></div>
+      </div>
+    </div>
   </div>
   <div class="n-navdock">
     <div class="navdock">
-      <button class="k k--danger"><span class="ic">✕</span>Скасувати</button>
-      <button class="k" disabled><span class="ic">₴</span>Оплатити</button>
+      <button class="k" aria-current="page"><span class="ic">☰</span>Стрічка</button>
       <button class="k"><span class="ic">▦</span>Календар</button>
+      <button class="k"><span class="ic">◔</span>Профіль</button>
     </div>
   </div>
 </div>

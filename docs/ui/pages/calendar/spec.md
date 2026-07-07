@@ -17,7 +17,7 @@ The **Календар** dock destination — "the desktop with links" (page-can
 
 ## Component inventory
 
-`FlowMonthGrid<TItem>` (generic over `IEventFeedItem`) — the canonical `FlowCalendar` month-grid host (component-canon §5: rounded day cells, fixed-position day number, up to 5 stacked event lines + `+N` overflow, today/active-date tone lift, date→mini-menu→typed-feed drill-in). No other markup on this page besides the "no context" fallback message.
+`FlowMonthGrid<TItem>` (generic over `IEventFeedItem`) — the canonical `FlowCalendar` month-grid host (component-canon §5: rounded day cells, fixed-position day number, up to 5 stacked type-spines + `+N` overflow, today/active-date tone lift, date→type-menu→typed-feed drill-in via `FlowMasterDetail`, §6b). The type-menu is **role-specific**: teacher/host adds a **«Створити заняття» assist row** as the last item; student's menu has **no create**, and instead adds a **«Знайти заняття» assist row**. The launched typed-feed's rows reuse the feed row law (component-canon §6: person-focus, element-tinted avatar, flat list). No other markup on this page besides the "no context" fallback message.
 
 ## Behaviour
 
