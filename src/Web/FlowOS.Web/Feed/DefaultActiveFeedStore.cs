@@ -76,6 +76,11 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles)
         => (from, to) => AggregateAsync(actorId, tenantId, roles, from, to);
 
+    // The practitioner calendar's source: the studio's own scheduled events over the window, tenant-wide.
+    // Guarded so a failing read degrades the calendar to empty rather than blanking it.
+    public Func<DateTimeOffset, DateTimeOffset, Task<IReadOnlyList<IEventFeedItem>>> GetTenantLoader(TenantId tenantId)
+        => (from, to) => SafeLoadAsync($"calendar:tenant:{tenantId}", () => _hostCommitments.GetAsync(tenantId, from, to));
+
     private async Task<IReadOnlyList<IEventFeedItem>> AggregateAsync(
         PlatformActorId actorId, TenantId? tenantId, IReadOnlyCollection<string> roles, DateTimeOffset from, DateTimeOffset to)
     {

@@ -21,12 +21,13 @@ The calendar — **month grid** and **week** views in one component (§4a: "Ти
 | `OnDateClick` | `EventCallback<DateOnly>` | — | Month: date → drill-in. |
 | `OnItemSelected` | `EventCallback<TItem>` | — | Week: item → detail. |
 | `EmptyMessage` | `string` | "" | Quiet empty note (calendar keeps its shape). |
+| `Role` | `CalendarRole` | `Consumer` | Selects the day-menu's last item: `Creator` (teacher/host) → «Створити заняття» pre-dated to the day (`/admin/schedule/new?date=`); `Consumer` (student) → «Знайти заняття» (`/discover`). |
 
-`@typeparam TItem : IEventFeedItem`.
+`@typeparam TItem : IEventFeedItem`. The day mini-menu's **last item is a role-specific assist** (§5): a creator gets a «Створити заняття» row that opens the create form pre-dated to the selected day; a consumer gets a «Знайти заняття» row into discovery.
 
 ## Header controls
 
-Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month toggle in the centre**, **paging arrows at the far edges**. The arrows page the period **by month or week per the selected mode**; the toggle switches representation (active = **take colour only, no underline**; vertical divider between the two). Below it, a quiet line shows the **selected date** (e.g. «пн, 15 липня 2026») — *not* a "Today" label. Grouped by alignment — no filled plate/pill; tone + lines only. Cells carry no fill — only the **selected date** is a raised tone.
+Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month toggle in the centre**, **paging arrows at the far edges**. The arrows page the period **by month or week per the selected mode**; the toggle switches representation (active = **take colour only, no underline** — the shared `FlowSegmented` default underline is suppressed and the active label tinted instead; vertical divider between the two). Below it, a quiet line names the **period — the month name + year** (e.g. «Липень 2026», per the ratified mockup), *not* just the year and *not* a "Today" label; the selected day's full date reads in the day-detail inspector, not repeated as a header line (#2068). Grouped by alignment — no filled plate/pill; tone + lines only. Cells carry no fill — only the **selected date** is a raised tone.
 
 ## Behaviour — Month grid (§5)
 

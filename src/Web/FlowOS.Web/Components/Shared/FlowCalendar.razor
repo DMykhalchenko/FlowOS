@@ -10,10 +10,10 @@
    Supersedes FlowMonthGrid + FlowCalendarGrid. *@
 
 <div class="fcal-shell fcal-shell--@(_mode == CalendarMode.Week ? "week" : "month") @(_mode == CalendarMode.Month && _panelDay is not null ? "fcal-shell--has-panel" : "") @(_mode == CalendarMode.Month && _panelDay is not null && !_panelUserOpened ? "fcal-shell--panel-default" : "")">
-    @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; the year sits as a
-       quiet corner label (the selected day already reads in the day-detail inspector — #2068, §5). *@
+    @* Header — paging arrows at the far edges, the Тиждень/Місяць toggle centred; below it a quiet
+       period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
+       The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
     <div class="fcal-header">
-        <span class="fcal-year">@DisplayYear</span>
         <div class="fcal-toolbar">
             <button type="button"
                     class="fcal-nav-btn"
@@ -33,6 +33,7 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             </button>
         </div>
+        <span class="fcal-period">@PeriodLabel</span>
     </div>
 
     @if (_state == CalState.Loading)
@@ -171,6 +172,20 @@
                             </button>
                         }
                     }
+
+                    @* Role-specific assist — the last menu item (§5): a creator (teacher/host) launches
+                       the create form pre-dated to this day; a consumer (student) jumps to discovery. *@
+                    <button type="button"
+                            class="fcal-assist"
+                            @onclick="OpenAssist">
+                        <span class="fcal-type-squircle fcal-type-squircle--assist" aria-hidden="true">
+                            <FlowIcon Name="@(Role == CalendarRole.Creator ? "plus" : "search")" Size="16" />
+                        </span>
+                        <span class="fcal-type-info">
+                            <span class="fcal-type-name">@(Role == CalendarRole.Creator ? Localizer["Calendar.CreateClass"] : Localizer["Calendar.FindClass"])</span>
+                        </span>
+                        <FlowIcon Name="chevron-right" Size="14" />
+                    </button>
                 </div>
             </div>
         }
@@ -225,6 +240,11 @@
     [Parameter]
     public string EmptyMessage { get; set; } = string.Empty;
 
+    // Selects the day-menu's assist row (§5): Creator (teacher/host) → «Створити заняття» pre-dated to
+    // the day; Consumer (student) → «Знайти заняття». Defaults to Consumer.
+    [Parameter]
+    public CalendarRole Role { get; set; } = CalendarRole.Consumer;
+
     [Parameter]
     public EventCallback<DateOnly> OnDateClick { get; set; }
 
@@ -268,11 +288,22 @@
                 .GetAbbreviatedDayName((DayOfWeek)((i + 1) % 7)))
             .ToArray();
 
-    // The year of the currently-viewed period (month grid or week) — a quiet corner label; the
-    // selected day's full date already reads in the day-detail inspector (#2068).
-    private int DisplayYear => _mode == CalendarMode.Month
-        ? _year
-        : DateOnly.FromDateTime(_weekStart.UtcDateTime).Year;
+    // The period line under the toolbar — the month name + year of the currently-viewed window (§5,
+    // TRC-CALENDAR-001), e.g. «Липень 2026». Nominative month name (the pattern has no day component,
+    // so .NET uses the standalone month name); first letter capitalized for a title-cased caption.
+    private string PeriodLabel
+    {
+        get
+        {
+            var anchor = _mode == CalendarMode.Month
+                ? new DateOnly(_year, _month, 1)
+                : DateOnly.FromDateTime(_weekStart.UtcDateTime);
+            return Capitalize(anchor.ToString("MMMM yyyy", CultureInfo.CurrentCulture));
+        }
+    }
+
+    private static string Capitalize(string value) =>
+        string.IsNullOrEmpty(value) ? value : char.ToUpper(value[0], CultureInfo.CurrentCulture) + value[1..];
 
     protected override async Task OnInitializedAsync()
     {
@@ -431,6 +462,19 @@
         var url = string.IsNullOrEmpty(element)
             ? $"/me/feed?date={date:yyyy-MM-dd}"
             : $"/me/feed?date={date:yyyy-MM-dd}&element={element}";
+        Nav.NavigateTo(url);
+    }
+
+    // The role assist row: a creator opens the create form pre-dated to the selected day (the form reads
+    // ?date=); a consumer jumps to discovery (/discover) to find a class to join.
+    private void OpenAssist()
+    {
+        if (_panelDay is null) return;
+        var date = _panelDay.Date;
+        ClosePanel();
+        var url = Role == CalendarRole.Creator
+            ? $"/admin/schedule/new?date={date:yyyy-MM-dd}"
+            : "/discover";
         Nav.NavigateTo(url);
     }
 

@@ -260,6 +260,74 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Single(cut.FindAll(".fcal-panel"));
     }
 
+    // ── Role-specific day-menu assist (§5) ──────────────────────────────────────
+
+    [Fact]
+    public async Task Month_CreatorRole_DayMenu_ShowsCreateAssist_NavigatesWithDate()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Creator);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+
+        var assist = cut.Find(".fcal-assist");
+        Assert.Equal("Create a class", assist.QuerySelector(".fcal-type-name")!.TextContent);
+
+        await assist.ClickAsync(new());
+
+        var uri = cut.Services.GetRequiredService<NavigationManager>().Uri;
+        Assert.Contains("/admin/schedule/new", uri);
+        Assert.Contains($"date={today:yyyy-MM-dd}", uri);
+    }
+
+    [Fact]
+    public async Task Month_ConsumerRole_DayMenu_ShowsFindAssist_NavigatesToDiscover()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var cut = RenderMonth([MakeItem("Class", today)], role: CalendarRole.Consumer);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+        await cut.Find(".fcal-cell--today").ClickAsync(new());
+
+        var assist = cut.Find(".fcal-assist");
+        Assert.Equal("Find a class", assist.QuerySelector(".fcal-type-name")!.TextContent);
+
+        await assist.ClickAsync(new());
+
+        Assert.Contains("/discover", cut.Services.GetRequiredService<NavigationManager>().Uri);
+    }
+
+    // The assist is the LAST menu item and appears even on an empty day (§5 · §6a — never a dead end).
+    [Fact]
+    public async Task Month_EmptyDay_StillShowsRoleAssist()
+    {
+        var cut = RenderMonth([], role: CalendarRole.Creator);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
+
+        var cell = cut.FindAll(".fcal-cell").First(c => c.GetAttribute("role") == "button");
+        await cell.ClickAsync(new());
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Create a class", cut.Find(".fcal-assist .fcal-type-name").TextContent));
+    }
+
+    // ── Header period label (§5) ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Header_PeriodLine_ShowsMonthNameAndYear()
+    {
+        var today = DateTime.UtcNow;
+        var cut = RenderMonth([MakeItem("Class", DateOnly.FromDateTime(today))]);
+
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-period").Count > 0);
+
+        var text = cut.Find(".fcal-period").TextContent;
+        // Month name (not just the year) + the year — e.g. "July 2026".
+        Assert.Contains(today.ToString("MMMM"), text);
+        Assert.Contains(today.Year.ToString(), text);
+    }
+
     // ── Week feed-barrel ───────────────────────────────────────────────────────
 
     [Fact]
@@ -403,10 +471,12 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
     private IRenderedComponent<FlowCalendar<TestCalItem>> RenderMonth(
         TestCalItem[] items,
-        Func<DateOnly, Task>? onDateClick = null)
+        Func<DateOnly, Task>? onDateClick = null,
+        CalendarRole role = CalendarRole.Consumer)
     {
         return Render<FlowCalendar<TestCalItem>>(p => p
             .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.Role, role)
             .Add(c => c.LoadItems, (_, _) =>
                 Task.FromResult<IReadOnlyList<TestCalItem>>(items))
             .Add(c => c.OnDateClick,

@@ -1,69 +1,37 @@
 @page "/practitioner/calendar"
 @attribute [Authorize]
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Components
-@using FlowOS.Web.Practitioner
+@using FlowOS.Web.Components.Shared
+@using FlowOS.Web.Feed
+@using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
-@inject IHostCalendarClient Client
-@inject NavigationManager Nav
+@inject IActiveFeedStore FeedStore
 @inject IStringLocalizer<AdminResource> Localizer
+
+@* Practitioner calendar — the ratified month grid over the STUDIO's own schedule (component-canon §5).
+   A thin host: it resolves the tenant and hands a tenant-scoped LoadItems delegate to the shared
+   FlowCalendar; the grid owns rendering, drill-in, and the role-specific create assist. *@
 
 <PageTitle>@Localizer["HostCalendar.Title"]</PageTitle>
 
 <div class="hcal-shell">
-    <header class="hcal-nav">
-        <button type="button" class="hcal-nav-btn" @onclick="PrevDay">
-            <FlowIcon Name="chevron-left" Size="18" />
-        </button>
-        <span class="hcal-nav-date">@_date.ToString("d MMMM, ddd")</span>
-        <button type="button" class="hcal-nav-btn" @onclick="NextDay">
-            <FlowIcon Name="chevron-right" Size="18" />
-        </button>
-        <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
-    </header>
-
-    @if (_loading)
-    {
-        <div class="hcal-skel" aria-busy="true"></div>
-    }
-    else if (_day is null)
+    @if (_tenantId is null && _initialized)
     {
         <p class="hcal-msg" role="alert">@Localizer["HostCalendar.LoadError"]</p>
-        <button type="button" class="hcal-retry" @onclick="LoadAsync">@Localizer["HostCalendar.Retry"]</button>
     }
-    else if (_day.Lanes.Count == 0)
+    else if (_tenantId is not null)
     {
-        <section class="flow-panel flow-state-panel">
-            <h2>@Localizer["HostCalendar.EmptyTitle"]</h2>
-            <p>@Localizer["HostCalendar.Empty"]</p>
-        </section>
-    }
-    else
-    {
-        <div class="hcal-lanes">
-            @foreach (var lane in _day.Lanes)
-            {
-                <div class="hcal-lane">
-                    <div class="hcal-lane-head">
-                        @(lane.HallName ?? Localizer["HostCalendar.NoVenue"])
-                    </div>
-                    <div class="hcal-lane-slots">
-                        @foreach (var slot in lane.Slots)
-                        {
-                            <div class="hcal-slot hcal-slot--@slot.Status.ToLower()">
-                                <span class="hcal-slot-time">@slot.StartUtc.ToLocalTime().ToString("HH:mm")–@slot.EndUtc.ToLocalTime().ToString("HH:mm")</span>
-                                <span class="hcal-slot-title">@slot.Title</span>
-                                @if (slot.InstructorName is not null)
-                                {
-                                    <span class="hcal-slot-inst">@slot.InstructorName</span>
-                                }
-                                <span class="hcal-slot-cap">@slot.Capacity @Localizer["HostCalendar.PeopleUnit"]</span>
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
+        <div class="hcal-top">
+            <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
         </div>
+        <FlowCalendar TItem="IEventFeedItem"
+                      Mode="CalendarMode.Month"
+                      Role="CalendarRole.Creator"
+                      LoadItems="FeedStore.GetTenantLoader(new TenantId(_tenantId.Value))"
+                      EmptyMessage="@Localizer["HostCalendar.Empty"]" />
     }
 </div>
 
@@ -72,36 +40,20 @@
     private Task<AuthenticationState>? AuthState { get; set; }
 
     private Guid? _tenantId;
-    private DateOnly _date = DateOnly.FromDateTime(DateTime.Today);
-    private HostCalendarDay? _day;
-    private bool _loading = true;
+    private bool _initialized;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
         await ResolveIdentityAsync();
-        await LoadAsync();
+        _initialized = true;
     }
 
     private async Task ResolveIdentityAsync()
     {
-        if (AuthState is null) return;
+        if (AuthState is null)
+            return;
         var user = (await AuthState).User;
         var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
         _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
     }
-
-    private async Task LoadAsync()
-    {
-        _loading = true; _day = null;
-        try
-        {
-            if (_tenantId is null) { _loading = false; return; }
-            _day = await Client.GetCalendarAsync(_tenantId.Value, _date, CancellationToken.None);
-        }
-        catch { _day = null; }
-        finally { _loading = false; }
-    }
-
-    private async Task PrevDay() { _date = _date.AddDays(-1); await LoadAsync(); }
-    private async Task NextDay() { _date = _date.AddDays(1); await LoadAsync(); }
 }

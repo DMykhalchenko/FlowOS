@@ -59,17 +59,22 @@
 .fcal-nav-btn:hover { color: var(--take); }   /* take colour only, no fill (accent C / §3) */
 .fcal-nav-btn:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
 
-/* Quiet selected-date line — never a "Today" plate, just tone. */
-/* The period year — a quiet corner label (§5, #2068). The selected day's full date lives in the
-   day-detail inspector, so it isn't repeated as a header line. */
-.fcal-year {
-    /* A quiet caption centred above the Тиждень/Місяць toggle. Was an absolute top-right corner label
-       (#2068) but that overlapped the next-page nav arrow — moved into normal flow (#2068 follow-up). */
+/* The Тиждень/Місяць toggle — active = take colour only, NO underline (§5, TRC-CALENDAR-001). The
+   shared FlowSegmented default treatment carries a moving take underline; the calendar suppresses it
+   and tints the active label instead, per the ratified mockup. */
+.fcal-toolbar ::deep .seg-line { display: none; }
+.fcal-toolbar ::deep .seg-item.seg-on { color: var(--take); }
+
+/* Quiet period line under the toolbar — the month name + year (e.g. «Липень 2026»), not just the year
+   (§5). Tone only, never a "Today" plate; the selected day's full date lives in the day-detail
+   inspector, so it isn't repeated here (#2068). */
+.fcal-period {
     align-self: center;
-    margin-bottom: 3px;
+    margin-top: 3px;
     font: 600 12px/1 var(--num, var(--sans));
     color: var(--sumi-4);
     letter-spacing: .04em;
+    text-transform: capitalize;
     pointer-events: none;
 }
 
@@ -398,7 +403,8 @@
 .fcal-panel-empty-cta:hover { background: var(--take-lo); }
 .fcal-panel-empty-cta:focus-visible { outline: 2px solid var(--take); outline-offset: 1px; }
 
-.fcal-type-entry {
+.fcal-type-entry,
+.fcal-assist {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -413,9 +419,15 @@
     min-height: 48px;
 }
 
-.fcal-type-entry:last-child { border-bottom: none; }
-.fcal-type-entry:hover { background: var(--take-lo); }
-.fcal-type-entry:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.fcal-type-entry:last-child,
+.fcal-assist:last-child { border-bottom: none; }
+.fcal-type-entry:hover,
+.fcal-assist:hover { background: var(--take-lo); }
+.fcal-type-entry:focus-visible,
+.fcal-assist:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* The assist row's name takes the take accent — it is an action, not a typed feed. */
+.fcal-assist .fcal-type-name { color: var(--take); }
 
 /* Squircle type icon — thin solid contour, element colour (TRC-ICON-ADAPTER-001) */
 .fcal-type-squircle {
@@ -436,6 +448,7 @@
 .fcal-type-squircle--earth { border-color: var(--earth); background: color-mix(in srgb, var(--earth) 10%, var(--paper)); color: var(--earth); }
 .fcal-type-squircle--metal { border-color: var(--metal); background: color-mix(in srgb, var(--metal) 10%, var(--paper)); color: var(--metal); }
 .fcal-type-squircle--water { border-color: var(--water); background: color-mix(in srgb, var(--water) 10%, var(--paper)); color: var(--water); }
+.fcal-type-squircle--assist { border-color: var(--take); background: var(--take-lo); color: var(--take); }
 
 .fcal-type-info {
     flex: 1;
