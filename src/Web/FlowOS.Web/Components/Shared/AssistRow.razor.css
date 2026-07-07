@@ -5,6 +5,7 @@
     align-items: center;
     gap: 14px;
     width: 100%;
+    min-height: 44px;
     padding: 14px 16px;
     border: none;
     border-bottom: 1px solid var(--line-1);
