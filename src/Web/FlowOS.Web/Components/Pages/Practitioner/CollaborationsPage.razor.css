@@ -7,7 +7,15 @@
         gap: 16px;
     }
 
-    .cl-header { margin-bottom: 8px; }
+    .cl-header { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3, 16px); }
+
+    .cl-invite {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 8px 14px; background: var(--take-lo); color: var(--take);
+        border: 1.5px solid var(--take); border-radius: 100px;
+        font: 600 13px/1 var(--sans); text-decoration: none; white-space: nowrap;
+    }
+    .cl-invite:hover { background: color-mix(in srgb, var(--take) 18%, transparent); }
 
     .cl-title {
         margin: 0;

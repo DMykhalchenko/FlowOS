@@ -1,0 +1,138 @@
+@page "/practitioner/collaborations/new"
+@using System.ComponentModel.DataAnnotations
+@using FlowOS.BuildingBlocks.Application.Errors
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.BuildingBlocks.Domain.Tenancy
+@using FlowOS.Modules.Practitioner.Domain.ValueObjects
+@using FlowOS.Web.Admin
+@using FlowOS.Web.Practitioner
+@inject ICollaborationClient CollaborationClient
+@inject IPractitionerClient PractitionerClient
+@inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
+
+<PageTitle>@Localizer["InviteCollaboration.PageTitle"] - FlowOS</PageTitle>
+
+@* Ratified §4a create surface (#1414) wrapping InviteCollaborationCommand — the studio (current tenant)
+   invites a practitioner into a collaboration. The command needs the practitioner's ProfileId + ActorId;
+   there is no profile-search query yet, so the form resolves the target by their public handle (slug) via
+   GetPublicProfileBySlugAsync — a real query-backed lookup that yields both ids. Save lives on the dock. *@
+
+<FlowCreatePanel Title="@Localizer["InviteCollaboration.Title"]"
+                 Subtitle="@Localizer["InviteCollaboration.Subtitle"]"
+                 ParentLabel="@Localizer["Collaborations.Title"]"
+                 ParentHref="/practitioner/collaborations"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@Localizer["InviteCollaboration.Send"]"
+                 CanSave="@(!_isLoading)">
+
+    @if (_forbidden)
+    {
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["InviteCollaboration.ForbiddenBody"]</p>
+        </section>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        <section aria-label="@Localizer["InviteCollaboration.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
+                <DataAnnotationsValidator />
+                <FlowField Label="@Localizer["InviteCollaboration.Handle"]"
+                           Help="@Localizer["InviteCollaboration.HandleHelp"]">
+                    <FlowInput Name="collab-handle"
+                               @bind-Value="@_model.Handle"
+                               Placeholder="@Localizer["InviteCollaboration.HandlePlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Handle)" />
+                </FlowField>
+            </EditForm>
+        </section>
+    }
+</FlowCreatePanel>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string? _message;
+    private bool _isLoading;
+    private bool _forbidden;
+    private TenantId? _tenantId;
+
+    private readonly InviteModel _model = new();
+    private EditContext _editContext = default!;
+
+    private string MessageClass => "flow-inline-message flow-inline-message-error";
+
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _tenantId = await ResolveTenantAsync();
+        _forbidden = _tenantId is null;
+    }
+
+    // The dock's Save validates the form (there is no inline submit button now) then invites.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await SubmitAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_tenantId is null) return;
+
+        var handle = _model.Handle!.Trim().TrimStart('@');
+
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            var profile = await PractitionerClient.GetPublicProfileBySlugAsync(handle, CancellationToken.None);
+            if (profile is null)
+            {
+                _message = Localizer["InviteCollaboration.NotFound"];
+                return;
+            }
+
+            await CollaborationClient.InviteAsync(
+                _tenantId.Value,
+                new PlatformActorId(profile.ActorId),
+                new PractitionerProfileId(profile.Id),
+                CancellationToken.None);
+            Navigation.NavigateTo("/practitioner/collaborations");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task<TenantId?> ResolveTenantAsync()
+    {
+        if (AuthenticationStateTask is null) return null;
+        var state = await AuthenticationStateTask;
+        return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
+    }
+
+    private sealed class InviteModel
+    {
+        [Required(ErrorMessageResourceType = typeof(ValidationMessages), ErrorMessageResourceName = nameof(ValidationMessages.SlugRequired))]
+        public string? Handle { get; set; }
+    }
+}

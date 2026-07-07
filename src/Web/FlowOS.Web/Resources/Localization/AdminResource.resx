@@ -2602,4 +2602,109 @@
   <data name="HostCalendar.PeopleUnit" xml:space="preserve">
     <value>ppl</value>
   </data>
+  <data name="Venues.AddInstructor" xml:space="preserve">
+    <value>Add instructor</value>
+  </data>
+  <data name="Collaborations.Invite" xml:space="preserve">
+    <value>Invite</value>
+  </data>
+  <data name="CreateHall.PageTitle" xml:space="preserve">
+    <value>New venue</value>
+  </data>
+  <data name="CreateHall.Title" xml:space="preserve">
+    <value>New venue</value>
+  </data>
+  <data name="CreateHall.Subtitle" xml:space="preserve">
+    <value>Add a space to your studio</value>
+  </data>
+  <data name="CreateHall.CreateHall" xml:space="preserve">
+    <value>Create venue</value>
+  </data>
+  <data name="CreateHall.FormAria" xml:space="preserve">
+    <value>New venue form</value>
+  </data>
+  <data name="CreateHall.ForbiddenBody" xml:space="preserve">
+    <value>You need a studio to manage venues.</value>
+  </data>
+  <data name="CreateHall.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CreateHall.NamePlaceholder" xml:space="preserve">
+    <value>Main hall</value>
+  </data>
+  <data name="CreateHall.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="CreateHall.CapacityPlaceholder" xml:space="preserve">
+    <value>e.g. 20</value>
+  </data>
+  <data name="CreateHall.Equipment" xml:space="preserve">
+    <value>Equipment</value>
+  </data>
+  <data name="CreateHall.EquipmentPlaceholder" xml:space="preserve">
+    <value>Mirrors, mats…</value>
+  </data>
+  <data name="CreateHall.PhotoUrl" xml:space="preserve">
+    <value>Photo URL</value>
+  </data>
+  <data name="CreateHall.PhotoUrlPlaceholder" xml:space="preserve">
+    <value>https://…</value>
+  </data>
+  <data name="CreateHall.InvalidCapacity" xml:space="preserve">
+    <value>Capacity must be a positive number.</value>
+  </data>
+  <data name="CreateInstructor.PageTitle" xml:space="preserve">
+    <value>New instructor</value>
+  </data>
+  <data name="CreateInstructor.Title" xml:space="preserve">
+    <value>New instructor</value>
+  </data>
+  <data name="CreateInstructor.Subtitle" xml:space="preserve">
+    <value>A teacher without a platform account</value>
+  </data>
+  <data name="CreateInstructor.CreateInstructor" xml:space="preserve">
+    <value>Create instructor</value>
+  </data>
+  <data name="CreateInstructor.FormAria" xml:space="preserve">
+    <value>New instructor form</value>
+  </data>
+  <data name="CreateInstructor.ForbiddenBody" xml:space="preserve">
+    <value>You need a studio to manage instructors.</value>
+  </data>
+  <data name="CreateInstructor.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="CreateInstructor.NamePlaceholder" xml:space="preserve">
+    <value>e.g. Olena K.</value>
+  </data>
+  <data name="InviteCollaboration.PageTitle" xml:space="preserve">
+    <value>Invite to collaborate</value>
+  </data>
+  <data name="InviteCollaboration.Title" xml:space="preserve">
+    <value>Invite to collaborate</value>
+  </data>
+  <data name="InviteCollaboration.Subtitle" xml:space="preserve">
+    <value>Invite a practitioner to your studio</value>
+  </data>
+  <data name="InviteCollaboration.Send" xml:space="preserve">
+    <value>Send invite</value>
+  </data>
+  <data name="InviteCollaboration.FormAria" xml:space="preserve">
+    <value>Collaboration invite form</value>
+  </data>
+  <data name="InviteCollaboration.ForbiddenBody" xml:space="preserve">
+    <value>You need a studio to invite practitioners.</value>
+  </data>
+  <data name="InviteCollaboration.Handle" xml:space="preserve">
+    <value>Practitioner handle</value>
+  </data>
+  <data name="InviteCollaboration.HandleHelp" xml:space="preserve">
+    <value>Their public profile handle (slug).</value>
+  </data>
+  <data name="InviteCollaboration.HandlePlaceholder" xml:space="preserve">
+    <value>olena-yoga</value>
+  </data>
+  <data name="InviteCollaboration.NotFound" xml:space="preserve">
+    <value>No practitioner found for that handle.</value>
+  </data>
 </root>

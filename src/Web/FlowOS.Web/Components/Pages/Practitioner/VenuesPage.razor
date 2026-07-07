@@ -17,9 +17,14 @@
             <h1 class="ven-title">@Localizer["Venues.Title"]</h1>
             <p class="ven-sub">@Localizer["Venues.Subtitle"]</p>
         </div>
-        <button type="button" class="ven-add" @onclick="OpenCreate">
-            <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
-        </button>
+        <div class="ven-hero-acts">
+            <button type="button" class="ven-add" @onclick="GoCreateHall">
+                <FlowIcon Name="add" Size="16" />@Localizer["Venues.Add"]
+            </button>
+            <button type="button" class="ven-add ven-add--ghost" @onclick="GoCreateInstructor">
+                <FlowIcon Name="add" Size="16" />@Localizer["Venues.AddInstructor"]
+            </button>
+        </div>
     </header>
 
     @if (_loading)
@@ -31,7 +36,7 @@
     {
         <div class="ven-empty">
             <p>@Localizer["Venues.Empty"]</p>
-            <button type="button" class="ven-add-cta" @onclick="OpenCreate">@Localizer["Venues.AddHall"]</button>
+            <button type="button" class="ven-add-cta" @onclick="GoCreateHall">@Localizer["Venues.AddHall"]</button>
         </div>
     }
     else
@@ -80,10 +85,9 @@
 @if (_formOpen)
 {
     <div class="ven-scrim" @onclick="CloseForm"></div>
-    <div class="ven-sheet" role="dialog"
-         aria-label="@(_editHall is null ? Localizer["Venues.NewHall"] : Localizer["Venues.EditHall"])">
+    <div class="ven-sheet" role="dialog" aria-label="@Localizer["Venues.EditHall"]">
         <div class="ven-grip" aria-hidden="true"></div>
-        <div class="ven-sheet-title">@(_editHall is null ? Localizer["Venues.NewHall"] : Localizer["Venues.EditHall"])</div>
+        <div class="ven-sheet-title">@Localizer["Venues.EditHall"]</div>
 
         @* Photo *@
         <div class="ven-photo-wrap">
@@ -248,14 +252,10 @@
         finally { _loading = false; }
     }
 
-    private void OpenCreate()
-    {
-        _editHall = null;
-        _fName = string.Empty; _fCapacity = 20;
-        _fTags.Clear(); _tagInput = string.Empty;
-        _fPhotoPreview = null; _fPendingPhotoBytes = null; _fPendingPhotoContentType = null;
-        _notice = null; _formOpen = true;
-    }
+    // Creating halls and instructors now lives on the ratified §4a create pages (#1414); VenuesPage keeps
+    // the inline sheet for editing existing halls only.
+    private void GoCreateHall() => Nav.NavigateTo("/practitioner/venues/new");
+    private void GoCreateInstructor() => Nav.NavigateTo("/practitioner/instructors/new");
 
     private void OpenEdit(HallView h)
     {
@@ -312,28 +312,21 @@
 
     private async Task SubmitFormAsync()
     {
-        if (!CanSubmit || _tenantId is null) return;
+        if (!CanSubmit || _tenantId is null || _editHall is null) return;
         _busy = true; _notice = null;
         var name = _fName.Trim();
         var equipment = _fTags.Count > 0 ? string.Join(", ", _fTags) : null;
         try
         {
-            string? photo = null;
+            var photo = _editHall.PhotoUrl;
             if (_fPendingPhotoBytes is not null && _fPendingPhotoContentType is not null)
             {
                 using var ms = new MemoryStream(_fPendingPhotoBytes);
                 photo = await Client.UploadHallPhotoAsync(
                     _tenantId.Value, _fPendingPhotoContentType, ms, CancellationToken.None);
             }
-            else if (_editHall is not null)
-            {
-                photo = _editHall.PhotoUrl;
-            }
 
-            if (_editHall is null)
-                await Client.CreateHallAsync(_tenantId.Value, name, _fCapacity, equipment, photo, CancellationToken.None);
-            else
-                await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
+            await Client.UpdateHallAsync(_tenantId.Value, _editHall.Id, name, _fCapacity, equipment, photo, CancellationToken.None);
 
             _formOpen = false;
             await LoadAsync();
