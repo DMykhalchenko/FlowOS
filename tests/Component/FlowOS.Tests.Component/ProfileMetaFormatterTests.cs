@@ -39,7 +39,8 @@ public sealed class ProfileMetaFormatterTests
         new("Марія", location, years, count, showPractice, showGallery,
             GalleryRefs: [], AvatarRef: null, DisciplineNames: ["Hatha"], PrimaryElement: "Water",
             AuraWeights: new Dictionary<string, double> { ["water"] = 1.0 },
-            IsHost: isHost, Slug: "maria");
+            IsHost: isHost, Slug: "maria",
+            AttendedEvents: [], TaughtEvents: [], Halls: []);
 
     private static IDisposable Culture(string name)
     {
