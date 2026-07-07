@@ -352,6 +352,18 @@
   <data name="CreateClient.Created" xml:space="preserve">
     <value>Client {0} {1} created.</value>
   </data>
+  <data name="CreateClient.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="CreateClient.TypeNoAccount" xml:space="preserve">
+    <value>No account</value>
+  </data>
+  <data name="CreateClient.TypeInvite" xml:space="preserve">
+    <value>Invite as student</value>
+  </data>
+  <data name="CreateClient.InviteSoon" xml:space="preserve">
+    <value>coming soon</value>
+  </data>
   <data name="BookingList.PageTitle" xml:space="preserve">
     <value>Bookings</value>
   </data>

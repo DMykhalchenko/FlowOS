@@ -352,6 +352,18 @@
   <data name="CreateClient.Created" xml:space="preserve">
     <value>Клієнта {0} {1} створено.</value>
   </data>
+  <data name="CreateClient.Type" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="CreateClient.TypeNoAccount" xml:space="preserve">
+    <value>Без акаунту</value>
+  </data>
+  <data name="CreateClient.TypeInvite" xml:space="preserve">
+    <value>Запросити як учня</value>
+  </data>
+  <data name="CreateClient.InviteSoon" xml:space="preserve">
+    <value>незабаром</value>
+  </data>
   <data name="BookingList.PageTitle" xml:space="preserve">
     <value>Бронювання</value>
   </data>

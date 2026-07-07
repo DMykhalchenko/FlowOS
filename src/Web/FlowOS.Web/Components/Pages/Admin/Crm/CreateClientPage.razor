@@ -32,6 +32,16 @@
             <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
+                    @* «Запросити як учня» (invite → register → link) is a deferred feature gated on #2168;
+                       it renders locked so «Без акаунту» — a plain no-account CRM Client — stays the only
+                       creatable type. The create call below is unchanged regardless. *@
+                    <FlowField Label="@Localizer["CreateClient.Type"]">
+                        <FlowSegmented Items="@TypeLabels"
+                                       ActiveIndex="0"
+                                       LockedIndex="1"
+                                       LockedHint="@Localizer["CreateClient.InviteSoon"]"
+                                       Filled="true" />
+                    </FlowField>
                     <div class="flow-field-row">
                         <FlowField Label="@Localizer["CreateClient.FirstName"]">
                             <FlowInput Name="first-name"
@@ -82,6 +92,8 @@
     private bool _isLoading;
 
     private readonly CreateClientModel _model = new();
+
+    private string[] TypeLabels => [Localizer["CreateClient.TypeNoAccount"], Localizer["CreateClient.TypeInvite"]];
 
     private TenantId? _tenantId;
     private CreateClientState State { get; set; } = CreateClientState.Ready;

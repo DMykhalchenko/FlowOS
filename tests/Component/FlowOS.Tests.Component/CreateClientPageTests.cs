@@ -1,0 +1,137 @@
+using System.Security.Claims;
+using Bunit;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.CRM.Application.Queries;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Crm;
+using FlowOS.Web.CRM;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Radzen;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// «Тип» toggle (§4a batch-2 sibling forms, #1414): «Без акаунту» creates a plain no-account CRM Client
+// exactly as before; «Запросити як учня» is the deferred invite flow (#2168) — rendered locked, never
+// selectable, and it does not alter the create call.
+public sealed class CreateClientPageTests : FlowOSTestContext
+{
+    private readonly FakeCrmAdminClient _crmClient = new();
+
+    public CreateClientPageTests()
+    {
+        Services.AddRadzenComponents();
+        Services.AddSingleton<ICrmAdminClient>(_crmClient);
+    }
+
+    [Fact]
+    public void NoAccount_Path_CreatesClient_AsBefore()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreateClientPage(tenantId);
+
+        cut.Find("input[name=first-name]").Change("Olena");
+        cut.Find("input[name=last-name]").Change("Kovalenko");
+        cut.Find("input[name=email]").Change("olena@example.com");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _crmClient.CreateCount);
+            Assert.Equal(tenantId, _crmClient.LastTenantId);
+            Assert.Equal("Olena", _crmClient.LastFirstName);
+            Assert.Equal("Kovalenko", _crmClient.LastLastName);
+            Assert.Equal("olena@example.com", _crmClient.LastEmail);
+        });
+    }
+
+    [Fact]
+    public void InviteOption_IsPresentButLocked_AndDoesNotChangeCreateCall()
+    {
+        var tenantId = Guid.NewGuid();
+        var cut = RenderCreateClientPage(tenantId);
+
+        var options = cut.FindAll(".seg-item");
+        Assert.Equal(2, options.Count);
+
+        var invite = options[1];
+        Assert.Contains("seg-locked", invite.ClassList);
+        Assert.True(invite.HasAttribute("disabled"));
+        Assert.NotEmpty(cut.FindAll(".seg-soon"));           // "coming soon" affordance is shown
+
+        // Clicking the locked invite option keeps selection on «Без акаунту» and the create call is unchanged.
+        invite.Click();
+        Assert.Contains("seg-on", cut.FindAll(".seg-item")[0].ClassList);
+        Assert.DoesNotContain("seg-on", cut.FindAll(".seg-item")[1].ClassList);
+
+        cut.Find("input[name=first-name]").Change("Andrii");
+        cut.Find("input[name=last-name]").Change("Shevchenko");
+        cut.Find("input[name=email]").Change("andrii@example.com");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(1, _crmClient.CreateCount);
+            Assert.Equal("andrii@example.com", _crmClient.LastEmail);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderCreateClientPage(Guid tenantId)
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Receptionist"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateClientPage>());
+    }
+
+    private sealed class FakeCrmAdminClient : ICrmAdminClient
+    {
+        public int CreateCount { get; private set; }
+        public Guid? LastTenantId { get; private set; }
+        public string? LastFirstName { get; private set; }
+        public string? LastLastName { get; private set; }
+        public string? LastEmail { get; private set; }
+        public string? LastPhone { get; private set; }
+
+        public Task<ClientDto> CreateClientAsync(TenantId tenantId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+        {
+            CreateCount++;
+            LastTenantId = tenantId.Value;
+            LastFirstName = firstName;
+            LastLastName = lastName;
+            LastEmail = email;
+            LastPhone = phone;
+            return Task.FromResult(new ClientDto(
+                Guid.NewGuid(), firstName, lastName, email, phone, "Active",
+                GdprConsentGiven: true, IsErased: false));
+        }
+
+        public Task<PagedResult<ClientDto>> SearchClientsAsync(TenantId tenantId, string? searchTerm, int page, int pageSize, CancellationToken cancellationToken)
+            => Task.FromResult(new PagedResult<ClientDto>([], 0, page, pageSize));
+
+        public Task<ClientDto?> GetClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Detail reads are not used by this test.");
+
+        public Task<ClientCardModel?> GetClientCardAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Card reads are not used by this test.");
+
+        public Task<ClientDto> UpdateClientAsync(TenantId tenantId, Guid clientId, string firstName, string lastName, string email, string? phone, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Update mutation is not used by this test.");
+
+        public Task<ClientDto> InactivateClientAsync(TenantId tenantId, Guid clientId, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Inactivate mutation is not used by this test.");
+
+        public Task<ClientDto> SetClientNoteAsync(TenantId tenantId, Guid clientId, string? note, CancellationToken cancellationToken)
+            => throw new NotSupportedException("Note mutation is not used by this test.");
+    }
+}

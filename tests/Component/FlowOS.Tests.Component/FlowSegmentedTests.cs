@@ -38,4 +38,28 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
 
         Assert.Equal(1, changed);
     }
+
+    [Fact]
+    public void LockedOption_IsDisabled_CannotBeSelected_AndShowsHint()
+    {
+        var changed = -1;
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["Без акаунту", "Запросити як учня"])
+            .Add(c => c.ActiveIndex, 0)
+            .Add(c => c.Filled, true)
+            .Add(c => c.LockedIndex, 1)
+            .Add(c => c.LockedHint, "незабаром")
+            .Add(c => c.ActiveIndexChanged, EventCallback.Factory.Create<int>(this, i => changed = i)));
+
+        var buttons = cut.FindAll(".seg-item");
+        Assert.Contains("seg-locked", buttons[1].ClassList);
+        Assert.True(buttons[1].HasAttribute("disabled"));
+        Assert.Contains("незабаром", cut.Find(".seg-soon").TextContent);
+
+        buttons[1].Click();
+
+        Assert.Equal(-1, changed);                              // locked option never raises a change
+        Assert.Contains("seg-on", cut.FindAll(".seg-item")[0].ClassList);
+        Assert.DoesNotContain("seg-on", cut.FindAll(".seg-item")[1].ClassList);
+    }
 }
