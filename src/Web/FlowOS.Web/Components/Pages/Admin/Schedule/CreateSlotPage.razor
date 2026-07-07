@@ -1,4 +1,5 @@
 @page "/admin/schedule/new"
+@page "/admin/schedule/{SlotId:guid}/edit"
 @using System.ComponentModel.DataAnnotations
 @using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
@@ -46,7 +47,9 @@
                  ParentHref="/admin/schedule"
                  OnSave="SaveFromDock"
                  SaveLabel="@SaveLabel"
-                 CanSave="@(!_isLoading)">
+                 CanSave="@(!_isLoading)"
+                 OnDelete="@(IsEdit ? RequestCancelEvent : null)"
+                 DeleteLabel="@(IsEdit ? Localizer["EditSlot.CancelEvent"] : null)">
 
     @if (State == CreateSlotState.Forbidden)
     {
@@ -60,6 +63,19 @@
         @if (!string.IsNullOrWhiteSpace(_message))
         {
             <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        @* Cancel-event confirmation (#2173) — the dock danger key «Скасувати подію» opens this two-step
+           confirm rather than cancelling on first press. Mirrors the event-detail cancel sub-sheet. *@
+        @if (IsEdit && _cancelConfirmOpen)
+        {
+            <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditSlot.CancelEvent"]">
+                <p class="flow-confirm-text">@Localizer["EditSlot.CancelConfirm"]</p>
+                <div class="flow-confirm-actions">
+                    <button type="button" class="flow-btn-link" @onclick="CloseCancelEvent">@Shared["Common.Cancel"]</button>
+                    <button type="button" class="flow-btn-link flow-btn-danger" disabled="@_isLoading" @onclick="ConfirmCancelEvent">@Localizer["EditSlot.CancelEventConfirmAction"]</button>
+                </div>
+            </div>
         }
 
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
@@ -158,7 +174,7 @@
             @* Учасники — the add-row toggles a FlowClientPicker over CRM search; each pick books the
                client into the slot on save (orchestrated in CreateAsync). The × removes a row. Hidden
                for a series (#2171): a single roster does not map to N generated occurrences. *@
-            @if (!IsSeries)
+            @if (!IsSeries && !IsEdit)
             {
                 <FlowParticipants Participants="_participants"
                                   SectionLabel="@Localizer["CreateSlot.Participants"]"
@@ -167,7 +183,7 @@
                                   OnRemove="RemoveParticipant" />
             }
 
-            @if (!IsSeries && _pickerOpen && _tenantId is not null)
+            @if (!IsSeries && !IsEdit && _pickerOpen && _tenantId is not null)
             {
                 <FlowClientPicker TenantId="@_tenantId.Value"
                                   Selected="null"
@@ -181,6 +197,15 @@
 @code {
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    // Edit mode (#2173): the /admin/schedule/{SlotId}/edit route binds this; the /new route leaves it
+    // default. IsEdit switches the page from create to update — prefill, an «Зберегти» save, a booked
+    // subtitle, and the danger «Скасувати подію» dock key. Guid.Empty = create.
+    [Parameter] public Guid SlotId { get; set; }
+    private bool IsEdit => SlotId != Guid.Empty;
+    private bool _editLoaded;
+    private int? _bookedCount;
+    private bool _cancelConfirmOpen;
 
     private string? _message;
     private bool _isSuccess;
@@ -225,21 +250,33 @@
     private string[] _freqLabels = [];
     private string[] _endModeLabels = [];
 
-    private string PanelTitle => _type switch
-    {
-        "series" => Localizer["CreateSlot.SeriesTitle"],
-        "masterclass" => Localizer["CreateSlot.MasterclassTitle"],
-        _ => Localizer["CreateSlot.Title"],
-    };
+    private string PanelTitle => IsEdit
+        ? Localizer["EditSlot.Title"]
+        : _type switch
+        {
+            "series" => Localizer["CreateSlot.SeriesTitle"],
+            "masterclass" => Localizer["CreateSlot.MasterclassTitle"],
+            _ => Localizer["CreateSlot.Title"],
+        };
 
-    private string PanelSubtitle => _type switch
-    {
-        "series" => Localizer["CreateSlot.SeriesSubtitle"],
-        "masterclass" => Localizer["CreateSlot.MasterclassSubtitle"],
-        _ => Localizer["CreateSlot.Subtitle"],
-    };
+    private string PanelSubtitle => IsEdit
+        ? EditSubtitle
+        : _type switch
+        {
+            "series" => Localizer["CreateSlot.SeriesSubtitle"],
+            "masterclass" => Localizer["CreateSlot.MasterclassSubtitle"],
+            _ => Localizer["CreateSlot.Subtitle"],
+        };
 
-    private string SaveLabel => IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
+    // Edit subtitle carries a booked-count when it is known (#2173): «N записаних». Falls back to a
+    // plain «Редагування» while the count is still loading or unavailable.
+    private string EditSubtitle => _bookedCount is { } booked
+        ? Localizer["EditSlot.SubtitleBooked", booked]
+        : Localizer["EditSlot.Subtitle"];
+
+    private string SaveLabel => IsEdit
+        ? Localizer["EditSlot.Save"]
+        : IsSeries ? Localizer["CreateSlot.CreateSeries"] : Localizer["CreateSlot.CreateSlot"];
 
     private TenantId? _tenantId;
     private CreateSlotState State { get; set; } = CreateSlotState.Ready;
@@ -306,6 +343,37 @@
 
         if (_tenantId is not null && !_hallsLoaded)
             await LoadHallsAsync(_tenantId.Value);
+
+        if (_tenantId is not null && IsEdit && !_editLoaded)
+            await LoadForEditAsync(_tenantId.Value);
+    }
+
+    // Edit prefill (#2173): load the slot's editable fields and seed the same fields the create form
+    // binds, then best-effort load the booked count for the subtitle. A missing slot shows a not-found
+    // message and leaves the form empty (the tenant-scoped load already gates cross-tenant access).
+    private async Task LoadForEditAsync(TenantId tenantId)
+    {
+        _editLoaded = true;
+        var slot = await ScheduleClient.GetSlotForEditAsync(tenantId, SlotId, CancellationToken.None);
+        if (slot is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["EditSlot.NotFound"];
+            return;
+        }
+
+        _model.Title = slot.Title;
+        _model.Start = slot.StartUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.End = slot.EndUtc.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _model.Capacity = slot.Capacity.ToString(CultureInfo.InvariantCulture);
+        _selectedHallId = slot.HallId?.ToString() ?? string.Empty;
+        _selectedDiscipline = slot.Discipline ?? string.Empty;
+        _price = slot.PriceKopecks is { } kopecks
+            ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture)
+            : null;
+
+        var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
+        _bookedCount = availability?.BookedCount;
     }
 
     // Load the tenant's halls once; the empty option keeps «no hall» selectable (nullable HallId).
@@ -456,6 +524,16 @@
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
 
+            // Edit (#2173): update the existing slot in place and return to the schedule. No participant
+            // orchestration — editing changes the event, not its roster.
+            if (IsEdit)
+            {
+                await ScheduleClient.UpdateSlotAsync(
+                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
+                Navigation.NavigateTo("/admin/schedule");
+                return;
+            }
+
             // Series (#2171): Start is the first occurrence; the series client generates N slots sharing
             // one RecurrenceGroupId, advancing per frequency, bounded by a count or an until-date.
             if (IsSeries)
@@ -507,6 +585,45 @@
             _isSuccess = true;
             _message = Localizer["CreateSlot.ParticipantsBookedSummary",
                 _participants.Count - failed, _participants.Count, failed];
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // The dock danger key opens the confirm (it does not cancel on first press). The click originates in
+    // FlowDock, so re-render explicitly to show the confirm block.
+    private Task RequestCancelEvent()
+    {
+        _cancelConfirmOpen = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void CloseCancelEvent() => _cancelConfirmOpen = false;
+
+    // Confirm cancels the slot via the Scheduling cancel command and returns to the schedule.
+    private async Task ConfirmCancelEvent()
+    {
+        if (_tenantId is null) return;
+        _cancelConfirmOpen = false;
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            await ScheduleClient.CancelSlotAsync(_tenantId.Value, SlotId, "host.cancelled", CancellationToken.None);
+            Navigation.NavigateTo("/admin/schedule");
         }
         catch (InvalidOperationException ex)
         {

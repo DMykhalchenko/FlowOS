@@ -673,6 +673,30 @@
   <data name="CreateSlot.InvalidSeriesUntil" xml:space="preserve">
     <value>The end date is invalid.</value>
   </data>
+  <data name="EditSlot.Title" xml:space="preserve">
+    <value>Edit class</value>
+  </data>
+  <data name="EditSlot.Subtitle" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="EditSlot.SubtitleBooked" xml:space="preserve">
+    <value>{0} booked</value>
+  </data>
+  <data name="EditSlot.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditSlot.CancelEvent" xml:space="preserve">
+    <value>Cancel event</value>
+  </data>
+  <data name="EditSlot.CancelConfirm" xml:space="preserve">
+    <value>Cancelling this event notifies booked students and cannot be undone. Continue?</value>
+  </data>
+  <data name="EditSlot.CancelEventConfirmAction" xml:space="preserve">
+    <value>Confirm cancellation</value>
+  </data>
+  <data name="EditSlot.NotFound" xml:space="preserve">
+    <value>This class could not be found.</value>
+  </data>
   <data name="ScheduleList.PageTitle" xml:space="preserve">
     <value>Schedule</value>
   </data>

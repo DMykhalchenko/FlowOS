@@ -372,6 +372,132 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Cancelled", dto.Status);
     }
 
+    // ── UpdateScheduleSlotHandler (#2173) ────────────────────────────────
+
+    [Fact]
+    public async Task UpdateSlot_ExistingSlot_AppliesTimeAndDetailChanges()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5, discipline: "Yin", priceKopecks: 10000);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var newStart = Now.AddDays(1);
+        var newEnd = newStart.AddHours(2);
+        var dto = await handler.HandleAsync(
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Evening Flow", newStart, newEnd, 12, Discipline: "Ashtanga", PriceKopecks: 20000),
+            CancellationToken.None);
+
+        Assert.Equal("Evening Flow", dto.Title);
+        Assert.Equal(12, dto.Capacity);
+
+        var stored = await repo.FindAsync(slot.Id, Tenant, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal("Evening Flow", stored.Title);
+        Assert.Equal("Ashtanga", stored.Discipline);
+        Assert.Equal(20000, stored.PriceKopecks);
+        Assert.Equal(newStart, stored.TimeRange.StartUtc);
+        Assert.Equal(newEnd, stored.TimeRange.EndUtc);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_NotFound_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, ScheduleSlotId.New(), DefaultTitle, Now, Later, 5),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_WrongTenant_NotFound()
+    {
+        var otherTenant = TenantId.New();
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(otherTenant, slot.Id, DefaultTitle, Now, Later, 5),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_CapacityExceedsHall_RerunsInvariantAndThrows()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var halls = new FakeHallRepository();
+        var hall = Hall.Create(Tenant, "Studio A", 10);
+        await halls.AddAsync(hall, CancellationToken.None);
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, halls);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now, Later, 11, HallId: hall.Id),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateSlot_UnknownHall_Throws()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new UpdateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            handler.HandleAsync(
+                new UpdateScheduleSlotCommand(Tenant, slot.Id, DefaultTitle, Now, Later, 5, HallId: HallId.New()),
+                CancellationToken.None));
+
+        Assert.Equal("schedule.hall_not_found", ex.Message);
+    }
+
+    // ── GetSlotForEditHandler (#2173) ────────────────────────────────────
+
+    [Fact]
+    public async Task GetSlotForEdit_ExistingSlot_ReturnsEditableFields()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 7, discipline: "Yin", priceKopecks: 15000);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(Tenant, slot.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal(DefaultTitle, dto.Title);
+        Assert.Equal(7, dto.Capacity);
+        Assert.Equal("Yin", dto.Discipline);
+        Assert.Equal(15000, dto.PriceKopecks);
+    }
+
+    [Fact]
+    public async Task GetSlotForEdit_WrongTenant_ReturnsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var slot = ScheduleSlot.Create(Tenant, DefaultTitle, new(Now, Later), 5);
+        await repo.AddAsync(slot, CancellationToken.None);
+        var handler = new GetSlotForEditHandler(repo);
+
+        var dto = await handler.HandleAsync(new GetSlotForEditQuery(TenantId.New(), slot.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
     // ── GetTenantScheduleQueryHandler ────────────────────────────────────
 
     [Fact]

@@ -289,6 +289,23 @@ a {
 .flow-btn-link.flow-btn-danger { color: var(--ouchre); }
 .flow-btn-link.flow-btn-danger:focus-visible { outline-color: var(--ouchre); }
 
+/* ── Inline confirm block (edit cancel-event, #2173) — hairline-topped prompt + trailing actions ── */
+.flow-confirm {
+    margin: 12px 0;
+    padding: 12px 0 4px;
+    border-top: 1px solid var(--line, rgba(42, 38, 32, .10));
+}
+.flow-confirm-text {
+    margin: 0 0 10px;
+    font: 400 13px/1.4 var(--sans);
+    color: var(--ouchre);
+}
+.flow-confirm-actions {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
 /* ── Scheduled badge / Save draft button ── */
 .flow-status-badge-scheduled,
 .flow-badge-scheduled,

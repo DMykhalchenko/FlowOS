@@ -13,6 +13,9 @@ public interface IScheduleAdminClient
     Task<PagedResult<ScheduleSlotDto>> GetSlotsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken);
     Task<IReadOnlyList<HallDto>> GetHallsAsync(TenantId tenantId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken);
+    // Edit-form prefill (#2173): the editable field set of one slot, tenant-scoped; null when not found.
+    Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
+    Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken);
     Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> OpenSlotAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
     Task<ScheduleSlotDto> CancelSlotAsync(TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken);
@@ -27,6 +30,8 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
     private readonly CreateSlotSeriesHandler _createSeries;
     private readonly OpenSlotForBookingHandler _open;
     private readonly CancelSlotHandler _cancel;
+    private readonly UpdateScheduleSlotHandler _update;
+    private readonly GetSlotForEditHandler _getForEdit;
     private readonly GetClassAvailabilityQueryHandler _availability;
     private readonly IBookingRepository _bookingRepository;
 
@@ -37,6 +42,8 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         CreateSlotSeriesHandler createSeries,
         OpenSlotForBookingHandler open,
         CancelSlotHandler cancel,
+        UpdateScheduleSlotHandler update,
+        GetSlotForEditHandler getForEdit,
         GetClassAvailabilityQueryHandler availability,
         IBookingRepository bookingRepository)
     {
@@ -46,6 +53,8 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
         _createSeries = createSeries;
         _open = open;
         _cancel = cancel;
+        _update = update;
+        _getForEdit = getForEdit;
         _availability = availability;
         _bookingRepository = bookingRepository;
     }
@@ -58,6 +67,12 @@ public sealed class ScheduleAdminClient : IScheduleAdminClient
 
     public Task<ScheduleSlotDto> CreateSlotAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
         => _create.HandleAsync(new CreateScheduleSlotCommand(tenantId, title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks), cancellationToken);
+
+    public Task<SlotEditDto?> GetSlotForEditAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+        => _getForEdit.HandleAsync(new GetSlotForEditQuery(tenantId, new ScheduleSlotId(slotId)), cancellationToken);
+
+    public Task<ScheduleSlotDto> UpdateSlotAsync(TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+        => _update.HandleAsync(new UpdateScheduleSlotCommand(tenantId, new ScheduleSlotId(slotId), title, startUtc, endUtc, capacity, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks), cancellationToken);
 
     public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity, RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
         => _createSeries.HandleAsync(new CreateSlotSeriesCommand(tenantId, title, startUtc, endUtc, capacity, frequency, untilUtc, occurrenceCount, HallId: hallId is null ? null : new HallId(hallId.Value), Discipline: discipline, PriceKopecks: priceKopecks), cancellationToken);

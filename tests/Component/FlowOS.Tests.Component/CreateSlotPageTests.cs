@@ -11,6 +11,7 @@ using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 using FlowOS.Web.Booking;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Schedule;
 using FlowOS.Web.CRM;
 using FlowOS.Web.Practitioner;
@@ -251,6 +252,99 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         Assert.False(_scheduleClient.SeriesCreated);
     }
 
+    // ── Edit mode (#2173) ────────────────────────────────────────────────
+
+    [Fact]
+    public void Edit_PreFills_TitleAndCapacity_FromLoadedSlot()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+        Assert.Equal("12", cut.Find("input[name=slot-capacity]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Edit_PreFills_PriceUah_FromKopecks()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, "Yin", 25050, "Draft");
+
+        var cut = RenderEditPage(id);
+
+        // 25050 kopecks → 250.5 UAH (decimal division drops the trailing zero); round-trips back to 25050.
+        cut.WaitForAssertion(() =>
+            Assert.Equal("250.5", cut.Find("input[name=slot-price]").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void Edit_Save_Calls_UpdateSlot_WithEditedFields()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Morning Flow", cut.Find("input[name=slot-title]").GetAttribute("value")));
+
+        cut.Find("input[name=slot-title]").Change("Evening Flow");
+        cut.Find("input[name=slot-capacity]").Change("8");
+        cut.Find("form").Submit();
+
+        Assert.True(_scheduleClient.UpdateCalled);
+        Assert.False(_scheduleClient.CreateCalled);
+        Assert.Equal(id, _scheduleClient.LastUpdateSlotId);
+        Assert.Equal("Evening Flow", _scheduleClient.LastUpdateTitle);
+        Assert.Equal(8, _scheduleClient.LastUpdateCapacity);
+    }
+
+    [Fact]
+    public async Task Edit_DeleteKey_Confirm_Calls_CancelSlot()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft");
+
+        var cut = RenderEditPage(id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        // The dock danger key opens the two-step confirm; the confirm button performs the cancel.
+        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => danger.OnClick());
+
+        Assert.False(_scheduleClient.CancelCalled);   // first press only opens the confirm
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Confirm", StringComparison.OrdinalIgnoreCase)).Click();
+
+        Assert.True(_scheduleClient.CancelCalled);
+        Assert.Equal(id, _scheduleClient.LastCancelSlotId);
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditPage(Guid slotId)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/admin/schedule/{slotId}/edit");
+
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Admin"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", _tenantId.ToString())
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateSlotPage>(child => child.Add(p => p.SlotId, slotId)));
+    }
+
     private readonly Guid _tenantId = Guid.NewGuid();
 
     // Add a participant through the FlowClientPicker: open the picker via the §4a add-row, run the
@@ -352,13 +446,52 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
 
+        // ── Edit (#2173) ────────────────────────────────────────────────
+        public SlotEditDto? SlotForEdit { get; set; }
+        public ClassAvailabilityDto? Availability { get; set; }
+
+        public bool UpdateCalled { get; private set; }
+        public Guid? LastUpdateSlotId { get; private set; }
+        public string? LastUpdateTitle { get; private set; }
+        public int LastUpdateCapacity { get; private set; }
+        public Guid? LastUpdateHallId { get; private set; }
+        public string? LastUpdateDiscipline { get; private set; }
+        public long? LastUpdatePriceKopecks { get; private set; }
+
+        public bool CancelCalled { get; private set; }
+        public Guid? LastCancelSlotId { get; private set; }
+        public string? LastCancelReason { get; private set; }
+
+        public Task<SlotEditDto?> GetSlotForEditAsync(
+            TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+            => Task.FromResult(SlotForEdit);
+
+        public Task<ScheduleSlotDto> UpdateSlotAsync(
+            TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+        {
+            UpdateCalled = true;
+            LastUpdateSlotId = slotId;
+            LastUpdateTitle = title;
+            LastUpdateCapacity = capacity;
+            LastUpdateHallId = hallId;
+            LastUpdateDiscipline = discipline;
+            LastUpdatePriceKopecks = priceKopecks;
+            return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft"));
+        }
+
         public Task<ScheduleSlotDto> CancelSlotAsync(
             TenantId tenantId, Guid slotId, string reasonCode, CancellationToken cancellationToken)
-            => throw new NotSupportedException();
+        {
+            CancelCalled = true;
+            LastCancelSlotId = slotId;
+            LastCancelReason = reasonCode;
+            return Task.FromResult(new ScheduleSlotDto(slotId, "Cancelled", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, 0, "Cancelled"));
+        }
 
         public Task<ClassAvailabilityDto?> GetAvailabilityAsync(
             TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
-            => Task.FromResult<ClassAvailabilityDto?>(null);
+            => Task.FromResult(Availability);
     }
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
