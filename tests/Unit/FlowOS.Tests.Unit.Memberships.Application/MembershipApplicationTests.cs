@@ -156,6 +156,75 @@ public sealed class MembershipApplicationTests
                 new SuspendMembershipCommand(Tenant, MembershipId.New(), "reason"), CancellationToken.None));
     }
 
+    // ── UpdateMembershipHandler (#1414) ─────────────────────────────────
+
+    [Fact]
+    public async Task UpdateMembership_ExistingMembership_AppliesChanges()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo, visits: 5);
+        var from = Now.AddDays(1);
+        var until = Now.AddMonths(2);
+
+        var dto = await new UpdateMembershipHandler(repo).HandleAsync(
+            new UpdateMembershipCommand(Tenant, m.Id, "Quarterly", 20, false, from, until), CancellationToken.None);
+
+        Assert.Equal("Quarterly", dto.PlanName);
+        Assert.Equal(20, dto.RemainingVisits);
+    }
+
+    [Fact]
+    public async Task UpdateMembership_NotFound_Throws()
+    {
+        var repo = new FakeMembershipRepository();
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateMembershipHandler(repo).HandleAsync(
+                new UpdateMembershipCommand(Tenant, MembershipId.New(), "Plan", 5, false, Now, Now.AddMonths(1)),
+                CancellationToken.None));
+        Assert.Equal("membership.not_found", ex.Message);
+    }
+
+    [Fact]
+    public async Task UpdateMembership_WrongTenant_NotFound()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new UpdateMembershipHandler(repo).HandleAsync(
+                new UpdateMembershipCommand(TenantId.New(), m.Id, "Plan", 5, false, Now, Now.AddMonths(1)),
+                CancellationToken.None));
+        Assert.Equal("membership.not_found", ex.Message);
+    }
+
+    // ── GetMembershipForEditHandler (#1414) ─────────────────────────────
+
+    [Fact]
+    public async Task GetMembershipForEdit_ExistingMembership_ReturnsEditableFields()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo, visits: 7);
+
+        var dto = await new GetMembershipForEditHandler(repo).HandleAsync(
+            new GetMembershipForEditQuery(Tenant, m.Id), CancellationToken.None);
+
+        Assert.NotNull(dto);
+        Assert.Equal("Monthly", dto!.PlanName);
+        Assert.Equal(7, dto.RemainingVisits);
+        Assert.False(dto.IsUnlimited);
+    }
+
+    [Fact]
+    public async Task GetMembershipForEdit_WrongTenant_ReturnsNull()
+    {
+        var repo = new FakeMembershipRepository();
+        var m = await ActiveMembershipAsync(repo);
+
+        var dto = await new GetMembershipForEditHandler(repo).HandleAsync(
+            new GetMembershipForEditQuery(TenantId.New(), m.Id), CancellationToken.None);
+
+        Assert.Null(dto);
+    }
+
     // ── ConsumeVisitHandler ─────────────────────────────────────────────
 
     [Fact]

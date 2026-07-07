@@ -4,6 +4,7 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Shop.Application.Commands;
 using FlowOS.Modules.Shop.Application.Queries;
+using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Admin.Shop;
 using FlowOS.Web.Shop;
 using Microsoft.AspNetCore.Components;
@@ -31,7 +32,9 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         cut.Find("input[name=product-category]").Change("Equipment");
         cut.Find("input[name=product-price]").Change("500");
         cut.Find("input[name=product-stock]").Change("10");
-        cut.Find("button[type=submit]").Click();
+        // Save now lives in the contextual dock (#1414) — the form has no inline button; submitting the
+        // EditForm runs the same OnValidSubmit the dock's Save fires.
+        cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
         {
@@ -54,12 +57,82 @@ public sealed class CreateProductPageTests : FlowOSTestContext
 
         // Flip the «Статус» segmented toggle to «Прихований» — the second option.
         cut.FindAll("button").First(b => b.TextContent.Contains("Hidden", StringComparison.OrdinalIgnoreCase)).Click();
-        cut.Find("button[type=submit]").Click();
+        cut.Find("form").Submit();
 
         cut.WaitForAssertion(() =>
         {
             Assert.Equal("Yoga Mat", _shopClient.CreatedName);
             Assert.False(_shopClient.CreatedIsAvailable);
+        });
+    }
+
+    // ── Edit mode (#1414) ────────────────────────────────────────────────
+
+    [Fact]
+    public void Edit_PreFills_Fields_FromLoadedProduct()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _shopClient.ProductForEdit = new ProductDto(id, "Yoga Mat", "Equipment", 50000, 7, true, null);
+
+        var cut = RenderEditProductPage(tenantId, id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Yoga Mat", cut.Find("input[name=product-name]").GetAttribute("value")));
+        Assert.Equal("Equipment", cut.Find("input[name=product-category]").GetAttribute("value"));
+        Assert.Equal("500", cut.Find("input[name=product-price]").GetAttribute("value"));
+        Assert.Equal("7", cut.Find("input[name=product-stock]").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void Edit_Save_Calls_UpdateProduct_WithEditedFields()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _shopClient.ProductForEdit = new ProductDto(id, "Yoga Mat", "Equipment", 50000, 7, true, null);
+
+        var cut = RenderEditProductPage(tenantId, id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Yoga Mat", cut.Find("input[name=product-name]").GetAttribute("value")));
+
+        cut.Find("input[name=product-name]").Change("Premium Mat");
+        cut.Find("input[name=product-price]").Change("750");
+        cut.Find("input[name=product-stock]").Change("3");
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_shopClient.UpdateCalled);
+            Assert.False(_shopClient.CreateCalled);
+            Assert.Equal(id, _shopClient.LastUpdateProductId);
+            Assert.Equal("Premium Mat", _shopClient.LastUpdateName);
+            Assert.Equal(75000, _shopClient.LastUpdatePriceKopecks);
+            Assert.Equal(3, _shopClient.LastUpdateStock);
+        });
+    }
+
+    [Fact]
+    public async Task Edit_DeleteKey_Confirm_Calls_DiscontinueProduct()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _shopClient.ProductForEdit = new ProductDto(id, "Yoga Mat", "Equipment", 50000, 7, true, null);
+
+        var cut = RenderEditProductPage(tenantId, id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => danger.OnClick());
+
+        Assert.False(_shopClient.DiscontinueCalled);   // first press only opens the confirm
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Remove from catalogue", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_shopClient.DiscontinueCalled);
+            Assert.Equal(id, _shopClient.LastDiscontinueProductId);
         });
     }
 
@@ -70,6 +143,18 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
             .Add(p => p.Value, authState)
             .AddChildContent<CreateProductPage>());
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditProductPage(Guid tenantId, Guid productId)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"/admin/shop/products/{productId}/edit");
+
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateProductPage>(child => child.Add(p => p.ProductId, productId)));
     }
 
     private static ClaimsPrincipal BuildUser(Guid tenantId) =>
@@ -85,13 +170,47 @@ public sealed class CreateProductPageTests : FlowOSTestContext
         public Guid? LastTenantId { get; private set; }
         public string CreatedName { get; private set; } = string.Empty;
         public bool CreatedIsAvailable { get; private set; }
+        public bool CreateCalled { get; private set; }
+
+        public ProductDto? ProductForEdit { get; set; }
+        public bool UpdateCalled { get; private set; }
+        public Guid? LastUpdateProductId { get; private set; }
+        public string LastUpdateName { get; private set; } = string.Empty;
+        public long LastUpdatePriceKopecks { get; private set; }
+        public int LastUpdateStock { get; private set; }
+        public bool DiscontinueCalled { get; private set; }
+        public Guid? LastDiscontinueProductId { get; private set; }
 
         public Task<ProductDto> CreateProductAsync(TenantId tenantId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken)
         {
             LastTenantId = tenantId.Value;
             CreatedName = name;
             CreatedIsAvailable = isAvailable;
+            CreateCalled = true;
             return Task.FromResult(new ProductDto(Guid.NewGuid(), name, category, priceKopecks, stock, isAvailable, null));
+        }
+
+        public Task<ProductDto?> GetProductForEditAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
+            => Task.FromResult(ProductForEdit);
+
+        public Task<ProductDto> UpdateProductAsync(TenantId tenantId, Guid productId, string name, string category, long priceKopecks, int stock, bool isAvailable, CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            UpdateCalled = true;
+            LastUpdateProductId = productId;
+            LastUpdateName = name;
+            LastUpdatePriceKopecks = priceKopecks;
+            LastUpdateStock = stock;
+            return Task.FromResult(new ProductDto(productId, name, category, priceKopecks, stock, isAvailable, null));
+        }
+
+        public Task<ProductDto> DiscontinueProductAsync(TenantId tenantId, Guid productId, CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            DiscontinueCalled = true;
+            LastDiscontinueProductId = productId;
+            var p = ProductForEdit ?? new ProductDto(productId, "X", "Y", 100, 1, false, null);
+            return Task.FromResult(p with { IsAvailable = false });
         }
 
         public Task<PagedResult<ProductDto>> GetProductsAsync(TenantId tenantId, int page, int pageSize, CancellationToken cancellationToken)

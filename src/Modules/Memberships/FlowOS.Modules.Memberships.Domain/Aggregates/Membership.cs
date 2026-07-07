@@ -78,6 +78,36 @@ public sealed class Membership : ITenantOwned
         return membership;
     }
 
+    // Edit an existing membership's admin-editable fields (#1414): plan name, the visit balance, the
+    // unlimited flag, and the validity window. Re-runs the same invariants Create enforces — a plan
+    // name, a positive visit count for count-based plans, and a valid window — so editing can never move
+    // a membership into a state the create path would have rejected. Consumption bookkeeping (the
+    // consumed-attendance set) is untouched. An expired membership is terminal and cannot be edited.
+    public void UpdateDetails(
+        string planName,
+        int visits,
+        bool isUnlimited,
+        DateTimeOffset validFrom,
+        DateTimeOffset validUntil)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(planName);
+
+        if (Status == MembershipStatus.Expired)
+            throw new InvalidOperationException("membership.already_expired");
+
+        if (!isUnlimited && visits <= 0)
+            throw new InvalidOperationException("membership.visits_invalid");
+
+        if (validUntil <= validFrom)
+            throw new InvalidOperationException("membership.invalid_validity_period");
+
+        PlanName = planName.Trim();
+        IsUnlimited = isUnlimited;
+        RemainingVisits = isUnlimited ? 0 : visits;
+        ValidFrom = validFrom;
+        ValidUntil = validUntil;
+    }
+
     public void Suspend(string reasonCode)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);

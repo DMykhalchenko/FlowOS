@@ -1,5 +1,7 @@
 @page "/admin/shop/products/new"
+@page "/admin/shop/products/{ProductId:guid}/edit"
 @using System.ComponentModel.DataAnnotations
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Web.Admin
@@ -9,11 +11,22 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>@Localizer["CreateProduct.PageTitle"] - FlowOS</PageTitle>
+<PageTitle>@(IsEdit ? Localizer["EditProduct.PageTitle"] : Localizer["CreateProduct.PageTitle"]) - FlowOS</PageTitle>
 
-<FlowCreatePanel Title="@Localizer["CreateProduct.Title"]"
+@* Ratified §4a create/edit surface (#1414). Edit mode (/admin/shop/products/{ProductId}/edit) prefills
+   the same flat line-fields, retitles to «Редагувати товар», saves via UpdateProductAsync, and surfaces
+   a danger dock key «Прибрати товар» that discontinues the product behind a two-step confirm. Save and
+   the danger key live on the FlowCreatePanel dock (#2065). *@
+
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
                  ParentLabel="@Shared["Nav.Shop"]"
-                 ParentHref="/admin/shop/products">
+                 ParentHref="/admin/shop/products"
+                 OnSave="SaveFromDock"
+                 SaveLabel="@SaveLabel"
+                 CanSave="@(!_isLoading)"
+                 OnDelete="@(IsEdit ? RequestDiscontinue : null)"
+                 DeleteLabel="@(IsEdit ? Localizer["EditProduct.Discontinue"] : null)">
 
     @if (_forbidden)
     {
@@ -24,57 +37,61 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["CreateProduct.FormAria"]">
-            <EditForm Model="@_model" OnValidSubmit="@SubmitAsync">
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <p class="@MessageClass" role="status">@_message</p>
+        }
+
+        @* Discontinue confirmation (#1414) — the dock danger key «Прибрати товар» opens this two-step
+           confirm rather than retiring on first press. Mirrors the event-edit cancel sub-sheet. *@
+        @if (IsEdit && _discontinueConfirmOpen)
+        {
+            <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditProduct.Discontinue"]">
+                <p class="flow-confirm-text">@Localizer["EditProduct.DiscontinueConfirm"]</p>
+                <div class="flow-confirm-actions">
+                    <button type="button" class="flow-btn-link" @onclick="CloseDiscontinue">@Shared["Common.Cancel"]</button>
+                    <button type="button" class="flow-btn-link flow-btn-danger" disabled="@_isLoading" @onclick="ConfirmDiscontinue">@Localizer["EditProduct.DiscontinueConfirmAction"]</button>
+                </div>
+            </div>
+        }
+
+        <section aria-label="@Localizer["CreateProduct.FormAria"]">
+            <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
-                <FlowForm>
-                    <FlowField Label="@Localizer["CreateProduct.Name"]">
-                        <FlowInput Name="product-name"
-                                   @bind-Value="@_model.Name"
-                                   Placeholder="@Localizer["CreateProduct.NamePlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Name)" />
+                <FlowField Label="@Localizer["CreateProduct.Name"]">
+                    <FlowInput Name="product-name"
+                               @bind-Value="@_model.Name"
+                               Placeholder="@Localizer["CreateProduct.NamePlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Name)" />
+                </FlowField>
+                <FlowField Label="@Localizer["CreateProduct.Category"]">
+                    <FlowInput Name="product-category"
+                               @bind-Value="@_model.Category"
+                               Placeholder="@Localizer["CreateProduct.CategoryPlaceholder"]" />
+                    <ValidationMessage For="@(() => _model.Category)" />
+                </FlowField>
+                <FlowFieldRow>
+                    <FlowField Label="@Localizer["CreateProduct.PriceUah"]">
+                        <FlowInput Name="product-price"
+                                   Type="number"
+                                   @bind-Value="@_model.PriceText"
+                                   Placeholder="@Localizer["CreateProduct.PricePlaceholder"]" />
+                        <ValidationMessage For="@(() => _model.PriceText)" />
                     </FlowField>
-                    <FlowField Label="@Localizer["CreateProduct.Category"]">
-                        <FlowInput Name="product-category"
-                                   @bind-Value="@_model.Category"
-                                   Placeholder="@Localizer["CreateProduct.CategoryPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Category)" />
+                    <FlowField Label="@Localizer["CreateProduct.Stock"]">
+                        <FlowInput Name="product-stock"
+                                   Type="number"
+                                   @bind-Value="@_model.StockText"
+                                   Placeholder="@Localizer["CreateProduct.StockPlaceholder"]" />
+                        <ValidationMessage For="@(() => _model.StockText)" />
                     </FlowField>
-                    <div class="flow-field-row">
-                        <FlowField Label="@Localizer["CreateProduct.PriceUah"]">
-                            <FlowInput Name="product-price"
-                                       Type="number"
-                                       @bind-Value="@_model.PriceText"
-                                       Placeholder="@Localizer["CreateProduct.PricePlaceholder"]" />
-                            <ValidationMessage For="@(() => _model.PriceText)" />
-                        </FlowField>
-                        <FlowField Label="@Localizer["CreateProduct.Stock"]">
-                            <FlowInput Name="product-stock"
-                                       Type="number"
-                                       @bind-Value="@_model.StockText"
-                                       Placeholder="@Localizer["CreateProduct.StockPlaceholder"]" />
-                            <ValidationMessage For="@(() => _model.StockText)" />
-                        </FlowField>
-                    </div>
-                    <FlowField Label="@Localizer["CreateProduct.Status"]">
-                        <FlowSegmented Items="@StatusLabels"
-                                       ActiveIndex="@(_isAvailable ? 0 : 1)"
-                                       ActiveIndexChanged="OnStatusChanged"
-                                       Filled="true" />
-                    </FlowField>
-
-                    @if (!string.IsNullOrWhiteSpace(_message))
-                    {
-                        <p class="@MessageClass" role="status">@_message</p>
-                    }
-
-                    <div class="flow-form-actions">
-                        <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateProduct.CreateProduct"])"
-                                    Icon="add"
-                                    ButtonType="ButtonType.Submit"
-                                    Disabled="@_isLoading" />
-                    </div>
-                </FlowForm>
+                </FlowFieldRow>
+                <FlowField Label="@Localizer["CreateProduct.Status"]">
+                    <FlowSegmented Items="@StatusLabels"
+                                   ActiveIndex="@(_isAvailable ? 0 : 1)"
+                                   ActiveIndexChanged="OnStatusChanged"
+                                   Filled="true" />
+                </FlowField>
             </EditForm>
         </section>
     }
@@ -84,6 +101,13 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // Edit mode (#1414): the /admin/shop/products/{ProductId}/edit route binds this; the /new route
+    // leaves it default. Guid.Empty = create.
+    [Parameter] public Guid ProductId { get; set; }
+    private bool IsEdit => ProductId != Guid.Empty;
+    private bool _editLoaded;
+    private bool _discontinueConfirmOpen;
+
     private string? _message;
     private bool _isSuccess;
     private bool _isLoading;
@@ -92,8 +116,13 @@
     private bool _isAvailable = true;
 
     private readonly CreateProductModel _model = new();
+    private EditContext _editContext = default!;
 
     private string[] StatusLabels => [Localizer["CreateProduct.StatusAvailable"], Localizer["CreateProduct.StatusHidden"]];
+
+    private string PanelTitle => IsEdit ? Localizer["EditProduct.Title"] : Localizer["CreateProduct.Title"];
+    private string? PanelSubtitle => IsEdit ? Localizer["EditProduct.Subtitle"] : null;
+    private string SaveLabel => IsEdit ? Localizer["EditProduct.Save"] : Localizer["CreateProduct.CreateProduct"];
 
     private void OnStatusChanged(int index) => _isAvailable = index == 0;
 
@@ -101,17 +130,60 @@
         ? "flow-inline-message flow-inline-message-success"
         : "flow-inline-message flow-inline-message-error";
 
+    protected override void OnInitialized() => _editContext = new EditContext(_model);
+
     protected override async Task OnParametersSetAsync()
     {
         _tenantId = await ResolveTenantAsync();
         _forbidden = _tenantId is null;
+
+        if (_tenantId is not null && IsEdit && !_editLoaded)
+            await LoadForEditAsync(_tenantId.Value);
+    }
+
+    // Edit prefill (#1414): load the product's editable fields and seed the same fields the create form
+    // binds. A missing product shows a not-found message and leaves the form empty (the tenant-scoped
+    // load already gates cross-tenant access).
+    private async Task LoadForEditAsync(TenantId tenantId)
+    {
+        _editLoaded = true;
+        var product = await ShopClient.GetProductForEditAsync(tenantId, ProductId, CancellationToken.None);
+        if (product is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["EditProduct.NotFound"];
+            return;
+        }
+
+        _model.Name = product.Name;
+        _model.Category = product.Category;
+        _model.PriceText = Money.FromKopecks(product.PriceKopecks).Uah.ToString(CultureInfo.InvariantCulture);
+        _model.StockText = product.StockCount.ToString(CultureInfo.InvariantCulture);
+        _isAvailable = product.IsAvailable;
+    }
+
+    // The dock's Save validates the form (there is no inline submit button now) then saves.
+    private async Task SaveFromDock()
+    {
+        if (_editContext.Validate())
+            await SubmitAsync();
     }
 
     private async Task SubmitAsync()
     {
         if (_tenantId is null) return;
-        if (!decimal.TryParse(_model.PriceText, out var priceUah) || priceUah <= 0) return;
-        if (!int.TryParse(_model.StockText, out var stock) || stock < 0) return;
+        if (!decimal.TryParse(_model.PriceText, NumberStyles.Number, CultureInfo.InvariantCulture, out var priceUah) || priceUah <= 0)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize("shop.product_price_invalid");
+            return;
+        }
+        if (!int.TryParse(_model.StockText, out var stock) || stock < 0)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize("shop.product_stock_invalid");
+            return;
+        }
 
         var priceKopecks = Money.FromUah(priceUah).Kopecks;
 
@@ -120,9 +192,55 @@
 
         try
         {
-            var product = await ShopClient.CreateProductAsync(
-                _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
+            if (IsEdit)
+            {
+                await ShopClient.UpdateProductAsync(
+                    _tenantId.Value, ProductId, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
+            }
+            else
+            {
+                await ShopClient.CreateProductAsync(
+                    _tenantId.Value, _model.Name!, _model.Category!, priceKopecks, stock, _isAvailable, CancellationToken.None);
+            }
 
+            Navigation.NavigateTo("/admin/shop/products");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    // The dock danger key opens the confirm (it does not discontinue on first press). The click
+    // originates in FlowDock, so re-render explicitly to show the confirm block.
+    private Task RequestDiscontinue()
+    {
+        _discontinueConfirmOpen = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void CloseDiscontinue() => _discontinueConfirmOpen = false;
+
+    private async Task ConfirmDiscontinue()
+    {
+        if (_tenantId is null) return;
+        _discontinueConfirmOpen = false;
+        _isLoading = true;
+        _message = null;
+        try
+        {
+            await ShopClient.DiscontinueProductAsync(_tenantId.Value, ProductId, CancellationToken.None);
             Navigation.NavigateTo("/admin/shop/products");
         }
         catch (InvalidOperationException ex)

@@ -1,4 +1,6 @@
 @page "/admin/memberships/new"
+@page "/admin/memberships/{MembershipId:guid}/edit"
+@using System.Globalization
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.CRM.Application.Queries
 @using FlowOS.Web.Admin
@@ -10,14 +12,22 @@
 @inject IStringLocalizer<SharedResource> Shared
 @inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>@Localizer["CreateMembership.PageTitle"] - FlowOS</PageTitle>
+<PageTitle>@(IsEdit ? Localizer["EditMembership.PageTitle"] : Localizer["CreateMembership.PageTitle"]) - FlowOS</PageTitle>
 
-<FlowCreatePanel Title="@Localizer["CreateMembership.Title"]"
+@* Ratified §4a create/edit surface (#1414). Edit mode (/admin/memberships/{MembershipId}/edit) prefills
+   the plan/visits/kind/validity fields, hides the client-picker (the client is fixed on an existing
+   membership), retitles to «Редагувати абонемент», saves via UpdateMembershipAsync, and surfaces a
+   danger dock key «Призупинити» that suspends the membership behind a two-step confirm. *@
+
+<FlowCreatePanel Title="@PanelTitle"
+                 Subtitle="@PanelSubtitle"
                  ParentLabel="@Shared["Nav.Memberships"]"
                  ParentHref="/admin/memberships"
-                 OnSave="CreateAsync"
-                 SaveLabel="@Localizer["CreateMembership.CreateMembership"]"
-                 CanSave="@(CanCreate && !_isCreating)">
+                 OnSave="SaveAsync"
+                 SaveLabel="@SaveLabel"
+                 CanSave="@(CanSave && !_isSaving)"
+                 OnDelete="@(IsEdit ? RequestSuspend : null)"
+                 DeleteLabel="@(IsEdit ? Localizer["EditMembership.Suspend"] : null)">
 
     @if (State == CreateMembershipState.Forbidden)
     {
@@ -33,40 +43,57 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
-        <section aria-label="@Localizer["CreateMembership.SelectClientAria"]">
-            <h2>@Localizer["CreateMembership.SelectClient"]</h2>
-            <div class="flow-search-row">
-                <FlowField Label="@Localizer["CreateMembership.Search"]">
-                    <FlowInput Name="membership-client-search"
-                               Value="@_clientSearch"
-                               ValueExpression="@(() => _clientSearch)"
-                               ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
-                               Placeholder="@Localizer["CreateMembership.SearchPlaceholder"]" />
-                </FlowField>
-                <FlowButton Text="@(_isSearchingClients ? Shared["Common.Searching"] : Shared["Common.Search"])"
-                            Icon="search"
-                            Style="FlowButtonStyle.Secondary"
-                            Disabled="@_isSearchingClients"
-                            Click="@SearchClientsAsync" />
+        @* Suspend confirmation (#1414) — the dock danger key «Призупинити» opens this two-step confirm
+           rather than suspending on first press. *@
+        @if (IsEdit && _suspendConfirmOpen)
+        {
+            <div class="flow-confirm" role="alertdialog" aria-label="@Localizer["EditMembership.Suspend"]">
+                <p class="flow-confirm-text">@Localizer["EditMembership.SuspendConfirm"]</p>
+                <div class="flow-confirm-actions">
+                    <button type="button" class="flow-btn-link" @onclick="CloseSuspend">@Shared["Common.Cancel"]</button>
+                    <button type="button" class="flow-btn-link flow-btn-danger" disabled="@_isSaving" @onclick="ConfirmSuspend">@Localizer["EditMembership.SuspendConfirmAction"]</button>
+                </div>
             </div>
+        }
 
-            @if (_selectedClient is not null)
-            {
-                <p class="flow-inline-message flow-inline-message-success" role="status">
-                    @Localizer["CreateMembership.SelectedClient", _selectedClient.FirstName, _selectedClient.LastName]
-                </p>
-            }
+        @* Client picker is a create-only concern: an existing membership's client is fixed. *@
+        @if (!IsEdit)
+        {
+            @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0). *@
+            <section aria-label="@Localizer["CreateMembership.SelectClientAria"]">
+                <h2>@Localizer["CreateMembership.SelectClient"]</h2>
+                <div class="flow-search-row">
+                    <FlowField Label="@Localizer["CreateMembership.Search"]">
+                        <FlowInput Name="membership-client-search"
+                                   Value="@_clientSearch"
+                                   ValueExpression="@(() => _clientSearch)"
+                                   ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
+                                   Placeholder="@Localizer["CreateMembership.SearchPlaceholder"]" />
+                    </FlowField>
+                    <FlowButton Text="@(_isSearchingClients ? Shared["Common.Searching"] : Shared["Common.Search"])"
+                                Icon="search"
+                                Style="FlowButtonStyle.Secondary"
+                                Disabled="@_isSearchingClients"
+                                Click="@SearchClientsAsync" />
+                </div>
 
-            @if (_clientResults.Count > 0)
-            {
-                <FlowDataGrid TItem="ClientDto"
-                              Items="@_clientResults"
-                              Columns="@ClientColumns"
-                              AllowPaging="false"
-                              EmptyText="@Localizer["CreateMembership.NoClientsFound"]" />
-            }
-        </section>
+                @if (_selectedClient is not null)
+                {
+                    <p class="flow-inline-message flow-inline-message-success" role="status">
+                        @Localizer["CreateMembership.SelectedClient", _selectedClient.FirstName, _selectedClient.LastName]
+                    </p>
+                }
+
+                @if (_clientResults.Count > 0)
+                {
+                    <FlowDataGrid TItem="ClientDto"
+                                  Items="@_clientResults"
+                                  Columns="@ClientColumns"
+                                  AllowPaging="false"
+                                  EmptyText="@Localizer["CreateMembership.NoClientsFound"]" />
+                }
+            </section>
+        }
 
         <section aria-label="@Localizer["CreateMembership.CreateAria"]">
             <h2>@Localizer["CreateMembership.Details"]</h2>
@@ -131,6 +158,13 @@
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    // Edit mode (#1414): the /admin/memberships/{MembershipId}/edit route binds this; the /new route
+    // leaves it default. Guid.Empty = create.
+    [Parameter] public Guid MembershipId { get; set; }
+    private bool IsEdit => MembershipId != Guid.Empty;
+    private bool _editLoaded;
+    private bool _suspendConfirmOpen;
+
     private List<ClientDto> _clientResults = [];
     private ClientDto? _selectedClient;
     private string _clientSearch = string.Empty;
@@ -142,16 +176,20 @@
     private string? _message;
     private bool _isSuccess;
     private bool _isSearchingClients;
-    private bool _isCreating;
+    private bool _isSaving;
     private TenantId? _tenantId;
     private const int ClientSearchPageSize = 10;
     private static readonly string _minDateTime =
-        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", System.Globalization.CultureInfo.InvariantCulture);
+        DateTimeOffset.UtcNow.Date.ToString("yyyy-MM-dd'T'00:00", CultureInfo.InvariantCulture);
 
     private CreateMembershipState State { get; set; } = CreateMembershipState.Ready;
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> ClientColumns => _clientColumns ??= BuildClientColumns();
     private IReadOnlyList<FlowDataGridColumn<ClientDto>>? _clientColumns;
+
+    private string PanelTitle => IsEdit ? Localizer["EditMembership.Title"] : Localizer["CreateMembership.Title"];
+    private string? PanelSubtitle => IsEdit ? Localizer["EditMembership.Subtitle"] : null;
+    private string SaveLabel => IsEdit ? Localizer["EditMembership.Save"] : Localizer["CreateMembership.CreateMembership"];
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -161,13 +199,15 @@
 
     private void OnKindChanged(int index) => _isUnlimited = index == 1;
 
-    private bool CanCreate =>
-        _selectedClient is not null &&
+    // Fields are valid to save (both modes); create additionally needs a selected client.
+    private bool FieldsValid =>
         !string.IsNullOrWhiteSpace(_planName) &&
         (_isUnlimited || (int.TryParse(_visitsText, out var visits) && visits > 0)) &&
         TryParseUtc(_validFromText, out var validFrom) &&
         TryParseUtc(_validUntilText, out var validUntil) &&
         validUntil > validFrom;
+
+    private bool CanSave => IsEdit ? FieldsValid : (_selectedClient is not null && FieldsValid);
 
     protected override void OnInitialized() => SetDefaultDates();
 
@@ -177,8 +217,15 @@
     {
         _tenantId = await ResolveTenantAsync();
         State = _tenantId is null ? CreateMembershipState.Forbidden : CreateMembershipState.Ready;
+
+        if (_tenantId is not null && IsEdit && !_editLoaded)
+        {
+            await LoadForEditAsync(_tenantId.Value);
+            return;
+        }
+
         // Arriving from a client's detail (?clientId=…, #2067): pre-select that client — no re-search prompt.
-        if (_tenantId is not null && ClientId is { } clientId && _selectedClient is null)
+        if (_tenantId is not null && !IsEdit && ClientId is { } clientId && _selectedClient is null)
         {
             var client = await CrmClient.GetClientAsync(_tenantId.Value, clientId, CancellationToken.None);
             if (client is not null)
@@ -186,19 +233,39 @@
         }
     }
 
+    // Edit prefill (#1414): load the membership's editable fields and seed the same fields the create
+    // form binds. A missing membership shows a not-found message.
+    private async Task LoadForEditAsync(TenantId tenantId)
+    {
+        _editLoaded = true;
+        var membership = await MembershipClient.GetMembershipForEditAsync(tenantId, MembershipId, CancellationToken.None);
+        if (membership is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["EditMembership.NotFound"];
+            return;
+        }
+
+        _planName = membership.PlanName;
+        _isUnlimited = membership.IsUnlimited;
+        _visitsText = membership.IsUnlimited ? string.Empty : membership.RemainingVisits.ToString(CultureInfo.InvariantCulture);
+        _validFromText = membership.ValidFrom.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _validUntilText = membership.ValidUntil.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+    }
+
     // Default the validity window to today → +30 days (studio-local, stored as UTC).
     private void SetDefaultDates()
     {
         var from = new DateTimeOffset(DateTimeOffset.UtcNow.Date, TimeSpan.Zero);
-        _validFromText = from.ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        _validUntilText = from.AddDays(30).ToString("yyyy-MM-ddTHH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        _validFromText = from.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+        _validUntilText = from.AddDays(30).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
     }
 
     private static bool TryParseUtc(string? text, out DateTimeOffset value)
         => DateTimeOffset.TryParse(
             text,
-            System.Globalization.CultureInfo.InvariantCulture,
-            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
             out value);
 
     private IReadOnlyList<FlowDataGridColumn<ClientDto>> BuildClientColumns() =>
@@ -257,14 +324,8 @@
         return Task.CompletedTask;
     }
 
-    private async Task CreateAsync()
+    private async Task SaveAsync()
     {
-        if (_selectedClient is null)
-        {
-            _isSuccess = false;
-            _message = Localizer["CreateMembership.NoClientSelected"];
-            return;
-        }
         var visits = 0;
         if (!_isUnlimited && (!int.TryParse(_visitsText, out visits) || visits <= 0))
         {
@@ -281,20 +342,28 @@
         }
         if (_tenantId is null) return;
 
-        _isCreating = true;
+        if (!IsEdit && _selectedClient is null)
+        {
+            _isSuccess = false;
+            _message = Localizer["CreateMembership.NoClientSelected"];
+            return;
+        }
+
+        _isSaving = true;
         _message = null;
 
         try
         {
-            var membership = await MembershipClient.CreateMembershipAsync(
-                _tenantId.Value,
-                _selectedClient.Id,
-                _planName,
-                visits,
-                validFrom,
-                validUntil,
-                _isUnlimited,
-                CancellationToken.None);
+            if (IsEdit)
+            {
+                await MembershipClient.UpdateMembershipAsync(
+                    _tenantId.Value, MembershipId, _planName, visits, _isUnlimited, validFrom, validUntil, CancellationToken.None);
+            }
+            else
+            {
+                await MembershipClient.CreateMembershipAsync(
+                    _tenantId.Value, _selectedClient!.Id, _planName, visits, validFrom, validUntil, _isUnlimited, CancellationToken.None);
+            }
 
             Navigation.NavigateTo("/admin/memberships");
         }
@@ -310,7 +379,45 @@
         }
         finally
         {
-            _isCreating = false;
+            _isSaving = false;
+        }
+    }
+
+    // The dock danger key opens the confirm (it does not suspend on first press). The click originates
+    // in FlowDock, so re-render explicitly to show the confirm block.
+    private Task RequestSuspend()
+    {
+        _suspendConfirmOpen = true;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void CloseSuspend() => _suspendConfirmOpen = false;
+
+    private async Task ConfirmSuspend()
+    {
+        if (_tenantId is null) return;
+        _suspendConfirmOpen = false;
+        _isSaving = true;
+        _message = null;
+        try
+        {
+            await MembershipClient.SuspendMembershipAsync(_tenantId.Value, MembershipId, "host.suspended", CancellationToken.None);
+            Navigation.NavigateTo("/admin/memberships");
+        }
+        catch (InvalidOperationException ex)
+        {
+            _isSuccess = false;
+            _message = DomainErrorLocalizer.Localize(ex.Message);
+        }
+        catch
+        {
+            _isSuccess = false;
+            _message = Shared["Common.UnexpectedError"];
+        }
+        finally
+        {
+            _isSaving = false;
         }
     }
 

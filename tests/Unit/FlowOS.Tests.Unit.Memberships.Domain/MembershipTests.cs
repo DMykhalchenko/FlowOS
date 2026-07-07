@@ -186,6 +186,84 @@ public sealed class MembershipTests
         Assert.Throws<InvalidOperationException>(() => m.Suspend("reason"));
     }
 
+    // ── UpdateDetails (#1414) ────────────────────────────────────────────
+
+    [Fact]
+    public void UpdateDetails_ChangesEditableFields()
+    {
+        var m = Active(visits: 5);
+        var from = Now.AddDays(1);
+        var until = Now.AddMonths(2);
+        m.UpdateDetails("Quarterly", 20, isUnlimited: false, from, until);
+
+        Assert.Equal("Quarterly", m.PlanName);
+        Assert.Equal(20, m.RemainingVisits);
+        Assert.False(m.IsUnlimited);
+        Assert.Equal(from, m.ValidFrom);
+        Assert.Equal(until, m.ValidUntil);
+    }
+
+    [Fact]
+    public void UpdateDetails_ToUnlimited_ZeroesVisitBalance()
+    {
+        var m = Active(visits: 5);
+        m.UpdateDetails("Unlimited", 99, isUnlimited: true, Now, Future);
+
+        Assert.True(m.IsUnlimited);
+        Assert.Equal(0, m.RemainingVisits);
+    }
+
+    [Fact]
+    public void UpdateDetails_TrimsPlanName()
+    {
+        var m = Active();
+        m.UpdateDetails("  Monthly  ", 5, isUnlimited: false, Now, Future);
+        Assert.Equal("Monthly", m.PlanName);
+    }
+
+    [Fact]
+    public void UpdateDetails_EmptyPlanName_Throws()
+    {
+        var m = Active();
+        Assert.Throws<ArgumentException>(() => m.UpdateDetails("  ", 5, false, Now, Future));
+    }
+
+    [Fact]
+    public void UpdateDetails_ZeroVisitsForCountBased_Throws()
+    {
+        var m = Active();
+        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("Plan", 0, false, Now, Future));
+        Assert.Equal("membership.visits_invalid", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_InvalidValidityWindow_Throws()
+    {
+        var m = Active();
+        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("Plan", 5, false, Future, Now));
+        Assert.Equal("membership.invalid_validity_period", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_ExpiredMembership_Throws()
+    {
+        var m = Active();
+        m.MarkExpired(Now);
+        var ex = Assert.Throws<InvalidOperationException>(() => m.UpdateDetails("Plan", 5, false, Now, Future));
+        Assert.Equal("membership.already_expired", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_SuspendedMembership_IsAllowed()
+    {
+        var m = Active();
+        m.Suspend("reason");
+        m.UpdateDetails("Corrected", 8, isUnlimited: false, Now, Future);
+
+        Assert.Equal("Corrected", m.PlanName);
+        Assert.Equal(MembershipStatus.Suspended, m.Status);
+    }
+
     // ── MarkExpired ──────────────────────────────────────────────────────
 
     [Fact]

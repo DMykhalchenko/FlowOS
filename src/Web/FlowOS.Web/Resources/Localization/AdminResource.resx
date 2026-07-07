@@ -784,6 +784,33 @@
   <data name="ProductList.NewProduct" xml:space="preserve">
     <value>New product</value>
   </data>
+  <data name="ProductList.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EditProduct.PageTitle" xml:space="preserve">
+    <value>Edit product</value>
+  </data>
+  <data name="EditProduct.Title" xml:space="preserve">
+    <value>Edit product</value>
+  </data>
+  <data name="EditProduct.Subtitle" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="EditProduct.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditProduct.Discontinue" xml:space="preserve">
+    <value>Remove product</value>
+  </data>
+  <data name="EditProduct.DiscontinueConfirm" xml:space="preserve">
+    <value>Remove this product from the catalogue? It will no longer be available for sale.</value>
+  </data>
+  <data name="EditProduct.DiscontinueConfirmAction" xml:space="preserve">
+    <value>Remove from catalogue</value>
+  </data>
+  <data name="EditProduct.NotFound" xml:space="preserve">
+    <value>Product not found.</value>
+  </data>
   <data name="ProductList.ForbiddenBody" xml:space="preserve">
     <value>Shop management requires a selected studio context.</value>
   </data>
@@ -1056,6 +1083,33 @@
   </data>
   <data name="MembershipList.NewMembership" xml:space="preserve">
     <value>New membership</value>
+  </data>
+  <data name="MembershipList.Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EditMembership.PageTitle" xml:space="preserve">
+    <value>Edit membership</value>
+  </data>
+  <data name="EditMembership.Title" xml:space="preserve">
+    <value>Edit membership</value>
+  </data>
+  <data name="EditMembership.Subtitle" xml:space="preserve">
+    <value>Editing</value>
+  </data>
+  <data name="EditMembership.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EditMembership.Suspend" xml:space="preserve">
+    <value>Suspend</value>
+  </data>
+  <data name="EditMembership.SuspendConfirm" xml:space="preserve">
+    <value>Suspend this membership? The client will not be able to use it until it is reactivated.</value>
+  </data>
+  <data name="EditMembership.SuspendConfirmAction" xml:space="preserve">
+    <value>Confirm suspend</value>
+  </data>
+  <data name="EditMembership.NotFound" xml:space="preserve">
+    <value>Membership not found.</value>
   </data>
   <data name="MembershipList.ForbiddenBody" xml:space="preserve">
     <value>Membership management requires a selected studio context.</value>

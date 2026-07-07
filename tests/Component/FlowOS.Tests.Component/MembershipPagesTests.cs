@@ -272,6 +272,88 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             .AddChildContent<CreateMembershipPage>());
     }
 
+    // ── Edit mode (#1414) ────────────────────────────────────────────────
+
+    [Fact]
+    public void Edit_PreFills_Fields_FromLoadedMembership_HidesClientPicker()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _membershipClient.MembershipForEdit = new MembershipEditDto(
+            id, "10-class pass", 8, false,
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"), DateTimeOffset.Parse("2026-07-06T09:00:00Z"), "Active");
+
+        var cut = RenderEditMembershipPage(tenantId, id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("10-class pass", cut.Find("input[name=membership-plan-name]").GetAttribute("value")));
+        Assert.Equal("8", cut.Find("input[name=membership-visits]").GetAttribute("value"));
+        // The client-picker search row is create-only — an existing membership's client is fixed.
+        Assert.Empty(cut.FindAll("input[name=membership-client-search]"));
+    }
+
+    [Fact]
+    public void Edit_Save_Calls_UpdateMembership_WithEditedFields()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _membershipClient.MembershipForEdit = new MembershipEditDto(
+            id, "10-class pass", 8, false,
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"), DateTimeOffset.Parse("2026-07-06T09:00:00Z"), "Active");
+
+        var cut = RenderEditMembershipPage(tenantId, id);
+        cut.WaitForAssertion(() =>
+            Assert.Equal("10-class pass", cut.Find("input[name=membership-plan-name]").GetAttribute("value")));
+
+        cut.Find("input[name=membership-plan-name]").Change("20-class pass");
+        cut.Find("input[name=membership-visits]").Change("20");
+        _ = cut.InvokeAsync(() => Services.GetRequiredService<ShellDockState>().Current!.OnSave());
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.True(_membershipClient.UpdateCalled);
+            Assert.False(_membershipClient.CreateCalled);
+            Assert.Equal(id, _membershipClient.LastUpdateMembershipId);
+            Assert.Equal("20-class pass", _membershipClient.LastUpdatePlanName);
+            Assert.Equal(20, _membershipClient.LastUpdateVisits);
+        });
+    }
+
+    [Fact]
+    public async Task Edit_DeleteKey_Confirm_Calls_SuspendMembership()
+    {
+        var tenantId = Guid.NewGuid();
+        var id = Guid.NewGuid();
+        _membershipClient.MembershipForEdit = new MembershipEditDto(
+            id, "10-class pass", 8, false,
+            DateTimeOffset.Parse("2026-06-06T09:00:00Z"), DateTimeOffset.Parse("2026-07-06T09:00:00Z"), "Active");
+
+        var cut = RenderEditMembershipPage(tenantId, id);
+        var dock = Services.GetRequiredService<ShellDockState>();
+        cut.WaitForAssertion(() => Assert.NotNull(dock.Current?.Keys));
+
+        var danger = dock.Current!.Keys!.First(k => k.Kind == DockKeyKind.Danger);
+        await cut.InvokeAsync(() => danger.OnClick());
+
+        Assert.Null(_membershipClient.SuspendedMembershipId);   // first press only opens the confirm
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Confirm suspend", StringComparison.OrdinalIgnoreCase)).Click();
+
+        cut.WaitForAssertion(() => Assert.Equal(id, _membershipClient.SuspendedMembershipId));
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderEditMembershipPage(Guid tenantId, Guid membershipId)
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo($"admin/memberships/{membershipId}/edit");
+
+        var authState = Task.FromResult(new AuthenticationState(BuildUser(tenantId)));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<CreateMembershipPage>(child => child.Add(p => p.MembershipId, membershipId)));
+    }
+
     private static ClientDto SeedClient(Guid clientId) =>
         new(clientId, "Marta", "Doroshenko", "marta@example.com", null, "Active", GdprConsentGiven: true, IsErased: false);
 
@@ -301,8 +383,41 @@ public sealed class MembershipPagesTests : FlowOSTestContext
         public string CreatedPlanName { get; private set; } = string.Empty;
         public int CreatedVisits { get; private set; }
         public bool CreatedIsUnlimited { get; private set; }
+        public bool CreateCalled { get; private set; }
         public Guid? SuspendedMembershipId { get; private set; }
         public string SuspendedReasonCode { get; private set; } = string.Empty;
+
+        public MembershipEditDto? MembershipForEdit { get; set; }
+        public bool UpdateCalled { get; private set; }
+        public Guid? LastUpdateMembershipId { get; private set; }
+        public string LastUpdatePlanName { get; private set; } = string.Empty;
+        public int LastUpdateVisits { get; private set; }
+        public bool LastUpdateIsUnlimited { get; private set; }
+
+        public Task<MembershipEditDto?> GetMembershipForEditAsync(TenantId tenantId, Guid membershipId, CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            return Task.FromResult(MembershipForEdit);
+        }
+
+        public Task<MembershipDto> UpdateMembershipAsync(
+            TenantId tenantId,
+            Guid membershipId,
+            string planName,
+            int visits,
+            bool isUnlimited,
+            DateTimeOffset validFrom,
+            DateTimeOffset validUntil,
+            CancellationToken cancellationToken)
+        {
+            LastTenantId = tenantId.Value;
+            UpdateCalled = true;
+            LastUpdateMembershipId = membershipId;
+            LastUpdatePlanName = planName;
+            LastUpdateVisits = visits;
+            LastUpdateIsUnlimited = isUnlimited;
+            return Task.FromResult(new MembershipDto(membershipId, Guid.NewGuid(), planName, visits, "Active", validFrom, validUntil));
+        }
 
         public Task<PagedResult<MembershipDto>> GetClientMembershipsAsync(
             TenantId tenantId,
@@ -333,6 +448,7 @@ public sealed class MembershipPagesTests : FlowOSTestContext
             CreatedPlanName = planName;
             CreatedVisits = visits;
             CreatedIsUnlimited = isUnlimited;
+            CreateCalled = true;
             return Task.FromResult(new MembershipDto(Guid.NewGuid(), clientId, planName, visits, "Active", validFrom, validUntil));
         }
 
