@@ -205,7 +205,8 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `product/growth-and-external-integrations.md` | TRC-PRODUCT-GROWTH-001 | Growth and external integrations |
 | `product/human-first-backlog-catalog.md` | TRC-HUMAN-FIRST-CATALOG-001 | Human-first backlog catalog |
 | `product/human-first-model-spec.md` | TRC-HUMAN-FIRST-SPEC-001 | Human-first model spec (canonical) |
-| `product/information-architecture.md` | TRC-UX-IA-001 | Information architecture |
+| `product/information-architecture.md` | TRC-UX-IA-001 | Information architecture (**SUPERSEDED, historical** — pre-human-first `/app/*` model; current-truth = TRC-IA-NAV-001; #1851) |
+| `product/information-architecture-and-navigation.md` | TRC-IA-NAV-001 | Information architecture & navigation — **current-truth** (CONFIRMED; refined by TRC-SHELL-001) |
 | `product/licensing-and-monetization.md` | TRC-PRODUCT-LICENSING-001 | Licensing and monetization |
 | `product/discipline-taxonomy.md` | TRC-MASTERY-MAP-001 | Discipline taxonomy and practice qualities map (renamed from mastery-map.md, T6-2) |
 | `product/mastery-map.md` | TRC-MASTERY-MAP-001 | Mastery map — SUPERSEDED by discipline-taxonomy.md |
@@ -217,7 +218,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `product/product-constitution.md` | TRC-CONSTITUTION-001 | Product constitution (do not edit — governance task) |
 | `product/risks-and-assumptions.md` | TRC-PRODUCT-RISKS-001 | Risks and assumptions |
 | `product/search-discovery.md` | TRC-PRODUCT-SEARCH-001 | Search and discovery product spec |
-| `product/ux-ia.md` | TRC-PRODUCT-UX-IA-001 | UX and IA baseline |
+| `product/ux-ia.md` | TRC-PRODUCT-UX-IA-001 | UX and IA baseline (**SUPERSEDED, historical** — current-truth = TRC-IA-NAV-001; #1851) |
 | `product/vision.md` | TRC-VISION-001 | Vision statement (do not edit — governance task) |
 
 ## Reports

@@ -162,11 +162,15 @@ duplicated definitions are not [allowed]"*); **(3)** довести начаты
   - `mastery-map.md` (TRC-MASTERY-MAP-001) — **проверить:** труп удалённых Щаблі
     (trust≠mastery, RES-007) ИЛИ легитимный practice/discipline-домен (spec допускает
     mastery вне trust-леджера). Если труп → archive; если жив → явно отграничить от trust.
-  - `information-architecture.md` ×2 + `ux-ia.md`: trace-map показывает **коллизию
+  - ~~`information-architecture.md` ×2 + `ux-ia.md`: trace-map показывает **коллизию
     Trace ID** — `product/information-architecture.md`=TRC-UX-IA-001,
     `ui/contracts/information-architecture.md`=TRC-UI-BLUEPRINT-001+TRC-UX-IA-001,
     `product/ux-ia.md`=TRC-PRODUCT-UX-IA-001. Один TRC-UX-IA-001 на два файла = нарушение.
-    Определить единственный носитель IA-категории, остальные → кросс-ссылка/archive.
+    Определить единственный носитель IA-категории, остальные → кросс-ссылка/archive.~~
+    **RESOLVED (#1851, 2026-07-08):** collision was already cleared (DISC-018 — `ui/contracts`
+    file *references*, does not own, TRC-UX-IA-001). Single IA carrier = `information-architecture-and-navigation.md`
+    (TRC-IA-NAV-001, current-truth); `product/information-architecture.md` (TRC-UX-IA-001) and
+    `ux-ia.md` (TRC-PRODUCT-UX-IA-001) marked **SUPERSEDED/historical** with pointers; trace-map updated.
   - `domain/` vs `domains/`: вероятно **легитимно** (DDD-ядро vs отдельные доменные модели
     gamification/shop) — понизить, подтвердить соглашение, не трогать если намеренно.
   - discovery ×3 (`product/search-discovery.md`, `ui/blueprints/public-storefront-discovery-ux.md`,
