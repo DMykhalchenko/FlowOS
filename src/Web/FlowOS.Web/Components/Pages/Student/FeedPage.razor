@@ -184,11 +184,12 @@
                     }
                 </div>
 
-                @* «в календар» terminus — always the feed's finite tail (#1955): end-of-feed is
+                @* «в календар» terminus — the feed's finite tail (#1955): end-of-feed is
                    terminus-only, so no assist card renders here. Nothing below the terminus
                    (component-canon §6a, #1784). Suppressed during a search filter, where the tail
-                   isn't the true end of the feed. *@
-                @if (!Searching)
+                   isn't the true end of the feed, and only shown once the feed is long enough to
+                   warrant the jump — a short list is already fully visible (#2244, Smith 2026-07-08). *@
+                @if (!Searching && _items.Count >= CalendarTerminusThreshold)
                 {
                     <FlowFeedTerminus Label="@Localizer["Feed.ToCalendar"]"
                                       SubLabel="@Localizer["Feed.ToCalendarSub"]"
@@ -234,6 +235,9 @@
     // A consumer feed shows the search only past this many items — below it the whole feed is visible at a
     // glance and a search is just noise (Smith 2026-07-07). Roughly a screenful + a bit.
     private const int SearchItemThreshold = 8;
+    // The «в календар» terminus only appears once the feed is long enough that the jump earns its
+    // place — a short, fully-visible list needs no forward cap (#2244, Smith 2026-07-08).
+    private const int CalendarTerminusThreshold = 15;
     // Feed is always a flat free-scroll list now (the one-at-a-time barrel + its toggle were removed —
     // Smith 2026-07-07: every feed looks like the student feed).
     private const bool _scrollFree = true;

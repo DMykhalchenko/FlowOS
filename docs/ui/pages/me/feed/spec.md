@@ -25,7 +25,7 @@ The single entry point for "what's actual right now" (page-canon §6). **«Ст�
 
 - **future commitments above** «зараз» — e.g. a student's upcoming **bookings** (a booking *is* a commitment);
 - **the past week below** «зараз» — scrolling back surfaces events that already happened over the last ~week; **this scroll-back _is_ «Історія»**, not a separate tab;
-- the past tail ends in a **«в календар» terminus** (`FlowFeedTerminus`) → transition into the **Calendar**. This is *why* the calendar entry lives inside Актуальне.
+- the past tail ends in a **«в календар» terminus** (`FlowFeedTerminus`) → transition into the **Calendar**. This is *why* the calendar entry lives inside Актуальне. The terminus is **count-gated** — it appears only once the feed holds **≥ 15 items** (a short, fully-visible list needs no forward cap; #2244, mirrors the search count-gate).
 
 Teacher and studio see the same shape scoped to *their* role + commitments (#2100, smith-confirmed 2026-07-06): in the **teacher facet** Актуальне = the teacher's **own led classes** (slots they instruct), past + future, non-cancelled, on the «зараз» axis; in the **host facet** Актуальне = the **studio's own scheduled events** (its non-cancelled slots), past + future. These are **own-commitments only** — no tracked follows in the practitioner facets (roles never mix; the follow lenses are student-facet). The active facet is the separator: switching to the teacher/host facet swaps Актуальне's content to that role's commitments (student bookings never show there, and vice-versa). «Розклад»/«Студія» remain their own forward-only "upcoming open slots" cells alongside Актуальне.
 
