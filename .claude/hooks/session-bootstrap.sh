@@ -41,7 +41,22 @@ else
   emit "  ⚠ msg watch NOT running — start a persistent 'flowos msg watch' NOW, else you miss peer dispatches/collision flags (AGENTS.md → Telegram Channel). Or set FLOWOS_BOOTSTRAP_WATCH=1 to auto-start it."
 fi
 
-# 3. Ranked context guide.
+# 3. Build node — is this machine serving CI/deploy jobs? A dead or stale node means CI
+#    jobs it should claim silently don't run (cf. the stale-node incident: the systemd
+#    unit was disabled/dead, so the node aged out and CI stalled).
+node_host="$(hostname 2>/dev/null || echo '')"
+if pgrep -f 'flowos node serve' >/dev/null 2>&1; then
+  node_line="$(timeout 6 flowos node list 2>/dev/null | grep -iF "$node_host" | head -1)"
+  if printf '%s' "$node_line" | grep -qiE 'stale'; then
+    emit "  ⚠ build node '${node_host}': serve process up but the registry says STALE (heartbeat lagging) — check 'flowos node list'."
+  else
+    emit "  • build node: serving${node_host:+ ($node_host)}"
+  fi
+else
+  emit "  ⚠ build node: 'flowos node serve' not running here — this machine won't claim CI/deploy jobs. If it should: 'flowos node service install' (+ 'loginctl enable-linger \$USER' for reboot-durability)."
+fi
+
+# 4. Ranked context guide.
 guide=".tmp/flowos/context-index/flowos-context-guide.md"
 if [ -f "${CLAUDE_PROJECT_DIR:-.}/$guide" ]; then
   emit "  • context guide: read $guide — load the rank-1 docs for your workflow"

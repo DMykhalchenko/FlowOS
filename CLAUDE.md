@@ -61,7 +61,7 @@ A `UserPromptSubmit` hook surfaces context instead of blocking:
 
 A `SessionStart` hook automates the bootstrap:
 
-- **`session-bootstrap`** — on session start, runs `flowos status` (under a timeout), and surfaces daemon health + stale local data, whether a `flowos msg watch` is running (⚠ if not — the most-forgotten step, and not watching means silently missing peer dispatches → duplicate work), and the ranked context-guide pointer. Fail-open (a hung/unreachable daemon never blocks session start — it prints the fallback note instead). Set `FLOWOS_BOOTSTRAP_WATCH=1` to auto-start the watch detached; default only warns.
+- **`session-bootstrap`** — on session start, runs `flowos status` (under a timeout), and surfaces daemon health + stale local data, whether a `flowos msg watch` is running (⚠ if not — the most-forgotten step, and not watching means silently missing peer dispatches → duplicate work), whether this machine's **build node** is serving CI/deploy jobs (⚠ if `flowos node serve` is down or the registry shows it stale), and the ranked context-guide pointer. Fail-open (a hung/unreachable daemon never blocks session start — it prints the fallback note instead). Set `FLOWOS_BOOTSTRAP_WATCH=1` to auto-start the watch detached; default only warns.
 
 ## Session Memory and Bootstrap
 
