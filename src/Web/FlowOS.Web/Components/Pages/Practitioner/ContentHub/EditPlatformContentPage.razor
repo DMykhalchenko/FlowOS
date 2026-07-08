@@ -69,15 +69,8 @@ else
         @* ── Title + Slug fields ──────────────────────────────────────── *@
         <EditForm Model="@_model" OnValidSubmit="@SaveAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
-            <FlowField Label="@Localizer["EditContent.FieldTitle"]">
-                <FlowInput Name="page-title" @bind-Value="@_model.Title" Placeholder="@Localizer["EditContent.TitlePlaceholder"]" />
-                <ValidationMessage For="@(() => _model.Title)" />
-            </FlowField>
-            <FlowField Label="@Localizer["EditContent.Slug"]">
-                <FlowInput Name="page-slug" @bind-Value="@_model.Slug" @bind-Value:after="@OnSlugChanged"
-                           Placeholder="@Localizer["EditContent.SlugPlaceholder"]" />
-                <ValidationMessage For="@(() => _model.Slug)" />
-            </FlowField>
+            <FlowLineField Label="@Localizer["EditContent.FieldTitle"]" Name="page-title" @bind-Value="_model.Title" />
+            <FlowLineField Label="@Localizer["EditContent.Slug"]" Name="page-slug" @bind-Value="_model.Slug" @bind-Value:after="OnSlugChanged" />
         </EditForm>
 
         @* ── Block drum ───────────────────────────────────────────────── *@
@@ -88,15 +81,9 @@ else
         @* ── SEO (collapsed by default) ──────────────────────────────── *@
         <details class="ch-seo">
             <summary>@Localizer["EditContent.SeoSummary"]</summary>
-            <FlowField Label="@Localizer["EditContent.MetaTitle"]">
-                <FlowInput Name="page-meta-title" @bind-Value="@_model.MetaTitle" Placeholder="@Localizer["EditContent.MetaTitlePlaceholder"]" />
-            </FlowField>
-            <FlowField Label="@Localizer["EditContent.MetaDescription"]">
-                <FlowInput Name="page-meta-description" @bind-Value="@_model.MetaDescription" Placeholder="@Localizer["EditContent.MetaDescriptionPlaceholder"]" />
-            </FlowField>
-            <FlowField Label="@Localizer["EditContent.OgImageUrl"]">
-                <FlowInput Name="page-og-image" @bind-Value="@_model.OgImageUrl" Placeholder="@Localizer["EditContent.OgImagePlaceholder"]" />
-            </FlowField>
+            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]" Name="page-meta-title" @bind-Value="_model.MetaTitle" />
+            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]" Name="page-meta-description" @bind-Value="_model.MetaDescription" />
+            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]" Name="page-og-image" @bind-Value="_model.OgImageUrl" />
         </details>
 
         @* ── Secondary lifecycle ─────────────────────────────────────── *@
