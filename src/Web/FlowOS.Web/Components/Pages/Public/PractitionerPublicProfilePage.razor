@@ -6,7 +6,12 @@
 @using FlowOS.Web.Practitioner
 @using FlowOS.Web.SEO
 @using System.Globalization
+@using Microsoft.AspNetCore.Components.Authorization
+@using FlowOS.BuildingBlocks.Domain.Platform
+@using FlowOS.Web.Components
+@using FlowOS.Web.Student
 @inject IPractitionerClient Practitioner
+@inject IFollowClient FollowClient
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
 
@@ -87,6 +92,14 @@ else
                     <FlowIcon Name="studio-collaboration" Size="19" />
                     <span>@Localizer["PractitionerPublic.ActionStudios"]</span>
                 </button>
+                @if (_canFollow)
+                {
+                    <button class="pub-ak" disabled="@_followBusy" @onclick="ToggleFollowAsync"
+                            aria-pressed="@(_isFollowing ? "true" : "false")">
+                        <FlowIcon Name="@(_isFollowing ? "check" : "plus")" Size="19" />
+                        <span>@(_isFollowing ? Localizer["PractitionerPublic.ActionFollowing"] : Localizer["PractitionerPublic.ActionFollow"])</span>
+                    </button>
+                }
                 <button class="pub-ak pub-ak-prim">
                     <FlowIcon Name="share" Size="19" />
                     <span>@Localizer["PractitionerPublic.ActionShare"]</span>
@@ -119,9 +132,17 @@ else
 @code {
     [Parameter] public string Slug { get; set; } = "";
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
     private Dictionary<string, object> _nebulaAttrs = [];
 
     private PublicPractitionerProfileDto? Profile { get; set; }
+
+    // Follow (#2189): shown only to an authenticated viewer who is not the profile owner.
+    private PlatformActorId? _viewerId;
+    private bool _canFollow;
+    private bool _isFollowing;
+    private bool _followBusy;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -130,6 +151,44 @@ else
         _nebulaAttrs = css.Length > 0
             ? new Dictionary<string, object> { ["style"] = css }
             : [];
+
+        await ResolveFollowStateAsync();
+    }
+
+    private async Task ResolveFollowStateAsync()
+    {
+        _canFollow = false;
+        _viewerId = null;
+        if (Profile is null || AuthState is null) return;
+
+        var auth = await AuthState;
+        var claim = auth.User.FindFirst(FlowClaimTypes.PlatformActorId)?.Value;
+        if (claim is null || !Guid.TryParse(claim, out var guid)) return;
+
+        var viewer = new PlatformActorId(guid);
+        // No self-follow: the owner viewing their own public page gets no Follow control.
+        if (viewer.Value == Profile.ActorId) return;
+
+        _viewerId = viewer;
+        _canFollow = true;
+        _isFollowing = await FollowClient.IsFollowingActorAsync(viewer, new PlatformActorId(Profile.ActorId), CancellationToken.None);
+    }
+
+    private async Task ToggleFollowAsync()
+    {
+        if (_followBusy || _viewerId is null || Profile is null) return;
+
+        _followBusy = true;
+        var target = !_isFollowing;
+        try
+        {
+            await FollowClient.SetFollowingActorAsync(_viewerId.Value, new PlatformActorId(Profile.ActorId), target, CancellationToken.None);
+            _isFollowing = target;
+        }
+        finally
+        {
+            _followBusy = false;
+        }
     }
 
     private string Initials => Profile is null ? "?"

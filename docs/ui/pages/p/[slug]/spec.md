@@ -136,6 +136,29 @@ threshold checks all happen in the booking flow / Booking context, not here.
 
 ---
 
+## Follow action (#2189, TRC-FOLLOW-001)
+
+The `pub-plate` quick-actions toolbar carries a **Follow / Unfollow** toggle
+(«стежити» ↔ «не стежити») alongside the existing Share action. It backs the
+generalized actor-follow edge (`FollowEdge`): a follower subscribes to this
+practitioner's upcoming **Intents (Намір)**, folding them into the follower's
+Актуальне feed («відстежувані» — see the feed spec / `DefaultActiveFeedStore`).
+
+- **Placement**: a secondary `pub-ak` button in the existing `pub-plate` toolbar —
+  **not** a new button row. Share stays the emphasized action (`pub-ak-prim`);
+  Follow is an equal secondary. This is the public storefront's action toolbar,
+  distinct from the own-profile edit surface's retired button row (§5a / #2131).
+- **Visibility**: rendered **only** for an authenticated viewer who is **not** the
+  profile owner. Anonymous viewers (the page is `anon`) and self-view do not see it.
+- **Interaction**: one tap toggles follow state; no confirmation dialog (matches the
+  follow model — silent, idempotent Follow/Unfollow). State (`стежити` vs `не
+  стежити`) is read via `IsFollowingQuery`; the button reflects the current state and
+  flips optimistically on tap. Full state set (default/hover/focus-visible/active).
+- **Trust boundary**: Follow is a **visibility subscription, not a trust signal** — it
+  exposes only already-public Intents and grants no delivery channel. It therefore
+  does **not** breach the no-trust-signal rule of this page (§ trust-signal boundary;
+  DEC-035). A follower count is **not** shown.
+
 ## States
 
 | State | Trigger | Behaviour |
@@ -176,7 +199,7 @@ discoverable, and the page must not confirm it exists.
 - Build the page as Tenant-Mobile archetype (§4.1) with Tenant-Desktop enhancement.
 - Add the **discipline-tag chip** component to `component-catalog.md`.
 - Wire session `ClassCard` actions and the CTA into `/book/{sessionId}`.
-- Reserve a follow/notify affordance for the no-sessions state (no implementation).
+- ~~Reserve a follow/notify affordance for the no-sessions state (no implementation).~~ **Done (#2189)** — Follow/Unfollow toggle in the `pub-plate` toolbar (see *Follow action* above).
 - Add `/p/{slug}` share + Open Graph metadata.
 
 ---
