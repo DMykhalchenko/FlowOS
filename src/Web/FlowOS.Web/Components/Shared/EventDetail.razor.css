@@ -78,6 +78,9 @@
 .ev-row-tx { flex: 1; min-width: 0; font-size: 14px; color: var(--sumi); }
 .ev-row-rt { font-size: 13px; color: var(--sumi-3); white-space: nowrap; }
 
+/* price (#2245) — the amount reads as a value (medium weight); a free class is take-tinted. */
+.ev-row--price .ev-row-tx { font-weight: 600; }
+
 /* capacity meter — line track + take fill (no fill slab) */
 .ev-cap { display: flex; flex-direction: column; gap: 8px; }
 

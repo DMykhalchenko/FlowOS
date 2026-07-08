@@ -1289,14 +1289,8 @@
   <data name="Calendar.DayEmpty" xml:space="preserve">
     <value>У цей день немає подій.</value>
   </data>
-  <data name="Calendar.OpenFeed" xml:space="preserve">
-    <value>Відкрити у стрічці</value>
-  </data>
   <data name="Calendar.DayMenuSub" xml:space="preserve">
-    <value>Запустити фід</value>
-  </data>
-  <data name="Calendar.DayTypeSchedule" xml:space="preserve">
-    <value>розклад дня</value>
+    <value>Заняття дня</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Тиждень</value>

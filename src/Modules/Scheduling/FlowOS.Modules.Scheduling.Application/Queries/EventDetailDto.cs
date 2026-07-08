@@ -14,5 +14,7 @@ public sealed record EventDetailDto(
     string Status,
     // The hall (зал) this slot is held in, resolved from HallId (#2096); null = no specific hall.
     string? HallName,
+    // The slot's price in kopecks (#2245): null = no price set, 0 = free class, >0 = paid.
+    long? PriceKopecks = null,
     // The discipline taxonomy slug carried on the slot (#2150); the caller resolves its element hue.
     string? Discipline = null);

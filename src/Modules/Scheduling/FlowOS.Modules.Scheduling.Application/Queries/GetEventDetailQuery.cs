@@ -52,6 +52,7 @@ public sealed class GetEventDetailHandler
             slot.Capacity,
             slot.Status.ToString(),
             hallName,
+            slot.PriceKopecks,
             slot.Discipline);
     }
 }

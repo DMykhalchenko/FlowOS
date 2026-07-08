@@ -18,12 +18,14 @@ The calendar — **month grid** and **week** views in one component (§4a: "Ти
 |---|---|---|---|
 | `Mode` | `CalendarMode` | `Month` | `Month` (grid) / `Week` (feed-barrel day list). |
 | `LoadItems` | `Func<DateTimeOffset,DateTimeOffset,Task<IReadOnlyList<TItem>>>` | — | **EditorRequired.** Window loader. |
-| `OnDateClick` | `EventCallback<DateOnly>` | — | Month: date → drill-in. |
-| `OnItemSelected` | `EventCallback<TItem>` | — | Week: item → detail. |
+| `OnDateClick` | `EventCallback<DateOnly>` | — | Month: date → opens the day-panel (that day's classes as rows). |
+| `OnItemSelected` | `EventCallback<TItem>` | — | A **class** was selected (a week row, or a row in the month day-panel) → the host opens **EventDetail**. |
 | `EmptyMessage` | `string` | "" | Quiet empty note (calendar keeps its shape). |
 | `Role` | `CalendarRole` | `Consumer` | Selects the day-menu's last item: `Creator` (teacher/host) → «Створити заняття» pre-dated to the day (`/admin/schedule/new?date=`); `Consumer` (student) → «Знайти заняття» (`/discover`). |
 
-`@typeparam TItem : IEventFeedItem`. The day mini-menu's **last item is a role-specific assist** (§5): a creator gets a «Створити заняття» row that opens the create form pre-dated to the selected day; a consumer gets a «Знайти заняття» row into discovery.
+`@typeparam TItem : IEventFeedItem`. The day-panel's **last item is a role-specific assist** (§5): a creator gets a «Створити заняття» row that opens the create form pre-dated to the selected day; a consumer gets a «Знайти заняття» row into discovery.
+
+**Selecting a class opens EventDetail, not a typed feed (ratified, smith 2026-07-08, #2245 — supersedes the "type-menu → typed feed of the day" drill this spec used to describe).** In both representations the terminal click is a **single class**, and it opens the [`EventDetail`](../EventDetail/spec.md) panel (Title · price · booking CTA) — the host wraps `FlowCalendar` in a `FlowMasterDetail` (`Sheet="true"`) and renders `EventDetail` in its `Detail` slot on `OnItemSelected`, exactly as `pages/me/feed` does. FlowCalendar itself is generic (`TItem`) and never references EventDetail — it only raises the selected item.
 
 ## Header controls
 
@@ -35,17 +37,17 @@ Header = **`‹ [Тиждень | Місяць] ›`** — the **Week/Month togg
 - **Day number fixed at the top** of every cell — identical baseline across the row (numbers never shift when event counts differ).
 - Below it, **event lines stack vertically**, one per event, **coloured per feed-type** via `IFeedItem.Kind` — schedule `--take` · payment `--ouchre` · students `--ai`; other kinds fall back to the discipline element accent — **up to 5**; remainder → a small **`+N`**.
 - **Today = take number**; the **active date is lifted by tone** (raised tonal plane `--paper-2`/`--sel`), **never a border or shadow**.
-- **Drill-in in separate steps:** date → mini-menu (squircle type-icons + text + count) → launch that typed feed. Narrow → bottom-sheet; wide → master-detail; the launched feed never coexists with the calendar on narrow.
+- **Drill-in in separate steps:** date → **day-panel listing that day's classes as feed rows** (person-focus row law, §6) + the role-specific assist row → selecting a class raises `OnItemSelected` (the panel closes) → the host opens **EventDetail**. Narrow → bottom-sheet; wide → master-detail; the detail never coexists with the day-panel on narrow (only one is open at a time). *(Pre-#2245 the panel was a type-group mini-menu that launched a typed feed of the day — retired: the terminal target is now a single class's EventDetail.)*
 - **Mobile:** calendar **full-screen up to the dock** until a date is selected; on selection a **bottom-sheet slides up and pushes the calendar to the top half** (~50/50; never an overlay). Deselect → expands back. The grid **reserves space above the floating dock** (never overlapped, §4a).
 
 ## Behaviour — Week
 
-- Feed-barrel day list (perspective day rows), items selectable → detail. Same data as Month.
+- Feed-barrel day list (perspective day rows), items selectable → **EventDetail** (via `OnItemSelected`). Same data as Month.
 
 ## Composition
 
 - **Composes:** `FlowFeedItem` (drill-in feed / week rows), `FlowIcon` squircle type-icons (mini-menu), `FlowSegmented` (Week/Month toggle).
-- **Composed by:** `/calendar` shell (Host home), the recurrence picker (§4a).
+- **Composed by:** `/calendar` (consumer) + `/practitioner/calendar` (host) shells — each wraps it in `FlowMasterDetail` + `EventDetail` (#2245); the recurrence picker (§4a).
 
 ## Discrepancies / backlog
 

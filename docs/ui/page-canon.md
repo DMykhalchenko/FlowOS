@@ -33,7 +33,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 - **Wider → MASTER-DETAIL.** On large screens the content "floats": panels are separated by a **fading line + light**, not panel-boxes or drop-shadow; the dock sits below the window with a gap.
 - **The feed gives one experience everywhere.** A feed is always **one mobile column wide (~375–400px)** — on mobile it is the full screen; on web it is a **fixed mobile-width column**, never stretched. The **non-feed pane is elastic** (`flex:1`); e.g. on the calendar surface the calendar is elastic and the day-feed is the fixed feed column.
 - Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same feed/detail component on both.
-- A launched feed never coexists with the calendar on narrow.
+- The day-panel and the event detail never coexist with the calendar on narrow — exactly one drill-in surface is open at a time.
 
 ## 3. Navigation = movement TOWARD (TRC-FEED-PROJECTION-001 F2)
 
@@ -42,7 +42,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 ## 4. Calendar = the planning desktop (TRC-CALENDAR-001)
 
-The calendar is the "desktop with links": a month grid where each day cell carries **type-spines** (feed-type indicators). Drill-in is separate steps: **date → mini-menu (squircle type-icons + text + count) → launch the typed feed**, placed by the layout law (narrow = bottom-sheet, wide = master-detail). It is a projection of the feed, not a parallel calendar component.
+The calendar is the "desktop with links": a month grid where each day cell carries **type-spines** (feed-type indicators). Drill-in is separate steps: **date → day-panel (that day's classes as feed rows + a role assist) → selecting a class opens its EventDetail** (Title · price · booking — component-canon §5/§6b, #2245), placed by the layout law (narrow = bottom-sheet, wide = master-detail). It is a projection of the feed, not a parallel calendar component.
 
 **Home landing = Стрічка, not the calendar.** Every facet lands in the **Стрічка** («Актуальне») after sign-in — the calendar is the higher-level *planning* surface reached from the dock, not the login destination (owner decision, #2230; supersedes the earlier "Calendar as home" framing). Both the login redirect and the `/` route resolve to `/me/feed`.
 
@@ -82,7 +82,7 @@ The **feed + calendar is the universal operational surface**. Domain modules (CR
 
 | Survives as a route | Becomes a feed/calendar projection |
 |---|---|
-| Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→menu→feed, with next-move actions |
+| Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→day-feed→event detail, with next-move actions |
 | Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
 | **`/admin/*` stays** — direct management / admin-only operations (slot scheduling, bulk actions, configuration) keep dedicated screens (TRC-IA-NAV-001 §4–5) | Operationally the same entities also live in the feed for "what's available now" |
 
