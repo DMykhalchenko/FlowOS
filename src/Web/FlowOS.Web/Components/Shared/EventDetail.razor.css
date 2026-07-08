@@ -46,6 +46,13 @@
     color: var(--sumi-2);
 }
 
+/* Follow / edit affordances sit inline after the studio·city (ctx) and the discipline
+   (sub); Razor collapses the whitespace, so separate them explicitly (#2120 item 8). */
+.ev-hero-ctx .flow-btn-link,
+.ev-hero-sub .flow-btn-link {
+    margin-left: 8px;
+}
+
 /* info line-rows */
 .ev-rows { display: flex; flex-direction: column; }
 
