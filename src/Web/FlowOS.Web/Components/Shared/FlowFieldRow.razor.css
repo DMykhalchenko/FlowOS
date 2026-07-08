@@ -18,3 +18,19 @@
 .flow-field-two ::deep .flow-field:last-child {
     padding-left: 16px;
 }
+
+/* Line-field (FlowLineField, .lf) two-up — the §4a canon pairs numerics as line-rows (Ціна/На складі,
+   Занять/Строк), so the divider law applies to .lf children exactly as it does to boxed .flow-field. */
+.flow-field-two ::deep .lf {
+    flex: 1;
+    min-width: 0;
+}
+
+.flow-field-two ::deep .lf:first-child {
+    border-right: 1px solid var(--line-1);
+    padding-right: 16px;
+}
+
+.flow-field-two ::deep .lf:last-child {
+    padding-left: 16px;
+}

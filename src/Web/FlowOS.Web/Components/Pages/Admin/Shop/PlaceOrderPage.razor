@@ -26,7 +26,8 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["PlaceOrder.FormAria"]">
+        @* Fields on tone inside FlowCreatePanel — no inner .flow-panel plate (#2041 / §0, #2197). *@
+        <section aria-label="@Localizer["PlaceOrder.FormAria"]">
             <FlowForm>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
@@ -35,7 +36,11 @@
 
                 @if (_lineItems.Count > 0)
                 {
-                    <FlowField Label="@Localizer["PlaceOrder.LineItems"]">
+                    @* The line-items list is the §4a «Учасники»-style row group: label eyebrow + rows
+                       (product · price · compact qty · remove). The qty keeps a compact boxed spinner —
+                       an inline list control, not a form line-field. *@
+                    <div class="flow-line-items-group">
+                        <span class="flow-line-items-label">@Localizer["PlaceOrder.LineItems"]</span>
                         <div class="flow-line-items">
                             @foreach (var item in _lineItems)
                             {
@@ -58,7 +63,7 @@
                                 </div>
                             }
                         </div>
-                    </FlowField>
+                    </div>
                 }
 
                 <FlowProductPicker TenantId="@_tenantId.Value"

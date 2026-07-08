@@ -24,6 +24,32 @@ public sealed class FlowSegmentedTests : FlowOSTestContext
         Assert.DoesNotContain("seg-on", buttons[1].ClassList);
     }
 
+    // §4a form primitive (#2197): an optional field label lets a segmented sit in a flat line-field form
+    // (Product «Статус», Membership «Тип») without a per-page external-label wrapper.
+    [Fact]
+    public void Label_RendersFieldEyebrow_AboveControl()
+    {
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Label, "Статус")
+            .Add(c => c.Items, ["В продажу", "Прихований"])
+            .Add(c => c.ActiveIndex, 0)
+            .Add(c => c.Filled, true));
+
+        var label = cut.Find(".seg-label");
+        Assert.Equal("Статус", label.TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoLabel_RendersNoEyebrow()
+    {
+        var cut = Render<FlowSegmented>(p => p
+            .Add(c => c.Items, ["За кількістю", "Безліміт"])
+            .Add(c => c.ActiveIndex, 0)
+            .Add(c => c.Filled, true));
+
+        Assert.Empty(cut.FindAll(".seg-label"));
+    }
+
     [Fact]
     public void ClickingOption_RaisesActiveIndexChanged()
     {

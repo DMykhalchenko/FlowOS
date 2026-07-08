@@ -1,5 +1,16 @@
 /* ── FlowSegmented: state-as-moving-line toggle (TRC-UI-CONTROLS-001) ── */
 
+/* §4a field label — quiet eyebrow above the control, matching FlowLineField's floated label tone so a
+   segmented field reads as one more line-row in a flat form. */
+.seg-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
 .seg {
     position: relative;
     display: inline-flex;

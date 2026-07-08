@@ -36,6 +36,29 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Equal("2026-07-15T14:30", captured);
     }
 
+    // §4a form primitive (#2197): an optional field label lets a datetime field self-label in a flat
+    // line-field form (Membership validity range) instead of an external FlowField wrapper.
+    [Fact]
+    public void Label_RendersFieldEyebrow()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Label, "Діє з")
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Equal("Діє з", cut.Find(".dtf-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoLabel_RendersNoEyebrow()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Empty(cut.FindAll(".dtf-label"));
+    }
+
     // #2066 — the whole native field must open the picker, not just the calendar glyph: the picker
     // indicator is stretched to cover the entire input (inset: 0) and made transparent.
     [Fact]

@@ -40,7 +40,8 @@ else
         </Toolbar>
 
         <Master>
-            <section class="flow-panel" aria-label="@Localizer["MembershipList.FilterAria"]">
+            @* Filter on tone — no boxed .flow-panel plate (#2041 / §0, #2197). *@
+            <section aria-label="@Localizer["MembershipList.FilterAria"]">
                 <h2>@Localizer["MembershipList.FilterByClient"]</h2>
                 <FlowClientPicker TenantId="@_tenantId!.Value"
                                   Selected="@_selectedClient"
@@ -132,13 +133,11 @@ else
                         else
                         {
                             <div class="flow-form-col">
-                                <FlowField Label="@Shared["Common.ReasonCode"]">
-                                    <FlowInput Name="suspend-reason"
+                                <FlowLineField Label="@Shared["Common.ReasonCode"]"
+                                               Name="suspend-reason"
                                                Value="@_suspendReasonCode"
                                                ValueExpression="@(() => _suspendReasonCode)"
-                                               ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)"
-                                               Placeholder="@Localizer["MembershipList.ReasonCodePlaceholder"]" />
-                                </FlowField>
+                                               ValueChanged="@(v => _suspendReasonCode = v ?? string.Empty)" />
                                 <div class="flow-action-row">
                                     <FlowButton Text="@(_isSuspending ? Localizer["MembershipList.Suspending"] : Localizer["MembershipList.ConfirmSuspend"])"
                                                 Icon="pause_circle"
