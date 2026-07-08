@@ -4,12 +4,54 @@ its docs/ui canon so the agent reads it and updates the canon SPEC-FIRST if the 
 changes (#2258 — the docs/ui canon-check hard gate, AGENTS.md). Complements the pre-commit
 canon-check (which catches drift at commit time) by surfacing the canon at edit time.
 
-Non-blocking (PostToolUse; prints a pointer to stdout, never blocks), deduped per surface
-per session (so it doesn't repeat on every edit to the same file), and fail-open.
+This is a reactive SAFETY NET, not the preventive gate: PostToolUse fires *after* the edit,
+so it can't enforce read-canon-first — that stays the frontend-ux skill's job. It just makes
+sure the right canon is in view. Non-blocking, deduped per surface per session, fail-open.
 """
 import json
 import os
+import re
 import sys
+
+
+def resolve_canon(root, fp):
+    """Return the canon reminder for a src/Web UI surface, or None if not applicable.
+
+    Component (docs/ui/components/<Name>/ exists) → the concrete component canon path.
+    Page → resolve the canon by the file's own `@page "/route"` directive (a class name like
+    CalendarPage can't map to a route, so grep the route instead). Else a best-effort pointer.
+    """
+    fp = fp.replace("\\", "/")
+    if "src/Web/" not in fp or not (fp.endswith(".razor") or fp.endswith(".razor.css")):
+        return None
+    stem = os.path.basename(fp).removesuffix(".css").removesuffix(".razor")
+    if not stem:
+        return None
+
+    if os.path.isdir(os.path.join(root, "docs/ui/components", stem)):
+        canon = f"docs/ui/components/{stem}/ (spec.md + mockup.html + component-canon.md §)"
+        resolve = f"flowos canon {stem}"
+    else:
+        route = None
+        try:
+            with open(os.path.join(root, fp), encoding="utf-8", errors="ignore") as fh:
+                m = re.search(r'@page\s+"([^"]+)"', fh.read())
+                if m:
+                    route = m.group(1)
+        except Exception:
+            pass
+        if route:
+            canon = f"its page canon at docs/ui/pages/… for route {route}"
+            resolve = f"flowos canon {route}"
+        else:
+            canon = f"docs/ui/components/{stem}/ (if a component) or its page canon via the file's @page route"
+            resolve = f"flowos canon {stem}  # or the @page route"
+
+    return (
+        f"📐 docs/ui canon-check ({stem}): read {canon} for this surface. "
+        f"If the design changes, update the canon SPEC-FIRST (mockup + spec + §) — never a parallel mockup "
+        f"(AGENTS.md hard gate). Resolve with '{resolve}'."
+    )
 
 
 def main():
@@ -19,16 +61,13 @@ def main():
     except Exception:
         return 0
 
-    fp = (ti.get("file_path") or ti.get("notebook_path") or "").replace("\\", "/")
-    if "src/Web/" not in fp:
-        return 0
-    if not (fp.endswith(".razor") or fp.endswith(".razor.css")):
+    fp = ti.get("file_path") or ti.get("notebook_path") or ""
+    root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
+    message = resolve_canon(root, fp)
+    if not message:
         return 0
 
-    root = os.environ.get("CLAUDE_PROJECT_DIR", ".")
-    stem = os.path.basename(fp).removesuffix(".css").removesuffix(".razor")
-    if not stem:
-        return 0
+    stem = os.path.basename(fp.replace("\\", "/")).removesuffix(".css").removesuffix(".razor")
 
     # Dedupe per session + surface so the reminder lands once per surface, not per keystroke.
     session = str(payload.get("session_id") or "s")
@@ -45,16 +84,7 @@ def main():
     except Exception:
         pass
 
-    if os.path.isdir(os.path.join(root, "docs/ui/components", stem)):
-        canon = f"docs/ui/components/{stem}/ (spec.md + mockup.html + component-canon.md §)"
-    else:
-        canon = f"its page canon under docs/ui/pages/… (resolve with 'flowos canon {stem}'), or docs/ui/components/{stem}/ if it's a component"
-
-    sys.stdout.write(
-        f"📐 docs/ui canon-check ({stem}): read {canon} for this surface. "
-        f"If the design changes, update the canon SPEC-FIRST (mockup + spec + §) — never a parallel mockup "
-        f"(AGENTS.md hard gate). Resolve with 'flowos canon {stem}'.\n"
-    )
+    sys.stdout.write(message + "\n")
     return 0
 
 
