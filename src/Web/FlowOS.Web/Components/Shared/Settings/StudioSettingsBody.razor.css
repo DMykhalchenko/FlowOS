@@ -227,41 +227,8 @@
 .ssb-opt.sel { color: var(--take); font-weight: 600; }
 .ssb-opt .tick { color: var(--take); }
 
-/* ── Provider line-rows (§2 Switch, §4 no pill badge) ── */
-.ssb-prow {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 11px 0;
-    min-height: 44px;
-}
-
-.ssb-prow + .ssb-prow { border-top: 1px solid var(--line); }
-
-.ssb-prow .pname {
-    flex: 1;
-    font-size: 15px;
-    color: var(--sumi);
-}
-
-.ssb-prow .pstat {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--sumi-3);
-}
-
-.ssb-prow .pstat.on { color: var(--take); }
-
-.ssb-prow .pstat .d {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-}
-
-/* Switch — 44px touch area, 40×22 visual track (§2) */
+/* ── Provider switch — rendered as the trailing control of an AssistRow (component-canon §6a).
+   44px touch area, 40×22 visual track (§2 Switch, §4 no pill badge). ── */
 .ssb-sw {
     position: relative;
     width: 44px;

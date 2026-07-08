@@ -26,7 +26,7 @@ The body carries **only controls** (§4a — hint text moves to the Guide panel)
 | **Business info** | Street address · City *(2-col row)* · Phone (`tel`) · Timezone (`select`) | `FlowLineField` line-rows; Timezone = line **Select** (line + chevron, no box) |
 | **Google Business Profile** | GBP URL (`url`) | `FlowLineField` line-row |
 | **Disciplines welcomed** | Multi-select of taxonomy disciplines the *space* welcomes, grouped by element | `DisciplineChips` (flat chip wrap, element-colour signal, **no box, no checkbox grid**) |
-| **Sign-in providers** | Google / Facebook enable-disable (each rendered only when its auth scheme is configured server-side) | Line-row: provider name + canon **Switch** (§2) |
+| **Sign-in providers** | Google / Facebook enable-disable (each rendered only when its auth scheme is configured server-side) | **`AssistRow`** (§6a) — icon avatar · provider title · Enabled/Disabled detail · canon **Switch** (§2) as the trailing control |
 
 ## API
 
@@ -44,7 +44,7 @@ No `RenderFragment` slots. The **drum** (category selector) and the **contextual
 - **Line fields, not boxed inputs.** Each text field is a `FlowLineField`: bottom line only, **floating label**, live grow-underline (`scaleX 0→1` from centre) on focus, input **≥ 16px** (no iOS auto-zoom), touch target ≥ 44px. Timezone is the line **Select** (line + chevron). **The Select's dropdown is a custom floating menu of canon-styled line-row items** (quiet tonal menu, hover/selected wash + ✓ on the active item) — **never a native `<select>`/`<option>`**, whose option list browsers render OS-default (unstyled). `FlowSelect` must render its own menu so the select-items carry canon styling.
 - **Completeness = a status line** (§4): `--take` dot + «Все заповнено» when complete; `--ouchre` dot + text + a quiet list of the remaining fields when not. No подложка, no `.flow-panel`, no `flow-warning-list` box.
 - **Disciplines welcomed = `DisciplineChips`** (§2): a flat, logically-ordered chip wrap; each selected discipline tones in **its element colour** (`--wood/--fire/--earth/--metal/--water`) — colour is the only signal, the element is never labelled. Replaces the raw `<fieldset>` + `<input type="checkbox">` grid.
-- **Providers = line-rows** (§2 / §4): provider name + a canon **Switch** (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`). No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
+- **Providers = `AssistRow` rows** (§6a): each provider is an inline-action row on the shared row-law — icon avatar (`link`) · provider title · Enabled/Disabled detail line · a canon **Switch** as the **trailing** affordance (track tone `--paper-deep` off / `--take-lo` on; knob `--sumi-4 → --take`), replacing the chevron. Instant-apply. No enabled/disabled **pill badge** (status is colour + text, never a filled pill), no destructive full-width button.
 - **Actions live on the contextual dock, not in the body** (§4 / §4a): the surface's **Зберегти** (take accent) persists the dirty sections; **Закрити** and **Guide** flank it. **No stack of full-width `flow-form-actions` buttons** inside the body.
 - **Guide panel** (§4a): the current inline hints — timezone help, GBP intro, disciplines intro — are **hidden by default** and revealed by **Guide** as a `--paper-2` strip under the top panel. The detail carries only controls.
 

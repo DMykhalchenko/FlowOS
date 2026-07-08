@@ -1,7 +1,8 @@
-@* Security category body (page-canon §security): linked-account status + native POST link/unlink
-   forms. Self-contained — loads logins via UserManager. Native forms full-page POST unchanged inside
-   the interactive surface. Shared by the settings surface and the /account/settings/security
-   deep-link fallback. *@
+@* Security category body (page-canon §security, component-canon §6a): linked-account rows on the
+   shared AssistRow row-law — icon avatar · provider title · linked-state detail · native POST
+   link/unlink form as the trailing action (no chevron-nav, no .flow-panel card). Self-contained —
+   loads logins via UserManager. Native forms full-page POST unchanged inside the interactive surface.
+   Shared by the settings surface and the /account/settings/security deep-link fallback. *@
 
 @using Microsoft.AspNetCore.Identity
 @inject UserManager<FlowOS.Modules.Platform.Domain.Identity.FlowOSUser> UserManager
@@ -14,52 +15,59 @@
     <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@StatusMessage</p>
 }
 
-<section class="flow-panel" aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
-    <h2>@Localizer["SecuritySettings.LinkedAccounts"]</h2>
+<section aria-label="@Localizer["SecuritySettings.LinkedAccounts"]">
+    <div class="sec-head">
+        <span class="lbl">@Localizer["SecuritySettings.LinkedAccounts"]</span>
+        <span class="rule" aria-hidden="true"></span>
+    </div>
 
     @if (_logins is null)
     {
-        <p class="flow-muted">@Shared["Common.Loading"]</p>
+        <p class="sec-loading" aria-busy="true">@Shared["Common.Loading"]</p>
     }
     else
     {
         var googleLinked = _logins.Any(l => l.LoginProvider == "Google");
         var facebookLinked = _logins.Any(l => l.LoginProvider == "Facebook");
 
-        <div class="security-provider-row">
-            <span class="security-provider-name">Google</span>
-            @if (googleLinked)
-            {
-                <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
-                <form method="post" action="/account/unlink-google" class="security-provider-action">
-                    <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
-                </form>
-            }
-            else
-            {
-                <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
-                <form method="post" action="/account/link-google" class="security-provider-action">
-                    <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkGoogle"]</button>
-                </form>
-            }
-        </div>
+        <div class="sec-list">
+            <AssistRow Icon="link"
+                       Title="Google"
+                       Detail="@(googleLinked ? Localizer["SecuritySettings.Linked"] : Localizer["SecuritySettings.NotLinked"])">
+                <Trailing>
+                    @if (googleLinked)
+                    {
+                        <form method="post" action="/account/unlink-google">
+                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" action="/account/link-google">
+                            <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkGoogle"]</button>
+                        </form>
+                    }
+                </Trailing>
+            </AssistRow>
 
-        <div class="security-provider-row">
-            <span class="security-provider-name">Facebook</span>
-            @if (facebookLinked)
-            {
-                <span class="security-badge security-badge-linked">@Localizer["SecuritySettings.Linked"]</span>
-                <form method="post" action="/account/unlink-facebook" class="security-provider-action">
-                    <button type="submit" class="flow-btn-link flow-btn-danger">@Localizer["SecuritySettings.Unlink"]</button>
-                </form>
-            }
-            else
-            {
-                <span class="security-badge">@Localizer["SecuritySettings.NotLinked"]</span>
-                <form method="post" action="/account/link-facebook" class="security-provider-action">
-                    <button type="submit" class="flow-btn-link">@Localizer["SecuritySettings.LinkFacebook"]</button>
-                </form>
-            }
+            <AssistRow Icon="link"
+                       Title="Facebook"
+                       Detail="@(facebookLinked ? Localizer["SecuritySettings.Linked"] : Localizer["SecuritySettings.NotLinked"])">
+                <Trailing>
+                    @if (facebookLinked)
+                    {
+                        <form method="post" action="/account/unlink-facebook">
+                            <button type="submit" class="sec-edit sec-edit--danger">@Localizer["SecuritySettings.Unlink"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form method="post" action="/account/link-facebook">
+                            <button type="submit" class="sec-edit">@Localizer["SecuritySettings.LinkFacebook"]</button>
+                        </form>
+                    }
+                </Trailing>
+            </AssistRow>
         </div>
     }
 </section>

@@ -163,22 +163,21 @@
                 </div>
                 @foreach (var provider in ConfiguredProviders)
                 {
-                    <div class="ssb-prow">
-                        <span class="pname">@provider.Name</span>
-                        <span class="pstat @(provider.Enabled ? "on" : "")">
-                            <span class="d" aria-hidden="true"></span>
-                            @(provider.Enabled ? Localizer["StudioSettings.Enabled"] : Localizer["StudioSettings.Disabled"])
-                        </span>
-                        <button type="button"
-                                class="ssb-sw @(provider.Enabled ? "on" : "")"
-                                role="switch"
-                                aria-checked="@(provider.Enabled ? "true" : "false")"
-                                aria-label="@provider.Name"
-                                disabled="@_isProviderSaving"
-                                @onclick="@(() => provider.ToggleAsync())">
-                            <span class="knob" aria-hidden="true"></span>
-                        </button>
-                    </div>
+                    <AssistRow Icon="link"
+                               Title="@provider.Name"
+                               Detail="@(provider.Enabled ? Localizer["StudioSettings.Enabled"] : Localizer["StudioSettings.Disabled"])">
+                        <Trailing>
+                            <button type="button"
+                                    class="ssb-sw @(provider.Enabled ? "on" : "")"
+                                    role="switch"
+                                    aria-checked="@(provider.Enabled ? "true" : "false")"
+                                    aria-label="@provider.Name"
+                                    disabled="@_isProviderSaving"
+                                    @onclick="@(() => provider.ToggleAsync())">
+                                <span class="knob" aria-hidden="true"></span>
+                            </button>
+                        </Trailing>
+                    </AssistRow>
                 }
             </section>
         }

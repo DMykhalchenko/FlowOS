@@ -11,16 +11,21 @@ namespace FlowOS.Tests.Component;
 public sealed class RolesSettingsBodyTests : FlowOSTestContext
 {
     [Fact]
-    public void MultiFacetUser_SeesActiveRoleSwitch_WithARowPerHeldFacet()
+    public void MultiFacetUser_SeesActiveRoleSwitch_WithAnAssistRowPerHeldFacet()
     {
         // Student (implicit) + Teacher + Host = 3 held facets.
         var cut = RenderFor(teacher: true, host: true);
 
         Assert.Single(cut.FindAll(".active-role-switch"));
-        // 3 rows: the current facet is a non-interactive indicator (div), the other two are buttons (#2118).
-        Assert.Equal(3, cut.FindAll(".active-role-row").Count);
-        Assert.Equal(2, cut.FindAll("button.active-role-row").Count);
-        Assert.Single(cut.FindAll("div.active-role-row.is-current"));
+        // 3 AssistRows: the current facet is a static indicator row (#2118), the other two are
+        // interactive switch buttons. The rows now ride the shared AssistRow row-law (§6a).
+        Assert.Equal(3, cut.FindAll(".active-role-switch .asr").Count);
+        Assert.Equal(2, cut.FindAll(".active-role-switch button.asr").Count);
+
+        // The current (held) facet is a static row carrying a trailing check — state, not an action.
+        var current = cut.Find(".active-role-switch div.asr.asr--static");
+        Assert.NotNull(current.QuerySelector(".active-role-current"));
+        Assert.Empty(current.QuerySelectorAll(".asr-chev"));
     }
 
     [Fact]
@@ -38,7 +43,7 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         var cut = RenderFor(teacher: true, host: false);   // Student + Teacher
         var state = Services.GetRequiredService<ActiveFacetState>();
 
-        var teacherRow = cut.FindAll("button.active-role-row")
+        var teacherRow = cut.FindAll(".active-role-switch button.asr")
             .Single(b => b.TextContent.Contains("Teacher"));
         teacherRow.Click();
 

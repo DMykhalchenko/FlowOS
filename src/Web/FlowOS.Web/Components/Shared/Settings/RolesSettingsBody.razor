@@ -12,27 +12,33 @@
     @if (_heldFacets.Count > 1)
     {
         <section class="active-role-switch" aria-label="@Localizer["Roles.ActiveRole.Title"]">
-            <h2 class="active-role-title">@Localizer["Roles.ActiveRole.Title"]</h2>
+            <div class="active-role-head">
+                <span class="lbl">@Localizer["Roles.ActiveRole.Title"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
             <div class="active-role-rows">
                 @foreach (var option in _heldFacets)
                 {
                     var facet = option;
                     @if (facet.Facet == _activeFacet)
                     {
-                        @* Current role — an indicator, not a button (#2057): you can't "switch to" the role
-                           you're already in; only the OTHER roles are actionable. *@
-                        <div class="active-role-row is-current" aria-current="true">
-                            <span class="active-role-lbl">@facet.Label</span>
-                            <FlowIcon Name="check" Size="16" />
-                        </div>
+                        @* Current role — an indicator, not an action (#2057): you can't "switch to" the
+                           role you're already in. A static AssistRow with a check as the trailing
+                           affordance (component-canon §6a) marks the held state; only the OTHER roles are
+                           actionable rows. *@
+                        <AssistRow Icon="@FacetIcon(facet.Facet)" Title="@facet.Label">
+                            <Trailing>
+                                <span class="active-role-current" aria-current="true">
+                                    <FlowIcon Name="check" Size="16" />
+                                </span>
+                            </Trailing>
+                        </AssistRow>
                     }
                     else
                     {
-                        <button type="button"
-                                class="active-role-row"
-                                @onclick="() => SwitchTo(facet.Facet)">
-                            <span class="active-role-lbl">@facet.Label</span>
-                        </button>
+                        <AssistRow Icon="@FacetIcon(facet.Facet)"
+                                   Title="@facet.Label"
+                                   OnClick="@(() => SwitchTo(facet.Facet))" />
                     }
                 }
             </div>
@@ -121,4 +127,11 @@
         ActiveFacet.SetFacet(facet);
         Nav.NavigateTo(FacetRoutes.Home(facet));
     }
+
+    private static string FacetIcon(AppFacet facet) => facet switch
+    {
+        AppFacet.Teacher => "teacher-profile",
+        AppFacet.Host => "studio-collaboration",
+        _ => "profile"
+    };
 }
