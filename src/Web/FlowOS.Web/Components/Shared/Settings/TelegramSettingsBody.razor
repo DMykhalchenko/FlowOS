@@ -1,6 +1,8 @@
-@* Telegram category body (page-canon settings): bot connect/disconnect + status. Self-contained —
-   loads/saves via ITelegramAdminClient. Shared by the admin settings drum and the
-   /admin/settings/telegram deep-link fallback. *@
+@* Telegram category body (page-canon settings, component-canon §1.3/§2/§4a): bot connect/disconnect +
+   status on the flat/line canon — tonal-hairline sections + FlowLineField line-field, no boxed
+   .flow-panel form cards (the twin of StudioSettingsBody). Self-contained — loads/saves via
+   ITelegramAdminClient. Shared by the admin settings drum and the /admin/settings/telegram deep-link
+   fallback. *@
 
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Telegram.Application.Queries
@@ -25,32 +27,41 @@ else
         <p class="flow-inline-message @(_isError ? "flow-inline-message-error" : "flow-inline-message-success")" role="status">@_message</p>
     }
 
-    <section class="flow-panel" aria-label="@Localizer["TelegramSettings.StatusAria"]">
-        <h2>@Localizer["TelegramSettings.StatusHeading"]</h2>
+    <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.StatusAria"]">
+        <div class="tsb-grp-head">
+            <span class="lbl">@Localizer["TelegramSettings.StatusHeading"]</span>
+            <span class="rule" aria-hidden="true"></span>
+        </div>
         @if (_status is null)
         {
-            <p class="flow-muted">@Localizer["TelegramSettings.Loading"]</p>
+            <p class="tsb-loading" aria-busy="true">@Localizer["TelegramSettings.Loading"]</p>
         }
         else
         {
-            <dl class="flow-definition-list">
-                <dt>@Localizer["TelegramSettings.State"]</dt>
-                <dd>@StateLabel(_status.Status)</dd>
+            <div class="tsb-rows">
+                <div class="tsb-row">
+                    <span class="k">@Localizer["TelegramSettings.State"]</span>
+                    <span class="v">@StateLabel(_status.Status)</span>
+                </div>
                 @if (_status.BotUsername is not null)
                 {
-                    <dt>@Localizer["TelegramSettings.Bot"]</dt>
-                    <dd>@@@_status.BotUsername</dd>
+                    <div class="tsb-row">
+                        <span class="k">@Localizer["TelegramSettings.Bot"]</span>
+                        <span class="v">@@@_status.BotUsername</span>
+                    </div>
                 }
                 @if (_status.WebhookUrl is not null)
                 {
-                    <dt>@Localizer["TelegramSettings.Webhook"]</dt>
-                    <dd><code>@_status.WebhookUrl</code></dd>
+                    <div class="tsb-row">
+                        <span class="k">@Localizer["TelegramSettings.Webhook"]</span>
+                        <span class="v"><code>@_status.WebhookUrl</code></span>
+                    </div>
                 }
-            </dl>
+            </div>
 
             @if (_status.IsConnected)
             {
-                <div class="flow-form-actions">
+                <div class="tsb-actions">
                     <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Disconnecting"] : Localizer["TelegramSettings.DisconnectBot"])"
                                 Icon="link_off"
                                 Style="FlowButtonStyle.Destructive"
@@ -63,23 +74,23 @@ else
 
     @if (_status is null || !_status.IsConnected)
     {
-        <section class="flow-panel" aria-label="@Localizer["TelegramSettings.ConnectAria"]">
-            <h2>@Localizer["TelegramSettings.ConnectHeading"]</h2>
-            <p class="flow-muted">@ConnectIntroMarkup</p>
-            <FlowForm>
-                <FlowField Label="@Localizer["TelegramSettings.BotToken"]">
-                    <FlowInput Name="telegram-bot-token"
-                               Type="password"
-                               @bind-Value="_botToken"
-                               Placeholder="1234567890:ABC..." />
-                </FlowField>
-                <div class="flow-form-actions">
-                    <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Connecting"] : Localizer["TelegramSettings.Connect"])"
-                                Icon="link"
-                                Disabled="@(!CanConnect || _isLoading)"
-                                Click="@ConnectAsync" />
-                </div>
-            </FlowForm>
+        <section class="tsb-grp" aria-label="@Localizer["TelegramSettings.ConnectAria"]">
+            <div class="tsb-grp-head">
+                <span class="lbl">@Localizer["TelegramSettings.ConnectHeading"]</span>
+                <span class="rule" aria-hidden="true"></span>
+            </div>
+            <p class="tsb-intro">@ConnectIntroMarkup</p>
+            <FlowLineField Label="@Localizer["TelegramSettings.BotToken"]"
+                           Name="telegram-bot-token"
+                           Type="password"
+                           Value="@_botToken"
+                           OnValueChange="@OnTokenChange" />
+            <div class="tsb-actions">
+                <FlowButton Text="@(_isLoading ? Localizer["TelegramSettings.Connecting"] : Localizer["TelegramSettings.Connect"])"
+                            Icon="link"
+                            Disabled="@(!CanConnect || _isLoading)"
+                            Click="@ConnectAsync" />
+            </div>
         </section>
     }
 }
@@ -97,6 +108,8 @@ else
     private bool _forbidden;
 
     private bool CanConnect => !string.IsNullOrWhiteSpace(_botToken);
+
+    private void OnTokenChange(ChangeEventArgs e) => _botToken = e.Value?.ToString() ?? string.Empty;
 
     private MarkupString ConnectIntroMarkup
     {

@@ -26,13 +26,10 @@
         @if (Searchable)
         {
             <div class="flow-search-row">
-                <FlowField Label="@Label">
-                    <FlowInput Name="@SearchName"
+                <FlowLineField Label="@Label"
+                               Name="@SearchName"
                                Value="@_search"
-                               ValueExpression="@(() => _search)"
-                               ValueChanged="@(v => _search = v ?? string.Empty)"
-                               Placeholder="@Placeholder" />
-                </FlowField>
+                               OnValueChange="@(e => _search = e.Value?.ToString() ?? string.Empty)" />
                 <FlowButton Text="@(_isBusy ? SearchingText : SearchText)"
                             Icon="search"
                             Style="FlowButtonStyle.Secondary"
@@ -92,6 +89,9 @@
 
     [Parameter] public string? Help { get; set; }
 
+    /// Retained for caller/API compatibility. The search field is now a canon `FlowLineField`
+    /// (floating label, no placeholder text — component-canon §2), so this is no longer rendered;
+    /// the `Label` conveys the field. Remove once all consumers drop it.
     [Parameter] public string? Placeholder { get; set; }
 
     [Parameter] public string SearchName { get; set; } = "entity-picker-search";
