@@ -12,6 +12,10 @@ public sealed class FormsCanonGuardTests
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateHallPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/CreateStudioInstructorPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/InviteCollaborationPage.razor")]
+    // Slice C (#2195) — CRM create + detail. ClientListPage keeps its compact toolbar-search FlowInput
+    // (a filter surface, deprioritised by the audit), so it is intentionally not guarded here.
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/CreateClientPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientDetailPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
