@@ -2,9 +2,16 @@
 
 Trace ID: TRC-PRODUCT-UX-IA-001
 
+> **⚠️ SUPERSEDED — historical (2026-07-08, #1851).** The IA source this baseline points
+> to (`information-architecture.md`) is itself superseded. **Current-truth IA/navigation is
+> [`information-architecture-and-navigation.md`](information-architecture-and-navigation.md)
+> (TRC-IA-NAV-001)** + the three-layer shell (`docs/ui/page-canon.md`, TRC-SHELL-001). Personas
+> remain in `docs/product/personas-human-first.md`. Retained for history; do not derive new
+> decisions from this file.
+
 ## Core Rule
 
-User personas and workflow journeys are defined in `docs/product/personas-human-first.md`. Information architecture and navigation rules are defined in `docs/product/information-architecture.md`. Future page, navigation, and component decisions must derive from those journeys before optimizing individual screens.
+User personas and workflow journeys are defined in `docs/product/personas-human-first.md`. Information architecture and navigation rules are defined in `docs/product/information-architecture-and-navigation.md` (TRC-IA-NAV-001, current-truth). Future page, navigation, and component decisions must derive from those journeys before optimizing individual screens.
 
 FlowOS public website must be custom and branded.
 

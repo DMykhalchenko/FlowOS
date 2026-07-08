@@ -3,6 +3,14 @@
 Trace IDs: TRC-UX-IA-001
 Related: #325
 
+> **⚠️ SUPERSEDED — historical (2026-07-08, #1851).** This document describes a
+> **pre-human-first** route/role model (`/app/*`, `/admin/crm`, `/admin/instructors`;
+> StudioAdmin/Receptionist/Client roles as primary) that has been **dissolved** (this
+> file already states so at its own §"Navigation visibility" — the legacy Studio role
+> model is dissolved). It is retained for history only.
+>
+> **Current-truth IA is [`information-architecture-and-navigation.md`](information-architecture-and-navigation.md) (TRC-IA-NAV-001, CONFIRMED)**, refined by the three-layer shell (`docs/ui/page-canon.md`, TRC-SHELL-001) and the feed-projection model (TRC-FEED-PROJECTION-001). Routes are `/me/*` (student), `/practitioner/*`, `/admin/*` under the facet model — **not** the `/app/*` groups below. For roles/authorization see `docs/architecture/authorization-model.md`. Do not implement against this file.
+
 ## Purpose
 
 Define how FlowOS product surfaces, route groups, workspaces, and navigation rules are organized across Web UI and Telegram entry points.
