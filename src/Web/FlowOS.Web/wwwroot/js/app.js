@@ -16,3 +16,14 @@ document.addEventListener('click', function (e) {
     btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
     btn.classList.toggle('pwd-revealed', reveal);
 });
+
+// Theme toggle on the static-SSR public surface (auth pages). Delegated for the same reason as the
+// password toggle above; flips the stored theme via flowosTheme, which re-themes the public surface
+// (#2234). The moon/sun glyph is swapped purely by CSS off the nearest [data-theme].
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-theme-toggle]');
+    if (btn === null || !window.flowosTheme)
+        return;
+
+    window.flowosTheme.set(window.flowosTheme.get() === 'dark' ? 'light' : 'dark');
+});

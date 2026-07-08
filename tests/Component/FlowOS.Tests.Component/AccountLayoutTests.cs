@@ -28,6 +28,18 @@ public sealed class AccountLayoutTests : FlowOSTestContext
         Assert.Null(cut.Find(".account-shell").GetAttribute("data-theme"));
     }
 
+    [Fact]
+    public void RendersThemeToggle_OnAPublicSurface()
+    {
+        // #2234 — the auth surface is marked data-public-surface (theme.js honors an explicit stored
+        // choice there) and carries the vanilla-JS theme toggle.
+        var cut = RenderLayout(authenticated: false);
+
+        Assert.True(cut.Find(".account-shell").HasAttribute("data-public-surface"));
+        var toggle = cut.Find(".account-theme-toggle");
+        Assert.True(toggle.HasAttribute("data-theme-toggle"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderLayout(bool authenticated)
     {
         var identity = authenticated
