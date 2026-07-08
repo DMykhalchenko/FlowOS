@@ -1,4 +1,16 @@
 /* FlowSelect — native <select> on touch, a washi listbox on desktop (#1981 / §2). */
+
+/* §4a field label — quiet eyebrow above the control, matching FlowLineField / FlowSegmented /
+   FlowDateTimeField so a select self-labels in a flat line-field form. */
+.fs-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
 .fs {
     position: relative;
 }

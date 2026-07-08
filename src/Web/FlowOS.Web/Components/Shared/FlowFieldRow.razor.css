@@ -34,3 +34,19 @@
 .flow-field-two ::deep .lf:last-child {
     padding-left: 16px;
 }
+
+/* Datetime two-up — the §4a event form pairs Початок/Кінець (#2196). FlowDateTimeField (.dtf) self-labels
+   and self-validates, so it drops into the same divider law as .flow-field / .lf. */
+.flow-field-two ::deep .dtf {
+    flex: 1;
+    min-width: 0;
+}
+
+.flow-field-two ::deep .dtf:first-child {
+    border-right: 1px solid var(--line-1);
+    padding-right: 16px;
+}
+
+.flow-field-two ::deep .dtf:last-child {
+    padding-left: 16px;
+}

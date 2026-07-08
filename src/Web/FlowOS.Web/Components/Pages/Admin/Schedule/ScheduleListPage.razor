@@ -147,13 +147,11 @@ else
                         else
                         {
                             <div class="flow-form-col">
-                                <FlowField Label="@Shared["Common.ReasonCode"]">
-                                    <FlowInput Name="cancel-reason"
+                                <FlowLineField Label="@Shared["Common.ReasonCode"]"
+                                               Name="cancel-reason"
                                                Value="@_cancelReasonCode"
                                                ValueExpression="@(() => _cancelReasonCode)"
-                                               ValueChanged="@(v => _cancelReasonCode = v ?? string.Empty)"
-                                               Placeholder="@Localizer["ScheduleList.ReasonCodePlaceholder"]" />
-                                </FlowField>
+                                               ValueChanged="@(v => _cancelReasonCode = v ?? string.Empty)" />
                                 <div class="flow-action-row">
                                     <FlowButton Text="@(_isMutating ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
                                                 Icon="check"

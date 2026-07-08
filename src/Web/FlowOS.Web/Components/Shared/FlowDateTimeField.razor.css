@@ -14,6 +14,29 @@
     color: var(--sumi-3);
 }
 
+/* §4a context-prefill highlight (calendar entry → Дата set): tonal lift, no border (§0) — mirrors the
+   old .flow-field.is-prefilled treatment now that the field self-labels. */
+.dtf-prefilled {
+    background: var(--take-lo);
+}
+
+/* Invalid state inside an <EditForm> (#2196) — the field's underline + label tone to --rose and a
+   message line sits below, matching FlowLineField's inline validation. */
+.dtf-invalid .dtf-label {
+    color: var(--rose);
+}
+
+.dtf-invalid .dtf-native,
+.dtf-invalid .dtf-trigger {
+    border-bottom-color: var(--rose);
+}
+
+.dtf-msg {
+    margin: 5px 0 0;
+    font-size: var(--text-xs, 11px);
+    color: var(--rose);
+}
+
 /* Touch default: the native datetime-local input is canon; the desktop trigger/popup are hidden. */
 .dtf-trigger {
     display: none;

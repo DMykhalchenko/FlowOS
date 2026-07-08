@@ -138,27 +138,21 @@ else
                         else
                         {
                             <div class="flow-form-col">
-                                <FlowField Label="@Localizer["BookingList.ClassStart"]">
-                                    <FlowInput Name="cancel-class-start"
+                                <FlowLineField Label="@Localizer["BookingList.ClassStart"]"
+                                               Name="cancel-class-start"
                                                Value="@_cancelClassStartText"
                                                ValueExpression="@(() => _cancelClassStartText)"
-                                               ValueChanged="@(v => _cancelClassStartText = v ?? string.Empty)"
-                                               Placeholder="@Localizer["BookingList.ClassStartPlaceholder"]" />
-                                </FlowField>
-                                <FlowField Label="@Localizer["BookingList.CancellationWindow"]">
-                                    <FlowInput Name="cancel-window-hours"
+                                               ValueChanged="@(v => _cancelClassStartText = v ?? string.Empty)" />
+                                <FlowLineField Label="@Localizer["BookingList.CancellationWindow"]"
+                                               Name="cancel-window-hours"
                                                Value="@_cancelWindowHoursText"
                                                ValueExpression="@(() => _cancelWindowHoursText)"
-                                               ValueChanged="@(v => _cancelWindowHoursText = v ?? string.Empty)"
-                                               Placeholder="@Localizer["BookingList.CancellationWindowPlaceholder"]" />
-                                </FlowField>
-                                <FlowField Label="@Shared["Common.ReasonCode"]">
-                                    <FlowInput Name="cancel-reason"
+                                               ValueChanged="@(v => _cancelWindowHoursText = v ?? string.Empty)" />
+                                <FlowLineField Label="@Shared["Common.ReasonCode"]"
+                                               Name="cancel-reason"
                                                Value="@_cancelReasonCode"
                                                ValueExpression="@(() => _cancelReasonCode)"
-                                               ValueChanged="@(v => _cancelReasonCode = v ?? string.Empty)"
-                                               Placeholder="@Localizer["BookingList.ReasonCodePlaceholder"]" />
-                                </FlowField>
+                                               ValueChanged="@(v => _cancelReasonCode = v ?? string.Empty)" />
                                 <div class="flow-action-row">
                                     <FlowButton Text="@(_isCancelling ? Shared["Common.Cancelling"] : Shared["Common.ConfirmCancel"])"
                                                 Icon="check"
