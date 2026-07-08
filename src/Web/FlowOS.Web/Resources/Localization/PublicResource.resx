@@ -658,6 +658,15 @@
   <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
     <value>No attended classes yet.</value>
   </data>
+  <data name="ProfileSocial.AttendedMark" xml:space="preserve">
+    <value>Attended</value>
+  </data>
+  <data name="ProfileSocial.HallCapacity" xml:space="preserve">
+    <value>{0} spots</value>
+  </data>
+  <data name="ProfileSocial.HallsAria" xml:space="preserve">
+    <value>Halls</value>
+  </data>
   <data name="ProfileSocial.TaughtAt" xml:space="preserve">
     <value>Taught at</value>
   </data>

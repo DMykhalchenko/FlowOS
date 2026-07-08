@@ -7,3 +7,24 @@
     color: var(--sumi-3);
     text-align: center;
 }
+
+/* Host halls — venue chips (name · capacity), above the gallery (#2150). */
+.pf-halls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 4px 0;
+}
+
+.pf-hall-chip {
+    border: 1px solid var(--line-1);
+    border-radius: var(--r-pill);
+    padding: 6px 12px;
+    font-size: 12px;
+    color: var(--sumi-2);
+}
+
+.pf-hall-chip b {
+    color: var(--sumi);
+    font-weight: 600;
+}

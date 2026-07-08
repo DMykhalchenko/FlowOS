@@ -658,6 +658,15 @@
   <data name="ProfileSocial.RecentClassesEmpty" xml:space="preserve">
     <value>Ще немає відвіданих занять.</value>
   </data>
+  <data name="ProfileSocial.AttendedMark" xml:space="preserve">
+    <value>Відвідано</value>
+  </data>
+  <data name="ProfileSocial.HallCapacity" xml:space="preserve">
+    <value>{0} місць</value>
+  </data>
+  <data name="ProfileSocial.HallsAria" xml:space="preserve">
+    <value>Зали</value>
+  </data>
   <data name="ProfileSocial.TaughtAt" xml:space="preserve">
     <value>Де викладала</value>
   </data>
