@@ -58,60 +58,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Dashboard.Eyebrow" xml:space="preserve">
-    <value>Workspace</value>
-  </data>
-  <data name="Dashboard.Welcome" xml:space="preserve">
-    <value>Welcome back. Choose an area to manage your studio.</value>
-  </data>
-  <data name="Dashboard.WelcomeNoStudio" xml:space="preserve">
-    <value>Welcome back. Your account isn't linked to a studio workspace yet.</value>
-  </data>
-  <data name="Dashboard.CreateStudio" xml:space="preserve">
-    <value>Create your studio</value>
-  </data>
-  <data name="Dashboard.Shortcut.CrmDesc" xml:space="preserve">
-    <value>Clients and relationships</value>
-  </data>
-  <data name="Dashboard.Shortcut.ScheduleDesc" xml:space="preserve">
-    <value>Classes and sessions</value>
-  </data>
-  <data name="Dashboard.Shortcut.BookingsDesc" xml:space="preserve">
-    <value>Reservations and waitlists</value>
-  </data>
-  <data name="Dashboard.Shortcut.AttendanceDesc" xml:space="preserve">
-    <value>Check-ins and presence</value>
-  </data>
-  <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
-    <value>Pages and publications</value>
-  </data>
-  <data name="Dashboard.StudentWelcome" xml:space="preserve">
-    <value>Welcome back. Here's your student space.</value>
-  </data>
-  <data name="Dashboard.Student.Discover" xml:space="preserve">
-    <value>Discover</value>
-  </data>
-  <data name="Dashboard.Student.DiscoverDesc" xml:space="preserve">
-    <value>Find practitioners, studios, and classes</value>
-  </data>
-  <data name="Dashboard.Student.Bookings" xml:space="preserve">
-    <value>My Bookings</value>
-  </data>
-  <data name="Dashboard.Student.BookingsDesc" xml:space="preserve">
-    <value>Your upcoming and past sessions</value>
-  </data>
-  <data name="Dashboard.StudioHint" xml:space="preserve">
-    <value>You also have a studio workspace.</value>
-  </data>
-  <data name="Dashboard.GoToStudio" xml:space="preserve">
-    <value>Go to studio</value>
-  </data>
-  <data name="Dashboard.AddRole" xml:space="preserve">
-    <value>Expand your presence</value>
-  </data>
-  <data name="Dashboard.AddRoleDesc" xml:space="preserve">
-    <value>Become a teacher or open a studio.</value>
-  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Clients</value>
   </data>

@@ -103,9 +103,6 @@
   <data name="Common.PageOf" xml:space="preserve">
     <value>Сторінка {0} з {1}</value>
   </data>
-  <data name="Nav.Dashboard" xml:space="preserve">
-    <value>Панель</value>
-  </data>
   <data name="Nav.Crm" xml:space="preserve">
     <value>CRM</value>
   </data>

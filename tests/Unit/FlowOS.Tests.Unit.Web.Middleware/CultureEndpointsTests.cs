@@ -21,7 +21,7 @@ public sealed class CultureEndpointsTests
         => Assert.Equal("en", CultureEndpoints.ResolveCulture(input));
 
     [Theory]
-    [InlineData("/dashboard", "/dashboard")]
+    [InlineData("/calendar", "/calendar")]
     [InlineData("/admin/crm?filter=active", "/admin/crm?filter=active")]   // query state preserved
     [InlineData("/s/acme/classes?x=1", "/s/acme/classes?x=1")]
     [InlineData("/", "/")]
@@ -33,7 +33,7 @@ public sealed class CultureEndpointsTests
     [InlineData("//evil.example/x")]          // protocol-relative
     [InlineData("/\\evil.example")]           // backslash (IE/legacy protocol-relative)
     [InlineData("/bad\npath")]                // control-char / header injection
-    [InlineData("dashboard")]                  // not rooted
+    [InlineData("calendar")]                   // not rooted
     [InlineData("")]
     [InlineData(null)]
     public void ResolveReturnUrl_RejectsNonLocal_FallingBackToRoot(string? input)

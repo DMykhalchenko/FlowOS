@@ -28,8 +28,6 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
     }
 
     [Theory]
-    [InlineData("/dashboard", BrowserProfile.Desktop)]
-    [InlineData("/dashboard", BrowserProfile.IPhone15)]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/bookings", BrowserProfile.Desktop)]
@@ -55,8 +53,6 @@ public sealed class NavSmokeTests : IClassFixture<PlaywrightFixture>
     }
 
     [Theory]
-    [InlineData("/dashboard", BrowserProfile.Desktop)]
-    [InlineData("/dashboard", BrowserProfile.IPhone15)]
     [InlineData("/admin/crm", BrowserProfile.Desktop)]
     [InlineData("/admin/crm", BrowserProfile.IPhone15)]
     [InlineData("/admin/bookings", BrowserProfile.Desktop)]
