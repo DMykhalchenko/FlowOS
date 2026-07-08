@@ -56,3 +56,51 @@
             padding: 0;
         }
     }
+
+/* Auth theme toggle (#2234) — brand stays centred, the toggle sits at the right edge. */
+.account-card-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.account-theme-toggle {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--sumi, #2a2620);
+    cursor: pointer;
+    border-radius: 999px;
+}
+
+.account-theme-toggle:hover {
+    background: var(--paper-2, #f0ede8);
+}
+
+/* Moon = "switch to dark" (shown in light), sun = "switch to light" (shown in dark). Driven by the
+   nearest [data-theme] on .account-shell, which flowosTheme keeps in sync with the stored choice. */
+.att-to-light {
+    display: none;
+}
+
+.att-to-dark {
+    display: inline-flex;
+}
+
+.account-shell[data-theme="dark"] .att-to-dark {
+    display: none;
+}
+
+.account-shell[data-theme="dark"] .att-to-light {
+    display: inline-flex;
+}
