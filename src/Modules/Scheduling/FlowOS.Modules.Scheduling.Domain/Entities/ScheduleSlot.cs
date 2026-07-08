@@ -92,11 +92,11 @@ public sealed class ScheduleSlot : ITenantOwned
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
-        if (description is { Length: > 2000 })
-            throw new InvalidOperationException("schedule.slot_description_too_long");
-
         var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
         var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
+        if (normalizedDescription is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
 
         var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
@@ -174,7 +174,9 @@ public sealed class ScheduleSlot : ITenantOwned
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
-        if (description is { Length: > 2000 })
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
+        if (normalizedDescription is { Length: > 2000 })
             throw new InvalidOperationException("schedule.slot_description_too_long");
 
         Title = title.Trim();
@@ -182,7 +184,7 @@ public sealed class ScheduleSlot : ITenantOwned
         HallId = hallId;
         Capacity = capacity;
         PriceKopecks = priceKopecks;
-        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        Description = normalizedDescription;
     }
 
     public void OpenBooking()
