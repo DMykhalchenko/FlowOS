@@ -36,7 +36,7 @@
                         <p>@Localizer["Disciplines.GuideText"]</p>
                     </div>
                 }
-                <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="_error" />
+                <DisciplineChips Entries="_all" Selected="_selected" OnToggle="Toggle" Error="@_error" />
                 @* The disciplines gate saves ITSELF inline (#2132 — no Save/Guide/Close dock). This is the
                    onboarding hard-gate's activation action; every other section stays a locked sibling until it saves. *@
                 <div class="settings-save-row">
