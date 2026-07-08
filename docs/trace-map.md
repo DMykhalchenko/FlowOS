@@ -174,6 +174,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `process/constitution-governance.md` | TRC-CONSTITUTION-GOV-001 | Constitution governance |
 | `process/context-routing.md` | TRC-KNOWLEDGE-ROUTING | Context routing and knowledge ownership |
 | `process/definition-of-done.md` | TRC-PROC-DOD-001 | Definition of Done |
+| `process/governance-transfer-trigger-blueprint.md` | TRC-GOV-TRANSFER-001 | Governance-transfer trigger (replaces void Щаблі trigger; quorum-gated) |
 | `process/documentation-review-normalization-plan.md` | TRC-DOCS-NORM-001 | Documentation normalization plan (S1–S5 complete; T6 executed) |
 | `process/_normalization/discrepancy-register.md` | TRC-DOCS-NORM-REGISTER-001 | Documentation discrepancy register (DISC-001..019) |
 | `process/_normalization/settlement-and-entitlement-resolutions.md` | TRC-DOCS-NORM-S4-001 | Settlement contour and entitlement resolutions (S4) |
