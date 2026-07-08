@@ -20,11 +20,24 @@
     }
     else if (_actorId is not null)
     {
-        <FlowCalendar TItem="IEventFeedItem"
-                      Mode="CalendarMode.Month"
-                      Role="_menuRole"
-                      LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, ResolveRoles())"
-                      EmptyMessage="@Localizer["Calendar.Empty"]" />
+        @* Selecting a class opens EventDetail in the detail slot — wide = master-detail pane, narrow =
+           a bottom-sheet that pushes the calendar up (#2245), the same item-open pattern as /me/feed. *@
+        <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
+            <Master>
+                <FlowCalendar TItem="IEventFeedItem"
+                              Mode="CalendarMode.Month"
+                              Role="_menuRole"
+                              LoadItems="FeedStore.GetAggregateLoader(_actorId.Value, _tenantId, ResolveRoles())"
+                              OnItemSelected="SelectSlot"
+                              EmptyMessage="@Localizer["Calendar.Empty"]" />
+            </Master>
+            <Detail>
+                @if (_selectedSlot is { } slot)
+                {
+                    <EventDetail SlotId="slot" OnClose="ClearSelection" />
+                }
+            </Detail>
+        </FlowMasterDetail>
     }
 </div>
 
@@ -36,6 +49,15 @@
     private TenantId? _tenantId;
     private CalendarRole _menuRole = CalendarRole.Consumer;
     private bool _initialized;
+
+    // The class selected from the calendar (a day-panel row or a week row) — its EventDetail fills the
+    // detail slot. A booking change inside the detail doesn't alter the calendar's event spines (they
+    // signal presence, not availability), so there is no calendar reload on OnBookingChanged.
+    private Guid? _selectedSlot;
+
+    private void SelectSlot(IEventFeedItem item) => _selectedSlot = item.Id;
+
+    private void ClearSelection() => _selectedSlot = null;
 
     protected override async Task OnParametersSetAsync()
     {

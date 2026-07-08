@@ -7,8 +7,9 @@ using Xunit;
 namespace FlowOS.Tests.Component;
 
 // FlowCalendar — the consolidated calendar (supersedes FlowMonthGrid + FlowCalendarGrid).
-// Covers Month grid (day headers, event-lines ≤5 + +N, drill-in mini-menu, #1779 default-today),
-// the Week feed-barrel (FlowFeedItem rows, item selection), and the header Тиждень/Місяць toggle.
+// Covers Month grid (day headers, event-lines ≤5 + +N, day-panel of class rows → OnItemSelected
+// (#2245), #1779 default-today), the Week feed-barrel (FlowFeedItem rows, item selection), and the
+// header Тиждень/Місяць toggle.
 public sealed class FlowCalendarTests : FlowOSTestContext
 {
     // ── Month grid ─────────────────────────────────────────────────────────────
@@ -136,8 +137,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.True(loadCount > before);
     }
 
+    // #2245 — selecting a date opens the day-panel listing that day's classes as feed rows (not a
+    // type-group mini-menu); each row opens its EventDetail via OnItemSelected.
     [Fact]
-    public async Task Month_DateWithItems_OpensMiniMenu()
+    public async Task Month_DateWithItems_OpensDayPanelOfClassRows()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var cut = RenderMonth([MakeItem("Wood class", today)]);
@@ -149,13 +152,38 @@ public sealed class FlowCalendarTests : FlowOSTestContext
 
         Assert.Single(cut.FindAll(".fcal-panel"));
         Assert.Single(cut.FindAll(".fcal-shell--has-panel"));
-        Assert.Single(cut.FindAll(".fcal-type-entry"));
+        Assert.Single(cut.FindAll(".fcal-panel-item"));
+        Assert.Single(cut.FindAll(".fcal-panel .fc-card"));
     }
 
-    // #2062 — an empty day's drill-in is not a dead end: it carries the note plus an assist CTA that
-    // opens the feed (§6a — an empty state always offers a next step).
+    // #2245 — selecting a class row raises OnItemSelected (the host opens EventDetail) and closes the
+    // day-panel, so only one drill-in surface is open at a time.
     [Fact]
-    public async Task Month_EmptyDay_DrillInOffersOpenFeedAssist()
+    public async Task Month_SelectingClassRow_FiresOnItemSelected_AndClosesPanel()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        TestCalItem? selected = null;
+
+        var cut = Render<FlowCalendar<TestCalItem>>(p => p
+            .Add(c => c.Mode, CalendarMode.Month)
+            .Add(c => c.LoadItems, (_, _) =>
+                Task.FromResult<IReadOnlyList<TestCalItem>>([MakeItem("Yoga", today)]))
+            .Add(c => c.OnItemSelected,
+                EventCallback.Factory.Create<TestCalItem>(this, i => selected = i)));
+
+        // The default-today panel already lists today's class rows on load (#1779).
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel .fc-open").Count > 0);
+        await cut.Find(".fcal-panel .fc-open").ClickAsync(new());
+
+        Assert.NotNull(selected);
+        Assert.Equal("Yoga", selected!.Title);
+        Assert.Empty(cut.FindAll(".fcal-panel"));
+    }
+
+    // An empty day is not a dead end: it shows a quiet note and no class rows — the role assist row
+    // below (covered separately) still offers the next step (§6a).
+    [Fact]
+    public async Task Month_EmptyDay_ShowsQuietNote_NoClassRows()
     {
         var cut = RenderMonth([]);
         await cut.WaitForStateAsync(() => cut.FindAll(".fcal-cell").Count > 0);
@@ -166,12 +194,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         cut.WaitForAssertion(() =>
         {
             Assert.Single(cut.FindAll(".fcal-panel-empty-msg"));
-            Assert.Single(cut.FindAll(".fcal-panel-empty-cta"));
+            Assert.Empty(cut.FindAll(".fcal-panel-item"));
         });
-
-        // The assist actually navigates into the feed, not just renders.
-        await cut.Find(".fcal-panel-empty-cta").ClickAsync(new());
-        Assert.Contains("/me/feed", cut.Services.GetRequiredService<NavigationManager>().Uri);
     }
 
     [Fact]
@@ -192,8 +216,10 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         Assert.Equal(today, received.Value);
     }
 
+    // #2245 — the day-panel lists every class of the day as its own row (no type-grouping), so each
+    // class is individually selectable into its EventDetail.
     [Fact]
-    public async Task Month_MultipleElements_GroupsTypeEntries()
+    public async Task Month_DayPanel_ListsEveryClassAsARow()
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var items = new[]
@@ -210,8 +236,8 @@ public sealed class FlowCalendarTests : FlowOSTestContext
         var todayCell = cut.FindAll(".fcal-cell--today").First();
         await todayCell.ClickAsync(new());
 
-        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-type-entry").Count >= 2);
-        Assert.Equal(2, cut.FindAll(".fcal-type-entry").Count);
+        await cut.WaitForStateAsync(() => cut.FindAll(".fcal-panel-item").Count >= 3);
+        Assert.Equal(3, cut.FindAll(".fcal-panel-item").Count);
     }
 
     [Fact]

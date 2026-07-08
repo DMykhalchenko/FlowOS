@@ -36,6 +36,26 @@ public sealed class GetEventDetailHandlerTests
         Assert.Equal("BookingOpen", result.Status);
     }
 
+    // #2245 — the slot's price flows through to the DTO so EventDetail can render it; null when unset.
+    [Fact]
+    public async Task SurfacesPriceKopecks_FromSlot()
+    {
+        var priced = ScheduleSlot.Create(Studio, "Paid Class", new TimeRange(Start, End), 10, instructorId: null, priceKopecks: 25000);
+        var free = ScheduleSlot.Create(Studio, "No Price", new TimeRange(Start, End), 10, null);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(priced, CancellationToken.None);
+        await slots.AddAsync(free, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), new FakeHallRepository());
+
+        var pricedResult = await handler.HandleAsync(new GetEventDetailQuery(priced.Id), CancellationToken.None);
+        Assert.Equal(25000, pricedResult!.PriceKopecks);
+
+        var freeResult = await handler.HandleAsync(new GetEventDetailQuery(free.Id), CancellationToken.None);
+        Assert.Null(freeResult!.PriceKopecks);
+    }
+
     [Fact]
     public async Task ReturnsNull_WhenSlotMissing()
     {
