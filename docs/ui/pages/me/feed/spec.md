@@ -37,11 +37,11 @@ Teacher and studio see the same shape scoped to *their* role + commitments (#210
 
 ## Item-open detail — master-detail / bottom-sheet (#2004, #2130)
 
-Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — flat, no barrel).
+Mockup: [`./item-open.mockup.html`](./item-open.mockup.html). Canon: page-canon §2 (layout law), component-canon §6b (`FlowMasterDetail`: narrow→bottom-sheet / wide→master-detail, one component per form-factor, CSS breakpoint never `if(IsMobile)`), §6 (feed row law — the scroll-driven perspective drum).
 
 **Today:** `FeedPage.OpenItem` full-page-navigates to `/me/event/{id}` (`EventDetailPage`), whose booking panel is *always* a bottom sheet with no desktop variant — a layout-law violation on wide. **#2004** replaces this with an in-place `FlowMasterDetail` drill-in:
 
-- **Master = the flat feed list** (the active feed, `FlowFeed`, §6a — no barrel/scale dimming); **Detail = the expanded event** (same item, expanded). `FeedPage` holds selection state (`_selected`), `OpenItem` sets it (no nav), `DetailOpen = _selected is not null`; a back/close clears it.
+- **Master = the active feed** (the scroll-driven perspective drum, §6a); **Detail = the expanded event** (same item, expanded). `FeedPage` holds selection state (`_selected`), `OpenItem` sets it (no nav), `DetailOpen = _selected is not null`; a back/close clears it.
 - **Wide (≥880px):** the detail fills `FlowMasterDetail`'s detail slot beside the list, on a `--paper-2` tone step with the tonal separator (both panes stay); **the ring stays full-width above the split** (§6a), never squeezed to fit beside the pane. **Narrow (<880px):** a **bottom-sheet that pushes the list up** into the top ~34% (never an overlay/scrim over it — the dimmed list stays visible), back top-left + drag-grip. Breakpoint is **CSS-only** (`FlowMasterDetail.razor.css`), no `if(IsMobile)`.
 - **`EventDetailPage`'s body is extracted into a reusable `EventDetail` component** (`SlotId` param): rendered both by the deep-link page `/me/event/{id}` (preserved for direct URLs) *and* in the feed's detail slot. Its booking-choice and cancel-reason **sub-sheets, and the follow toggles, are preserved verbatim** — they stack above the detail.
 
@@ -74,7 +74,7 @@ A creator feed (teacher/host) carries a **«Додати подію» assist row
 - Loading an active group fetches a window from `now` — **Актуальне is `now ± 7 days`** (past week + week ahead, per the «зараз» axis below); other forward-only lenses keep a **90-day forward window**. **Актуальне sorts descending** — future commitments above «зараз», the past week below → the «в календар» terminus (#2061); **forward-only event lenses sort ascending** (nearest upcoming first); the **relationship feed (`NewStudents`) sorts descending** (newest joiner first). The drum (`FeedPage.razor.css`) lights whichever row scrolls to centre as the «зараз» focus (CSS scroll-timeline).
 - Empty-feed and end-of-feed states resolve a role/group-specific `FeedAssistSet` via `IFeedAssistProvider` (headline/sub-headline/inline-link/cards) rather than a single generic empty message.
 - The `NewStudents` group is special-cased entirely outside the normal `FlowCard` drum: its own card layout, its own "welcomed" bucket, its own «Привітати» (Greet) action — see Discrepancies for the persistence gap.
-- Client-side search (`Visible`) filters the already-loaded window by title/studio/instructor; searching suppresses both the empty-onboarding-barrel and the end-of-feed assist (so a filtered-empty result never reads as "the whole feed is empty" or "you've reached the end").
+- Client-side search (`Visible`) filters the already-loaded window by title/studio/instructor; searching suppresses both the empty-onboarding assist rows and the «в календар» terminus (so a filtered-empty result never reads as "the whole feed is empty" or "you've reached the end").
 - «Створити» always navigates to `/admin/schedule/new` regardless of which event type the create-sheet's caller chose — see Discrepancies.
 - Selecting a card (`OpenItem`) is currently a **no-op** — see Discrepancies, this is the most significant gap found in this page.
 
