@@ -28,5 +28,12 @@ public interface IEdgeRepository
     Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
     Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
 
+    // Follow block (TRC-FOLLOW-001 §4) — blocker → blocked; the follow safety valve.
+    Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken cancellationToken);
+    // Actors who have blocked the given actor — the projection excludes their Intents from that actor's feed.
+    Task<IReadOnlyList<PlatformActorId>> GetActorsBlockingAsync(PlatformActorId blockedId, CancellationToken cancellationToken);
+    Task AddFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken);
+    Task RemoveFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

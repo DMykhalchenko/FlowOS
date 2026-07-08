@@ -15,6 +15,7 @@ public sealed class RelationshipsDbContext : DbContext
     public DbSet<StudentTeacherEdge> StudentTeacherEdges => Set<StudentTeacherEdge>();
     public DbSet<StudentStudioEdge> StudentStudioEdges => Set<StudentStudioEdge>();
     public DbSet<FollowEdge> FollowEdges => Set<FollowEdge>();
+    public DbSet<FollowBlock> FollowBlocks => Set<FollowBlock>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -24,5 +25,6 @@ public sealed class RelationshipsDbContext : DbContext
         builder.ApplyConfiguration(new StudentTeacherEdgeConfiguration());
         builder.ApplyConfiguration(new StudentStudioEdgeConfiguration());
         builder.ApplyConfiguration(new FollowEdgeConfiguration());
+        builder.ApplyConfiguration(new FollowBlockConfiguration());
     }
 }

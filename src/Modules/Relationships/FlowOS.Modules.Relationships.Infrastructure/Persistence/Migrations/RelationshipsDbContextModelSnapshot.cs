@@ -22,6 +22,36 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BlockedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_actor_id");
+
+                    b.Property<Guid>("BlockerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_actor_id");
+
+                    b.Property<DateTimeOffset>("EstablishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("established_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockedId")
+                        .HasDatabaseName("ix_follow_blocks_blocked");
+
+                    b.HasIndex("BlockerId", "BlockedId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_follow_blocks_pair");
+
+                    b.ToTable("follow_blocks", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge", b =>
                 {
                     b.Property<Guid>("Id")

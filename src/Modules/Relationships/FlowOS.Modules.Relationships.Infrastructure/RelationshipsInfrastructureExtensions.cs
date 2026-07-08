@@ -42,6 +42,8 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<UnfollowActorHandler>();
         services.AddScoped<GetFollowedActorsHandler>();
         services.AddScoped<IsFollowingHandler>();
+        services.AddScoped<BlockFollowerHandler>();
+        services.AddScoped<UnblockFollowerHandler>();
 
         return services;
     }

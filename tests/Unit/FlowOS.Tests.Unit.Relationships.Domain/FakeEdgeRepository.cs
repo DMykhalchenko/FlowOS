@@ -12,6 +12,7 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     private readonly List<StudentTeacherEdge> _studentEdges = [];
     private readonly List<StudentStudioEdge> _studioEdges = [];
     private readonly List<FollowEdge> _followEdges = [];
+    private readonly List<FollowBlock> _followBlocks = [];
     public int SaveChangesCallCount { get; private set; }
 
     public Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken ct)
@@ -101,6 +102,25 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken ct)
+        => Task.FromResult(_followBlocks.FirstOrDefault(e => e.BlockerId == blocker && e.BlockedId == blocked));
+
+    public Task<IReadOnlyList<PlatformActorId>> GetActorsBlockingAsync(PlatformActorId blockedId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            _followBlocks.Where(e => e.BlockedId == blockedId).Select(e => e.BlockerId).ToList());
+
+    public Task AddFollowBlockAsync(FollowBlock block, CancellationToken ct)
+    {
+        _followBlocks.Add(block);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowBlockAsync(FollowBlock block, CancellationToken ct)
+    {
+        _followBlocks.Remove(block);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct)
     {
         SaveChangesCallCount++;
@@ -109,4 +129,5 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
 
     public IReadOnlyList<TeacherStudentEdge> TeacherEdges => _teacherEdges.AsReadOnly();
     public IReadOnlyList<FollowEdge> FollowEdges => _followEdges.AsReadOnly();
+    public IReadOnlyList<FollowBlock> FollowBlocks => _followBlocks.AsReadOnly();
 }
