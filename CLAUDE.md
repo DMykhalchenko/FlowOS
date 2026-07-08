@@ -42,6 +42,19 @@ FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of 
 - **Runtime verification**: the `/verify` skill starts the dev server and drives the raw-CDP screenshot script (`cdpshot.js`) — the only working screenshot method on this host (Chrome DevTools MCP has no network access here; Playwright's bundled Chromium can't launch on this system's Chromium version). Screenshot at 390px and 1440px, both themes, before calling UI work done.
 - Figma is occasional, not default — only relevant when the user provides an actual Figma link; see `/figma-use` before any `use_figma` call.
 
+## Guardrail Hooks
+
+`PreToolUse` hooks in `.claude/hooks/` (wired in `.claude/settings.json`, `.sh`+`.ps1` pairs — the `.ps1` runs when `pwsh` is present) stop process violations before they happen:
+
+- `block-push-main` / `block-edit-on-main` — no direct push to / edit on `main`.
+- `filter-build-output` — trims verbose build/test output.
+- **`flowos-first-guard`** — blocks commands that violate the flowos-first rule when a `flowos` equivalent exists (AGENTS.md → *Tooling*), and names the correct command. The logic is one `shlex`-based Python file (`flowos-first-guard.py`); the `.sh`/`.ps1` just forward stdin to it (single source of truth, no parity drift), and fail open if `python3` is absent. Rules:
+  - `git … --no-verify` → forbidden (absolute — not overridable).
+  - `gh pr create` → `flowos issue finish <N>` / `flowos pr open`.
+  - `gh issue create` → `flowos issue create`.
+
+  The two `gh` rules are exempt only when a `--repo …/flowos-ops` argument targets the flowos-ops repo (which uses raw `gh`) — a title/body merely mentioning the repo does not exempt. For a documented daemon-down fallback, override the `gh` rules with a real leading `FLOWOS_GUARD_OFF=1 <cmd>` env assignment.
+
 ## Session Memory and Bootstrap
 
 - **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --context --diagrams --diff --related --pr-comments`.

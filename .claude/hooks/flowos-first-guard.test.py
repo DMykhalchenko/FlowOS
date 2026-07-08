@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Regression tests for flowos-first-guard.py. Run: python3 flowos-first-guard.test.py
+
+Each case feeds a command through the guard's check() pipeline and asserts whether it
+blocks (True) or allows (False). Cases marked `# review:` reproduce a defect found in
+the flowos-ops #2238 code review — they must stay green.
+"""
+import importlib.util
+import pathlib
+import sys
+
+_spec = importlib.util.spec_from_file_location(
+    "flowos_first_guard", pathlib.Path(__file__).with_name("flowos-first-guard.py")
+)
+guard = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(guard)
+
+
+def blocks(command):
+    """True if the guard would block this command (any sub-command violates)."""
+    try:
+        subcmds = guard.split_subcommands(command)
+    except ValueError:
+        return False  # fail-open
+    return any(guard.check(argv) for argv in subcmds)
+
+
+# (command, should_block)
+CASES = [
+    # --- must BLOCK ---
+    ('git commit --no-verify -m "x"', True),
+    ("git push --no-verify", True),
+    ("gh pr create --title x", True),
+    ("gh issue create --title x", True),
+    # review false-negatives (leading env / wrapper / subshell / chaining)
+    ("GH_TOKEN=$T gh pr create --fill", True),        # review: env-prefix bypass
+    ("sudo gh pr create", True),                       # review: sudo bypass
+    ("(git commit --no-verify)", True),                # review: subshell bypass
+    ("echo hi && gh pr create --title x", True),       # review: chained command
+    ("grep -rn FLOWOS_GUARD_OFF=1 . && git commit --no-verify", True),  # review: override-in-data
+    ("FLOWOS_GUARD_OFF=1 git commit --no-verify", True),  # --no-verify is absolute
+    ('gh pr create --title "update flowos-ops docs"', True),  # review: title mention ≠ exemption
+
+    # --- must ALLOW ---
+    ('git commit -m "refactor: gh pr create; gh issue create too"', False),  # review: quoted separators
+    ('git commit -m "do not use --no-verify ever"', False),   # review: quoted flag as data
+    ('gh pr create --repo "Ligare-Method/flowos-ops" --title x', False),  # review: quoted --repo exemption
+    ("gh issue create --repo Ligare-Method/flowos-ops -t x", False),
+    ("FLOWOS_GUARD_OFF=1 gh pr create --title x", False),      # override
+    ("flowos issue finish 2238", False),
+    ("gh pr view 320", False),
+    ("gh issue list --repo DMykhalchenko/FlowOS", False),
+    ("gh api graphql -f query='{ viewer { login } }'", False),  # review: read-only graphql allowed
+    ("git switch -c feat/cleanup-2024", False),               # review: year-suffixed branch not blocked
+    ('git commit -m "fix: thing"', False),
+    ("git push -u origin task/foo-2238", False),
+]
+
+
+def run():
+    failures = []
+    for command, expected in CASES:
+        actual = blocks(command)
+        mark = "✓" if actual == expected else "✗"
+        verb = "BLOCK" if expected else "allow"
+        print(f"  {mark} [{verb}] {command}")
+        if actual != expected:
+            failures.append((command, expected, actual))
+    print(f"\n{len(CASES) - len(failures)}/{len(CASES)} passed")
+    if failures:
+        for command, expected, actual in failures:
+            print(f"  FAIL: {command!r} expected block={expected} got {actual}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())
