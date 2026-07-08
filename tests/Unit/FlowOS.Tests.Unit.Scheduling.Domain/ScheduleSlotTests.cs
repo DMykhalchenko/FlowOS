@@ -152,6 +152,17 @@ public sealed class ScheduleSlotTests
         Assert.Equal("schedule.slot_description_too_long", ex.Message);
     }
 
+    // The 2000-char cap applies to the trimmed description — surrounding whitespace that pushes the raw
+    // length over 2000 must not throw when the actual content fits.
+    [Fact]
+    public void Create_WithDescriptionExactly2000AfterTrim_Succeeds()
+    {
+        var content = new string('a', 2000);
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, description: "  " + content + "  ");
+
+        Assert.Equal(content, slot.Description);
+    }
+
     [Fact]
     public void Create_WithHall_CapacityWithinHall_Succeeds()
     {
@@ -277,6 +288,17 @@ public sealed class ScheduleSlotTests
         slot.UpdateDetails("Flow", null, null, 8, null, null, description);
 
         Assert.Null(slot.Description);
+    }
+
+    [Fact]
+    public void UpdateDetails_DescriptionExactly2000AfterTrim_Succeeds()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+        var content = new string('a', 2000);
+
+        slot.UpdateDetails("Flow", null, null, 8, null, null, "  " + content + "  ");
+
+        Assert.Equal(content, slot.Description);
     }
 
     [Fact]
