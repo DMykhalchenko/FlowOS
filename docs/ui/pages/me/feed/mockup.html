@@ -43,26 +43,43 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
   mask:linear-gradient(to right, transparent, #000 8px, #000 calc(100% - 8px), transparent); }
 .fd-toolbar button.create { border:none; background:transparent; color:var(--take); font-size:13px; font-weight:400; cursor:pointer; flex:0 0 auto; }
 
-/* Drum — the scroll-driven perspective barrel (component-canon §6a). In the app the depth is a live
-   CSS scroll-timeline; here it is approximated statically: rows recede over the drum's horizontal axis
-   (rotateX + scale + fade) away from the centred «зараз» focus, which sits full-size and take-lit.
+/* Conveyor belt (component-canon §6a) — the стрічка runs like a treadmill: items ride OUT from under
+   the ring at the top, swing through the full-size «зараз» focus at the centre, and ride OFF behind the
+   nav-dock at the bottom. Volume = the belt's curl over its two rollers (translateZ + rotateX) + the
+   content SIZE change (every size × --k) + the moving separator lines. No panels — lines + tone only.
+   Static illustration of the resting frame; the live component drives it via CSS scroll-timeline.
    Left column: studio (eyebrow) · teacher (essence/title) · practice name (detail).
-   Right column: time · occupancy · booking label. */
-.fd-drum { perspective:720px; perspective-origin:50% 50%; display:flex; flex-direction:column; }
-.fd-item { display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line-1); padding:14px 4px; transform-origin:50% 50%; transition:all .15s; }
-.fd-item--up2   { transform:rotateX(40deg) scale(.86);  opacity:.32; }
-.fd-item--up1   { transform:rotateX(20deg) scale(.94);  opacity:.60; }
-.fd-item--focus { transform:rotateX(0)     scale(1);    opacity:1; border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
-.fd-item--down1 { transform:rotateX(-20deg) scale(.94); opacity:.60; }
-.fd-item--down2 { transform:rotateX(-40deg) scale(.86); opacity:.32; }
+   Right column: time · relative-day / occupancy · booking-label / «детальніше». */
+.fd-belt { perspective:600px; perspective-origin:50% 50%; display:flex; flex-direction:column; margin-top:-12px;
+  -webkit-mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent);
+          mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent); }
+.fd-item { --k:1; --o:1; transform-style:preserve-3d; transform-origin:50% 50%; display:flex; align-items:center; gap:calc(12px * var(--k)); padding:calc(8px * var(--k)) 2px; border-bottom:1px solid var(--line-1); opacity:var(--o); }
+.fd-item--u3    { --k:.64; --o:.22; transform:translateZ(-96px) rotateX(54deg); }
+.fd-item--u2    { --k:.76; --o:.44; transform:translateZ(-48px) rotateX(34deg); }
+.fd-item--u1    { --k:.90; --o:.74; transform:translateZ(-16px) rotateX(16deg); }
+.fd-item--focus { --k:1.16; --o:1; transform:translateZ(0) rotateX(0); border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
+.fd-item--d1    { --k:.90; --o:.74; transform:translateZ(-16px) rotateX(-16deg); }
+.fd-item--d2    { --k:.76; --o:.44; transform:translateZ(-48px) rotateX(-34deg); }
+.fd-item--d3    { --k:.64; --o:.22; transform:translateZ(-96px) rotateX(-54deg); }
+/* Avatar — letter on a discipline-aura disc (§7); scales with the row so size carries the depth. */
+.fd-av { flex:0 0 auto; width:calc(42px * var(--k)); height:calc(42px * var(--k)); border-radius:50%; display:grid; place-items:center; font:600 calc(18px * var(--k))/1 var(--serif); color:var(--sumi); border:1.5px solid var(--el,var(--sumi-4)); box-shadow:0 0 calc(16px * var(--k)) -2px color-mix(in srgb, var(--el,var(--sumi-4)) 55%, transparent); }
+.fd-av--wood  { --el:var(--wood); }
+.fd-av--fire  { --el:var(--fire); }
+.fd-av--water { --el:var(--water); }
+.fd-av--earth { --el:var(--ouchre); }
+.fd-av--metal { --el:var(--sumi-3); }
+.fd-item--focus .fd-av { box-shadow:0 0 calc(26px * var(--k)) 0 color-mix(in srgb, var(--el,var(--sumi-4)) 72%, transparent); }
 .fd-body { flex:1; min-width:0; }
-.fd-ctx { font-size:11px; color:var(--sumi-3); }
-.fd-title { font-size:var(--text-md); font-weight:700; margin:2px 0; color:var(--sumi); }
-.fd-det { font-size:12px; color:var(--sumi-2); }
-.fd-right { flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:3px; text-align:right; }
-.fd-when { font-size:13px; font-weight:700; color:var(--sumi); white-space:nowrap; }
-.fd-cap { font-size:11px; color:var(--sumi-3); white-space:nowrap; }
-.fd-booked { font-size:11px; font-weight:600; color:var(--take); white-space:nowrap; }
+.fd-ctx { font-size:calc(11px * var(--k)); color:var(--sumi-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fd-title { font-size:calc(var(--text-md) * var(--k)); font-weight:700; margin:calc(2px * var(--k)) 0; color:var(--sumi); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fd-det { font-size:calc(12px * var(--k)); color:var(--sumi-2); }
+.fd-right { flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:calc(2px * var(--k)); text-align:right; }
+.fd-when { font-size:calc(15px * var(--k)); font-weight:700; color:var(--sumi); white-space:nowrap; }
+.fd-item--focus .fd-when { color:var(--take); }
+.fd-sub { font-size:calc(11px * var(--k)); color:var(--sumi-3); white-space:nowrap; }
+.fd-booked { font-size:calc(11px * var(--k)); font-weight:600; color:var(--take); white-space:nowrap; }
+.fd-more { font-size:calc(11px * var(--k)); font-weight:600; color:var(--take); white-space:nowrap; }
+.fd-done { font-size:calc(11px * var(--k)); color:var(--sumi-3); white-space:nowrap; }
 
 /* Empty assist */
 .fd-assist { text-align:center; padding:40px 20px; }
@@ -118,12 +135,14 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
     <input class="lf-inline" placeholder="Пошук…">
     <button class="create">Створити</button>
   </div>
-  <div class="fd-drum">
-    <div class="fd-item fd-item--up2"><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро</div><div class="fd-title">Доляна Кулинич</div><div class="fd-det">Вечірня медитація</div></div><div class="fd-right"><div class="fd-when">сьогодні 16:00</div><div class="fd-cap">20 місць</div></div></div>
-    <div class="fd-item fd-item--up1"><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Ранкова Хатха</div></div><div class="fd-right"><div class="fd-when">завтра 09:00</div><div class="fd-cap">14 місць</div></div></div>
-    <div class="fd-item fd-item--focus"><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">Вечірня Виньяса</div></div><div class="fd-right"><div class="fd-when">сьогодні 18:00</div><div class="fd-cap">16 місць</div><div class="fd-booked">Заброньовано</div></div></div>
-    <div class="fd-item fd-item--down1"><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">Пранаяма</div></div><div class="fd-right"><div class="fd-when">пт 17:30</div><div class="fd-cap">12 місць</div></div></div>
-    <div class="fd-item fd-item--down2"><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів</div><div class="fd-title">Мирослава Гай</div><div class="fd-det">Хатха для початківців</div></div><div class="fd-right"><div class="fd-when">сб 10:00</div><div class="fd-cap">10 місць</div></div></div>
+  <div class="fd-belt">
+    <div class="fd-item fd-item--u3"><div class="fd-av fd-av--water">Д</div><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро</div><div class="fd-title">Доляна Кулинич</div><div class="fd-det">Вечірня медитація</div></div><div class="fd-right"><div class="fd-when">16:00</div><div class="fd-sub">ср · 20 місць</div></div></div>
+    <div class="fd-item fd-item--u2"><div class="fd-av fd-av--wood">А</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Анастасій Скиба</div><div class="fd-det">Ранкова Хатха</div></div><div class="fd-right"><div class="fd-when">09:00</div><div class="fd-sub">завтра · 14 місць</div></div></div>
+    <div class="fd-item fd-item--u1"><div class="fd-av fd-av--fire">К</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса</div><div class="fd-title">Корнелій Петришин</div><div class="fd-det">Аштанга</div></div><div class="fd-right"><div class="fd-when">08:00</div><div class="fd-sub">завтра · 12 місць</div></div></div>
+    <div class="fd-item fd-item--focus"><div class="fd-av fd-av--fire">Х</div><div class="fd-body"><div class="fd-ctx">Sunrise Yoga — Одеса</div><div class="fd-title">Харитина Мамій</div><div class="fd-det">Вечірня Виньяса · за 40 хв</div></div><div class="fd-right"><div class="fd-when">18:00</div><div class="fd-sub">сьогодні</div><div class="fd-more">детальніше ›</div></div></div>
+    <div class="fd-item fd-item--d1"><div class="fd-av fd-av--metal">М</div><div class="fd-body"><div class="fd-ctx">Prana Pilates — Львів</div><div class="fd-title">Мирослава Гай</div><div class="fd-det">Пранаяма</div></div><div class="fd-right"><div class="fd-when">17:30</div><div class="fd-done">✓ відвідано</div></div></div>
+    <div class="fd-item fd-item--d2"><div class="fd-av fd-av--wood">О</div><div class="fd-body"><div class="fd-ctx">Flow Studio — Київ</div><div class="fd-title">Остап Ткач</div><div class="fd-det">Ранкова практика</div></div><div class="fd-right"><div class="fd-when">08:00</div><div class="fd-done">✓ відвідано</div></div></div>
+    <div class="fd-item fd-item--d3"><div class="fd-av fd-av--water">С</div><div class="fd-body"><div class="fd-ctx">Lotus Movement — Дніпро</div><div class="fd-title">Соломія Луць</div><div class="fd-det">Медитація</div></div><div class="fd-right"><div class="fd-when">19:30</div><div class="fd-done">✓ відвідано</div></div></div>
   </div>
   <div class="fd-terminus">↓ в календар</div>
 </div>
