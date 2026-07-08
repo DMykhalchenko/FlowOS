@@ -4,6 +4,8 @@ using FlowOS.Modules.Practitioner.Application.Queries;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components.Pages.Public;
 using FlowOS.Web.Practitioner;
+using FlowOS.Web.Student;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -16,6 +18,17 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
     public PractitionerPublicProfileAuraTests()
     {
         Services.AddSingleton<IPractitionerClient>(_client);
+        Services.AddSingleton<IFollowClient>(new NullFollowClient());
+    }
+
+    private sealed class NullFollowClient : IFollowClient
+    {
+        public Task<bool> IsFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingTeacherAsync(PlatformActorId student, PlatformActorId teacher, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingStudioAsync(PlatformActorId student, TenantId studio, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingStudioAsync(PlatformActorId student, TenantId studio, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<bool> IsFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task SetFollowingActorAsync(PlatformActorId follower, PlatformActorId followed, bool follow, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     [Theory]
@@ -56,6 +69,21 @@ public sealed class PractitionerPublicProfileAuraTests : FlowOSTestContext
         {
             Assert.NotEmpty(cut.FindAll(".pub-aura--wood"));
             Assert.Empty(cut.FindAll(".pq-row"));
+        });
+    }
+
+    // #2189: the Follow toggle is auth-gated — an anonymous viewer (no AuthState) never sees it.
+    [Fact]
+    public void FollowButton_Absent_WhenAnonymous()
+    {
+        _client.Profile = MakeProfile("slug", "Vinyasa", "wood");
+
+        var cut = Render<PractitionerPublicProfilePage>(p => p.Add(c => c.Slug, "slug"));
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.NotEmpty(cut.FindAll(".pub-plate"));      // toolbar renders
+            Assert.Empty(cut.FindAll(".pub-ak[aria-pressed]")); // but the Follow toggle does not
         });
     }
 

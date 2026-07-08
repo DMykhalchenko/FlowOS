@@ -772,6 +772,12 @@
   <data name="PractitionerPublic.ActionShare" xml:space="preserve">
     <value>Поділитись</value>
   </data>
+  <data name="PractitionerPublic.ActionFollow" xml:space="preserve">
+    <value>Стежити</value>
+  </data>
+  <data name="PractitionerPublic.ActionFollowing" xml:space="preserve">
+    <value>Стежу</value>
+  </data>
   <data name="MyBookings.PageTitle" xml:space="preserve">
     <value>Мої записи — FlowOS</value>
   </data>
