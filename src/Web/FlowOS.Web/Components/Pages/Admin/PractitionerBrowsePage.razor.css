@@ -62,7 +62,7 @@
 }
 
 .pb-row:hover {
-    background: var(--sel, color-mix(in srgb, var(--take-rgb, 108 138 96) 8%, transparent));
+    background: var(--paper-2);
 }
 
 .pb-row-main {
