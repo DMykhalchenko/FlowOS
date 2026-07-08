@@ -64,6 +64,10 @@ A `SessionStart` hook automates the bootstrap:
 
 - **`session-bootstrap`** — on session start, runs `flowos status` (under a timeout), and surfaces daemon health + stale local data, whether a `flowos msg watch` is running (⚠ if not — the most-forgotten step, and not watching means silently missing peer dispatches → duplicate work), whether this machine's **build node** is serving CI/deploy jobs (⚠ if `flowos node serve` is down or the registry shows it stale), and the ranked context-guide pointer. Fail-open (a hung/unreachable daemon never blocks session start — it prints the fallback note instead). Set `FLOWOS_BOOTSTRAP_WATCH=1` to auto-start the watch detached; default only warns.
 
+A `PostToolUse` hook reinforces the canon gate:
+
+- **`canon-remind`** — after an `Edit`/`Write` to a `src/Web/**` `.razor`/`.razor.css` surface, surfaces that surface's docs/ui canon (`docs/ui/components/<Name>/` for a component, else a `flowos canon <name>` pointer) so you read it and update the canon **spec-first** if the design changes. Non-blocking (PostToolUse), deduped per surface per session, fail-open. It pairs with the **pre-commit canon-check** — `.githooks/pre-commit.ps1` runs `flowos ui canon-check --staged` on staged `src/Web/**` changes (non-blocking warn; hard-block with `FLOWOS_HOOK_CANON=1`): `canon-remind` surfaces the canon at edit time, the pre-commit gate catches drift at commit time.
+
 ## Session Memory and Bootstrap
 
 - **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --context --diagrams --diff --related --pr-comments`.

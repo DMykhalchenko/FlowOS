@@ -147,6 +147,22 @@ $allStagedFiles = & git diff --cached --name-only 2>$null
 $compilableExts = @('.cs', '.razor', '.csproj', '.props', '.targets')
 $hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.Path]::GetExtension($_).ToLower() }
 
+# Canon-check gate (#2258): flag staged src/Web UI changes whose docs/ui canon wasn't
+# touched. NON-BLOCKING warn by default (like the build gate) so iterative UI commits
+# aren't stalled; opt in to a hard block with FLOWOS_HOOK_CANON=1. Only when the CLI is
+# present and UI files are staged.
+$stagedWebFiles = $allStagedFiles | Where-Object { $_ -like "src/Web/*" }
+if ($stagedWebFiles -and $flowosCmd) {
+    Write-Host "FlowOS pre-commit: canon-check (staged src/Web changes)"
+    & flowos ui canon-check --staged
+    if ($LASTEXITCODE -ne 0) {
+        if ($env:FLOWOS_HOOK_CANON -eq "1") {
+            throw "FlowOS pre-commit: canon-check BLOCKED this commit (FLOWOS_HOOK_CANON=1). Update the docs/ui canon spec-first (mockup + spec + section) for the changed surface, or resolve the findings above. Do not bypass with --no-verify."
+        }
+        Write-Host "FlowOS pre-commit: canon-check found UI changes whose docs/ui canon wasn't touched — resolve before opening the PR ('flowos ui canon-check --staged'). Non-blocking; set FLOWOS_HOOK_CANON=1 to enforce." -ForegroundColor Yellow
+    }
+}
+
 if (-not $hasCompilable) {
     Write-Host "FlowOS pre-commit: no compilable files staged — skipping build." -ForegroundColor DarkGray
     try { Invoke-FlowOSTool @("context", "rebuild") }
