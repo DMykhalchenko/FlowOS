@@ -1,0 +1,96 @@
+/* ── FlowTextarea: multiline sibling of FlowLineField (#2202) — bottom-line textarea, floating label,
+   live grow-underline. Mirrors the .lf field styles adapted for a resizable multiline control. ── */
+
+.lfa {
+    position: relative;
+    padding-top: 18px; /* space for the floating label above the input */
+}
+
+.lfa-input {
+    width: 100%;
+    min-height: 88px;
+    box-sizing: border-box;
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    font-family: var(--sans);
+    font-size: 1rem; /* ≥16px — prevents iOS Safari auto-zoom on focus */
+    color: var(--sumi);
+    padding: 6px 0;
+    line-height: 1.45;
+    resize: vertical;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.lfa-input::-webkit-input-placeholder { color: transparent; }
+.lfa-input::placeholder               { color: transparent; }
+
+/* Floating label */
+.lfa-label {
+    position: absolute;
+    left: 0;
+    top: 24px; /* resting position */
+    font-family: var(--sans);
+    font-size: var(--text-md, 15px);
+    color: var(--sumi-4);
+    pointer-events: none;
+    transform-origin: left top;
+    transition: top .25s ease, font-size .25s ease, color .25s ease;
+    white-space: nowrap;
+}
+
+/* Label floats when focused or filled */
+.lfa-input:focus ~ .lfa-label,
+.lfa-input:not(:placeholder-shown) ~ .lfa-label {
+    top: 2px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.lfa-input:focus ~ .lfa-label {
+    color: var(--take);
+}
+
+/* Live grow-underline */
+.lfa-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5px;
+    background: var(--take);
+    box-shadow: 0 0 5px rgba(var(--take-rgb), .40);
+    transform: scaleX(0);
+    transform-origin: center bottom;
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1);
+    pointer-events: none;
+}
+
+.lfa-input:focus ~ .lfa-bar {
+    transform: scaleX(1);
+}
+
+/* Invalid state (inside an EditForm) — line/label/bar tone to --rose + a message line. */
+.lfa-invalid .lfa-input { border-bottom-color: var(--rose); }
+.lfa-invalid .lfa-label,
+.lfa-invalid .lfa-input:focus ~ .lfa-label { color: var(--rose); }
+.lfa-invalid .lfa-bar { background: var(--rose); box-shadow: none; }
+
+.lfa-msg {
+    margin: 5px 0 0;
+    font-size: var(--text-xs, 11px);
+    color: var(--rose);
+}
+
+.lfa-input:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lfa-label { transition: none; }
+    .lfa-bar   { transition: none; }
+}

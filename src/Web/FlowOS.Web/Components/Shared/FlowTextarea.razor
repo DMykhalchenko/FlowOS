@@ -1,0 +1,73 @@
+@* FlowTextarea — the multiline sibling of FlowLineField (#2202): a bottom-line textarea with a floating
+   label and live grow-underline, extending InputBase<string?> for EditForm/EditContext field validation.
+   Same backward-compatible contract as FlowLineField: standalone Value/OnValueChange works outside an
+   EditForm; @bind-Value inside one drives inline validation (.lf-invalid + .lf-msg). Replaces the raw
+   <textarea class="flow-input"> workaround (component-canon §2). Binds on change (commit/blur), not
+   oninput — per-keystroke round-trips on Blazor Server drop characters. *@
+
+@inherits InputBase<string?>
+
+@{
+    var messages = HasEditContext ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
+    var invalid = messages.Count > 0;
+}
+
+<div class="lfa @(invalid ? "lfa-invalid" : "")">
+    <textarea id="@_id"
+              name="@Name"
+              rows="@Rows"
+              required="@Required"
+              disabled="@Disabled"
+              placeholder=" "
+              class="lfa-input @CssClass"
+              @onchange="OnChange"
+              @attributes="AdditionalAttributes">@CurrentValue</textarea>
+    <label for="@_id" class="lfa-label">@Label</label>
+    <div class="lfa-bar" aria-hidden="true"></div>
+</div>
+
+@if (invalid)
+{
+    <p class="lfa-msg" role="alert">@messages[0]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public int Rows { get; set; } = 4;
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+
+    /// Legacy standalone change callback (raw ChangeEventArgs), mirroring FlowLineField for the
+    /// Value/OnValueChange call sites that predate the EditContext wiring.
+    [Parameter] public EventCallback<ChangeEventArgs> OnValueChange { get; set; }
+
+    private readonly string _id = $"lfa-{Guid.NewGuid():N}";
+
+    private bool HasEditContext => EditContext is not null;
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        // See FlowLineField: supply a self-referential ValueExpression fallback so InputBase's required
+        // ValueExpression check passes for standalone Value/OnValueChange usage outside an EditForm.
+        parameters.SetParameterProperties(this);
+        ValueExpression ??= () => Value;
+        return base.SetParametersAsync(ParameterView.Empty);
+    }
+
+    private async Task OnChange(ChangeEventArgs e)
+    {
+        CurrentValueAsString = e.Value?.ToString();
+        await OnValueChange.InvokeAsync(e);
+    }
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
+}
