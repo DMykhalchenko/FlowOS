@@ -2707,4 +2707,34 @@
   <data name="InviteCollaboration.NotFound" xml:space="preserve">
     <value>No practitioner found for that handle.</value>
   </data>
+  <data name="Practitioners.PageTitle" xml:space="preserve">
+    <value>Find practitioners</value>
+  </data>
+  <data name="Practitioners.Heading" xml:space="preserve">
+    <value>Find practitioners for your studio</value>
+  </data>
+  <data name="Practitioners.ConfigureText" xml:space="preserve">
+    <value>Configure which disciplines your studio welcomes to find matching practitioners.</value>
+  </data>
+  <data name="Practitioners.ConfigureLink" xml:space="preserve">
+    <value>Studio settings</value>
+  </data>
+  <data name="Practitioners.Info" xml:space="preserve">
+    <value>Showing practitioners whose disciplines match what your studio welcomes.</value>
+  </data>
+  <data name="Practitioners.FiltersAria" xml:space="preserve">
+    <value>Active discipline filters</value>
+  </data>
+  <data name="Practitioners.ListAria" xml:space="preserve">
+    <value>Practitioners</value>
+  </data>
+  <data name="Practitioners.Loading" xml:space="preserve">
+    <value>Loading practitioners…</value>
+  </data>
+  <data name="Practitioners.EmptyBody" xml:space="preserve">
+    <value>No practitioners found matching your studio's disciplines.</value>
+  </data>
+  <data name="Practitioners.ForbiddenBody" xml:space="preserve">
+    <value>This studio workspace isn't available for your account.</value>
+  </data>
 </root>

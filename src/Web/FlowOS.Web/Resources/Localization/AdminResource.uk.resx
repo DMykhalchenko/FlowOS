@@ -2707,4 +2707,34 @@
   <data name="InviteCollaboration.NotFound" xml:space="preserve">
     <value>Практика з таким псевдонімом не знайдено.</value>
   </data>
+  <data name="Practitioners.PageTitle" xml:space="preserve">
+    <value>Пошук практиків</value>
+  </data>
+  <data name="Practitioners.Heading" xml:space="preserve">
+    <value>Знайдіть практиків для своєї студії</value>
+  </data>
+  <data name="Practitioners.ConfigureText" xml:space="preserve">
+    <value>Налаштуйте, які дисципліни вітає ваша студія, щоб знайти відповідних практиків.</value>
+  </data>
+  <data name="Practitioners.ConfigureLink" xml:space="preserve">
+    <value>Налаштування студії</value>
+  </data>
+  <data name="Practitioners.Info" xml:space="preserve">
+    <value>Показано практиків, чиї дисципліни збігаються з тими, що вітає ваша студія.</value>
+  </data>
+  <data name="Practitioners.FiltersAria" xml:space="preserve">
+    <value>Активні фільтри дисциплін</value>
+  </data>
+  <data name="Practitioners.ListAria" xml:space="preserve">
+    <value>Практики</value>
+  </data>
+  <data name="Practitioners.Loading" xml:space="preserve">
+    <value>Завантаження практиків…</value>
+  </data>
+  <data name="Practitioners.EmptyBody" xml:space="preserve">
+    <value>Не знайдено практиків, що відповідають дисциплінам вашої студії.</value>
+  </data>
+  <data name="Practitioners.ForbiddenBody" xml:space="preserve">
+    <value>Робочий простір цієї студії недоступний для вашого облікового запису.</value>
+  </data>
 </root>
