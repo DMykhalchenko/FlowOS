@@ -14,6 +14,7 @@
        period line names the month + year (e.g. «Липень 2026»), not just the year (§5, TRC-CALENDAR-001).
        The selected day's full date reads in the day-detail inspector, not repeated here (#2068). *@
     <div class="fcal-header">
+        <span class="fcal-period">@PeriodLabel</span>
         <div class="fcal-toolbar">
             <button type="button"
                     class="fcal-nav-btn"
@@ -33,7 +34,6 @@
                 <FlowIcon Name="chevron-right" Size="16" />
             </button>
         </div>
-        <span class="fcal-period">@PeriodLabel</span>
     </div>
 
     @if (_state == CalState.Loading)
@@ -199,6 +199,8 @@
         {
             <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
         }
+        else
+        {
         <div class="fcal-week">
             @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))
             {
@@ -222,6 +224,7 @@
                 </div>
             }
         </div>
+        }
     }
 </div>
 
