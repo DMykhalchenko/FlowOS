@@ -154,6 +154,36 @@ public sealed class ArchitectureComplianceTests
             "\nRemediation: Every bounded-context module must have Domain, Application, and Infrastructure projects. Create the missing layer(s) following the template in docs/architecture/solution-structure.md.");
     }
 
+    // ── Rule 7: Kernel must not reference the Pro directory ─────────────────
+    // Open-core boundary (TRC-OPEN-CORE-BOUNDARY-001 §3): kernel (src/**) is Apache and must
+    // build/run without pro/. pro/ → kernel is allowed; kernel → pro/ is forbidden.
+
+    [Fact]
+    public void Kernel_DoesNotReference_Pro()
+    {
+        var proRoot = Path.Combine(RepoRoot, "pro") + Path.DirectorySeparatorChar;
+        var srcRoot = Path.Combine(RepoRoot, "src");
+
+        var violations = new List<string>();
+        foreach (var csproj in Directory.EnumerateFiles(srcRoot, "*.csproj", SearchOption.AllDirectories))
+        {
+            var csprojDir = Path.GetDirectoryName(csproj)!;
+            foreach (var include in XDocument.Load(csproj).Descendants("ProjectReference")
+                         .Select(n => (string?)n.Attribute("Include") ?? string.Empty)
+                         .Where(s => s.Length > 0))
+            {
+                var resolved = Path.GetFullPath(Path.Combine(csprojDir, include.Replace('\\', Path.DirectorySeparatorChar)));
+                if (resolved.StartsWith(proRoot, StringComparison.OrdinalIgnoreCase))
+                    violations.Add($"{Path.GetRelativePath(RepoRoot, csproj)} → {include}");
+            }
+        }
+
+        Assert.True(violations.Count == 0,
+            "[ARCH-007] Kernel (src/**) references the Pro directory: " +
+            string.Join(", ", violations) +
+            "\nRemediation: The kernel is Apache-licensed and must build/run without pro/. Pro extends the kernel via published domain events / application contracts — never a kernel→pro project reference. See docs/architecture/domain/open-core-boundary-blueprint.md §3.");
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     private IReadOnlyList<string> ReferencesMatching(string relativeCsproj, Func<string, bool> predicate)
