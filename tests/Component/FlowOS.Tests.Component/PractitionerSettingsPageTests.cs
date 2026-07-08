@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using FlowOS.BuildingBlocks.Domain.Platform;
 using FlowOS.BuildingBlocks.Domain.Taxonomy;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Platform.Domain.Identity;
 using FlowOS.Modules.Practitioner.Application.Queries;
+using FlowOS.Modules.Practitioner.Domain.Collaborations;
 using FlowOS.Modules.Practitioner.Domain.ValueObjects;
 using FlowOS.Web.Components;
 using FlowOS.Web.Components.Pages.Practitioner;
@@ -30,6 +32,9 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
         _authState = Task.FromResult(new AuthenticationState(user));
 
         Services.AddSingleton<IPractitionerClient>(new FakePractitionerClient());
+        // Default independent (no active studio collaboration) — most tests here don't care about the
+        // #2184 conditional categories; StudioEmployed_HidesPaymentsAndSubscriptionCategories overrides.
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: true));
         Services.AddSingleton<PractitionerGateState>();
         Services.AddSingleton<ShellGateState>();
         // "security" is the default category — SecuritySettingsBody needs both a UserManager (GetUserAsync
@@ -64,6 +69,28 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
     {
         var cut = RenderPage(activeQuery: "disciplines");
         cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".chips")));
+    }
+
+    // #2184 — Платіжна система/Підписка are gated to independent practitioners.
+    [Fact]
+    public void Independent_ShowsPaymentsAndSubscriptionCategories()
+    {
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Contains("Payments", cut.Markup));
+        Assert.Contains("Subscription", cut.Markup);
+    }
+
+    [Fact]
+    public void StudioEmployed_HidesPaymentsAndSubscriptionCategories()
+    {
+        Services.AddSingleton<ICollaborationClient>(new FakeCollaborationClient(isIndependent: false));
+
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll("[role=tablist]")));
+        Assert.DoesNotContain("Payments", cut.Markup);
+        Assert.DoesNotContain("Subscription", cut.Markup);
     }
 
     [Fact]
@@ -172,6 +199,33 @@ public sealed class PractitionerSettingsPageTests : FlowOSTestContext
 
         public Task<PracticeQualitiesDto?> GetPracticeQualitiesAsync(PlatformActorId actorId, CancellationToken cancellationToken)
             => Task.FromResult<PracticeQualitiesDto?>(new PracticeQualitiesDto([]));
+    }
+
+    // #2184
+    private sealed class FakeCollaborationClient(bool isIndependent) : ICollaborationClient
+    {
+        public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult<IReadOnlyList<CollaborationDto>>([]);
+
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(isIndependent);
+
+        public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> WithdrawAsync(CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> PauseAsync(CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> ResumeAsync(CollaborationId id, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> EndAsync(CollaborationId id, string reasonCode, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+        public Task<CollaborationDto> GrantPorukaAsync(CollaborationId id, bool isEmergingTalent, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FixedAuthStateProvider(Task<AuthenticationState> state) : AuthenticationStateProvider

@@ -11,6 +11,7 @@
 @using Microsoft.AspNetCore.Authorization
 @inject FlowOS.Web.Components.ShellGateState ShellGate
 @inject IPractitionerClient PractitionerClient
+@inject ICollaborationClient CollaborationClient
 @inject PractitionerGateState Gate
 @inject NavigationManager Nav
 @inject IStringLocalizer<PublicResource> Localizer
@@ -53,6 +54,12 @@
             case "practice":
                 <PracticeSettingsBody />
                 break;
+            case "payments":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Payments"]" />
+                break;
+            case "subscription":
+                <SettingsStubBody Title="@Localizer["Settings.Section.Subscription"]" />
+                break;
             case "notifications":
                 <SettingsStubBody Title="@Localizer["Settings.Section.Notifications"]" />
                 break;
@@ -72,6 +79,9 @@
     private bool _saving;
     private string? _error;
     private PractitionerProfileId? _profileId;
+    // #2184 — gates Платіжна система/Підписка; defaults false (hidden) until resolved so the ring
+    // never flashes them for a studio-employed practitioner while the read is in flight.
+    private bool _isIndependent;
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyList<DisciplineTaxonomyEntry> _taxonomy = [];
     private IReadOnlyList<SettingsCategory> _categories = [];
@@ -98,6 +108,7 @@
             _selected.Add(d.Name);
 
         _taxonomy = PractitionerClient.GetDisciplineTaxonomy();
+        _isIndependent = await CollaborationClient.IsIndependentAsync(actorId.Value, CancellationToken.None);
         _loading = false;
 
         RefreshCategories();
@@ -106,17 +117,22 @@
     private void RefreshCategories()
     {
         // Ratified practitioner ring (#2132): Безпека · Роль і студії · Дисципліни · Практика ·
-        // Сповіщення · Приватність. (Платіжна система + Підписка are independent-practitioner-only —
-        // deferred until that distinction is read; Контент-хаб removed.)
+        // [Платіжна система · Підписка — independent practitioners only, #2184] · Сповіщення ·
+        // Приватність. (Контент-хаб removed.)
         var ids = new List<(string Id, string Label)>
         {
             ("security", Localizer["Disciplines.SectionSecurity"]),
             ("role", Localizer["Disciplines.SectionRole"]),
             ("disciplines", Localizer["Disciplines.SectionDisciplines"]),
             ("practice", Localizer["Disciplines.SectionPractice"]),
-            ("notifications", Localizer["Settings.Section.Notifications"]),
-            ("privacy", Localizer["Settings.Section.Privacy"]),
         };
+        if (_isIndependent)
+        {
+            ids.Add(("payments", Localizer["Settings.Section.Payments"]));
+            ids.Add(("subscription", Localizer["Settings.Section.Subscription"]));
+        }
+        ids.Add(("notifications", Localizer["Settings.Section.Notifications"]));
+        ids.Add(("privacy", Localizer["Settings.Section.Privacy"]));
 
         _categories = ids
             .Select(x => new SettingsCategory(

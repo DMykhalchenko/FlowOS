@@ -55,8 +55,48 @@ public sealed class CollaborationClientTests
         Assert.Equal(0, tenants.LookupCount);
     }
 
+    // #2184 — gates the Платіжна система/Підписка settings categories.
+    [Fact]
+    public async Task IsIndependentAsync_NoActiveCollaboration_ReturnsTrue()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var repository = new FakeStudioCollaborationRepository();
+        var invited = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()));
+        await repository.AddAsync(invited, CancellationToken.None);
+
+        var client = BuildClient(repository, new FakeTenantRepository());
+
+        Assert.True(await client.IsIndependentAsync(actorId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IsIndependentAsync_HasActiveCollaboration_ReturnsFalse()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var tenantId = TenantId.New();
+        var repository = new FakeStudioCollaborationRepository();
+        var active = StudioCollaboration.Invite(tenantId, actorId, new PractitionerProfileId(Guid.NewGuid()));
+        active.Accept();
+        await repository.AddAsync(active, CancellationToken.None);
+
+        var client = BuildClient(repository, new FakeTenantRepository());
+
+        Assert.False(await client.IsIndependentAsync(actorId, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task IsIndependentAsync_NoCollaborationsAtAll_ReturnsTrue()
+    {
+        var actorId = new PlatformActorId(Guid.NewGuid());
+        var client = BuildClient(new FakeStudioCollaborationRepository(), new FakeTenantRepository());
+
+        Assert.True(await client.IsIndependentAsync(actorId, CancellationToken.None));
+    }
+
     private static CollaborationClient BuildClient(FakeStudioCollaborationRepository repository, FakeTenantRepository tenants) => new(
         new GetCollaborationsByActorHandler(repository),
+        new GetIsIndependentPractitionerHandler(repository),
         new InviteCollaborationHandler(repository, new ThrowingPractitionerProfileRepository()),
         new AcceptCollaborationHandler(repository),
         new DeclineCollaborationHandler(repository),

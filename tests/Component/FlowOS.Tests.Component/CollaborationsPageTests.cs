@@ -168,6 +168,9 @@ public sealed class CollaborationsPageTests : FlowOSTestContext
         public Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(
             PlatformActorId actorId, CancellationToken cancellationToken) => Task.FromResult(Own);
 
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(!Own.Any(c => c.Status == "Active"));
+
         public Task<CollaborationDto> InviteAsync(
             TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
