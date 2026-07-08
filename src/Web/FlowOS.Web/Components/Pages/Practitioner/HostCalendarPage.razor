@@ -24,14 +24,27 @@
     }
     else if (_tenantId is not null)
     {
-        <div class="hcal-top">
-            <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
-        </div>
-        <FlowCalendar TItem="IEventFeedItem"
-                      Mode="CalendarMode.Month"
-                      Role="CalendarRole.Creator"
-                      LoadItems="FeedStore.GetTenantLoader(new TenantId(_tenantId.Value))"
-                      EmptyMessage="@Localizer["HostCalendar.Empty"]" />
+        @* Selecting a class opens EventDetail in the detail slot — master-detail on web, bottom-sheet on
+           narrow (#2245), mirroring /me/feed and the consumer /calendar. *@
+        <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
+            <Master>
+                <div class="hcal-top">
+                    <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
+                </div>
+                <FlowCalendar TItem="IEventFeedItem"
+                              Mode="CalendarMode.Month"
+                              Role="CalendarRole.Creator"
+                              LoadItems="FeedStore.GetTenantLoader(new TenantId(_tenantId.Value))"
+                              OnItemSelected="SelectSlot"
+                              EmptyMessage="@Localizer["HostCalendar.Empty"]" />
+            </Master>
+            <Detail>
+                @if (_selectedSlot is { } slot)
+                {
+                    <EventDetail SlotId="slot" OnClose="ClearSelection" />
+                }
+            </Detail>
+        </FlowMasterDetail>
     }
 </div>
 
@@ -41,6 +54,13 @@
 
     private Guid? _tenantId;
     private bool _initialized;
+
+    // The class selected from the calendar → its EventDetail fills the detail slot (#2245).
+    private Guid? _selectedSlot;
+
+    private void SelectSlot(IEventFeedItem item) => _selectedSlot = item.Id;
+
+    private void ClearSelection() => _selectedSlot = null;
 
     protected override async Task OnParametersSetAsync()
     {

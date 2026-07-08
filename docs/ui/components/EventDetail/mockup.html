@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventDetail — mockup (#2245)</title>
+<style>
+  :root{
+    --paper:#e8ddc8; --paper-1:#eee5d3; --paper-2:#f3ecdd; --paper-deep:#dccdb2;
+    --sumi:#2a2620; --sumi-2:#574f43; --sumi-3:#897e6c; --sumi-4:#b3a68d;
+    --line:rgba(42,38,32,.10); --line-1:rgba(42,38,32,.18);
+    --take:#5e7a3f; --take-hi:#6e8c4a; --take-lo:rgba(94,122,63,.13); --take-glow:rgba(94,122,63,.22);
+    --ouchre:#b87333; --ink-on-take:#181712;
+  }
+  [data-theme="dark"]{
+    --paper:#181712; --paper-1:#201d17; --paper-2:#28241d; --paper-deep:#12100c;
+    --sumi:#ebe2cf; --sumi-2:#aea48c; --sumi-3:#7b7261; --sumi-4:#504a3e;
+    --line:rgba(235,226,207,.08); --line-1:rgba(235,226,207,.16);
+    --take:#8fae63; --take-hi:#a0bf72; --take-lo:rgba(143,174,99,.15); --take-glow:rgba(143,174,99,.25);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--sumi);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:32px 16px}
+  .frame{width:390px;max-width:100%}
+  .cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sumi-3);margin:0 0 8px}
+
+  /* master-detail: calendar (elastic) + detail (fixed feed column) */
+  .md{display:flex;gap:0;border:1px solid var(--line-1);border-radius:16px;overflow:hidden;background:var(--paper-1)}
+  .md .cal{flex:1;min-width:0;padding:16px;border-right:1px solid var(--line);background:var(--paper);opacity:.55}
+  .md .ev{width:340px;flex:none}
+  .cal-hd{display:flex;justify-content:center;gap:10px;font-weight:600;color:var(--sumi-2);margin-bottom:10px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-cell{aspect-ratio:1;border-radius:8px;background:var(--paper-1);font-size:12px;color:var(--sumi-3);
+    display:flex;flex-direction:column;align-items:flex-start;padding:4px}
+  .cal-cell.sel{background:var(--paper-2);outline:1px solid var(--take)}
+  .cal-cell .ln{height:3px;width:70%;border-radius:2px;background:var(--take);margin-top:auto}
+
+  /* EventDetail */
+  .ev{background:var(--paper-1);padding:20px 18px 16px}
+  .ev-ctx{font-size:13px;color:var(--sumi-3);display:flex;align-items:center;gap:10px}
+  .ev-ctx a{color:var(--take);text-decoration:none;font-weight:500}
+  .ev-title{font-size:24px;font-weight:650;margin:6px 0 2px;letter-spacing:-.01em}
+  .ev-sub{font-size:15px;color:var(--sumi-2);display:flex;gap:10px;align-items:baseline}
+  .ev-sub a{color:var(--take);text-decoration:none;font-size:13px}
+  .ev-rows{margin:16px 0;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--sumi)}
+  .row .ic{width:20px;height:20px;flex:none;color:var(--sumi-3);display:grid;place-items:center}
+  .row .rt{margin-left:auto;color:var(--sumi-2);font-variant-numeric:tabular-nums}
+  .row.price .val{font-weight:600}
+  .row.price.free .val{color:var(--take)}
+  .cap-box{background:var(--paper-2);border-radius:12px;padding:12px 14px}
+  .cap-head{display:flex;justify-content:space-between;font-size:13px;color:var(--sumi-2);margin-bottom:8px}
+  .cap-track{height:6px;border-radius:3px;background:var(--paper-deep);overflow:hidden}
+  .cap-fill{height:100%;width:60%;background:var(--take);border-radius:3px}
+  .banner{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--take);
+    background:var(--take-lo);border-radius:10px;padding:8px 12px}
+
+  /* morphed nav-dock */
+  .dock{margin:18px auto 0;width:max-content;display:flex;gap:6px;background:var(--paper-1);
+    border:1px solid var(--line-1);border-radius:16px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .dk{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 16px;border-radius:11px;
+    font-size:12px;color:var(--sumi-3);background:transparent;border:none;cursor:pointer}
+  .dk.primary{background:var(--take);color:var(--ink-on-take);font-weight:600;box-shadow:0 0 0 4px var(--take-glow)}
+  .dk .g{font-size:16px}
+  .note{font-size:12px;color:var(--sumi-3);margin-top:10px;text-align:center}
+  h2.sec{font-size:13px;color:var(--sumi-3);font-weight:600;letter-spacing:.04em;margin:0 0 10px;width:100%;text-align:center}
+</style>
+</head>
+<body>
+  <div class="frame">
+    <p class="cap">Web — master-detail (day-panel closed, class selected)</p>
+    <div class="md">
+      <div class="cal" aria-hidden="true">
+        <div class="cal-hd"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
+        <div class="cal-grid">
+          <div class="cal-cell">1</div><div class="cal-cell">2<span class="ln"></span></div>
+          <div class="cal-cell">3</div><div class="cal-cell sel">4<span class="ln"></span></div>
+          <div class="cal-cell">5<span class="ln"></span></div><div class="cal-cell">6</div><div class="cal-cell">7</div>
+        </div>
+      </div>
+      <div class="ev">
+        <div class="ev-ctx">Studio Ліхтар <a href="#">Стежити</a></div>
+        <div class="ev-title">Марина Коваль</div>
+        <div class="ev-sub">Ранкова йога · Хатха <a href="#">Стежити</a></div>
+        <div class="ev-rows">
+          <div class="row"><span class="ic">🗓</span><span>субота, 4 липня</span><span class="rt">09:00–10:30</span></div>
+          <div class="row"><span class="ic">🚪</span><span>Зал «Вода»</span></div>
+          <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="val rt">250.00 UAH</span></div>
+        </div>
+        <div class="cap-box">
+          <div class="cap-head"><span>Вільно 4 з 12</span><span>8 / 12</span></div>
+          <div class="cap-track"><div class="cap-fill"></div></div>
+        </div>
+        <div class="banner">✓ Ви записані</div>
+      </div>
+    </div>
+    <div class="dock">
+      <button class="dk"><span class="g">✕</span>Закрити</button>
+      <button class="dk primary"><span class="g">✓</span>Записатися</button>
+    </div>
+    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row.</p>
+  </div>
+
+  <div class="frame">
+    <p class="cap">Mobile — bottom-sheet (50/50, price variants)</p>
+    <div class="ev" style="border:1px solid var(--line-1);border-radius:16px 16px 0 0">
+      <h2 class="sec">Безкоштовне заняття</h2>
+      <div class="ev-ctx">Studio Ліхтар</div>
+      <div class="ev-title">Пробний клас</div>
+      <div class="ev-sub">Контемп</div>
+      <div class="ev-rows">
+        <div class="row"><span class="ic">🗓</span><span>неділя, 5 липня</span><span class="rt">18:00–19:00</span></div>
+        <div class="row price free"><span class="ic">₴</span><span>Ціна</span><span class="val rt">Безкоштовно</span></div>
+      </div>
+      <div class="cap-box">
+        <div class="cap-head"><span>Вільно 10 з 10</span><span>0 / 10</span></div>
+        <div class="cap-track"><div class="cap-fill" style="width:2%"></div></div>
+      </div>
+    </div>
+    <div class="dock">
+      <button class="dk"><span class="g">✕</span>Закрити</button>
+      <button class="dk primary"><span class="g">✓</span>Записатися</button>
+    </div>
+    <p class="note">A slot with <b>no price set</b> omits the price row entirely (not shown = null).</p>
+  </div>
+</body>
+</html>

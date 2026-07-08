@@ -141,35 +141,22 @@
                 </div>
 
                 <div class="fcal-panel-body">
-                    @if (_panelTypes.Count == 0)
+                    @* The day-panel lists that day's classes as feed rows (§6 row law); selecting one
+                       opens its EventDetail via OnItemSelected (#2245 — was a type-menu → typed feed). *@
+                    @if (_panelDay.Items.Count == 0)
                     {
-                        @* An empty day is not a dead end — the note carries an assist to open the feed
-                           around that date, so the drill-in always offers a next step (§6a). *@
-                        <div class="fcal-panel-empty">
-                            <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
-                            <button type="button" class="fcal-panel-empty-cta" @onclick="() => OpenFeed(null)">
-                                <span>@Localizer["Calendar.OpenFeed"]</span>
-                                <FlowIcon Name="chevron-right" Size="14" />
-                            </button>
-                        </div>
+                        @* An empty day is not a dead end — the role assist row below always offers a
+                           next step (§6a), so the empty state is just a quiet note. *@
+                        <p class="fcal-panel-empty-msg">@Localizer["Calendar.DayEmpty"]</p>
                     }
                     else
                     {
-                        @foreach (var entry in _panelTypes)
+                        @foreach (var item in _panelDay.Items)
                         {
-                            var e = entry;
-                            <button type="button"
-                                    class="fcal-type-entry"
-                                    @onclick="() => OpenFeed(e.Element)">
-                                <span class="fcal-type-squircle fcal-type-squircle--@(e.Element ?? "default")" aria-hidden="true">
-                                    <FlowIcon Name="schedule" Size="16" />
-                                </span>
-                                <span class="fcal-type-info">
-                                    <span class="fcal-type-name">@ElementLabel(e.Element)</span>
-                                    <span class="fcal-type-sub">@Localizer["Calendar.DayTypeSchedule"]</span>
-                                </span>
-                                <span class="fcal-type-count">@e.Count</span>
-                            </button>
+                            var it = item;
+                            <div class="fcal-panel-item">
+                                <FlowCard Item="@it" OnOpen="@(() => SelectItem(it))" />
+                            </div>
                         }
                     }
 
@@ -255,7 +242,6 @@
 
     private sealed record DayCell(DateOnly Date, bool IsCurrentMonth, bool IsToday, List<TItem> Items);
     private sealed record WeekDay(string DayName, string DayNum, DateOnly Date, bool IsToday, List<TItem> Items);
-    private sealed record FeedTypeEntry(string? Element, int Count, IReadOnlyList<string> Titles);
 
     private CalState _state = CalState.Loading;
     private CalendarMode _mode = CalendarMode.Month;
@@ -265,7 +251,6 @@
     private int _month;
     private List<DayCell> _cells = [];
     private DayCell? _panelDay;
-    private List<FeedTypeEntry> _panelTypes = [];
     // Distinguishes the default today-focus (open on wide, hidden sheet on mobile via CSS) from a
     // panel the user opened by tapping a day (sheet shows on mobile too). #1779
     private bool _panelUserOpened;
@@ -405,11 +390,9 @@
         if (cell is null)
         {
             _panelDay = null;
-            _panelTypes = [];
             return;
         }
         _panelDay = cell;
-        _panelTypes = ComputeTypes(cell.Items);
         _panelUserOpened = false;
         _focusPanelOnRender = false;
     }
@@ -434,17 +417,23 @@
         else
         {
             _panelDay = cell;
-            _panelTypes = ComputeTypes(cell.Items);
             _panelUserOpened = true;
             _focusPanelOnRender = true;
             await OnDateClick.InvokeAsync(cell.Date);
         }
     }
 
+    // A class in the day-panel was selected → close the panel and hand the item to the host, which
+    // opens EventDetail in its FlowMasterDetail detail slot (#2245). One drill-in surface at a time.
+    private Task SelectItem(TItem item)
+    {
+        ClosePanel();
+        return OnItemSelected.InvokeAsync(item);
+    }
+
     private void ClosePanel()
     {
         _panelDay = null;
-        _panelTypes = [];
         _panelUserOpened = false;
         _focusPanelOnRender = false;
     }
@@ -452,17 +441,6 @@
     private void OnPanelKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Escape") ClosePanel();
-    }
-
-    private void OpenFeed(string? element)
-    {
-        if (_panelDay is null) return;
-        var date = _panelDay.Date;
-        ClosePanel();
-        var url = string.IsNullOrEmpty(element)
-            ? $"/me/feed?date={date:yyyy-MM-dd}"
-            : $"/me/feed?date={date:yyyy-MM-dd}&element={element}";
-        Nav.NavigateTo(url);
     }
 
     // The role assist row: a creator opens the create form pre-dated to the selected day (the form reads
@@ -477,16 +455,6 @@
             : "/discover";
         Nav.NavigateTo(url);
     }
-
-    private static string ElementLabel(string? element) => element?.ToLowerInvariant() switch
-    {
-        "wood"  => "Дерево",
-        "fire"  => "Вогонь",
-        "water" => "Вода",
-        "earth" => "Земля",
-        "metal" => "Метал",
-        _       => "Заняття",
-    };
 
     private List<DayCell> BuildCells(IReadOnlyList<TItem> items)
     {
@@ -533,17 +501,6 @@
             })
             .ToList();
     }
-
-    private static List<FeedTypeEntry> ComputeTypes(List<TItem> items) =>
-        items
-            .GroupBy(i => i.AccentElement?.ToLowerInvariant())
-            .Select(g => new FeedTypeEntry(
-                g.Key,
-                g.Count(),
-                g.Select(i => i.Title).Distinct().Take(2).ToList()))
-            .OrderBy(e => e.Element is null ? 1 : 0)
-            .ThenBy(e => e.Element)
-            .ToList();
 
     // One line per event, coloured PER FEED-TYPE per §5 (colour is the signal — §0):
     //   Schedule (розклад) → --take · Payment (оплата) → --ouchre · Student (учні) → --ai.

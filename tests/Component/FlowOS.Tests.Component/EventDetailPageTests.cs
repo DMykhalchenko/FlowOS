@@ -26,7 +26,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Free_RendersPersonFocusHeroCapacity_AndBookKeyOnDock()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -45,7 +45,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Full_PutsWaitlistKeyOnDock_NotBook()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null));
+        UseClient(new EventDetailViewModel(id, "Вечірня Yin", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Марія", null, 6, 6, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
 
@@ -60,7 +60,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public async Task BookDockKey_OpensPayTimingSheet()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null));
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
 
         var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
         var dock = Services.GetRequiredService<ShellDockState>();
@@ -73,6 +73,44 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.Contains("Візит з абонемента", cut.Markup);
         Assert.Contains("Оплатити зараз", cut.Markup);
         Assert.Contains("Оплатити після", cut.Markup);
+    }
+
+    // #2245 — a paid slot shows the UAH price row; a 0-price slot shows «Безкоштовно»; a null price
+    // renders no price row at all.
+    [Fact]
+    public void Price_Paid_RendersUahAmount()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, 25000));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("ev-row--price", cut.Markup);
+        Assert.Contains("250.00 UAH", cut.Markup);
+        Assert.DoesNotContain("Безкоштовно", cut.Markup);
+    }
+
+    [Fact]
+    public void Price_Zero_RendersFree()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Пробний клас", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 10, 0, "BookingOpen", null, 0));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("ev-row--price", cut.Markup);
+        Assert.Contains("Безкоштовно", cut.Markup);
+    }
+
+    [Fact]
+    public void Price_Null_RendersNoPriceRow()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.DoesNotContain("ev-row--price", cut.Markup);
     }
 
     [Fact]
@@ -116,7 +154,7 @@ public sealed class EventDetailPageTests : FlowOSTestContext
     public void Booked_DockHasCancelAndClose_NoDeadEnd()
     {
         var id = Guid.NewGuid();
-        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null),
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null),
             myBooking: Guid.NewGuid());
 
         // Booked state needs an authenticated actor for the booking lookup to resolve.

@@ -13,28 +13,29 @@
 
 ## Purpose
 
-The **Календар** dock destination — "the desktop with links" (page-canon §4): a month grid where each day carries type-spines, drilled in two steps (date → typed-feed mini-menu → launch). This page is a thin host: it resolves the caller's actor identity and hands a `LoadItems` delegate to the shared `FlowMonthGrid` component, which owns the actual grid rendering, drill-in, and per-item states described in component-canon §5.
+The **Календар** dock destination — "the desktop with links" (page-canon §4): a month grid where each day carries type-spines, drilled in steps (date → the day's classes as feed rows → selecting a class opens its **EventDetail**, #2245). This page is a thin host: it resolves the caller's actor identity, hands a `LoadItems` delegate to the shared `FlowCalendar` component (which owns grid rendering, the day-panel, and per-item states — component-canon §5), and wraps it in a `FlowMasterDetail` (`Sheet="true"`) whose `Detail` slot renders `EventDetail` on the selected slot — the same item-open pattern as `pages/me/feed`.
 
 ## Component inventory
 
-`FlowMonthGrid<TItem>` (generic over `IEventFeedItem`) — the canonical `FlowCalendar` month-grid host (component-canon §5: rounded day cells, fixed-position day number, up to 5 stacked type-spines + `+N` overflow, today/active-date tone lift, date→type-menu→typed-feed drill-in via `FlowMasterDetail`, §6b). The type-menu is **role-specific**: teacher/host adds a **«Створити заняття» assist row** as the last item; student's menu has **no create**, and instead adds a **«Знайти заняття» assist row**. The launched typed-feed's rows reuse the feed row law (component-canon §6: person-focus, element-tinted avatar, flat list). No other markup on this page besides the "no context" fallback message.
+`FlowCalendar<TItem>` (generic over `IEventFeedItem`) — the consolidated calendar (component-canon §5: rounded day cells, fixed-position day number, up to 5 stacked type-spines + `+N` overflow, today/active-date tone lift; date → day-panel → class-select drill-in). The day-panel lists that day's classes as **feed rows** (component-canon §6: person-focus, element-tinted avatar, flat list) plus a **role-specific assist row** — teacher/host: «Створити заняття»; student: «Знайти заняття». Selecting a class raises `OnItemSelected`; this page holds the selected slot id and renders `EventDetail` in the `FlowMasterDetail` `Detail` slot (#2245). Besides the master-detail wrapper, the only other markup is the "no context" fallback message.
 
 ## Behaviour
 
 - Resolves the caller's `PlatformActorId` from the `FlowClaimTypes.PlatformActorId` claim on `OnParametersSetAsync`.
-- If resolved: renders `FlowMonthGrid` with `LoadItems="FeedStore.GetLoader(_actorId.Value)"` (the same `IActiveFeedStore` the Стрічка tabs use) and a localized empty message (`Calendar.Empty`).
+- If resolved: renders `FlowCalendar` (inside a `FlowMasterDetail`) with `LoadItems="FeedStore.GetAggregateLoader(...)"` (the same `IActiveFeedStore` the Стрічка tabs use), a `Role` resolved from the actor's claims (Creator for teacher/host, else Consumer), and a localized empty message (`Calendar.Empty`).
+- Selecting a class (`OnItemSelected`) sets `_selectedSlot`; the `Detail` slot renders `<EventDetail SlotId=... OnClose=... OnBookingChanged=... />`. Closing (dock «Закрити») clears the selection.
 - If unresolved (claim missing after the auth check has already passed): shows a plain `Feed.NoContext` message instead of the grid.
-- All actual data loading, month navigation, and drill-in interaction is owned by `FlowMonthGrid` — this page has no loading/error handling of its own beyond the identity-resolution branch above.
+- All data loading, month navigation, the day-panel, and drill-in interaction is owned by `FlowCalendar` — this page has no loading/error handling of its own beyond the identity-resolution branch above and the selected-slot state.
 
 ## Required states (page-canon §8)
 
 | State | Handling |
 |---|---|
-| initial loading / background refresh / empty / partial failure | **Delegated to `FlowMonthGrid`** — this page does not implement any of these itself; see `FlowMonthGrid`'s own component-canon §5 contract when that component gets its own spec (component-canon consolidation, tracked separately). |
+| initial loading / background refresh / empty / partial failure | **Delegated to `FlowCalendar`** — this page does not implement any of these itself; see `FlowCalendar`'s [spec](../../components/FlowCalendar/spec.md) + component-canon §5 contract. The event-detail states (loading/error/not-found) belong to [`EventDetail`](../../components/EventDetail/spec.md). |
 | unauthorized (401) | Handled upstream by the base `[Authorize]` attribute (redirect to sign-in) — never reaches this page's code. |
 | identity claim missing (`_actorId is null`) | Plain text `Feed.NoContext` message, no grid rendered. **Not** the same as unauthorized (auth already succeeded) — see Discrepancies. |
 
 ## Discrepancies / backlog
 
 - The "no context" state (`_actorId is null && _initialized`) reads like a degraded/edge condition (an authenticated session whose `PlatformActorId` claim didn't resolve), not a normal product state — it has no retry action and no explanation of what went wrong or what to do next, unlike the `partial failure` states this facet's list pages (`/me/bookings`, `/me/history`) at least surface with a retry button. Worth deciding whether this should redirect to re-authentication, show a support contact (page-canon §8's "tenant missing/suspended" pattern), or is truly unreachable in practice.
-- This page carries none of `FlowMonthGrid`'s own states in its markup — accurate documentation of the actual loading/empty/error behaviour a user sees here depends on that component's own spec, which doesn't exist yet (tracked under the components consolidation, not this facet).
+- This page carries none of `FlowCalendar`'s own states in its markup — the loading/empty/error behaviour a user sees here is documented in that component's [spec](../../components/FlowCalendar/spec.md).
