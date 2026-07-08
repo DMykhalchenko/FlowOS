@@ -679,6 +679,45 @@
   <data name="ContentBlock.Gallery" xml:space="preserve">
     <value>Галерея</value>
   </data>
+  <data name="ContentBlockEditor.HeadingText" xml:space="preserve">
+    <value>Текст заголовка</value>
+  </data>
+  <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
+    <value>Рівень заголовка</value>
+  </data>
+  <data name="ContentBlockEditor.RichTextContent" xml:space="preserve">
+    <value>Форматований текст</value>
+  </data>
+  <data name="ContentBlockEditor.CtaLabel" xml:space="preserve">
+    <value>Напис кнопки</value>
+  </data>
+  <data name="ContentBlockEditor.CtaUrl" xml:space="preserve">
+    <value>URL кнопки</value>
+  </data>
+  <data name="ContentBlockEditor.EmbedUrl" xml:space="preserve">
+    <value>URL вставки</value>
+  </data>
+  <data name="ContentBlockEditor.ImageMediaRef" xml:space="preserve">
+    <value>Медіа-посилання (напр. p.abc.def)</value>
+  </data>
+  <data name="ContentBlockEditor.AltText" xml:space="preserve">
+    <value>Альтернативний текст</value>
+  </data>
+  <data name="ContentBlockEditor.Caption" xml:space="preserve">
+    <value>Підпис (необов’язково)</value>
+  </data>
+  <data name="ContentBlockEditor.GalleryMediaRef" xml:space="preserve">
+    <value>Медіа-посилання</value>
+  </data>
+  <data name="ContentBlockEditor.AddImage" xml:space="preserve">
+    <value>Додати зображення</value>
+  </data>
+  <data name="ContentBlockEditor.BlockType" xml:space="preserve">
+    <value>Тип блоку</value>
+  </data>
+  <data name="ContentBlockEditor.AddBlock" xml:space="preserve">
+    <value>Додати блок</value>
+  </data>
   <data name="ScheduleList.StatusDraft" xml:space="preserve">
     <value>Чернетка</value>
   </data>

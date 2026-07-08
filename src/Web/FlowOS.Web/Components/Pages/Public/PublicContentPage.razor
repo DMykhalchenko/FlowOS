@@ -3,10 +3,13 @@
 @attribute [AllowAnonymous]
 @using FlowOS.Modules.ContentHub.Application.Queries
 @using FlowOS.Web.ContentHub
+@using FlowOS.Web.Localization
 @inject IPublicContentClient ContentClient
 @inject NavigationManager Nav
+@inject IStringLocalizer<PublicResource> Localizer
+@inject ILogger<PublicContentPage> Logger
 
-<PageTitle>@(Page?.MetaTitle ?? Page?.Title ?? "Page Not Found")</PageTitle>
+<PageTitle>@(Page?.MetaTitle ?? Page?.Title ?? Localizer["PublicContent.NotFound.Title"].Value)</PageTitle>
 <HeadContent>
     @if (Page is not null)
     {
@@ -25,17 +28,45 @@
     }
 </HeadContent>
 
-@if (_notFound)
+@if (_loading)
 {
-    <div class="pub-content-not-found">
-        <p>Page not found.</p>
-        <a href="/">Back to home</a>
+    <div class="pub-content pub-content-skeleton" aria-busy="true" aria-live="polite">
+        <span class="flow-sr-only">@Localizer["PublicContent.Loading"]</span>
+        <header class="pub-content-header">
+            <div class="pub-skel pub-skel-title"></div>
+        </header>
+        <div class="pub-content-body">
+            <div class="pub-skel pub-skel-line"></div>
+            <div class="pub-skel pub-skel-line"></div>
+            <div class="pub-skel pub-skel-line pub-skel-line-short"></div>
+        </div>
+    </div>
+}
+else if (_error)
+{
+    <div class="pub-content-state" role="alert">
+        <h1 class="pub-content-state-title">@Localizer["PublicContent.Error.Title"]</h1>
+        <p class="pub-content-state-body">@Localizer["PublicContent.Error.Body"]</p>
+        <a href="/" class="pub-content-state-link">@Localizer["PublicContent.Home"]</a>
+    </div>
+}
+else if (_notFound)
+{
+    <div class="pub-content-state" role="status">
+        <span class="pub-content-state-code" aria-hidden="true">404</span>
+        <h1 class="pub-content-state-title">@Localizer["PublicContent.NotFound.Title"]</h1>
+        <p class="pub-content-state-body">@Localizer["PublicContent.NotFound.Body"]</p>
+        <a href="/" class="pub-content-state-link">@Localizer["PublicContent.Home"]</a>
     </div>
 }
 else if (Page is not null)
 {
     <article class="pub-content">
         <header class="pub-content-header">
+            @if (!string.IsNullOrWhiteSpace(Page.TenantName))
+            {
+                <p class="pub-content-eyebrow">@Page.TenantName</p>
+            }
             <h1 class="pub-content-title">@Page.Title</h1>
             @if (Page.PublishedAt is not null)
             {
@@ -116,20 +147,37 @@ else if (Page is not null)
     [Parameter] public string Slug { get; set; } = "";
 
     private PublicContentPageDto? Page { get; set; }
+    private bool _loading = true;
     private bool _notFound;
+    private bool _error;
 
     protected override async Task OnParametersSetAsync()
     {
-        var page = await ContentClient.GetPublishedPageBySlugAsync(TenantSlug, Slug, CancellationToken.None);
-        if (page is null)
+        _loading = true;
+        _notFound = false;
+        _error = false;
+        Page = null;
+
+        try
         {
-            _notFound = true;
-            Page = null;
+            var page = await ContentClient.GetPublishedPageBySlugAsync(TenantSlug, Slug, CancellationToken.None);
+            if (page is null)
+            {
+                _notFound = true;
+            }
+            else
+            {
+                Page = page;
+            }
         }
-        else
+        catch (Exception ex)
         {
-            Page = page;
-            _notFound = false;
+            Logger.LogError(ex, "Public content page lookup failed for {TenantSlug}/{Slug}", TenantSlug, Slug);
+            _error = true;
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 }

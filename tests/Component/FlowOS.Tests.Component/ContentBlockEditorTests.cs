@@ -48,6 +48,51 @@ public sealed class ContentBlockEditorTests : FlowOSTestContext
     }
 
     [Fact]
+    public void ContentBlockEditor_ReorderAndRemove_UseFlowIcons_NotRawGlyphs()
+    {
+        var blocks = new List<ContentBlockEditorItem>
+        {
+            new() { BlockType = "RichText", Order = 1, Markdown = "First" },
+            new() { BlockType = "RichText", Order = 2, Markdown = "Second" }
+        };
+
+        var cut = Render<ContentBlockEditor>(p => p.Add(x => x.Blocks, blocks));
+
+        // No raw glyph controls remain anywhere in the markup.
+        Assert.DoesNotContain('↑', cut.Markup);
+        Assert.DoesNotContain('↓', cut.Markup);
+        Assert.DoesNotContain('✕', cut.Markup);
+
+        // The reorder/remove controls route through FlowIcon (semantic svg icons).
+        var barIcons = cut.FindAll(".cbe-block-bar .flow-button svg");
+        var labels = barIcons.Select(i => i.GetAttribute("aria-label")).ToList();
+        Assert.Contains("chevron-up", labels);
+        Assert.Contains("chevron-down", labels);
+        Assert.Contains("remove", labels);
+    }
+
+    [Fact]
+    public void ContentBlockEditor_FieldLabels_ResolveFromLocalization()
+    {
+        var blocks = new List<ContentBlockEditorItem>
+        {
+            new() { BlockType = "Cta", Order = 1 },
+            new() { BlockType = "Image", Order = 2 }
+        };
+
+        var cut = Render<ContentBlockEditor>(p => p.Add(x => x.Blocks, blocks));
+
+        // Localized placeholders resolve to resx values (a missing key would render the raw key).
+        Assert.DoesNotContain("ContentBlockEditor.", cut.Markup);
+        Assert.Equal("Button label", cut.Find("input[name^='block-cta-label']").GetAttribute("placeholder"));
+        Assert.Equal("Media ref (e.g. p.abc.def)", cut.Find("input[name^='block-img-ref']").GetAttribute("placeholder"));
+        Assert.Equal("Block type", cut.Find("#cbe-add-type").GetAttribute("aria-label"));
+
+        // The add-row type options use the humanized, localized block-type labels (#2023).
+        Assert.Contains("Call to action", cut.Find("#cbe-add-type").TextContent);
+    }
+
+    [Fact]
     public void ContentBlockEditor_RemoveBlock_ReindexesOrder()
     {
         var blocks = new List<ContentBlockEditorItem>
