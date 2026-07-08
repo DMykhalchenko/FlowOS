@@ -26,7 +26,8 @@
 @* Ratified §4a event create form: flat line-fields (Дисципліна · Назва · Початок/Кінець · Зал ·
    Місткість/Ціна · Учасники) under a header, actions on the FlowCreatePanel dock. Context-prefill:
    a ?date= (or ?on=) calendar entry prefills + highlights the Початок field and shows a «з календаря»
-   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline, priceKopecks). Зал is wired
+   badge. Save wires to CreateSlotAsync(title, start, end, capacity, hallId, discipline, priceKopecks, description).
+   Опис (#2247) is a plain optional FlowTextarea — empty/whitespace is carried as null, no other validation. Зал is wired
    end-to-end (#2154): a real FlowSelect over GetHallsAsync; picking a hall runs INV-SCH-HALL-001
    (capacity ≤ hall). Дисципліна is wired end-to-end (#2154): a real FlowSelect over the Practitioner
    discipline taxonomy — the Web host reads that taxonomy and carries only the chosen slug (a plain
@@ -95,6 +96,11 @@
                 <FlowLineField Label="@Localizer["CreateSlot.SlotTitle"]"
                                Name="slot-title"
                                @bind-Value="_model.Title" />
+
+                @* Опис (#2247) — an optional longer class blurb, surfaced in EventDetail. *@
+                <FlowTextarea Label="@Localizer["CreateSlot.Description"]"
+                              Name="slot-description"
+                              @bind-Value="_description" />
 
                 <FlowFieldRow>
                     <FlowDateTimeField Name="slot-start"
@@ -207,6 +213,8 @@
 
     // Ціна (#2154) — a UAH decimal typed by the user; converted to raw kopecks on save. Empty = no price.
     private string? _price;
+    // Опис (#2247) — an optional longer class blurb; empty/whitespace is carried as null.
+    private string? _description;
     // Учасники (#2154) — clients picked via FlowClientPicker; each is booked into the slot on save.
     private readonly List<FlowParticipant> _participants = [];
     private bool _pickerOpen;
@@ -351,6 +359,7 @@
         _price = slot.PriceKopecks is { } kopecks
             ? Money.FromKopecks(kopecks).Uah.ToString(CultureInfo.InvariantCulture)
             : null;
+        _description = slot.Description;
 
         var availability = await ScheduleClient.GetAvailabilityAsync(tenantId, SlotId, CancellationToken.None);
         _bookedCount = availability?.BookedCount;
@@ -503,13 +512,14 @@
         {
             Guid? hallId = Guid.TryParse(_selectedHallId, out var parsed) ? parsed : null;
             var discipline = string.IsNullOrWhiteSpace(_selectedDiscipline) ? null : _selectedDiscipline;
+            var description = string.IsNullOrWhiteSpace(_description) ? null : _description.Trim();
 
             // Edit (#2173): update the existing slot in place and return to the schedule. No participant
             // orchestration — editing changes the event, not its roster.
             if (IsEdit)
             {
                 await ScheduleClient.UpdateSlotAsync(
-                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
+                    _tenantId.Value, SlotId, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
@@ -544,13 +554,13 @@
                 }
 
                 await ScheduleClient.CreateSlotSeriesAsync(
-                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, CancellationToken.None);
+                    _tenantId.Value, _model.Title!.Trim(), start, end, capacity, frequency, untilUtc, occurrenceCount, hallId, discipline, priceKopecks, description, CancellationToken.None);
                 Navigation.NavigateTo("/admin/schedule");
                 return;
             }
 
             var slot = await ScheduleClient.CreateSlotAsync(
-                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, CancellationToken.None);
+                _tenantId.Value, _model.Title!.Trim(), start, end, capacity, hallId, discipline, priceKopecks, description, CancellationToken.None);
 
             // Web-host orchestration: book each picked participant into the new slot. Bookings are
             // independent — a failure (duplicate / class full) never rolls back the created slot; we

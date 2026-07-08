@@ -103,6 +103,31 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Should_Pass_Description_To_CreateSlot()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("textarea[name=slot-description]").Change("A gentle morning practice.");
+        cut.Find("form").Submit();
+
+        Assert.Equal("A gentle morning practice.", _scheduleClient.LastDescription);
+    }
+
+    [Fact]
+    public void Should_Pass_Null_Description_When_Blank()
+    {
+        var cut = RenderPage();
+
+        cut.Find("input[name=slot-title]").Change("Morning Flow");
+        cut.Find("input[name=slot-capacity]").Change("10");
+        cut.Find("form").Submit();
+
+        Assert.Null(_scheduleClient.LastDescription);
+    }
+
+    [Fact]
     public void Should_Convert_Price_Uah_To_Kopecks_On_CreateSlot()
     {
         var cut = RenderPage();
@@ -283,6 +308,19 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
     }
 
     [Fact]
+    public void Edit_PreFills_Description_FromLoadedSlot()
+    {
+        var id = Guid.NewGuid();
+        var start = new DateTimeOffset(2026, 3, 1, 9, 0, 0, TimeSpan.Zero);
+        _scheduleClient.SlotForEdit = new SlotEditDto(id, "Morning Flow", start, start.AddHours(1), 12, null, null, null, "Draft", "A gentle morning practice.");
+
+        var cut = RenderEditPage(id);
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("A gentle morning practice.", cut.Find("textarea[name=slot-description]").TextContent));
+    }
+
+    [Fact]
     public void Edit_Save_Calls_UpdateSlot_WithEditedFields()
     {
         var id = Guid.NewGuid();
@@ -397,6 +435,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public string? LastDiscipline { get; private set; }
         public long? LastPriceKopecks { get; private set; }
+        public string? LastDescription { get; private set; }
         public bool CreateCalled { get; private set; }
         public Guid? LastSlotId { get; private set; }
 
@@ -408,7 +447,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> CreateSlotAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
         {
             if (ThrowOnCreate)
                 throw new InvalidOperationException("Unexpected error occurred.");
@@ -416,6 +455,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             CreateCalled = true;
             LastDiscipline = discipline;
             LastPriceKopecks = priceKopecks;
+            LastDescription = description;
             LastSlotId = Guid.NewGuid();
 
             return Task.FromResult(new ScheduleSlotDto(
@@ -425,7 +465,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Task<IReadOnlyList<ScheduleSlotDto>> CreateSlotSeriesAsync(
             TenantId tenantId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc, int capacity,
             RecurrenceFrequency frequency, DateTimeOffset? untilUtc, int? occurrenceCount,
-            Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+            Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
         {
             SeriesCreated = true;
             LastSeriesFrequency = frequency;
@@ -434,6 +474,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastSeriesStart = startUtc;
             LastDiscipline = discipline;
             LastPriceKopecks = priceKopecks;
+            LastDescription = description;
 
             var count = occurrenceCount ?? 4;
             var slots = Enumerable.Range(0, count)
@@ -457,6 +498,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
         public Guid? LastUpdateHallId { get; private set; }
         public string? LastUpdateDiscipline { get; private set; }
         public long? LastUpdatePriceKopecks { get; private set; }
+        public string? LastUpdateDescription { get; private set; }
 
         public bool CancelCalled { get; private set; }
         public Guid? LastCancelSlotId { get; private set; }
@@ -468,7 +510,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
 
         public Task<ScheduleSlotDto> UpdateSlotAsync(
             TenantId tenantId, Guid slotId, string title, DateTimeOffset startUtc, DateTimeOffset endUtc,
-            int capacity, Guid? hallId, string? discipline, long? priceKopecks, CancellationToken cancellationToken)
+            int capacity, Guid? hallId, string? discipline, long? priceKopecks, string? description, CancellationToken cancellationToken)
         {
             UpdateCalled = true;
             LastUpdateSlotId = slotId;
@@ -477,6 +519,7 @@ public sealed class CreateSlotPageTests : FlowOSTestContext
             LastUpdateHallId = hallId;
             LastUpdateDiscipline = discipline;
             LastUpdatePriceKopecks = priceKopecks;
+            LastUpdateDescription = description;
             return Task.FromResult(new ScheduleSlotDto(slotId, title, startUtc, endUtc, capacity, "Draft"));
         }
 

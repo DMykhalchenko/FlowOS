@@ -505,6 +505,9 @@
   <data name="CreateSlot.SlotTitle" xml:space="preserve">
     <value>Назва</value>
   </data>
+  <data name="CreateSlot.Description" xml:space="preserve">
+    <value>Опис</value>
+  </data>
   <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
     <value>Ранкова Віньяса</value>
   </data>

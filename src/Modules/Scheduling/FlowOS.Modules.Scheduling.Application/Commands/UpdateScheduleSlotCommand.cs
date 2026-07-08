@@ -13,7 +13,8 @@ public sealed record UpdateScheduleSlotCommand(
     int Capacity,
     HallId? HallId = null,
     string? Discipline = null,
-    long? PriceKopecks = null);
+    long? PriceKopecks = null,
+    string? Description = null);
 
 public sealed class UpdateScheduleSlotHandler
 {
@@ -44,7 +45,7 @@ public sealed class UpdateScheduleSlotHandler
         }
 
         slot.UpdateTimeRange(new TimeRange(command.StartUtc, command.EndUtc));
-        slot.UpdateDetails(command.Title, command.Discipline, command.HallId, command.Capacity, command.PriceKopecks, hallCapacity);
+        slot.UpdateDetails(command.Title, command.Discipline, command.HallId, command.Capacity, command.PriceKopecks, hallCapacity, command.Description);
 
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 

@@ -56,6 +56,26 @@ public sealed class GetEventDetailHandlerTests
         Assert.Null(freeResult!.PriceKopecks);
     }
 
+    // #2247 — the slot's description flows through to the DTO so EventDetail can render it; null when unset.
+    [Fact]
+    public async Task SurfacesDescription_FromSlot()
+    {
+        var described = ScheduleSlot.Create(Studio, "Blurbed Class", new TimeRange(Start, End), 10, instructorId: null, description: "A gentle morning practice.");
+        var undescribed = ScheduleSlot.Create(Studio, "No Blurb", new TimeRange(Start, End), 10, null);
+
+        var slots = new FakeScheduleSlotRepository();
+        await slots.AddAsync(described, CancellationToken.None);
+        await slots.AddAsync(undescribed, CancellationToken.None);
+
+        var handler = new GetEventDetailHandler(slots, new FakeStudioInstructorRepository(), new FakeHallRepository());
+
+        var describedResult = await handler.HandleAsync(new GetEventDetailQuery(described.Id), CancellationToken.None);
+        Assert.Equal("A gentle morning practice.", describedResult!.Description);
+
+        var undescribedResult = await handler.HandleAsync(new GetEventDetailQuery(undescribed.Id), CancellationToken.None);
+        Assert.Null(undescribedResult!.Description);
+    }
+
     [Fact]
     public async Task ReturnsNull_WhenSlotMissing()
     {

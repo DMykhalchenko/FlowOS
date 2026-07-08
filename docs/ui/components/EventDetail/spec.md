@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) · §6 (feed-item row law) · TRC-CALENDAR-001 |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245 |
+| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247 |
 
 The **expanded view of one class (slot)** — the terminal drill-in of both Стрічка (`pages/me/feed`) and the Calendar (§5, #2245). Renders inside a `FlowMasterDetail` `Detail` slot (narrow → bottom-sheet, wide → side pane) **and** as the deep-link page `/me/event/{id}`. FOCUS = the teacher's name; the class is the sub-line (#1987). Booking actions live on the **contextual nav-dock**, not an inline button row (§6b).
 
@@ -26,11 +26,10 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 - **Hero** — studio name (+ «Стежити» studio-follow toggle, + host «Редагувати» link when the actor hosts this tenant); **teacher's name as the title**; `class · discipline` sub-line (+ «Стежити» teacher-follow, hidden on your own class). No named teacher → the class title is the focus.
 - **Rows** — date + time range (`schedule` icon); hall (`room` icon, omitted when none).
 - **Price** *(#2245)* — a `payment`-icon row: `Money.FromKopecks(PriceKopecks).ToDisplay()` (e.g. «250.00 UAH») when a price is set; «Безкоштовно» when the price is `0`; **row omitted** when the slot has no price (`null`).
+- **Description** *(#2247)* — a plain body-copy paragraph (`.ev-desc`, not an icon row — a longer blurb, not a line-fact) rendered below the info rows and above the capacity meter, from `ScheduleSlot.Description`. **Omitted entirely** when the slot has no description (`null`/empty). Line breaks in the source text are preserved (`white-space: pre-line`); no markdown/rich-text.
 - **Capacity** — «Вільно N з M» / «Немає вільних місць» + a bucketed progress meter (CSS class, not inline `style` — CSP §602).
 - **Booked banner** — «Ви записані» when the actor already holds a confirmed booking.
 - **Booking sheet** — pay-timing choice (з абонемента / оплатити зараз / оплатити після); **Cancel sheet** — reason + notify-teacher toggle. Both are bottom-sheets over a scrim.
-
-> **Description** (a longer class blurb) is **not** rendered — `ScheduleSlot` has no description field yet; deferred to **#2247** (domain field + edit form + read-path + a description block here).
 
 ## States
 
@@ -47,5 +46,4 @@ Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/ma
 
 ## Discrepancies / backlog
 
-- #2247 — add `ScheduleSlot.Description` and render a description block here.
 - §6b once said detail actions are inline assist rows; reconciled to the shipped nav-dock model (#2004, ratified across calendar by #2245).

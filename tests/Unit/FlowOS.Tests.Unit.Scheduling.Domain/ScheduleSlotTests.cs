@@ -125,6 +125,34 @@ public sealed class ScheduleSlotTests
     }
 
     [Fact]
+    public void Create_WithDescription_PersistsAndTrims()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, description: "  A gentle morning practice.  ");
+
+        Assert.Equal("A gentle morning practice.", slot.Description);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Create_WithoutDescription_IsNull(string? description)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, description: description);
+
+        Assert.Null(slot.Description);
+    }
+
+    [Fact]
+    public void Create_WithDescriptionTooLong_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ScheduleSlot.Create(TenantId.New(), "Flow", ValidRange(), 8, description: new string('a', 2001)));
+
+        Assert.Equal("schedule.slot_description_too_long", ex.Message);
+    }
+
+    [Fact]
     public void Create_WithHall_CapacityWithinHall_Succeeds()
     {
         var hallId = HallId.New();
@@ -226,6 +254,40 @@ public sealed class ScheduleSlotTests
             slot.UpdateDetails("Flow", null, HallId.New(), 11, null, hallCapacity: 10));
 
         Assert.Equal("schedule.slot_capacity_exceeds_hall", ex.Message);
+    }
+
+    [Fact]
+    public void UpdateDetails_ChangesDescription_AndTrims()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        slot.UpdateDetails("Flow", null, null, 8, null, null, "  Updated blurb.  ");
+
+        Assert.Equal("Updated blurb.", slot.Description);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateDetails_ClearsDescriptionToNull(string? description)
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8, description: "Original blurb");
+
+        slot.UpdateDetails("Flow", null, null, 8, null, null, description);
+
+        Assert.Null(slot.Description);
+    }
+
+    [Fact]
+    public void UpdateDetails_DescriptionTooLong_Throws()
+    {
+        var slot = ScheduleSlot.Create(TenantId.New(), "Old", ValidRange(), 8);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            slot.UpdateDetails("Flow", null, null, 8, null, null, new string('a', 2001)));
+
+        Assert.Equal("schedule.slot_description_too_long", ex.Message);
     }
 
     [Fact]

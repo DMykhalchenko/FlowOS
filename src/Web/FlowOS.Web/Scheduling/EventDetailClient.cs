@@ -28,7 +28,9 @@ public sealed record EventDetailViewModel(
     string Status,
     string? HallName,
     // The slot's price in kopecks (#2245): null = no price row, 0 = «Безкоштовно», >0 = UAH amount.
-    long? PriceKopecks)
+    long? PriceKopecks,
+    // A longer class blurb (#2247); null = no description block.
+    string? Description = null)
 {
     public int Remaining => Math.Max(0, Capacity - Booked);
     public bool IsFull => Capacity > 0 && Booked >= Capacity;
@@ -101,7 +103,7 @@ public sealed class EventDetailClient : IEventDetailClient
 
         return new EventDetailViewModel(
             detail.SlotId, detail.Title, detail.StartUtc, detail.EndUtc,
-            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks);
+            tenant?.Name ?? string.Empty, detail.TenantId, detail.InstructorDisplayName, detail.InstructorActorId, detail.Capacity, booked, detail.Status, detail.HallName, detail.PriceKopecks, detail.Description);
     }
 
     public async Task<RegisterOutcome> RegisterAsync(

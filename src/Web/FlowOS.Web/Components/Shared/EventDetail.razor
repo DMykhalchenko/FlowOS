@@ -104,6 +104,12 @@
             }
         </div>
 
+        @* Description (#2247) — a longer class blurb from ScheduleSlot.Description; omitted when null. *@
+        @if (!string.IsNullOrEmpty(_model.Description))
+        {
+            <p class="ev-desc">@_model.Description</p>
+        }
+
         <div class="ev-cap">
             <div class="ev-cap-head">
                 <span class="ev-cap-label">@(_model.IsFull ? "Немає вільних місць" : $"Вільно {_model.Remaining} з {_model.Capacity}")</span>

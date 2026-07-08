@@ -81,6 +81,15 @@
 /* price (#2245) — the amount reads as a value (medium weight); a free class is take-tinted. */
 .ev-row--price .ev-row-tx { font-weight: 600; }
 
+/* description (#2247) — a longer class blurb, plain body copy below the info rows. */
+.ev-desc {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--sumi-2);
+    margin: 0;
+    white-space: pre-line;
+}
+
 /* capacity meter — line track + take fill (no fill slab) */
 .ev-cap { display: flex; flex-direction: column; gap: 8px; }
 
