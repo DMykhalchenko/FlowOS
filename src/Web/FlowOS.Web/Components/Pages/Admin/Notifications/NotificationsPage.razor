@@ -44,7 +44,7 @@
     }
     else
     {
-        <section class="flow-panel flow-notification-form" aria-label="@Localizer["Notifications.RequestAria"]">
+        <section class="flow-notification-form" aria-label="@Localizer["Notifications.RequestAria"]">
             <label>
                 @Localizer["Notifications.Channel"]
                 <FlowSelect Name="notification-channel" @bind-Value="_channelText"
@@ -65,13 +65,10 @@
                               Label="@Localizer["Notifications.Recipient"]" />
             @if (SelectedTemplate?.RequiresCorrelationKey == true)
             {
-                <label>
-                    @Localizer[SelectedTemplate.CorrelationKeyLabelKey]
-                    <FlowInput Name="notification-correlation-key"
+                <FlowLineField Label="@Localizer[SelectedTemplate.CorrelationKeyLabelKey]"
+                               Name="notification-correlation-key"
                                @bind-Value="_correlationKey"
-                               Disabled="@_isSubmitting"
-                               Placeholder="@(SelectedTemplate.CorrelationKeyPlaceholderKey is null ? "" : Localizer[SelectedTemplate.CorrelationKeyPlaceholderKey])" />
-                </label>
+                               Disabled="@_isSubmitting" />
             }
             <FlowButton Text="@SubmitText"
                         Icon="send"
