@@ -85,10 +85,14 @@ the prod host. (Resolves `cd-spec.md` OPEN #2 — *pull-based, GHCR*.)
   `podman image prune` / GHCR UI, or a GitHub Actions retention policy (read-only
   housekeeping, not a deploy workflow).
 
-Image **versioning** is git-derived and embedded at build time: an exact, clean semver tag
-→ `X.Y.Z` + `sha-<short>` + `latest`; otherwise a pre-release `…-dev[.<ahead>]+<sha>` tagged
-`sha-<short>` + `dev`. The version is stamped into the image (OCI labels + `FLOWOS_VERSION`
-env + `InformationalVersion`) so the running app can report it.
+Image **versioning** combines a semantic base with the git sha. The **semantic base** is a single
+source of truth — the `/VERSION` file at the repo root (read by `Directory.Build.props` into
+`VersionPrefix`; bump it there to raise the product version). The **deploy pipeline** (flowos-ops)
+reads the same `/VERSION` base and passes `--build-arg VERSION=<base>+<sha>` (e.g. `0.5.0+cf66d915`),
+so the version is stamped into the image (OCI labels + `FLOWOS_VERSION` env + `InformationalVersion`)
+with a real base, not `0.0.0` (#2262). The git sha keeps it unique per commit so the asset
+cache-bust token changes every deploy (#1796/#1797). Pure-local `podman build` with no build-arg
+falls back to the Containerfile default `0.0.0-dev`.
 
 ### 4. Delivery — `flowos` CLI + direct podman commands, no GitHub Actions
 
