@@ -134,6 +134,29 @@ public sealed class FlowCardTests : FlowOSTestContext
         Assert.Contains("/media/avatars/teacher-7.jpg", cut.Markup);
     }
 
+    // #1943 — "one item, one action", and the WHOLE row is that action (Smith 2026-07-09): the card
+    // root is the single button (hover/focus on the whole item), the chevron is decorative, not a button.
+    [Fact]
+    public void FlowCard_WholeRowIsTheSingleAction()
+    {
+        var cut = Render<FlowCard>(p => p
+            .Add(c => c.Item, MakeItem())
+            .Add(c => c.OnOpen, () => { }));
+
+        var actions = cut.FindAll("[role=button]");
+        Assert.Single(actions);
+        Assert.Contains("fc-card--clickable", actions[0].GetAttribute("class"));
+        Assert.Empty(cut.FindAll("button"));   // the chevron is decorative, not its own button
+    }
+
+    // With no OnOpen handler the row is non-interactive — an article, not a button.
+    [Fact]
+    public void FlowCard_WithoutHandler_IsNotAButton()
+    {
+        var cut = Render<FlowCard>(p => p.Add(c => c.Item, MakeItem()));
+        Assert.Empty(cut.FindAll("[role=button]"));
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static TestEventItem MakeItem(

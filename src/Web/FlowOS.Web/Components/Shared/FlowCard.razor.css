@@ -188,6 +188,24 @@
 
 /* ── Open button ─────────────────────────────────────────────────────────── */
 
+/* Whole-row action (Smith 2026-07-09): the card root IS the button, so hover / focus / press respond
+   on the whole item — not just the chevron. The button reset lives on --clickable so the base .fc-card
+   rule stays box-free (no background). Hover = a soft take wash across the row (no panel/box). */
+.fc-card--clickable {
+    appearance: none;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+}
+
+.fc-card--clickable:hover { background: var(--take-lo); }
+.fc-card--clickable:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+
+/* Chevron — a decorative affordance now (the whole row is the target); it lights with the row on hover. */
 .fc-open {
     flex-shrink: 0;
     display: flex;
@@ -195,14 +213,10 @@
     justify-content: center;
     width: 44px;
     align-self: stretch;
-    background: transparent;
-    border: none;
     color: var(--sumi-3);
-    cursor: pointer;
 }
 
-.fc-open:hover         { background: var(--take-lo); color: var(--take); }
-.fc-open:focus-visible { outline: 2px solid var(--take); outline-offset: -2px; }
+.fc-card--clickable:hover .fc-open { color: var(--take); }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 

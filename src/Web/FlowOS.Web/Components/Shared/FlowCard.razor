@@ -2,10 +2,16 @@
    Avatar: FlowAvatar (48px, discipline-element ring).
    Left column (Smith 2026-07-09): studio (context) · teacher (essence) · practice name (detail).
    Right column: time · occupancy (capacity) · booking state as a text label.
-   Action: open-detail chevron. *@
+   Action: the WHOLE row opens the detail (Smith 2026-07-09) — hover/focus/press respond on the whole
+   item, not just the chevron (a decorative affordance). Non-interactive (an article) with no handler. *@
 @inject IStringLocalizer<PublicResource> Localizer
 
-<div class="fc-card @_elementClass fc-depth-@(Math.Min(Depth, 4)) @(Depth == 0 ? "fc-focus" : "") @(Item.BookingId.HasValue ? "fc-card--booked" : "")" role="article">
+<div class="@_cardClass @(_clickable ? "fc-card--clickable" : "")"
+     role="@(_clickable ? "button" : "article")"
+     tabindex="@(_clickable ? "0" : null)"
+     aria-label="@(_clickable ? $"{Localizer["Feed.OpenDetail"].Value} {Item.Title}" : null)"
+     @onclick="HandleOpen"
+     @onkeydown="HandleKey">
     <div class="fc-avatar">
         <FlowAvatar FirstLetter="@_initial" Disciplines="@_disciplines" ImageSrc="@_photoUrl" Size="48" />
     </div>
@@ -64,12 +70,9 @@
             <span class="fc-booked-label">@Localizer["Feed.Booked"]</span>
         }
     </div>
-    <button type="button"
-            class="fc-open"
-            @onclick="HandleOpen"
-            aria-label="@Localizer["Feed.OpenDetail"] @Item.Title">
+    <span class="fc-open" aria-hidden="true">
         <FlowIcon Name="chevron-right" Size="20" />
-    </button>
+    </span>
 </div>
 
 @code {
@@ -90,6 +93,13 @@
     private string _relativeDay = string.Empty;
     private string _capAriaLabel = string.Empty;
     private int _filledDots;
+
+    private bool _clickable => OnOpen.HasDelegate;
+
+    private string _cardClass =>
+        $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
+        + (Depth == 0 ? " fc-focus" : "")
+        + (Item.BookingId.HasValue ? " fc-card--booked" : "");
 
     protected override void OnParametersSet()
     {
@@ -158,4 +168,10 @@
     }
 
     private async Task HandleOpen() => await OnOpen.InvokeAsync();
+
+    private async Task HandleKey(KeyboardEventArgs e)
+    {
+        if (_clickable && (e.Key == "Enter" || e.Key == " " || e.Key == "Spacebar"))
+            await OnOpen.InvokeAsync();
+    }
 }
