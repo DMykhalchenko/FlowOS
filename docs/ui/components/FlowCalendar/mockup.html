@@ -19,11 +19,11 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
 .phone{width:230px}.web{width:440px}
 /* header (adapted from reference): arrows at the far EDGES, month — year centred TEXT; «Сьогодні» quiet
    line below (no filled pill, §4); small Week/Month toggle. All tone/lines, no boxes. */
-.chead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;margin-bottom:2px}
+.chead{display:grid;grid-template-columns:auto 1fr auto;align-items:center;padding-bottom:7px;border-bottom:1px solid var(--line);margin-bottom:8px}   /* toggle row sits below the period; hairline separates header from grid */
 .chead .mode{justify-self:center}   /* month/week toggle sits in the CENTRE, arrows at the edges */
 .arw{appearance:none;border:0;background:none;font-family:var(--sans);color:var(--sumi-3);font-size:18px;line-height:1;padding:4px 6px;cursor:pointer}
 .arw:hover{color:var(--sumi)}
-.today{text-align:center;font-size:10.5px;font-weight:500;color:var(--sumi-3);padding:2px 0 7px;border-bottom:1px solid var(--line);margin-bottom:8px}   /* lighter & smaller month-year; hairline separates header from grid */
+.today{text-align:center;font-size:10.5px;font-weight:500;color:var(--sumi-3);padding:0 0 4px}   /* lighter & smaller month-year; sits ABOVE the toggle row */
 .mode{display:inline-flex;align-items:center}.mode button{appearance:none;border:0;background:none;font-family:var(--sans);font-size:13px;font-weight:600;color:var(--sumi-3);padding:4px 14px;cursor:pointer}
 .mode button.on{color:var(--take)}  /* active = take colour only, NO underline */
 .mode .divider{width:1px;height:13px;background:var(--line-1)}
@@ -62,8 +62,8 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
 <div class="frames">
 
   <div class="frame web">
-    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
     <div class="today">Липень 2026</div>
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
     <div class="md">
       <div><div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div><div class="grid" id="gWeb"></div></div>
       <div class="daypanel"><div class="dh">15 лип · пн</div>
@@ -75,8 +75,8 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
   </div>
 
   <div class="frame phone">
-    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
     <div class="today">Липень 2026</div>
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button>Тиждень</button><span class="divider"></span><button class="on">Місяць</button></span><button class="arw">›</button></div>
     <div class="dow"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Нд</span></div>
     <div class="grid" id="gMob"></div>
     <div class="dock"><span>Стрічка</span><span class="on">Календар</span><span>Профіль</span></div>
@@ -97,8 +97,8 @@ h1{font-size:15px;margin:0 0 2px;color:var(--sumi)}.subx{color:var(--sumi-3);fon
   </div>
 
   <div class="frame phone">
-    <div class="chead"><button class="arw">‹</button><span class="mode"><button class="on">Тиждень</button><span class="divider"></span><button>Місяць</button></span><button class="arw">›</button></div>
     <div class="today">Липень 2026</div>
+    <div class="chead"><button class="arw">‹</button><span class="mode"><button class="on">Тиждень</button><span class="divider"></span><button>Місяць</button></span><button class="arw">›</button></div>
     <div class="week">
       <div class="wday w2"><span class="d">Пн 14</span><span class="e">2 заняття</span></div>
       <div class="wday w1"><span class="d">Вт 15</span><span class="e">Ранкова · Hatha · оплата</span></div>
