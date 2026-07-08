@@ -25,7 +25,10 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
     [Theory]
     [InlineData("me/settings", null)]
     [InlineData("me/settings/disciplines", null)]
-    [InlineData("me/feed", AppFacet.Student)]
+    // #2222 — стрічка + its item-open detail are the shared cross-facet home; they must NOT reconcile
+    // (the selected role persists until the next explicit switch).
+    [InlineData("me/feed", null)]
+    [InlineData("me/event/00000000-0000-0000-0000-000000000000", null)]
     [InlineData("discover", AppFacet.Student)]
     [InlineData("practitioner/settings", AppFacet.Teacher)]
     [InlineData("practitioner/schedule", AppFacet.Teacher)]
@@ -57,8 +60,11 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Host, Services.GetRequiredService<ActiveFacetState>().Active);
     }
 
+    // #2222 — navigating to стрічка (/me/feed) must PRESERVE the active facet: the selected role holds
+    // until the next explicit switch. A Teacher opening the feed stays Teacher (and sees the Teacher-scoped
+    // Актуальне) — it must not silently reset to Student.
     [Fact]
-    public void NavigatingToStudentRoute_AfterMountedOnTeacherFacet_SwitchesBackToStudent()
+    public void NavigatingToStrichka_AfterMountedOnTeacherFacet_PreservesTeacher()
     {
         var nav = Services.GetRequiredService<NavigationManager>();
         nav.NavigateTo("practitioner/schedule");
@@ -67,6 +73,24 @@ public sealed class MainLayoutActiveFacetTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
 
         nav.NavigateTo("me/feed");
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        // …and opening an event from the feed keeps the facet too.
+        nav.NavigateTo("me/event/00000000-0000-0000-0000-000000000000");
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+    }
+
+    // A genuinely student-owned /me/* page (own bookings) is still an implicit switch into the student space.
+    [Fact]
+    public void NavigatingToOwnBookings_AfterMountedOnTeacherFacet_SwitchesToStudent()
+    {
+        var nav = Services.GetRequiredService<NavigationManager>();
+        nav.NavigateTo("practitioner/schedule");
+
+        RenderShell(FlowOSRoles.Teacher);
+        Assert.Equal(AppFacet.Teacher, Services.GetRequiredService<ActiveFacetState>().Active);
+
+        nav.NavigateTo("me/bookings");
 
         Assert.Equal(AppFacet.Student, Services.GetRequiredService<ActiveFacetState>().Active);
     }
