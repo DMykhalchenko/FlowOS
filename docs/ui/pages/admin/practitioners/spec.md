@@ -9,7 +9,7 @@
 | **Archetype** | Admin |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-SHELL-001 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | implemented — flat line-rows + localized (#2040) |
 
 ## Purpose
 
@@ -38,7 +38,8 @@ Custom (non-canon) discipline-chip filter (`pb-chip`) and result-card discipline
 
 ## Discrepancies / backlog
 
-- **Card-grid, not lines/perspective**: `pb-card` renders each result as a bordered/rounded box in a grid — component-canon §0 law 3 ("Perspective & lines, not cards... never stacked rounded boxes/cards") calls for the feed-barrel or line-rows here instead.
-- **Three different discipline-chip renderings on one page**: the filter chips (`pb-chip`, plain text label, toggled by a CSS class) and the result-card tags (`disc-tag--{element}`, coloured background per element) both diverge from the canon `DisciplinePicker` (component-canon §2: flat wrap, selected tones in its element colour, **never labelled**) — this page's chips *are* labelled by discipline name and the result tags carry a coloured background, not colour-as-the-only-signal. Candidate for the `Discipline*` component consolidation.
-- **No Forbidden state UI**: an unresolvable tenant silently `Navigation.NavigateTo("/")`s instead of showing the `Common.AccessUnavailable` panel the CRM/memberships pages use for the same underlying condition — inconsistent handling of a missing-tenant-claim across Admin pages.
-- Skeleton loading here is a **good existing precedent** other Admin list pages lack (most show plain "Loading…" text) — worth pointing at when addressing the facet-wide no-skeleton gap noted across #1872/#1876.
+- ✅ **Card-grid → flat line-rows (resolved, #2040).** `pb-card` bordered boxes are retired; results now render as `FlowAdminList` line-rows on tone (`pb-row`: name + element-dot disciplines + chevron, whole-row link to `/p/{slug}`), satisfying component-canon §0 law 3. Result disciplines now use the `flow-el-dot` element dot + name (colour is no longer the only signal) instead of the coloured-background `disc-tag`.
+- ✅ **Forbidden state (resolved, #2040).** A missing tenant claim now shows the `Common.AccessUnavailable` panel (CRM/memberships-consistent) instead of a silent `NavigateTo("/")`.
+- ✅ **Localized (resolved, #2040).** All page copy moved to `AdminResource` (`Practitioners.*`, en + uk); the page was previously hard-coded English.
+- **Deferred — discipline-chip consolidation.** The filter chips (`pb-chip`, labelled, class-toggled) still diverge from the canon `DisciplinePicker` (component-canon §2: flat wrap, element-colour tones, never labelled). Left as-is here; folds into the `Discipline*` component consolidation (its own task), not this §0 pass.
+- Skeleton loading is now owned by `FlowAdminList` (`Loading`) — the bespoke `pb-grid--skeleton` is retired.

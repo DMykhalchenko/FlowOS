@@ -7,43 +7,37 @@
 @inject IDiscoverClient DiscoverClient
 @inject IStudioSettingsClient StudioSettingsClient
 @inject NavigationManager Navigation
+@inject IStringLocalizer<SharedResource> Shared
+@inject IStringLocalizer<AdminResource> Localizer
 
-<PageTitle>Find practitioners — FlowOS</PageTitle>
+<PageTitle>@Localizer["Practitioners.PageTitle"] - FlowOS</PageTitle>
 
+@* Studio-side discovery — flat line-rows on tone (§0 law 3: never stacked rounded cards), one row
+   per practitioner linking to the public profile. Localized (#2040). Canon: docs/ui/pages/admin/practitioners. *@
 <div class="pb-shell">
     <header class="pb-header">
-        <h1 class="pb-title">Find practitioners for your studio</h1>
+        <h1 class="pb-title">@Localizer["Practitioners.Heading"]</h1>
     </header>
 
-    @if (_loading)
+    @if (_forbidden)
     {
-        <div class="pb-grid pb-grid--skeleton" aria-busy="true">
-            @for (int i = 0; i < 6; i++)
-            {
-                <div class="pb-card pb-card--skeleton"></div>
-            }
-        </div>
+        <section class="flow-panel flow-state-panel" role="alert">
+            <h2>@Shared["Common.AccessUnavailable"]</h2>
+            <p>@Localizer["Practitioners.ForbiddenBody"]</p>
+        </section>
     }
     else if (_needsConfigure)
     {
         <div class="pb-configure">
-            <p class="pb-configure-text">Configure which disciplines your studio welcomes to find matching practitioners.</p>
-            <a class="pb-configure-link" href="/admin/settings/studio">Studio settings</a>
-        </div>
-    }
-    else if (_results.Count == 0)
-    {
-        <div class="pb-empty">
-            <p class="pb-empty-text">No practitioners found matching your studio's disciplines.</p>
+            <p class="pb-configure-text">@Localizer["Practitioners.ConfigureText"]</p>
+            <a class="pb-configure-link" href="/admin/settings/studio">@Localizer["Practitioners.ConfigureLink"]</a>
         </div>
     }
     else
     {
-        <p class="pb-info">Showing practitioners whose disciplines match what your studio welcomes.</p>
-
-        @if (_disciplineFilter.Count > 0)
+        @if (!_loading && _disciplineFilter.Count > 0)
         {
-            <div class="pb-chips" role="group" aria-label="Active discipline filters">
+            <div class="pb-chips" role="group" aria-label="@Localizer["Practitioners.FiltersAria"]">
                 @foreach (var disc in _disciplineFilter)
                 {
                     var d = disc;
@@ -57,23 +51,40 @@
             </div>
         }
 
-        <div class="pb-grid">
-            @foreach (var result in _results)
-            {
-                <div class="pb-card">
-                    <a class="pb-card-name" href="/p/@result.ProfileSlug">@result.DisplayName</a>
-                    @if (result.Disciplines.Count > 0)
-                    {
-                        <div class="pb-card-disciplines">
-                            @foreach (var discipline in result.Disciplines)
+        @if (!_loading && _results.Count > 0)
+        {
+            <p class="pb-info">@Localizer["Practitioners.Info"]</p>
+        }
+
+        <FlowAdminList Loading="_loading"
+                       IsEmpty="@(!_loading && _results.Count == 0)"
+                       AriaLabel="@Localizer["Practitioners.ListAria"]"
+                       LoadingText="@Localizer["Practitioners.Loading"]"
+                       EmptyMessage="@Localizer["Practitioners.EmptyBody"]">
+            <ChildContent>
+                @foreach (var result in _results)
+                {
+                    var r = result;
+                    <a class="pb-row" href="/p/@r.ProfileSlug">
+                        <span class="pb-row-main">
+                            <span class="pb-row-name">@r.DisplayName</span>
+                            @if (r.Disciplines.Count > 0)
                             {
-                                <span class="disc-tag disc-tag--@discipline.Element.ToLowerInvariant()">@discipline.Name</span>
+                                <span class="pb-row-disc">
+                                    @foreach (var discipline in r.Disciplines)
+                                    {
+                                        <span class="pb-row-disc-item">
+                                            <span class="flow-el-dot flow-el-@discipline.Element.ToLowerInvariant()" aria-hidden="true"></span>@discipline.Name
+                                        </span>
+                                    }
+                                </span>
                             }
-                        </div>
-                    }
-                </div>
-            }
-        </div>
+                        </span>
+                        <span class="pb-row-chev" aria-hidden="true">›</span>
+                    </a>
+                }
+            </ChildContent>
+        </FlowAdminList>
     }
 </div>
 
@@ -86,13 +97,16 @@
     private readonly HashSet<string> _selectedDisciplines = new(StringComparer.OrdinalIgnoreCase);
     private bool _loading = true;
     private bool _needsConfigure;
+    private bool _forbidden;
 
     protected override async Task OnInitializedAsync()
     {
         var tenantId = await GetTenantIdAsync();
         if (tenantId is null)
         {
-            Navigation.NavigateTo("/");
+            // Missing tenant claim → the CRM/memberships-consistent soft state, not a silent bounce home.
+            _forbidden = true;
+            _loading = false;
             return;
         }
 

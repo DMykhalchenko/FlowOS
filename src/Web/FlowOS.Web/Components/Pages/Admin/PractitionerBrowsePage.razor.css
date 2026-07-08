@@ -46,50 +46,55 @@
     color: var(--paper, #f5f0e8);
 }
 
-.pb-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 1rem;
+/* Flat line-rows on tone (§0 law 3 — no stacked rounded cards). Each row: name + element-dot
+   disciplines + chevron; the whole row links to the public profile. FlowAdminList owns the
+   loading skeleton + empty state, so no bespoke card grid/skeleton remains here. */
+.pb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    min-height: 44px;
+    text-decoration: none;
+    color: var(--sumi, #2a2620);
+    border-bottom: 1px solid var(--line-1);
+    transition: background 0.15s ease;
 }
 
-.pb-grid--skeleton {
-    pointer-events: none;
+.pb-row:hover {
+    background: var(--sel, color-mix(in srgb, var(--take-rgb, 108 138 96) 8%, transparent));
 }
 
-.pb-card {
+.pb-row-main {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    padding: 1rem;
-    border: 1px solid color-mix(in srgb, var(--sumi, #1a1a14) 12%, transparent);
-    border-radius: 6px;
+    gap: 3px;
 }
 
-.pb-card--skeleton {
-    min-height: 80px;
-    background: color-mix(in srgb, var(--sumi, #1a1a14) 6%, transparent);
-    animation: pb-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes pb-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-}
-
-.pb-card-name {
+.pb-row-name {
     font-weight: 600;
-    text-decoration: none;
-    color: inherit;
+    color: var(--sumi, #2a2620);
 }
 
-.pb-card-name:hover {
-    text-decoration: underline;
-}
-
-.pb-card-disciplines {
+.pb-row-disc {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
+    gap: 12px;
+    font-size: 0.8125rem;
+    color: var(--sumi-3, #6f6450);
+}
+
+.pb-row-disc-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.pb-row-chev {
+    color: var(--sumi-3, #6f6450);
+    flex-shrink: 0;
 }
 
 .pb-configure,
