@@ -1,6 +1,10 @@
 @inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
 
-<div class="account-shell">
+@* Auth is part of the public surface — force washi light for anonymous visitors so the theme does
+   not flip when navigating landing → auth (#2233), matching LandingLayout (#1990). An authenticated
+   visitor keeps their own theme (data-theme unset → inherits the <html> theme set by theme.js). *@
+<div class="account-shell" data-theme="@(_authenticated ? null : "light")">
     <div class="account-card">
         <a class="account-brand" href="/">
             <FlowWordmark Size="FlowWordmarkSize.Header" />
@@ -11,3 +15,16 @@
         </div>
     </div>
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private bool _authenticated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null) return;
+        var state = await AuthenticationStateTask;
+        _authenticated = state.User.Identity?.IsAuthenticated ?? false;
+    }
+}
