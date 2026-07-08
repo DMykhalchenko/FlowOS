@@ -58,13 +58,42 @@ else
              LocationEditLabel="@Localizer["ProfileSocial.EditLocation"].Value"
              LocationPlaceholder="@Localizer["ProfileSocial.LocationPlaceholder"].Value"
              LocationSaveLabel="@Localizer["ProfileSocial.LocationSave"].Value">
+        <AboutContent>
+            @* Host halls (name · capacity) sit above the gallery (#2150). «Про себе» bio text needs a
+               profile-bio field in the read-model — deferred. *@
+            @if (_isHost && _hero.Halls.Count > 0)
+            {
+                <div class="pf-halls" aria-label="@Localizer["ProfileSocial.HallsAria"]">
+                    @foreach (var h in _hero.Halls)
+                    {
+                        <span class="pf-hall-chip"><b>@h.Name</b> · @Localizer["ProfileSocial.HallCapacity", h.Capacity]</span>
+                    }
+                </div>
+            }
+        </AboutContent>
         <ListContent>
             <section class="pf-list" aria-label="@ListLabel">
                 <p class="pf-list-eb">@ListLabel</p>
-                @* Teacher «Де викладала» (studio-focus) / Host «Заняття у студії» (teacher-focus), rendered
-                   via <ProfileEventRow>. Event data + host «про себе»/halls pending #2150 (taught-events +
-                   halls read-model); empty state until it lands. *@
-                <p class="pf-list-empty">@ListEmpty</p>
+                @* Teacher «Де викладала» (studio-focus) / Host «Заняття у студії» (teacher-focus), #2150. *@
+                @if (_hero.TaughtEvents.Count == 0)
+                {
+                    <p class="pf-list-empty">@ListEmpty</p>
+                }
+                else
+                {
+                    <div role="list">
+                        @foreach (var e in _hero.TaughtEvents)
+                        {
+                            <ProfileEventRow Focus="TaughtFocus"
+                                             Element="@e.DisciplineElement"
+                                             Initial="@RowInitial(RowEssence(e))"
+                                             Context="@RowContext(e)"
+                                             Title="@RowEssence(e)"
+                                             Detail="@RowDate(e.StartUtc)"
+                                             Trailing="@RowTrailing(e.StartUtc)" />
+                        }
+                    </div>
+                }
             </section>
         </ListContent>
     </Profile>
@@ -76,6 +105,7 @@ else
 
     private ProfileHeroDto? _hero;
     private PlatformActorId? _actorId;
+    private Guid? _hostTenantId;
     private bool _loading = true;
     private bool _isHost;
     private bool _avatarBusy;
@@ -96,6 +126,28 @@ else
         ? Localizer["ProfileSocial.StudioClassesEmpty"].Value
         : Localizer["ProfileSocial.TaughtAtEmpty"].Value;
 
+    // Host list is teacher-focus (the teacher who taught in the studio); a teacher's own «Де викладала»
+    // is studio-focus (the venue is the subject, the person being constant — the profile owner). #2150.
+    private ProfileEventFocus TaughtFocus => _isHost ? ProfileEventFocus.Teacher : ProfileEventFocus.Studio;
+
+    private string RowEssence(ProfileEventItemDto e) => _isHost
+        ? (string.IsNullOrWhiteSpace(e.InstructorDisplayName) ? e.StudioName : e.InstructorDisplayName)
+        : e.StudioName;
+
+    private string? RowContext(ProfileEventItemDto e) => _isHost
+        ? JoinDot(e.HallName, e.Title)
+        : (string.IsNullOrWhiteSpace(e.Title) ? null : e.Title);
+
+    private static string? JoinDot(params string?[] parts)
+    {
+        var s = string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        return s.Length > 0 ? s : null;
+    }
+
+    private static string RowInitial(string s) => string.IsNullOrEmpty(s) ? "?" : s[..1].ToUpperInvariant();
+    private static string RowDate(DateTimeOffset utc) => utc.ToLocalTime().ToString("d MMM");
+    private static string RowTrailing(DateTimeOffset utc) => utc.ToLocalTime().ToString("HH:mm");
+
     // The hero role follows the ACTIVE facet (#2057); role membership is the fallback only before the
     // facet resolves. A teacher-and-host active in the Teacher facet reads Teacher, not Host.
     internal static bool ResolveIsHost(AppFacet? activeFacet, bool hasHostRole) => activeFacet switch
@@ -115,6 +167,13 @@ else
         _actorId = new PlatformActorId(guid);
         // Role label must match the ACTIVE facet, not raw role membership (#2057; the #1928/#1936 fix family).
         _isHost = ResolveIsHost(Facets.Active, auth.User.IsInRole(FlowOSRoles.Host));
+
+        // Host halls come from the host's own studio tenant (#2150 read-model) — resolve it from the claim.
+        var tenantRaw = auth.User.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value
+            ?? auth.User.FindFirst(FlowClaimTypes.TenantIdCamelCase)?.Value;
+        if (tenantRaw is not null && Guid.TryParse(tenantRaw, out var tenantGuid))
+            _hostTenantId = tenantGuid;
+
         await ReloadHeroAsync();
         _loading = false;
     }
@@ -122,9 +181,7 @@ else
     private async Task ReloadHeroAsync()
     {
         if (_actorId is null) return;
-        // hostTenantId null for now — the read-model exposes halls when a host tenant is supplied; the
-        // page-side wiring (tenant claim + rendering the lists) lands with the profile UI (#2151).
-        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, null, CancellationToken.None);
+        _hero = await HeroClient.GetPractitionerHeroAsync(_actorId.Value, _isHost, _isHost ? _hostTenantId : null, CancellationToken.None);
         if (_hero is not null)
         {
             var role = _isHost ? ProfileRole.Host : ProfileRole.Practitioner;
