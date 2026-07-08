@@ -14,6 +14,31 @@ public sealed class FlowSelectTests : FlowOSTestContext
     private static readonly List<FlowSelectOption> Opts =
         [new("a", "Alpha"), new("b", "Bravo"), new("c", "Charlie")];
 
+    // §4a form primitive (#2196): an optional field label lets a select self-label in a flat line-field
+    // form (CreateSlot Дисципліна / Зал) without a per-page external-label wrapper.
+    [Fact]
+    public void Label_RendersFieldEyebrow()
+    {
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Label, "Дисципліна")
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Equal("Дисципліна", cut.Find(".fs-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public void NoLabel_RendersNoEyebrow()
+    {
+        var cut = Render<FlowSelect>(p => p
+            .Add(c => c.Options, Opts)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Empty(cut.FindAll(".fs-label"));
+    }
+
     [Fact]
     public void Trigger_OpensListbox_AndPickingAnOption_SetsValue()
     {

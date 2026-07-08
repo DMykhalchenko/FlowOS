@@ -1,0 +1,12 @@
+/* CreateBooking §4a de-boxing (#2196). The availability readout is a labelled line-row (eyebrow +
+   read-only value) rather than a boxed FlowField wrapper — matching the flat form's field labels. */
+.cb-avail {
+    margin-bottom: 22px;
+}
+
+.cb-avail-label {
+    display: block;
+    padding-top: 18px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}

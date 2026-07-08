@@ -59,6 +59,18 @@ public sealed class FlowDateTimeFieldTests : FlowOSTestContext
         Assert.Empty(cut.FindAll(".dtf-label"));
     }
 
+    // §4a context-prefill (#2196): a calendar-entry field lifts to the --take-lo plane via .dtf-prefilled.
+    [Fact]
+    public void Prefilled_LiftsFieldToTonalPlane()
+    {
+        var cut = Render<FlowDateTimeField>(p => p
+            .Add(c => c.Prefilled, true)
+            .Add(c => c.Value, _value)
+            .Add(c => c.ValueExpression, () => _value));
+
+        Assert.Single(cut.FindAll(".dtf.dtf-prefilled"));
+    }
+
     // #2066 — the whole native field must open the picker, not just the calendar glyph: the picker
     // indicator is stretched to cover the entire input (inset: 0) and made transparent.
     [Fact]

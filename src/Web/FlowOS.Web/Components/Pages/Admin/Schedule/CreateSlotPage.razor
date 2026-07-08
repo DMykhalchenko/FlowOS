@@ -79,65 +79,52 @@
         }
 
         <section aria-label="@Localizer["CreateSlot.FormAria"]">
-            @* Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen
+            @* §4a flat line-field event form (#2196): boxed FlowField/FlowInput → FlowLineField; the
+               washi selects, datetime pickers and segmented toggles self-label (no FlowField wrappers).
+               Дисципліна — real washi select (#2154) over the Practitioner discipline taxonomy; the chosen
                slug is carried to Scheduling as a plain string. The selected option shows its element dot. *@
-            <FlowField Label="@Localizer["CreateSlot.Discipline"]">
-                <FlowSelect Name="slot-discipline"
-                            Options="_disciplineOptions"
-                            Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
-                            @bind-Value="_selectedDiscipline" />
-            </FlowField>
+            <FlowSelect Label="@Localizer["CreateSlot.Discipline"]"
+                        Name="slot-discipline"
+                        Options="_disciplineOptions"
+                        Placeholder="@Localizer["CreateSlot.DisciplinePlaceholder"]"
+                        @bind-Value="_selectedDiscipline" />
 
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
 
-                <FlowField Label="@Localizer["CreateSlot.SlotTitle"]">
-                    <FlowInput Name="slot-title"
-                               @bind-Value="@_model.Title"
-                               Placeholder="@Localizer["CreateSlot.TitlePlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Title)" />
-                </FlowField>
+                <FlowLineField Label="@Localizer["CreateSlot.SlotTitle"]"
+                               Name="slot-title"
+                               @bind-Value="_model.Title" />
 
                 <FlowFieldRow>
-                    <FlowField Label="@Localizer["CreateSlot.Start"]" Class="@(_prefilled ? "is-prefilled" : null)">
-                        <FlowDateTimeField Name="slot-start"
-                                           Min="@_minDateTime"
-                                           Label="@Localizer["CreateSlot.Start"]"
-                                           @bind-Value="@_model.Start" />
-                        <ValidationMessage For="@(() => _model.Start)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateSlot.End"]">
-                        <FlowDateTimeField Name="slot-end"
-                                           Label="@Localizer["CreateSlot.End"]"
-                                           @bind-Value="@_model.End" />
-                        <ValidationMessage For="@(() => _model.End)" />
-                    </FlowField>
+                    <FlowDateTimeField Name="slot-start"
+                                       Min="@_minDateTime"
+                                       Label="@Localizer["CreateSlot.Start"]"
+                                       Prefilled="_prefilled"
+                                       @bind-Value="_model.Start" />
+                    <FlowDateTimeField Name="slot-end"
+                                       Label="@Localizer["CreateSlot.End"]"
+                                       @bind-Value="_model.End" />
                 </FlowFieldRow>
 
                 @* Зал — real washi select (#2154) populated from GetHallsAsync; empty value = no hall. *@
-                <FlowField Label="@Localizer["CreateSlot.Hall"]">
-                    <FlowSelect Name="slot-hall"
-                                Options="_hallOptions"
-                                Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
-                                @bind-Value="_selectedHallId"
-                                @bind-Value:after="OnHallChanged" />
-                </FlowField>
+                <FlowSelect Label="@Localizer["CreateSlot.Hall"]"
+                            Name="slot-hall"
+                            Options="_hallOptions"
+                            Placeholder="@Localizer["CreateSlot.HallPlaceholder"]"
+                            @bind-Value="_selectedHallId"
+                            @bind-Value:after="OnHallChanged" />
 
                 <FlowFieldRow>
-                    <FlowField Label="@Localizer["CreateSlot.Capacity"]">
-                        <FlowInput Name="slot-capacity"
+                    <FlowLineField Label="@Localizer["CreateSlot.Capacity"]"
+                                   Name="slot-capacity"
                                    Type="number"
-                                   @bind-Value="@_model.Capacity"
-                                   Placeholder="@Localizer["CreateSlot.CapacityPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Capacity)" />
-                    </FlowField>
+                                   @bind-Value="_model.Capacity" />
                     @* Ціна — a UAH decimal; converted to raw kopecks via Money.FromUah on save (#2154). *@
-                    <FlowField Label="@Localizer["CreateSlot.Price"]">
-                        <FlowInput Name="slot-price"
+                    <FlowLineField Label="@Localizer["CreateSlot.Price"]"
+                                   Name="slot-price"
                                    Type="number"
-                                   @bind-Value="@_price"
-                                   Placeholder="@Localizer["CreateSlot.PricePlaceholder"]" />
-                    </FlowField>
+                                   @bind-Value="_price" />
                 </FlowFieldRow>
 
                 @* Series recurrence (#2171) — only in ?type=series. Frequency segmented (Щотижня /
@@ -145,28 +132,21 @@
                    the first occurrence; the series client generates the rest sharing one group id. *@
                 @if (IsSeries)
                 {
-                    <FlowField Label="@Localizer["CreateSlot.Frequency"]">
-                        <FlowSegmented Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateSlot.SeriesEndMode"]">
-                        <FlowSegmented Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
-                    </FlowField>
+                    <FlowSegmented Label="@Localizer["CreateSlot.Frequency"]" Filled="true" Items="_freqLabels" @bind-ActiveIndex="_freqIndex" />
+                    <FlowSegmented Label="@Localizer["CreateSlot.SeriesEndMode"]" Filled="true" Items="_endModeLabels" @bind-ActiveIndex="_endModeIndex" />
                     @if (_endModeIndex == 0)
                     {
-                        <FlowField Label="@Localizer["CreateSlot.EndByCount"]">
-                            <FlowInput Name="series-count"
+                        <FlowLineField Label="@Localizer["CreateSlot.EndByCount"]"
+                                       Name="series-count"
                                        Type="number"
-                                       @bind-Value="@_seriesCount"
-                                       Placeholder="@Localizer["CreateSlot.CountPlaceholder"]" />
-                        </FlowField>
+                                       @bind-Value="_seriesCount" />
                     }
                     else
                     {
-                        <FlowField Label="@Localizer["CreateSlot.EndByDate"]">
-                            <FlowInput Name="series-until"
+                        <FlowLineField Label="@Localizer["CreateSlot.EndByDate"]"
+                                       Name="series-until"
                                        Type="date"
-                                       @bind-Value="@_seriesUntil" />
-                        </FlowField>
+                                       @bind-Value="_seriesUntil" />
                     }
                 }
             </EditForm>

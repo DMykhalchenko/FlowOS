@@ -44,7 +44,10 @@
 
                 @if (_selectedSlot is not null)
                 {
-                    <FlowField Label="@Localizer["CreateBooking.Availability"]">
+                    @* Availability is a read-only §4a line-row: an eyebrow label over the booked/capacity
+                       readout — no boxed FlowField wrapper (#2196, §0 lines-not-boxes). *@
+                    <div class="cb-avail">
+                        <span class="cb-avail-label">@Localizer["CreateBooking.Availability"]</span>
                         @if (_slotAvailability is null)
                         {
                             <p class="flow-muted">@Localizer["CreateBooking.CheckingAvailability"]</p>
@@ -63,7 +66,7 @@
                                 }
                             </div>
                         }
-                    </FlowField>
+                    </div>
 
                     @if (_slotAvailability is { IsOpen: false })
                     {

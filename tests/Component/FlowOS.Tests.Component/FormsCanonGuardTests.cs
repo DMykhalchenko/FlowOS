@@ -34,6 +34,13 @@ public sealed class FormsCanonGuardTests
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Payments/CheckoutPage.razor")]
+    // Slice D (#2196) — Schedule + Bookings event family. CreateSlotPage is the anchor §4a event form
+    // (FlowSelect/FlowDateTimeField/FlowSegmented all self-label now). CreateBookingPage is de-boxed but
+    // NOT guarded: it is pickers-only (FlowClientPicker/FlowSlotPicker) + a read-only availability
+    // line-row — no line-field to assert.
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/CreateSlotPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Schedule/ScheduleListPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Bookings/BookingListPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));

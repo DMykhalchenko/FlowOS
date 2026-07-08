@@ -4,6 +4,10 @@
    (thumb-friendly OS wheel); desktop opens a custom washi listbox — never the unstyled OS popup
    (#1981). One Options source drives both. Extends InputBase<string?> — @bind-Value / Value+ValueChanged. *@
 
+@if (!string.IsNullOrWhiteSpace(Label))
+{
+    <span class="fs-label">@Label</span>
+}
 <div class="fs" @onfocusout="OnFocusOut">
     <select class="flow-select fs-native"
             id="@Name"
@@ -65,6 +69,11 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<FlowSelectOption> Options { get; set; } = [];
+
+    /// <summary>Optional §4a field label rendered above the control (like FlowLineField / FlowSegmented),
+    /// so a select sits in a flat line-field form without a per-page external-label wrapper.</summary>
+    [Parameter] public string? Label { get; set; }
+
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public bool Disabled { get; set; }

@@ -7,7 +7,12 @@
    layout-ergonomics canon). Desktop (≥768px) shows a §2 line trigger that opens a washi calendar
    popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
 
-<div class="dtf" @onfocusout="OnFocusOut">
+@{
+    var messages = HasEditContext ? EditContext!.GetValidationMessages(FieldIdentifier).ToList() : [];
+    var invalid = messages.Count > 0;
+}
+
+<div class="dtf @(Prefilled ? "dtf-prefilled" : "") @(invalid ? "dtf-invalid" : "")" @onfocusout="OnFocusOut">
     @if (!string.IsNullOrWhiteSpace(Label))
     {
         <span class="dtf-label">@Label</span>
@@ -68,6 +73,12 @@
             </div>
         </div>
     }
+    @* The validation line lives INSIDE .dtf (the trigger's underline is a border, not an absolute bar
+       like FlowLineField's .lf-bar), so each field stays a single flex child inside a two-up row. *@
+    @if (invalid)
+    {
+        <p class="dtf-msg" role="alert">@messages[0]</p>
+    }
 </div>
 
 @code {
@@ -75,6 +86,10 @@
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public string? Name { get; set; }
     [Parameter] public string? Min { get; set; }
+
+    /// <summary>§4a context-prefill highlight (calendar entry → Дата set): the field lifts to a tonal
+    /// --take-lo plane. No border (§0).</summary>
+    [Parameter] public bool Prefilled { get; set; }
     [Parameter] public bool Disabled { get; set; }
 
     // Localised chrome — defaulted so the field works outside a page that passes them.
@@ -85,6 +100,10 @@
 
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    // Field validation only renders inside an <EditForm> (EditContext cascaded); outside one there is no
+    // context and no message line — matches FlowLineField's standalone contract.
+    private bool HasEditContext => EditContext is not null;
 
     private bool _open;
     private DateOnly _view = Today;      // month currently shown in the popup
