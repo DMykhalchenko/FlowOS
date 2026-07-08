@@ -1,0 +1,24 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Queries;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+
+namespace FlowOS.Modules.Relationships.Application.Commands;
+
+public sealed record FollowActorCommand(PlatformActorId FollowerId, PlatformActorId FollowedId);
+
+public sealed class FollowActorHandler
+{
+    private readonly IEdgeRepository _edges;
+
+    public FollowActorHandler(IEdgeRepository edges) => _edges = edges;
+
+    public async Task HandleAsync(FollowActorCommand command, CancellationToken cancellationToken)
+    {
+        var existing = await _edges.FindFollowAsync(command.FollowerId, command.FollowedId, cancellationToken).ConfigureAwait(false);
+        if (existing is not null) return;
+
+        var edge = FollowEdge.Open(command.FollowerId, command.FollowedId);
+        await _edges.AddFollowAsync(edge, cancellationToken).ConfigureAwait(false);
+        await _edges.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    }
+}

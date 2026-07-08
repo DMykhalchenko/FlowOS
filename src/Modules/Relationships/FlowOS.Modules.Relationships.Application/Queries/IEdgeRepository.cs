@@ -20,5 +20,13 @@ public interface IEdgeRepository
     Task<IReadOnlyList<TenantId>> GetStudiosForStudentAsync(PlatformActorId studentId, CancellationToken cancellationToken);
     Task AddStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
     Task RemoveStudentStudioEdgeAsync(StudentStudioEdge edge, CancellationToken cancellationToken);
+
+    // Follow (TRC-FOLLOW-001) — type-agnostic follower → followed edge.
+    Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken);
+    Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken);
+    Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
+    Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

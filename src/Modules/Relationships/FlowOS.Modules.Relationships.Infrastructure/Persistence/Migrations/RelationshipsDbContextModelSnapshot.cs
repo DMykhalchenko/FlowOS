@@ -22,6 +22,36 @@ namespace FlowOS.Modules.Relationships.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.FollowEdge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("EstablishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("established_at");
+
+                    b.Property<Guid>("FollowedId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("followed_actor_id");
+
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("follower_actor_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FollowedId")
+                        .HasDatabaseName("ix_follow_edges_followed");
+
+                    b.HasIndex("FollowerId", "FollowedId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_follow_edges_pair");
+
+                    b.ToTable("follow_edges", "relationships");
+                });
+
             modelBuilder.Entity("FlowOS.Modules.Relationships.Domain.Aggregates.StudentProfile", b =>
                 {
                     b.Property<Guid>("Id")

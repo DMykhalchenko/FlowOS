@@ -10,6 +10,7 @@ using FlowOS.Modules.Notifications.Infrastructure.Persistence;
 using FlowOS.Modules.Payments.Infrastructure.Persistence;
 using FlowOS.Modules.Platform.Infrastructure.Persistence;
 using FlowOS.Modules.Practitioner.Infrastructure.Persistence;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
 using FlowOS.Modules.Scheduling.Infrastructure.Persistence;
 using FlowOS.Modules.Shop.Infrastructure.Persistence;
 using FlowOS.Modules.Telegram.Infrastructure.Persistence;
@@ -65,6 +66,15 @@ public sealed class MigrationSmokeTests : IAsyncLifetime
     public async Task Scheduling_MigratesCleanly()
     {
         await using var ctx = new SchedulingDbContext(Options<SchedulingDbContext>("scheduling"));
+        await ctx.Database.MigrateAsync();
+    }
+
+    // ADR-0010 consequence: the platform-scoped RelationshipsDbContext must migrate cleanly
+    // (registered here when the FollowEdge table landed — #2187, TRC-FOLLOW-001).
+    [Fact]
+    public async Task Relationships_MigratesCleanly()
+    {
+        await using var ctx = new RelationshipsDbContext(Options<RelationshipsDbContext>("relationships"));
         await ctx.Database.MigrateAsync();
     }
 

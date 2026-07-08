@@ -99,6 +99,34 @@ internal sealed class EfEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
+        => _db.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
+
+    public async Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.FollowEdges
+            .Where(e => e.FollowerId == followerId)
+            .Select(e => e.FollowedId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
+    }
+
+    public Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken cancellationToken)
+        => _db.FollowEdges.AnyAsync(e => e.FollowerId == follower && e.FollowedId == followed, cancellationToken);
+
+    public Task AddFollowAsync(FollowEdge edge, CancellationToken cancellationToken)
+    {
+        _db.FollowEdges.Add(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowAsync(FollowEdge edge, CancellationToken cancellationToken)
+    {
+        _db.FollowEdges.Remove(edge);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }

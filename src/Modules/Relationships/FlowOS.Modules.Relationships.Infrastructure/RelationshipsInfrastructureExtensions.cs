@@ -38,6 +38,10 @@ public static class RelationshipsInfrastructureExtensions
         services.AddScoped<GetStudentsForTeacherHandler>();
         services.AddScoped<GetNewStudentsForTeacherHandler>();
         services.AddScoped<AddEventParticipantToClientBaseHandler>();
+        services.AddScoped<FollowActorHandler>();
+        services.AddScoped<UnfollowActorHandler>();
+        services.AddScoped<GetFollowedActorsHandler>();
+        services.AddScoped<IsFollowingHandler>();
 
         return services;
     }
