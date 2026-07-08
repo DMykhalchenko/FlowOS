@@ -30,10 +30,23 @@ CASES = [
     ("domain ArgumentException", "src/Modules/Booking/Domain/Class.cs",
      'throw new ArgumentException("bad");', True),
     ("skip without issue", "tests/Unit/BarTests.cs", '[Fact(Skip="flaky")]', True),
+    # review: an unrelated #N/hex elsewhere in the edit must NOT satisfy the ref check
+    ("skip untracked, hash elsewhere", "tests/Unit/BarTests.cs",
+     '[Fact(Skip="flaky")]\n// palette #ff0088', True),
+    # review: THROW broadened beyond Exception/ArgumentException
+    ("domain ArgumentNullException", "src/Modules/Booking/Domain/Class.cs",
+     'throw new ArgumentNullException("x");', True),
+    ("domain NotSupportedException", "src/Modules/Booking/Domain/Class.cs",
+     'throw new NotSupportedException();', True),
 
     # false-positive-safe (must NOT block)
     ("razor class ok", "src/Web/Foo.razor", '<div class="foo">x</div>', False),  # fp
     ("razor style no css", "src/Web/Foo.razor", '<div data-style="x">y</div>', False),  # fp
+    # review: PascalCase Blazor component Style="…" param is not an HTML inline style
+    ("blazor component Style param", "src/Web/Foo.razor", '<MyComp Style="width:50%" />', False),  # fp
+    # review: sanctioned domain error is fine
+    ("domain InvalidOperationException", "src/Modules/Booking/Domain/Class.cs",
+     'throw new InvalidOperationException("booking.full");', False),  # fp
     ("Moq only in a string", "tests/Unit/BarTests.cs", 'var s = "we do not use Moq";', False),  # fp
     ("Moq mentioned in comment", "src/App/Svc.cs", "// prefer NSubstitute over Moq", False),  # fp
     ("generic throw outside domain", "src/Modules/Booking/Infrastructure/Repo.cs",

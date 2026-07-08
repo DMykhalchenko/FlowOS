@@ -39,14 +39,21 @@ def _rules(fp, content):
     is_cs = fp.endswith(".cs")
     is_domain = "/domain/" in fp.replace("\\", "/")
 
-    if is_razor and re.search(r'(?i)\bstyle\s*=\s*"[^"]*:[^"]*"', content):
+    # Lowercase `style=` only — an HTML inline style attribute. A PascalCase Blazor
+    # component param `Style="…"` is not an HTML inline style, so don't drop (?i) back in.
+    if is_razor and re.search(r'\bstyle\s*=\s*"[^"]*:[^"]*"', content):
         return STYLE
     if is_cs:
         if re.search(r"(?m)^\s*using\s+Moq\b", content) or re.search(r"\bMock<", content):
             return MOQ
-        if is_domain and re.search(r"\bthrow\s+new\s+(?:Exception|ArgumentException)\s*\(", content):
+        # Any `throw new …Exception(` in domain except the sanctioned InvalidOperationException
+        # (AGENTS.md wants a dot-namespaced InvalidOperationException for all domain errors).
+        if is_domain and re.search(r"\bthrow\s+new\s+(?!InvalidOperationException\b)\w*Exception\s*\(", content):
             return THROW
-        if re.search(r"\bSkip\s*=\s*\"", content) and not re.search(r"#\d+", content):
+        # Scope the issue-ref check to the Skip value itself, so an unrelated #123 / hex
+        # elsewhere in the edit can't satisfy it for a genuinely untracked skip.
+        skip = re.search(r'\bSkip\s*=\s*"([^"]*)"', content)
+        if skip and not re.search(r"#\d+", skip.group(1)):
             return SKIP
     return None
 
@@ -71,7 +78,10 @@ def main():
     if os.environ.get("FLOWOS_GUARD_OFF") == "1" or "flowos-guard:allow" in content:
         return 0
 
-    message = check(file_path, content)
+    try:
+        message = check(file_path, content)
+    except Exception:
+        return 0  # a bug in the guard's own regexes must never block a legit edit
     if message:
         sys.stderr.write(message.strip() + "\n")
         return 2
