@@ -49,3 +49,4 @@ Replace `FlowFeedGroupBar` (cell → `RingCell{Count}`) and `SettingsCategoryDru
 ## Discrepancies / backlog
 
 - Confirm no behavioural divergence lost in the merge (count-only vs lock/✓ peek states both preserved). Add an architecture/component test asserting the single ring primitive. (#1886)
+- **Resolved (#2263):** the implementation had drifted from this spec's own "all cells same width" line — `.fr--settings` carried a 150px cell width vs the feed ring's 140px, and `SettingsShell` never gave its ring the feed ring's flush-under-header/sticky/symmetric-padding treatment (page-canon §5a). Both fixed: `FlowRing.razor.css` no longer has a per-variant cell width; `SettingsShell.razor.css` now has a `.ss ::deep .fr` rule matching `FeedPage.razor.css`'s `.me-shell ::deep .fr` (sticky, `top:0`, symmetric 5px padding, hairline border). Guarded by `SettingsRingFlushTests`.

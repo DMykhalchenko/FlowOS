@@ -1677,6 +1677,18 @@ a {
     height: 0;
 }
 
+/* The settings ring is the same edge-to-edge surface as the feed ring above (#2263, page-canon §5a:
+   "the same law as the feed ring" — flush symmetric padding under the header, side-fade, full-width):
+   drop the content top + side padding so SettingsShell's ring (.ss ::deep .fr) sits flush under the
+   header instead of inset by .flow-content's own padding — sticky positioning alone only pins the ring
+   to the top of its (still-padded) scroll container, it doesn't remove the gap above it. Keep the
+   bottom padding for dock clearance. Settings-only via the .ss marker — SettingsShell's own root. */
+.flow-content:has(.ss) {
+    padding-top: 0;
+    padding-left: 0;
+    padding-right: 0;
+}
+
 .flow-app-view {
     display: grid;
     grid-template-rows: auto 1fr;

@@ -8,16 +8,14 @@
     padding: 11px 0 12px;
     background: var(--paper-1);
     z-index: 5;
-    /* step = cell width (140) + one stripe (1); the settings drum widens cells to 150. */
+    /* step = cell width (140) + one stripe (1). Settings and feed share the exact same cell width
+       (#2263) — the settings switcher and the Стрічка feed ring are one visual system; contrast
+       between active/peek is colour + scale, never a size difference between the two surfaces. */
     --fr-step: 141px;
     /* No box-shadow (canon §2 / smith): the ring sits flush with the header, not a floating panel. */
     -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
             mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
     overflow: hidden;
-}
-
-.fr--settings {
-    --fr-step: 151px;
 }
 
 /* The track carries the cells; it slides on ratchet (the ring rotation). */
@@ -28,8 +26,9 @@
     gap: 0;
 }
 
-/* Each ring cell — same width, centred label + optional marker. Feed cells are 140px; the settings
-   drum widens them to 150px (contrast is colour, not size). */
+/* Each ring cell — same width in every variant, centred label + optional marker. Contrast between
+   active/peek is colour + scale, never a size difference (#2263 — feed and settings share one cell
+   width so the two ribbons read as one system). */
 .fr-active,
 .fr-peek {
     flex: 0 0 140px;
@@ -39,11 +38,6 @@
     gap: 6px;
     padding: 7px 8px;
     position: relative;
-}
-
-.fr--settings .fr-active,
-.fr--settings .fr-peek {
-    flex-basis: 150px;
 }
 
 /* Active cell — take colour + soft glow */
