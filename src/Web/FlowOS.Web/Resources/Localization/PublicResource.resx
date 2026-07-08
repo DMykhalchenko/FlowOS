@@ -1289,14 +1289,8 @@
   <data name="Calendar.DayEmpty" xml:space="preserve">
     <value>No events on this day.</value>
   </data>
-  <data name="Calendar.OpenFeed" xml:space="preserve">
-    <value>Open in feed</value>
-  </data>
   <data name="Calendar.DayMenuSub" xml:space="preserve">
-    <value>Launch feed</value>
-  </data>
-  <data name="Calendar.DayTypeSchedule" xml:space="preserve">
-    <value>schedule</value>
+    <value>Day's classes</value>
   </data>
   <data name="Calendar.ModeWeek" xml:space="preserve">
     <value>Week</value>

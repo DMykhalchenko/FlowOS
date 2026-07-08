@@ -5,6 +5,7 @@
    no per-detail button row. Booking-choice / cancel-reason sub-sheets and the follow toggles are
    preserved. *@
 @using System.Security.Claims
+@using FlowOS.BuildingBlocks.Domain.Monetary
 @using FlowOS.BuildingBlocks.Domain.Platform
 @using FlowOS.BuildingBlocks.Domain.Tenancy
 @using FlowOS.Modules.Platform.Domain.Identity
@@ -89,6 +90,16 @@
                 <div class="ev-row">
                     <span class="ev-row-ic"><FlowIcon Name="room" Size="18" /></span>
                     <span class="ev-row-tx">@_model.HallName</span>
+                </div>
+            }
+            @* Price (#2245) — surfaced from ScheduleSlot.PriceKopecks: null = no row, 0 = free class,
+               >0 = the UAH amount (Money.ToDisplay). Booking never requires payment (presence = the act),
+               so this is the class's stated price, not a paywall. *@
+            @if (_model.PriceKopecks is { } priceKopecks)
+            {
+                <div class="ev-row ev-row--price">
+                    <span class="ev-row-ic"><FlowIcon Name="payment" Size="18" /></span>
+                    <span class="ev-row-tx">@(priceKopecks == 0 ? "Безкоштовно" : Money.FromKopecks(priceKopecks).ToDisplay())</span>
                 </div>
             }
         </div>
