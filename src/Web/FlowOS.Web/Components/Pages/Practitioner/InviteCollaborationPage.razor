@@ -44,13 +44,10 @@
         <section aria-label="@Localizer["InviteCollaboration.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
-                <FlowField Label="@Localizer["InviteCollaboration.Handle"]"
-                           Help="@Localizer["InviteCollaboration.HandleHelp"]">
-                    <FlowInput Name="collab-handle"
-                               @bind-Value="@_model.Handle"
-                               Placeholder="@Localizer["InviteCollaboration.HandlePlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Handle)" />
-                </FlowField>
+                <FlowLineField Label="@Localizer["InviteCollaboration.Handle"]"
+                               Name="collab-handle"
+                               @bind-Value="_model.Handle" />
+                <p class="flow-muted collab-hint">@Localizer["InviteCollaboration.HandleHelp"]</p>
             </EditForm>
         </section>
     }

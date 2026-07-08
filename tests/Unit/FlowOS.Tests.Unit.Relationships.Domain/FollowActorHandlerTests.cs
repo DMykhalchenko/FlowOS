@@ -1,0 +1,110 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Application.Commands;
+using FlowOS.Modules.Relationships.Application.Queries;
+using Xunit;
+
+namespace FlowOS.Tests.Unit.Relationships.Domain;
+
+public sealed class FollowActorHandlerTests
+{
+    private static PlatformActorId AnActor() => PlatformActorId.New();
+
+    [Fact]
+    public async Task Follow_EstablishesEdgeAndSaves()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+
+        await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
+
+        var edge = Assert.Single(repo.FollowEdges);
+        Assert.Equal(follower, edge.FollowerId);
+        Assert.Equal(followed, edge.FollowedId);
+        Assert.Equal(1, repo.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task Follow_IsIdempotentOnRepeat()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        var handler = new FollowActorHandler(repo);
+
+        await handler.HandleAsync(new FollowActorCommand(follower, followed), default);
+        await handler.HandleAsync(new FollowActorCommand(follower, followed), default);
+
+        Assert.Single(repo.FollowEdges);
+        Assert.Equal(1, repo.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task Follow_Self_Throws()
+    {
+        var repo = new FakeEdgeRepository();
+        var actor = AnActor();
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(actor, actor), default));
+        Assert.Equal("follow.cannot_follow_self", ex.Message);
+        Assert.Empty(repo.FollowEdges);
+    }
+
+    [Fact]
+    public async Task Unfollow_SeversExistingEdge()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
+
+        await new UnfollowActorHandler(repo).HandleAsync(new UnfollowActorCommand(follower, followed), default);
+
+        Assert.Empty(repo.FollowEdges);
+    }
+
+    [Fact]
+    public async Task Unfollow_WhenNotFollowing_IsNoOp()
+    {
+        var repo = new FakeEdgeRepository();
+
+        await new UnfollowActorHandler(repo).HandleAsync(new UnfollowActorCommand(AnActor(), AnActor()), default);
+
+        Assert.Empty(repo.FollowEdges);
+        Assert.Equal(0, repo.SaveChangesCallCount);
+    }
+
+    [Fact]
+    public async Task GetFollowedActors_ReturnsFollowedIds()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var a = AnActor();
+        var b = AnActor();
+        var handler = new FollowActorHandler(repo);
+        await handler.HandleAsync(new FollowActorCommand(follower, a), default);
+        await handler.HandleAsync(new FollowActorCommand(follower, b), default);
+
+        var followed = await new GetFollowedActorsHandler(repo).HandleAsync(new GetFollowedActorsQuery(follower), default);
+
+        Assert.Equal(2, followed.Count);
+        Assert.Contains(a, followed);
+        Assert.Contains(b, followed);
+    }
+
+    [Fact]
+    public async Task IsFollowing_ReflectsEdgeState()
+    {
+        var repo = new FakeEdgeRepository();
+        var follower = AnActor();
+        var followed = AnActor();
+        var isFollowing = new IsFollowingHandler(repo);
+
+        Assert.False(await isFollowing.HandleAsync(new IsFollowingQuery(follower, followed), default));
+
+        await new FollowActorHandler(repo).HandleAsync(new FollowActorCommand(follower, followed), default);
+
+        Assert.True(await isFollowing.HandleAsync(new IsFollowingQuery(follower, followed), default));
+    }
+}

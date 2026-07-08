@@ -1,0 +1,90 @@
+using FlowOS.BuildingBlocks.Domain.Platform;
+using FlowOS.Modules.Relationships.Domain.Aggregates;
+using FlowOS.Modules.Relationships.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+namespace FlowOS.Tests.Integration.Migrations;
+
+// #2187 (TRC-FOLLOW-001): FollowEdge must survive the EF round-trip and its platform-scoped
+// (cross-tenant) actor-id predicates must translate. Exercised through the DbContext directly,
+// mirroring the repository's LINQ (EfEdgeRepository is internal to the Infrastructure assembly).
+[Trait("Category", "RequiresContainer")]
+public sealed class FollowEdgePersistenceTests : IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+        .WithImage("postgres:16-alpine")
+        .WithDatabase("flowos_follow_edge_test")
+        .WithUsername("test")
+        .WithPassword("test")
+        .Build();
+
+    public Task InitializeAsync() => _postgres.StartAsync();
+    public Task DisposeAsync() => _postgres.DisposeAsync().AsTask();
+
+    private DbContextOptions<RelationshipsDbContext> Options() =>
+        new DbContextOptionsBuilder<RelationshipsDbContext>()
+            .UseNpgsql(_postgres.GetConnectionString())
+            .Options;
+
+    [Fact]
+    public async Task FollowEdge_RoundTripsAndResolvesFollowedActors()
+    {
+        await using (var ctx = new RelationshipsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var follower = new PlatformActorId(Guid.NewGuid());
+        var followedA = new PlatformActorId(Guid.NewGuid());
+        var followedB = new PlatformActorId(Guid.NewGuid());
+
+        await using (var ctx = new RelationshipsDbContext(Options()))
+        {
+            ctx.FollowEdges.Add(FollowEdge.Open(follower, followedA));
+            ctx.FollowEdges.Add(FollowEdge.Open(follower, followedB));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new RelationshipsDbContext(Options()))
+        {
+            var followed = await ctx.FollowEdges
+                .Where(e => e.FollowerId == follower)
+                .Select(e => e.FollowedId)
+                .ToListAsync();
+            Assert.Equal(2, followed.Count);
+            Assert.Contains(followedA, followed);
+            Assert.Contains(followedB, followed);
+
+            // Directed: the reverse pair must not resolve as a follow.
+            Assert.True(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == follower && e.FollowedId == followedA));
+            Assert.False(await ctx.FollowEdges.AnyAsync(e => e.FollowerId == followedA && e.FollowedId == follower));
+
+            var edge = await ctx.FollowEdges.FirstOrDefaultAsync(e => e.FollowerId == follower && e.FollowedId == followedA);
+            Assert.NotNull(edge);
+            Assert.Equal(follower, edge!.FollowerId);
+            Assert.Equal(followedA, edge.FollowedId);
+        }
+    }
+
+    [Fact]
+    public async Task DuplicateFollowPair_ViolatesUniqueIndex()
+    {
+        await using (var ctx = new RelationshipsDbContext(Options()))
+            await ctx.Database.MigrateAsync();
+
+        var follower = new PlatformActorId(Guid.NewGuid());
+        var followed = new PlatformActorId(Guid.NewGuid());
+
+        await using (var ctx = new RelationshipsDbContext(Options()))
+        {
+            ctx.FollowEdges.Add(FollowEdge.Open(follower, followed));
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = new RelationshipsDbContext(Options()))
+        {
+            ctx.FollowEdges.Add(FollowEdge.Open(follower, followed));
+            await Assert.ThrowsAnyAsync<DbUpdateException>(() => ctx.SaveChangesAsync());
+        }
+    }
+}
