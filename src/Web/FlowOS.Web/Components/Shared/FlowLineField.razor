@@ -1,17 +1,30 @@
 @* FlowLineField — bottom-line input with floating label and live grow-underline (TRC-UI-CONTROLS-001).
    The underline grows scaleX 0→1 from centre on focus; label floats above on focus or when filled.
    placeholder=" " (single space) is intentional — it enables :not(:placeholder-shown) detection
-   for the floating-label state without showing visible placeholder text. *@
+   for the floating-label state without showing visible placeholder text.
 
-<div class="lf @(_showPassword ? "lf-revealed" : "")">
+   Extends InputBase<string?> (#2192) so it integrates with EditForm/EditContext for field-level
+   validation while staying backward-compatible: standalone Value/OnValueChange call sites work
+   unchanged OUTSIDE an EditForm; forms use @bind-Value inside an EditForm and get the inline
+   validation line + message. Binds on the change event (commit/blur), NOT oninput — per-keystroke
+   round-trips on Blazor Server reset the box to the lagging parent value mid-typing and drop chars. *@
+
+@inherits InputBase<string?>
+
+@{
+    var messages = HasEditContext ? EditContext.GetValidationMessages(FieldIdentifier).ToList() : [];
+    var invalid = messages.Count > 0;
+}
+
+<div class="lf @(_showPassword ? "lf-revealed" : "") @(invalid ? "lf-invalid" : "")">
     <input id="@_id"
            type="@InputType"
            name="@Name"
-           value="@Value"
+           value="@CurrentValue"
            autocomplete="@Autocomplete"
            required="@Required"
            placeholder=" "
-           class="lf-input"
+           class="lf-input @CssClass"
            @onchange="OnChange"
            @attributes="AdditionalAttributes" />
     <label for="@_id" class="lf-label">@Label</label>
@@ -34,6 +47,11 @@
     }
 </div>
 
+@if (invalid)
+{
+    <p class="lf-msg" role="alert">@messages[0]</p>
+}
+
 @if (!string.IsNullOrWhiteSpace(ForgotLink))
 {
     <a href="@ForgotLink" class="lf-forgot">@ForgotLabel</a>
@@ -42,25 +60,55 @@
 @code {
     [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
     [Parameter] public string? Name { get; set; }
-    [Parameter] public string? Value { get; set; }
     [Parameter] public string Type { get; set; } = "text";
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool Required { get; set; }
     [Parameter] public string? ForgotLink { get; set; }
     [Parameter] public string ForgotLabel { get; set; } = "Забули пароль?";
+
+    /// Legacy standalone change callback (raw ChangeEventArgs) — preserved for the Value/OnValueChange
+    /// call sites that predate the EditContext wiring. New forms use @bind-Value + validation instead.
     [Parameter] public EventCallback<ChangeEventArgs> OnValueChange { get; set; }
-    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Value / ValueChanged / ValueExpression / AdditionalAttributes are inherited from InputBase<string?>.
 
     private readonly string _id = $"lf-{Guid.NewGuid():N}";
     private bool _showPassword;
 
     private string InputType => Type == "password" && _showPassword ? "text" : Type;
 
+    // Field validation only runs inside an <EditForm> (EditContext cascaded). Outside one there is no
+    // context, so no validation line is shown — the ValueExpression fallback below is never a real field.
+    private bool HasEditContext => EditContext is not null;
+
+    public override Task SetParametersAsync(ParameterView parameters)
+    {
+        // Preserve the pre-#2192 standalone contract: call sites that pass Value + OnValueChange (no
+        // @bind-Value, hence no ValueExpression) must still render. InputBase requires a ValueExpression,
+        // so supply a self-referential fallback when the caller didn't bind into a model field. Inside an
+        // EditForm, @bind-Value supplies the real ValueExpression → real field-level validation.
+        parameters.SetParameterProperties(this);
+        ValueExpression ??= () => Value;
+        return base.SetParametersAsync(ParameterView.Empty);
+    }
+
     private async Task OnChange(ChangeEventArgs e)
     {
-        Value = e.Value?.ToString();
+        // Drive the InputBase pipeline (updates Value, fires ValueChanged, notifies the EditContext so
+        // field validation re-runs) AND the legacy callback for pre-EditContext call sites.
+        CurrentValueAsString = e.Value?.ToString();
         await OnValueChange.InvokeAsync(e);
     }
 
     private void TogglePassword() => _showPassword = !_showPassword;
+
+    protected override bool TryParseValueFromString(
+        string? value,
+        out string? result,
+        [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? validationErrorMessage)
+    {
+        result = value;
+        validationErrorMessage = null;
+        return true;
+    }
 }

@@ -83,6 +83,28 @@
     transform: scaleX(1);
 }
 
+/* Invalid state (inside an EditForm, #2192) — the resting line, floating label, and grow-bar tone to
+   --rose; a message line sits below. Matches the StudioSettingsBody per-field inline validation. */
+.lf-invalid .lf-input {
+    border-bottom-color: var(--rose);
+}
+
+.lf-invalid .lf-label,
+.lf-invalid .lf-input:focus ~ .lf-label {
+    color: var(--rose);
+}
+
+.lf-invalid .lf-bar {
+    background: var(--rose);
+    box-shadow: none;
+}
+
+.lf-msg {
+    margin: 5px 0 0;
+    font-size: var(--text-xs, 11px);
+    color: var(--rose);
+}
+
 /* Password eye toggle — quiet, no volume */
 .lf-eye {
     position: absolute;

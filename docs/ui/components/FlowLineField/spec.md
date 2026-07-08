@@ -24,8 +24,11 @@ Bottom-line text input with a **floating label** and a **live grow-underline** (
 | `Required` | `bool` | `false` | Required. |
 | `ForgotLink` | `string?` | `null` | Optional inline «Забули?» link href (password fields). |
 | `ForgotLabel` | `string` | — | Link label. |
-| `OnValueChange` | `EventCallback<ChangeEventArgs>` | — | Change handler. |
-| `AdditionalAttributes` | `Dictionary<string,object>?` | `null` | Splatted onto the input. |
+| `OnValueChange` | `EventCallback<ChangeEventArgs>` | — | Legacy standalone change handler (raw `ChangeEventArgs`), for `Value`/`OnValueChange` call sites that predate the EditContext wiring. |
+| `Value` / `ValueChanged` / `ValueExpression` | *(inherited `InputBase<string?>`)* | — | `@bind-Value` binding. Inside an `<EditForm>` this drives field-level validation (#2192). |
+| `AdditionalAttributes` | *(inherited)* | `null` | Splatted onto the input. |
+
+**EditContext (#2192).** `FlowLineField` extends `InputBase<string?>`, so `@bind-Value="model.Prop"` inside an `<EditForm>` gives field-level validation — the resting line, floating label and grow-bar tone to `--rose` (`.lf-invalid`) and a `.lf-msg` message renders below. Outside an `<EditForm>` the field is fully backward-compatible: `Value` + `OnValueChange` render unchanged (a self-referential `ValueExpression` fallback satisfies `InputBase` so no validation is shown).
 
 `placeholder=" "` (single space) is intentional — it drives `:not(:placeholder-shown)` for the floating-label state without showing placeholder text.
 
@@ -50,6 +53,6 @@ Label wraps the input (implicit association — tapping the label focuses it), s
 
 ## Discrepancies / backlog
 
-- **`FlowInput` overlaps** — `FlowInput` is a near-duplicate native input that carries the **`InputBase<string?>` / EditContext** wiring (field-level validation inside `EditForm`) that `FlowLineField` lacks. Consolidation target: **one line-field** = FlowLineField's visual + FlowInput's EditContext wiring. Merge with care (migrate `@bind-Value` call sites). See [component-consolidation]. (#1882)
-- **`FlowTextarea` gap** — no multiline line-field exists; `ContentBlockEditor` uses a raw `<textarea class="flow-input">` workaround. Add a line-field textarea variant. (#1882)
-- **`FlowSelect` open-list unstyled on desktop** — the current `FlowSelect` is native-only (`<select>`), so the *closed* field is washi (line + chevron) but the *open* option list renders OS chrome (unstyled). Canon §2 intends the native picker **on mobile**; on **desktop** the open list must be a **custom washi listbox** (tonal line-rows, selected in `--take`, hairline row-slits — see FlowLineField/mockup.html). → add a desktop custom-listbox render to `FlowSelect`. (#1882)
+- **`FlowInput` overlap — EditContext gap RESOLVED (#2192).** `FlowLineField` now carries the `InputBase<string?>` / EditContext wiring itself (the visual + validation are now one component). Remaining consolidation: migrate the boxed `FlowInput`/`FlowField` form call sites to `FlowLineField` (the forms-canon slices, #1976 → #2194–2198), then retire `FlowInput`. (#1882)
+- **`FlowTextarea` gap** — no multiline line-field exists; `ContentBlockEditor` uses a raw `<textarea class="flow-input">` workaround. Add a line-field textarea variant. → **#2202** (split from #2192).
+- **`FlowSelect` open-list unstyled on desktop** — the current `FlowSelect` is native-only (`<select>`), so the *closed* field is washi (line + chevron) but the *open* option list renders OS chrome (unstyled). Canon §2 intends the native picker **on mobile**; on **desktop** the open list must be a **custom washi listbox** (tonal line-rows, selected in `--take`, hairline row-slits — see FlowLineField/mockup.html). → **#2203** (split from #2192).
