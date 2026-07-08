@@ -1388,4 +1388,22 @@
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="PublicContent.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="PublicContent.NotFound.Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="PublicContent.NotFound.Body" xml:space="preserve">
+    <value>This page doesn’t exist or is no longer published.</value>
+  </data>
+  <data name="PublicContent.Error.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="PublicContent.Error.Body" xml:space="preserve">
+    <value>We couldn’t load this page. Please try again later.</value>
+  </data>
+  <data name="PublicContent.Home" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
 </root>
