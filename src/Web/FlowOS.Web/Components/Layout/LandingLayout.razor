@@ -5,7 +5,7 @@
    An authenticated visitor (e.g. confirming a booking mid-session) keeps their own theme instead
    of being unexpectedly flipped to light (#1990) — the forced-light attribute is only ever set
    client-side by theme.js on <html>, so simply not overriding it here lets it inherit normally. *@
-<div class="lp-root" data-theme="@(_authenticated ? null : "light")">
+<div class="lp-root" data-public-surface data-theme="@(_authenticated ? null : "light")">
     @Body
 </div>
 

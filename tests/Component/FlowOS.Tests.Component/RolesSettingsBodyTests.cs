@@ -50,6 +50,41 @@ public sealed class RolesSettingsBodyTests : FlowOSTestContext
         Assert.Equal(AppFacet.Teacher, state.Active);
     }
 
+    [Fact]
+    public void AllRolesActive_HidesActivationBlock_KeepsOnlySwitch()
+    {
+        // Student + Teacher + Host — every role is held (#2232): the activation cards, the
+        // "already active" rows, and the all-set line must all be gone; only the switch remains.
+        var cut = RenderFor(teacher: true, host: true);
+
+        Assert.Empty(cut.FindAll(".facet-card"));
+        Assert.Empty(cut.FindAll(".activate-title"));
+        Assert.Empty(cut.FindAll(".activate-allset"));
+        Assert.Single(cut.FindAll(".active-role-switch"));
+    }
+
+    [Fact]
+    public void OneRoleActive_ShowsOnlyTheMissingRoleCard()
+    {
+        // Teacher held, Host not: only the Host activation card shows — no teacher "already active" card.
+        var cut = RenderFor(teacher: true, host: false);
+
+        var cards = cut.FindAll(".facet-card");
+        Assert.Single(cards);
+        Assert.Empty(cut.FindAll(".facet-card--active"));
+        Assert.Contains("/onboarding/host", cut.Markup);
+        Assert.DoesNotContain("/practitioner/profile", cut.Markup);
+    }
+
+    [Fact]
+    public void NoRolesActive_ShowsBothActivationCards()
+    {
+        var cut = RenderFor(teacher: false, host: false);
+
+        Assert.Equal(2, cut.FindAll(".facet-card").Count);
+        Assert.Single(cut.FindAll(".activate-title"));
+    }
+
     private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderFor(bool teacher, bool host)
     {
         var claims = new List<Claim> { new(ClaimTypes.Name, "Someone") };

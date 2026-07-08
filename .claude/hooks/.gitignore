@@ -1,0 +1,3 @@
+# Python bytecode from running flowos-first-guard.test.py
+__pycache__/
+*.pyc

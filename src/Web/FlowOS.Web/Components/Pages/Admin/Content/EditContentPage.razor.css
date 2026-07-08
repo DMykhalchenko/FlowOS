@@ -23,3 +23,40 @@
     font-size: 15px;
     color: var(--sumi-2);
 }
+
+.cf-live-warn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    padding: 8px 12px;
+    border-radius: var(--r-sm, 4px);
+    background: var(--paper-2, #f7f5f2);
+    color: var(--sumi-2);
+    font-size: var(--text-sm, 13px);
+}
+
+.cf-slug-warn {
+    margin: 8px 0 4px;
+    padding: 10px 12px;
+    border-left: 2px solid var(--ouchre, #b26a3c);
+    background: var(--paper-2, #f7f5f2);
+}
+
+.cf-slug-warn p {
+    margin: 0 0 8px;
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi-2);
+}
+
+.cf-confirm-row {
+    align-items: center;
+    gap: 12px;
+}
+
+.cf-confirm-row p {
+    margin: 0;
+    flex: 1;
+    font-size: var(--text-sm, 13px);
+    color: var(--sumi);
+}

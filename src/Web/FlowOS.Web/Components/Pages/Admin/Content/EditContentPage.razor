@@ -43,6 +43,14 @@
                 <span class="flow-muted">@Localizer["EditContent.UpdatedAt", _page.UpdatedAt.ToString("d MMM yyyy")]</span>
             </div>
 
+            @if (_page.Status == "Published")
+            {
+                <div class="cf-live-warn" role="note">
+                    <FlowIcon Name="warning-triangle" Size="16" />
+                    <span>@Localizer["PlatformContentEditor.EditLiveWarning"]</span>
+                </div>
+            }
+
             <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
@@ -51,7 +59,17 @@
                                    @bind-Value="_model.Title" />
                     <FlowLineField Label="@Localizer["EditContent.Slug"]"
                                    Name="content-slug"
-                                   @bind-Value="_model.Slug" />
+                                   @bind-Value="_model.Slug"
+                                   @bind-Value:after="OnSlugChanged" />
+                    @if (_slugChanged)
+                    {
+                        <div class="cf-slug-warn" role="alert">
+                            <p>@Localizer["PlatformContentEditor.SlugChangeWarning"]</p>
+                            <FlowCheckbox Value="@_slugChangeAcknowledged"
+                                          ValueChanged="@(v => _slugChangeAcknowledged = v)"
+                                          Label="@Localizer["PlatformContentEditor.ConfirmSlugChange"]" />
+                        </div>
+                    }
                     <div class="cf-blocks">
                         <span class="cf-blocks-label">@Localizer["EditContent.Blocks"]</span>
                         <ContentBlockEditor Blocks="@_blocks" Disabled="@_isMutating" />
@@ -81,7 +99,7 @@
                         <FlowButton Text="@(_isMutating ? Localizer["EditContent.Saving"] : Localizer["EditContent.Save"])"
                                     Icon="save"
                                     ButtonType="ButtonType.Submit"
-                                    Disabled="@_isMutating" />
+                                    Disabled="@(_isMutating || !CanSave)" />
                     </div>
                 </FlowForm>
             </EditForm>
@@ -89,31 +107,50 @@
 
         <section class="cf-lifecycle" aria-label="@Localizer["EditContent.LifecycleAria"]">
             <h2>@Localizer["EditContent.Lifecycle"]</h2>
-            <div class="flow-action-row">
-                @if (_page.Status == "Draft")
-                {
-                    <FlowButton Text="@Shared["Common.Publish"]"
-                                Icon="publish"
+            @if (_pendingAction is null)
+            {
+                <div class="flow-action-row">
+                    @if (_page.Status == "Draft")
+                    {
+                        <FlowButton Text="@Shared["Common.Publish"]"
+                                    Icon="publish"
+                                    Disabled="@_isMutating"
+                                    Click="@(() => RequestConfirm(PendingAction.Publish))" />
+                    }
+                    @if (_page.Status == "Published")
+                    {
+                        <FlowButton Text="@Shared["Common.Unpublish"]"
+                                    Icon="unpublished"
+                                    Style="FlowButtonStyle.Secondary"
+                                    Disabled="@_isMutating"
+                                    Click="@(() => RequestConfirm(PendingAction.Unpublish))" />
+                    }
+                    @if (_page.Status != "Archived")
+                    {
+                        <FlowButton Text="@Shared["Common.Archive"]"
+                                    Icon="archive"
+                                    Style="FlowButtonStyle.Destructive"
+                                    Disabled="@_isMutating"
+                                    Click="@(() => RequestConfirm(PendingAction.Archive))" />
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="flow-action-row cf-confirm-row" role="alert">
+                    <p>@ConfirmPrompt(_pendingAction.Value)</p>
+                    <FlowButton Text="@Shared["Common.Yes"]"
+                                Icon="check"
+                                Style="@(_pendingAction == PendingAction.Publish ? FlowButtonStyle.Primary : FlowButtonStyle.Destructive)"
                                 Disabled="@_isMutating"
-                                Click="@PublishAsync" />
-                }
-                @if (_page.Status == "Published")
-                {
-                    <FlowButton Text="@Shared["Common.Unpublish"]"
-                                Icon="unpublished"
+                                Click="@ConfirmPendingActionAsync" />
+                    <FlowButton Text="@Shared["Common.No"]"
+                                Icon="close"
                                 Style="FlowButtonStyle.Secondary"
                                 Disabled="@_isMutating"
-                                Click="@UnpublishAsync" />
-                }
-                @if (_page.Status != "Archived")
-                {
-                    <FlowButton Text="@Shared["Common.Archive"]"
-                                Icon="archive"
-                                Style="FlowButtonStyle.Destructive"
-                                Disabled="@_isMutating"
-                                Click="@ArchiveAsync" />
-                }
-            </div>
+                                Click="@(() => _pendingAction = null)" />
+                </div>
+            }
         </section>
     }
 </FlowCreatePanel>
@@ -130,10 +167,15 @@
     private bool _isMutating;
     private bool _loading = true;
     private bool _forbidden;
+    private bool _slugChanged;
+    private bool _slugChangeAcknowledged;
+    private PendingAction? _pendingAction;
     private TenantId? _tenantId;
 
     private readonly EditContentModel _model = new();
     private List<ContentBlockEditorItem> _blocks = [];
+
+    private bool CanSave => !_slugChanged || _slugChangeAcknowledged;
 
     private string MessageClass => _isSuccess
         ? "flow-inline-message flow-inline-message-success"
@@ -158,6 +200,9 @@
     private async Task LoadPageAsync()
     {
         _loading = true;
+        _slugChanged = false;
+        _slugChangeAcknowledged = false;
+        _pendingAction = null;
 
         try
         {
@@ -169,6 +214,34 @@
         {
             _loading = false;
         }
+    }
+
+    private void OnSlugChanged()
+    {
+        _slugChanged = _model.Slug != _page?.Slug;
+        if (!_slugChanged) _slugChangeAcknowledged = false;
+    }
+
+    private void RequestConfirm(PendingAction action) => _pendingAction = action;
+
+    private string ConfirmPrompt(PendingAction action) => action switch
+    {
+        PendingAction.Publish => Localizer["PlatformContentEditor.ConfirmPublish"],
+        PendingAction.Unpublish => Localizer["PlatformContentEditor.ConfirmUnpublish"],
+        _ => Localizer["PlatformContentEditor.ConfirmArchive"],
+    };
+
+    private Task ConfirmPendingActionAsync(MouseEventArgs args)
+    {
+        var action = _pendingAction;
+        _pendingAction = null;
+        return action switch
+        {
+            PendingAction.Publish => PublishAsync(args),
+            PendingAction.Unpublish => UnpublishAsync(args),
+            PendingAction.Archive => ArchiveAsync(args),
+            _ => Task.CompletedTask,
+        };
     }
 
     private void PopulateModel(ContentPageDto page)
@@ -183,7 +256,7 @@
 
     private async Task SaveAsync()
     {
-        if (_tenantId is null || _page is null) return;
+        if (_tenantId is null || _page is null || !CanSave) return;
 
         _isMutating = true;
         _message = null;
@@ -194,6 +267,8 @@
             {
                 _page = await ContentClient.ChangeSlugAsync(
                     _tenantId.Value, Id, _model.Slug!, CancellationToken.None);
+                _slugChanged = false;
+                _slugChangeAcknowledged = false;
             }
 
             _page = await ContentClient.UpdatePageWithBlocksAsync(
@@ -312,6 +387,8 @@
         var state = await AuthenticationStateTask;
         return TenantIntegrationAdminEndpoints.TryGetTenantId(state.User, out var tenantId) ? tenantId : null;
     }
+
+    private enum PendingAction { Publish, Unpublish, Archive }
 
     private sealed class EditContentModel
     {

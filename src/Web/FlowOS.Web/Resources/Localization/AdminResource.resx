@@ -1486,6 +1486,12 @@
   <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
     <value>Archive this page? It will be hidden and marked archived.</value>
   </data>
+  <data name="PlatformContentEditor.ConfirmPublish" xml:space="preserve">
+    <value>Publish this page? It will become publicly visible at its URL.</value>
+  </data>
+  <data name="PlatformContentEditor.EditLiveWarning" xml:space="preserve">
+    <value>This page is published — saved changes go live immediately.</value>
+  </data>
   <data name="Attendance.PageTitle" xml:space="preserve">
     <value>Attendance</value>
   </data>

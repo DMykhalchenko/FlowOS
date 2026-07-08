@@ -29,7 +29,8 @@ Canon vocabulary used: **`FlowLineField`** (email/password/full-name/confirm-pas
 
 ## Behaviour
 
-- **Fields:** Email (always) · Full name (register mode only) · Password (with a forgot-password link, register mode only shows Confirm password).
+- **Fields:** Email (always) · Full name (register mode only) · Password (with a forgot-password link, register mode only shows Confirm password). **Email is autofocused on load** (#2234).
+- **Theme toggle** (#2234): `AccountLayout` carries a theme toggle (moon/sun, top-right of the card), wired via a delegated `app.js` listener (static-SSR — no Blazor circuit). The public surface (landing + auth, `[data-public-surface]`) defaults to washi light for anonymous visitors but **honors an explicit stored choice** (`flowos-theme`) so the toggle persists across landing ↔ auth without the theme flipping (#2233).
 - **Mode toggle** (`AuthDock` left key): flips Sign-in ↔ Register in place; resets the socials sheet closed.
 - **Socials toggle** (`AuthDock` middle key): opens/closes the provider sheet. Sheet content is conditional: shows Google/Facebook buttons only for configured schemes, else a "no providers" message.
 - **Confirm** (`AuthDock` right key, lit): submits the underlying HTML form (`method="post"`) — `/account/login` in sign-in mode, `/account/register` in register mode. This is a server-posted form, not a Blazor-intercepted submit.
