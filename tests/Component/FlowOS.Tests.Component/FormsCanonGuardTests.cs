@@ -16,6 +16,9 @@ public sealed class FormsCanonGuardTests
     // (a filter surface, deprioritised by the audit), so it is intentionally not guarded here.
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/CreateClientPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Crm/ClientDetailPage.razor")]
+    // Slice G (#2199) — Notifications compose (the FlowSelect channel/template pickers stay — desktop
+    // washi listbox is #2203; the guard only forbids the boxed FlowField/FlowInput pair).
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));

@@ -28,6 +28,11 @@
 .lf-input::-webkit-input-placeholder { color: transparent; }
 .lf-input::placeholder               { color: transparent; }
 
+.lf-input:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
 /* Suppress Chrome/Safari autofill blue box */
 .lf-input:-webkit-autofill,
 .lf-input:-webkit-autofill:hover,
