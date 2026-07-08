@@ -61,6 +61,22 @@ public sealed class DefaultActiveFeedStoreMergeTests
         Assert.Null(Assert.Single(merged).BookingId);
     }
 
+    // #2188 (TRC-FOLLOW-001) — the generalized FollowEdge «відстежувані» leg is additive to the
+    // student→teacher/studio legs. A followee reachable via both a StudentTeacherEdge and a FollowEdge
+    // contributes the same slot from two tracked legs; MergeActual must dedup it to one item so it never
+    // double-renders in Актуальне.
+    [Fact]
+    public void SameSlotFromTwoTrackedLegs_DedupsToOne()
+    {
+        var slotId = Guid.NewGuid();
+        var fromTeacherLeg = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: "Olena", capacity: 12, bookingId: null);
+        var fromFollowedActorLeg = Item(slotId, "Vinyasa", Now.AddDays(1), instructor: "Olena", capacity: 12, bookingId: null);
+
+        var merged = DefaultActiveFeedStore.MergeActual([], [fromTeacherLeg, fromFollowedActorLeg]);
+
+        Assert.Equal(slotId, Assert.Single(merged).Id);
+    }
+
     private static TestItem Item(Guid id, string title, DateTimeOffset start, string? instructor, int capacity, Guid? bookingId)
         => new(id, title, start, start.AddHours(1), "Studio", instructor, capacity, bookingId);
 
