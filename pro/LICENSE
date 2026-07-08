@@ -1,0 +1,23 @@
+FlowOS Pro — Commercial License
+Copyright (c) FlowOS. All rights reserved.
+
+This directory (`pro/`) and all code, assets, and files within it (the "Pro
+Software") are proprietary and commercial. They are NOT covered by the Apache
+License 2.0 that governs the FlowOS kernel (`src/**`) and are NOT open source.
+
+No license is granted by this file to use, copy, modify, merge, publish,
+distribute, sublicense, or sell the Pro Software, except under the terms of a
+separate written commercial agreement with the copyright holder. Absent such an
+agreement, all rights are reserved.
+
+The FlowOS kernel remains free and open under Apache 2.0 and is independently
+complete: it builds and runs without the Pro Software (see
+docs/architecture/domain/open-core-boundary-blueprint.md, Constitution II.5).
+Nothing in this license affects the rights granted by the kernel's Apache 2.0
+license.
+
+NOTE: These are placeholder commercial terms establishing the directory-scoped
+license boundary. The definitive commercial license text and the contributor
+licensing model (CLA) are pending legal drafting — tracked in the Open Core &
+Legal Contour epic (#1080), CLA node (#1308). Until finalized, treat the Pro
+Software as all-rights-reserved proprietary code.
