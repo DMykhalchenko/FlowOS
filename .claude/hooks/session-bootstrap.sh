@@ -15,6 +15,12 @@ emit() { printf '%s\n' "$1"; }
 
 emit "📋 FlowOS session bootstrap (AGENTS.md → How to Start Any Task):"
 
+# 0. Distinguish a missing CLI from a dead daemon — otherwise everything below misreports.
+if ! command -v flowos >/dev/null 2>&1; then
+  emit "  ⚠ flowos CLI not installed — run ./dev.ps1 tools, then '. ./scripts/tooling/activate.ps1'."
+  exit 0
+fi
+
 # 1. Daemon health + data staleness.
 status="$(timeout 8 flowos status 2>/dev/null || true)"
 if [ -n "$status" ]; then
@@ -41,19 +47,22 @@ else
   emit "  ⚠ msg watch NOT running — start a persistent 'flowos msg watch' NOW, else you miss peer dispatches/collision flags (AGENTS.md → Telegram Channel). Or set FLOWOS_BOOTSTRAP_WATCH=1 to auto-start it."
 fi
 
-# 3. Build node — is this machine serving CI/deploy jobs? A dead or stale node means CI
-#    jobs it should claim silently don't run (cf. the stale-node incident: the systemd
-#    unit was disabled/dead, so the node aged out and CI stalled).
+# 3. Build node — warn ONLY when this host is a registered node that's down/stale (the
+#    stale-node failure mode: the systemd unit died, the node aged out, CI stalled). An
+#    ordinary machine that was never a build node stays silent, so the ⚠ keeps meaning
+#    "something's wrong" instead of firing every session everywhere.
 node_host="$(hostname 2>/dev/null || echo '')"
+node_line="$([ -n "$node_host" ] && timeout 6 flowos node list 2>/dev/null | grep -iF "$node_host" | head -1)"
 if pgrep -f 'flowos node serve' >/dev/null 2>&1; then
-  node_line="$(timeout 6 flowos node list 2>/dev/null | grep -iF "$node_host" | head -1)"
   if printf '%s' "$node_line" | grep -qiE 'stale'; then
     emit "  ⚠ build node '${node_host}': serve process up but the registry says STALE (heartbeat lagging) — check 'flowos node list'."
   else
     emit "  • build node: serving${node_host:+ ($node_host)}"
   fi
-else
-  emit "  ⚠ build node: 'flowos node serve' not running here — this machine won't claim CI/deploy jobs. If it should: 'flowos node service install' (+ 'loginctl enable-linger \$USER' for reboot-durability)."
+elif [ -n "$node_line" ]; then
+  emit "  ⚠ build node '${node_host}' is REGISTERED but 'flowos node serve' isn't running — it won't claim CI/deploy jobs. Restart: 'flowos node service install' (+ 'loginctl enable-linger \$USER')."
+elif [ "${FLOWOS_EXPECT_BUILD_NODE:-}" = "1" ]; then
+  emit "  ⚠ build node expected here (FLOWOS_EXPECT_BUILD_NODE=1) but not serving — 'flowos node service install'."
 fi
 
 # 4. Ranked context guide.
