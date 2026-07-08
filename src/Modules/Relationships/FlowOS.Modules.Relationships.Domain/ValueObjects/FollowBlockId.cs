@@ -1,0 +1,8 @@
+namespace FlowOS.Modules.Relationships.Domain.ValueObjects;
+
+public readonly record struct FollowBlockId(Guid Value)
+{
+    public static FollowBlockId New() => new(Guid.NewGuid());
+    public static FollowBlockId From(Guid value) => new(value);
+    public override string ToString() => Value.ToString();
+}

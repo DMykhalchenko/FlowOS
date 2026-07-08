@@ -127,6 +127,31 @@ internal sealed class EfEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public Task<FollowBlock?> FindFollowBlockAsync(PlatformActorId blocker, PlatformActorId blocked, CancellationToken cancellationToken)
+        => _db.FollowBlocks.FirstOrDefaultAsync(e => e.BlockerId == blocker && e.BlockedId == blocked, cancellationToken);
+
+    public async Task<IReadOnlyList<PlatformActorId>> GetActorsBlockingAsync(PlatformActorId blockedId, CancellationToken cancellationToken)
+    {
+        var ids = await _db.FollowBlocks
+            .Where(e => e.BlockedId == blockedId)
+            .Select(e => e.BlockerId.Value)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => new PlatformActorId(id)).ToList().AsReadOnly();
+    }
+
+    public Task AddFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken)
+    {
+        _db.FollowBlocks.Add(block);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowBlockAsync(FollowBlock block, CancellationToken cancellationToken)
+    {
+        _db.FollowBlocks.Remove(block);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken cancellationToken)
         => _db.SaveChangesAsync(cancellationToken);
 }
