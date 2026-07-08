@@ -45,6 +45,28 @@ public sealed class SettingsRingFlushTests
         Assert.Contains("border-bottom", body);
     }
 
+    // #2263 follow-up: sticky positioning alone only pins the ring to the top of its (still-padded)
+    // scroll container — .flow-content's own padding-top left a visible gap above the ring even after
+    // the sticky/symmetric-padding fix. .flow-content:has(.me-feed) already zeroes that padding for the
+    // feed ring; .flow-content:has(.ss) must do the same for the settings ring.
+    [Fact]
+    public void FlowContent_ZeroesPaddingForSettingsRing_LikeItDoesForFeed()
+    {
+        var body = Rule(ReadAppCss(), @"\.flow-content:has\(\.ss\)");
+        Assert.Contains("padding-top: 0", body);
+        Assert.Contains("padding-left: 0", body);
+        Assert.Contains("padding-right: 0", body);
+    }
+
+    private static string ReadAppCss()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !File.Exists(Path.Combine(dir, "FlowOS.sln")))
+            dir = Directory.GetParent(dir)?.FullName;
+        Assert.NotNull(dir);
+        return File.ReadAllText(Path.Combine(dir!, "src", "Web", "FlowOS.Web", "wwwroot", "css", "app.css"));
+    }
+
     private static string Declaration(string ruleBody, string property)
     {
         var m = Regex.Match(ruleBody, property + @"\s*:\s*(?<v>[^;]+);");

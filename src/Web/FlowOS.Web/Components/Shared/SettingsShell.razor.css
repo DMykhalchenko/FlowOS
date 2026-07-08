@@ -16,11 +16,13 @@
 }
 
 /* Wide group list (the master pane). Hidden on narrow — FlowMasterDetail swaps it for the body there,
-   where the ring is the group nav. Shown beside the body on wide (≥880px). */
+   where the ring is the group nav. Shown beside the body on wide (≥880px). Horizontal padding restores
+   the breathing room .flow-content used to give the whole shell, now that .flow-content:has(.ss) is
+   flush (#2263) — only the ring itself is meant to run edge-to-edge, not this nav list. */
 .ss-list {
     list-style: none;
     margin: 0;
-    padding: 8px;
+    padding: 8px var(--space-4);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -62,14 +64,16 @@
     cursor: default;
 }
 
+/* Horizontal padding restores the breathing room .flow-content used to give the whole shell (#2263 —
+   only the ring runs edge-to-edge; the body content below it keeps its own inset). */
 .ss-body {
-    padding: 8px 4px 16px;
+    padding: 8px var(--space-4) 16px;
     min-width: 0;
 }
 
 /* On wide the body sits in the detail pane with its own breathing room (the master carries the list). */
 @media (min-width: 880px) {
     .ss-body {
-        padding: 16px 20px;
+        padding: 16px var(--space-6);
     }
 }
