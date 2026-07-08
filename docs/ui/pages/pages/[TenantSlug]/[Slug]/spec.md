@@ -9,7 +9,7 @@
 | **Archetype** | Public-Marketing (block-editor render) |
 | **Mockup** | *(none yet)* |
 | **Эталон** | TRC-UI-PUBLIC-PAGE-001 (Content Hub) |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | implemented (#2227) — full state contract + tenant-name branding (routing resolved, DEC-049/ADR-0013) |
 
 ## Purpose
 
@@ -22,7 +22,7 @@ The **studio/tenant-scoped** counterpart to [`../../p/[ActorSlug]/pages/[PageSlu
 
 ## Component inventory
 
-Header (title + optional published date, `<time>` with machine-readable `datetime`) + linear block stack. No `AuthDock`.
+Header (**tenant-name eyebrow** → studio `Tenant.Name` surfaced through `PublicContentPageDto.TenantName`, composed in `PublicContentClient`; + title + optional published date, `<time>` with machine-readable `datetime`) + linear block stack. No `AuthDock`. Logo/brand-colour chrome is deferred (Tenant carries only Name/Slug today).
 
 ## Behaviour
 
@@ -35,13 +35,14 @@ Header (title + optional published date, `<time>` with machine-readable `datetim
 
 | State | Handling |
 |---|---|
-| initial loading | **None implemented** — no loading branch at all; the page renders nothing until `OnParametersSetAsync` resolves, then flips straight to not-found or content (see Discrepancies — this is a gap relative to the sibling practitioner-scoped route, which at least shows "Loading…"). |
-| empty data / not found | Generic "Page not found." + link home — single message, no cause differentiation (same privacy-consistent collapsing as the sibling route). |
+| initial loading | **Skeleton** matching the final header + body layout (`.pub-content-skeleton`), `aria-busy="true"` + `sr-only` "Loading…" while the fetch is in flight (#2227). |
+| empty data / not found | Shared `/error/404`-style surface **inside the public shell** (`.pub-content-state`, `role="status"`): `404` code + localized "Page not found" + "Back to home" (`/`). Not a redirect to the admin `/error/404` (that carries `AccountLayout` + a dashboard CTA, wrong for an anonymous visitor). Same privacy-consistent collapsing as the sibling route (tenant-miss and page-miss both land here). |
+| error | Localized branded error surface (`role="alert"`) — "Something went wrong" + "Back to home" — when the content lookup throws (#2227). |
 
 Other rows don't apply — anonymous, read-only, no mutations.
 
 ## Discrepancies / backlog
 
-- **No loading state at all** — unlike [`../../p/[ActorSlug]/pages/[PageSlug]/spec.md`](../../p/[ActorSlug]/pages/[PageSlug]/spec.md), which at least shows "Loading…" text. This route has a blank render until the fetch resolves; page-canon §8 requires an "initial loading" skeleton for every page — this is a genuine gap, not a stylistic difference.
 - SEO metadata is more complete here than on the sibling actor-scoped route (canonical link, og:url, og:image fallback chain) — worth backporting to the sibling for parity rather than leaving one route better-optimized than the other.
+- Tenant branding is **name-only** today (eyebrow). Logo + brand-colour chrome needs new `Tenant` fields and a design pass — deferred to a follow-up rather than scoped into #2227.
 - Heading-level remap (H1/H2→h2, H3→h3, else→h4) is a fixed rule with no doc trail explaining *why* — flag for whoever owns Content Hub block-rendering semantics to confirm intentional vs. legacy.

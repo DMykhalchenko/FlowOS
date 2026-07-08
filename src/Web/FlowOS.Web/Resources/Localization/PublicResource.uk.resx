@@ -1388,4 +1388,22 @@
   <data name="Disciplines.Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
+  <data name="PublicContent.Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="PublicContent.NotFound.Title" xml:space="preserve">
+    <value>Сторінку не знайдено</value>
+  </data>
+  <data name="PublicContent.NotFound.Body" xml:space="preserve">
+    <value>Цієї сторінки не існує або її більше не опубліковано.</value>
+  </data>
+  <data name="PublicContent.Error.Title" xml:space="preserve">
+    <value>Щось пішло не так</value>
+  </data>
+  <data name="PublicContent.Error.Body" xml:space="preserve">
+    <value>Не вдалося завантажити сторінку. Спробуйте пізніше.</value>
+  </data>
+  <data name="PublicContent.Home" xml:space="preserve">
+    <value>На головну</value>
+  </data>
 </root>

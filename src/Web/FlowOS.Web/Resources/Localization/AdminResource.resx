@@ -679,6 +679,45 @@
   <data name="ContentBlock.Gallery" xml:space="preserve">
     <value>Gallery</value>
   </data>
+  <data name="ContentBlockEditor.HeadingText" xml:space="preserve">
+    <value>Heading text</value>
+  </data>
+  <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
+    <value>Heading level</value>
+  </data>
+  <data name="ContentBlockEditor.RichTextContent" xml:space="preserve">
+    <value>Rich text content</value>
+  </data>
+  <data name="ContentBlockEditor.CtaLabel" xml:space="preserve">
+    <value>Button label</value>
+  </data>
+  <data name="ContentBlockEditor.CtaUrl" xml:space="preserve">
+    <value>Button URL</value>
+  </data>
+  <data name="ContentBlockEditor.EmbedUrl" xml:space="preserve">
+    <value>Embed URL</value>
+  </data>
+  <data name="ContentBlockEditor.ImageMediaRef" xml:space="preserve">
+    <value>Media ref (e.g. p.abc.def)</value>
+  </data>
+  <data name="ContentBlockEditor.AltText" xml:space="preserve">
+    <value>Alt text</value>
+  </data>
+  <data name="ContentBlockEditor.Caption" xml:space="preserve">
+    <value>Caption (optional)</value>
+  </data>
+  <data name="ContentBlockEditor.GalleryMediaRef" xml:space="preserve">
+    <value>Media ref</value>
+  </data>
+  <data name="ContentBlockEditor.AddImage" xml:space="preserve">
+    <value>Add image</value>
+  </data>
+  <data name="ContentBlockEditor.BlockType" xml:space="preserve">
+    <value>Block type</value>
+  </data>
+  <data name="ContentBlockEditor.AddBlock" xml:space="preserve">
+    <value>Add block</value>
+  </data>
   <data name="ScheduleList.StatusDraft" xml:space="preserve">
     <value>Draft</value>
   </data>
@@ -1446,6 +1485,12 @@
   </data>
   <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
     <value>Archive this page? It will be hidden and marked archived.</value>
+  </data>
+  <data name="PlatformContentEditor.ConfirmPublish" xml:space="preserve">
+    <value>Publish this page? It will become publicly visible at its URL.</value>
+  </data>
+  <data name="PlatformContentEditor.EditLiveWarning" xml:space="preserve">
+    <value>This page is published — saved changes go live immediately.</value>
   </data>
   <data name="Attendance.PageTitle" xml:space="preserve">
     <value>Attendance</value>
