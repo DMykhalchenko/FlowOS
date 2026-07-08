@@ -18,6 +18,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
     private readonly DiscoveryFeedSource _discovery;
     private readonly FollowedTeachersFeedSource _followedTeachers;
     private readonly FollowedStudiosFeedSource _followedStudios;
+    private readonly FollowedActorsIntentFeedSource _followedActors;
     private readonly ILogger<DefaultActiveFeedStore> _logger;
 
     public DefaultActiveFeedStore(
@@ -31,6 +32,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         DiscoveryFeedSource discovery,
         FollowedTeachersFeedSource followedTeachers,
         FollowedStudiosFeedSource followedStudios,
+        FollowedActorsIntentFeedSource followedActors,
         ILogger<DefaultActiveFeedStore> logger)
     {
         _student = student;
@@ -43,6 +45,7 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         _discovery = discovery;
         _followedTeachers = followedTeachers;
         _followedStudios = followedStudios;
+        _followedActors = followedActors;
         _logger = logger;
     }
 
@@ -192,7 +195,10 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
         var trackedFrom = from < DateTimeOffset.UtcNow ? DateTimeOffset.UtcNow : from;
         var trackedTeachers = await SafeLoadAsync("actual:followed-teachers", () => _student.GetAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
         var trackedStudios = await SafeLoadAsync("actual:followed-studios", () => FollowedStudiosAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
-        return MergeActual(commitments, [.. trackedTeachers, .. trackedStudios]);
+        // Generalized actor-follow leg (#2188, FollowEdge) — additive to the student→teacher/studio legs
+        // above; MergeActual dedups by slot so a followee reachable via both edges never double-renders.
+        var trackedFollowed = await SafeLoadAsync("actual:followed-actors", () => FollowedActorsIntentAsync(actorId, trackedFrom, to)).ConfigureAwait(false);
+        return MergeActual(commitments, [.. trackedTeachers, .. trackedStudios, .. trackedFollowed]);
     }
 
     // Pure merge of own commitments with tracked open slots (extracted for direct test). A tracked slot
@@ -233,6 +239,9 @@ internal sealed class DefaultActiveFeedStore : IActiveFeedStore
 
     private async Task<IReadOnlyList<IEventFeedItem>> FollowedStudiosAsync(PlatformActorId studentId, DateTimeOffset from, DateTimeOffset to)
         => await _followedStudios.GetAsync(studentId, from, to, CancellationToken.None).ConfigureAwait(false);
+
+    private async Task<IReadOnlyList<IEventFeedItem>> FollowedActorsIntentAsync(PlatformActorId followerId, DateTimeOffset from, DateTimeOffset to)
+        => await _followedActors.GetAsync(followerId, from, to, CancellationToken.None).ConfigureAwait(false);
 
     private static FeedGroup Bind(
         FeedGroupDescriptor d,

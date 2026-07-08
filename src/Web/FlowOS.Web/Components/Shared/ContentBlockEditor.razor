@@ -44,13 +44,11 @@
                 }
                 else if (captured.BlockType == "RichText")
                 {
-                    @* Workaround: no FlowTextarea component yet — uses raw textarea with flow-input class *@
-                    <textarea class="flow-input cbe-textarea"
-                              name="block-richtext-@captured.Order"
-                              placeholder="Markdown content"
-                              aria-label="Rich text content"
-                              disabled="@Disabled"
-                              @bind="captured.Markdown"></textarea>
+                    <FlowTextarea Name="@($"block-richtext-{captured.Order}")"
+                                  Label="Rich text content"
+                                  Rows="6"
+                                  Disabled="@Disabled"
+                                  @bind-Value="captured.Markdown" />
                 }
                 else if (captured.BlockType == "Cta")
                 {
