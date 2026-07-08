@@ -58,6 +58,41 @@ public sealed class ActOccurrenceRepository : IActOccurrenceRepository
                     && p.Role == ActRole.Student),
                 cancellationToken);
 
+    // #2093 — mirrors CountConductedBySubjectAsync's scoping, grouped by Discipline instead of counted
+    // flat. Null-discipline occurrences are excluded (nothing to attribute the practice volume to).
+    public async Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Discipline != null
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && (p.Role == ActRole.Teacher || p.Role == ActRole.Host)))
+            .GroupBy(o => o.Discipline)
+            .Select(g => new { Discipline = g.Key!, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.Discipline, r => r.Count);
+    }
+
+    // #2093 — mirrors CountAttendedBySubjectAsync's scoping, grouped by Discipline.
+    public async Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken)
+    {
+        var rows = await _db.ActOccurrences
+            .Where(o => o.Status == OccurrenceStatus.Sealed
+                && o.Discipline != null
+                && o.Parts.Any(p => p.Subject == subject
+                    && p.Fulfilment == PartFulfilment.Present
+                    && p.Role == ActRole.Student))
+            .GroupBy(o => o.Discipline)
+            .Select(g => new { Discipline = g.Key!, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.ToDictionary(r => r.Discipline, r => r.Count);
+    }
+
     // Newest sealed occurrences the subject attended as Student. Cross-tenant (#1753), capped to limit.
     // Projects the VO-typed columns, then unwraps to raw Guids in memory (the value-converters don't
     // translate a .Value access into SQL) — Scheduling joins the display detail per SlotId in Web.

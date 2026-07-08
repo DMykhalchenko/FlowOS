@@ -31,6 +31,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
     private readonly GetAttendedClassCountQueryHandler _attendedCount;
     private readonly GetAttendedOccurrencesBySubjectQueryHandler _attendedList;
     private readonly GetConductedOccurrencesBySubjectQueryHandler _conductedList;
+    private readonly GetConductedDisciplineDistributionQueryHandler _conductedDistribution;
+    private readonly GetAttendedDisciplineDistributionQueryHandler _attendedDistribution;
     private readonly GetEventDetailHandler _eventDetail;
     private readonly GetHallsHandler _halls;
     private readonly ITenantRepository _tenants;
@@ -43,6 +45,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         GetAttendedClassCountQueryHandler attendedCount,
         GetAttendedOccurrencesBySubjectQueryHandler attendedList,
         GetConductedOccurrencesBySubjectQueryHandler conductedList,
+        GetConductedDisciplineDistributionQueryHandler conductedDistribution,
+        GetAttendedDisciplineDistributionQueryHandler attendedDistribution,
         GetEventDetailHandler eventDetail,
         GetHallsHandler halls,
         ITenantRepository tenants,
@@ -54,6 +58,8 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         _attendedCount = attendedCount;
         _attendedList = attendedList;
         _conductedList = conductedList;
+        _conductedDistribution = conductedDistribution;
+        _attendedDistribution = attendedDistribution;
         _eventDetail = eventDetail;
         _halls = halls;
         _tenants = tenants;
@@ -84,8 +90,16 @@ public sealed class ProfileHeroClient : IProfileHeroClient
             : (IReadOnlyList<HallSummary>)[];
 
         var disciplineNames = profile.Disciplines.Select(d => d.Name).ToList();
-        // Aura HUE = the real discipline-element blend (#2063), not a single first-declared element.
-        var auraWeights = Blend(profile.Disciplines.Select(d => d.Element));
+        // Aura HUE (#2063), weighted by actual practice volume where it exists (#2093): proportional to
+        // Sealed+Present conducted occurrences per discipline, falling back to equal-weight across
+        // declared disciplines when there's no occurrence data yet (every practitioner today, until
+        // occurrences start carrying a denormalized Discipline — see ActOccurrence.Open).
+        var conductedDistribution = await _conductedDistribution
+            .HandleAsync(new GetConductedDisciplineDistributionQuery(subject), ct)
+            .ConfigureAwait(false);
+        var auraWeights = conductedDistribution.Count > 0
+            ? Blend(ExpandDistribution(conductedDistribution))
+            : Blend(profile.Disciplines.Select(d => d.Element));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         return new ProfileHeroDto(
@@ -124,9 +138,15 @@ public sealed class ProfileHeroClient : IProfileHeroClient
         var attendedEvents = await BuildEventsAsync(attendedRefs, ct).ConfigureAwait(false);
 
         // Student disciplines are stored as names — resolve each to its element via the taxonomy, then
-        // blend (#2063). Fixes the previous hardcoded "Wood" for every student.
-        var auraWeights = Blend(profile.DisciplinePreferences.Select(name =>
-            _taxonomy.TryGetElement(name, out var element) ? element : null));
+        // blend (#2063), weighted by actual attendance volume where it exists (#2093) — see the
+        // practitioner path above for the same proportional/fallback reasoning.
+        var attendedDistribution = await _attendedDistribution
+            .HandleAsync(new GetAttendedDisciplineDistributionQuery(subject), ct)
+            .ConfigureAwait(false);
+        var auraWeights = attendedDistribution.Count > 0
+            ? Blend(ExpandDistribution(attendedDistribution))
+            : Blend(profile.DisciplinePreferences.Select(name =>
+                _taxonomy.TryGetElement(name, out var element) ? element : null));
         var primaryElement = Dominant(auraWeights, DefaultElement);
 
         return new ProfileHeroDto(
@@ -191,6 +211,14 @@ public sealed class ProfileHeroClient : IProfileHeroClient
 
         return items;
     }
+
+    // #2093 — turns a discipline→count distribution into the flat one-item-per-occurrence sequence
+    // Blend already expects, so the proportional path reuses Blend/Dominant unchanged. Each discipline
+    // slug resolves to its element via the taxonomy; an unresolvable slug (removed from the taxonomy
+    // since the occurrence sealed) contributes nothing rather than skewing the blend.
+    private IEnumerable<string?> ExpandDistribution(IReadOnlyDictionary<string, int> distribution) =>
+        distribution.SelectMany(kv => Enumerable.Repeat(
+            _taxonomy.TryGetElement(kv.Key, out var element) ? element : null, kv.Value));
 
     // Element blend: group the disciplines' elements (case-insensitive, lowercased for the CSS variant),
     // weight = share of the total. Empty when no element resolves.

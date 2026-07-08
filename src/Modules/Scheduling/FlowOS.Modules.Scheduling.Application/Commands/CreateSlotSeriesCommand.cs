@@ -1,5 +1,6 @@
 using FlowOS.BuildingBlocks.Application.Errors;
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -31,17 +32,23 @@ public sealed class CreateSlotSeriesHandler
 
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
-    public CreateSlotSeriesHandler(IScheduleSlotRepository repository, IHallRepository halls)
+    public CreateSlotSeriesHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
     {
         _repository = repository;
         _halls = halls;
+        _taxonomy = taxonomy;
     }
 
     public async Task<IReadOnlyList<ScheduleSlotDto>> HandleAsync(
         CreateSlotSeriesCommand command,
         CancellationToken cancellationToken)
     {
+        // #2093: same taxonomy invariant as the single-slot create path.
+        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+            throw new InvalidOperationException("schedule.discipline_unknown");
+
         if (!Enum.IsDefined(command.Frequency))
             throw new InvalidOperationException(DomainErrorCodes.Schedule.RecurrenceFrequencyInvalid);
 

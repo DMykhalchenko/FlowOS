@@ -25,6 +25,23 @@ public sealed class ActOccurrenceTests
         Assert.Single(occ.DomainEvents.OfType<ActOccurrenceOpened>());
     }
 
+    // #2093 — denormalized from Scheduling.ScheduleSlot.Discipline, feeds the per-discipline aura weight.
+    [Fact]
+    public void Open_WithDiscipline_StoresIt()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject(), "Ashtanga Mysore");
+
+        Assert.Equal("Ashtanga Mysore", occ.Discipline);
+    }
+
+    [Fact]
+    public void Open_WithoutDiscipline_IsNull()
+    {
+        var occ = ActOccurrence.Open(ATenant(), ASlot(), ASubject());
+
+        Assert.Null(occ.Discipline);
+    }
+
     [Fact]
     public void RecordTeacherPresent_AddsPartAndEmitsEvent()
     {

@@ -5,7 +5,7 @@ using FlowOS.Modules.Attendance.Domain.ValueObjects;
 
 namespace FlowOS.Modules.Attendance.Application.Commands;
 
-public sealed record OpenActOccurrenceCommand(TenantId TenantId, SlotId SlotId, TrustSubjectRef HostSubject);
+public sealed record OpenActOccurrenceCommand(TenantId TenantId, SlotId SlotId, TrustSubjectRef HostSubject, string? Discipline = null);
 
 public sealed record OpenActOccurrenceResult(Guid OccurrenceId);
 
@@ -21,7 +21,7 @@ public sealed class OpenActOccurrenceHandler
         if (existing is not null)
             throw new InvalidOperationException("act.occurrence_already_open");
 
-        var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject);
+        var occurrence = ActOccurrence.Open(command.TenantId, command.SlotId, command.HostSubject, command.Discipline);
         await _repository.AddAsync(occurrence, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
