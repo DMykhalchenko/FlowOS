@@ -45,6 +45,30 @@ public sealed class GetCollaborationsByActorHandler
     }
 }
 
+// #2184 — an "independent" practitioner (settings gate for Платіжна система/Підписка) is one with no
+// Active studio collaboration; Paused/Ended/Declined/Withdrawn/Invited all still read as independent
+// (only Active denotes real studio employment).
+public sealed record GetIsIndependentPractitionerQuery(PlatformActorId ActorId);
+
+public sealed class GetIsIndependentPractitionerHandler
+{
+    private readonly IStudioCollaborationRepository _repository;
+
+    public GetIsIndependentPractitionerHandler(IStudioCollaborationRepository repository)
+        => _repository = repository;
+
+    public async Task<bool> HandleAsync(
+        GetIsIndependentPractitionerQuery query,
+        CancellationToken cancellationToken)
+    {
+        var collaborations = await _repository
+            .GetByActorAsync(query.ActorId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return !collaborations.Any(c => c.Status == CollaborationStatus.Active);
+    }
+}
+
 public sealed record GetCollaborationsByTenantQuery(TenantId TenantId, int Skip = 0, int Take = 20);
 
 public sealed class GetCollaborationsByTenantHandler

@@ -107,6 +107,9 @@ public sealed class SpacesPageTests : FlowOSTestContext
             => Task.FromResult<IReadOnlyList<CollaborationDto>>(
                 [new CollaborationDto(CollaborationId, TenantIdValue, actorId.Value, ProfileId, "Active", PorukaGranted: false)]);
 
+        public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+            => Task.FromResult(false);   // an Active collaboration is seeded above
+
         public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, FlowOS.Modules.Practitioner.Domain.ValueObjects.PractitionerProfileId profileId, CancellationToken cancellationToken)
             => throw new NotSupportedException();
         public Task<CollaborationDto> AcceptAsync(FlowOS.Modules.Practitioner.Domain.Collaborations.CollaborationId id, CancellationToken cancellationToken)

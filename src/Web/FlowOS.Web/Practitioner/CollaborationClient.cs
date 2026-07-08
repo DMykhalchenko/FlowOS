@@ -11,6 +11,8 @@ namespace FlowOS.Web.Practitioner;
 public interface ICollaborationClient
 {
     Task<IReadOnlyList<CollaborationDto>> GetOwnCollaborationsAsync(PlatformActorId actorId, CancellationToken cancellationToken);
+    // #2184 — gates the Платіжна система/Підписка settings categories to independent practitioners.
+    Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken);
     Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken);
     Task<CollaborationDto> AcceptAsync(CollaborationId id, CancellationToken cancellationToken);
     Task<CollaborationDto> DeclineAsync(CollaborationId id, CancellationToken cancellationToken);
@@ -24,6 +26,7 @@ public interface ICollaborationClient
 public sealed class CollaborationClient : ICollaborationClient
 {
     private readonly GetCollaborationsByActorHandler _getByActor;
+    private readonly GetIsIndependentPractitionerHandler _isIndependent;
     private readonly InviteCollaborationHandler _invite;
     private readonly AcceptCollaborationHandler _accept;
     private readonly DeclineCollaborationHandler _decline;
@@ -36,6 +39,7 @@ public sealed class CollaborationClient : ICollaborationClient
 
     public CollaborationClient(
         GetCollaborationsByActorHandler getByActor,
+        GetIsIndependentPractitionerHandler isIndependent,
         InviteCollaborationHandler invite,
         AcceptCollaborationHandler accept,
         DeclineCollaborationHandler decline,
@@ -47,6 +51,7 @@ public sealed class CollaborationClient : ICollaborationClient
         ITenantRepository tenants)
     {
         _getByActor = getByActor;
+        _isIndependent = isIndependent;
         _invite = invite;
         _accept = accept;
         _decline = decline;
@@ -78,6 +83,9 @@ public sealed class CollaborationClient : ICollaborationClient
             .Select(c => c with { TenantName = tenantNames.GetValueOrDefault(c.TenantId, string.Empty) })
             .ToList();
     }
+
+    public Task<bool> IsIndependentAsync(PlatformActorId actorId, CancellationToken cancellationToken)
+        => _isIndependent.HandleAsync(new GetIsIndependentPractitionerQuery(actorId), cancellationToken);
 
     public Task<CollaborationDto> InviteAsync(TenantId tenantId, PlatformActorId actorId, PractitionerProfileId profileId, CancellationToken cancellationToken)
         => _invite.HandleAsync(new InviteCollaborationCommand(tenantId, actorId, profileId), cancellationToken);

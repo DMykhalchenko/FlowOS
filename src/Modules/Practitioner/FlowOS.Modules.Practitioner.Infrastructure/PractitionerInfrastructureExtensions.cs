@@ -88,6 +88,7 @@ public static class PractitionerInfrastructureExtensions
         services.AddScoped<GetCollaborationHandler>();
         services.AddScoped<GetCollaborationsByActorHandler>();
         services.AddScoped<GetCollaborationsByTenantHandler>();
+        services.AddScoped<GetIsIndependentPractitionerHandler>();
 
         return services;
     }
