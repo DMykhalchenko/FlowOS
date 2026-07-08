@@ -26,6 +26,9 @@ except Exception:
 }
 msg="$(extract message)"
 [ -n "$msg" ] || exit 0
+# The coordination chat is a shared team feed; say "Team" rather than the product name in the
+# forwarded notification ("Claude is waiting for your input" -> "Team is waiting …") (#2268).
+msg="${msg//Claude/Team}"
 sid="$(extract session_id)"
 sid8="${sid:0:8}"
 
