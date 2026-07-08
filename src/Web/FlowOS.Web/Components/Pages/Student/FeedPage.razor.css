@@ -170,13 +170,10 @@
     56%, 100% { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
 }
 
-/* The belt owns depth + the single centred focus line. Every card renders Depth=0 (the scroll-timeline,
-   not FlowCard, decides which row is focus), so suppress FlowCard's own row line (incl. its fc-focus
-   green line — else every row lights) and reset its fc-focus emphasis (boosted title/avatar-glow) so
-   only the belt's centred row reads as focus, by scale + the single fd-line. */
+/* The belt owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
+   emits no fc-depth/fc-focus of its own — only the belt's scale + fd-line mark the «зараз» row. Its base
+   row hairline is still suppressed here so the belt's fd-line is the sole separator. */
 .fd ::deep .fc-card::after { display: none; }
-.fd ::deep .fc-focus .fc-title { font-size: var(--text-base); }
-.fd ::deep .fc-focus .fc-av { box-shadow: 0 0 15px -3px color-mix(in srgb, var(--el, var(--sumi-4)) 48%, transparent); }
 
 /* No scroll-timeline support → a flat readable list with a static quiet separator. */
 @supports not (animation-timeline: view()) {

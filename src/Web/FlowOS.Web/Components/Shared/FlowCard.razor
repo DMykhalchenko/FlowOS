@@ -80,6 +80,10 @@
     [Parameter] public EventCallback OnOpen { get; set; }
     /// Distance from the «зараз» focus (§6 perspective): 0 = focus (full size + lit line), higher = recede.
     [Parameter] public int Depth { get; set; }
+    /// True when the card sits inside the Стрічка belt (FeedPage): the belt's scroll-timeline owns depth
+    /// and the single «зараз» focus, so the card emits no fc-depth/fc-focus of its own (else every row,
+    /// all Depth=0, reads as focus). #1943.
+    [Parameter] public bool BeltManaged { get; set; }
 
     private string _initial = "?";
     private bool _hasTeacher;
@@ -97,9 +101,11 @@
     private bool _clickable => OnOpen.HasDelegate;
 
     private string _cardClass =>
-        $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
-        + (Depth == 0 ? " fc-focus" : "")
-        + (Item.BookingId.HasValue ? " fc-card--booked" : "");
+        BeltManaged
+            ? $"fc-card {_elementClass}" + (Item.BookingId.HasValue ? " fc-card--booked" : "")
+            : $"fc-card {_elementClass} fc-depth-{Math.Min(Depth, 4)}"
+              + (Depth == 0 ? " fc-focus" : "")
+              + (Item.BookingId.HasValue ? " fc-card--booked" : "");
 
     protected override void OnParametersSet()
     {

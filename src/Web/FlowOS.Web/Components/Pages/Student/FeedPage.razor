@@ -179,7 +179,7 @@
                     {
                         var item = it;
                         <div class="fd-item">
-                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" />
+                            <FlowCard Item="@item" OnOpen="@(() => OpenItem(item))" BeltManaged="true" />
                         </div>
                     }
                 </div>
