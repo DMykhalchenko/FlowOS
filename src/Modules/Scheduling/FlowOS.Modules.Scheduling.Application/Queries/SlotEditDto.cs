@@ -13,7 +13,8 @@ public sealed record SlotEditDto(
     Guid? HallId,
     string? Discipline,
     long? PriceKopecks,
-    string Status)
+    string Status,
+    string? Description = null)
 {
     public static SlotEditDto From(ScheduleSlot slot) => new(
         slot.Id.Value,
@@ -24,5 +25,6 @@ public sealed record SlotEditDto(
         slot.HallId?.Value,
         slot.Discipline,
         slot.PriceKopecks,
-        slot.Status.ToString());
+        slot.Status.ToString(),
+        slot.Description);
 }

@@ -21,7 +21,8 @@ public sealed record CreateSlotSeriesCommand(
     StudioInstructorId? InstructorId = null,
     HallId? HallId = null,
     string? Discipline = null,
-    long? PriceKopecks = null);
+    long? PriceKopecks = null,
+    string? Description = null);
 
 public sealed class CreateSlotSeriesHandler
 {
@@ -89,7 +90,8 @@ public sealed class CreateSlotSeriesHandler
                 hallId: command.HallId,
                 hallCapacity: hallCapacity,
                 discipline: command.Discipline,
-                priceKopecks: command.PriceKopecks);
+                priceKopecks: command.PriceKopecks,
+                description: command.Description);
             slots.Add(slot);
 
             start = Advance(start, command.Frequency);

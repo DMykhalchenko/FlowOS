@@ -113,6 +113,30 @@ public sealed class EventDetailPageTests : FlowOSTestContext
         Assert.DoesNotContain("ev-row--price", cut.Markup);
     }
 
+    // #2247 — a described slot renders the blurb paragraph; a slot with no description renders no ev-desc.
+    [Fact]
+    public void Description_Present_RendersBlurb()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null, "A gentle morning practice."));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.Contains("ev-desc", cut.Markup);
+        Assert.Contains("A gentle morning practice.", cut.Markup);
+    }
+
+    [Fact]
+    public void Description_Null_RendersNoBlurb()
+    {
+        var id = Guid.NewGuid();
+        UseClient(new EventDetailViewModel(id, "Ранкова Hatha", Start, Start.AddHours(1), "My Studio", Guid.Empty, "Олена", null, 8, 4, "BookingOpen", null, null));
+
+        var cut = Render<EventDetailPage>(ps => ps.Add(p => p.SlotId, id));
+
+        Assert.DoesNotContain("ev-desc", cut.Markup);
+    }
+
     [Fact]
     public void Missing_RendersNotFound()
     {

@@ -49,6 +49,7 @@
   .row .rt{margin-left:auto;color:var(--sumi-2);font-variant-numeric:tabular-nums}
   .row.price .val{font-weight:600}
   .row.price.free .val{color:var(--take)}
+  .desc{font-size:14px;line-height:1.55;color:var(--sumi-2);margin:0 0 14px}
   .cap-box{background:var(--paper-2);border-radius:12px;padding:12px 14px}
   .cap-head{display:flex;justify-content:space-between;font-size:13px;color:var(--sumi-2);margin-bottom:8px}
   .cap-track{height:6px;border-radius:3px;background:var(--paper-deep);overflow:hidden}
@@ -88,6 +89,7 @@
           <div class="row"><span class="ic">🚪</span><span>Зал «Вода»</span></div>
           <div class="row price"><span class="ic">₴</span><span>Ціна</span><span class="val rt">250.00 UAH</span></div>
         </div>
+        <p class="desc">Плавна практика для початку дня: розігрів, базові асани, дихальні техніки. Підходить для будь-якого рівня.</p>
         <div class="cap-box">
           <div class="cap-head"><span>Вільно 4 з 12</span><span>8 / 12</span></div>
           <div class="cap-track"><div class="cap-fill"></div></div>
@@ -99,7 +101,7 @@
       <button class="dk"><span class="g">✕</span>Закрити</button>
       <button class="dk primary"><span class="g">✓</span>Записатися</button>
     </div>
-    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row.</p>
+    <p class="note">Booking actions morph the nav-dock (§6b) — never an inline button row. The description paragraph (#2247) sits below the info rows and is omitted entirely when the slot has none.</p>
   </div>
 
   <div class="frame">

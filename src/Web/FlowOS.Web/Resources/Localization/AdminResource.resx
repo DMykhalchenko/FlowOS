@@ -505,6 +505,9 @@
   <data name="CreateSlot.SlotTitle" xml:space="preserve">
     <value>Title</value>
   </data>
+  <data name="CreateSlot.Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
   <data name="CreateSlot.TitlePlaceholder" xml:space="preserve">
     <value>Morning Vinyasa</value>
   </data>

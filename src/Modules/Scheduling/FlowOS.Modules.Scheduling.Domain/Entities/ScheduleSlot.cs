@@ -26,6 +26,8 @@ public sealed class ScheduleSlot : ITenantOwned
     // Studio drop-in price for this class, in raw kopecks (the platform's Money storage convention);
     // null = no price set, 0 = free class. Money is used only at the Web boundary for UAH conversion.
     public long? PriceKopecks { get; private set; }
+    // A longer class blurb (#2247); null = no description. Distinct from Title (short label).
+    public string? Description { get; private set; }
 
     public IReadOnlyCollection<object> DomainEvents => _domainEvents.AsReadOnly();
 
@@ -42,7 +44,8 @@ public sealed class ScheduleSlot : ITenantOwned
         Guid? recurrenceGroupId,
         HallId? hallId,
         string? discipline,
-        long? priceKopecks)
+        long? priceKopecks,
+        string? description)
     {
         Id = id;
         TenantId = tenantId;
@@ -55,6 +58,7 @@ public sealed class ScheduleSlot : ITenantOwned
         HallId = hallId;
         Discipline = discipline;
         PriceKopecks = priceKopecks;
+        Description = description;
     }
 
     public static ScheduleSlot Create(
@@ -67,7 +71,8 @@ public sealed class ScheduleSlot : ITenantOwned
         HallId? hallId = null,
         int? hallCapacity = null,
         string? discipline = null,
-        long? priceKopecks = null)
+        long? priceKopecks = null,
+        string? description = null)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new InvalidOperationException("schedule.slot_title_required");
@@ -87,9 +92,13 @@ public sealed class ScheduleSlot : ITenantOwned
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
-        var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        if (description is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
 
-        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks);
+        var normalizedDiscipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
+        var normalizedDescription = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+
+        var slot = new ScheduleSlot(ScheduleSlotId.New(), tenantId, title.Trim(), timeRange, capacity, instructorId, recurrenceGroupId, hallId, normalizedDiscipline, priceKopecks, normalizedDescription);
         slot.AddDomainEvent(new ScheduleCreated(tenantId, slot.Id, DateTimeOffset.UtcNow, capacity, title));
 
         if (instructorId.HasValue)
@@ -145,7 +154,8 @@ public sealed class ScheduleSlot : ITenantOwned
         HallId? hallId,
         int capacity,
         long? priceKopecks,
-        int? hallCapacity)
+        int? hallCapacity,
+        string? description = null)
     {
         EnsureNotCancelled();
 
@@ -164,11 +174,15 @@ public sealed class ScheduleSlot : ITenantOwned
         if (priceKopecks < 0)
             throw new InvalidOperationException("schedule.price_negative");
 
+        if (description is { Length: > 2000 })
+            throw new InvalidOperationException("schedule.slot_description_too_long");
+
         Title = title.Trim();
         Discipline = string.IsNullOrWhiteSpace(discipline) ? null : discipline.Trim();
         HallId = hallId;
         Capacity = capacity;
         PriceKopecks = priceKopecks;
+        Description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
     }
 
     public void OpenBooking()

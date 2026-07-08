@@ -13,11 +13,13 @@
 
 ## Purpose
 
-Create a new class slot: title, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
+Create a new class slot: title, an optional description, a start/end time range, and capacity. Returns to `/admin/schedule` on success.
 
 ## Component inventory
 
 `FlowCreatePanel` (title + breadcrumb back to `Nav.Schedule` / `/admin/schedule`) · `EditForm` + `DataAnnotationsValidator` · `FlowForm` · `FlowField` + `FlowInput` (title; start/end as paired `datetime-local` inputs in a `flow-field-range-group`; capacity as a number input) · `FlowIcon` (chevron between the start/end pair) · `FlowButton` (submit).
+
+> **Drift note**: this spec predates #2154/#2171/#2173, which added Дисципліна (`FlowSelect`), Зал (`FlowSelect`), Ціна, series recurrence, and Учасники to the live form — not reconciled here (out of scope for this pass). #2247 adds one more field to the same live form: an optional **Опис** (`FlowTextarea`, `name="slot-description"`) directly under the title, surfaced later in `EventDetail` (see `../../../components/EventDetail/spec.md`).
 
 ## Behaviour
 

@@ -83,6 +83,35 @@ public sealed class ScheduleSlotHandlerTests
     }
 
     [Fact]
+    public async Task CreateSlot_WithDescription_PersistsDescription()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10, Description: "A gentle morning practice."),
+            CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Equal("A gentle morning practice.", stored.Description);
+    }
+
+    [Fact]
+    public async Task CreateSlot_WithoutDescription_PersistsNull()
+    {
+        var repo = new FakeScheduleSlotRepository();
+        var handler = new CreateScheduleSlotHandler(repo, new FakeHallRepository());
+
+        var dto = await handler.HandleAsync(
+            new CreateScheduleSlotCommand(Tenant, DefaultTitle, Now, Later, 10), CancellationToken.None);
+
+        var stored = await repo.FindByIdAsync(new ScheduleSlotId(dto.Id), CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.Null(stored.Description);
+    }
+
+    [Fact]
     public async Task CreateSlot_WithPrice_PersistsKopecks()
     {
         var repo = new FakeScheduleSlotRepository();
@@ -385,7 +414,7 @@ public sealed class ScheduleSlotHandlerTests
         var newStart = Now.AddDays(1);
         var newEnd = newStart.AddHours(2);
         var dto = await handler.HandleAsync(
-            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Evening Flow", newStart, newEnd, 12, Discipline: "Ashtanga", PriceKopecks: 20000),
+            new UpdateScheduleSlotCommand(Tenant, slot.Id, "Evening Flow", newStart, newEnd, 12, Discipline: "Ashtanga", PriceKopecks: 20000, Description: "New blurb"),
             CancellationToken.None);
 
         Assert.Equal("Evening Flow", dto.Title);
@@ -396,6 +425,7 @@ public sealed class ScheduleSlotHandlerTests
         Assert.Equal("Evening Flow", stored.Title);
         Assert.Equal("Ashtanga", stored.Discipline);
         Assert.Equal(20000, stored.PriceKopecks);
+        Assert.Equal("New blurb", stored.Description);
         Assert.Equal(newStart, stored.TimeRange.StartUtc);
         Assert.Equal(newEnd, stored.TimeRange.EndUtc);
     }

@@ -17,4 +17,6 @@ public sealed record EventDetailDto(
     // The slot's price in kopecks (#2245): null = no price set, 0 = free class, >0 = paid.
     long? PriceKopecks = null,
     // The discipline taxonomy slug carried on the slot (#2150); the caller resolves its element hue.
-    string? Discipline = null);
+    string? Discipline = null,
+    // A longer class blurb (#2247); null = no description block in the event detail.
+    string? Description = null);

@@ -14,7 +14,8 @@ public sealed record CreateScheduleSlotCommand(
     StudioInstructorId? InstructorId = null,
     HallId? HallId = null,
     string? Discipline = null,
-    long? PriceKopecks = null);
+    long? PriceKopecks = null,
+    string? Description = null);
 
 public sealed class CreateScheduleSlotHandler
 {
@@ -48,7 +49,8 @@ public sealed class CreateScheduleSlotHandler
             hallId: command.HallId,
             hallCapacity: hallCapacity,
             discipline: command.Discipline,
-            priceKopecks: command.PriceKopecks);
+            priceKopecks: command.PriceKopecks,
+            description: command.Description);
 
         await _repository.AddAsync(slot, cancellationToken).ConfigureAwait(false);
         await _repository.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
