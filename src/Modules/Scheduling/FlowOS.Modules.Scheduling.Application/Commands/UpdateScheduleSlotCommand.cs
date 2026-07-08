@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
 
@@ -20,17 +21,23 @@ public sealed class UpdateScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
-    public UpdateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls)
+    public UpdateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
     {
         _repository = repository;
         _halls = halls;
+        _taxonomy = taxonomy;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
         UpdateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
+        // #2093: same taxonomy invariant as create.
+        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+            throw new InvalidOperationException("schedule.discipline_unknown");
+
         var slot = await _repository.FindAsync(command.SlotId, command.TenantId, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("schedule.slot_not_found");
 

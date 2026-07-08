@@ -14,6 +14,11 @@ public interface IActOccurrenceRepository
     Task<int> CountConductedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
     Task<int> CountAttendedBySubjectAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
 
+    // Per-discipline practice volume (#2093) — same cross-tenant/subject scoping, grouped by the
+    // occurrence's denormalized Discipline slug; occurrences with no discipline are excluded.
+    Task<IReadOnlyDictionary<string, int>> GetConductedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, int>> GetAttendedDisciplineDistributionAsync(TrustSubjectRef subject, CancellationToken cancellationToken);
+
     // Cross-tenant lists (newest first, capped by limit) partitioned strictly by subject (#1753) —
     // the ref carries only slot/tenant/sealed-at; Scheduling supplies the display detail per slot.
     Task<IReadOnlyList<SealedOccurrenceRef>> ListAttendedBySubjectAsync(TrustSubjectRef subject, int limit, CancellationToken cancellationToken);

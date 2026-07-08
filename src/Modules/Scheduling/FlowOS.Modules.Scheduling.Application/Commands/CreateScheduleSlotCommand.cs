@@ -1,4 +1,5 @@
 using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.BuildingBlocks.Domain.Taxonomy;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.Entities;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
@@ -21,17 +22,24 @@ public sealed class CreateScheduleSlotHandler
 {
     private readonly IScheduleSlotRepository _repository;
     private readonly IHallRepository _halls;
+    private readonly IDisciplineTaxonomyReader _taxonomy;
 
-    public CreateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls)
+    public CreateScheduleSlotHandler(IScheduleSlotRepository repository, IHallRepository halls, IDisciplineTaxonomyReader taxonomy)
     {
         _repository = repository;
         _halls = halls;
+        _taxonomy = taxonomy;
     }
 
     public async Task<ScheduleSlotDto> HandleAsync(
         CreateScheduleSlotCommand command,
         CancellationToken cancellationToken)
     {
+        // #2093: the discipline must belong to the declared taxonomy — previously any string was
+        // accepted (the discipline slug never resolved to an element, silently breaking the aura blend).
+        if (!string.IsNullOrWhiteSpace(command.Discipline) && !_taxonomy.TryGetElement(command.Discipline, out _))
+            throw new InvalidOperationException("schedule.discipline_unknown");
+
         int? hallCapacity = null;
         if (command.HallId is not null)
         {

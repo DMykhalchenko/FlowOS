@@ -21,6 +21,11 @@ public sealed class ActOccurrence : ITenantOwned
     public ActOccurrenceId Id { get; private set; }
     public TenantId TenantId { get; private set; }
     public SlotId SlotId { get; private set; }
+    // Denormalized from Scheduling.ScheduleSlot.Discipline at Open() (#2093) — mirrors the SlotId
+    // correlation pattern: a plain taxonomy slug, never a cross-module type reference. Feeds
+    // GetDisciplinePracticeDistributionQuery for the aura's per-discipline weighting; null when the
+    // slot had no discipline set.
+    public string? Discipline { get; private set; }
     public OccurrenceStatus Status { get; private set; } = OccurrenceStatus.Open;
     public DateTimeOffset? SealedAt { get; private set; }
 
@@ -30,17 +35,20 @@ public sealed class ActOccurrence : ITenantOwned
 
     private ActOccurrence() { }
 
-    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId)
+    private ActOccurrence(ActOccurrenceId id, TenantId tenantId, SlotId slotId, string? discipline)
     {
         Id = id;
         TenantId = tenantId;
         SlotId = slotId;
+        Discipline = discipline;
     }
 
     // Materialise an occurrence from the pre-signed contract; Host part is laid immediately.
-    public static ActOccurrence Open(TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject)
+    // discipline denormalizes ScheduleSlot.Discipline at open time (#2093) — the caller (Web
+    // composition root) resolves it from Scheduling; Attendance never references Scheduling types.
+    public static ActOccurrence Open(TenantId tenantId, SlotId slotId, TrustSubjectRef hostSubject, string? discipline = null)
     {
-        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId);
+        var occurrence = new ActOccurrence(ActOccurrenceId.New(), tenantId, slotId, discipline);
         occurrence._parts.Add(ParticipantPart.Create(
             ParticipantPartId.New(), ActRole.Host, hostSubject, CommitKind.HostAnchor, hostSubject));
         occurrence._domainEvents.Add(new ActOccurrenceOpened(occurrence.Id, slotId, tenantId, DateTimeOffset.UtcNow));

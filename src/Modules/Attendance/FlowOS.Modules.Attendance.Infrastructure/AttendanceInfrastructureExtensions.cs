@@ -40,6 +40,8 @@ public static class AttendanceInfrastructureExtensions
         services.AddScoped<GetAttendedClassCountQueryHandler>();
         services.AddScoped<GetAttendedOccurrencesBySubjectQueryHandler>();
         services.AddScoped<GetConductedOccurrencesBySubjectQueryHandler>();
+        services.AddScoped<GetConductedDisciplineDistributionQueryHandler>();
+        services.AddScoped<GetAttendedDisciplineDistributionQueryHandler>();
 
         return services;
     }
