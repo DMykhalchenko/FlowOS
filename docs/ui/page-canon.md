@@ -23,7 +23,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 ```
 
 - **Top-bar** = system minimum. **Left:** the **wordmark** (`FlowWordmark`, themed via `--sumi`) + the **current role label** (**display-only** — indicates which facet is active, no longer an interactive switcher; switching roles lives only in settings, §5a "Роль і студії", per the law that anything mutable over time lives in settings). **Centre:** empty for now (no context label). **Right, in this order:** **logout** (Вихід — leftmost of this group) · **language** toggle (`FlowLanguageSwitcher`) · **gear** (Налаштування) · **theme** toggle · **bell** (Сповіщення + unread badge — the rightmost button), with a hairline separator between **every** pair (not just some). It indicates; it is **not** section navigation. (A small live/connection indicator next to the mark is optional.)
-- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), a **fixed-width pill** (content-sized; only minor mobile adaptation — never edge-to-edge, never a horizontal section bar). **Identical for all facets** — role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock/nav items. **On mobile** the dock **floats over** the content with a **fade (not blur)** above it. **On large screens** the dock sits **below** the floating window, separated by a **fading line + light** (not a tonal band) — the window "floats". Sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001). **Пошук is per-surface** (feed toolbar, the gate, etc.), **never a dock key** — the dock stays exactly three. A universal 4th key that searches *any* active page would require every surface to expose a search contract (costly); deferred until it's worth that price. **Implementation:** give the dock an **explicit width** — an absolutely-positioned dock with `overflow:hidden` and auto width shrink-to-fits against `left:50%` and clips the last key. **Destinations:** Стрічка = the drum feed; Календар = the home; Профіль = the role profile (§5a).
+- **Nav-dock** = bottom floating island, **exactly three buttons: Стрічка · Календар · Профіль**, vertical (icon over label), a **fixed-width pill** (content-sized; only minor mobile adaptation — never edge-to-edge, never a horizontal section bar). **Identical for all facets** — role-specific surfaces (teacher Розклад, host Студія) appear as **projections inside Стрічка / Календар**, never as extra dock/nav items. **On mobile** the dock **floats over** the content with a **fade (not blur)** above it. **On large screens** the dock sits **below** the floating window, separated by a **fading line + light** (not a tonal band) — the window "floats". Sunken-key press; hairline slits between keys; **no outline, no shadow** (TRC-UI-LIGHTNESS-001). **Пошук is per-surface** (feed toolbar, the gate, etc.), **never a dock key** — the dock stays exactly three. A universal 4th key that searches *any* active page would require every surface to expose a search contract (costly); deferred until it's worth that price. **Implementation:** give the dock an **explicit width** — an absolutely-positioned dock with `overflow:hidden` and auto width shrink-to-fits against `left:50%` and clips the last key. **Destinations:** Стрічка = **the home** (the drum feed, default «Актуальне» — the post-sign-in landing); Календар = the planning desktop; Профіль = the role profile (§5a).
 - **Header path / breadcrumb: removed** — superseded by the **feed-drum label** (the active group / context is named by the drum itself, §6a). No duplicated breadcrumb in the top-bar.
 - **Where things live:** settings = top-bar (gear). Role switching = settings (§5a "Роль і студії") — the top-bar role label is **display-only**, not a facet-switcher. Language/theme = top-bar quick toggle (full control in settings §5a "Вигляд"). Notifications = bell (top-bar). Profile = the **Профіль** dock button.
 
@@ -31,7 +31,7 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 
 - **Narrow → extra information expands compactly at the BOTTOM** (sheet / layer).
 - **Wider → MASTER-DETAIL.** On large screens the content "floats": panels are separated by a **fading line + light**, not panel-boxes or drop-shadow; the dock sits below the window with a gap.
-- **The feed gives one experience everywhere.** A feed is always **one mobile column wide (~375–400px)** — on mobile it is the full screen; on web it is a **fixed mobile-width column**, never stretched. The **non-feed pane is elastic** (`flex:1`); e.g. on the calendar home the calendar is elastic and the day-feed is the fixed feed column.
+- **The feed gives one experience everywhere.** A feed is always **one mobile column wide (~375–400px)** — on mobile it is the full screen; on web it is a **fixed mobile-width column**, never stretched. The **non-feed pane is elastic** (`flex:1`); e.g. on the calendar surface the calendar is elastic and the day-feed is the fixed feed column.
 - Decided by **CSS breakpoint / container query — never a C# `if(IsMobile)`**. One content tree; the same feed/detail component on both.
 - A launched feed never coexists with the calendar on narrow.
 
@@ -40,9 +40,11 @@ The authoritative reference for **how a FlowOS page/screen is assembled** — th
 - Correct navigation is movement **toward a named destination** ("До списку клієнтів", "До розкладу") — **not** a "← Назад" back-arrow.
 - Three distinct movements: (1) through **time** — prev/next week/month is the feed drum's window shift (scroll / range load), **not** navigation; (2) **inward** — list → detail; (3) **toward-parent** — a named TOWARD link.
 
-## 4. Calendar as home (TRC-CALENDAR-001)
+## 4. Calendar = the planning desktop (TRC-CALENDAR-001)
 
 The calendar is the "desktop with links": a month grid where each day cell carries **type-spines** (feed-type indicators). Drill-in is separate steps: **date → mini-menu (squircle type-icons + text + count) → launch the typed feed**, placed by the layout law (narrow = bottom-sheet, wide = master-detail). It is a projection of the feed, not a parallel calendar component.
+
+**Home landing = Стрічка, not the calendar.** Every facet lands in the **Стрічка** («Актуальне») after sign-in — the calendar is the higher-level *planning* surface reached from the dock, not the login destination (owner decision, #2230; supersedes the earlier "Calendar as home" framing). Both the login redirect and the `/` route resolve to `/me/feed`.
 
 ## 5. Onboarding gate (TRC-IA-NAV-001 · TRC-ONBOARDING-001)
 
@@ -74,13 +76,13 @@ The **Account** (settings, via the gear) is private — email, security, prefere
 
 The **feed + calendar is the universal operational surface**. Domain modules (CRM, Bookings, Payments, Memberships, Notifications) are **projection providers** into the feed — **not** standalone table screens. Everything is an event (something in time); a feed-item is a projection of that event into a specific feed (a CQRS read-model row), carrying its **next move** (assist / forward-navigation). The item surfaces **when relevant** (deferred): a client who hasn't shown up raises a "давно не був" item; an expiring membership raises a "продовжити" item. CRM stops being a place you go to and becomes a stream that suggests.
 
-**The triad as an OS:** **Стрічка** = quick access to what's *actual* — **flow-feed groups** (a flow-feed = a subscription to role-related events; the page is a horizontal **ring** of feeds with one active, the rest displaced, default **«Актуальне» (week ±)**; an **empty feed offers a relevant action**; see component-canon §6a). **Календар** = the *desktop* — higher-level planning over a longer span: a date carries feed **indicators**, and selecting it surfaces that date's available **flows** (actions). **Профіль** = how *colleagues* see you (§5a). Other feeds (Оплати, Нові учні, Бронювання, CRM-нагадування) are **separate subscriptions**, not rows mixed into one list.
+**The triad as an OS:** **Стрічка** = **the home landing** (post-sign-in) and quick access to what's *actual* — **flow-feed groups** (a flow-feed = a subscription to role-related events; the page is a horizontal **ring** of feeds with one active, the rest displaced, default **«Актуальне» (week ±)**; an **empty feed offers a relevant action**; see component-canon §6a). **Календар** = the *desktop* — higher-level planning over a longer span: a date carries feed **indicators**, and selecting it surfaces that date's available **flows** (actions). **Профіль** = how *colleagues* see you (§5a). Other feeds (Оплати, Нові учні, Бронювання, CRM-нагадування) are **separate subscriptions**, not rows mixed into one list.
 
 ### route → flow collapse
 
 | Survives as a route | Becomes a feed/calendar projection |
 |---|---|
-| Shell home (calendar) · `Стрічка` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→menu→feed, with next-move actions |
+| Shell home (`Стрічка`) · `Календар` · `Профіль` · settings (gear, tabs) · onboarding (role page) | Bookings · Attendance · CRM clients · Payments · Memberships · Notifications · new-students — surface as typed feeds in the calendar/Стрічка, drilled via day→menu→feed, with next-move actions |
 | Public: `/p/{slug}`, `/s/{slug}/classes`, `/s/{slug}/book`, `/pages/…` · Auth · Errors | — |
 | **`/admin/*` stays** — direct management / admin-only operations (slot scheduling, bulk actions, configuration) keep dedicated screens (TRC-IA-NAV-001 §4–5) | Operationally the same entities also live in the feed for "what's available now" |
 
@@ -138,7 +140,7 @@ Every page must handle all of the following states. No raw status text, no expos
 | `/` , public `/p` `/s` `/pages` | `LandingLayout` |
 | Account auth funnel (`/account/sign-in`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, …) / errors / onboarding | `AccountLayout` |
 | `/account/settings/*` (appearance, security) | `MainLayout` — app-shell settings, not the auth funnel; back-link goes to `/me/settings` |
-| Top-level authenticated (calendar home, discover) | `MainLayout` |
+| Top-level authenticated (feed home, calendar, discover) | `MainLayout` |
 | `/me/*` (student) | `StudentMeLayout` |
 | `/practitioner/*` | `PractitionerGateLayout` (discipline-gated) |
 | `/admin/*` | `AdminDisciplineGateLayout` (settings pages override to `MainLayout`) |

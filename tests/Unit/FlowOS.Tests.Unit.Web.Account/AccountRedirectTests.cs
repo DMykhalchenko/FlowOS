@@ -9,8 +9,8 @@ public sealed class AccountRedirectTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void SanitizeReturnUrl_Defaults_To_Dashboard_When_No_ReturnUrl(string? returnUrl)
-        => Assert.Equal("/calendar", AccountEndpoints.SanitizeReturnUrl(returnUrl));
+    public void SanitizeReturnUrl_Defaults_To_Feed_Home_When_No_ReturnUrl(string? returnUrl)
+        => Assert.Equal("/me/feed", AccountEndpoints.SanitizeReturnUrl(returnUrl));
 
     [Theory]
     [InlineData("/admin/crm")]
@@ -27,5 +27,5 @@ public sealed class AccountRedirectTests
     [InlineData("admin/crm")]
     [InlineData("javascript:alert(1)")]
     public void SanitizeReturnUrl_Rejects_Off_Site_Or_Non_Rooted_Url(string returnUrl)
-        => Assert.Equal("/calendar", AccountEndpoints.SanitizeReturnUrl(returnUrl));
+        => Assert.Equal("/me/feed", AccountEndpoints.SanitizeReturnUrl(returnUrl));
 }
