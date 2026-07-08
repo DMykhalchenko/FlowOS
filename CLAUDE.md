@@ -66,7 +66,7 @@ A `SessionStart` hook automates the bootstrap:
 
 A `Notification` hook reaches the operator:
 
-- **`notify-attention`** — routes Claude Code notifications (permission-needed / "waiting for your input" / idle) to the team Telegram chat via `flowos msg send`, prefixed with this host's name, so a remote operator sees a blocked session without watching the terminal. Rate-limited (skips an identical message within ~60s) and fail-open (no `flowos`/`python3`, or a send failure → posts nothing). Disable by removing the `Notification` block from `.claude/settings.json`.
+- **`notify-attention`** — routes Claude Code notifications (permission-needed / "waiting for your input" / idle) to the team Telegram chat via `flowos msg send`, so a remote operator sees a blocked session without watching the terminal. Identity is **session-scoped** (prefix = `FLOWOS_SESSION_NAME` if set, else hostname, plus a short session-id) so concurrent sessions on one host are distinguishable, and the dedupe state file is per-session (one session's ping never suppresses another's). Rate-limited (skips an identical message within ~60s; the slot is written only after a successful send) and fail-open (no `flowos`/`python3`, or a send failure → posts nothing). Disable by removing the `Notification` block from `.claude/settings.json`.
 
 ## Session Memory and Bootstrap
 
