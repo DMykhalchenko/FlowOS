@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# SessionStart hook — automate the AGENTS.md mandatory session-start bootstrap (#2254).
+# Surfaces daemon health + data staleness, flags whether the coordination watch is
+# running, and points at the ranked context guide, so the bootstrap state is in front of
+# the agent immediately instead of relying on it remembering the sequence.
+#
+# Fail-open by design: a hung daemon can't stall session start (flowos runs under a
+# timeout), and any failure just prints less — it never exits non-zero.
+#
+# Opt-in: set FLOWOS_BOOTSTRAP_WATCH=1 to auto-spawn `flowos msg watch` detached when it
+# isn't already running. Default only warns (auto-spawning a persistent process on every
+# session is environment-specific — the operator opts in).
+
+emit() { printf '%s\n' "$1"; }
+
+emit "📋 FlowOS session bootstrap (AGENTS.md → How to Start Any Task):"
+
+# 1. Daemon health + data staleness.
+status="$(timeout 8 flowos status 2>/dev/null || true)"
+if [ -n "$status" ]; then
+  health="$(printf '%s' "$status" | grep -iE 'daemon' | grep -iE 'healthy|unhealthy|degraded' | head -1 | sed -E 's/[│]//g; s/^[[:space:]]*daemon[[:space:]]*//I; s/^[[:space:]]+//; s/[[:space:]]+$//')"
+  emit "  • daemon: ${health:-unknown}"
+  stale="$(printf '%s' "$status" | grep -iE '(fresh|stale|never)' | grep -iE 'stale|never' | sed -E 's/[│]//g; s/^[[:space:]]+//; s/[[:space:]]+$//' | head -3)"
+  if [ -n "$stale" ]; then
+    emit "  ⚠ stale local data (rebuild via 'flowos sync' if >48h — AGENTS.md staleness rule):"
+    printf '%s\n' "$stale" | sed 's/^/      /'
+  fi
+else
+  emit "  ⚠ daemon unreachable — AGENTS.md → Daemon unavailable fallback (branch manually, mark output 'Manual Verification Required')."
+fi
+
+# 2. Coordination watch — the most-forgotten step. Not watching → silently missing peer
+#    dispatches / collision flags → duplicate work (AGENTS.md flags this as observed twice).
+if pgrep -f 'flowos msg watch' >/dev/null 2>&1; then
+  emit "  • msg watch: running"
+elif [ "${FLOWOS_BOOTSTRAP_WATCH:-}" = "1" ]; then
+  logf="${TMPDIR:-/tmp}/flowos-msg-watch.log"
+  nohup flowos msg watch >"$logf" 2>&1 &
+  emit "  • msg watch: not running → auto-started (FLOWOS_BOOTSTRAP_WATCH=1), logging to $logf"
+else
+  emit "  ⚠ msg watch NOT running — start a persistent 'flowos msg watch' NOW, else you miss peer dispatches/collision flags (AGENTS.md → Telegram Channel). Or set FLOWOS_BOOTSTRAP_WATCH=1 to auto-start it."
+fi
+
+# 3. Ranked context guide.
+guide=".tmp/flowos/context-index/flowos-context-guide.md"
+if [ -f "${CLAUDE_PROJECT_DIR:-.}/$guide" ]; then
+  emit "  • context guide: read $guide — load the rank-1 docs for your workflow"
+else
+  emit "  • context guide: missing — run 'flowos sync' / 'flowos context rebuild'"
+fi
+
+emit "  Then load the task: flowos issue get <N> --context --diagrams --diff --related --pr-comments"
+exit 0
