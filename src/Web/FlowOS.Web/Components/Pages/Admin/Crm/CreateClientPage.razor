@@ -28,47 +28,38 @@
             <p class="@MessageClass" role="status">@_message</p>
         }
 
-        <section class="flow-panel" aria-label="@Localizer["CreateClient.FormAria"]">
+        <section aria-label="@Localizer["CreateClient.FormAria"]">
             <EditForm Model="@_model" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
                     @* «Запросити як учня» (invite → register → link) is a deferred feature gated on #2168;
                        it renders locked so «Без акаунту» — a plain no-account CRM Client — stays the only
                        creatable type. The create call below is unchanged regardless. *@
-                    <FlowField Label="@Localizer["CreateClient.Type"]">
+                    <div class="cc-seg-field">
+                        <span class="cc-seg-label">@Localizer["CreateClient.Type"]</span>
                         <FlowSegmented Items="@TypeLabels"
                                        ActiveIndex="0"
                                        LockedIndex="1"
                                        LockedHint="@Localizer["CreateClient.InviteSoon"]"
                                        Filled="true" />
-                    </FlowField>
-                    <div class="flow-field-row">
-                        <FlowField Label="@Localizer["CreateClient.FirstName"]">
-                            <FlowInput Name="first-name"
-                                       @bind-Value="@_model.FirstName"
-                                       Placeholder="@Localizer["CreateClient.FirstName"]" />
-                            <ValidationMessage For="@(() => _model.FirstName)" />
-                        </FlowField>
-                        <FlowField Label="@Localizer["CreateClient.LastName"]">
-                            <FlowInput Name="last-name"
-                                       @bind-Value="@_model.LastName"
-                                       Placeholder="@Localizer["CreateClient.LastName"]" />
-                            <ValidationMessage For="@(() => _model.LastName)" />
-                        </FlowField>
                     </div>
-                    <FlowField Label="@Shared["Table.Email"]">
-                        <FlowInput Name="email"
+                    <div class="flow-field-row">
+                        <FlowLineField Label="@Localizer["CreateClient.FirstName"]"
+                                       Name="first-name"
+                                       @bind-Value="_model.FirstName" />
+                        <FlowLineField Label="@Localizer["CreateClient.LastName"]"
+                                       Name="last-name"
+                                       @bind-Value="_model.LastName" />
+                    </div>
+                    <FlowLineField Label="@Shared["Table.Email"]"
+                                   Name="email"
                                    Type="email"
-                                   @bind-Value="@_model.Email"
-                                   Placeholder="email@example.com" />
-                        <ValidationMessage For="@(() => _model.Email)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["ClientDetail.Phone"]" Help="@Localizer["CreateClient.PhoneOptional"]">
-                        <FlowInput Name="phone"
+                                   @bind-Value="_model.Email" />
+                    <FlowLineField Label="@Localizer["ClientDetail.Phone"]"
+                                   Name="phone"
                                    Type="tel"
-                                   @bind-Value="@_model.Phone"
-                                   Placeholder="@Localizer["ClientDetail.Phone"]" />
-                    </FlowField>
+                                   @bind-Value="_model.Phone" />
+                    <p class="flow-muted cc-hint">@Localizer["CreateClient.PhoneOptional"]</p>
                     <p class="flow-muted">@Localizer["CreateClient.GdprNote"]</p>
                     <div class="flow-form-actions">
                         <FlowButton Text="@(_isLoading ? Shared["Common.Creating"] : Localizer["CreateClient.CreateClient"])"
