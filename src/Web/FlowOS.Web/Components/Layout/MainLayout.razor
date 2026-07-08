@@ -173,13 +173,20 @@
     }
 
     // Maps a route to the facet that owns it, or null to leave the active facet unchanged.
-    // /me/settings is the SHARED settings shell reached from the header for ANY facet — it must NOT
-    // reconcile, or a Teacher/Host opening Settings is silently reset to Student (Smith 2026-07-06). Same
-    // cross-facet rationale as /calendar and /account/* (a facet's OWN settings live under its prefix,
-    // e.g. /practitioner/settings → Teacher, and still reconcile).
+    // The selected role persists until the next EXPLICIT switch (Smith 2026-07-08); navigation to a
+    // SHARED / cross-facet surface must not mutate it:
+    //   - /me/settings — the settings shell reached from the header for ANY facet (Smith 2026-07-06);
+    //   - /me/feed (стрічка) and /me/event — the shared home surface + its item-open detail, reached
+    //     from every facet's dock; Актуальне is already role-scoped to the active facet, so the feed
+    //     must NOT reset a Teacher/Host to Student (#2222);
+    //   - /calendar, /account/* — every facet's shared home / non-facet-owned account pages.
+    // A facet's OWN space under its prefix (/practitioner/*, /admin/*, and the student-owned /me/*
+    // pages like /me/bookings) still reconciles — arriving there is an implicit switch into that space.
     internal static AppFacet? ResolveFacetFromRoute(string path) => path switch
     {
         _ when path.StartsWith("me/settings", StringComparison.OrdinalIgnoreCase) => null,
+        _ when path.StartsWith("me/feed", StringComparison.OrdinalIgnoreCase) => null,
+        _ when path.StartsWith("me/event", StringComparison.OrdinalIgnoreCase) => null,
         _ when path.StartsWith("practitioner/", StringComparison.OrdinalIgnoreCase) => AppFacet.Teacher,
         _ when path.StartsWith("admin/", StringComparison.OrdinalIgnoreCase) => AppFacet.Host,
         _ when path.StartsWith("me/", StringComparison.OrdinalIgnoreCase)
