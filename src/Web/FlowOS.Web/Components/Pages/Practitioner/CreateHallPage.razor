@@ -42,29 +42,19 @@
         <section aria-label="@Localizer["CreateHall.FormAria"]">
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
-                <FlowField Label="@Localizer["CreateHall.Name"]">
-                    <FlowInput Name="hall-name"
-                               @bind-Value="@_model.Name"
-                               Placeholder="@Localizer["CreateHall.NamePlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Name)" />
-                </FlowField>
-                <FlowField Label="@Localizer["CreateHall.Capacity"]">
-                    <FlowInput Name="hall-capacity"
+                <FlowLineField Label="@Localizer["CreateHall.Name"]"
+                               Name="hall-name"
+                               @bind-Value="_model.Name" />
+                <FlowLineField Label="@Localizer["CreateHall.Capacity"]"
+                               Name="hall-capacity"
                                Type="number"
-                               @bind-Value="@_model.Capacity"
-                               Placeholder="@Localizer["CreateHall.CapacityPlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Capacity)" />
-                </FlowField>
-                <FlowField Label="@Localizer["CreateHall.Equipment"]">
-                    <FlowInput Name="hall-equipment"
-                               @bind-Value="@_model.Equipment"
-                               Placeholder="@Localizer["CreateHall.EquipmentPlaceholder"]" />
-                </FlowField>
-                <FlowField Label="@Localizer["CreateHall.PhotoUrl"]">
-                    <FlowInput Name="hall-photo"
-                               @bind-Value="@_model.PhotoUrl"
-                               Placeholder="@Localizer["CreateHall.PhotoUrlPlaceholder"]" />
-                </FlowField>
+                               @bind-Value="_model.Capacity" />
+                <FlowLineField Label="@Localizer["CreateHall.Equipment"]"
+                               Name="hall-equipment"
+                               @bind-Value="_model.Equipment" />
+                <FlowLineField Label="@Localizer["CreateHall.PhotoUrl"]"
+                               Name="hall-photo"
+                               @bind-Value="_model.PhotoUrl" />
             </EditForm>
         </section>
     }
