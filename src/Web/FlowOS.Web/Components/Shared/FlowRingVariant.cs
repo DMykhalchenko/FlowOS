@@ -1,7 +1,8 @@
 namespace FlowOS.Web.Components.Shared;
 
-// Selects the fixed cell width of a FlowRing: the Стрічка feed ring (140px) or the settings
-// category drum (150px). Geometry, tone, and behaviour are otherwise identical.
+// Tags a FlowRing as the Стрічка feed ring or the settings category drum for consumers that need to
+// distinguish them (e.g. CSS hooks, tests). Geometry — including cell width — is otherwise identical
+// between the two (#2263): the settings switcher and the feed ring are one visual system.
 public enum FlowRingVariant
 {
     Feed,

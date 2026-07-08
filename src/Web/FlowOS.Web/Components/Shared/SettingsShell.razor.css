@@ -4,6 +4,17 @@
     flex-direction: column;
 }
 
+/* The ring is flush under the header and pinned while the body scrolls beneath it — the same law as
+   the Стрічка feed ring (component-canon §5a/§6a, #2263): symmetric padding (not the base 11/12),
+   sticky to the viewport top, and a hairline separating it from the body below. */
+.ss ::deep .fr {
+    position: sticky;
+    top: 0;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line-1);
+}
+
 /* Wide group list (the master pane). Hidden on narrow — FlowMasterDetail swaps it for the body there,
    where the ring is the group nav. Shown beside the body on wide (≥880px). */
 .ss-list {

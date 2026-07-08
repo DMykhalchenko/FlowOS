@@ -102,8 +102,10 @@ public sealed class FlowRingTests : FlowOSTestContext
         Assert.Empty(cut.FindAll("button.fr-next"));
     }
 
+    // #2263 — the settings variant still tags its root class (a CSS/test hook), but no longer carries a
+    // different cell width; feed and settings rings render the same size.
     [Fact]
-    public void SettingsVariant_TagsRoot_ForWiderCells()
+    public void SettingsVariant_TagsRoot()
     {
         var cut = Render<FlowRing>(ps => ps
             .Add(p => p.Items, Three)
