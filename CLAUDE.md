@@ -42,7 +42,7 @@ FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of 
 - **Runtime verification**: the `/verify` skill starts the dev server and drives the raw-CDP screenshot script (`cdpshot.js`) — the only working screenshot method on this host (Chrome DevTools MCP has no network access here; Playwright's bundled Chromium can't launch on this system's Chromium version). Screenshot at 390px and 1440px, both themes, before calling UI work done.
 - Figma is occasional, not default — only relevant when the user provides an actual Figma link; see `/figma-use` before any `use_figma` call.
 
-## Guardrail Hooks
+## Guardrail & Context Hooks
 
 `PreToolUse` hooks in `.claude/hooks/` (wired in `.claude/settings.json`, `.sh`+`.ps1` pairs — the `.ps1` runs when `pwsh` is present) stop process violations before they happen:
 
@@ -54,6 +54,10 @@ FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of 
   - `gh issue create` → `flowos issue create`.
 
   The two `gh` rules are exempt only when a `--repo …/flowos-ops` argument targets the flowos-ops repo (which uses raw `gh`) — a title/body merely mentioning the repo does not exempt. For a documented daemon-down fallback, override the `gh` rules with a real leading `FLOWOS_GUARD_OFF=1 <cmd>` env assignment.
+
+A `UserPromptSubmit` hook surfaces context instead of blocking:
+
+- **`context-surface`** — on each prompt, scores the daemon context-index (`.tmp/flowos/context-index/flowos-context-index.json`, regenerated every commit) by prompt-word overlap with each entry's title/area/path/trace-ids, boosts canonical (rank-1) entries, and injects a short ranked **pointer list** (paths + titles) so the right canon/docs are in front of you before you act — instead of relying on remembering to read the context guide. Index-driven (no hand-maintained keyword map; self-updates with the index) and token-frugal (pointers only, ≤8, nothing when a prompt has no keyword overlap). Logic is one Python file (`context-surface.py`); the `.sh` forwards stdin and fails open if `python3`/the index is absent. **Disable** by removing the `UserPromptSubmit` block from `.claude/settings.json`. It complements — does not replace — the `flowos issue get --context` load and the docs/ui canon-check gate.
 
 ## Session Memory and Bootstrap
 
