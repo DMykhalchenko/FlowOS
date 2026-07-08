@@ -503,6 +503,13 @@
     -webkit-mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
     mask: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 72px), transparent);
 }
+/* An empty week keeps the barrel element (canon §6a) but drops the 26vh drum lead-out, so it
+   collapses to the quiet note instead of leaving a tall empty block (#2243). */
+.fcal-week--empty {
+    padding-block: 0;
+    -webkit-mask: none;
+    mask: none;
+}
 
 .fcal-week-day {
     display: flex;

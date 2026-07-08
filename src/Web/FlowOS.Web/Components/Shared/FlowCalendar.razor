@@ -199,9 +199,7 @@
         {
             <p class="fcal-empty-note">@(string.IsNullOrEmpty(EmptyMessage) ? Localizer["Feed.Empty"].Value : EmptyMessage)</p>
         }
-        else
-        {
-        <div class="fcal-week">
+        <div class="fcal-week@(_weekDays.All(d => d.Items.Count == 0) ? " fcal-week--empty" : "")">
             @foreach (var day in _weekDays.Where(d => d.Items.Count > 0))
             {
                 var d = day;
@@ -224,7 +222,6 @@
                 </div>
             }
         </div>
-        }
     }
 </div>
 
