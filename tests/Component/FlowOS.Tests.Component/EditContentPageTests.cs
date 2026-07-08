@@ -1,0 +1,186 @@
+using System.Security.Claims;
+using FlowOS.BuildingBlocks.Application.Pagination;
+using FlowOS.BuildingBlocks.Domain.Tenancy;
+using FlowOS.Modules.ContentHub.Application.Commands;
+using FlowOS.Modules.ContentHub.Application.Queries;
+using FlowOS.Modules.ContentHub.Domain.Aggregates;
+using FlowOS.Modules.Platform.Domain.Identity;
+using FlowOS.Web.Components.Pages.Admin.Content;
+using FlowOS.Web.ContentHub;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace FlowOS.Tests.Component;
+
+// #2225 — every state-changing content action (Publish / Unpublish / Archive / slug-change) must be
+// gated by an explicit confirmation, and editing a Published page must warn that changes go live.
+public sealed class EditContentPageTests : FlowOSTestContext
+{
+    private readonly FakeContentAdminClient _client = new();
+    private readonly Guid _pageId = Guid.NewGuid();
+
+    public EditContentPageTests()
+    {
+        Services.AddSingleton<IContentAdminClient>(_client);
+    }
+
+    [Fact]
+    public void ClickingPublish_RequiresExplicitConfirm_BeforeCallingClient()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Publish")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("cf-confirm-row", cut.Markup));
+        Assert.False(_client.PublishCalled);
+        Assert.Contains("Publish this page", cut.Markup);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Yes")).Click();
+
+        cut.WaitForAssertion(() => Assert.True(_client.PublishCalled));
+    }
+
+    [Fact]
+    public void ClickingArchive_ThenNo_DoesNotCallClient()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Archive")).Click();
+        cut.WaitForAssertion(() => Assert.Contains("cf-confirm-row", cut.Markup));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("No")).Click();
+
+        cut.WaitForAssertion(() => Assert.DoesNotContain("cf-confirm-row", cut.Markup));
+        Assert.False(_client.ArchiveCalled);
+    }
+
+    [Fact]
+    public void ClickingUnpublish_OnPublishedPage_RequiresConfirm()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Published");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Unpublish")).Click();
+
+        cut.WaitForAssertion(() => Assert.Contains("cf-confirm-row", cut.Markup));
+        Assert.False(_client.UnpublishCalled);
+
+        cut.FindAll("button").First(b => b.TextContent.Contains("Yes")).Click();
+        cut.WaitForAssertion(() => Assert.True(_client.UnpublishCalled));
+    }
+
+    [Fact]
+    public void ChangingSlug_ShowsWarning_AndBlocksSaveUntilAcknowledged()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Draft");
+        var cut = RenderPage();
+        cut.WaitForAssertion(() => Assert.Contains("About Us", cut.Markup));
+
+        cut.Find("input[name='content-slug']").Change("new-slug");
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("cf-slug-warn", cut.Markup);
+            Assert.True(cut.Find(".flow-form-actions button").HasAttribute("disabled"));
+        });
+
+        cut.Find(".cf-slug-warn input[type='checkbox']").Change(true);
+
+        cut.WaitForAssertion(() =>
+            Assert.False(cut.Find(".flow-form-actions button").HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public void PublishedPage_ShowsEditLiveWarning()
+    {
+        _client.Page = MakePage(_pageId, "about", "About Us", "Published");
+        var cut = RenderPage();
+
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Contains("cf-live-warn", cut.Markup);
+            Assert.Contains("published", cut.Markup, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private IRenderedComponent<CascadingValue<Task<AuthenticationState>>> RenderPage()
+    {
+        var user = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Admin"),
+            new Claim(ClaimTypes.Role, FlowOSRoles.Host),
+            new Claim("tenant_id", Guid.NewGuid().ToString()),
+        ], "test"));
+        var authState = Task.FromResult(new AuthenticationState(user));
+
+        return Render<CascadingValue<Task<AuthenticationState>>>(parameters => parameters
+            .Add(p => p.Value, authState)
+            .AddChildContent<EditContentPage>(pb => pb.Add(c => c.Id, _pageId)));
+    }
+
+    private static ContentPageDto MakePage(Guid id, string slug, string title, string status) => new(
+        id, slug, title, [], null, null, null, status, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+
+    private sealed class FakeContentAdminClient : IContentAdminClient
+    {
+        public ContentPageDto? Page { get; set; }
+        public bool PublishCalled { get; private set; }
+        public bool UnpublishCalled { get; private set; }
+        public bool ArchiveCalled { get; private set; }
+
+        public Task<PagedResult<ContentPageListItemDto>> GetPagesAsync(TenantId tenantId, ContentPageStatus? status, int page, int pageSize, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto?> GetPageAsync(TenantId tenantId, Guid id, CancellationToken ct)
+            => Task.FromResult(Page);
+
+        public Task<ContentPageDto> CreatePageAsync(TenantId tenantId, string slug, string title, string body, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> CreatePageWithBlocksAsync(TenantId tenantId, string slug, string title, IReadOnlyList<ContentBlockRequest> blocks, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UpdatePageAsync(TenantId tenantId, Guid id, string title, string body, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct)
+            => throw new NotSupportedException();
+
+        public Task<ContentPageDto> UpdatePageWithBlocksAsync(TenantId tenantId, Guid id, string title, IReadOnlyList<ContentBlockRequest> blocks, string? metaTitle, string? metaDescription, string? ogImageUrl, CancellationToken ct)
+        {
+            Page = Page! with { Title = title };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> ChangeSlugAsync(TenantId tenantId, Guid id, string slug, CancellationToken ct)
+        {
+            Page = Page! with { Slug = slug };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> PublishAsync(TenantId tenantId, Guid id, CancellationToken ct)
+        {
+            PublishCalled = true;
+            Page = Page! with { Status = "Published" };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> UnpublishAsync(TenantId tenantId, Guid id, CancellationToken ct)
+        {
+            UnpublishCalled = true;
+            Page = Page! with { Status = "Draft" };
+            return Task.FromResult(Page);
+        }
+
+        public Task<ContentPageDto> ArchiveAsync(TenantId tenantId, Guid id, CancellationToken ct)
+        {
+            ArchiveCalled = true;
+            Page = Page! with { Status = "Archived" };
+            return Task.FromResult(Page);
+        }
+    }
+}

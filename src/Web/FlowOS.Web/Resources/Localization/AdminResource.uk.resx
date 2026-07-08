@@ -1447,6 +1447,12 @@
   <data name="PlatformContentEditor.ConfirmArchive" xml:space="preserve">
     <value>Заархівувати цю сторінку? Вона буде прихована та позначена як заархівована.</value>
   </data>
+  <data name="PlatformContentEditor.ConfirmPublish" xml:space="preserve">
+    <value>Опублікувати цю сторінку? Вона стане публічно доступною за своїм посиланням.</value>
+  </data>
+  <data name="PlatformContentEditor.EditLiveWarning" xml:space="preserve">
+    <value>Ця сторінка опублікована — збережені зміни одразу стають публічними.</value>
+  </data>
   <data name="Attendance.PageTitle" xml:space="preserve">
     <value>Відвідуваність</value>
   </data>
