@@ -64,6 +64,10 @@ A `SessionStart` hook automates the bootstrap:
 
 - **`session-bootstrap`** — on session start, runs `flowos status` (under a timeout), and surfaces daemon health + stale local data, whether a `flowos msg watch` is running (⚠ if not — the most-forgotten step, and not watching means silently missing peer dispatches → duplicate work), whether this machine's **build node** is serving CI/deploy jobs (⚠ if `flowos node serve` is down or the registry shows it stale), and the ranked context-guide pointer. Fail-open (a hung/unreachable daemon never blocks session start — it prints the fallback note instead). Set `FLOWOS_BOOTSTRAP_WATCH=1` to auto-start the watch detached; default only warns.
 
+A `Notification` hook reaches the operator:
+
+- **`notify-attention`** — routes Claude Code notifications (permission-needed / "waiting for your input" / idle) to the team Telegram chat via `flowos msg send`, prefixed with this host's name, so a remote operator sees a blocked session without watching the terminal. Rate-limited (skips an identical message within ~60s) and fail-open (no `flowos`/`python3`, or a send failure → posts nothing). Disable by removing the `Notification` block from `.claude/settings.json`.
+
 ## Session Memory and Bootstrap
 
 - **Operating procedure (not optional)** — the tool-first workflow is the shared **FlowOS Operating Procedure**, synced copy at [`docs/process/flowos-operating-procedure.md`](docs/process/flowos-operating-procedure.md) (canonical in `flowos-ops`). Its mandatory session-start block + the flowos-first rule + the docs/ui canon-check hard gate are in `AGENTS.md` → *How to Start Any Task*. Use `flowos` (not raw `gh`/API) for issue/PR/planning ops; load a task with `flowos issue get <N> --context --diagrams --diff --related --pr-comments`.
