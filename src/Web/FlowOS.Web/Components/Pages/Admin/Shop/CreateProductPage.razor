@@ -56,42 +56,31 @@
         }
 
         <section aria-label="@Localizer["CreateProduct.FormAria"]">
+            @* §4a flat line-field form (#2197): boxed FlowField/FlowInput → FlowLineField, which carries
+               the EditContext field-validation wiring from #2192, so inline validation survives 1:1. *@
             <EditForm EditContext="_editContext" OnValidSubmit="@SubmitAsync">
                 <DataAnnotationsValidator />
-                <FlowField Label="@Localizer["CreateProduct.Name"]">
-                    <FlowInput Name="product-name"
-                               @bind-Value="@_model.Name"
-                               Placeholder="@Localizer["CreateProduct.NamePlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Name)" />
-                </FlowField>
-                <FlowField Label="@Localizer["CreateProduct.Category"]">
-                    <FlowInput Name="product-category"
-                               @bind-Value="@_model.Category"
-                               Placeholder="@Localizer["CreateProduct.CategoryPlaceholder"]" />
-                    <ValidationMessage For="@(() => _model.Category)" />
-                </FlowField>
+                <FlowLineField Label="@Localizer["CreateProduct.Name"]"
+                               Name="product-name"
+                               @bind-Value="_model.Name" />
+                <FlowLineField Label="@Localizer["CreateProduct.Category"]"
+                               Name="product-category"
+                               @bind-Value="_model.Category" />
                 <FlowFieldRow>
-                    <FlowField Label="@Localizer["CreateProduct.PriceUah"]">
-                        <FlowInput Name="product-price"
+                    <FlowLineField Label="@Localizer["CreateProduct.PriceUah"]"
+                                   Name="product-price"
                                    Type="number"
-                                   @bind-Value="@_model.PriceText"
-                                   Placeholder="@Localizer["CreateProduct.PricePlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.PriceText)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateProduct.Stock"]">
-                        <FlowInput Name="product-stock"
+                                   @bind-Value="_model.PriceText" />
+                    <FlowLineField Label="@Localizer["CreateProduct.Stock"]"
+                                   Name="product-stock"
                                    Type="number"
-                                   @bind-Value="@_model.StockText"
-                                   Placeholder="@Localizer["CreateProduct.StockPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.StockText)" />
-                    </FlowField>
+                                   @bind-Value="_model.StockText" />
                 </FlowFieldRow>
-                <FlowField Label="@Localizer["CreateProduct.Status"]">
-                    <FlowSegmented Items="@StatusLabels"
-                                   ActiveIndex="@(_isAvailable ? 0 : 1)"
-                                   ActiveIndexChanged="OnStatusChanged"
-                                   Filled="true" />
-                </FlowField>
+                <FlowSegmented Label="@Localizer["CreateProduct.Status"]"
+                               Items="@StatusLabels"
+                               ActiveIndex="@(_isAvailable ? 0 : 1)"
+                               ActiveIndexChanged="OnStatusChanged"
+                               Filled="true" />
             </EditForm>
         </section>
     }

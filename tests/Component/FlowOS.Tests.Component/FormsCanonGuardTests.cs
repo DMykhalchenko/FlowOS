@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace FlowOS.Tests.Component;
@@ -26,13 +27,22 @@ public sealed class FormsCanonGuardTests
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/CreatePlatformContentPage.razor")]
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/EditPlatformContentPage.razor")]
+    // Slice E (#2197) — Commerce (Membership / Product / Order / Checkout). PlaceOrderPage is de-boxed but
+    // intentionally NOT guarded: it keeps a compact boxed qty spinner (an inline list-row control, not a
+    // §4a form line-field), the same carve-out as ClientListPage's toolbar search above.
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Shop/CreateProductPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/CreateMembershipPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Memberships/MembershipListPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Payments/CheckoutPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));
 
         Assert.Contains("<FlowLineField", content);
-        Assert.DoesNotContain("<FlowField", content);
-        Assert.DoesNotContain("<FlowInput", content);
+        // Word-boundary match: forbid the boxed <FlowField>/<FlowInput> components without false-flagging
+        // the canon two-up container <FlowFieldRow> (the §4a paired-numeric primitive, which is allowed).
+        Assert.DoesNotMatch(new Regex(@"<FlowField[\s/>]"), content);
+        Assert.DoesNotMatch(new Regex(@"<FlowInput[\s/>]"), content);
     }
 
     private static string FindRepoRoot()

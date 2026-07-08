@@ -33,38 +33,31 @@
                                   Selected="@_selectedClient"
                                   SelectedChanged="@(c => _selectedClient = c)"
                                   Label="@Localizer["Checkout.Client"]" />
-                <div class="flow-field-row">
-                    <FlowField Label="@Localizer["Checkout.OrderId"]">
-                        <FlowInput Name="checkout-order-id"
-                                   @bind-Value="_orderId"
-                                   Placeholder="@Localizer["Checkout.OrderIdPlaceholder"]" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["Checkout.AmountKopecks"]" Help="@Localizer["Checkout.AmountHelp"]">
-                        <FlowInput Name="checkout-amount"
+                @* §4a flat line-field form (#2197): the 10 boxed FlowField/FlowInput → FlowLineField
+                   line-rows; paired fields keep the two-up (vertical hairline) via FlowFieldRow. *@
+                <FlowFieldRow>
+                    <FlowLineField Label="@Localizer["Checkout.OrderId"]"
+                                   Name="checkout-order-id"
+                                   @bind-Value="_orderId" />
+                    <FlowLineField Label="@Localizer["Checkout.AmountKopecks"]"
+                                   Name="checkout-amount"
                                    Type="number"
-                                   @bind-Value="_amountText"
-                                   Placeholder="@Localizer["Checkout.AmountPlaceholder"]" />
-                    </FlowField>
-                </div>
-                <FlowField Label="@Localizer["Checkout.Description"]">
-                    <FlowInput Name="checkout-description"
-                               @bind-Value="_description"
-                               Placeholder="@Localizer["Checkout.DescriptionPlaceholder"]" />
-                </FlowField>
-                <div class="flow-field-row">
-                    <FlowField Label="@Localizer["Checkout.CallbackUrl"]">
-                        <FlowInput Name="checkout-callback"
+                                   @bind-Value="_amountText" />
+                </FlowFieldRow>
+                <p class="flow-muted flow-field-help">@Localizer["Checkout.AmountHelp"]</p>
+                <FlowLineField Label="@Localizer["Checkout.Description"]"
+                               Name="checkout-description"
+                               @bind-Value="_description" />
+                <FlowFieldRow>
+                    <FlowLineField Label="@Localizer["Checkout.CallbackUrl"]"
+                                   Name="checkout-callback"
                                    Type="url"
-                                   @bind-Value="_callbackUrl"
-                                   Placeholder="@Localizer["Checkout.UrlPlaceholder"]" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["Checkout.ReturnUrl"]">
-                        <FlowInput Name="checkout-return"
+                                   @bind-Value="_callbackUrl" />
+                    <FlowLineField Label="@Localizer["Checkout.ReturnUrl"]"
+                                   Name="checkout-return"
                                    Type="url"
-                                   @bind-Value="_returnUrl"
-                                   Placeholder="@Localizer["Checkout.UrlPlaceholder"]" />
-                    </FlowField>
-                </div>
+                                   @bind-Value="_returnUrl" />
+                </FlowFieldRow>
 
             @if (!string.IsNullOrWhiteSpace(_message))
             {

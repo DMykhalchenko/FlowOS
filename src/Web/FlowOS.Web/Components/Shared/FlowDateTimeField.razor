@@ -8,6 +8,10 @@
    popup (§5 cells) + a time control — the browser's unstyled native popover is never used there. *@
 
 <div class="dtf" @onfocusout="OnFocusOut">
+    @if (!string.IsNullOrWhiteSpace(Label))
+    {
+        <span class="dtf-label">@Label</span>
+    }
     <input type="datetime-local"
            class="flow-input dtf-native"
            name="@Name"

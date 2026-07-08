@@ -3,6 +3,17 @@
     position: relative;
 }
 
+/* §4a field label — quiet eyebrow above the trigger, matching FlowLineField / FlowSegmented so a
+   datetime field sits in a flat line-field form without an external FlowField label wrapper. */
+.dtf-label {
+    display: block;
+    padding-top: 18px;
+    margin-bottom: 8px;
+    font-family: var(--sans);
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
 /* Touch default: the native datetime-local input is canon; the desktop trigger/popup are hidden. */
 .dtf-trigger {
     display: none;

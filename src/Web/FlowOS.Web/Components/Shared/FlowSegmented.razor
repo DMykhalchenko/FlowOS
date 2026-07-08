@@ -6,7 +6,11 @@
        background + --take border & text (Без акаунту / Запросити як учня …), lines not boxes (§0).
    Items: pass as string array via Items parameter. Bind to ActiveIndex for two-way state. *@
 
-<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @Class" role="radiogroup">
+@if (!string.IsNullOrWhiteSpace(Label))
+{
+    <span class="seg-label">@Label</span>
+}
+<div class="seg @(Filled ? "seg-filled" : "") @(Divided ? "seg-divided" : "") @Class" role="radiogroup" aria-label="@Label">
     @for (var i = 0; i < Items.Length; i++)
     {
         var idx = i;
@@ -33,6 +37,12 @@
 
 @code {
     [Parameter, EditorRequired] public string[] Items { get; set; } = [];
+
+    /// <summary>Optional §4a field label rendered above the control (FlowSegmented has no floating label
+    /// of its own the way FlowLineField does). Lets a segmented field sit in a line-field form without a
+    /// per-page external-label wrapper.</summary>
+    [Parameter] public string? Label { get; set; }
+
     [Parameter] public int ActiveIndex { get; set; }
     [Parameter] public EventCallback<int> ActiveIndexChanged { get; set; }
     [Parameter] public bool Divided { get; set; }

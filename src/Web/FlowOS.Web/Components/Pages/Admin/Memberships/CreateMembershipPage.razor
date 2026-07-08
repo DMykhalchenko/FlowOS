@@ -63,13 +63,11 @@
             <section aria-label="@Localizer["CreateMembership.SelectClientAria"]">
                 <h2>@Localizer["CreateMembership.SelectClient"]</h2>
                 <div class="flow-search-row">
-                    <FlowField Label="@Localizer["CreateMembership.Search"]">
-                        <FlowInput Name="membership-client-search"
+                    <FlowLineField Label="@Localizer["CreateMembership.Search"]"
+                                   Name="membership-client-search"
                                    Value="@_clientSearch"
                                    ValueExpression="@(() => _clientSearch)"
-                                   ValueChanged="@(v => _clientSearch = v ?? string.Empty)"
-                                   Placeholder="@Localizer["CreateMembership.SearchPlaceholder"]" />
-                    </FlowField>
+                                   ValueChanged="@(v => _clientSearch = v ?? string.Empty)" />
                     <FlowButton Text="@(_isSearchingClients ? Shared["Common.Searching"] : Shared["Common.Search"])"
                                 Icon="search"
                                 Style="FlowButtonStyle.Secondary"
@@ -97,55 +95,44 @@
 
         <section aria-label="@Localizer["CreateMembership.CreateAria"]">
             <h2>@Localizer["CreateMembership.Details"]</h2>
+            @* §4a flat line-field form (#2197): boxed FlowField/FlowInput → FlowLineField; the Тип
+               segmented and the validity datetime pickers carry their own §4a labels now. *@
             <FlowForm>
-                <div class="flow-field-row">
-                    <FlowField Label="@Localizer["CreateMembership.PlanName"]">
-                        <FlowInput Name="membership-plan-name"
-                                   Value="@_planName"
-                                   ValueExpression="@(() => _planName)"
-                                   ValueChanged="@(v => _planName = v ?? string.Empty)"
-                                   Placeholder="@Localizer["CreateMembership.PlanNamePlaceholder"]" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateMembership.Kind"]">
-                        <FlowSegmented Items="@KindLabels"
-                                       ActiveIndex="@(_isUnlimited ? 1 : 0)"
-                                       ActiveIndexChanged="OnKindChanged"
-                                       Filled="true" />
-                    </FlowField>
-                </div>
+                <FlowLineField Label="@Localizer["CreateMembership.PlanName"]"
+                               Name="membership-plan-name"
+                               Value="@_planName"
+                               ValueExpression="@(() => _planName)"
+                               ValueChanged="@(v => _planName = v ?? string.Empty)" />
+                <FlowSegmented Label="@Localizer["CreateMembership.Kind"]"
+                               Items="@KindLabels"
+                               ActiveIndex="@(_isUnlimited ? 1 : 0)"
+                               ActiveIndexChanged="OnKindChanged"
+                               Filled="true" />
                 @if (!_isUnlimited)
                 {
-                    <div class="flow-field-row">
-                        <FlowField Label="@Localizer["CreateMembership.VisitCount"]">
-                            <FlowInput Name="membership-visits"
-                                       Type="number"
-                                       Value="@_visitsText"
-                                       ValueExpression="@(() => _visitsText)"
-                                       ValueChanged="@(v => _visitsText = v ?? string.Empty)"
-                                       Placeholder="@Localizer["CreateMembership.VisitCountPlaceholder"]" />
-                        </FlowField>
-                    </div>
+                    <FlowLineField Label="@Localizer["CreateMembership.VisitCount"]"
+                                   Name="membership-visits"
+                                   Type="number"
+                                   Value="@_visitsText"
+                                   ValueExpression="@(() => _visitsText)"
+                                   ValueChanged="@(v => _visitsText = v ?? string.Empty)" />
                 }
                 <div class="flow-field-range-group">
                     <div class="flow-field-range">
-                        <FlowField Label="@Localizer["CreateMembership.ValidFrom"]">
-                            <FlowDateTimeField Name="membership-valid-from"
-                                               Min="@_minDateTime"
-                                               Label="@Localizer["CreateMembership.ValidFrom"]"
-                                               Value="@_validFromText"
-                                               ValueChanged="@(v => _validFromText = v ?? string.Empty)"
-                                               ValueExpression="@(() => _validFromText)" />
-                        </FlowField>
+                        <FlowDateTimeField Name="membership-valid-from"
+                                           Min="@_minDateTime"
+                                           Label="@Localizer["CreateMembership.ValidFrom"]"
+                                           Value="@_validFromText"
+                                           ValueChanged="@(v => _validFromText = v ?? string.Empty)"
+                                           ValueExpression="@(() => _validFromText)" />
                         <span class="flow-field-range-arrow" aria-hidden="true">
                             <FlowIcon Name="chevron-right" Size="18" />
                         </span>
-                        <FlowField Label="@Localizer["CreateMembership.ValidUntil"]">
-                            <FlowDateTimeField Name="membership-valid-until"
-                                               Label="@Localizer["CreateMembership.ValidUntil"]"
-                                               Value="@_validUntilText"
-                                               ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
-                                               ValueExpression="@(() => _validUntilText)" />
-                        </FlowField>
+                        <FlowDateTimeField Name="membership-valid-until"
+                                           Label="@Localizer["CreateMembership.ValidUntil"]"
+                                           Value="@_validUntilText"
+                                           ValueChanged="@(v => _validUntilText = v ?? string.Empty)"
+                                           ValueExpression="@(() => _validUntilText)" />
                     </div>
                     <p class="flow-field-help">@Localizer["CreateMembership.StudioTime"]</p>
                 </div>
