@@ -1,0 +1,18 @@
+/* CreateClient §4a form — flat/line canon (#2195). The segmented «Тип» control carries an external
+   floating-style label (FlowLineField owns its own; FlowSegmented does not), and the phone hint that
+   was the FlowField Help slot becomes a quiet muted line under the field. */
+.cc-seg-field {
+    padding-top: 18px;
+}
+
+.cc-seg-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}
+
+.cc-hint {
+    margin: 6px 0 0;
+    font-size: var(--text-xs, 11px);
+}
