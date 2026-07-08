@@ -89,6 +89,7 @@ For doc discovery, use `docs/README.md`. For archived items, see the Archive sec
 | `architecture/domain/practitioner-first-blueprint.md` | TRC-PRACTITIONER-FIRST-001 | Practitioner-first model |
 | `architecture/domain/practitioner-infrastructure-spec.md` | TRC-PRACTITIONER-INFRA-001 | Practitioner infrastructure spec |
 | `architecture/domain/content-hub-blueprint.md` | TRC-CONTENT-HUB-001 | Content hub blueprint |
+| `architecture/domain/open-core-boundary-blueprint.md` | TRC-OPEN-CORE-BOUNDARY-001 | Open-core kernel/Pro boundary + per-layer licensing |
 | `architecture/domain/domain-scenarios-blueprint.md` | TRC-SCENARIOS-001 | Domain scenarios |
 | `architecture/domain/integration-ownership-blueprint.md` | TRC-INTEGRATIONS-OWNERSHIP-001 | Integration ownership |
 | `architecture/domain/trust-ledger-blueprint.md` | TRC-TRUST-LEDGER-001 | M6 Довіра trust ledger foundation |
