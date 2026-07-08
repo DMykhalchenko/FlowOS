@@ -1,4 +1,18 @@
 <Project>
+  <!--
+    Single source of truth for the FlowOS product version: the /VERSION file at
+    the repo root. Bump the semantic base there — every project's VersionPrefix
+    (and so InformationalVersion) picks it up on the next build. The deploy
+    pipeline (flowos-ops) reads the same file and passes it as the Containerfile
+    VERSION build-arg as "<base>+<sha>", so the deployed FLOWOS_VERSION and the
+    asset cache-bust token (#1796/#1797) both carry a real base, not 0.0.0
+    (#2262). The Containerfile's "-p:InformationalVersion=${VERSION}" overrides
+    this for the container image; VersionPrefix here keeps local/dev builds
+    consistent with the deployed base.
+  -->
+  <PropertyGroup>
+    <VersionPrefix Condition="Exists('$(MSBuildThisFileDirectory)VERSION')">$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)VERSION').Trim())</VersionPrefix>
+  </PropertyGroup>
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
