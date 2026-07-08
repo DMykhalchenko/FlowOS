@@ -11,6 +11,7 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     private readonly List<TeacherStudentEdge> _teacherEdges = [];
     private readonly List<StudentTeacherEdge> _studentEdges = [];
     private readonly List<StudentStudioEdge> _studioEdges = [];
+    private readonly List<FollowEdge> _followEdges = [];
     public int SaveChangesCallCount { get; private set; }
 
     public Task<TeacherStudentEdge?> FindTeacherEdgeAsync(PlatformActorId teacher, PlatformActorId student, CancellationToken ct)
@@ -78,6 +79,28 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
         return Task.CompletedTask;
     }
 
+    public Task<FollowEdge?> FindFollowAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken ct)
+        => Task.FromResult(_followEdges.FirstOrDefault(e => e.FollowerId == follower && e.FollowedId == followed));
+
+    public Task<IReadOnlyList<PlatformActorId>> GetFollowedActorsAsync(PlatformActorId followerId, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PlatformActorId>>(
+            _followEdges.Where(e => e.FollowerId == followerId).Select(e => e.FollowedId).ToList());
+
+    public Task<bool> IsFollowingAsync(PlatformActorId follower, PlatformActorId followed, CancellationToken ct)
+        => Task.FromResult(_followEdges.Any(e => e.FollowerId == follower && e.FollowedId == followed));
+
+    public Task AddFollowAsync(FollowEdge edge, CancellationToken ct)
+    {
+        _followEdges.Add(edge);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveFollowAsync(FollowEdge edge, CancellationToken ct)
+    {
+        _followEdges.Remove(edge);
+        return Task.CompletedTask;
+    }
+
     public Task SaveChangesAsync(CancellationToken ct)
     {
         SaveChangesCallCount++;
@@ -85,4 +108,5 @@ internal sealed class FakeEdgeRepository : IEdgeRepository
     }
 
     public IReadOnlyList<TeacherStudentEdge> TeacherEdges => _teacherEdges.AsReadOnly();
+    public IReadOnlyList<FollowEdge> FollowEdges => _followEdges.AsReadOnly();
 }
