@@ -54,6 +54,7 @@ FlowOS UI work is spec-and-mockup driven — `docs/ui/` is the design source of 
   - `gh issue create` → `flowos issue create`.
 
   The two `gh` rules are exempt only when a `--repo …/flowos-ops` argument targets the flowos-ops repo (which uses raw `gh`) — a title/body merely mentioning the repo does not exempt. For a documented daemon-down fallback, override the `gh` rules with a real leading `FLOWOS_GUARD_OFF=1 <cmd>` env assignment.
+- **`flowos-edit-guard`** (on `Edit|Write|NotebookEdit`) — inspects the edit's target file + newly-added content (never pre-existing code) and blocks AGENTS.md/CSP violations at author-time: an inline `style="…"` in a `.razor` (CSP #602 → scoped `.razor.css` class), `Moq` in a `.cs` (→ NSubstitute), a generic `throw new Exception/ArgumentException` in a `/Domain/` file (→ dot-namespaced `InvalidOperationException`), and a `[Fact/Theory(Skip=…)]` with no `#N` tracking issue. Python core (`flowos-edit-guard.py`) + `.sh`; override with a `flowos-guard:allow` marker in the edit or `FLOWOS_GUARD_OFF=1`.
 
 A `UserPromptSubmit` hook surfaces context instead of blocking:
 
