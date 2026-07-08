@@ -89,33 +89,23 @@
 
             @if (_showEditForm)
             {
-                <section class="flow-panel" aria-label="@Localizer["ClientDetail.EditAria"]">
+                <section aria-label="@Localizer["ClientDetail.EditAria"]">
                     <h2>@Localizer["ClientDetail.EditProfile"]</h2>
                     <div class="flow-form-col">
-                        <label>
-                            @Localizer["ClientDetail.FirstName"]
-                            <FlowInput Name="edit-first-name"
-                                       @bind-Value="_editFirstName"
-                                       Placeholder="@Localizer["ClientDetail.FirstName"]" />
-                        </label>
-                        <label>
-                            @Localizer["ClientDetail.LastName"]
-                            <FlowInput Name="edit-last-name"
-                                       @bind-Value="_editLastName"
-                                       Placeholder="@Localizer["ClientDetail.LastName"]" />
-                        </label>
-                        <label>
-                            @Shared["Table.Email"]
-                            <FlowInput Name="edit-email"
-                                       @bind-Value="_editEmail"
-                                       Placeholder="@Shared["Table.Email"]" />
-                        </label>
-                        <label>
-                            @Localizer["ClientDetail.Phone"]
-                            <FlowInput Name="edit-phone"
-                                       @bind-Value="_editPhone"
-                                       Placeholder="@Localizer["ClientDetail.PhoneOptionalPlaceholder"]" />
-                        </label>
+                        <FlowLineField Label="@Localizer["ClientDetail.FirstName"]"
+                                       Name="edit-first-name"
+                                       @bind-Value="_editFirstName" />
+                        <FlowLineField Label="@Localizer["ClientDetail.LastName"]"
+                                       Name="edit-last-name"
+                                       @bind-Value="_editLastName" />
+                        <FlowLineField Label="@Shared["Table.Email"]"
+                                       Name="edit-email"
+                                       Type="email"
+                                       @bind-Value="_editEmail" />
+                        <FlowLineField Label="@Localizer["ClientDetail.Phone"]"
+                                       Name="edit-phone"
+                                       Type="tel"
+                                       @bind-Value="_editPhone" />
                         <div class="flow-action-row">
                             <FlowButton Text="@(_loading ? Shared["Common.Saving"] : Localizer["ClientDetail.SaveChanges"])"
                                         Icon="save"
