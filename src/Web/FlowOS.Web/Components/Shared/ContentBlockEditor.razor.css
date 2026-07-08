@@ -35,12 +35,6 @@
     padding: var(--space-3, 0.75rem);
 }
 
-.cbe-textarea {
-    min-height: 120px;
-    resize: vertical;
-    font-family: var(--font-family-mono, monospace);
-}
-
 .cbe-level-select {
     width: auto;
     padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
