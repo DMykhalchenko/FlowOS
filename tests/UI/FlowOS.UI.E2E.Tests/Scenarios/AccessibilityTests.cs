@@ -28,8 +28,6 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
     }
 
     [Theory]
-    [InlineData("/dashboard", Theme.Light)]
-    [InlineData("/dashboard", Theme.Dark)]
     [InlineData("/admin/crm", Theme.Light)]
     [InlineData("/admin/crm", Theme.Dark)]
     [InlineData("/admin/schedule/new", Theme.Light)]
@@ -60,7 +58,7 @@ public sealed class AccessibilityTests : IClassFixture<PlaywrightFixture>
         await page.FillAsync("input[type=password], input[name=password]", password);
         await page.Locator("button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(
-            url => url.Contains("/dashboard") || url.Contains("/admin"),
+            url => url.Contains("/calendar") || url.Contains("/admin"),
             new() { Timeout = 15_000 });
     }
 }

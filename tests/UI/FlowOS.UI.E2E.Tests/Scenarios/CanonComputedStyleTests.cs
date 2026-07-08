@@ -140,7 +140,7 @@ public sealed class CanonComputedStyleTests : IClassFixture<PlaywrightFixture>
         await page.FillAsync("input[type=password], input[name=password]", password);
         await page.Locator("button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(
-            url => url.Contains("/me/feed") || url.Contains("/dashboard") || url.Contains("/admin"),
+            url => url.Contains("/me/feed") || url.Contains("/calendar") || url.Contains("/admin"),
             new() { Timeout = 15_000 });
     }
 }
