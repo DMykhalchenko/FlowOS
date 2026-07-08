@@ -6,6 +6,9 @@ ARG VERSION
 WORKDIR /src
 
 COPY FlowOS.sln ./
+# Single source of truth for the product version (#2262) — Directory.Build.props reads it into
+# VersionPrefix. The pipeline still passes VERSION=<base>+<sha> to override InformationalVersion.
+COPY VERSION ./
 COPY Directory.Build.props ./
 COPY Directory.Packages.props ./
 COPY src/ ./src/
