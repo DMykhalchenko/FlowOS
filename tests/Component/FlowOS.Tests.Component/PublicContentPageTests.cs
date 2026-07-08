@@ -44,7 +44,61 @@ public sealed class PublicContentPageTests : FlowOSTestContext
             .Add(c => c.TenantSlug, "studio1")
             .Add(c => c.Slug, "nonexistent"));
 
-        cut.WaitForAssertion(() => Assert.Contains("Page not found", cut.Markup));
+        cut.WaitForAssertion(() =>
+        {
+            // Shared /error/404-style surface inside the public shell (#2227), not an ad-hoc message.
+            var state = cut.Find(".pub-content-state");
+            Assert.Equal("404", cut.Find(".pub-content-state-code").TextContent);
+            Assert.Contains("Page not found", state.TextContent);
+            Assert.Equal("/", cut.Find(".pub-content-state-link").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void Shows_Loading_Skeleton_With_AriaBusy_Before_Fetch_Resolves()
+    {
+        _client.Gate = new TaskCompletionSource();
+
+        var cut = Render<PublicContentPage>(p => p
+            .Add(c => c.TenantSlug, "studio1")
+            .Add(c => c.Slug, "about"));
+
+        // Fetch is still pending → skeleton matching the final layout, marked aria-busy.
+        var skeleton = cut.Find(".pub-content-skeleton");
+        Assert.Equal("true", skeleton.GetAttribute("aria-busy"));
+        Assert.NotEmpty(cut.FindAll(".pub-skel"));
+
+        _client.Gate.SetResult();
+    }
+
+    [Fact]
+    public void Shows_Branded_Error_Surface_When_Fetch_Throws()
+    {
+        _client.Throw = true;
+
+        var cut = Render<PublicContentPage>(p => p
+            .Add(c => c.TenantSlug, "studio1")
+            .Add(c => c.Slug, "about"));
+
+        cut.WaitForAssertion(() =>
+        {
+            var alert = cut.Find(".pub-content-state[role='alert']");
+            Assert.Contains("Something went wrong", alert.TextContent);
+            Assert.Equal("/", cut.Find(".pub-content-state-link").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void Renders_Tenant_Name_Eyebrow_When_Present()
+    {
+        _client.Page = MakePage("about", "About Us", "Body") with { TenantName = "Zen Studio" };
+
+        var cut = Render<PublicContentPage>(p => p
+            .Add(c => c.TenantSlug, "studio1")
+            .Add(c => c.Slug, "about"));
+
+        cut.WaitForAssertion(() =>
+            Assert.Equal("Zen Studio", cut.Find(".pub-content-eyebrow").TextContent));
     }
 
     [Fact]
@@ -106,9 +160,15 @@ public sealed class PublicContentPageTests : FlowOSTestContext
     private sealed class FakePublicContentClient : IPublicContentClient
     {
         public PublicContentPageDto? Page { get; set; }
+        public bool Throw { get; set; }
+        public TaskCompletionSource? Gate { get; set; }
 
-        public Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
+        public async Task<PublicContentPageDto?> GetPublishedPageBySlugAsync(
             string tenantSlug, string slug, CancellationToken cancellationToken)
-            => Task.FromResult(Page);
+        {
+            if (Gate is not null) await Gate.Task;
+            if (Throw) throw new InvalidOperationException("content lookup failed");
+            return Page;
+        }
     }
 }

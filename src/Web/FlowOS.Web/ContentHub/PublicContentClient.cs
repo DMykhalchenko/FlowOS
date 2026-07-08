@@ -31,7 +31,9 @@ public sealed class PublicContentClient : IPublicContentClient
         try { pageSlug = Slug.Create(slug); }
         catch (InvalidOperationException) { return null; }
 
-        return await _handler.HandleAsync(
+        var page = await _handler.HandleAsync(
             new GetPublishedPageBySlugQuery(tenant.Id, pageSlug), cancellationToken).ConfigureAwait(false);
+
+        return page is null ? null : page with { TenantName = tenant.Name };
     }
 }

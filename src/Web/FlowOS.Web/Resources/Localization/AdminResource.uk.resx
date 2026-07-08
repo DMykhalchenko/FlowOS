@@ -58,60 +58,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Dashboard.Eyebrow" xml:space="preserve">
-    <value>Робочий простір</value>
-  </data>
-  <data name="Dashboard.Welcome" xml:space="preserve">
-    <value>З поверненням. Оберіть розділ для керування студією.</value>
-  </data>
-  <data name="Dashboard.WelcomeNoStudio" xml:space="preserve">
-    <value>З поверненням. Ваш обліковий запис ще не прив'язано до робочого простору студії.</value>
-  </data>
-  <data name="Dashboard.CreateStudio" xml:space="preserve">
-    <value>Створити студію</value>
-  </data>
-  <data name="Dashboard.Shortcut.CrmDesc" xml:space="preserve">
-    <value>Клієнти та стосунки</value>
-  </data>
-  <data name="Dashboard.Shortcut.ScheduleDesc" xml:space="preserve">
-    <value>Заняття та сесії</value>
-  </data>
-  <data name="Dashboard.Shortcut.BookingsDesc" xml:space="preserve">
-    <value>Бронювання та списки очікування</value>
-  </data>
-  <data name="Dashboard.Shortcut.AttendanceDesc" xml:space="preserve">
-    <value>Реєстрація та присутність</value>
-  </data>
-  <data name="Dashboard.Shortcut.ContentHubDesc" xml:space="preserve">
-    <value>Сторінки та публікації</value>
-  </data>
-  <data name="Dashboard.StudentWelcome" xml:space="preserve">
-    <value>З поверненням. Це ваш студентський простір.</value>
-  </data>
-  <data name="Dashboard.Student.Discover" xml:space="preserve">
-    <value>Пошук</value>
-  </data>
-  <data name="Dashboard.Student.DiscoverDesc" xml:space="preserve">
-    <value>Знайдіть практиків, студії та заняття</value>
-  </data>
-  <data name="Dashboard.Student.Bookings" xml:space="preserve">
-    <value>Мої бронювання</value>
-  </data>
-  <data name="Dashboard.Student.BookingsDesc" xml:space="preserve">
-    <value>Майбутні та минулі заняття</value>
-  </data>
-  <data name="Dashboard.StudioHint" xml:space="preserve">
-    <value>У вас також є робочий простір студії.</value>
-  </data>
-  <data name="Dashboard.GoToStudio" xml:space="preserve">
-    <value>Перейти до студії</value>
-  </data>
-  <data name="Dashboard.AddRole" xml:space="preserve">
-    <value>Розширте свою присутність</value>
-  </data>
-  <data name="Dashboard.AddRoleDesc" xml:space="preserve">
-    <value>Станьте вчителем або відкрийте студію.</value>
-  </data>
   <data name="ClientList.Title" xml:space="preserve">
     <value>Клієнти</value>
   </data>
@@ -732,6 +678,45 @@
   </data>
   <data name="ContentBlock.Gallery" xml:space="preserve">
     <value>Галерея</value>
+  </data>
+  <data name="ContentBlockEditor.HeadingText" xml:space="preserve">
+    <value>Текст заголовка</value>
+  </data>
+  <data name="ContentBlockEditor.HeadingLevel" xml:space="preserve">
+    <value>Рівень заголовка</value>
+  </data>
+  <data name="ContentBlockEditor.RichTextContent" xml:space="preserve">
+    <value>Форматований текст</value>
+  </data>
+  <data name="ContentBlockEditor.CtaLabel" xml:space="preserve">
+    <value>Напис кнопки</value>
+  </data>
+  <data name="ContentBlockEditor.CtaUrl" xml:space="preserve">
+    <value>URL кнопки</value>
+  </data>
+  <data name="ContentBlockEditor.EmbedUrl" xml:space="preserve">
+    <value>URL вставки</value>
+  </data>
+  <data name="ContentBlockEditor.ImageMediaRef" xml:space="preserve">
+    <value>Медіа-посилання (напр. p.abc.def)</value>
+  </data>
+  <data name="ContentBlockEditor.AltText" xml:space="preserve">
+    <value>Альтернативний текст</value>
+  </data>
+  <data name="ContentBlockEditor.Caption" xml:space="preserve">
+    <value>Підпис (необов’язково)</value>
+  </data>
+  <data name="ContentBlockEditor.GalleryMediaRef" xml:space="preserve">
+    <value>Медіа-посилання</value>
+  </data>
+  <data name="ContentBlockEditor.AddImage" xml:space="preserve">
+    <value>Додати зображення</value>
+  </data>
+  <data name="ContentBlockEditor.BlockType" xml:space="preserve">
+    <value>Тип блоку</value>
+  </data>
+  <data name="ContentBlockEditor.AddBlock" xml:space="preserve">
+    <value>Додати блок</value>
   </data>
   <data name="ScheduleList.StatusDraft" xml:space="preserve">
     <value>Чернетка</value>

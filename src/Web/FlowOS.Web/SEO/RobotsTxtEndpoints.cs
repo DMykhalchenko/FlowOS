@@ -17,7 +17,6 @@ internal static class RobotsTxtEndpoints
             Disallow: /admin/
             Disallow: /api/
             Disallow: /account/
-            Disallow: /dashboard
             Disallow: /s/*/book/
 
             Sitemap: {baseUrl}/sitemap.xml

@@ -23,7 +23,6 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
     }
 
     [Theory]
-    [InlineData("/dashboard")]
     [InlineData("/admin/crm")]
     [InlineData("/admin/schedule/new")]
     public async Task AuthenticatedPage_AllInteractiveElements_Meet44pxTouchTarget(string path)
@@ -52,7 +51,7 @@ public sealed class TouchTargetTests : IClassFixture<PlaywrightFixture>
         await page.FillAsync("input[type=password], input[name=password]", password);
         await page.Locator("button[type=submit]").ClickAsync();
         await page.WaitForURLAsync(
-            url => url.Contains("/dashboard") || url.Contains("/admin"),
+            url => url.Contains("/calendar") || url.Contains("/admin"),
             new() { Timeout = 15_000 });
     }
 }

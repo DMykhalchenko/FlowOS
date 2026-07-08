@@ -11,6 +11,9 @@ public sealed record PublicContentPageDto(
     string? OgImageUrl,
     DateTimeOffset? PublishedAt)
 {
+    /// <summary>Owning studio/tenant display name, composed by the client for public branding chrome (#2227). Not part of the ContentHub aggregate.</summary>
+    public string? TenantName { get; init; }
+
     public static PublicContentPageDto From(ContentPage page) => new(
         page.Slug.Value,
         page.Title,
