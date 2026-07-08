@@ -1303,7 +1303,8 @@ a {
     gap: 12px;
 }
 
-.flow-search-row .flow-field {
+.flow-search-row .flow-field,
+.flow-search-row .lf {
     margin-bottom: 0;
 }
 
