@@ -37,7 +37,7 @@
     }
     else
     {
-        <section class="flow-panel" aria-label="@Localizer["EditContent.EditAria"]">
+        <section aria-label="@Localizer["EditContent.EditAria"]">
             <div class="flow-field-row flow-field-row-meta">
                 <span class="@BadgeClass(_page.Status)">@_page.Status</span>
                 <span class="flow-muted">@Localizer["EditContent.UpdatedAt", _page.UpdatedAt.ToString("d MMM yyyy")]</span>
@@ -46,40 +46,29 @@
             <EditForm Model="@_model" OnValidSubmit="@SaveAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    <FlowField Label="@Localizer["EditContent.FieldTitle"]">
-                        <FlowInput Name="content-title"
-                                   @bind-Value="@_model.Title"
-                                   Placeholder="@Localizer["EditContent.TitlePlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Title)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["EditContent.Slug"]">
-                        <FlowInput Name="content-slug"
-                                   @bind-Value="@_model.Slug"
-                                   Placeholder="@Localizer["EditContent.SlugPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Slug)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["EditContent.Blocks"]">
+                    <FlowLineField Label="@Localizer["EditContent.FieldTitle"]"
+                                   Name="content-title"
+                                   @bind-Value="_model.Title" />
+                    <FlowLineField Label="@Localizer["EditContent.Slug"]"
+                                   Name="content-slug"
+                                   @bind-Value="_model.Slug" />
+                    <div class="cf-blocks">
+                        <span class="cf-blocks-label">@Localizer["EditContent.Blocks"]</span>
                         <ContentBlockEditor Blocks="@_blocks" Disabled="@_isMutating" />
-                    </FlowField>
+                    </div>
 
                     <details class="flow-details">
                         <summary class="flow-muted">@Localizer["EditContent.SeoSummary"]</summary>
                         <div class="flow-details-content">
-                            <FlowField Label="@Localizer["EditContent.MetaTitle"]">
-                                <FlowInput Name="content-meta-title"
-                                           @bind-Value="@_model.MetaTitle"
-                                           Placeholder="@Localizer["EditContent.MetaTitlePlaceholder"]" />
-                            </FlowField>
-                            <FlowField Label="@Localizer["EditContent.MetaDescription"]">
-                                <FlowInput Name="content-meta-description"
-                                           @bind-Value="@_model.MetaDescription"
-                                           Placeholder="@Localizer["EditContent.MetaDescriptionPlaceholder"]" />
-                            </FlowField>
-                            <FlowField Label="@Localizer["EditContent.OgImageUrl"]">
-                                <FlowInput Name="content-og-image"
-                                           @bind-Value="@_model.OgImageUrl"
-                                           Placeholder="@Localizer["EditContent.OgImagePlaceholder"]" />
-                            </FlowField>
+                            <FlowLineField Label="@Localizer["EditContent.MetaTitle"]"
+                                           Name="content-meta-title"
+                                           @bind-Value="_model.MetaTitle" />
+                            <FlowLineField Label="@Localizer["EditContent.MetaDescription"]"
+                                           Name="content-meta-description"
+                                           @bind-Value="_model.MetaDescription" />
+                            <FlowLineField Label="@Localizer["EditContent.OgImageUrl"]"
+                                           Name="content-og-image"
+                                           @bind-Value="_model.OgImageUrl" />
                         </div>
                     </details>
 
@@ -98,7 +87,7 @@
             </EditForm>
         </section>
 
-        <section class="flow-panel" aria-label="@Localizer["EditContent.LifecycleAria"]">
+        <section class="cf-lifecycle" aria-label="@Localizer["EditContent.LifecycleAria"]">
             <h2>@Localizer["EditContent.Lifecycle"]</h2>
             <div class="flow-action-row">
                 @if (_page.Status == "Draft")

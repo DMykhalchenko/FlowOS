@@ -31,21 +31,16 @@
             <EditForm EditContext="_editContext" OnValidSubmit="@CreateAsync">
                 <DataAnnotationsValidator />
                 <FlowForm>
-                    <FlowField Label="@Localizer["CreateContent.FieldTitle"]">
-                        <FlowInput Name="content-title"
-                                   @bind-Value="@_model.Title"
-                                   Placeholder="@Localizer["CreateContent.TitlePlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Title)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateContent.Slug"]">
-                        <FlowInput Name="content-slug"
-                                   @bind-Value="@_model.Slug"
-                                   Placeholder="@Localizer["CreateContent.SlugPlaceholder"]" />
-                        <ValidationMessage For="@(() => _model.Slug)" />
-                    </FlowField>
-                    <FlowField Label="@Localizer["CreateContent.Blocks"]">
+                    <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
+                                   Name="content-title"
+                                   @bind-Value="_model.Title" />
+                    <FlowLineField Label="@Localizer["CreateContent.Slug"]"
+                                   Name="content-slug"
+                                   @bind-Value="_model.Slug" />
+                    <div class="cf-blocks">
+                        <span class="cf-blocks-label">@Localizer["CreateContent.Blocks"]</span>
                         <ContentBlockEditor Blocks="@_blocks" Disabled="@_isLoading" />
-                    </FlowField>
+                    </div>
 
                     @if (!string.IsNullOrWhiteSpace(_message))
                     {

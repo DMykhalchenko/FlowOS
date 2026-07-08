@@ -19,6 +19,13 @@ public sealed class FormsCanonGuardTests
     // Slice G (#2199) — Notifications compose (the FlowSelect channel/template pickers stay — desktop
     // washi listbox is #2203; the guard only forbids the boxed FlowField/FlowInput pair).
     [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Notifications/NotificationsPage.razor")]
+    // Slice F (#2198) — Content (Admin + ContentHub). Multiline block bodies use FlowTextarea (#2202)
+    // via ContentBlockEditor; the ContentHub bespoke ch-editor-shell is kept (FlowCreatePanel re-wrap is
+    // a separate structural follow-up).
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Content/CreateContentPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Admin/Content/EditContentPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/CreatePlatformContentPage.razor")]
+    [InlineData("src/Web/FlowOS.Web/Components/Pages/Practitioner/ContentHub/EditPlatformContentPage.razor")]
     public void MigratedForm_UsesFlowLineField_NotBoxedFlowFieldOrInput(string relativePath)
     {
         var content = File.ReadAllText(Path.Combine(FindRepoRoot(), relativePath));

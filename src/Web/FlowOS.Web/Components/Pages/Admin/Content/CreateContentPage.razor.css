@@ -1,0 +1,12 @@
+/* Content create form — flat/line canon (#2198). The blocks editor is non-input content, so it carries
+   an external floating-style label (FlowLineField owns its own). */
+.cf-blocks {
+    padding-top: 18px;
+}
+
+.cf-blocks-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: var(--text-xs, 11px);
+    color: var(--sumi-3);
+}

@@ -34,20 +34,14 @@ else
         @* ── Title + Slug fields ──────────────────────────────────────── *@
         <EditForm Model="@_model" OnValidSubmit="@CreateAsync" class="ch-meta-form" id="ch-meta">
             <DataAnnotationsValidator />
-            <FlowField Label="@Localizer["CreateContent.FieldTitle"]">
-                <FlowInput Name="page-title"
-                           @bind-Value="@_model.Title"
-                           @bind-Value:after="@DeriveSlug"
-                           Placeholder="@Localizer["CreateContent.TitlePlaceholder"]" />
-                <ValidationMessage For="@(() => _model.Title)" />
-            </FlowField>
-            <FlowField Label="@Localizer["CreateContent.Slug"]">
-                <FlowInput Name="page-slug"
-                           @bind-Value="@_model.Slug"
-                           @bind-Value:after="@OnSlugEdited"
-                           Placeholder="@Localizer["CreateContent.SlugPlaceholder"]" />
-                <ValidationMessage For="@(() => _model.Slug)" />
-            </FlowField>
+            <FlowLineField Label="@Localizer["CreateContent.FieldTitle"]"
+                           Name="page-title"
+                           @bind-Value="_model.Title"
+                           @bind-Value:after="DeriveSlug" />
+            <FlowLineField Label="@Localizer["CreateContent.Slug"]"
+                           Name="page-slug"
+                           @bind-Value="_model.Slug"
+                           @bind-Value:after="OnSlugEdited" />
         </EditForm>
 
         @* ── Block drum ───────────────────────────────────────────────── *@
