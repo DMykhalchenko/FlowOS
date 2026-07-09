@@ -123,8 +123,13 @@
     position: relative;
     transform-style: preserve-3d;
     transform-origin: 50% 50%;
+    /* The row names its own view timeline so its LINE can ride it too. An anonymous view(block) on the
+       ::after would take the PSEUDO-ELEMENT as the subject — the line sits ~45px below the row's
+       centre, so it would light and widen when the row's BOTTOM EDGE crossed the scrollport centre,
+       half a row late (measured: peak at dy = −46px). Row and line must share one progress. */
+    view-timeline: --fd-row block;
     animation: fd-depth linear both;
-    animation-timeline: view(block);
+    animation-timeline: --fd-row;
     animation-range: cover 0% cover 100%;
 }
 
@@ -135,25 +140,33 @@
    rotateX(0)), and ride off behind the nav-dock at the bottom. NO translateZ: perspective-Z pull would
    drag receding rows toward the centre faster than they shrink, so they overlap (#1943 follow-up) —
    rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide.
-   The SCALE component stays close to 1 at the rollers (#2285, smith): a row nearing the top/bottom of
-   the scrollport is the same line curling away, not a narrower column. The curl (rotateX under the
-   container perspective) and the fade carry the volume — width barely converges. Any scale < 1 keeps
-   the transformed box inside the layout box, so the no-overlap guarantee of #2279 still holds. */
+   The SCALE barely narrows the row (#2285/#2290): measured off the brand эталон
+   (brand-assets/pages/flow-feeds.png) the row's content width goes 1.00 → .93 → .87 → .85 and then
+   PLATEAUS — a receding row is the same line curling over the roller, not a narrower column. Depth is
+   carried by the line's convergence (fd-line) and the fade, not by shrinking the row. Any scale < 1
+   keeps the transformed box inside the layout box, so the no-overlap guarantee of #2279 still holds.
+   A row step is ≈ 10% of the cover range (row ≈ 88px; range = scrollport 790 + row ≈ 866px), so the
+   эталон's ±1/±2/±3 rows land at 40/60, 30/70 and 19/81 percent — the keyframes sit on those marks. */
 @keyframes fd-depth {
-    0%   { transform: rotateX(48deg)  scale(.88); opacity: .16; }
-    20%  { transform: rotateX(30deg)  scale(.94); opacity: .40; }
-    38%  { transform: rotateX(0)      scale(.98); opacity: .90; }
+    0%   { transform: rotateX(48deg)  scale(.85); opacity: .16; }
+    19%  { transform: rotateX(40deg)  scale(.85); opacity: .30; }
+    30%  { transform: rotateX(28deg)  scale(.87); opacity: .52; }
+    40%  { transform: rotateX(0)      scale(.93); opacity: .82; }
     44%  { transform: rotateX(0)      scale(1);   opacity: 1; }
     56%  { transform: rotateX(0)      scale(1);   opacity: 1; }
-    62%  { transform: rotateX(0)      scale(.98); opacity: .90; }
-    80%  { transform: rotateX(-30deg) scale(.94); opacity: .40; }
-    100% { transform: rotateX(-48deg) scale(.88); opacity: .16; }
+    60%  { transform: rotateX(0)      scale(.93); opacity: .82; }
+    70%  { transform: rotateX(-28deg) scale(.87); opacity: .52; }
+    81%  { transform: rotateX(-40deg) scale(.85); opacity: .30; }
+    100% { transform: rotateX(-48deg) scale(.85); opacity: .16; }
 }
 
-/* Perspective LINE — the separator below each item carries the barrel perspective through its WIDTH:
-   wide + take-lit at the scrollport centre (the «зараз» focus), converging (narrow) + quiet as the
-   item recedes to the rim (canon §6a: "lines converge and thin as they recede"). The item's vertical
-   axis stays put; the line does the work. One line per item, driven by the view() timeline. */
+/* Perspective LINE — X_N (smith's vanishing-point sketch, #2290). Every feed-item is a row expressed
+   by its bottom line (canon §0 line law: lines, not boxes), and that line's LENGTH is the row's
+   projection onto the vanishing point — B above the drum's axis, C below. X₀ (the centred «зараз»
+   focus) is the longest and take-lit; the line shortens, stays CENTRED, and quiets as the row recedes
+   toward either rim. This convergence — not the row's scale — is what carries the barrel's depth
+   (canon §6a: "bottom border … whose width converges as the row recedes"). Driven by the same
+   view() timeline as fd-depth. */
 .fd-item::after {
     content: '';
     position: absolute;
@@ -161,22 +174,30 @@
     bottom: calc(var(--space-2) * -0.5);
     transform: translateX(-50%);
     height: 1px;
-    width: 90%;
+    width: 86%;
     background: var(--line-1);
     pointer-events: none;
     animation: fd-line linear both;
-    animation-timeline: view(block);
+    /* The ROW's timeline, never the line's own — see .fd-item. */
+    animation-timeline: --fd-row;
     animation-range: cover 0% cover 100%;
 }
 
-/* Every feed-item is a row expressed by its BOTTOM BORDER (canon §0 line law: lines, not boxes). The
-   border holds a constant width — the barrel's rotateX already foreshortens it as the row recedes, so
-   it needs no width convergence of its own. The «зараз» focus is expressed ONLY by its bottom border
-   lighting up to the take line + glow; quiet --line-1 elsewhere. */
+/* Widths are DECLARED, and the pseudo-element rides its row's transform — so what lands on screen is
+   declared × the row's fd-depth scale. Эталон targets (rendered, brand-assets/pages/flow-feeds.png):
+   86% at the focus → 68% → 53% → 39% one/two/three rows out, then a plateau. Declared values below
+   are those targets divided by the row scale at the same keyframe offset (86/1 · 73/.93 · 61/.87 ·
+   46/.85), placed on the same ±10%-per-row marks as fd-depth. */
 @keyframes fd-line {
-    0%, 44%   { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
-    50%       { background: var(--take);   box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
-    56%, 100% { background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    0%   { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    19%  { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    30%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    40%  { width: 73%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    50%  { width: 86%; height: 2px; background: var(--take);   box-shadow: 0 0 9px var(--take-glow); opacity: 1; }
+    60%  { width: 73%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .7; }
+    70%  { width: 61%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .6; }
+    81%  { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
+    100% { width: 46%; height: 1px; background: var(--line-1); box-shadow: 0 0 6px transparent; opacity: .5; }
 }
 
 /* The belt owns depth + the single centred focus line. Cards render with BeltManaged=true, so FlowCard
