@@ -66,6 +66,15 @@ For non-trivial domain work, identify in order:
 
 Only then consider persistence, API, and UI. Do not start from database tables, EF migrations, CRUD pages, DTOs, or UI forms.
 
+Before proposing a non-trivial domain or module-boundary change, read the derived diagrams instead of reconstructing the model by opening projects cold:
+
+- `.tmp/flowos/diagrams/modules/<Module>.mmd` — the module's domain class diagram: aggregates, value objects, inheritance, and the events each type raises.
+- `.tmp/flowos/diagrams/module-dependency-graph.mmd` — the cross-module dependency graph, derived from real `.csproj` `ProjectReference` edges. It shows the boundary the architecture tests enforce, so a proposed reference that would add an edge here is visible before it is written.
+
+Generate them with `flowos diagram generate <Module>` / `--all`; `flowos diagram list` shows what exists. They are **derived, host-local artifacts** under `.tmp/` — never committed, so a fresh clone has none and you generate the ones you need.
+
+**Freshness contract.** A diagram that no longer describes the code is worse than none, because it is trusted. When a change touches a module's domain types, regenerate that module's class diagram before you rely on it again or cite it in review. The cross-module graph needs no such care — `flowos context rebuild` regenerates it on every commit. `flowos diagram check [<Module>…]` reports any *generated* diagram whose sources have moved on (exit 2 on findings, `--fix` to regenerate); a diagram you never generated is not drift. The pre-commit hook runs the check for the modules whose domain files are staged — non-blocking, `FLOWOS_HOOK_DIAGRAM=1` to enforce.
+
 Layering: Domain → Application → Infrastructure → UI.
 
 - `src/BuildingBlocks/` — shared kernel. Only primitives, `TenantId`, and cross-cutting contracts. No business logic.
@@ -125,7 +134,7 @@ Every agent-driven implementation task follows this sequence:
 1. **`flowos issue start <N>`** — creates/switches to the correct branch idempotently, detects dirty trees, writes `.tmp/flowos/work-context/<N>.json`, and sets work context in the daemon.
 2. **Implement** — read `docs/process/context-routing.md`; load only the documentation relevant to the task. Respect the [Architecture Rules](#architecture-rules) order.
 3. **Review** — run `/code-review` before committing; `/security-review` for security-sensitive changes; `/verify` if runtime behaviour changed. Resolve findings.
-4. **Commit** — gates are **non-blocking by default**: build and tests never block `commit`/`push`. The pre-commit hook runs only fast, security-relevant checks (gitleaks secret scan + a fast `dotnet format whitespace --folder` of staged files — the full `dotnet format --verify-no-changes` with style + analyzers is the CI gate on push); the pre-push hook skips local CI. Build + tests run on push via the **daemon pipeline**, which reports the `flowos/ci` check on the PR. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`); both are stamp-cached (detail in the `flowos-build` skill). Never use `--no-verify`.
+4. **Commit** — gates are **non-blocking by default**: build and tests never block `commit`/`push`. The pre-commit hook runs only fast checks (gitleaks secret scan + a fast `dotnet format whitespace --folder` of staged files — the full `dotnet format --verify-no-changes` with style + analyzers is the CI gate on push — plus `flowos diagram check` when domain or `.csproj` files are staged, and `flowos ui canon-check --staged` when `src/Web/**` is); the pre-push hook skips local CI. Build + tests run on push via the **daemon pipeline**, which reports the `flowos/ci` check on the PR. Opt in to local synchronous gates with `FLOWOS_HOOK_BUILD=1` (pre-commit `./dev.ps1 fast`) or `FLOWOS_HOOK_CI=1` (pre-push `./dev.ps1 ci`); both are stamp-cached (detail in the `flowos-build` skill). Never use `--no-verify`.
 5. **`flowos issue finish <N>`** — pushes the branch and opens the PR via `flowos pr open`.
 
 **Daemon unavailable fallback**: create a branch manually (`git switch -c <prefix>/<slug>-<N>`), implement, commit, and push. Open the PR via `flowos pr open` (if the daemon is reachable for PR creation only) or `gh pr create --template .github/pull_request_template.md` as a last resort. Mark output `Manual Verification Required`.

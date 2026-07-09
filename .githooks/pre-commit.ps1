@@ -147,6 +147,42 @@ $allStagedFiles = & git diff --cached --name-only 2>$null
 $compilableExts = @('.cs', '.razor', '.csproj', '.props', '.targets')
 $hasCompilable = $allStagedFiles | Where-Object { $compilableExts -contains [IO.Path]::GetExtension($_).ToLower() }
 
+# Diagram-drift gate (#2292): a module's class diagram under .tmp/flowos/diagrams/modules/
+# describes its domain model, and once it stops matching the code it is worse than nothing
+# because it is trusted. So a staged change to a module's domain types re-checks that module's
+# diagram. Same shape as the canon gate below: NON-BLOCKING warn by default, hard block with
+# FLOWOS_HOOK_DIAGRAM=1.
+#
+# Scoped to the touched modules on purpose. A bare `flowos diagram check` is repo-global, so
+# drift in a module this commit never touched would warn (or, under enforcement, block) — and
+# the cross-module dependency graph would trip it on every .csproj edge change, since that
+# graph is regenerated seconds later by the `context rebuild` at the tail of this hook. Neither
+# is a commit-time problem for the author. `.csproj` therefore does not trigger this gate.
+#
+# Note: `flowos diagram check` resolves the repo from the CLI config's RepoRoot, not from the
+# tree being committed — the same coupling `flowos context rebuild` below already relies on. On
+# a host whose RepoRoot points at a different checkout, this gate inspects that one.
+$stagedDomainFiles = $allStagedFiles | Where-Object { $_ -like "src/Modules/*/FlowOS.Modules.*.Domain/*.cs" }
+# @(...) forces an array: a single staged module collapses to a scalar string, and splatting a
+# string (`@touchedModules`) would pass it character-by-character — `check C R M`, not `check CRM`.
+$touchedModules = @($stagedDomainFiles | ForEach-Object { ($_ -split '/')[2] } | Sort-Object -Unique)
+if ($touchedModules -and $flowosCmd) {
+    Write-Host "FlowOS pre-commit: diagram check ($($touchedModules -join ', '))"
+    & flowos diagram check @touchedModules
+    $diagramExit = $LASTEXITCODE
+    # Mutation-safety exit codes (AGENTS.md): 0 clean, 1 tool/daemon error, 2 findings.
+    if ($diagramExit -eq 2) {
+        $fixCmd = "flowos diagram check --fix $($touchedModules -join ' ')"
+        if ($env:FLOWOS_HOOK_DIAGRAM -eq "1") {
+            throw "FlowOS pre-commit: diagram check BLOCKED this commit (FLOWOS_HOOK_DIAGRAM=1). Regenerate with '$fixCmd', then commit again. Do not bypass with --no-verify."
+        }
+        Write-Host "FlowOS pre-commit: a changed module's class diagram no longer matches its domain types — run '$fixCmd' before relying on it or citing it in review. Non-blocking; set FLOWOS_HOOK_DIAGRAM=1 to enforce." -ForegroundColor Yellow
+    }
+    elseif ($diagramExit -eq 1) {
+        Write-Host "FlowOS pre-commit: diagram check unavailable (tool error) — skipped." -ForegroundColor DarkGray
+    }
+}
+
 # Canon-check gate (#2258): flag staged src/Web UI changes whose docs/ui canon wasn't
 # touched. NON-BLOCKING warn by default (like the build gate) so iterative UI commits
 # aren't stalled; opt in to a hard block with FLOWOS_HOOK_CANON=1. Only when the CLI is
