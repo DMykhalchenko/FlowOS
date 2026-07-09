@@ -41,8 +41,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
 | `/account/sign-out` | `Account/SignOutPage.razor` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — ⚠️ outside every facet's settings ring, tracked for fold-in in #2312 |
-| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) — ⚠️ outside every facet's settings ring, tracked for fold-in in #2312 |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — a deep-link fallback (#1890) that redirects into the `/me/settings` ring; verified in #2312, not a violation |
+| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) — ⚠️ retired in #2312 (Вигляд lives in the header only, decision #2132; no ring category to redirect into) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | auth |
 
@@ -76,7 +76,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/me/membership` | `Student/MyMembershipPage.razor` | auth |
 | `/me/history` | `Student/MyHistoryPage.razor` | auth |
 | `/me/settings` | `Student/SettingsPage.razor` | auth |
-| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — ⚠️ duplicate of a settings ring tab, tracked for unification in #2312 |
+| `/me/settings/disciplines` | `Student/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — not a duplicate (verified in #2312): the canonical first-run hard-gate full-page surface (`DisciplineGate`, its own 3-item locked drum), distinct from the ring's inline `disciplines` tab used for post-onboarding edits |
 | `/me/event/{SlotId:guid}` | `Student/EventDetailPage.razor` | auth |
 | `/me/reflection/{OccurrenceId:guid}` | `Student/TrustReflectionPage.razor` | auth |
 
@@ -95,8 +95,8 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/practitioner/instructors/new` | `Practitioner/CreateStudioInstructorPage.razor` | auth — drill-in from `/practitioner/venues` (`VenuesPage.razor`), itself a canon-sanctioned drill-in |
 | `/practitioner/media-library` | `Practitioner/MediaLibraryPage.razor` | auth — ⚠️ **orphaned**: zero inbound links from any nav/shell/ring. Tracked in #2311 |
 | `/practitioner/settings` | `Practitioner/SettingsPage.razor` | auth |
-| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — ⚠️ duplicate of a settings ring tab, tracked for unification in #2312 |
-| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — ⚠️ standalone route outside the settings ring, tracked in #2312 |
+| `/practitioner/settings/disciplines` | `Practitioner/DisciplinesSettingsPage.razor` | auth (overrides to `MainLayout`) — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=disciplines`; verified in #2312, not a violation |
+| `/practitioner/settings/practice` | `Practitioner/PracticeSettingsPage.razor` (practice qualities, rehomed from the retired edit-form) | auth — a deep-link fallback (#1890) redirecting into `/practitioner/settings?active=practice`; verified in #2312, not a violation |
 | `/practitioner/content` | `Practitioner/ContentHub/PractitionerContentHubPage.razor` | auth — canon-documented (page-canon.md §5a: "Контент-хаб" reached via gear → settings), not a nav-dock addition |
 | `/practitioner/content/new` | `Practitioner/ContentHub/CreatePlatformContentPage.razor` | auth |
 | `/practitioner/content/{Id:guid}` | `Practitioner/ContentHub/EditPlatformContentPage.razor` | auth |
@@ -146,9 +146,9 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/admin/content/new` | `Admin/Content/CreateContentPage.razor` | gate / auth |
 | `/admin/content/{Id:guid}` | `Admin/Content/EditContentPage.razor` | gate / auth |
 | `/admin/settings` | `Admin/Settings/SettingsPage.razor` | `MainLayout` / **staff** |
-| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** — ⚠️ standalone route outside the settings ring, tracked in #2312 |
-| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** — ⚠️ standalone route outside the settings ring, tracked in #2312 |
-| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth — ⚠️ standalone route outside the settings ring, tracked in #2312 |
+| `/admin/settings/studio` | `Admin/Settings/StudioSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=studio`; verified in #2312, not a violation |
+| `/admin/settings/disciplines` | `Admin/Settings/DisciplinesSettingsPage.razor` | `MainLayout` / **staff** — a deep-link fallback (#1890) redirecting into `/admin/settings?active=disciplines`; verified in #2312, not a violation |
+| `/admin/settings/telegram` | `Admin/Settings/Telegram/TelegramSettingsPage.razor` | gate / auth — a deep-link fallback (#1890) redirecting into `/admin/settings?active=telegram`; verified in #2312, not a violation |
 
 ## Notes on completeness
 
