@@ -4,36 +4,30 @@
 |---|---|
 | **Route** | `/practitioner/settings/disciplines` |
 | **Page file** | `src/Web/FlowOS.Web/Components/Pages/Practitioner/DisciplinesSettingsPage.razor` |
-| **Layout** | `MainLayout` (overrides the folder's `PractitionerGateLayout` — this page IS the gate's own destination, so it must render outside the gate to avoid a redirect loop) |
-| **Auth** | auth (`[Authorize]` on the page + `AuthorizationPolicies.Practitioner` inherited from `Pages/Practitioner/_Imports.razor`) |
-| **Archetype** | Tenant-Mobile/Desktop — settings surface (category-drum + contextual dock + Guide, page-canon §5a) |
-| **Mockup** | [`mockup.html`](mockup.html) |
+| **Layout** | `MainLayout` — explicit override of the folder's `PractitionerGateLayout` (`Practitioner/_Imports.razor`). Still required for the same reason as before #1890: `PractitionerGateLayout` redirects here (`/practitioner/settings/disciplines`) when its own hard gate is active — if this page inherited that layout, the layout's own gate check would redirect back to itself in a loop. |
+| **Auth** | auth (page's own `[Authorize]` + `AuthorizationPolicies.Practitioner` inherited from `Pages/Practitioner/_Imports.razor` — both apply) |
+| **Archetype** | deep-link fallback (no UI archetype — the page renders nothing) |
+| **Mockup** | *(none — pure redirect, nothing to mock; `mockup.html` in this folder documents the pre-#1890 full-render surface and is historical only)* |
 | **Эталон** | page-canon §5a (onboarding-gate = settings surface, not a separate wizard) |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | deep-link fallback (#1890) |
 
 ## Purpose
 
-The Teacher-role activation/soft-gate surface (page-canon §5a "Роль і студії"): select disciplines from the taxonomy, save to activate the practitioner role and unlock the rest of the shell. Reuses the same `DisciplineGate` component as the first-run hard gate, parameterized with `CloseTarget="/practitioner/profile"`.
+Not a content-rendering page. `/practitioner/settings/disciplines` is a **deep-link fallback**: disciplines editing (the Teacher-role activation/soft-gate surface, page-canon §5a "Роль і студії") now lives only inside `/practitioner/settings` (the ring/`SettingsShell` surface, `disciplines` category). This route exists so external/legacy links and the folder's own gate-redirect target keep resolving; on load it immediately client-side-navigates to `/practitioner/settings?active=disciplines`.
 
 ## Component inventory
 
-`DisciplineGate` (single composed component — chip taxonomy, save action, hard-gate banner variant) — no other page-level markup; everything is delegated.
+None — the page renders nothing, it only redirects.
 
 ## Behaviour
 
-On load, resolves the actor's practitioner profile; if none exists, redirects to `/activate` (the true first-run flow lives there, not here). Populates `_selected` from the profile's current disciplines, fetches the taxonomy, and renders `DisciplineGate`. Toggling a chip adds/removes it from `_selected`. Save calls `SetDisciplinesAsync` then `ActivateProfileAsync`, clears the hard-gate state (`ShellGate.SetHardGate(false)`), and navigates to `/practitioner/profile`.
+`OnInitialized` unconditionally calls `Nav.NavigateTo("/practitioner/settings?active=disciplines")`. No query-string forwarding (unlike `/account/settings/security`'s equivalent redirect, which forwards its own query string for an OAuth-link status banner) — there is no comparable inbound-param use case here.
 
 ## Required states (page-canon §8)
 
-| State | Handling |
-|---|---|
-| initial loading | Plain `<p aria-busy="true">` loading text (no skeleton) while resolving profile + taxonomy |
-| no profile | Redirect to `/activate` before any render (not a page-level empty-state) |
-| hard-gate active | `DisciplineGate`'s `HardGate` prop drives a locked-surface banner (per page-canon §5a: dock/other categories dimmed until saved) |
-| validation/mutation failure | `Error` prop surfaces the domain error inline inside `DisciplineGate`; component stays on-screen, editable |
-| mutation success | Navigates away to `/practitioner/profile` — no inline success state |
+N/A — the route never renders; there is nothing to have a loading/empty/error state.
 
 ## Discrepancies / backlog
 
-- No distinct empty-state if the taxonomy itself returns zero entries — `DisciplineGate` is trusted to handle that internally; not verified from this page alone.
-- Layout override (`MainLayout` instead of the folder's `PractitionerGateLayout`) is intentional and correct (avoids the gate redirecting to itself) but is easy to miss when reading route tables in isolation — worth a one-line comment in code pointing here.
+- Uses `NavigateTo` without `replace: true`, unlike the equivalent `/account/settings/security` redirect — the fallback route lingers in browser history, so back-navigation from `/practitioner/settings?active=disciplines` returns here and bounces forward again instead of leaving the deep-link hop out of the history stack. Minor UX nit, not a correctness bug.
+- `mockup.html` in this folder still shows the pre-#1890 `DisciplineGate`-rendered surface — kept for historical reference, not a current design target.
