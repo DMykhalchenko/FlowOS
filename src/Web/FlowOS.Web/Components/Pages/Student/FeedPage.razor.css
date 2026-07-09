@@ -134,16 +134,20 @@
    full-size undistorted «зараз» focus at the scrollport centre (a short readable band 44–56% stays
    rotateX(0)), and ride off behind the nav-dock at the bottom. NO translateZ: perspective-Z pull would
    drag receding rows toward the centre faster than they shrink, so they overlap (#1943 follow-up) —
-   rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide. */
+   rotateX + scale foreshorten each row IN PLACE, so rows only shrink into gaps, never collide.
+   The SCALE component stays close to 1 at the rollers (#2285, smith): a row nearing the top/bottom of
+   the scrollport is the same line curling away, not a narrower column. The curl (rotateX under the
+   container perspective) and the fade carry the volume — width barely converges. Any scale < 1 keeps
+   the transformed box inside the layout box, so the no-overlap guarantee of #2279 still holds. */
 @keyframes fd-depth {
-    0%   { transform: rotateX(48deg)  scale(.68); opacity: .16; }
-    20%  { transform: rotateX(30deg)  scale(.80); opacity: .40; }
-    38%  { transform: rotateX(0)      scale(.95); opacity: .90; }
+    0%   { transform: rotateX(48deg)  scale(.88); opacity: .16; }
+    20%  { transform: rotateX(30deg)  scale(.94); opacity: .40; }
+    38%  { transform: rotateX(0)      scale(.98); opacity: .90; }
     44%  { transform: rotateX(0)      scale(1);   opacity: 1; }
     56%  { transform: rotateX(0)      scale(1);   opacity: 1; }
-    62%  { transform: rotateX(0)      scale(.95); opacity: .90; }
-    80%  { transform: rotateX(-30deg) scale(.80); opacity: .40; }
-    100% { transform: rotateX(-48deg) scale(.68); opacity: .16; }
+    62%  { transform: rotateX(0)      scale(.98); opacity: .90; }
+    80%  { transform: rotateX(-30deg) scale(.94); opacity: .40; }
+    100% { transform: rotateX(-48deg) scale(.88); opacity: .16; }
 }
 
 /* Perspective LINE — the separator below each item carries the barrel perspective through its WIDTH:
