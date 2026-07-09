@@ -11,6 +11,39 @@ Use this skill for ANY task that creates or modifies `src/Web/**` UI: new pages,
 
 Placement and interaction are design decisions, not side effects of writing HTML. Produce the rationale FIRST (Step 1), then code. If you cannot justify a placement, check the references or ask — do not guess.
 
+## The mental model — one OS shell, three archetypes
+
+Before Step 1's rationale, answer a prior question: **what kind of surface is this?** FlowOS has one
+shell (`page-canon.md` §1) that every authenticated screen lives inside — a thin top-bar (system
+controls: role label, logout, language, gear, theme, bell — not section nav) around a content area,
+with a floating nav-dock at the bottom holding exactly three destinations: **Стрічка · Календар ·
+Профіль**. Almost everything you build is one of three archetypes, and naming which one answers most
+of your placement questions before you ask them:
+
+- **Feed** — a projection of domain events into Стрічка/Календар (`page-canon.md` §6, `component-canon.md`
+  §6/§6a). Domain modules (CRM, Bookings, Payments, Memberships...) are *projection providers*, never
+  standalone table screens. A feed is always one mobile-width column, a scroll-driven drum with a
+  centred "зараз" focus row — it does not get an action-dock, and it does not get a nav-dock decision
+  of its own (it lives inside the shell's existing dock).
+- **Form** — a create/edit surface. ONE pattern for all of them (`component-canon.md` §4a): flat
+  line-fields under a header, actions on a bottom action-dock (never a full-width button, never a
+  bordered card). Event, client, membership, product, collaboration, hall creation — "the same
+  pattern... no bespoke layout." If you're building a create/edit surface and reaching for anything
+  else, stop and re-read §4a before you invent a new pattern.
+- **Settings** — a ring of tabs with inline-saving line-rows (`page-canon.md` §5a), no dock at all
+  (each row saves itself). Distinct from a form: nothing here is submitted as a batch.
+
+`/admin/*` direct-management screens are the deliberate exception (`page-canon.md` §6 route→flow
+collapse table) — dedicated route screens, not projected into the feed, because they're operational
+management rather than "what's available to me now." That's a conscious carve-out, not a fourth
+archetype to reach for casually.
+
+Naming the archetype up front collapses most of Step 1's questions: a feed's primary action is
+usually the row's own next-move, not a page-level button; a form's primary action is always the
+dock's confirm key; settings has no page-level primary action at all, each row is self-contained.
+If a surface doesn't cleanly fit one of the three, that's a signal to stop and check canon rather
+than force it into the nearest shape.
+
 **References** (authoritative, read before implementing):
 - Tokens/palette/type: `.claude/skills/frontend-ux/references/washi-tokens.md`
 - Brand mark: `.claude/skills/frontend-ux/references/brand-mark.md`

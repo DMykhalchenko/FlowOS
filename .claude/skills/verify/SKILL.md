@@ -7,7 +7,7 @@ description: How to start the FlowOS dev server and take UI screenshots via raw 
 
 ## Starting the dev server
 
-**For screenshots and UI verification, use `dotnet run` directly (below)** — fast iteration, hot rebuild, no image build, port **5000**. For a production-like container run instead (rare — only when you specifically need the packaged image), see the `flowos-deploy` skill's `podman build`/`podman-compose` commands; there is no longer a single `flowos deploy web` CLI command (the CLI has no `deploy` verb — see `flowos-tooling`).
+**For screenshots and UI verification, use `dotnet run` directly (below)** — fast iteration, hot rebuild, no image build, port **5000**. For a production-like container run instead (rare — only when you specifically need the packaged image), `flowos deploy web` builds/pulls the web image and recreates the container locally (admin-gated CLI command, re-added to `flowos` after a period without it — verify it's still current with `flowos deploy --help` if in doubt, since this CLI evolves fast; see `flowos-tooling`). For remote staging/prod deploys, see the `flowos-deploy` skill's `podman build`/`podman-compose` commands instead.
 
 **Postgres must be up first** — the app applies migrations on startup and crashes (HTTP 000 / 500) without it:
 

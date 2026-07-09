@@ -50,13 +50,16 @@ A change requires documentation or context index regeneration when any of the fo
 
 **`.claude/agents/**` and `.claude/skills/**` are documentation-impact surfaces too** — not just
 `docs/**` and `AGENTS.md`/`CLAUDE.md`. Trigger 6 has a cross-repo blind spot: the `flowos` CLI's
-source lives in the separate `flowos-ops` repo, so a command rename/removal there (e.g. `flowos
-deploy` → `flowos daemon`, #2298) never lands as a same-PR trigger in *this* repo — the merging PR
-isn't here to prompt the check. Until a cross-repo consumer check exists (proposed as a `flowos
-hygiene scan` task type, flowos-ops#372), treat this as a standing manual spot-check: whenever
-you're already in `.claude/agents/**`
-or `.claude/skills/**` for another reason, re-verify any concrete command reference in that file
-against live `flowos --help` output before leaving it.
+source lives in the separate `flowos-ops` repo, so a command change there never lands as a same-PR
+trigger in *this* repo — the merging PR isn't here to prompt the check. This is not hypothetical:
+during the #2298 fix itself, `flowos deploy web` was documented as removed (accurate at the time),
+then re-added upstream mid-session (`flowos-ops` commit 305bc11) before the fix even merged — the
+CLI can move faster than a single PR's review cycle. Until a cross-repo consumer check exists
+(proposed as a `flowos hygiene scan` task type, flowos-ops#372), treat this as a standing manual
+spot-check: whenever you're already in `.claude/agents/**` or `.claude/skills/**` for another
+reason, re-verify any concrete command reference in that file against live `flowos --help` output
+before leaving it — and don't fully trust a reference even within the same session if enough time
+has passed for the daemon to have auto-updated.
 
 ### Acceptable no-documentation-impact evidence
 

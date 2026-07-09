@@ -9,7 +9,7 @@ description: FlowOS primary CLI reference for `flowos` (flowos-ops daemon) — t
 
 The `flowos` CLI routes through the local `flowos-ops` gRPC daemon. Verify the daemon is healthy before use: `flowos status`.
 
-Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. There is no `flowos deploy` CLI verb (removed) — that doc's daemon-startup section predates the removal and needs a flowos-ops-side refresh (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit this). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start/stop the daemon process.
+Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Setup* for the bootstrap procedure. That doc's `flowos deploy start -d` daemon-startup command is gone — `flowos deploy` no longer has a `start`/`stop`/`restart`/`status`/`logs` subcommand for the daemon itself (confirmed via `flowos deploy --help`); that doc predates the removal and needs a flowos-ops-side refresh (file a gap on the flowos-ops board per AGENTS.md → *Fix the process at its source* if you hit this). Once the daemon is running, inspect it with `flowos daemon health|watch|reload|sessions` below — these read status only, they do not start/stop the daemon process. Separately, `flowos deploy web` **does** exist — an admin-gated shortcut for a local *app-container* rebuild+recreate, unrelated to the daemon's own lifecycle (see the CI/CD table below and the `flowos-deploy` skill). This CLI verb has churned mid-development (removed, then re-added) — if either claim looks wrong, `flowos deploy --help` is the source of truth, not this doc.
 
 ### Team lifecycle (iteration cadence)
 
@@ -71,9 +71,16 @@ Daemon setup: see `docs/process/local-tooling-environment.md` → *flowos-ops Se
 | Live-refresh daemon status until Ctrl+C | `flowos daemon watch` |
 | Invalidate daemon in-memory caches (doc index) | `flowos daemon reload` |
 | List active CLI sessions connected to the daemon | `flowos daemon sessions` |
+| Deployed stack status | `podman ps` |
+| Container logs | `podman-compose -f compose.<env>.yaml logs -f web` (per `flowos-deploy` skill's compose files) |
 | Register / list build nodes | `flowos node register` · `flowos node list` |
 | Run as a build node (claim dispatched jobs) | `flowos node serve` · `flowos node service` (systemd user service) |
 | Dispatch / list build-node jobs | `flowos job dispatch` · `flowos job list` |
+
+> The two `podman`/`podman-compose` rows above have no `flowos` CLI equivalent — a real capability
+> gap, distinct from the `flowos deploy` verb removal noted above (that gap has a stated replacement,
+> `flowos daemon health|watch|reload|sessions`; this one has none). File it on the flowos-ops board
+> if you hit it (AGENTS.md → *Fix the process at its source*).
 
 ### Setup & session
 

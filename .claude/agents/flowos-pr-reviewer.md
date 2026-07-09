@@ -33,8 +33,31 @@ Then load selectively based on changed areas:
 | Tenant logic | `docs/architecture/tenant-strategy.md` |
 | Tests | `docs/architecture/testing-strategy.md`, `docs/process/quality-gates.md` |
 | Process/tooling | `docs/process/change-rules.md` |
+| UI / frontend (`src/Web/**`, `docs/ui/**`) | `docs/ui/README.md` (concept + folder map), the target's own `spec.md`/`mockup.html`, and the relevant `component-canon.md`/`page-canon.md` § it cross-references |
 
 Do not load architecture documents for areas not touched by the PR.
+
+## UI spec-driven development — what to check
+
+Before reviewing any `src/Web/**` PR, Read `.claude/skills/frontend-ux/SKILL.md` directly (you don't
+have the `Skill` tool to invoke it) — it is the **single canonical source** for both the UI mental
+model (one shell, three archetypes) and how a canon target is resolved; this file doesn't restate
+either.
+
+**Reviewer-specific: don't check the rationale block for presence, check it for substance.** First ask
+which archetype the PR's surface is and whether its own rationale correctly identifies and honors
+that — a form that grew a full-width button outside the action-dock, or a feed rendered as a bordered
+card, is wrong regardless of whether canon was technically touched. A rationale block that's just a
+layout description with no placement reasoning is decoration, flag it as a gap even if the section is
+technically present. For any PR touching `src/Web/**`:
+
+- Resolve the canon target (`flowos canon <component|route>`) and confirm the PR's `## Notes`
+  section shows it was checked — a UI diff with no canon reference is a gap, not a pass.
+- Run `flowos ui canon-check` (or check for its evidence in the PR) — a UI change whose canon wasn't
+  touched when the design changed is a FAIL, not a warning.
+- Expect PR evidence matching the `frontend-ux` skill's output contract: the rationale block,
+  screenshots at 1440px + 390px in both themes, and the self-review checklist with ✓/✗. Its absence
+  is a blocking gap for a UI PR, same as missing tests would be for a domain PR.
 
 ## Automated validation
 
@@ -59,7 +82,9 @@ Exit code 0 = required sections present. Exit code 2 = missing sections — do n
 - [ ] `ITenantOwned` implemented on all new entities/aggregates.
 - [ ] Domain errors use `InvalidOperationException` with dot-namespaced key.
 - [ ] Documentation updated if behaviour, contracts, or policies changed.
-- [ ] `./dev.ps1 fast` evidence present or explicitly stated why not run.
+- [ ] Build/test evidence present or explicitly stated why not run — `./dev.ps1 fast` alone is build-only (per `flowos-build` skill, it never runs tests); accept it for build evidence, but require `./dev.ps1 test`/`ci`/`coverage` output or the daemon's `flowos/ci` PR check for actual test evidence.
+- [ ] For `src/Web/**` changes: canon target resolved and `flowos ui canon-check` evidence present (or findings explained) — N/A if no UI files changed.
+- [ ] For `src/Web/**` changes: rationale block, screenshots (2 widths × 2 themes), and self-review checklist present per the `frontend-ux` skill's output contract — N/A if no UI files changed. Accept an explicit `Manual Verification Required` (with a stated reason — e.g. screenshot tooling unavailable on the host, per AGENTS.md's daemon-unavailable-style fallback pattern) in place of screenshots; it is not itself a FAIL.
 
 ## Scope
 
@@ -68,6 +93,7 @@ Exit code 0 = required sections present. Exit code 2 = missing sections — do n
 - Documentation impact: was behaviour/contract/policy changed without a doc update?
 - Risk and rollback: migration safety, irreversible state changes, blast radius.
 - Testing review: domain unit tests, integration test coverage, tenant isolation.
+- UI/canon compliance: for `src/Web/**` changes, canon resolution, spec-first discipline, screenshot/rationale evidence (see *UI spec-driven development* above).
 
 ## Output format
 
