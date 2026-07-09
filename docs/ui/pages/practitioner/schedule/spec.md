@@ -9,15 +9,25 @@
 | **Archetype** | Tenant-Desktop (multi-studio calendar) |
 | **Mockup** | `./mockup.html` |
 | **Эталон** | TRC-CALENDAR-001, component-canon §5 |
-| **Status** | scaffolded — spec pending → this pass |
+| **Status** | live; entry-point question re-opened (#2321, tracked as #2329) — do not retire without re-verifying its data against a replacement first |
 
 ## Purpose
 
-The teacher's own multi-studio calendar of sessions across every studio they collaborate with — the practitioner's "what am I teaching, where, and when" surface, with Day/Week/Month views and colour-coded studio attribution.
+A calendar of **every booking-open session at every studio the practitioner actively collaborates with** — Day/Week/Month views, colour-coded studio attribution. **Corrected understanding (#2321, was previously mis-described):** this is *not* "the teacher's own classes" despite its title/purpose text below — its query (`GetPractitionerCalendarQuery` → `GetBookingOpenByTenantIdsAndDateRangeAsync`) is scoped by **tenant IDs only, with no instructor filter at all**, so it shows booking-open sessions taught by *any* instructor at those studios, not just the ones this practitioner personally teaches.
 
-## Entry point (target — #2315 canon decision, not yet built)
+## Entry point — reopened, not resolved (#2321 → tracked as #2329; supersedes an incorrect #2315/#2321-in-progress pass on this file)
 
-This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit) and duplicates the dock's own **Календар** (`/practitioner/calendar`, `HostCalendarPage` — "the ratified month grid over the STUDIO's own schedule," component-canon §5), which today only aggregates the practitioner's *current* tenant, not every active collaboration. Ratified resolution: extend `HostCalendarPage`/`FlowCalendar` to aggregate across all the practitioner's active collaborations (a studio filter/switcher), then retire this route as a duplicate — page-canon defines one Календар per role, not two. Tracked as **#2321**, which also folds in this spec's canon fixes below (canon `FlowCalendar`/`Segment`, partial-failure handling, real studio names). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+An earlier pass on this issue assumed this page was a pure duplicate of the dock's Календар (`/calendar`) and planned to retire it as a redirect. Verified against the live data sources instead, three distinct queries exist and were being conflated:
+
+1. `TeacherCommitmentFeedSource`/`TeacherFeedSource` (used by `/calendar`, actor/instructor-scoped) — **this practitioner's own** taught classes.
+2. `GetUnclaimedOpenSlotsQuery` (`SpacesPage`'s "Take slot") — slots at one studio with **no instructor assigned yet**.
+3. `GetPractitionerCalendarQuery` (**this page**) — **every** booking-open slot at every collaborating studio, **regardless of instructor**.
+
+(3) doesn't exist anywhere else in the codebase — retiring this page into a `/calendar` redirect would have silently dropped real data (caught by code review before it shipped). This page's entry-point resolution is **reopened**, not resolved, and tracked as **#2329**; do not fold it into `/calendar` or `#2322`'s «Простори» feed group (which per that issue's current scope is about *unclaimed* slots specifically, source (2) above, not "everything bookable regardless of instructor") without re-verifying which of these three concepts the ratified design actually wants to keep, merge, or retire.
+
+**Product context for whoever picks this up:** a future direction exists where a teacher can temporarily take on host-like capabilities (e.g. running an outdoor/pop-up class) — this page's "everything bookable at studios I'm part of, any instructor" scope may be closer to what that needs than either of the other two sources; worth checking before assuming (2)/#2322 alone supersedes it.
+
+**Not literally zero inbound links** — `SpacesPage.razor`'s "View schedule" button links here (`href="/practitioner/schedule"`), contrary to the #2311 audit's "zero inbound links" claim for this specific page. The wider point stands, though: this page, `/practitioner/spaces`, and `/practitioner/collaborations` form a closed loop that links to each other but is unreachable from the dock/nav/ring itself.
 
 ## Component inventory
 
@@ -50,3 +60,4 @@ Hand-rolled calendar grid/week-columns/day-list — **does not use the canon `Fl
 - **View switcher is a custom tri-state control**, not the canon `Segment` (moving-line state, centre hairline divider) — visually and behaviourally its own thing.
 - **No partial-failure or retry UI** — any exception loading collaborations or the calendar bubbles to the shell `ErrorBoundary` instead of a page-scoped error+retry per page-canon §8.
 - **`StudioLabel` shows an anonymised letter, not the real studio name** — likely intentional (multi-tenant client-side rendering without a cross-tenant name lookup), but worth confirming with the domain owner; a teacher probably wants to see the actual studio name they're teaching at.
+- **Purpose/title framing is misleading** — the page and its resx strings (`PractitionerSchedule.Title` = "My schedule") imply "my own classes," but the query has no instructor filter at all (see Entry point above) — it shows every instructor's booking-open sessions at the practitioner's collaborating studios. Either the copy or the query is wrong; not assumed which without a domain-owner decision.

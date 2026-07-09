@@ -1,79 +1,14 @@
 @page "/practitioner/calendar"
 @attribute [Authorize]
-@using FlowOS.BuildingBlocks.Domain.Platform
-@using FlowOS.BuildingBlocks.Domain.Tenancy
-@using FlowOS.Web.Components
-@using FlowOS.Web.Components.Shared
-@using FlowOS.Web.Feed
-@using FlowOS.Web.Localization
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
-@inject IActiveFeedStore FeedStore
-@inject IStringLocalizer<AdminResource> Localizer
+@inject NavigationManager Nav
 
-@* Practitioner calendar — the ratified month grid over the STUDIO's own schedule (component-canon §5).
-   A thin host: it resolves the tenant and hands a tenant-scoped LoadItems delegate to the shared
-   FlowCalendar; the grid owns rendering, drill-in, and the role-specific create assist. *@
-
-<PageTitle>@Localizer["HostCalendar.Title"]</PageTitle>
-
-<div class="hcal-shell">
-    @if (_tenantId is null && _initialized)
-    {
-        <p class="hcal-msg" role="alert">@Localizer["HostCalendar.LoadError"]</p>
-    }
-    else if (_tenantId is not null)
-    {
-        @* Selecting a class opens EventDetail in the detail slot — master-detail on web, bottom-sheet on
-           narrow (#2245), mirroring /me/feed and the consumer /calendar. *@
-        <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
-            <Master>
-                <div class="hcal-top">
-                    <a href="/practitioner/venues" class="hcal-nav-link">@Localizer["HostCalendar.Venues"]</a>
-                </div>
-                <FlowCalendar TItem="IEventFeedItem"
-                              Mode="CalendarMode.Month"
-                              Role="CalendarRole.Creator"
-                              LoadItems="FeedStore.GetTenantLoader(new TenantId(_tenantId.Value))"
-                              OnItemSelected="SelectSlot"
-                              EmptyMessage="@Localizer["HostCalendar.Empty"]" />
-            </Master>
-            <Detail>
-                @if (_selectedSlot is { } slot)
-                {
-                    <EventDetail SlotId="slot" OnClose="ClearSelection" />
-                }
-            </Detail>
-        </FlowMasterDetail>
-    }
-</div>
+@* The dock's Календар key always points at /calendar (FlowDock.razor) for every facet — this page was
+   never actually reachable from it (zero inbound links, confirmed #2321). /calendar's aggregate loader
+   already includes the studio's own commitments (HostCommitmentFeedSource, the same source this page
+   used via GetTenantLoader) unioned with the studio's own open slots (HostFeedSource) — a superset of
+   what this page rendered. This route is a deep-link fallback, not a second rendering surface (#2321). *@
 
 @code {
-    [CascadingParameter]
-    private Task<AuthenticationState>? AuthState { get; set; }
-
-    private Guid? _tenantId;
-    private bool _initialized;
-
-    // The class selected from the calendar → its EventDetail fills the detail slot (#2245).
-    private Guid? _selectedSlot;
-
-    private void SelectSlot(IEventFeedItem item) => _selectedSlot = item.Id;
-
-    private void ClearSelection() => _selectedSlot = null;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        await ResolveIdentityAsync();
-        _initialized = true;
-    }
-
-    private async Task ResolveIdentityAsync()
-    {
-        if (AuthState is null)
-            return;
-        var user = (await AuthState).User;
-        var raw = user.FindFirst(FlowClaimTypes.TenantIdSnakeCase)?.Value;
-        _tenantId = raw is not null && Guid.TryParse(raw, out var g) ? g : null;
-    }
+    protected override void OnInitialized() => Nav.NavigateTo("/calendar", replace: true);
 }

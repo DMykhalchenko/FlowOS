@@ -24,6 +24,12 @@
            a bottom-sheet that pushes the calendar up (#2245), the same item-open pattern as /me/feed. *@
         <FlowMasterDetail Sheet="true" DetailOpen="@(_selectedSlot is not null)">
             <Master>
+                @if (_tenantId is not null)
+                {
+                    <div class="cal-top">
+                        <a href="/practitioner/venues" class="cal-nav-link">@Localizer["Calendar.Venues"]</a>
+                    </div>
+                }
                 <FlowCalendar TItem="IEventFeedItem"
                               Mode="CalendarMode.Month"
                               Role="_menuRole"
