@@ -14,6 +14,9 @@ public interface IBookingAdminClient
     Task<BookingDto> CreateBookingAsync(TenantId tenantId, Guid clientId, Guid slotId, int slotCapacity, CancellationToken cancellationToken);
     Task<BookingDto> CancelBookingAsync(TenantId tenantId, Guid bookingId, DateTimeOffset classStartUtc, TimeSpan cancellationWindow, string reasonCode, CancellationToken cancellationToken);
     Task<ClassAvailabilityDto?> GetSlotAvailabilityAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // #2278 — the confirmed roster for a slot, used to pre-populate ActOccurrence Pending parts at Open.
+    Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(TenantId tenantId, Guid slotId, CancellationToken cancellationToken);
 }
 
 public sealed class BookingAdminClient : IBookingAdminClient
@@ -22,6 +25,7 @@ public sealed class BookingAdminClient : IBookingAdminClient
     private readonly CreateBookingHandler _create;
     private readonly CancelBookingHandler _cancel;
     private readonly GetClassAvailabilityQueryHandler _availability;
+    private readonly GetSlotBookingsQueryHandler _slotBookings;
     private readonly IBookingRepository _bookingRepository;
 
     public BookingAdminClient(
@@ -29,12 +33,14 @@ public sealed class BookingAdminClient : IBookingAdminClient
         CreateBookingHandler create,
         CancelBookingHandler cancel,
         GetClassAvailabilityQueryHandler availability,
+        GetSlotBookingsQueryHandler slotBookings,
         IBookingRepository bookingRepository)
     {
         _getBookings = getBookings;
         _create = create;
         _cancel = cancel;
         _availability = availability;
+        _slotBookings = slotBookings;
         _bookingRepository = bookingRepository;
     }
 
@@ -62,4 +68,8 @@ public sealed class BookingAdminClient : IBookingAdminClient
             new GetClassAvailabilityQuery(tenantId, new ScheduleSlotId(slotId)),
             id => _bookingRepository.CountConfirmedForSlotAsync(tenantId, new SlotId(id), cancellationToken),
             cancellationToken);
+
+    public Task<IReadOnlyList<BookingDto>> GetSlotBookingsAsync(
+        TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+        => _slotBookings.HandleAsync(new GetSlotBookingsQuery(tenantId, new SlotId(slotId)), cancellationToken);
 }

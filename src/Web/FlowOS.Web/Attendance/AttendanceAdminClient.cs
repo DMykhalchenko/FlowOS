@@ -3,8 +3,11 @@ using FlowOS.BuildingBlocks.Domain.Tenancy;
 using FlowOS.Modules.Attendance.Application.Commands;
 using FlowOS.Modules.Attendance.Application.Queries;
 using FlowOS.Modules.Attendance.Domain.ValueObjects;
+using FlowOS.Modules.Booking.Application.Queries;
 using FlowOS.Modules.Scheduling.Application.Queries;
 using FlowOS.Modules.Scheduling.Domain.ValueObjects;
+using FlowOS.Web.Booking;
+using FlowOS.Web.CRM;
 
 namespace FlowOS.Web.Attendance;
 
@@ -17,11 +20,21 @@ public interface IAttendanceAdminClient
     // #2276 — the host-initiated ActOccurrence Open trigger (mirrors DEC-059's host-initiated Seal
     // trigger). Resolves the slot's Discipline (#2093) via Scheduling and denormalizes it onto the
     // new occurrence. Idempotent-safe: an already-open occurrence returns AlreadyOpen, not an error.
+    // #2278 — also pre-populates the roster: a hired teacher distinct from the host, and every
+    // confirmed, platform-linked booking, as Pending parts.
     Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken cancellationToken);
 
     // #2277 — the host-initiated Seal trigger (DEC-059 variant C, entry point 1). Resolves the slot's
     // occurrence and seals it; friendly results for every non-success case instead of a raw exception.
     Task<SealOccurrenceResult> SealOccurrenceForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken);
+
+    // #2278 — the roster-confirm surface (ClassConductSheet): host/teacher/student rows joined from
+    // the occurrence's parts, booking roster, and instructor/client display names.
+    Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken);
+
+    Task<RosterActionResult> RecordStudentPresentAsync(Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken);
+    Task<RosterActionResult> RecordTeacherPresentAsync(Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken);
+    Task<RosterActionResult> RecordPartNotFulfilledAsync(Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken);
 }
 
 public sealed class AttendanceAdminClient : IAttendanceAdminClient
@@ -32,6 +45,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
     private readonly GetEventDetailHandler _eventDetail;
     private readonly FindOccurrenceBySlotQueryHandler _findBySlot;
     private readonly SealActOccurrenceHandler _sealOccurrence;
+    private readonly GetActOccurrenceQueryHandler _getOccurrence;
+    private readonly RecordStudentPresentHandler _recordStudentPresent;
+    private readonly RecordTeacherPresentHandler _recordTeacherPresent;
+    private readonly RecordPartNotFulfilledHandler _recordNotFulfilled;
+    private readonly IBookingAdminClient _bookingClient;
+    private readonly ICrmAdminClient _crmClient;
 
     public AttendanceAdminClient(
         GetAttendanceByBookingQueryHandler getByBooking,
@@ -39,7 +58,13 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         OpenActOccurrenceHandler openOccurrence,
         GetEventDetailHandler eventDetail,
         FindOccurrenceBySlotQueryHandler findBySlot,
-        SealActOccurrenceHandler sealOccurrence)
+        SealActOccurrenceHandler sealOccurrence,
+        GetActOccurrenceQueryHandler getOccurrence,
+        RecordStudentPresentHandler recordStudentPresent,
+        RecordTeacherPresentHandler recordTeacherPresent,
+        RecordPartNotFulfilledHandler recordNotFulfilled,
+        IBookingAdminClient bookingClient,
+        ICrmAdminClient crmClient)
     {
         _getByBooking = getByBooking;
         _markAttendance = markAttendance;
@@ -47,6 +72,12 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         _eventDetail = eventDetail;
         _findBySlot = findBySlot;
         _sealOccurrence = sealOccurrence;
+        _getOccurrence = getOccurrence;
+        _recordStudentPresent = recordStudentPresent;
+        _recordTeacherPresent = recordTeacherPresent;
+        _recordNotFulfilled = recordNotFulfilled;
+        _bookingClient = bookingClient;
+        _crmClient = crmClient;
     }
 
     public async Task<AttendanceAdminResult> GetByBookingAsync(
@@ -94,10 +125,23 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
 
         var hostSubject = TrustSubjectRef.From(new PlatformActorId(hostActorId));
 
+        // A named hired teacher distinct from the host is expected separately; a host teaching their
+        // own class already holds the Host part laid by Open().
+        TrustSubjectRef? expectedTeacher = detail.InstructorActorId is { } instructorActorId && instructorActorId != hostActorId
+            ? TrustSubjectRef.From(new PlatformActorId(instructorActorId))
+            : null;
+
+        var roster = await ResolveConfirmedLinkedStudentsAsync(new TenantId(tenantId), slotId, cancellationToken).ConfigureAwait(false);
+        var expectedStudents = roster
+            .Select(r => TrustSubjectRef.From(new PlatformActorId(r.ActorId)))
+            .Where(s => s != hostSubject && s != expectedTeacher)
+            .Distinct()
+            .ToList();
+
         try
         {
             var result = await _openOccurrence.HandleAsync(
-                new OpenActOccurrenceCommand(new TenantId(tenantId), new SlotId(slotId), hostSubject, detail.Discipline),
+                new OpenActOccurrenceCommand(new TenantId(tenantId), new SlotId(slotId), hostSubject, detail.Discipline, expectedTeacher, expectedStudents),
                 cancellationToken).ConfigureAwait(false);
 
             return OpenOccurrenceResult.Opened(result.OccurrenceId);
@@ -132,6 +176,131 @@ public sealed class AttendanceAdminClient : IAttendanceAdminClient
         {
             return SealOccurrenceResult.HasPendingParts();
         }
+    }
+
+    public async Task<RosterDto> GetRosterForSlotAsync(Guid tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var tenant = new TenantId(tenantId);
+
+        var detail = await _eventDetail.HandleAsync(new GetEventDetailQuery(new ScheduleSlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (detail is null)
+            return new RosterDto(RosterStateKind.NotOpen, null, []);
+
+        var occurrenceId = await _findBySlot.HandleAsync(new FindOccurrenceBySlotQuery(tenant, new SlotId(slotId)), cancellationToken).ConfigureAwait(false);
+        if (occurrenceId is null)
+            return new RosterDto(RosterStateKind.NotOpen, null, []);
+
+        var occurrence = await _getOccurrence.HandleAsync(new GetActOccurrenceQuery(tenant, new ActOccurrenceId(occurrenceId.Value)), cancellationToken).ConfigureAwait(false);
+        if (occurrence is null)
+            return new RosterDto(RosterStateKind.NotOpen, null, []);
+
+        var students = await ResolveConfirmedLinkedStudentsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false);
+        var unlinkedStudentCount = (await _bookingClient.GetSlotBookingsAsync(tenant, slotId, cancellationToken).ConfigureAwait(false))
+            .Count(b => b.Status == "Confirmed" && students.All(s => s.ClientId != b.ClientId));
+
+        var rows = new List<RosterRowDto>
+        {
+            new(ActRole.Host, null, "Ви (організатор)", PartFulfilment.Present),
+        };
+
+        if (detail.InstructorActorId is { } instructorActorId)
+        {
+            var teacherPart = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Teacher);
+            rows.Add(new RosterRowDto(
+                ActRole.Teacher,
+                instructorActorId,
+                detail.InstructorDisplayName,
+                teacherPart?.Fulfilment ?? PartFulfilment.Present));
+        }
+
+        foreach (var student in students)
+        {
+            var part = occurrence.Parts.FirstOrDefault(p => p.Role == ActRole.Student && p.Subject == student.ActorId);
+            rows.Add(new RosterRowDto(ActRole.Student, student.ActorId, student.DisplayName, part?.Fulfilment ?? PartFulfilment.Pending));
+        }
+
+        var state = occurrence.Status == OccurrenceStatus.Sealed ? RosterStateKind.Sealed : RosterStateKind.Open;
+        return new RosterDto(state, occurrence.OccurrenceId, rows, unlinkedStudentCount);
+    }
+
+    public async Task<RosterActionResult> RecordStudentPresentAsync(
+        Guid tenantId, Guid occurrenceId, Guid studentActorId, Guid recordedByActorId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _recordStudentPresent.HandleAsync(
+                new RecordStudentPresentCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(studentActorId)),
+                    TrustSubjectRef.From(new PlatformActorId(recordedByActorId)),
+                    CommitKind.Booked),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "act.occurrence_not_found" or "act.subject_already_holds_role")
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> RecordTeacherPresentAsync(
+        Guid tenantId, Guid occurrenceId, Guid teacherActorId, Guid recordedByActorId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _recordTeacherPresent.HandleAsync(
+                new RecordTeacherPresentCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    TrustSubjectRef.From(new PlatformActorId(teacherActorId)),
+                    TrustSubjectRef.From(new PlatformActorId(recordedByActorId))),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "act.occurrence_not_found" or "act.subject_already_holds_role" or "act.role_already_taken")
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    public async Task<RosterActionResult> RecordPartNotFulfilledAsync(
+        Guid tenantId, Guid occurrenceId, ActRole role, Guid? subjectActorId, DateTimeOffset scheduledStartUtc, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _recordNotFulfilled.HandleAsync(
+                new RecordPartNotFulfilledCommand(
+                    new TenantId(tenantId),
+                    new ActOccurrenceId(occurrenceId),
+                    role,
+                    scheduledStartUtc,
+                    subjectActorId is { } actorId ? TrustSubjectRef.From(new PlatformActorId(actorId)) : null),
+                cancellationToken).ConfigureAwait(false);
+            return RosterActionResult.Success();
+        }
+        catch (InvalidOperationException ex) when (ex.Message is "act.occurrence_not_found" or "attendance.window_not_expired")
+        {
+            return RosterActionResult.Failed(ex.Message);
+        }
+    }
+
+    // Confirmed bookings whose client already has a platform identity (register-and-claim) — the only
+    // students a Pending part / TrustSubjectRef can currently represent. #2278.
+    private async Task<IReadOnlyList<(Guid ClientId, Guid ActorId, string DisplayName)>> ResolveConfirmedLinkedStudentsAsync(
+        TenantId tenantId, Guid slotId, CancellationToken cancellationToken)
+    {
+        var bookings = await _bookingClient.GetSlotBookingsAsync(tenantId, slotId, cancellationToken).ConfigureAwait(false);
+        var result = new List<(Guid, Guid, string)>();
+
+        foreach (var booking in bookings.Where(b => b.Status == "Confirmed"))
+        {
+            var client = await _crmClient.GetClientAsync(tenantId, booking.ClientId, cancellationToken).ConfigureAwait(false);
+            if (client?.LinkedActorId is { } actorId)
+                result.Add((client.Id, actorId, $"{client.FirstName} {client.LastName}"));
+        }
+
+        return result;
     }
 }
 
@@ -184,4 +353,19 @@ public enum AttendanceAdminResultKind
     Success,
     NotFound,
     AlreadyMarked
+}
+
+// #2278 — the ClassConductSheet roster. UnlinkedCount surfaces confirmed bookings whose client has
+// no platform identity — listed as a plain count (not actionable rows) since DEC-057's surrogate
+// TrustSubjectRef isn't implemented yet.
+public sealed record RosterDto(RosterStateKind State, Guid? OccurrenceId, IReadOnlyList<RosterRowDto> Rows, int UnlinkedCount = 0);
+
+public enum RosterStateKind { NotOpen, Open, Sealed }
+
+public sealed record RosterRowDto(ActRole Role, Guid? ActorId, string DisplayName, PartFulfilment Fulfilment);
+
+public sealed record RosterActionResult(bool IsSuccess, string? ErrorCode = null)
+{
+    public static RosterActionResult Success() => new(true);
+    public static RosterActionResult Failed(string errorCode) => new(false, errorCode);
 }
