@@ -15,6 +15,10 @@
 
 The teacher's own multi-studio calendar of sessions across every studio they collaborate with — the practitioner's "what am I teaching, where, and when" surface, with Day/Week/Month views and colour-coded studio attribution.
 
+## Entry point (target — #2315 canon decision, not yet built)
+
+This route is **genuinely orphaned** (zero inbound links from any nav/shell/ring — #2311 audit) and duplicates the dock's own **Календар** (`/practitioner/calendar`, `HostCalendarPage` — "the ratified month grid over the STUDIO's own schedule," component-canon §5), which today only aggregates the practitioner's *current* tenant, not every active collaboration. Ratified resolution: extend `HostCalendarPage`/`FlowCalendar` to aggregate across all the practitioner's active collaborations (a studio filter/switcher), then retire this route as a duplicate — page-canon defines one Календар per role, not two. Tracked as **#2321**, which also folds in this spec's canon fixes below (canon `FlowCalendar`/`Segment`, partial-failure handling, real studio names). See page-canon §6 "Practitioner orphan-route resolutions" for the full per-route table.
+
 ## Component inventory
 
 Hand-rolled calendar grid/week-columns/day-list — **does not use the canon `FlowCalendar` component** (component-canon §5). View switcher is a custom `.sc-view-btn` tri-state control, not the canon `Segment` (component-canon §2: "state = moving line (spring), not a filled pill"). `FlowIcon` (empty-state icon only).
