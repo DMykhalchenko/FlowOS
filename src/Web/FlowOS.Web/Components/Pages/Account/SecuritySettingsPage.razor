@@ -5,8 +5,15 @@
 @inject NavigationManager Nav
 
 @* SecuritySettingsBody now lives only inside the settings-drum shells (#1890) — this route is a
-   deep-link fallback, not a second rendering surface (resolves the dual-entry-point duplication). *@
+   deep-link fallback, not a second rendering surface (resolves the dual-entry-point duplication).
+   AccountEndpoints' Google/Facebook link/unlink handlers redirect here with a success/error/info
+   query param that SecuritySettingsBody reads via [SupplyParameterFromQuery] to show a status banner
+   — the redirect below must forward the query string or that banner silently never renders (#2312). *@
 
 @code {
-    protected override void OnInitialized() => Nav.NavigateTo("/me/settings?active=security");
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Nav.Uri).Query;
+        Nav.NavigateTo("/me/settings?active=security" + (query.Length > 0 ? "&" + query.TrimStart('?') : string.Empty), replace: true);
+    }
 }
