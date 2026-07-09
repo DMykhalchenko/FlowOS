@@ -22,7 +22,7 @@ No parameters — self-contained. Reads/sets theme via `IJSRuntime` on first ren
 
 ## Composition
 
-- **Composed by:** `AppearanceSettingsBody`, top-bar chrome.
+- **Composed by:** top-bar chrome (Вигляд moved out of settings entirely per decision #2132 — `AppearanceSettingsBody` was the settings-surface composer and has since been deleted).
 
 ## Discrepancies / backlog
 

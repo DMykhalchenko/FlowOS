@@ -41,8 +41,7 @@ Authoritative map of the **routable UI surface** — generated from the actual `
 | `/account/verify-email` | `Account/VerifyEmailPage.razor` | anon |
 | `/account/complete-facebook-signup-form` | `Account/CompleteFacebookSignupPage.razor` | anon |
 | `/account/sign-out` | `Account/SignOutPage.razor` | auth |
-| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — a deep-link fallback (#1890) that redirects into the `/me/settings` ring; verified in #2312, not a violation |
-| `/account/settings/appearance` | `Account/AppearanceSettingsPage.razor` | auth (default layout) — ⚠️ retired in #2312 (Вигляд lives in the header only, decision #2132; no ring category to redirect into) |
+| `/account/settings/security` | `Account/SecuritySettingsPage.razor` | auth (default layout) — deep-link fallback (#1890), redirects to `/me/settings?active=security` forwarding its query string (OAuth link/unlink status banner) |
 | `/account/tenant-unavailable` | `Account/TenantUnavailablePage.razor` | anon (middleware redirect) |
 | `/activate` | `Account/ActivateFacetPage.razor` | auth |
 
