@@ -17,6 +17,21 @@ public sealed class StudentSettingsPageTests
         Assert.Contains("Error=\"@_error\"", markup);
     }
 
+    // #2272 / DEC-067 — RequestedActive is a raw query-string parameter (?active=payments) that flows
+    // straight into `_active` with no validation against `_categories`. Without a case guard, the switch
+    // still matches "payments" and renders the «Оплата» panel even though `_hasStoredPaymentMethods` is
+    // false and the category is excluded from the ring — a gate that only filters the category list, not
+    // the render branch, is not actually a gate. Caught by code review (high-effort pass) on the initial
+    // #2272 implementation.
+    [Fact]
+    public void PaymentsCategory_RenderGuardedByHasStoredPaymentMethods_NotOnlyExcludedFromRing()
+    {
+        var markup = File.ReadAllText(Path.Combine(
+            FindRepoRoot(), "src", "Web", "FlowOS.Web", "Components", "Pages", "Student", "SettingsPage.razor"));
+
+        Assert.Contains("case \"payments\" when _hasStoredPaymentMethods:", markup);
+    }
+
     private static string FindRepoRoot()
     {
         var envRoot = Environment.GetEnvironmentVariable("REPO_ROOT");

@@ -175,6 +175,25 @@ Purpose: define shared terminology for FlowOS and avoid semantic drift between m
 - Must not be confused with: Payment status event.
 - Example: "Invoice generated for membership renewal."
 
+## Stored Payment Method
+- Meaning: an opaque, provider-tokenized authorization credential reference a student saves for reuse,
+  displayed only as masked brand/last4/expiry. Design ratified in DEC-067; persistence not yet implemented
+  (target — #2296).
+- Context: Payments.
+- Related terms: Payment, Provider Token, Payment Provider.
+- Must not be confused with: Payment (a single transaction's lifecycle) or Membership (an entitlement). The
+  system never custodies or transmits funds via a stored method itself (payment-patterns.md PRINCIPLE-001) —
+  charging still goes through the ordinary Payment lifecycle.
+- Example: "Student has 1 stored payment method (Visa •••• 4242)."
+
+## Provider Token
+- Meaning: the opaque string a payment provider (LiqPay/Monobank) returns after its own hosted card-tokenization
+  flow. FlowOS never sees or stores raw PAN/CVV; the token is meaningless outside that provider's API.
+- Context: Payments.
+- Related terms: Stored Payment Method.
+- Must not be confused with: any FlowOS-issued identifier — it is entirely provider-owned.
+- Example: "ProviderToken persisted as an opaque string; never surfaced through any query or log."
+
 ## Notification
 - Meaning: system-triggered communication intent/delivery artifact.
 - Context: Notifications.
