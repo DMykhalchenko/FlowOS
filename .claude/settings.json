@@ -123,6 +123,10 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.sh"
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/git-add-guard.sh"
           }
         ]
       },
@@ -140,6 +144,10 @@
           {
             "type": "command",
             "command": "pwsh -NoProfile -NonInteractive -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/filter-build-output.ps1\""
+          },
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-add-guard.ps1\""
           }
         ]
       },
