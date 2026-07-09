@@ -7,7 +7,7 @@
 | **Canon** | [`../../component-canon.md`](../../component-canon.md) §6b — Master-detail (item-open detail) · §6 (feed-item row law) · TRC-CALENDAR-001 |
 | **Vocabulary** | FeedItem (expanded) |
 | **Mockup** | [`./mockup.html`](./mockup.html) |
-| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247 |
+| **Status** | spec-done — shipped (#2004, extracted from `EventDetailPage`); price row added #2245; description block added #2247; host «Почати заняття» dock key added #2276 (minimal stopgap — see Discrepancies) |
 
 The **expanded view of one class (slot)** — the terminal drill-in of both Стрічка (`pages/me/feed`) and the Calendar (§5, #2245). Renders inside a `FlowMasterDetail` `Detail` slot (narrow → bottom-sheet, wide → side pane) **and** as the deep-link page `/me/event/{id}`. FOCUS = the teacher's name; the class is the sub-line (#1987). Booking actions live on the **contextual nav-dock**, not an inline button row (§6b).
 
@@ -35,6 +35,8 @@ Actions are **not** parameters — they morph the nav-dock via `ShellDockState` 
 
 `Loading` (hero + 2 row skeletons, `aria-busy`) · `Error` («Не вдалося завантажити подію» + «Спробувати знову» retry) · `NotFound` («Подію не знайдено») · `Loaded`. The dock always carries «Закрити» (never a dead end); the state action appears only when `Loaded` (Записатися / Долучитись when full / Скасувати when booked), disabled while a request is in flight.
 
+**Host «Почати заняття»** *(#2276)* — an additional dock key, host-of-this-tenant only (same `_canEdit` condition as the «Редагувати» hero link), hidden on a cancelled class. Opens the class's `ActOccurrence` (Attendance module) via `IAttendanceAdminClient.OpenOccurrenceForSlotAsync`; idempotent — tapping it again (or a race between two hosts) surfaces «Заняття вже розпочато», not an error. This is a **minimal stopgap**, not the final design — see Discrepancies.
+
 ## Accessibility
 
 Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/max`; sheets are `role="dialog"` with `aria-label`; the booked banner and notices are `role="status"`, errors `role="alert"`. Follow toggles expose `aria-pressed`.
@@ -47,3 +49,4 @@ Hero is an `<h1>`; capacity meter is `role="progressbar"` with `aria-valuenow/ma
 ## Discrepancies / backlog
 
 - §6b once said detail actions are inline assist rows; reconciled to the shipped nav-dock model (#2004, ratified across calendar by #2245).
+- **«Почати заняття» (#2276) is a stopgap, not a designed surface.** It gives `OpenActOccurrenceCommand` its first production caller (previously none existed anywhere — #2093/#2276 finding), but the real host-facing check-in/class-conduct UX (a day-of-class review, roster confirm, the seal-confirm action) is un-designed and tracked separately as #2278; that work should replace this single dock key, not add beside it. The seal side (confirming a class actually happened) and its `OccurrenceTimeoutService` 24h fallback (DEC-059) are also unbuilt — tracked as #2277.

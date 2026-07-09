@@ -16,6 +16,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IEventDetailClient Client
 @inject FlowOS.Web.Student.IFollowClient Follow
+@inject FlowOS.Web.Attendance.IAttendanceAdminClient AttendanceClient
 @inject ShellDockState Dock
 @inject NavigationManager Nav
 @implements IDisposable
@@ -316,6 +317,11 @@
         // is close-only (no booking key that would act on stale/unknown slot state).
         if (_state == ViewState.Loaded && _model is not null)
         {
+            // #2276 — the host-initiated ActOccurrence Open trigger (a minimal stopgap; the real
+            // check-in UX is #2278). Host-only, and not on an already-cancelled class.
+            if (_canEdit && _model.Status != "Cancelled")
+                keys.Add(new DockKey("Почати заняття", "attendance", StartOccurrenceAsync, Enabled: !_busy));
+
             if (_myBookingId is not null)
                 keys.Add(new DockKey("Скасувати", "close", OpenCancelFromDock, DockKeyKind.Danger, Enabled: !_busy));
             else if (_model.IsFull)
@@ -360,6 +366,24 @@
         };
         await LoadAsync();
         await OnBookingChanged.InvokeAsync();
+    }
+
+    // #2276 — host-initiated ActOccurrence Open. Idempotent-safe: an already-open occurrence surfaces
+    // a friendly notice, not an error (a host could tap this more than once, or two hosts could race).
+    private async Task StartOccurrenceAsync()
+    {
+        if (_model is null || _actor is null || _busy) return;
+        _busy = true;
+        RefreshDock(); StateHasChanged();
+        var result = await AttendanceClient.OpenOccurrenceForSlotAsync(_model.TenantId, SlotId, _actor.Value.Value, CancellationToken.None);
+        _busy = false;
+        _notice = result.Kind switch
+        {
+            FlowOS.Web.Attendance.OpenOccurrenceResultKind.Opened => "Заняття розпочато.",
+            FlowOS.Web.Attendance.OpenOccurrenceResultKind.AlreadyOpen => "Заняття вже розпочато.",
+            _ => "Не вдалося розпочати заняття.",
+        };
+        RefreshDock(); StateHasChanged();
     }
 
     private async Task OnWaitlist()

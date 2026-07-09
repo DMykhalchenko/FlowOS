@@ -128,6 +128,10 @@ public sealed class AttendancePageTests : FlowOSTestContext
 
             return Task.FromResult(AttendanceAdminResult.AlreadyMarked());
         }
+
+        public Task<OpenOccurrenceResult> OpenOccurrenceForSlotAsync(
+            Guid tenantId, Guid slotId, Guid hostActorId, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
     }
 
     private sealed class FakeBookingAdminClient : IBookingAdminClient
