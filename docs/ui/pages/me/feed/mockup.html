@@ -53,17 +53,23 @@ body { margin:0; font-family: var(--sans); background: var(--paper); color: var(
 .fd-belt { perspective:600px; perspective-origin:50% 50%; display:flex; flex-direction:column; margin-top:-12px;
   -webkit-mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent);
           mask:linear-gradient(to bottom, transparent 0, #000 24px, #000 calc(100% - 34px), transparent); }
-.fd-item { --k:1; --o:1; transform-style:preserve-3d; transform-origin:50% 50%; display:flex; align-items:center; gap:calc(12px * var(--k)); padding:calc(8px * var(--k)) 2px; border-bottom:1px solid var(--line-1); opacity:var(--o); }
-/* The rim rows SHRINK only gently (#2285, smith): a row nearing the top/bottom of the scrollport is
-   the same line curling over the roller, not a narrower column. The curl (rotateX + perspective) and
-   the fade carry the volume; --k stays close to 1 so width barely converges. */
-.fd-item--u3    { --k:.88; --o:.22; transform:rotateX(46deg); }
-.fd-item--u2    { --k:.94; --o:.44; transform:rotateX(28deg); }
-.fd-item--u1    { --k:.98; --o:.74; transform:rotateX(4deg); }
-.fd-item--focus { --k:1.16; --o:1; transform:none; border-bottom:2px solid var(--take); box-shadow:0 1px 0 var(--take-glow); }
-.fd-item--d1    { --k:.98; --o:.74; transform:rotateX(-4deg); }
-.fd-item--d2    { --k:.94; --o:.44; transform:rotateX(-28deg); }
-.fd-item--d3    { --k:.88; --o:.22; transform:rotateX(-46deg); }
+.fd-item { --k:1; --o:1; --x:86%; position:relative; transform-style:preserve-3d; transform-origin:50% 50%; display:flex; align-items:center; gap:calc(12px * var(--k)); padding:calc(8px * var(--k)) 2px; opacity:var(--o); }
+/* The LINE carries the depth (#2290, smith's vanishing-point sketch): each row's bottom line is X_N —
+   its length is the projection of the row onto the vanishing point B (up) / C (down) on the drum's
+   imaginary axis A. X₀ (the focus) is the longest; the line shortens as the row recedes, always
+   CENTRED. Measured off the brand эталон (brand-assets/pages/flow-feeds.png): 86 → 68 → 53 → 39 %.
+   The row itself barely narrows (--k plateaus at .85) — a receding row is the same line curling over
+   the roller, not a narrower column. Canon §6a: "bottom border … whose width converges as it recedes". */
+.fd-item::after { content:''; position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+  width:var(--x); height:1px; background:var(--line-1); }
+.fd-item--u3    { --k:.85; --o:.22; --x:39%; transform:rotateX(46deg); }
+.fd-item--u2    { --k:.87; --o:.44; --x:53%; transform:rotateX(28deg); }
+.fd-item--u1    { --k:.93; --o:.74; --x:68%; transform:rotateX(4deg); }
+.fd-item--focus { --k:1.16; --o:1;  --x:86%; transform:none; }
+.fd-item--focus::after { height:2px; background:var(--take); box-shadow:0 0 8px var(--take-glow); }
+.fd-item--d1    { --k:.93; --o:.74; --x:68%; transform:rotateX(-4deg); }
+.fd-item--d2    { --k:.87; --o:.44; --x:53%; transform:rotateX(-28deg); }
+.fd-item--d3    { --k:.85; --o:.22; --x:39%; transform:rotateX(-46deg); }
 /* Avatar — letter on a discipline-aura disc (§7); scales with the row so size carries the depth. */
 .fd-av { flex:0 0 auto; width:calc(42px * var(--k)); height:calc(42px * var(--k)); border-radius:50%; display:grid; place-items:center; font:600 calc(18px * var(--k))/1 var(--serif); color:var(--sumi); border:1.5px solid var(--el,var(--sumi-4)); box-shadow:0 0 calc(16px * var(--k)) -2px color-mix(in srgb, var(--el,var(--sumi-4)) 55%, transparent); }
 .fd-av--wood  { --el:var(--wood); }
